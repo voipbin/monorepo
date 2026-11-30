@@ -743,7 +743,10 @@
 <tr class="row-odd"><td><p>email</p></td>
 <td><p>Outbound email conversations</p></td>
 </tr>
-<tr class="row-even"><td><p>webchat</p></td>
+<tr class="row-even"><td><p>kakaotalk</p></td>
+<td><p>KakaoTalk counseling talk (text messages in an open counseling session)</p></td>
+</tr>
+<tr class="row-odd"><td><p>webchat</p></td>
 <td><p>Conversations originating from an embedded webchat widget session</p></td>
 </tr>
 </tbody>
@@ -1424,6 +1427,54 @@ Auto-generated titles apply only to conversations created automatically; convers
 <p>For <a class="reference internal" href="conversation_struct_account.html#conversation-struct-account-type"><span class="std std-ref">type field values</span></a> and additional WhatsApp-specific field details, see the <a class="reference internal" href="conversation_struct_account.html#conversation-struct-account"><span class="std std-ref">Account struct reference</span></a>.</p>
 </div>
 </section>
+<section id="setting-up-a-kakaotalk-conversation-account">
+<h2>Setting Up a KakaoTalk Conversation Account<a class="headerlink" href="#setting-up-a-kakaotalk-conversation-account" title="Link to this heading">¶</a></h2>
+<p>To receive and send KakaoTalk counseling talk messages through VoIPBin, create a <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> conversation account and register its webhook URL at your counseling talk provider. Only text messages inside an open counseling session are supported. A business cannot start a counseling talk, so the first message always comes from the user.</p>
+<p><strong>Prerequisites</strong></p>
+<ul class="simple">
+<li><p>A KakaoTalk channel with the counseling talk service enabled at a counseling talk provider, and the API key of the provider.</p></li>
+<li><p>The sender profile key of the channel.</p></li>
+<li><p>The IP address of the platform registered at the provider for the API key.</p></li>
+</ul>
+<p><strong>Step 1 — Create the conversation account</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST 'https://api.voipbin.net/v1.0/conversation_accounts?token=&lt;YOUR_AUTH_TOKEN&gt;' \
+    --header 'Content-Type: application/json' \
+    --data '{
+        "type": "kakaotalk",
+        "name": "KakaoTalk Counseling",
+        "detail": "KakaoTalk counseling talk channel for support",
+        "token": "&lt;PROVIDER_API_KEY&gt;",
+        "secret": "&lt;LONG_RANDOM_WEBHOOK_SECRET&gt;",
+        "provider_data": {
+            "sender_key": "&lt;KAKAOTALK_SENDER_PROFILE_KEY&gt;"
+        }
+    }'
+
+{
+    "id": "d4e5f6a7-b8c9-0123-def0-234567890123",
+    "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+    "type": "kakaotalk",
+    "name": "KakaoTalk Counseling",
+    "detail": "KakaoTalk counseling talk channel for support",
+    "message_flow_id": "00000000-0000-0000-0000-000000000000",
+    "tm_create": "2026-01-15T09:30:00.000000Z",
+    "tm_update": "2026-01-15T09:30:00.000000Z",
+    "tm_delete": "9999-01-01T00:00:00.000000Z"
+}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">token</span></code>, <code class="docutils literal notranslate"><span class="pre">secret</span></code> and <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> are write-only and are <strong>not</strong> returned in any response.</p>
+<p><strong>Step 2 — Register the webhook URL at the provider</strong></p>
+<p>Register <code class="docutils literal notranslate"><span class="pre">https://hook.voipbin.net/v1.0/conversation/accounts/&lt;account_id&gt;/&lt;secret&gt;</span></code> as the webhook URL of the channel. The URL is a credential: do not share it.</p>
+<p><strong>Step 3 — Verify the setup</strong></p>
+<p>Send a message from KakaoTalk to the channel. VoIPBin will create (or match) a conversation whose <code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> is the user key of the provider, store the message, and run the flow of the account. Reply with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code> while the session is open.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p><code class="docutils literal notranslate"><span class="pre">token</span></code>, <code class="docutils literal notranslate"><span class="pre">secret</span></code> and <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> are write-only for the <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> type. <code class="docutils literal notranslate"><span class="pre">secret</span></code> is part of the webhook URL (not a signature key), so change it together with the URL registered at the provider. A send without an open counseling session is rejected before anything is sent.</p>
+<p>For field details see the <a class="reference internal" href="conversation_struct_account.html#conversation-struct-account-kakaotalk"><span class="std std-ref">KakaoTalk account fields</span></a>.</p>
+</div>
+</section>
 <section id="related-documentation">
 <h2>Related Documentation<a class="headerlink" href="#related-documentation" title="Link to this heading">¶</a></h2>
 <ul class="simple">
@@ -1514,6 +1565,7 @@ Auto-generated titles apply only to conversations created automatically; convers
 <li><a class="reference internal" href="#best-practices">Best Practices</a></li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
 <li><a class="reference internal" href="#setting-up-a-whatsapp-conversation-account">Setting Up a WhatsApp Conversation Account</a></li>
+<li><a class="reference internal" href="#setting-up-a-kakaotalk-conversation-account">Setting Up a KakaoTalk Conversation Account</a></li>
 <li><a class="reference internal" href="#related-documentation">Related Documentation</a></li>
 </ul>
 </li>

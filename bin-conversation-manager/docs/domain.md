@@ -5,16 +5,16 @@
 ### Account
 Platform-specific credentials for sending messages. Stored in `conversation_accounts` table.
 
-- `type`: `sms` | `line` | `whatsapp`
-- `secret` — LINE channel secret, SMS provider credential, or WhatsApp webhook verify token (write-only)
+- `type`: `sms` | `line` | `whatsapp` | `kakaotalk`
+- `secret` — LINE channel secret, SMS provider credential, or WhatsApp webhook verify token, or the secret webhook URL path segment of a KakaoTalk account (write-only)
 - `token` — LINE channel access token or Meta system user access token (write-only)
-- `provider_data` — platform-specific JSON blob; for `whatsapp` contains `phone_number_id` (Meta phone number ID) and `app_secret` (HMAC signing key for inbound webhook validation). Returned in API responses.
+- `provider_data` — platform-specific JSON blob; for `whatsapp` contains `phone_number_id` (Meta phone number ID) and `app_secret` (HMAC signing key for inbound webhook validation). Returned in API responses. For `kakaotalk` it contains `sender_key` (the sender profile key, compared with the key in every webhook) and is never returned in API responses or webhook events. `token` is the API key of the counseling talk provider for `kakaotalk`.
 
 ### Conversation
 A communication thread between two parties. Persisted in `conversation_conversations` table.
 
-- `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp)
-- `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, SMS thread ID)
+- `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `kakaotalk` (KakaoTalk counseling talk)
+- `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key, SMS thread ID)
 - `self` — platform address of the VoIPbin-side participant (e.g., phone number, LINE user ID)
 - `peer` — platform address of the customer/end user
 
@@ -25,7 +25,7 @@ Individual message within a conversation. Persisted in `conversation_messages` t
 
 - `direction`: `incoming` | `outgoing`
 - `status`: `progressing` | `done` | `failed`
-- `reference_type` — source resource type: `message` (SMS/MMS) | `line` | `whatsapp`
+- `reference_type` — source resource type: `message` (SMS/MMS) | `line` | `whatsapp` | `kakaotalk`
 - `transaction_id` — external platform message ID for dedup
 - `medias` — JSON array of media attachments
 
@@ -47,6 +47,8 @@ LINE / WhatsApp platform → POST /v1/hooks
     → execute-mode dispatch (agent: no-op; flow: start activeflow via account.MessageFlowID)
 ```
 
+KakaoTalk note: the provider does not sign webhooks. The webhook is authenticated by the secret path segment and the payload sender key, both compared against the stored account, and every check fails closed (see `docs/architecture.md`). `message.transaction_id` of an incoming message is the provider message key and is the duplicate guard. Outbound sends need an incoming message of the conversation created within the last 30 days (the counseling session), a text of 1 to 1,000 characters, and an account with a token and a sender key; the checks run before any message is created.
+
 WhatsApp note: inbound signature is validated as HMAC-SHA256 (`X-Hub-Signature-256`, `sha256=` prefix) keyed on `provider_data.app_secret`. The handler is fail-closed: an empty `app_secret` rejects the request.
 
 ### Outgoing Message (API)
@@ -54,7 +56,7 @@ WhatsApp note: inbound signature is validated as HMAC-SHA256 (`X-Hub-Signature-2
 Caller → POST /v1/messages/create
     → messagehandler.CreateSend()
     → create Message record (direction=outgoing, status=progressing)
-    → linehandler.Send() / whatsapphandler.Send() / smshandler.Send()
+    → linehandler.Send() / whatsapphandler.Send() / kakaotalkhandler.Send() / smshandler.Send()
       (smshandler: no medias → MessageV1MessageSend (SMS); medias → MessageV1MessageSendMMS with Media.ID as the storage file id.
        A media without an id is rejected with MEDIA_ID_REQUIRED before the record is created. Other conversation types ignore medias.)
     → update Message status to done or failed

@@ -195,6 +195,8 @@ func Test_uriPath(t *testing.T) {
 	}{
 		{name: "path without query", uri: "https://hook.example.com/v1.0/hooks/abc", expectRes: "/v1.0/hooks/abc"},
 		{name: "the query is dropped", uri: "https://hook.example.com/v1.0/hooks/abc?hub.verify_token=x", expectRes: "/v1.0/hooks/abc"},
+		{name: "the path after the account id is dropped", uri: "hook.example.com/v1.0/conversation/accounts/abc/SECRETVALUE/cstalk/message", expectRes: "hook.example.com/v1.0/conversation/accounts/abc"},
+		{name: "the path after the account id is dropped with a scheme", uri: "https://hook.example.com/v1.0/conversation/accounts/abc/SECRETVALUE/cstalk/message?x=1", expectRes: "/v1.0/conversation/accounts/abc"},
 		{name: "an unparsable uri gives an empty path", uri: "://not-a-uri", expectRes: ""},
 	}
 

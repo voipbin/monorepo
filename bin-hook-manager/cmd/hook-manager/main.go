@@ -24,6 +24,7 @@ import (
 	"monorepo/bin-hook-manager/api"
 	"monorepo/bin-hook-manager/api/models/common"
 	"monorepo/bin-hook-manager/internal/config"
+	"monorepo/bin-hook-manager/pkg/hookpath"
 	"monorepo/bin-hook-manager/pkg/servicehandler"
 )
 
@@ -111,7 +112,10 @@ func runService(cmd *cobra.Command, args []string) {
 	requestHandler := requesthandler.NewRequestHandler(sock, serviceName)
 	serviceHandler := servicehandler.NewServiceHandler(requestHandler)
 
-	app := gin.Default()
+	// the default logger and recovery print the whole request path and the request dump, which can
+	// hold the webhook secret of a hook url, so the redacting ones are used.
+	app := gin.New()
+	app.Use(hookpath.Logger(), hookpath.Recovery())
 	// CORS setting
 	// CORS for https://foo.com and https://github.com origins, allowing:
 	// - PUT and PATCH methods

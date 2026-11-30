@@ -67,6 +67,9 @@ func (h *conversationHandler) runExecuteModeFlow(ctx context.Context, cv *conver
 		return h.runExecuteModeFlowMessage(ctx, cv, m)
 	case conversation.TypeWhatsApp:
 		return h.runExecuteModeFlowWhatsApp(ctx, cv, m)
+	case conversation.TypeKakaoTalk:
+		// same flow source as WhatsApp: the account message flow.
+		return h.runExecuteModeFlowWhatsApp(ctx, cv, m)
 	case conversation.TypeWebchat:
 		return h.runExecuteModeFlowWebchat(ctx, cv, m)
 	default:

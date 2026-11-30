@@ -28,7 +28,7 @@ Account
 * ``type`` (enum string): The messaging platform type. See :ref:`Type <conversation-struct-account-type>`.
 * ``name`` (string): A human-readable name for this conversation account.
 * ``detail`` (string): Additional description or notes about this account.
-* ``provider_data`` (object): Provider-specific configuration set at creation time. Omitted if not set. For WhatsApp accounts, contains ``phone_number_id`` and ``app_secret``. See :ref:`WhatsApp Account Fields <conversation-struct-account-whatsapp>`.
+* ``provider_data`` (object): Provider-specific configuration set at creation time. Omitted if not set. For WhatsApp accounts, contains ``phone_number_id`` and ``app_secret``. See :ref:`WhatsApp Account Fields <conversation-struct-account-whatsapp>`. For KakaoTalk accounts it is write-only and is never returned. See :ref:`KakaoTalk Account Fields <conversation-struct-account-kakaotalk>`.
 * ``message_flow_id`` (UUID): The flow to execute when a message is received on this account. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``tm_create`` (string, ISO 8601): Timestamp when this account was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this account.
@@ -47,7 +47,19 @@ Type      Description
 line      LINE messaging platform account
 sms       SMS messaging account
 whatsapp  WhatsApp Business account (Meta Cloud API)
+kakaotalk KakaoTalk counseling talk channel
 ========= =============================================
+
+``secret``, ``token`` and ``provider_data`` mean different things for each type:
+
+========= ================================================ ================================================ ================================================
+Type      ``secret`` (write-only)                          ``token`` (write-only)                           ``provider_data``
+========= ================================================ ================================================ ================================================
+line      Channel secret.                                  Channel access token.                            Not used.
+sms       Not used.                                        Not used.                                        Not used.
+whatsapp  Webhook verify token.                            Meta system user access token.                   ``phone_number_id`` and ``app_secret``.
+kakaotalk Secret path segment of the webhook URL.          API key of the counseling talk provider.         ``sender_key`` (write-only).
+========= ================================================ ================================================ ================================================
 
 .. _conversation-struct-account-whatsapp:
 
@@ -92,6 +104,42 @@ Meta sends two types of requests to this URL:
 
 VoIPBin sends outbound text messages via the Meta Cloud API using the ``phone_number_id`` from ``provider_data`` and the ``token`` you configured. The ``wamid`` returned by Meta is stored as the conversation message's ``transaction_id``.
 
+.. _conversation-struct-account-kakaotalk:
+
+KakaoTalk Account Fields
+------------------------
+
+A ``kakaotalk`` account connects one KakaoTalk counseling talk channel. When creating it, the following fields are required in addition to ``name``, ``detail``, and ``message_flow_id``.
+
+* ``token`` (string, write-only): The API key of the counseling talk provider. It is used to send outbound messages. The provider only accepts calls from IP addresses registered for the key, so register the IP address of the platform at the provider. Never returned in API responses.
+* ``secret`` (string, write-only): The secret path segment of the webhook URL. 16 to 128 characters of ``A-Z``, ``a-z``, ``0-9``, ``_`` and ``-``, with at least 8 distinct characters. Use a long random value. Never returned in API responses.
+* ``provider_data`` (object, write-only): Contains ``sender_key`` (string, 1 to 64 characters), the sender profile key of the KakaoTalk channel. It is compared with the key in every inbound webhook. Never returned in API responses, and a ``PUT`` replaces the whole object.
+
+A request with an invalid ``token``, ``secret`` or ``sender_key`` is rejected with ``400``.
+
+.. note::
+
+   The webhook URL contains ``secret`` and anyone who knows it can post messages to the account. Treat the URL as a credential. When you change ``secret``, change the URL registered at the provider at the same time. Webhooks sent in between are rejected and the provider gives up after three retries.
+
+.. _conversation-struct-account-kakaotalk-webhook:
+
+KakaoTalk Webhook URL
+---------------------
+
+Register the following URL at the counseling talk provider as the webhook URL of the channel::
+
+    https://hook.voipbin.net/v1.0/conversation/accounts/{account_id}/{secret}
+
+Replace ``{account_id}`` with the ``id`` returned when the account is created and ``{secret}`` with the ``secret`` you configured. The provider appends ``/cstalk/message`` (and other event names) to the URL.
+
+* Only text messages are stored. Image and file messages and other events are acknowledged and ignored.
+* A webhook that fails authentication is answered with ``401`` and nothing is stored. A webhook that could not be processed is answered with an error so that the provider retries it. A message that was already stored is stored once even if the provider sends it again.
+* ``dialog_id`` is the user key assigned by the provider for this channel (1 to 64 characters, case sensitive), and ``transaction_id`` is the message key of the provider.
+
+**Outbound messages**
+
+A text message of 1 to 1,000 characters can be sent in a conversation (``POST /conversations/{id}/messages``) while the counseling session is open: the user sent a message within the last 30 days. A message to a user without an open session is rejected with ``FailedPrecondition`` and nothing is sent, because KakaoTalk does not allow a business to start a counseling talk. The provider is the final judge of the session, so a message can also be rejected after the check, and then its status is ``failed``. Sending to a counseling talk peer from a Case is not supported.
+
 Examples
 --------
 
@@ -105,6 +153,22 @@ LINE account (no ``provider_data``):
         "type": "line",
         "name": "Customer Support LINE",
         "detail": "LINE account for customer support inquiries",
+        "message_flow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "tm_create": "2024-03-01T10:00:00.000000Z",
+        "tm_update": "2024-03-01T10:00:00.000000Z",
+        "tm_delete": "9999-01-01T00:00:00.000000Z"
+    }
+
+KakaoTalk account (``secret``, ``token`` and ``provider_data`` are write-only and not returned):
+
+.. code::
+
+    {
+        "id": "d4e5f6a7-b8c9-0123-def0-234567890123",
+        "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+        "type": "kakaotalk",
+        "name": "KakaoTalk Counseling",
+        "detail": "KakaoTalk counseling talk channel for support",
         "message_flow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
         "tm_create": "2024-03-01T10:00:00.000000Z",
         "tm_update": "2024-03-01T10:00:00.000000Z",

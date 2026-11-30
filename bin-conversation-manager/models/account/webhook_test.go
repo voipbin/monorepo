@@ -99,6 +99,20 @@ func TestCreateWebhookEvent(t *testing.T) {
 			expectProviderDataInJSON: true,
 		},
 		{
+			// the provider data holds the dealer sender key, which is a credential.
+			name: "kakaotalk account never includes provider_data in JSON",
+
+			account: &Account{
+				Type:         TypeKakaoTalk,
+				Name:         "KakaoTalk Support",
+				Secret:       "path-secret-value-0123",
+				Token:        "api-token-value",
+				ProviderData: json.RawMessage(`{"sender_key":"sender-key-value"}`),
+			},
+
+			expectProviderDataInJSON: false,
+		},
+		{
 			name: "line account without provider_data omits field",
 
 			account: &Account{

@@ -15,6 +15,7 @@ import (
 
 	"monorepo/bin-conversation-manager/models/account"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 	"monorepo/bin-conversation-manager/pkg/linehandler"
 	"monorepo/bin-conversation-manager/pkg/whatsapphandler"
 )
@@ -36,8 +37,9 @@ type accountHandler struct {
 	reqHandler    requesthandler.RequestHandler
 	notifyHandler notifyhandler.NotifyHandler
 
-	lineHandler     linehandler.LineHandler
-	whatsappHandler whatsapphandler.WhatsAppHandler
+	lineHandler      linehandler.LineHandler
+	whatsappHandler  whatsapphandler.WhatsAppHandler
+	kakaotalkHandler kakaotalkhandler.KakaoTalkHandler
 }
 
 var (
@@ -66,15 +68,17 @@ func NewAccountHandler(
 	notifyHandler notifyhandler.NotifyHandler,
 	lineHandler linehandler.LineHandler,
 	whatsappHandler whatsapphandler.WhatsAppHandler,
+	kakaotalkHandler kakaotalkhandler.KakaoTalkHandler,
 ) AccountHandler {
 
 	h := &accountHandler{
-		utilHandler:     utilhandler.NewUtilHandler(),
-		db:              db,
-		reqHandler:      reqHandler,
-		notifyHandler:   notifyHandler,
-		lineHandler:     lineHandler,
-		whatsappHandler: whatsappHandler,
+		utilHandler:      utilhandler.NewUtilHandler(),
+		db:               db,
+		reqHandler:       reqHandler,
+		notifyHandler:    notifyHandler,
+		lineHandler:      lineHandler,
+		whatsappHandler:  whatsappHandler,
+		kakaotalkHandler: kakaotalkHandler,
 	}
 
 	return h

@@ -29,6 +29,7 @@ import (
 	"monorepo/bin-conversation-manager/pkg/cachehandler"
 	"monorepo/bin-conversation-manager/pkg/conversationhandler"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 	"monorepo/bin-conversation-manager/pkg/linehandler"
 	"monorepo/bin-conversation-manager/pkg/listenhandler"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
@@ -137,11 +138,12 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler, cfg *config.Config) err
 
 	lineHandler := linehandler.NewLineHandler(reqHandler)
 	whatsAppHandler := whatsapphandler.NewWhatsAppHandler(reqHandler)
-	accountHandler := accounthandler.NewAccountHandler(db, reqHandler, notifyHandler, lineHandler, whatsAppHandler)
+	kakaotalkHandler := kakaotalkhandler.NewKakaoTalkHandler(reqHandler, db)
+	accountHandler := accounthandler.NewAccountHandler(db, reqHandler, notifyHandler, lineHandler, whatsAppHandler, kakaotalkHandler)
 	smsHandler := smshandler.NewSMSHandler(reqHandler, accountHandler)
 
-	messageHandler := messagehandler.NewMessageHandler(db, notifyHandler, reqHandler, accountHandler, lineHandler, smsHandler, whatsAppHandler)
-	conversationHandler := conversationhandler.NewConversationHandler(db, notifyHandler, reqHandler, accountHandler, messageHandler, lineHandler, smsHandler, whatsAppHandler)
+	messageHandler := messagehandler.NewMessageHandler(db, notifyHandler, reqHandler, accountHandler, lineHandler, smsHandler, whatsAppHandler, kakaotalkHandler)
+	conversationHandler := conversationhandler.NewConversationHandler(db, notifyHandler, reqHandler, accountHandler, messageHandler, lineHandler, smsHandler, whatsAppHandler, kakaotalkHandler)
 
 	// run listen
 	if err := runListen(sockHandler, accountHandler, conversationHandler, messageHandler); err != nil {

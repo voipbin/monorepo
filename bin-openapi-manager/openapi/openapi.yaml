@@ -4645,10 +4645,12 @@ components:
         - line
         - sms
         - whatsapp
+        - kakaotalk
       x-enum-varnames:
         - ConversationManagerAccountTypeLine
         - ConversationManagerAccountTypeSMS
         - ConversationManagerAccountTypeWhatsApp
+        - ConversationManagerAccountTypeKakaoTalk
     ConversationManagerAccount:
       type: object
       properties:
@@ -4679,12 +4681,17 @@ components:
         secret:
           type: string
           writeOnly: true
-          description: Webhook secret for signature verification. Write-only.
+          description: >
+            Webhook secret. Write-only. For the `kakaotalk` type it is the secret path segment of the webhook URL
+            registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least
+            8 distinct characters. Treat the webhook URL as a credential.
           example: "whsec_...redacted..."
         token:
           type: string
           writeOnly: true
-          description: API token for the messaging platform. Write-only.
+          description: >
+            API token for the messaging platform. Write-only. For the `kakaotalk` type it is the API key of the
+            counseling talk provider, and the provider must have the IP address of the platform registered for it.
           example: "xoxb_...redacted..."
         provider_data:
           $ref: '#/components/schemas/ConversationManagerAccountProviderData'
@@ -4718,7 +4725,7 @@ components:
       writeOnly: true
       description: >
         Platform-specific provider configuration. Write-only — never returned in GET responses or
-        webhook payloads. Currently used for WhatsApp accounts only.
+        webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
       properties:
         phone_number_id:
           type: string
@@ -4732,6 +4739,12 @@ components:
             The Meta app secret for your WhatsApp Business App. Used to validate the
             X-Hub-Signature-256 header on inbound webhook requests from Meta.
           example: "abc123def456...redacted..."
+        sender_key:
+          type: string
+          description: >
+            The sender profile key of the KakaoTalk channel (type `kakaotalk`), 1 to 64 characters. The webhook
+            payload carries it and it is compared with this value.
+          example: "a1b2c3d4e5f6...redacted..."
 
     ConversationManagerConversationType:
       type: string
@@ -4743,12 +4756,14 @@ components:
         - line
         - whatsapp
         - email
+        - kakaotalk
       x-enum-varnames:
         - ConversationManagerConversationTypeNone
         - ConversationManagerConversationTypeMessage
         - ConversationManagerConversationTypeLine
         - ConversationManagerConversationTypeWhatsApp
         - ConversationManagerConversationTypeEmail
+        - ConversationManagerConversationTypeKakaoTalk
     ConversationManagerConversation:
       type: object
       properties:
@@ -4909,12 +4924,14 @@ components:
         - line
         - whatsapp
         - email
+        - kakaotalk
       x-enum-varnames:
         - ConversationManagerMessageReferenceTypeNone
         - ConversationManagerMessageReferenceTypeMessage
         - ConversationManagerMessageReferenceTypeLine
         - ConversationManagerMessageReferenceTypeWhatsApp
         - ConversationManagerMessageReferenceTypeEmail
+        - ConversationManagerMessageReferenceTypeKakaoTalk
     ConversationManagerMessageStatus:
       type: string
       description: Delivery status of the message.

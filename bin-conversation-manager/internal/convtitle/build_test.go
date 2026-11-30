@@ -106,6 +106,16 @@ func Test_Build(t *testing.T) {
 			wantDetail: "WhatsApp conversation",
 		},
 		{
+			name:     "kakaotalk with the opaque user key",
+			convType: conversation.TypeKakaoTalk,
+			peer: commonaddress.Address{
+				Type:   commonaddress.TypeKakaoTalk,
+				Target: "UserKey_aB-9",
+			},
+			wantName:   "KakaoTalk · UserKey_aB-9",
+			wantDetail: "KakaoTalk conversation",
+		},
+		{
 			name:       "whatsapp with neither",
 			convType:   conversation.TypeWhatsApp,
 			peer:       commonaddress.Address{Type: commonaddress.TypeWhatsApp},

@@ -9,6 +9,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	hmhook "monorepo/bin-hook-manager/models/hook"
+	"monorepo/bin-hook-manager/pkg/hookpath"
 )
 
 // Conversation handles message receive for conversation
@@ -35,7 +36,12 @@ func (h *serviceHandler) Conversation(ctx context.Context, r *http.Request) (str
 		ReceivedSignature: r.Header.Get("X-Hub-Signature-256"),
 	}
 
-	log.WithField("request", req).Debugf("Sending a hook message.")
+	// the received uri and the body can hold the webhook secret and customer messages, so neither is logged.
+	log.WithFields(logrus.Fields{
+		"method":   r.Method,
+		"path":     hookpath.Redact(r.URL.Path),
+		"data_len": len(data),
+	}).Debugf("Sending a hook message.")
 
 	if r.Method == http.MethodGet {
 		challenge, err := h.reqHandler.ConversationV1HookGet(ctx, req)

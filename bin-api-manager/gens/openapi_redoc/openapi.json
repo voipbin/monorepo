@@ -31780,12 +31780,14 @@
         "enum": [
           "line",
           "sms",
-          "whatsapp"
+          "whatsapp",
+          "kakaotalk"
         ],
         "x-enum-varnames": [
           "ConversationManagerAccountTypeLine",
           "ConversationManagerAccountTypeSMS",
-          "ConversationManagerAccountTypeWhatsApp"
+          "ConversationManagerAccountTypeWhatsApp",
+          "ConversationManagerAccountTypeKakaoTalk"
         ]
       },
       "ConversationManagerAccount": {
@@ -31823,13 +31825,13 @@
           "secret": {
             "type": "string",
             "writeOnly": true,
-            "description": "Webhook secret for signature verification. Write-only.",
+            "description": "Webhook secret. Write-only. For the `kakaotalk` type it is the secret path segment of the webhook URL registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least 8 distinct characters. Treat the webhook URL as a credential.\n",
             "example": "whsec_...redacted..."
           },
           "token": {
             "type": "string",
             "writeOnly": true,
-            "description": "API token for the messaging platform. Write-only.",
+            "description": "API token for the messaging platform. Write-only. For the `kakaotalk` type it is the API key of the counseling talk provider, and the provider must have the IP address of the platform registered for it.\n",
             "example": "xoxb_...redacted..."
           },
           "provider_data": {
@@ -31868,7 +31870,7 @@
       "ConversationManagerAccountProviderData": {
         "type": "object",
         "writeOnly": true,
-        "description": "Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Currently used for WhatsApp accounts only.\n",
+        "description": "Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.\n",
         "properties": {
           "phone_number_id": {
             "type": "string",
@@ -31879,6 +31881,11 @@
             "type": "string",
             "description": "The Meta app secret for your WhatsApp Business App. Used to validate the X-Hub-Signature-256 header on inbound webhook requests from Meta.\n",
             "example": "abc123def456...redacted..."
+          },
+          "sender_key": {
+            "type": "string",
+            "description": "The sender profile key of the KakaoTalk channel (type `kakaotalk`), 1 to 64 characters. The webhook payload carries it and it is compared with this value.\n",
+            "example": "a1b2c3d4e5f6...redacted..."
           }
         }
       },
@@ -31891,14 +31898,16 @@
           "message",
           "line",
           "whatsapp",
-          "email"
+          "email",
+          "kakaotalk"
         ],
         "x-enum-varnames": [
           "ConversationManagerConversationTypeNone",
           "ConversationManagerConversationTypeMessage",
           "ConversationManagerConversationTypeLine",
           "ConversationManagerConversationTypeWhatsApp",
-          "ConversationManagerConversationTypeEmail"
+          "ConversationManagerConversationTypeEmail",
+          "ConversationManagerConversationTypeKakaoTalk"
         ]
       },
       "ConversationManagerConversation": {
@@ -32087,14 +32096,16 @@
           "message",
           "line",
           "whatsapp",
-          "email"
+          "email",
+          "kakaotalk"
         ],
         "x-enum-varnames": [
           "ConversationManagerMessageReferenceTypeNone",
           "ConversationManagerMessageReferenceTypeMessage",
           "ConversationManagerMessageReferenceTypeLine",
           "ConversationManagerMessageReferenceTypeWhatsApp",
-          "ConversationManagerMessageReferenceTypeEmail"
+          "ConversationManagerMessageReferenceTypeEmail",
+          "ConversationManagerMessageReferenceTypeKakaoTalk"
         ]
       },
       "ConversationManagerMessageStatus": {

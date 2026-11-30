@@ -103,3 +103,5 @@ Conversation's type.
 +------------------+------------------------------------------------------------------+
 | webchat          | Conversation initiated via the webchat widget channel.           |
 +------------------+------------------------------------------------------------------+
+| kakaotalk        | Conversation initiated via KakaoTalk counseling talk.            |
++------------------+------------------------------------------------------------------+

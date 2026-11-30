@@ -16,6 +16,7 @@ import (
 	media "monorepo/bin-conversation-manager/models/media"
 	message "monorepo/bin-conversation-manager/models/message"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -115,6 +116,35 @@ func (m *MockCacheHandler) ConversationSet(ctx context.Context, cv *conversation
 func (mr *MockCacheHandlerMockRecorder) ConversationSet(ctx, cv any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationSet", reflect.TypeOf((*MockCacheHandler)(nil).ConversationSet), ctx, cv)
+}
+
+// LockRelease mocks base method.
+func (m *MockCacheHandler) LockRelease(ctx context.Context, key, token string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LockRelease", ctx, key, token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// LockRelease indicates an expected call of LockRelease.
+func (mr *MockCacheHandlerMockRecorder) LockRelease(ctx, key, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LockRelease", reflect.TypeOf((*MockCacheHandler)(nil).LockRelease), ctx, key, token)
+}
+
+// LockTry mocks base method.
+func (m *MockCacheHandler) LockTry(ctx context.Context, key, token string, ttl time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LockTry", ctx, key, token, ttl)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// LockTry indicates an expected call of LockTry.
+func (mr *MockCacheHandlerMockRecorder) LockTry(ctx, key, token, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LockTry", reflect.TypeOf((*MockCacheHandler)(nil).LockTry), ctx, key, token, ttl)
 }
 
 // MediaGet mocks base method.

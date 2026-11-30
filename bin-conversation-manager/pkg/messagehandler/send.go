@@ -2,8 +2,11 @@ package messagehandler
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	cerrors "monorepo/bin-common-handler/models/errors"
@@ -14,9 +17,11 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
+	"monorepo/bin-conversation-manager/models/account"
 	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/media"
 	"monorepo/bin-conversation-manager/models/message"
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 
 	wcmessage "monorepo/bin-webchat-manager/models/message"
 )
@@ -50,6 +55,9 @@ func (h *messageHandler) Send(ctx context.Context, cv *conversation.Conversation
 
 	case conversation.TypeWebchat:
 		return h.sendWebchat(ctx, cv, text)
+
+	case conversation.TypeKakaoTalk:
+		return h.sendKakaoTalk(ctx, cv, text)
 
 	case conversation.TypeEmail:
 		return h.sendEmail(ctx, cv, text)
@@ -337,6 +345,114 @@ func (h *messageHandler) sendLine(ctx context.Context, cv *conversation.Conversa
 		log.Errorf("Could not update the message status. err: %v", err)
 		return nil, err
 	}
+
+	return res, nil
+}
+
+// kakaotalkSessionDuration is the period after the last customer message in which the counseling session is
+// treated as open. The dealer is the final judge and rejects a send outside its own session.
+const kakaotalkSessionDuration = 30 * 24 * time.Hour
+
+func kakaotalkError(build func(commonoutline.ServiceName, string, string) *cerrors.VoipbinError, reason string, detail string) error {
+	return build(commonoutline.ServiceNameConversationManager, reason, detail)
+}
+
+// sendKakaoTalk sends the text to the user of the KakaoTalk counseling session.
+//
+// Every check runs before any message row is created, in this order: text, account, session.
+// The logger carries only ids: the conversation and the text hold the user key and the message.
+func (h *messageHandler) sendKakaoTalk(ctx context.Context, cv *conversation.Conversation, text string) (*message.Message, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":            "sendKakaoTalk",
+		"conversation_id": cv.ID,
+	})
+
+	// 1. text
+	if n := utf8.RuneCountInString(text); n < 1 || n > kakaotalkhandler.TextMaxLength {
+		return nil, kakaotalkError(cerrors.InvalidArgument, kakaotalkhandler.ReasonTextInvalid, "The text must be 1 to 1000 characters.")
+	}
+
+	// 2. account
+	if cv.AccountID == uuid.Nil {
+		return nil, kakaotalkError(cerrors.FailedPrecondition, kakaotalkhandler.ReasonAccountMissing, "The conversation has no account to send with.")
+	}
+	ac, err := h.accountHandler.Get(ctx, cv.AccountID)
+	if err != nil {
+		var ve *cerrors.VoipbinError
+		if stderrors.As(err, &ve) && ve.Status == cerrors.StatusNotFound {
+			return nil, kakaotalkError(cerrors.FailedPrecondition, kakaotalkhandler.ReasonAccountInvalid, "The account of the conversation was not found.")
+		}
+		log.Errorf("Could not get the account. err: %v", err)
+		return nil, errors.Wrap(err, "could not get account")
+	}
+	if ac.TMDelete != nil || ac.Type != account.TypeKakaoTalk || h.kakaotalkHandler.Setup(ctx, ac) != nil {
+		return nil, kakaotalkError(cerrors.FailedPrecondition, kakaotalkhandler.ReasonAccountInvalid, "The account of the conversation is not usable for sending.")
+	}
+
+	// 3. session
+	last, err := h.db.MessageList(ctx, "", 1, map[message.Field]any{
+		message.FieldConversationID: cv.ID,
+		message.FieldDirection:      message.DirectionIncoming,
+		message.FieldDeleted:        false,
+	})
+	if err != nil {
+		log.Errorf("Could not get the last incoming message. err: %v", err)
+		return nil, errors.Wrap(err, "could not get the last incoming message")
+	}
+	now := h.utilHandler.TimeNow()
+	if len(last) == 0 || last[0].TMCreate == nil || now == nil || now.Sub(*last[0].TMCreate) >= kakaotalkSessionDuration {
+		return nil, kakaotalkError(cerrors.FailedPrecondition, kakaotalkhandler.ReasonSessionNotOpen, "There is no open counseling session with the user.")
+	}
+
+	// 4. create, send, status
+	messageID := h.utilHandler.UUIDCreate()
+	source, destination := DeriveEndpoints(cv, message.DirectionOutgoing)
+	tmp, err := h.Create(ctx, MessageCreateArgs{
+		ID:             messageID,
+		CustomerID:     cv.CustomerID,
+		ConversationID: cv.ID,
+		Direction:      message.DirectionOutgoing,
+		Status:         message.StatusProgressing,
+		ReferenceType:  message.ReferenceTypeKakaoTalk,
+		ReferenceID:    uuid.Nil,
+		Text:           text,
+		Source:         source,
+		Destination:    destination,
+	})
+	if err != nil {
+		log.Errorf("Could not create a message. err: %v", err)
+		return nil, err
+	}
+
+	msgKey, err := h.kakaotalkHandler.Send(ctx, ac, cv.Peer.Target, text, tmp.ID.String())
+	if err != nil {
+		log.WithField("message_id", tmp.ID).Errorf("Could not send the message. err: %v", err)
+		if _, errStatus := h.UpdateStatus(ctx, tmp.ID, message.StatusFailed); errStatus != nil {
+			log.WithField("message_id", tmp.ID).Errorf("Could not update the message status to failed. err: %v", errStatus)
+		}
+		return nil, err
+	}
+
+	// the dealer accepted the message. A failure of the bookkeeping below must not become an error,
+	// because the caller would retry and send the message twice.
+	if errUpdate := h.db.MessageUpdate(ctx, tmp.ID, map[message.Field]any{
+		message.FieldTransactionID: msgKey,
+		message.FieldStatus:        message.StatusDone,
+	}); errUpdate != nil {
+		log.WithField("message_id", tmp.ID).Errorf("Could not store the sent state. err: %v", errUpdate)
+		tmp.TransactionID = msgKey
+		tmp.Status = message.StatusDone
+		return tmp, nil
+	}
+
+	res, err := h.db.MessageGet(ctx, tmp.ID)
+	if err != nil {
+		log.WithField("message_id", tmp.ID).Errorf("Could not get the sent message. err: %v", err)
+		tmp.TransactionID = msgKey
+		tmp.Status = message.StatusDone
+		return tmp, nil
+	}
+	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, message.EventTypeMessageUpdated, res)
 
 	return res, nil
 }

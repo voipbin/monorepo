@@ -458,6 +458,54 @@ func Test_runExecuteModeFlowWhatsApp(t *testing.T) {
 	}
 }
 
+// Test_runExecuteModeFlow_kakaotalk verifies that a KakaoTalk conversation starts the message flow of its account.
+func Test_runExecuteModeFlow_kakaotalk(t *testing.T) {
+	accountID := uuid.FromStringOrNil("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
+	flowID := uuid.FromStringOrNil("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")
+	convID := uuid.FromStringOrNil("cccccccc-cccc-cccc-cccc-cccccccccccc")
+	custID := uuid.FromStringOrNil("dddddddd-dddd-dddd-dddd-dddddddddddd")
+	msgID := uuid.FromStringOrNil("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee")
+	afID := uuid.FromStringOrNil("ffffffff-ffff-ffff-ffff-ffffffffffff")
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockAccount := accounthandler.NewMockAccountHandler(mc)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &conversationHandler{
+		accountHandler: mockAccount,
+		reqHandler:     mockReq,
+	}
+
+	cv := &conversation.Conversation{
+		Identity:  commonidentity.Identity{ID: convID, CustomerID: custID},
+		Type:      conversation.TypeKakaoTalk,
+		AccountID: accountID,
+	}
+	m := &message.Message{
+		Identity:       commonidentity.Identity{ID: msgID, CustomerID: custID},
+		ConversationID: convID,
+	}
+
+	mockAccount.EXPECT().Get(gomock.Any(), accountID).Return(&account.Account{
+		Identity:      commonidentity.Identity{ID: accountID, CustomerID: custID},
+		MessageFlowID: flowID,
+	}, nil)
+	mockReq.EXPECT().FlowV1ActiveflowCreate(
+		gomock.Any(), uuid.Nil, custID, flowID,
+		fmactiveflow.ReferenceTypeConversation, convID, uuid.Nil,
+		nil,
+		gomock.Any(),
+		gomock.Any(),
+	).Return(&fmactiveflow.Activeflow{Identity: commonidentity.Identity{ID: afID}}, nil)
+	mockReq.EXPECT().FlowV1VariableSetVariable(gomock.Any(), afID, gomock.Any()).Times(2).Return(nil)
+	mockReq.EXPECT().FlowV1ActiveflowExecute(gomock.Any(), afID).Return(nil)
+
+	if err := h.runExecuteModeFlow(context.Background(), cv, m); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
 func Test_runExecuteModeFlowWebchat(t *testing.T) {
 	widgetID := uuid.FromStringOrNil("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa")
 	flowID := uuid.FromStringOrNil("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb")

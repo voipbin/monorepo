@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/pkg/utilhandler"
@@ -43,6 +44,9 @@ type DBHandler interface {
 	MessageGetsByTransactionID(ctx context.Context, transactionID string, token string, limit uint64) ([]*message.Message, error)
 	MessageUpdate(ctx context.Context, id uuid.UUID, fields map[message.Field]any) error
 	MessageUpdateStatus(ctx context.Context, id uuid.UUID, status message.Status) error
+
+	HookLockTry(ctx context.Context, key string, token string, ttl time.Duration) (bool, error)
+	HookLockRelease(ctx context.Context, key string, token string) error
 }
 
 // handler database handler

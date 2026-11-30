@@ -125,10 +125,11 @@ const (
 type ReferenceType string
 
 const (
-	ReferenceTypeNone     ReferenceType = ""
-	ReferenceTypeMessage  ReferenceType = "message" // sms, mms
-	ReferenceTypeLine     ReferenceType = "line"
-	ReferenceTypeWhatsApp ReferenceType = "whatsapp"
-	ReferenceTypeEmail    ReferenceType = "email"
-	ReferenceTypeWebchat  ReferenceType = "webchat"
+	ReferenceTypeNone      ReferenceType = ""
+	ReferenceTypeMessage   ReferenceType = "message" // sms, mms
+	ReferenceTypeLine      ReferenceType = "line"
+	ReferenceTypeWhatsApp  ReferenceType = "whatsapp"
+	ReferenceTypeEmail     ReferenceType = "email"
+	ReferenceTypeWebchat   ReferenceType = "webchat"
+	ReferenceTypeKakaoTalk ReferenceType = "kakaotalk"
 )

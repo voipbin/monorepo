@@ -78,10 +78,11 @@ type Type string
 
 // list of reference types
 const (
-	TypeNone     Type = ""
-	TypeMessage  Type = "message" // sms, mms
-	TypeLine     Type = "line"
-	TypeWhatsApp Type = "whatsapp"
-	TypeEmail    Type = "email" // outbound email
-	TypeWebchat  Type = "webchat"
+	TypeNone      Type = ""
+	TypeMessage   Type = "message" // sms, mms
+	TypeLine      Type = "line"
+	TypeWhatsApp  Type = "whatsapp"
+	TypeEmail     Type = "email" // outbound email
+	TypeWebchat   Type = "webchat"
+	TypeKakaoTalk Type = "kakaotalk" // counseling talk via a dealer
 )

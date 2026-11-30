@@ -62,6 +62,10 @@ func TestValidate(t *testing.T) {
 		{"webchat valid", Address{Type: TypeWebchat, Target: "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f"}, false},
 		{"webchat invalid", Address{Type: TypeWebchat, Target: "not-a-uuid"}, true},
 
+		// TypeKakaoTalk (opaque, only non-empty)
+		{"kakaotalk valid", Address{Type: TypeKakaoTalk, Target: "UserKey_aB-9"}, false},
+		{"kakaotalk empty", Address{Type: TypeKakaoTalk, Target: ""}, true},
+
 		// TypeWebSession (UUID)
 		{"web_session valid", Address{Type: TypeWebSession, Target: "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f"}, false},
 		{"web_session invalid", Address{Type: TypeWebSession, Target: "not-a-uuid"}, true},
@@ -112,6 +116,8 @@ func TestValidateTarget(t *testing.T) {
 		{"extension valid", TypeExtension, "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f", false},
 		{"webchat valid", TypeWebchat, "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f", false},
 		{"web_session valid", TypeWebSession, "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f", false},
+		{"kakaotalk valid", TypeKakaoTalk, "UserKey_aB-9", false},
+		{"kakaotalk empty", TypeKakaoTalk, "", true},
 		{"web_session invalid", TypeWebSession, "not-a-uuid", true},
 
 		// TypeNone

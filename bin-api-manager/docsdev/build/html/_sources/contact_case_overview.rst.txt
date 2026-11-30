@@ -159,7 +159,7 @@ The response is a :ref:`Message <conversation-struct-message-message>` object (t
 
 .. note:: **AI Implementation Hint**
 
-   ``source``/``destination`` ownership validation currently only supports ``tel`` (PSTN number) channels. Cases whose peer channel is WhatsApp or LINE cannot yet send messages through this endpoint.
+   ``source``/``destination`` ownership validation currently only supports ``tel`` (PSTN number) channels. Cases whose peer channel is WhatsApp, LINE or KakaoTalk cannot yet send messages through this endpoint.
 
 
 Agent-Facing Surface

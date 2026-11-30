@@ -1756,14 +1756,17 @@ func (e ContactManagerContactSource) Valid() bool {
 
 // Defines values for ConversationManagerAccountType.
 const (
-	ConversationManagerAccountTypeLine     ConversationManagerAccountType = "line"
-	ConversationManagerAccountTypeSMS      ConversationManagerAccountType = "sms"
-	ConversationManagerAccountTypeWhatsApp ConversationManagerAccountType = "whatsapp"
+	ConversationManagerAccountTypeKakaoTalk ConversationManagerAccountType = "kakaotalk"
+	ConversationManagerAccountTypeLine      ConversationManagerAccountType = "line"
+	ConversationManagerAccountTypeSMS       ConversationManagerAccountType = "sms"
+	ConversationManagerAccountTypeWhatsApp  ConversationManagerAccountType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the ConversationManagerAccountType enum.
 func (e ConversationManagerAccountType) Valid() bool {
 	switch e {
+	case ConversationManagerAccountTypeKakaoTalk:
+		return true
 	case ConversationManagerAccountTypeLine:
 		return true
 	case ConversationManagerAccountTypeSMS:
@@ -1777,17 +1780,20 @@ func (e ConversationManagerAccountType) Valid() bool {
 
 // Defines values for ConversationManagerConversationType.
 const (
-	ConversationManagerConversationTypeEmail    ConversationManagerConversationType = "email"
-	ConversationManagerConversationTypeLine     ConversationManagerConversationType = "line"
-	ConversationManagerConversationTypeMessage  ConversationManagerConversationType = "message"
-	ConversationManagerConversationTypeNone     ConversationManagerConversationType = ""
-	ConversationManagerConversationTypeWhatsApp ConversationManagerConversationType = "whatsapp"
+	ConversationManagerConversationTypeEmail     ConversationManagerConversationType = "email"
+	ConversationManagerConversationTypeKakaoTalk ConversationManagerConversationType = "kakaotalk"
+	ConversationManagerConversationTypeLine      ConversationManagerConversationType = "line"
+	ConversationManagerConversationTypeMessage   ConversationManagerConversationType = "message"
+	ConversationManagerConversationTypeNone      ConversationManagerConversationType = ""
+	ConversationManagerConversationTypeWhatsApp  ConversationManagerConversationType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the ConversationManagerConversationType enum.
 func (e ConversationManagerConversationType) Valid() bool {
 	switch e {
 	case ConversationManagerConversationTypeEmail:
+		return true
+	case ConversationManagerConversationTypeKakaoTalk:
 		return true
 	case ConversationManagerConversationTypeLine:
 		return true
@@ -1861,17 +1867,20 @@ func (e ConversationManagerMessageDirection) Valid() bool {
 
 // Defines values for ConversationManagerMessageReferenceType.
 const (
-	ConversationManagerMessageReferenceTypeEmail    ConversationManagerMessageReferenceType = "email"
-	ConversationManagerMessageReferenceTypeLine     ConversationManagerMessageReferenceType = "line"
-	ConversationManagerMessageReferenceTypeMessage  ConversationManagerMessageReferenceType = "message"
-	ConversationManagerMessageReferenceTypeNone     ConversationManagerMessageReferenceType = ""
-	ConversationManagerMessageReferenceTypeWhatsApp ConversationManagerMessageReferenceType = "whatsapp"
+	ConversationManagerMessageReferenceTypeEmail     ConversationManagerMessageReferenceType = "email"
+	ConversationManagerMessageReferenceTypeKakaoTalk ConversationManagerMessageReferenceType = "kakaotalk"
+	ConversationManagerMessageReferenceTypeLine      ConversationManagerMessageReferenceType = "line"
+	ConversationManagerMessageReferenceTypeMessage   ConversationManagerMessageReferenceType = "message"
+	ConversationManagerMessageReferenceTypeNone      ConversationManagerMessageReferenceType = ""
+	ConversationManagerMessageReferenceTypeWhatsApp  ConversationManagerMessageReferenceType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the ConversationManagerMessageReferenceType enum.
 func (e ConversationManagerMessageReferenceType) Valid() bool {
 	switch e {
 	case ConversationManagerMessageReferenceTypeEmail:
+		return true
+	case ConversationManagerMessageReferenceTypeKakaoTalk:
 		return true
 	case ConversationManagerMessageReferenceTypeLine:
 		return true
@@ -7027,10 +7036,11 @@ type ConversationManagerAccount struct {
 	// Example: Main SMS Account
 	Name *string `json:"name,omitempty"`
 
-	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Currently used for WhatsApp accounts only.
+	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 
-	// Secret Webhook secret for signature verification. Write-only.
+	// Secret Webhook secret. Write-only. For the `kakaotalk` type it is the secret path segment of the webhook URL registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least 8 distinct characters. Treat the webhook URL as a credential.
+	//
 	//
 	// Example: whsec_...redacted...
 	Secret *string `json:"secret,omitempty"`
@@ -7050,7 +7060,8 @@ type ConversationManagerAccount struct {
 	// Example: 2026-01-15T09:30:00.000000Z
 	TmUpdate *string `json:"tm_update,omitempty"`
 
-	// Token API token for the messaging platform. Write-only.
+	// Token API token for the messaging platform. Write-only. For the `kakaotalk` type it is the API key of the counseling talk provider, and the provider must have the IP address of the platform registered for it.
+	//
 	//
 	// Example: xoxb_...redacted...
 	Token *string `json:"token,omitempty"`
@@ -7061,7 +7072,7 @@ type ConversationManagerAccount struct {
 	Type *ConversationManagerAccountType `json:"type,omitempty"`
 }
 
-// ConversationManagerAccountProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Currently used for WhatsApp accounts only.
+// ConversationManagerAccountProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
 type ConversationManagerAccountProviderData struct {
 	// AppSecret The Meta app secret for your WhatsApp Business App. Used to validate the X-Hub-Signature-256 header on inbound webhook requests from Meta.
 	//
@@ -7074,6 +7085,12 @@ type ConversationManagerAccountProviderData struct {
 	//
 	// Example: 1234567890123456
 	PhoneNumberId *string `json:"phone_number_id,omitempty"`
+
+	// SenderKey The sender profile key of the KakaoTalk channel (type `kakaotalk`), 1 to 64 characters. The webhook payload carries it and it is compared with this value.
+	//
+	//
+	// Example: a1b2c3d4e5f6...redacted...
+	SenderKey *string `json:"sender_key,omitempty"`
 }
 
 // ConversationManagerAccountType Type of the account.
@@ -12166,7 +12183,7 @@ type PostConversationAccountsJSONBody struct {
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 	Name          string  `json:"name"`
 
-	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Currently used for WhatsApp accounts only.
+	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 	Secret       string                                  `json:"secret"`
 	Token        string                                  `json:"token"`
@@ -12183,7 +12200,7 @@ type PutConversationAccountsIdJSONBody struct {
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 	Name          *string `json:"name,omitempty"`
 
-	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Currently used for WhatsApp accounts only.
+	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 	Secret       *string                                 `json:"secret,omitempty"`
 	Token        *string                                 `json:"token,omitempty"`

@@ -96,6 +96,8 @@ VoIPBin supports multiple communication channels within a single conversation.
      - WhatsApp Business messaging via Meta Cloud API
    * - email
      - Outbound email conversations
+   * - kakaotalk
+     - KakaoTalk counseling talk (text messages in an open counseling session)
    * - webchat
      - Conversations originating from an embedded webchat widget session
 
@@ -786,6 +788,63 @@ Send a test WhatsApp message to your configured phone number. VoIPBin will:
    The ``provider_data`` field is a JSON object returned in GET responses. Set it on create/update. The ``secret`` field stores the Meta webhook verify token (not the app secret — that lives inside ``provider_data.app_secret``) and is write-only. The ``token`` field stores the Meta system user access token used for outbound API calls and is also write-only.
 
    For :ref:`type field values <conversation-struct-account-type>` and additional WhatsApp-specific field details, see the :ref:`Account struct reference <conversation-struct-account>`.
+
+
+Setting Up a KakaoTalk Conversation Account
+-------------------------------------------
+
+To receive and send KakaoTalk counseling talk messages through VoIPBin, create a ``kakaotalk`` conversation account and register its webhook URL at your counseling talk provider. Only text messages inside an open counseling session are supported. A business cannot start a counseling talk, so the first message always comes from the user.
+
+**Prerequisites**
+
+- A KakaoTalk channel with the counseling talk service enabled at a counseling talk provider, and the API key of the provider.
+- The sender profile key of the channel.
+- The IP address of the platform registered at the provider for the API key.
+
+**Step 1 — Create the conversation account**
+
+.. code::
+
+    $ curl -X POST 'https://api.voipbin.net/v1.0/conversation_accounts?token=<YOUR_AUTH_TOKEN>' \
+        --header 'Content-Type: application/json' \
+        --data '{
+            "type": "kakaotalk",
+            "name": "KakaoTalk Counseling",
+            "detail": "KakaoTalk counseling talk channel for support",
+            "token": "<PROVIDER_API_KEY>",
+            "secret": "<LONG_RANDOM_WEBHOOK_SECRET>",
+            "provider_data": {
+                "sender_key": "<KAKAOTALK_SENDER_PROFILE_KEY>"
+            }
+        }'
+
+    {
+        "id": "d4e5f6a7-b8c9-0123-def0-234567890123",
+        "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+        "type": "kakaotalk",
+        "name": "KakaoTalk Counseling",
+        "detail": "KakaoTalk counseling talk channel for support",
+        "message_flow_id": "00000000-0000-0000-0000-000000000000",
+        "tm_create": "2026-01-15T09:30:00.000000Z",
+        "tm_update": "2026-01-15T09:30:00.000000Z",
+        "tm_delete": "9999-01-01T00:00:00.000000Z"
+    }
+
+``token``, ``secret`` and ``provider_data`` are write-only and are **not** returned in any response.
+
+**Step 2 — Register the webhook URL at the provider**
+
+Register ``https://hook.voipbin.net/v1.0/conversation/accounts/<account_id>/<secret>`` as the webhook URL of the channel. The URL is a credential: do not share it.
+
+**Step 3 — Verify the setup**
+
+Send a message from KakaoTalk to the channel. VoIPBin will create (or match) a conversation whose ``dialog_id`` is the user key of the provider, store the message, and run the flow of the account. Reply with ``POST /conversations/{id}/messages`` while the session is open.
+
+.. note:: **AI Implementation Hint**
+
+   ``token``, ``secret`` and ``provider_data`` are write-only for the ``kakaotalk`` type. ``secret`` is part of the webhook URL (not a signature key), so change it together with the URL registered at the provider. A send without an open counseling session is rejected before anything is sent.
+
+   For field details see the :ref:`KakaoTalk account fields <conversation-struct-account-kakaotalk>`.
 
 
 Related Documentation

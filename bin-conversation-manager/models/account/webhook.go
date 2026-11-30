@@ -37,7 +37,7 @@ func (h *Account) ConvertWebhookMessage() *WebhookMessage {
 		Name:   h.Name,
 		Detail: h.Detail,
 
-		ProviderData: h.ProviderData,
+		ProviderData: h.webhookProviderData(),
 
 		MessageFlowID: h.MessageFlowID,
 
@@ -68,4 +68,14 @@ func (h *WebhookMessage) CreateWebhookEvent() ([]byte, error) {
 	}
 
 	return m, nil
+}
+
+// webhookProviderData returns the provider_data for the customer-facing message.
+// The KakaoTalk provider_data holds the dealer sender profile key, which is a credential, so it is dropped.
+func (h *Account) webhookProviderData() json.RawMessage {
+	if h.Type == TypeKakaoTalk {
+		return nil
+	}
+
+	return h.ProviderData
 }

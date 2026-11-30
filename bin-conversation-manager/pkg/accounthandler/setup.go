@@ -29,6 +29,9 @@ func (h *accountHandler) setup(ctx context.Context, ac *account.Account) error {
 	case account.TypeWhatsApp:
 		err = h.whatsappHandler.Setup(ctx, ac)
 
+	case account.TypeKakaoTalk:
+		err = h.kakaotalkHandler.Setup(ctx, ac)
+
 	default:
 		log.Errorf("Unsupported account type. account_type: %s", ac.Type)
 		err = fmt.Errorf("unsupported account type. account_type: %s", ac.Type)
@@ -58,6 +61,9 @@ func (h *accountHandler) teardown(ctx context.Context, ac *account.Account) {
 
 	case account.TypeWhatsApp:
 		// no-op: Meta has no programmatic webhook deregistration
+
+	case account.TypeKakaoTalk:
+		// no-op: the customer removes the webhook at the dealer
 
 	default:
 		// unknown type, nothing to tear down
