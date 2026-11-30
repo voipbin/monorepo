@@ -181,7 +181,7 @@ func Test_Conversation_GetError(t *testing.T) {
 	r.Host = "hook.example.com"
 
 	expectReq := &hmhook.Hook{
-		ReceivedURI:    "hook.example.com/v1.0/conversation/line?hub.challenge=abc",
+		ReceivedURI:    "/v1.0/conversation/line?hub.challenge=abc",
 		ReceivedData:   []byte{},
 		ReceivedMethod: http.MethodGet,
 	}

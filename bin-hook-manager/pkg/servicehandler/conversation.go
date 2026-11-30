@@ -29,8 +29,11 @@ func (h *serviceHandler) Conversation(ctx context.Context, r *http.Request) (str
 		}
 	}
 
+	// Only the path and query are sent. The host is not used downstream, and joining it in front of
+	// the path makes the string unparsable when the Host header carries a port (for example, an
+	// upstream address forwarded by a reverse proxy).
 	req := &hmhook.Hook{
-		ReceivedURI:       r.Host + r.URL.RequestURI(),
+		ReceivedURI:       r.URL.RequestURI(),
 		ReceivedData:      data,
 		ReceivedMethod:    r.Method,
 		ReceivedSignature: r.Header.Get("X-Hub-Signature-256"),

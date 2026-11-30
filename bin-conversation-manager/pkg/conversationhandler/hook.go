@@ -27,7 +27,7 @@ func (h *conversationHandler) Hook(ctx context.Context, uri string, method strin
 		"data_len": len(data),
 	})
 
-	// "https://hook.voipbin.net/v1.0/conversation/accounts/<account_id>",
+	// "/v1.0/conversation/accounts/<account_id>[?query]" (path and query only; the host is not part of the uri)
 	u, err := url.Parse(uri)
 	if err != nil {
 		// the url.Error carries the whole uri, which can include a verify token. Do not wrap it.

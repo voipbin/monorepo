@@ -33,7 +33,7 @@ func (h *listenHandler) processV1HooksGet(ctx context.Context, m *sock.Request) 
 		return simpleResponse(400), nil
 	}
 
-	// hub.* params are in req.ReceivedURI (the forwarded external URL),
+	// hub.* params are in req.ReceivedURI (the forwarded request path and query),
 	// NOT in m.URI (the internal RPC path "/v1/hooks").
 	u, err := url.Parse(req.ReceivedURI)
 	if err != nil {
@@ -111,7 +111,7 @@ func uriPath(uri string) string {
 		return ""
 	}
 
-	// <host>/v1.0/conversation/accounts/<account_id>/...
+	// /v1.0/conversation/accounts/<account_id>/... (an older hook-manager put the host in front)
 	tmpVals := strings.Split(u.Path, "/")
 	if len(tmpVals) > 5 {
 		tmpVals = tmpVals[:5]
