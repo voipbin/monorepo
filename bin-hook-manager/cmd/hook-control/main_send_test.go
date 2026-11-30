@@ -121,7 +121,7 @@ func Test_runSend(t *testing.T) {
 			name:        "conversation",
 			command:     "send-conversation",
 			expectQueue: "bin-manager.conversation-manager.request",
-			expectData:  `{"received_uri":"hook.example.test/","received_data":"` + payloadBase64 + `","received_method":"POST","received_signature":""}`,
+			expectData:  `{"received_uri":"/","received_data":"` + payloadBase64 + `","received_method":"POST","received_signature":""}`,
 			expectType:  "conversation",
 		},
 	}
