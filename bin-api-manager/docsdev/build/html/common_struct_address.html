@@ -662,7 +662,7 @@
 </div>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): Address type. Determines how <code class="docutils literal notranslate"><span class="pre">target</span></code> is interpreted. See <a class="reference internal" href="#common-struct-address-type"><span class="std std-ref">Type</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">target</span></code> (String): The address endpoint. Format depends on <code class="docutils literal notranslate"><span class="pre">type</span></code>: E.164 phone number for <code class="docutils literal notranslate"><span class="pre">tel</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>), extension number for <code class="docutils literal notranslate"><span class="pre">extension</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">2001</span></code>), agent UUID for <code class="docutils literal notranslate"><span class="pre">agent</span></code> (obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>), SIP URI for <code class="docutils literal notranslate"><span class="pre">sip</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">user&#64;domain.com</span></code>), WhatsApp phone number for <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code>, webchat widget UUID for <code class="docutils literal notranslate"><span class="pre">webchat</span></code>, or webchat session UUID for <code class="docutils literal notranslate"><span class="pre">web_session</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">target</span></code> (String): The address endpoint. Format depends on <code class="docutils literal notranslate"><span class="pre">type</span></code>: E.164 phone number for <code class="docutils literal notranslate"><span class="pre">tel</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>), extension number for <code class="docutils literal notranslate"><span class="pre">extension</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">2001</span></code>), agent UUID for <code class="docutils literal notranslate"><span class="pre">agent</span></code> (obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents</span></code>), SIP URI for <code class="docutils literal notranslate"><span class="pre">sip</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">user&#64;domain.com</span></code>), WhatsApp phone number for <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code>, KakaoTalk user key for <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code>, webchat widget UUID for <code class="docutils literal notranslate"><span class="pre">webchat</span></code>, or webchat session UUID for <code class="docutils literal notranslate"><span class="pre">web_session</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String): Display name associated with the address. For <code class="docutils literal notranslate"><span class="pre">tel</span></code> type, this is the caller ID name. Optional. <strong>For ``extension`` type, this is the routing key</strong> and must be set to the target extension’s <code class="docutils literal notranslate"><span class="pre">extension</span></code> (username) field, not its <code class="docutils literal notranslate"><span class="pre">name</span></code> (display label) field. See <a class="reference internal" href="extension_struct_extension.html#extension-struct-extension-extension"><span class="std std-ref">Extension</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): A human-readable label for this address. Optional.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (String): Additional description or metadata for this address. Optional.</p></li>
@@ -741,22 +741,25 @@
 <tr class="row-odd"><td><p>extension</p></td>
 <td><p>Address for calling an extension number. <code class="docutils literal notranslate"><span class="pre">target</span></code> is the extension number string (e.g., <code class="docutils literal notranslate"><span class="pre">2001</span></code>). <code class="docutils literal notranslate"><span class="pre">target_name</span></code> must be the extension’s <code class="docutils literal notranslate"><span class="pre">extension</span></code> (username) field, not its <code class="docutils literal notranslate"><span class="pre">name</span></code> (display label) field; a mismatched value causes the call request to fail.</p></td>
 </tr>
-<tr class="row-even"><td><p>line</p></td>
+<tr class="row-even"><td><p>kakaotalk</p></td>
+<td><p>Address for a KakaoTalk counseling talk user. <code class="docutils literal notranslate"><span class="pre">target</span></code> is the user key assigned by the counseling talk provider for the channel (case sensitive).</p></td>
+</tr>
+<tr class="row-odd"><td><p>line</p></td>
 <td><p>Line type address. Used for LINE messaging integrations. <code class="docutils literal notranslate"><span class="pre">target</span></code> is the LINE user or channel ID.</p></td>
 </tr>
-<tr class="row-odd"><td><p>sip</p></td>
+<tr class="row-even"><td><p>sip</p></td>
 <td><p>SIP protocol address. <code class="docutils literal notranslate"><span class="pre">target</span></code> is a SIP URI (e.g., <code class="docutils literal notranslate"><span class="pre">user&#64;domain.com</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p>tel</p></td>
+<tr class="row-odd"><td><p>tel</p></td>
 <td><p>Telephone number address. <code class="docutils literal notranslate"><span class="pre">target</span></code> must be in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p>webchat</p></td>
+<tr class="row-even"><td><p>webchat</p></td>
 <td><p>Address for a webchat widget (the customer/agent side of a webchat conversation). <code class="docutils literal notranslate"><span class="pre">target</span></code> is the webchat widget’s UUID.</p></td>
 </tr>
-<tr class="row-even"><td><p>web_session</p></td>
+<tr class="row-odd"><td><p>web_session</p></td>
 <td><p>Address for a webchat visitor session (the visitor side of a webchat conversation). <code class="docutils literal notranslate"><span class="pre">target</span></code> is the webchat session’s UUID – the visitor’s continuity token.</p></td>
 </tr>
-<tr class="row-odd"><td><p>whatsapp</p></td>
+<tr class="row-even"><td><p>whatsapp</p></td>
 <td><p>Address for a WhatsApp conversation. <code class="docutils literal notranslate"><span class="pre">target</span></code> is the WhatsApp phone number.</p></td>
 </tr>
 </tbody>

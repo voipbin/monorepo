@@ -59,6 +59,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 - Service listens on both `:80` (HTTP) and `:443` (HTTPS) simultaneously
 - Must be accessible from external internet — DNS and firewall rules must allow inbound HTTPS
 - Logging uses logrus + joonix Stackdriver formatter
+- The gin access log and recovery use `pkg/hookpath` (not `gin.Default()`): the path is logged only up to the account id of `/v1.0/conversation/accounts/<account_id>/...` and the query is dropped, because the path of a KakaoTalk counseling talk hook carries a webhook secret; a panic is logged without a request dump
 - CORS allows all origins — expected behavior for a public webhook receiver
 
 ## Deployment (Komodo)

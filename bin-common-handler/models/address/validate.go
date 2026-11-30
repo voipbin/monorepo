@@ -32,6 +32,12 @@ func ValidateTarget(addressType Type, target string) error {
 		return validateSIP(target)
 	case TypeAgent, TypeConference, TypeLine, TypeExtension, TypeWebchat, TypeWebSession:
 		return validateUUID(target)
+	case TypeKakaoTalk:
+		// opaque, case sensitive identifier chosen by the dealer; only emptiness can be checked.
+		if target == "" {
+			return fmt.Errorf("kakaotalk target must not be empty")
+		}
+		return nil
 	default:
 		return fmt.Errorf("unknown address type: %s", addressType)
 	}

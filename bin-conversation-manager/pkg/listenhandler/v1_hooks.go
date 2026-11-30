@@ -3,12 +3,16 @@ package listenhandler
 import (
 	"context"
 	"encoding/json"
+	stderrors "errors"
 	"net/url"
+	"strings"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
 	"monorepo/bin-common-handler/models/sock"
 
 	"github.com/sirupsen/logrus"
 
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 	"monorepo/bin-conversation-manager/pkg/listenhandler/models/request"
 )
 
@@ -72,12 +76,22 @@ func (h *listenHandler) processV1HooksPost(ctx context.Context, m *sock.Request)
 	}
 	log.WithField("received_method", req.ReceivedMethod).Debugf("Received hook request. received_path: %s", uriPath(req.ReceivedURI))
 
-	// Always respond 200 to the caller regardless of Hook() outcome. Meta (and other
+	// Respond 200 to the caller regardless of Hook() outcome. Meta (and other
 	// platforms) interpret non-200 as "not delivered" and will retry. On HMAC or
 	// signature failure, Hook() discards the payload without persisting any data —
 	// returning 200 simply tells Meta not to retry a forged or replayed request.
+	//
+	// The one exception is the typed error of the KakaoTalk hook (reason prefix KAKAOTALK_ and the
+	// status unauthenticated or unavailable): the dealer must be told to retry a processing failure
+	// and to stop on a rejected one, so that error is answered as such.
 	if errHook := h.conversationHandler.Hook(ctx, req.ReceivedURI, req.ReceivedMethod, req.ReceivedSignature, req.ReceivedData); errHook != nil {
 		log.Errorf("Could not hook the message correctly. err: %v", errHook)
+
+		var ve *cerrors.VoipbinError
+		if stderrors.As(errHook, &ve) && strings.HasPrefix(ve.Reason, kakaotalkhandler.ReasonPrefix) &&
+			(ve.Status == cerrors.StatusUnauthenticated || ve.Status == cerrors.StatusUnavailable) {
+			return errorResponse(errHook), nil
+		}
 	}
 
 	res := &sock.Response{
@@ -88,13 +102,20 @@ func (h *listenHandler) processV1HooksPost(ctx context.Context, m *sock.Request)
 	return res, nil
 }
 
-// uriPath returns the path of the given uri.
-// The query of a hook uri can carry hub.verify_token, so only the path is logged.
+// uriPath returns the path of the given uri, cut after the account id.
+// The query of a hook uri can carry hub.verify_token and the path of a KakaoTalk hook carries
+// the webhook secret after the account id, so neither is logged.
 func uriPath(uri string) string {
 	u, err := url.Parse(uri)
 	if err != nil {
 		return ""
 	}
 
-	return u.Path
+	// <host>/v1.0/conversation/accounts/<account_id>/...
+	tmpVals := strings.Split(u.Path, "/")
+	if len(tmpVals) > 5 {
+		tmpVals = tmpVals[:5]
+	}
+
+	return strings.Join(tmpVals, "/")
 }

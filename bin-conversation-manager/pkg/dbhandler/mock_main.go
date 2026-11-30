@@ -17,6 +17,7 @@ import (
 	media "monorepo/bin-conversation-manager/models/media"
 	message "monorepo/bin-conversation-manager/models/message"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -189,6 +190,35 @@ func (m *MockDBHandler) ConversationUpdate(ctx context.Context, id uuid.UUID, fi
 func (mr *MockDBHandlerMockRecorder) ConversationUpdate(ctx, id, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationUpdate", reflect.TypeOf((*MockDBHandler)(nil).ConversationUpdate), ctx, id, fields)
+}
+
+// HookLockRelease mocks base method.
+func (m *MockDBHandler) HookLockRelease(ctx context.Context, key, token string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HookLockRelease", ctx, key, token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// HookLockRelease indicates an expected call of HookLockRelease.
+func (mr *MockDBHandlerMockRecorder) HookLockRelease(ctx, key, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HookLockRelease", reflect.TypeOf((*MockDBHandler)(nil).HookLockRelease), ctx, key, token)
+}
+
+// HookLockTry mocks base method.
+func (m *MockDBHandler) HookLockTry(ctx context.Context, key, token string, ttl time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HookLockTry", ctx, key, token, ttl)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// HookLockTry indicates an expected call of HookLockTry.
+func (mr *MockDBHandlerMockRecorder) HookLockTry(ctx, key, token, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HookLockTry", reflect.TypeOf((*MockDBHandler)(nil).HookLockTry), ctx, key, token, ttl)
 }
 
 // MediaCreate mocks base method.

@@ -670,7 +670,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): The messaging platform type. See <a class="reference internal" href="#conversation-struct-account-type"><span class="std std-ref">Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (string): A human-readable name for this conversation account.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (string): Additional description or notes about this account.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object): Provider-specific configuration set at creation time. Omitted if not set. For WhatsApp accounts, contains <code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> and <code class="docutils literal notranslate"><span class="pre">app_secret</span></code>. See <a class="reference internal" href="#conversation-struct-account-whatsapp"><span class="std std-ref">WhatsApp Account Fields</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object): Provider-specific configuration set at creation time. Omitted if not set. For WhatsApp accounts, contains <code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> and <code class="docutils literal notranslate"><span class="pre">app_secret</span></code>. See <a class="reference internal" href="#conversation-struct-account-whatsapp"><span class="std std-ref">WhatsApp Account Fields</span></a>. For KakaoTalk accounts it is write-only and is never returned. See <a class="reference internal" href="#conversation-struct-account-kakaotalk"><span class="std std-ref">KakaoTalk Account Fields</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> (UUID): The flow to execute when a message is received on this account. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no flow is assigned.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this account was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this account.</p></li>
@@ -696,6 +696,43 @@
 </tr>
 <tr class="row-even"><td><p>whatsapp</p></td>
 <td><p>WhatsApp Business account (Meta Cloud API)</p></td>
+</tr>
+<tr class="row-odd"><td><p>kakaotalk</p></td>
+<td><p>KakaoTalk counseling talk channel</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">secret</span></code>, <code class="docutils literal notranslate"><span class="pre">token</span></code> and <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> mean different things for each type:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Type</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">secret</span></code> (write-only)</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">token</span></code> (write-only)</p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>line</p></td>
+<td><p>Channel secret.</p></td>
+<td><p>Channel access token.</p></td>
+<td><p>Not used.</p></td>
+</tr>
+<tr class="row-odd"><td><p>sms</p></td>
+<td><p>Not used.</p></td>
+<td><p>Not used.</p></td>
+<td><p>Not used.</p></td>
+</tr>
+<tr class="row-even"><td><p>whatsapp</p></td>
+<td><p>Webhook verify token.</p></td>
+<td><p>Meta system user access token.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> and <code class="docutils literal notranslate"><span class="pre">app_secret</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>kakaotalk</p></td>
+<td><p>Secret path segment of the webhook URL.</p></td>
+<td><p>API key of the counseling talk provider.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sender_key</span></code> (write-only).</p></td>
 </tr>
 </tbody>
 </table>
@@ -739,6 +776,35 @@
 <p><strong>Outbound messages</strong></p>
 <p>VoIPBin sends outbound text messages via the Meta Cloud API using the <code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> from <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> and the <code class="docutils literal notranslate"><span class="pre">token</span></code> you configured. The <code class="docutils literal notranslate"><span class="pre">wamid</span></code> returned by Meta is stored as the conversation message’s <code class="docutils literal notranslate"><span class="pre">transaction_id</span></code>.</p>
 </section>
+<section id="kakaotalk-account-fields">
+<span id="conversation-struct-account-kakaotalk"></span><h2>KakaoTalk Account Fields<a class="headerlink" href="#kakaotalk-account-fields" title="Link to this heading">¶</a></h2>
+<p>A <code class="docutils literal notranslate"><span class="pre">kakaotalk</span></code> account connects one KakaoTalk counseling talk channel. When creating it, the following fields are required in addition to <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, and <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">token</span></code> (string, write-only): The API key of the counseling talk provider. It is used to send outbound messages. The provider only accepts calls from IP addresses registered for the key, so register the IP address of the platform at the provider. Never returned in API responses.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">secret</span></code> (string, write-only): The secret path segment of the webhook URL. 16 to 128 characters of <code class="docutils literal notranslate"><span class="pre">A-Z</span></code>, <code class="docutils literal notranslate"><span class="pre">a-z</span></code>, <code class="docutils literal notranslate"><span class="pre">0-9</span></code>, <code class="docutils literal notranslate"><span class="pre">_</span></code> and <code class="docutils literal notranslate"><span class="pre">-</span></code>, with at least 8 distinct characters. Use a long random value. Never returned in API responses.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object, write-only): Contains <code class="docutils literal notranslate"><span class="pre">sender_key</span></code> (string, 1 to 64 characters), the sender profile key of the KakaoTalk channel. It is compared with the key in every inbound webhook. Never returned in API responses, and a <code class="docutils literal notranslate"><span class="pre">PUT</span></code> replaces the whole object.</p></li>
+</ul>
+<p>A request with an invalid <code class="docutils literal notranslate"><span class="pre">token</span></code>, <code class="docutils literal notranslate"><span class="pre">secret</span></code> or <code class="docutils literal notranslate"><span class="pre">sender_key</span></code> is rejected with <code class="docutils literal notranslate"><span class="pre">400</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The webhook URL contains <code class="docutils literal notranslate"><span class="pre">secret</span></code> and anyone who knows it can post messages to the account. Treat the URL as a credential. When you change <code class="docutils literal notranslate"><span class="pre">secret</span></code>, change the URL registered at the provider at the same time. Webhooks sent in between are rejected and the provider gives up after three retries.</p>
+</div>
+</section>
+<section id="kakaotalk-webhook-url">
+<span id="conversation-struct-account-kakaotalk-webhook"></span><h2>KakaoTalk Webhook URL<a class="headerlink" href="#kakaotalk-webhook-url" title="Link to this heading">¶</a></h2>
+<p>Register the following URL at the counseling talk provider as the webhook URL of the channel:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">hook</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">conversation</span><span class="o">/</span><span class="n">accounts</span><span class="o">/</span><span class="p">{</span><span class="n">account_id</span><span class="p">}</span><span class="o">/</span><span class="p">{</span><span class="n">secret</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>Replace <code class="docutils literal notranslate"><span class="pre">{account_id}</span></code> with the <code class="docutils literal notranslate"><span class="pre">id</span></code> returned when the account is created and <code class="docutils literal notranslate"><span class="pre">{secret}</span></code> with the <code class="docutils literal notranslate"><span class="pre">secret</span></code> you configured. The provider appends <code class="docutils literal notranslate"><span class="pre">/cstalk/message</span></code> (and other event names) to the URL.</p>
+<ul class="simple">
+<li><p>Only text messages are stored. Image and file messages and other events are acknowledged and ignored.</p></li>
+<li><p>A webhook that fails authentication is answered with <code class="docutils literal notranslate"><span class="pre">401</span></code> and nothing is stored. A webhook that could not be processed is answered with an error so that the provider retries it. A message that was already stored is stored once even if the provider sends it again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> is the user key assigned by the provider for this channel (1 to 64 characters, case sensitive), and <code class="docutils literal notranslate"><span class="pre">transaction_id</span></code> is the message key of the provider.</p></li>
+</ul>
+<p><strong>Outbound messages</strong></p>
+<p>A text message of 1 to 1,000 characters can be sent in a conversation (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>) while the counseling session is open: the user sent a message within the last 30 days. A message to a user without an open session is rejected with <code class="docutils literal notranslate"><span class="pre">FailedPrecondition</span></code> and nothing is sent, because KakaoTalk does not allow a business to start a counseling talk. The provider is the final judge of the session, so a message can also be rejected after the check, and then its status is <code class="docutils literal notranslate"><span class="pre">failed</span></code>. Sending to a counseling talk peer from a Case is not supported.</p>
+</section>
 <section id="examples">
 <h2>Examples<a class="headerlink" href="#examples" title="Link to this heading">¶</a></h2>
 <p>LINE account (no <code class="docutils literal notranslate"><span class="pre">provider_data</span></code>):</p>
@@ -748,6 +814,20 @@
     <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"line"</span><span class="p">,</span>
     <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Customer Support LINE"</span><span class="p">,</span>
     <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"LINE account for customer support inquiries"</span><span class="p">,</span>
+    <span class="s2">"message_flow_id"</span><span class="p">:</span> <span class="s2">"b2c3d4e5-f6a7-8901-bcde-f12345678901"</span><span class="p">,</span>
+    <span class="s2">"tm_create"</span><span class="p">:</span> <span class="s2">"2024-03-01T10:00:00.000000Z"</span><span class="p">,</span>
+    <span class="s2">"tm_update"</span><span class="p">:</span> <span class="s2">"2024-03-01T10:00:00.000000Z"</span><span class="p">,</span>
+    <span class="s2">"tm_delete"</span><span class="p">:</span> <span class="s2">"9999-01-01T00:00:00.000000Z"</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>KakaoTalk account (<code class="docutils literal notranslate"><span class="pre">secret</span></code>, <code class="docutils literal notranslate"><span class="pre">token</span></code> and <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> are write-only and not returned):</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"d4e5f6a7-b8c9-0123-def0-234567890123"</span><span class="p">,</span>
+    <span class="s2">"customer_id"</span><span class="p">:</span> <span class="s2">"5e4a0680-804e-11ec-8477-2fea5968d85b"</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"kakaotalk"</span><span class="p">,</span>
+    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"KakaoTalk Counseling"</span><span class="p">,</span>
+    <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"KakaoTalk counseling talk channel for support"</span><span class="p">,</span>
     <span class="s2">"message_flow_id"</span><span class="p">:</span> <span class="s2">"b2c3d4e5-f6a7-8901-bcde-f12345678901"</span><span class="p">,</span>
     <span class="s2">"tm_create"</span><span class="p">:</span> <span class="s2">"2024-03-01T10:00:00.000000Z"</span><span class="p">,</span>
     <span class="s2">"tm_update"</span><span class="p">:</span> <span class="s2">"2024-03-01T10:00:00.000000Z"</span><span class="p">,</span>
@@ -839,6 +919,8 @@
 <li><a class="reference internal" href="#type">Type</a></li>
 <li><a class="reference internal" href="#whatsapp-account-fields">WhatsApp Account Fields</a></li>
 <li><a class="reference internal" href="#whatsapp-webhook-url">WhatsApp Webhook URL</a></li>
+<li><a class="reference internal" href="#kakaotalk-account-fields">KakaoTalk Account Fields</a></li>
+<li><a class="reference internal" href="#kakaotalk-webhook-url">KakaoTalk Webhook URL</a></li>
 <li><a class="reference internal" href="#examples">Examples</a></li>
 </ul>
 </li>

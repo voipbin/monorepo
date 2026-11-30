@@ -15,6 +15,7 @@ import (
 	"monorepo/bin-conversation-manager/models/message"
 	"monorepo/bin-conversation-manager/pkg/accounthandler"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 	"monorepo/bin-conversation-manager/pkg/linehandler"
 	"monorepo/bin-conversation-manager/pkg/smshandler"
 	"monorepo/bin-conversation-manager/pkg/whatsapphandler"
@@ -33,14 +34,15 @@ func Test_NewMessageHandler(t *testing.T) {
 	mockLine := linehandler.NewMockLineHandler(mc)
 	mockSMS := smshandler.NewMockSMSHandler(mc)
 	mockWhatsApp := whatsapphandler.NewMockWhatsAppHandler(mc)
+	mockKakaoTalk := kakaotalkhandler.NewMockKakaoTalkHandler(mc)
 
-	res, ok := NewMessageHandler(mockDB, mockNotify, mockReq, mockAccount, mockLine, mockSMS, mockWhatsApp).(*messageHandler)
+	res, ok := NewMessageHandler(mockDB, mockNotify, mockReq, mockAccount, mockLine, mockSMS, mockWhatsApp, mockKakaoTalk).(*messageHandler)
 	if !ok {
 		t.Fatalf("NewMessageHandler() did not return a *messageHandler")
 	}
 
 	if res.db != mockDB || res.notifyHandler != mockNotify || res.reqHandler != mockReq || res.accountHandler != mockAccount ||
-		res.lineHandler != mockLine || res.smsHandler != mockSMS || res.whatsappHandler != mockWhatsApp {
+		res.lineHandler != mockLine || res.smsHandler != mockSMS || res.whatsappHandler != mockWhatsApp || res.kakaotalkHandler != mockKakaoTalk {
 		t.Errorf("NewMessageHandler() did not keep the given handlers")
 	}
 	if res.utilHandler == nil {

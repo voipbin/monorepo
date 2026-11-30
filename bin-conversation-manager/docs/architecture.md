@@ -13,6 +13,7 @@ cmd/conversation-manager/main.go
     ├── pkg/messagehandler       (message create/send/status)
     ├── pkg/linehandler          (LINE Bot SDK v7 integration)
     ├── pkg/whatsapphandler      (WhatsApp Meta Cloud API integration)
+    ├── pkg/kakaotalkhandler     (KakaoTalk counseling talk integration)
     ├── pkg/smshandler           (SMS/MMS via message-manager RPC)
     ├── pkg/listenhandler        (RabbitMQ RPC router)
     └── pkg/subscribehandler     (event consumer from message-manager)
@@ -30,9 +31,10 @@ cmd/conversation-manager/main.go
 | Transport | notifyhandler (bin-common-handler) | Publishes conversation/message events to the global topic exchange `bin-manager.event`; as of VOIP-1407 this is the sole publish path (the fanout exchange `bin-manager.conversation-manager.event` is no longer published to) |
 | Domain | `pkg/conversationhandler` | Create/get/update conversations; process platform webhooks; execute-mode dispatch (agent vs flow); event handling |
 | Domain | `pkg/messagehandler` | Create message records; dispatch outbound messages; status tracking |
-| Domain | `pkg/accounthandler` | CRUD for platform credentials (LINE channel secret/token, SMS credentials, WhatsApp Meta credentials) |
+| Domain | `pkg/accounthandler` | CRUD for platform credentials (LINE channel secret/token, SMS credentials, WhatsApp Meta credentials, KakaoTalk counseling talk API key and sender key) |
 | Platform | `pkg/linehandler` | LINE Bot SDK: webhook signature verification, message send/receive |
 | Platform | `pkg/whatsapphandler` | WhatsApp Meta Cloud API: HMAC webhook validation, hub challenge verification, message send/receive |
+| Platform | `pkg/kakaotalkhandler` | KakaoTalk counseling talk: path-secret webhook authentication, per-user lock and duplicate check, text send inside an open session |
 | Platform | `pkg/smshandler` | SMS/MMS sending via RPC to message-manager (medias → `MessageV1MessageSendMMS`, otherwise `MessageV1MessageSend`) |
 | Data | `pkg/dbhandler` | MySQL CRUD using Squirrel SQL builder |
 | Data | `pkg/cachehandler` | Redis cache for account/conversation lookups |
@@ -51,7 +53,7 @@ ListenHandler routes over `bin-manager.conversation-manager.request`:
 | `GET/PUT /v1/conversations/<uuid>` | Get / update conversation |
 | `POST /v1/conversations` | Create conversation |
 | `GET /v1/hooks` | Meta hub challenge verification (WhatsApp) |
-| `POST /v1/hooks` | Incoming platform webhook (LINE, WhatsApp, etc.) |
+| `POST /v1/hooks` | Incoming platform webhook (LINE, WhatsApp, KakaoTalk, etc.) |
 | `GET /v1/messages?` | List messages (paginated) |
 | `POST /v1/messages` | Create message record |
 | `POST /v1/messages/create` | Create and send message |
@@ -107,7 +109,7 @@ Every inbound message (LINE/WhatsApp webhook or SMS event) is dispatched by `con
 | Mode | Condition | Action |
 |------|-----------|--------|
 | `ExecuteModeAgent` | `OwnerType == agent` and `OwnerID != uuid.Nil` | No flow triggered. The agent UI receives the new message via the `message_created` event filtered on `OwnerID`. Logging only. |
-| `ExecuteModeFlow` | otherwise | Resolve the per-type flow source and start an activeflow. LINE/WhatsApp use `account.MessageFlowID`; SMS uses `number.MessageFlowID` resolved from `self.target`. A `uuid.Nil` flow id is a no-op. |
+| `ExecuteModeFlow` | otherwise | Resolve the per-type flow source and start an activeflow. LINE/WhatsApp/KakaoTalk use `account.MessageFlowID`; SMS uses `number.MessageFlowID` resolved from `self.target`. A `uuid.Nil` flow id is a no-op. |
 
 `ExecuteModeNone` is reserved (not currently produced by `getExecuteMode`). The flow integration creates an activeflow (`reference_type=conversation`), injects conversation variables, and executes it.
 
@@ -117,4 +119,5 @@ The service receives inbound webhooks from external platforms via the `POST /v1/
 
 - **LINE**: `pkg/linehandler/hook.go` verifies the channel signature, parses the payload, and produces conversation/message records.
 - **WhatsApp**: `pkg/whatsapphandler/hook.go` validates the Meta `X-Hub-Signature-256` HMAC (using `app_secret` from `provider_data`), parses the Cloud API payload, and produces conversation/message records. `GET /v1/hooks` answers the Meta hub challenge (`hub.mode`/`hub.verify_token`/`hub.challenge`) via `whatsapphandler.VerifyWebhook`. On signature failure the payload is discarded without persistence, and the endpoint still returns 200 so Meta does not retry a forged request (duplicate valid-signature deliveries are deduplicated by transaction/wamid, not by the 200).
+- **KakaoTalk**: the webhook URL is `.../v1.0/conversation/accounts/<account_id>/<secret>` and the provider appends `/cstalk/<event>`. `conversationhandler.Hook` recognizes the `cstalk` path segment before it loads the account, so an account lookup failure is answered as such. `pkg/kakaotalkhandler/hook.go` compares the path secret (digest, constant time) and the payload `senderKey` with the stored values, re-checks the stored `secret` and `sender_key` on every delivery, takes a short per-(account, user key) Redis lock, skips an already stored `msgKey` (stored as `transaction_id`), and creates the conversation and the incoming message. Only `message` events with `msgType` `TEXT` are stored; every other event or type is acknowledged and ignored. A failed check gives a typed `Unauthenticated` error (HTTP 401), a failure before the message is stored gives a typed `Unavailable` error (the provider retries), and a flow start failure after the message is stored is logged only. `listenhandler` turns only typed errors with the `KAKAOTALK_` reason prefix into a non-200 hook answer; every other hook error is still answered 200. The hook logs carry the path only up to the account id and the body length, never the body.
 - Hook URI pattern in the platform account config: `/v1.0/conversation/accounts/<account_id>`

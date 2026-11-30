@@ -13,6 +13,7 @@ import (
 
 	"monorepo/bin-conversation-manager/models/account"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 	"monorepo/bin-conversation-manager/pkg/linehandler"
 	"monorepo/bin-conversation-manager/pkg/whatsapphandler"
 )
@@ -26,13 +27,14 @@ func Test_NewAccountHandler(t *testing.T) {
 	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 	mockLine := linehandler.NewMockLineHandler(mc)
 	mockWhatsApp := whatsapphandler.NewMockWhatsAppHandler(mc)
+	mockKakaoTalk := kakaotalkhandler.NewMockKakaoTalkHandler(mc)
 
-	res, ok := NewAccountHandler(mockDB, mockReq, mockNotify, mockLine, mockWhatsApp).(*accountHandler)
+	res, ok := NewAccountHandler(mockDB, mockReq, mockNotify, mockLine, mockWhatsApp, mockKakaoTalk).(*accountHandler)
 	if !ok {
 		t.Fatalf("NewAccountHandler() did not return an *accountHandler")
 	}
 
-	if res.db != mockDB || res.reqHandler != mockReq || res.notifyHandler != mockNotify || res.lineHandler != mockLine || res.whatsappHandler != mockWhatsApp {
+	if res.db != mockDB || res.reqHandler != mockReq || res.notifyHandler != mockNotify || res.lineHandler != mockLine || res.whatsappHandler != mockWhatsApp || res.kakaotalkHandler != mockKakaoTalk {
 		t.Errorf("NewAccountHandler() did not keep the given handlers")
 	}
 	if res.utilHandler == nil {
@@ -84,6 +86,51 @@ func Test_setup_whatsApp(t *testing.T) {
 	}
 }
 
+func Test_setup_kakaoTalk(t *testing.T) {
+	errSetup := errors.New("invalid field")
+
+	tests := []struct {
+		name string
+
+		setupErr error
+
+		expectErr bool
+	}{
+		{name: "the provider setup succeeds"},
+		{name: "the validation failure is returned with the context", setupErr: errSetup, expectErr: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockKakaoTalk := kakaotalkhandler.NewMockKakaoTalkHandler(mc)
+			// the other providers are strict mocks without calls
+			h := accountHandler{
+				lineHandler:      linehandler.NewMockLineHandler(mc),
+				whatsappHandler:  whatsapphandler.NewMockWhatsAppHandler(mc),
+				kakaotalkHandler: mockKakaoTalk,
+			}
+
+			ctx := context.Background()
+			ac := &account.Account{Type: account.TypeKakaoTalk}
+			mockKakaoTalk.EXPECT().Setup(ctx, ac).Return(tt.setupErr)
+
+			err := h.setup(ctx, ac)
+			if !tt.expectErr {
+				if err != nil {
+					t.Errorf("setup() error = %v, want nil", err)
+				}
+				return
+			}
+			if !errors.Is(err, errSetup) || !strings.Contains(err.Error(), "could not setup the account") {
+				t.Errorf("setup() error = %v, want the validation error wrapped with the context", err)
+			}
+		})
+	}
+}
+
 func Test_setup_unsupportedType(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
@@ -110,6 +157,7 @@ func Test_teardown_providers(t *testing.T) {
 		{name: "line calls the provider", accountType: account.TypeLine, expectLine: true},
 		{name: "sms has nothing to tear down", accountType: account.TypeSMS},
 		{name: "whatsapp has nothing to tear down", accountType: account.TypeWhatsApp},
+		{name: "kakaotalk has nothing to tear down", accountType: account.TypeKakaoTalk},
 		{name: "an unknown type has nothing to tear down", accountType: account.Type("unknown")},
 	}
 

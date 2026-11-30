@@ -201,6 +201,11 @@ func TestTypeConstants(t *testing.T) {
 			constant: TypeWhatsApp,
 			expected: "whatsapp",
 		},
+		{
+			name:     "type_kakaotalk",
+			constant: TypeKakaoTalk,
+			expected: "kakaotalk",
+		},
 	}
 
 	for _, tt := range tests {

@@ -63,13 +63,19 @@ type Type string
 
 // list of types
 const (
-	TypeLine     Type = "line"
-	TypeSMS      Type = "sms"
-	TypeWhatsApp Type = "whatsapp"
+	TypeLine      Type = "line"
+	TypeSMS       Type = "sms"
+	TypeWhatsApp  Type = "whatsapp"
+	TypeKakaoTalk Type = "kakaotalk"
 )
 
 // WhatsAppProviderData holds WhatsApp-specific credentials stored in provider_data JSON.
 type WhatsAppProviderData struct {
 	PhoneNumberID string `json:"phone_number_id"`
 	AppSecret     string `json:"app_secret"`
+}
+
+// KakaoTalkProviderData holds KakaoTalk counseling-talk settings stored in provider_data JSON.
+type KakaoTalkProviderData struct {
+	SenderKey string `json:"sender_key"`
 }

@@ -34,6 +34,10 @@ func caseMessagePeerTypeToConversationType(peerType commonaddress.Type) cvconver
 		return cvconversation.TypeWhatsApp
 	case commonaddress.TypeEmail:
 		return cvconversation.TypeEmail
+	case commonaddress.TypeKakaoTalk:
+		// no account is attached to a conversation created here, so a send is rejected by the
+		// conversation-manager. The mapping only keeps the peer out of the sms default.
+		return cvconversation.TypeKakaoTalk
 	default:
 		// commonaddress.TypeTel and any other/unknown value default to
 		// TypeMessage (sms/mms) -- the common case for a phone-number

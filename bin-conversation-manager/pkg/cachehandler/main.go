@@ -4,6 +4,7 @@ package cachehandler
 
 import (
 	"context"
+	"time"
 
 	"github.com/go-redis/redis/v8"
 	"github.com/gofrs/uuid"
@@ -37,6 +38,11 @@ type CacheHandler interface {
 
 	MessageSet(ctx context.Context, cv *message.Message) error
 	MessageGet(ctx context.Context, id uuid.UUID) (*message.Message, error)
+
+	// LockTry takes the short lock of the given key for the owner token. It returns false, nil when the lock is held.
+	LockTry(ctx context.Context, key string, token string, ttl time.Duration) (bool, error)
+	// LockRelease releases the lock only when it is still held with the given owner token.
+	LockRelease(ctx context.Context, key string, token string) error
 }
 
 // NewHandler creates DBHandler

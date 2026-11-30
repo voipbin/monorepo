@@ -17,6 +17,7 @@ import (
 	"monorepo/bin-conversation-manager/models/message"
 	"monorepo/bin-conversation-manager/pkg/accounthandler"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/kakaotalkhandler"
 	"monorepo/bin-conversation-manager/pkg/linehandler"
 	"monorepo/bin-conversation-manager/pkg/smshandler"
 	"monorepo/bin-conversation-manager/pkg/whatsapphandler"
@@ -94,10 +95,11 @@ type messageHandler struct {
 	notifyHandler notifyhandler.NotifyHandler
 	reqHandler    requesthandler.RequestHandler
 
-	accountHandler  accounthandler.AccountHandler
-	lineHandler     linehandler.LineHandler
-	smsHandler      smshandler.SMSHandler
-	whatsappHandler whatsapphandler.WhatsAppHandler
+	accountHandler   accounthandler.AccountHandler
+	lineHandler      linehandler.LineHandler
+	smsHandler       smshandler.SMSHandler
+	whatsappHandler  whatsapphandler.WhatsAppHandler
+	kakaotalkHandler kakaotalkhandler.KakaoTalkHandler
 }
 
 // NewMessageHandler returns a new ConversationHandler
@@ -109,6 +111,7 @@ func NewMessageHandler(
 	lineHandler linehandler.LineHandler,
 	smsHandler smshandler.SMSHandler,
 	whatsappHandler whatsapphandler.WhatsAppHandler,
+	kakaotalkHandler kakaotalkhandler.KakaoTalkHandler,
 ) MessageHandler {
 	return &messageHandler{
 		utilHandler:   utilhandler.NewUtilHandler(),
@@ -116,9 +119,10 @@ func NewMessageHandler(
 		notifyHandler: notifyHandler,
 		reqHandler:    reqHandler,
 
-		accountHandler:  accountHandler,
-		lineHandler:     lineHandler,
-		smsHandler:      smsHandler,
-		whatsappHandler: whatsappHandler,
+		accountHandler:   accountHandler,
+		lineHandler:      lineHandler,
+		smsHandler:       smsHandler,
+		whatsappHandler:  whatsappHandler,
+		kakaotalkHandler: kakaotalkHandler,
 	}
 }

@@ -1,6 +1,6 @@
 # bin-conversation-manager
 
-Multi-channel conversation management service. Handles SMS/MMS, LINE, and WhatsApp messaging threads, incoming/outgoing message delivery, and platform account credentials.
+Multi-channel conversation management service. Handles SMS/MMS, LINE, WhatsApp, and KakaoTalk counseling talk messaging threads, incoming/outgoing message delivery, and platform account credentials.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 
@@ -13,11 +13,11 @@ Multi-channel conversation management service. Handles SMS/MMS, LINE, and WhatsA
 
 ## Key concepts
 
-- **Account** — platform credentials (LINE channel secret/token, SMS provider, WhatsApp Meta credentials); type: `sms` | `line` | `whatsapp`
-- **Conversation** — thread between two parties identified by `(account_id, dialog_id)`; type: `message` | `line` | `whatsapp`
+- **Account** — platform credentials (LINE channel secret/token, SMS provider, WhatsApp Meta credentials, KakaoTalk counseling talk API key and sender key); type: `sms` | `line` | `whatsapp` | `kakaotalk`
+- **Conversation** — thread between two parties identified by `(account_id, dialog_id)`; type: `message` | `line` | `whatsapp` | `kakaotalk`
 - **Message** — individual message; direction `incoming`/`outgoing`, status `progressing`/`done`/`failed`
 - **DialogID** — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, SMS thread)
-- Incoming LINE/WhatsApp messages arrive via `POST /v1/hooks`; incoming SMS/MMS arrive via `message-manager` event subscription
+- Incoming LINE/WhatsApp/KakaoTalk messages arrive via `POST /v1/hooks`; incoming SMS/MMS arrive via `message-manager` event subscription
 
 ## Database migrations
 

@@ -65,6 +65,7 @@ func TestNormalizeTarget(t *testing.T) {
 		{"extension identity", TypeExtension, "2000", "2000", nil},
 		{"none identity", TypeNone, "anything", "anything", nil},
 		{"webchat identity", TypeWebchat, "07d16b0a-302f-4db8-ae4a-a2c9a65f88b7", "07d16b0a-302f-4db8-ae4a-a2c9a65f88b7", nil},
+		{"kakaotalk identity keeps case", TypeKakaoTalk, "UserKey_aB-9", "UserKey_aB-9", nil},
 		{"web_session identity", TypeWebSession, "07d16b0a-302f-4db8-ae4a-a2c9a65f88b7", "07d16b0a-302f-4db8-ae4a-a2c9a65f88b7", nil},
 	}
 
