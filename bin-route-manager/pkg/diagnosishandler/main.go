@@ -41,6 +41,10 @@ type DiagnosisHandler interface {
 
 	// GetLatest returns the latest report of the provider.
 	GetLatest(ctx context.Context, providerID uuid.UUID) (*diagnosis.Diagnosis, error)
+
+	// Wait blocks until every runner has finished its cleanup or ctx is done. The service calls it after the service
+	// context was cancelled, so a real call is hung up before the process exits.
+	Wait(ctx context.Context)
 }
 
 // ipResolver is the lookup the allow list step uses. *net.Resolver satisfies it.

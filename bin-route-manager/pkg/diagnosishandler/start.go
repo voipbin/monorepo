@@ -318,6 +318,19 @@ func (h *diagnosisHandler) Start(
 	return &res, nil
 }
 
+// Wait implements DiagnosisHandler.
+func (h *diagnosisHandler) Wait(ctx context.Context) {
+	done := make(chan struct{})
+	go func() {
+		h.wg.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-ctx.Done():
+	}
+}
+
 // Get implements DiagnosisHandler.
 func (h *diagnosisHandler) Get(ctx context.Context, providerID uuid.UUID, diagnosisID uuid.UUID) (*diagnosis.Diagnosis, error) {
 	d, err := h.cache.DiagnosisGet(ctx, diagnosisID)

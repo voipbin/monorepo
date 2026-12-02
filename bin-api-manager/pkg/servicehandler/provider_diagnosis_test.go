@@ -471,6 +471,23 @@ func Test_ProviderDiagnosisInterpret(t *testing.T) {
 		}
 	})
 
+	t.Run("a running report is refused before any model call", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+		mockReq := requesthandler.NewMockRequestHandler(mc)
+		h := &serviceHandler{reqHandler: mockReq}
+		ctx := context.Background()
+
+		running := testDiagnosisWithSecrets()
+		running.Status = rmdiagnosis.StatusRunning
+		mockReq.EXPECT().RouteV1ProviderGet(ctx, testDiagProviderID).Return(testProviderWithSecrets(), nil)
+		mockReq.EXPECT().RouteV1ProviderDiagnosisGet(ctx, testDiagProviderID, testDiagDiagnosisID).Return(running, nil)
+
+		if _, err := h.ProviderDiagnosisInterpret(ctx, agent, testDiagProviderID, testDiagDiagnosisID); err == nil {
+			t.Errorf("Wrong match. expect: error")
+		}
+	})
+
 	t.Run("diagnosis of another provider", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()

@@ -414,7 +414,7 @@ func Test_buildProbeSDP(t *testing.T) {
 		{"pcma", "m=audio 9 RTP/AVP 8\r\n"},
 		{"PCMU, pcma", "m=audio 9 RTP/AVP 0 8\r\n"},
 		{"alaw,ulaw", "m=audio 9 RTP/AVP 8 0\r\n"},
-		{"opus,g729", "m=audio 9 RTP/AVP 0 8\r\n"},
+		{"opus,speex", "m=audio 9 RTP/AVP 0 8\r\n"},
 		{"pcmu,pcmu", "m=audio 9 RTP/AVP 0\r\n"},
 	}
 	for _, tt := range tests {

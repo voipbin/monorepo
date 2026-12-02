@@ -93,6 +93,7 @@ func Test_HelperSteps_onlySafeValues(t *testing.T) {
 				EvRequestURI:      "sip:+15550100@sip.example.com",
 				EvHeadersOmitted:  []string{"X-Account", "a header with spaces"},
 				EvFirstResponseMs: float64(120),
+				EvHangupReason:    "15550100",
 			},
 		},
 		{ID: StepSignalOptions, Status: StepStatusFail, HintCode: "text with spaces", Evidence: map[string]any{EvAttemptCodes: []any{"200", "no-response", "free text 1"}}},
@@ -101,7 +102,7 @@ func Test_HelperSteps_onlySafeValues(t *testing.T) {
 
 	got := d.HelperSteps()
 	b, _ := json.Marshal(got)
-	for _, leak := range []string{"+15550100", "203.0.113.9", "Forbidden", "sip:+", "spaces", "free text"} {
+	for _, leak := range []string{"+15550100", "203.0.113.9", "Forbidden", "sip:+", "15550100", "spaces", "free text"} {
 		if strings.Contains(string(b), leak) {
 			t.Errorf("Wrong match. helper steps hold %q: %s", leak, b)
 		}

@@ -88,6 +88,18 @@ func (mr *MockDiagnosisHandlerMockRecorder) Start(ctx, customerID, providerID, s
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockDiagnosisHandler)(nil).Start), ctx, customerID, providerID, scenarios, destination, source, inboundNumberID, observe)
 }
 
+// Wait mocks base method.
+func (m *MockDiagnosisHandler) Wait(ctx context.Context) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "Wait", ctx)
+}
+
+// Wait indicates an expected call of Wait.
+func (mr *MockDiagnosisHandlerMockRecorder) Wait(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Wait", reflect.TypeOf((*MockDiagnosisHandler)(nil).Wait), ctx)
+}
+
 // MockipResolver is a mock of ipResolver interface.
 type MockipResolver struct {
 	ctrl     *gomock.Controller

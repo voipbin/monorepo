@@ -7,6 +7,8 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/rtpstat"
 	"monorepo/bin-call-manager/pkg/dbhandler"
@@ -34,7 +36,8 @@ func (h *callHandler) RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.
 
 	cn, err := h.channelHandler.Get(ctx, c.ChannelID)
 	if err != nil {
-		if stderrors.Is(err, dbhandler.ErrNotFound) {
+		var ve *cerrors.VoipbinError
+		if stderrors.Is(err, dbhandler.ErrNotFound) || (stderrors.As(err, &ve) && ve.Reason == "CHANNEL_NOT_FOUND") {
 			log.Debugf("The channel of the call was not found. channel_id: %s", c.ChannelID)
 			return &rtpstat.Stats{}, nil
 		}
@@ -95,7 +98,7 @@ func extractRTPStats(queryRes map[string]interface{}, fromTag string) *rtpstat.S
 			continue
 		}
 
-		internal := fromTag != "" && tagKey == fromTag
+		internal := tagKey == fromTag
 		for _, mediaRaw := range medias {
 			media, ok := mediaRaw.(map[string]interface{})
 			if !ok {

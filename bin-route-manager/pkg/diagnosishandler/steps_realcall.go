@@ -193,6 +193,7 @@ func (r *run) hangupLiveCall(ctx context.Context) {
 
 	if _, err := r.h.reqHandler.CallV1CallHangup(ctx, r.liveCallID); err != nil {
 		r.log().Errorf("Could not hang up the call at the cleanup. err: %v", err)
+		return // the id stays, so a later cleanup can try again
 	}
 	r.liveCallID = uuid.Nil
 }

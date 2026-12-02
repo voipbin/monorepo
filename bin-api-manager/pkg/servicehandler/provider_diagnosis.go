@@ -156,6 +156,10 @@ func (h *serviceHandler) ProviderDiagnosisInterpret(ctx context.Context, a *auth
 		return nil, fmt.Errorf("%w: diagnosis not found", serviceerrors.ErrNotFound)
 	}
 
+	if diag.Status == rmdiagnosis.StatusRunning {
+		return nil, cerrors.FailedPrecondition(commonoutline.ServiceNameAPIManager, "DIAGNOSIS_RUNNING", "The diagnosis is still running. Interpret the report when it has finished.")
+	}
+
 	req := &amproviderhelper.InterpretRequest{
 		Provider: providerHelperSettings(provider),
 		Steps:    providerHelperSteps(diag),
@@ -204,7 +208,7 @@ func (h *serviceHandler) ProviderHelperStatus(ctx context.Context, a *auth.AuthI
 
 // mapProviderHelperRPCError turns a failed helper RPC into what the client sees.
 // A typed error of ai-manager (busy, daily limit, ...) is passed on with its reason; a deadline and an open
-// circuit get a 503. The error text is never logged because a model error can echo the input.
+// circuit get a 503. This function does not log the error text, because a model error can echo the input.
 func mapProviderHelperRPCError(log *logrus.Entry, err error) error {
 	var ve *cerrors.VoipbinError
 	if errors.As(err, &ve) {

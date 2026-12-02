@@ -3,8 +3,18 @@ package diagnosis
 import "regexp"
 
 // safeToken is the form of a string that may go to the helper: a short word, a code, a header name or a fixed shape.
-// A carrier text, an address or a number does not fit it (spaces, long text, digits only with a plus sign).
+// A carrier text does not fit it (spaces, long text). A string of digits (a number) and a dotted address do not pass
+// either: see isSafeToken.
 var safeToken = regexp.MustCompile(`^[A-Za-z0-9_.:<>@/-]{1,80}$`)
+
+var (
+	digitsOnly = regexp.MustCompile(`^\+?[0-9*#-]{5,}$`)
+	dottedAddr = regexp.MustCompile(`^[0-9]{1,3}(\.[0-9]{1,3}){3}`)
+)
+
+func isSafeToken(s string) bool {
+	return safeToken.MatchString(s) && !digitsOnly.MatchString(s) && !dottedAddr.MatchString(s)
+}
 
 // safeEvidenceValue returns the value in a form that may go to the helper. Numbers and booleans pass. A string must be a
 // safe token. A list keeps its safe elements. Anything else is dropped.
@@ -13,14 +23,14 @@ func safeEvidenceValue(v any) (any, bool) {
 	case bool, int, int32, int64, float32, float64:
 		return t, true
 	case string:
-		if safeToken.MatchString(t) {
+		if isSafeToken(t) {
 			return t, true
 		}
 		return nil, false
 	case []string:
 		out := make([]string, 0, len(t))
 		for _, e := range t {
-			if safeToken.MatchString(e) {
+			if isSafeToken(e) {
 				out = append(out, e)
 			}
 		}
@@ -142,7 +152,7 @@ func (d *Diagnosis) HelperSteps() []HelperStep {
 			}
 		}
 		hint := s.HintCode
-		if hint != "" && !safeToken.MatchString(hint) {
+		if hint != "" && !isSafeToken(hint) {
 			hint = ""
 		}
 		res = append(res, HelperStep{

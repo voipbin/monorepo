@@ -3,6 +3,7 @@ package callhandler
 import (
 	"context"
 	"fmt"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	"reflect"
 	"testing"
 
@@ -141,6 +142,14 @@ func Test_RTPStats(t *testing.T) {
 			setup: func(m *cov2bMocks) {
 				m.db.EXPECT().CallGet(gomock.Any(), callID).Return(newCall("ch-1"), nil)
 				m.channel.EXPECT().Get(gomock.Any(), "ch-1").Return(nil, dbhandler.ErrNotFound)
+			},
+			expect: &rtpstat.Stats{},
+		},
+		{
+			name: "channel gone, as the channel handler reports it",
+			setup: func(m *cov2bMocks) {
+				m.db.EXPECT().CallGet(gomock.Any(), callID).Return(newCall("ch-1"), nil)
+				m.channel.EXPECT().Get(gomock.Any(), "ch-1").Return(nil, cerrors.NotFound("call-manager", "CHANNEL_NOT_FOUND", "The channel was not found."))
 			},
 			expect: &rtpstat.Stats{},
 		},

@@ -552,6 +552,7 @@ func buildProbeSDP(codecs string) string {
 	table := map[string]pt{
 		"pcmu": {"0", "PCMU/8000"}, "ulaw": {"0", "PCMU/8000"},
 		"pcma": {"8", "PCMA/8000"}, "alaw": {"8", "PCMA/8000"},
+		"g722": {"9", "G722/8000"}, "g729": {"18", "G729/8000"},
 	}
 
 	chosen := []pt{}

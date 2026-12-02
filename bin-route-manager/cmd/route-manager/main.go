@@ -110,13 +110,15 @@ func run(cmd *cobra.Command, args []string) error {
 
 	ctx, cancel := context.WithCancel(context.Background())
 
-	if err := runService(ctx, sqlDB, cache); err != nil {
+	waitRunners, err := runService(ctx, sqlDB, cache)
+	if err != nil {
 		cancel()
 		log.Errorf("Run func has finished. err: %v", err)
 		return err
 	}
 	<-chDone
 	cancel()
+	stopRunners(waitRunners)
 	return nil
 }
 
@@ -127,8 +129,21 @@ func signalHandler() {
 	chDone <- true
 }
 
-// runService runs the route-manager
-func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
+// shutdownWait is how long the shutdown waits for the diagnosis runners to hang up their calls and delete their flows.
+const shutdownWait = 8 * time.Second
+
+// stopRunners waits for the diagnosis runners after the service context was cancelled, with an upper bound.
+func stopRunners(wait func(context.Context)) {
+	if wait == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownWait)
+	defer cancel()
+	wait(ctx)
+}
+
+// runService runs the route-manager. It returns the function that waits for the diagnosis runners.
+func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHandler) (func(context.Context), error) {
 	cfg := config.Get()
 
 	// dbhandler
@@ -166,10 +181,10 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 
 	// run request listener
 	if err := runRequestListen(sockHandler, providerHandler, providerCallHandler, routeHandler, diagnosisHandler); err != nil {
-		return err
+		return nil, err
 	}
 
-	return nil
+	return diagnosisHandler.Wait, nil
 }
 
 // runRequestListen runs the request listen service
