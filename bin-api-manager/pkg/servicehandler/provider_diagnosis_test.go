@@ -413,7 +413,7 @@ func Test_ProviderDiagnosisInterpret(t *testing.T) {
 		mockReq.EXPECT().RouteV1ProviderGet(ctx, testDiagProviderID).Return(testProviderWithSecrets(), nil)
 		mockReq.EXPECT().RouteV1ProviderDiagnosisGet(ctx, testDiagProviderID, testDiagDiagnosisID).Return(testDiagnosisWithSecrets(), nil)
 		mockReq.EXPECT().AIV1ProviderHelperInterpret(ctx, testDiagCustomerID, gomock.Any()).
-			Return(nil, cerrors.Unavailable(commonoutline.ServiceNameAIManager, amproviderhelper.ReasonUnavailable, "no key"))
+			Return(nil, cerrors.Unavailable(commonoutline.ServiceNameAIManager, amproviderhelper.ReasonNotConfigured, "no key"))
 
 		res, err := h.ProviderDiagnosisInterpret(ctx, agent, testDiagProviderID, testDiagDiagnosisID)
 		if err != nil {
@@ -438,6 +438,7 @@ func Test_ProviderDiagnosisInterpret(t *testing.T) {
 			expectSame   bool
 		}{
 			{"busy passes through", busy, amproviderhelper.ReasonBusy, true},
+			{"temporary unavailable passes through", cerrors.Unavailable(commonoutline.ServiceNameAIManager, amproviderhelper.ReasonUnavailable, "try again"), amproviderhelper.ReasonUnavailable, true},
 			{"deadline", context.DeadlineExceeded, amproviderhelper.ReasonTimeout, false},
 			{"other error passes through", errors.New("rpc failed"), "", true},
 		}

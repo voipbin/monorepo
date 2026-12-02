@@ -200,8 +200,8 @@ func Test_Interpret_refusalsDoNotCallModel(t *testing.T) {
 		wantReason string
 		metric     string
 	}{
-		{"key missing", keyCheck(false), testReq(), nil, cerrors.StatusUnavailable, providerhelper.ReasonUnavailable, resultUnavailable},
-		{"key nil func", nil, testReq(), nil, cerrors.StatusUnavailable, providerhelper.ReasonUnavailable, resultUnavailable},
+		{"key missing", keyCheck(false), testReq(), nil, cerrors.StatusUnavailable, providerhelper.ReasonNotConfigured, resultUnavailable},
+		{"key nil func", nil, testReq(), nil, cerrors.StatusUnavailable, providerhelper.ReasonNotConfigured, resultUnavailable},
 		{"key unreadable", func(context.Context) (bool, error) { return false, errors.New(secret) }, testReq(), nil, cerrors.StatusUnavailable, providerhelper.ReasonUnavailable, resultKeyError},
 		{"invalid request spends nothing", keyCheck(true), badReq, nil, cerrors.StatusInvalidArgument, providerhelper.ReasonInvalidArgument, resultInvalidArgument},
 		{"daily limit", keyCheck(true), testReq(), func(c *cachehandler.MockCacheHandler) {

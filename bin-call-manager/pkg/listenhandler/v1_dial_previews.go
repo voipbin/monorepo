@@ -26,7 +26,7 @@ func (h *listenHandler) processV1DialPreviewsPost(ctx context.Context, m *sock.R
 		log.Debugf("Could not unmarshal the data. err: %v", err)
 		return simpleResponse(400), nil
 	}
-	if req.Destination == "" {
+	if req.Destination == "" || req.ProviderID == uuid.Nil {
 		return simpleResponse(400), nil
 	}
 

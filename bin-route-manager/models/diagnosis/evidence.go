@@ -1,5 +1,48 @@
 package diagnosis
 
+import "regexp"
+
+// safeToken is the form of a string that may go to the helper: a short word, a code, a header name or a fixed shape.
+// A carrier text, an address or a number does not fit it (spaces, long text, digits only with a plus sign).
+var safeToken = regexp.MustCompile(`^[A-Za-z0-9_.:<>@/-]{1,80}$`)
+
+// safeEvidenceValue returns the value in a form that may go to the helper. Numbers and booleans pass. A string must be a
+// safe token. A list keeps its safe elements. Anything else is dropped.
+func safeEvidenceValue(v any) (any, bool) {
+	switch t := v.(type) {
+	case bool, int, int32, int64, float32, float64:
+		return t, true
+	case string:
+		if safeToken.MatchString(t) {
+			return t, true
+		}
+		return nil, false
+	case []string:
+		out := make([]string, 0, len(t))
+		for _, e := range t {
+			if safeToken.MatchString(e) {
+				out = append(out, e)
+			}
+		}
+		return out, true
+	case []int:
+		return t, true
+	case []any:
+		out := make([]any, 0, len(t))
+		for _, e := range t {
+			if safe, ok := safeEvidenceValue(e); ok {
+				switch safe.(type) {
+				case []string, []int, []any:
+					continue
+				}
+				out = append(out, safe)
+			}
+		}
+		return out, true
+	}
+	return nil, false
+}
+
 // Evidence keys. A key listed in helperEvidenceKeys may go to the LLM helper, every other key may not.
 const (
 	EvHostnameEmpty      = "hostname_empty"
@@ -91,16 +134,23 @@ func (d *Diagnosis) HelperSteps() []HelperStep {
 		}
 		ev := map[string]any{}
 		for k, v := range s.Evidence {
-			if _, ok := allowed[k]; ok {
-				ev[k] = v
+			if _, ok := allowed[k]; !ok {
+				continue
 			}
+			if safe, ok := safeEvidenceValue(v); ok {
+				ev[k] = safe
+			}
+		}
+		hint := s.HintCode
+		if hint != "" && !safeToken.MatchString(hint) {
+			hint = ""
 		}
 		res = append(res, HelperStep{
 			ID:       s.ID,
 			Scenario: s.Scenario,
 			Status:   s.Status,
 			Summary:  s.Summary,
-			HintCode: s.HintCode,
+			HintCode: hint,
 			Evidence: ev,
 		})
 	}

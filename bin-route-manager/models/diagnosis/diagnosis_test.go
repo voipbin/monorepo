@@ -80,3 +80,40 @@ func Test_HelperSteps_allowlist(t *testing.T) {
 		t.Errorf("a step without an allowlist has no evidence")
 	}
 }
+
+func Test_HelperSteps_onlySafeValues(t *testing.T) {
+	d := &Diagnosis{Steps: []Step{
+		{
+			ID: StepInviteProbeResult, Status: StepStatusFail, HintCode: "auth_or_ip",
+			Evidence: map[string]any{
+				EvOutcome:         "rejected",
+				EvFinalCode:       403,
+				EvProvisional:     []int{100, 180},
+				EvCheckDetail:     "Forbidden by carrier: call +15550100 from 203.0.113.9",
+				EvRequestURI:      "sip:+15550100@sip.example.com",
+				EvHeadersOmitted:  []string{"X-Account", "a header with spaces"},
+				EvFirstResponseMs: float64(120),
+			},
+		},
+		{ID: StepSignalOptions, Status: StepStatusFail, HintCode: "text with spaces", Evidence: map[string]any{EvAttemptCodes: []any{"200", "no-response", "free text 1"}}},
+		{ID: "unknown.step", Status: StepStatusPass, Evidence: map[string]any{EvOutcome: "x"}},
+	}}
+
+	got := d.HelperSteps()
+	b, _ := json.Marshal(got)
+	for _, leak := range []string{"+15550100", "203.0.113.9", "Forbidden", "sip:+", "spaces", "free text"} {
+		if strings.Contains(string(b), leak) {
+			t.Errorf("Wrong match. helper steps hold %q: %s", leak, b)
+		}
+	}
+
+	if got[0].Evidence[EvOutcome] != "rejected" || got[0].Evidence[EvFinalCode] != 403 {
+		t.Errorf("Wrong match. safe values were dropped: %+v", got[0].Evidence)
+	}
+	if got[1].HintCode != "" {
+		t.Errorf("Wrong match. hint code with spaces was kept: %q", got[1].HintCode)
+	}
+	if len(got[2].Evidence) != 0 {
+		t.Errorf("Wrong match. a step without an allowlist kept evidence: %+v", got[2].Evidence)
+	}
+}

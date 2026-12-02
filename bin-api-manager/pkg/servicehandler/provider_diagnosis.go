@@ -164,7 +164,7 @@ func (h *serviceHandler) ProviderDiagnosisInterpret(ctx context.Context, a *auth
 	res, err := h.reqHandler.AIV1ProviderHelperInterpret(ctx, a.CustomerID, req)
 	if err != nil {
 		var ve *cerrors.VoipbinError
-		if errors.As(err, &ve) && ve.Reason == amproviderhelper.ReasonUnavailable {
+		if errors.As(err, &ve) && ve.Reason == amproviderhelper.ReasonNotConfigured {
 			log.Info("The provider helper is not available.")
 			return &amproviderhelper.InterpretResponse{Available: false, Message: "", Suggestions: []amproviderhelper.Suggestion{}}, nil
 		}

@@ -2,13 +2,11 @@ package callhandler
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/sirupsen/logrus"
 
 	rmprovider "monorepo/bin-route-manager/models/provider"
 
-	"monorepo/bin-call-manager/models/common"
 	"monorepo/bin-call-manager/models/dialspec"
 )
 
@@ -41,9 +39,7 @@ func BuildDialSpec(pr *rmprovider.Provider, target string, log *logrus.Entry) *d
 		Codecs:         pr.Codecs,
 		TechVariables:  techVariables,
 	}
-	if pr.Codecs != "" && !strings.ContainsAny(pr.Codecs, "\r\n") {
-		res.CodecHeader = &dialspec.Header{Name: common.SIPHeaderCodecs, Value: pr.Codecs}
-	}
+	res.CodecHeader = providerCodecHeader(pr.Codecs)
 
 	return res
 }

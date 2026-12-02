@@ -666,7 +666,11 @@ func (h *callHandler) createChannelOutgoing(ctx context.Context, c *call.Call) e
 		return err
 	}
 	setChannelVariableCodecs(channelVariables, c.Metadata)
-	setProviderCodecs(channelVariables, target.Codecs)
+	if target.Spec != nil {
+		setSpecCodecs(channelVariables, target.Spec) // the codec header of the dial spec, the same one the preview shows
+	} else {
+		setProviderCodecs(channelVariables, target.Codecs)
+	}
 	if target.Codecs != "" {
 		log.Debugf("Provider codec applied for dial attempt. provider_id: %s, codecs: %s",
 			target.ProviderID, target.Codecs)

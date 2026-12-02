@@ -695,8 +695,8 @@ func Test_run_realCall_createFails(t *testing.T) {
 			t.Errorf("%s: %s %s", id, s.Status, s.HintCode)
 		}
 	}
-	if e.cache.counter(counterKey(diagnosis.ScenarioRealCall, testProviderID)) != 0 {
-		t.Errorf("a call that was not created gives the counter back")
+	if e.cache.counter(counterKey(diagnosis.ScenarioRealCall, testProviderID)) != 1 {
+		t.Errorf("a failed create may have sent a call, so the hourly counter is kept")
 	}
 	if got.Status != diagnosis.StatusCompleted {
 		t.Errorf("wrong status: %s", got.Status)

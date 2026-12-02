@@ -70,11 +70,11 @@ func Test_extractRTPStats(t *testing.T) {
 			expect:  &rtpstat.Stats{},
 		},
 		{
-			name: "no from tag: every tag counts as the provider side",
+			name: "no from tag: the sides can not be told apart, no statistics",
 			res: map[string]interface{}{"tags": map[string]interface{}{
 				"tt": rtpTag(rtpStream(int(4), nil)),
 			}},
-			expect: &rtpstat.Stats{Available: true, InboundPackets: 4},
+			expect: &rtpstat.Stats{},
 		},
 		{
 			name: "malformed shapes are skipped",

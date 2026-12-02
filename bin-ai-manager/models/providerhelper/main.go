@@ -8,7 +8,8 @@ const (
 
 // Error reasons (VoipbinError reasons).
 const (
-	ReasonUnavailable     = "PROVIDER_HELPER_UNAVAILABLE"
+	ReasonUnavailable     = "PROVIDER_HELPER_UNAVAILABLE"    // a temporary failure: the key could not be read, the counter failed
+	ReasonNotConfigured   = "PROVIDER_HELPER_NOT_CONFIGURED" // the platform has no key for the helper
 	ReasonBusy            = "PROVIDER_HELPER_BUSY"
 	ReasonDailyLimit      = "PROVIDER_HELPER_DAILY_LIMIT"
 	ReasonTimeout         = "PROVIDER_HELPER_TIMEOUT"

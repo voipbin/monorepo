@@ -65,6 +65,32 @@ func Test_BuildDialSpec(t *testing.T) {
 			},
 		},
 		{
+			name:     "codecs with LF only give no codec header",
+			provider: &rmprovider.Provider{Hostname: "h", Codecs: "PCMU\nX: y"},
+			target:   "1",
+			expect: &dialspec.DialSpec{
+				RequestURI:     "sip:1@h;transport=udp",
+				DialString:     "pjsip/" + pjsipEndpointOutgoing + "/sip:1@h;transport=udp",
+				Headers:        []dialspec.Header{},
+				SkippedHeaders: []string{},
+				Codecs:         "PCMU\nX: y",
+				TechVariables:  map[string]string{},
+			},
+		},
+		{
+			name:     "codecs with CR only give no codec header",
+			provider: &rmprovider.Provider{Hostname: "h", Codecs: "PCMU\rX: y"},
+			target:   "1",
+			expect: &dialspec.DialSpec{
+				RequestURI:     "sip:1@h;transport=udp",
+				DialString:     "pjsip/" + pjsipEndpointOutgoing + "/sip:1@h;transport=udp",
+				Headers:        []dialspec.Header{},
+				SkippedHeaders: []string{},
+				Codecs:         "PCMU\rX: y",
+				TechVariables:  map[string]string{},
+			},
+		},
+		{
 			name:     "codecs with CRLF give no codec header",
 			provider: &rmprovider.Provider{Hostname: "h", Codecs: "PCMU\r\nX: y"},
 			target:   "1",

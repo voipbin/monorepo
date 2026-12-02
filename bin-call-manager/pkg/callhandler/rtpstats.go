@@ -75,6 +75,11 @@ func (h *callHandler) RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.
 func extractRTPStats(queryRes map[string]interface{}, fromTag string) *rtpstat.Stats {
 	res := &rtpstat.Stats{}
 
+	// Without the from tag the sides can not be told apart: report no statistics rather than a wrong direction.
+	if fromTag == "" {
+		return res
+	}
+
 	tags, ok := queryRes["tags"].(map[string]interface{})
 	if !ok {
 		return res

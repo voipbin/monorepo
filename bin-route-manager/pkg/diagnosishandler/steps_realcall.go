@@ -45,7 +45,6 @@ type callWatch struct {
 // stepsRealCall places the real call and judges connect, dtmf and media.
 func (r *run) stepsRealCall(ctx context.Context) {
 	h := r.h
-	key := counterKey(diagnosis.ScenarioRealCall, r.p.ID)
 
 	idx := r.begin(ctx, diagnosis.StepRealCallConnect, diagnosis.ScenarioRealCall, nil)
 
@@ -61,16 +60,20 @@ func (r *run) stepsRealCall(ctx context.Context) {
 		string(cmcall.AnonymousOptionNo),
 		map[string]any{cmcall.MetadataKeyProviderDiagnosis: true},
 	)
+	if pc != nil {
+		r.tempFlowID = pc.FlowID // whatever the answer is, the temporary flow goes at the end
+	}
 	if err != nil || pc == nil || len(pc.CallIDs) == 0 {
+		// No refund here: a failure after the call request was sent (a timeout, or the audit record that could
+		// not be stored) does not prove that no call went out, and the hourly limit must hold.
 		r.log().Errorf("Could not create the real call. err: %v", err)
-		r.refund(ctx, key) // nothing was sent
+		r.deleteTempFlow(ctx)
 
 		r.end(ctx, idx, skippedBy(hintCheckUnavailable, ""))
 		r.record(ctx, diagnosis.StepRealCallDTMF, diagnosis.ScenarioRealCall, skippedBy(hintCheckUnavailable, ""))
 		r.record(ctx, diagnosis.StepRealCallMedia, diagnosis.ScenarioRealCall, skippedBy(hintCheckUnavailable, ""))
 		return
 	}
-	r.tempFlowID = pc.FlowID
 	callID := pc.CallIDs[0]
 
 	w := r.watchCall(ctx, callID, created)
@@ -79,6 +82,7 @@ func (r *run) stepsRealCall(ctx context.Context) {
 	}
 
 	rtcp := r.callQuality(ctx, callID, created)
+	r.hangupLiveCall(ctx) // a call that did not end in time goes down before its flow is deleted
 	r.deleteTempFlow(ctx)
 
 	r.end(ctx, idx, ruleRealConnect(w.answered, w.hangupReason, w.ringMs, !w.read))

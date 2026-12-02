@@ -36,7 +36,7 @@ func (h *providerHelperHandler) Interpret(ctx context.Context, customerID uuid.U
 		return nil, h.fail(log, resultKeyError, cerrors.Unavailable(commonoutline.ServiceNameAIManager, providerhelper.ReasonUnavailable, "the provider helper could not read its key, try again"))
 	}
 	if !configured {
-		return nil, h.fail(log, resultUnavailable, cerrors.Unavailable(commonoutline.ServiceNameAIManager, providerhelper.ReasonUnavailable, "the provider helper is not available"))
+		return nil, h.fail(log, resultUnavailable, cerrors.Unavailable(commonoutline.ServiceNameAIManager, providerhelper.ReasonNotConfigured, "the provider helper is not available"))
 	}
 
 	if errValidate := providerhelper.ValidateRequest(req); errValidate != nil {
