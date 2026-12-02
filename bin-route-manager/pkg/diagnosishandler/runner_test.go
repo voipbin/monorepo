@@ -998,3 +998,21 @@ func Test_isDigits(t *testing.T) {
 		t.Errorf("wrong isDigits")
 	}
 }
+
+func Test_run_realCall_partialCreateHangsUp(t *testing.T) {
+	e := newTestEnv(t)
+	e.expectProvider()
+	callID := uuid.FromStringOrNil("66666666-0000-4000-8000-000000000001")
+	flowID := uuid.FromStringOrNil("77777777-0000-4000-8000-000000000001")
+	e.pc.EXPECT().Create(gomock.Any(), testCustomerID, testProviderID, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(&providercall.ProviderCall{FlowID: flowID, CallIDs: []uuid.UUID{callID}}, errors.New("audit failed"))
+	e.req.EXPECT().CallV1CallHangup(gomock.Any(), callID).Return(nil, nil)
+	e.req.EXPECT().FlowV1FlowDelete(gomock.Any(), flowID).Return(nil, nil)
+
+	d := startRealCall(t, e)
+	got := e.waitDone(t, d.ID)
+
+	if s := stepByID(got, diagnosis.StepRealCallConnect); s.Status != diagnosis.StepStatusSkipped {
+		t.Errorf("wrong connect: %s", s.Status)
+	}
+}

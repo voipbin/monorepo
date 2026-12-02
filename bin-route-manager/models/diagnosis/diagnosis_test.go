@@ -118,3 +118,24 @@ func Test_HelperSteps_onlySafeValues(t *testing.T) {
 		t.Errorf("Wrong match. a step without an allowlist kept evidence: %+v", got[2].Evidence)
 	}
 }
+
+func Test_isSafeToken(t *testing.T) {
+	tests := []struct {
+		in     string
+		expect bool
+	}{
+		{"rejected", true},
+		{"sip:<prefix><number><postfix>@<host>", true},
+		{"X-Account", true},
+		{"15550100", false},
+		{"+15550100", false},
+		{"203.0.113.9", false},
+		{"two words", false},
+		{"", false},
+	}
+	for _, tt := range tests {
+		if got := isSafeToken(tt.in); got != tt.expect {
+			t.Errorf("Wrong match. in: %q, expect: %v, got: %v", tt.in, tt.expect, got)
+		}
+	}
+}

@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Structures" href="websocket_struct.html"><link rel="prev" title="Websocket" href="websocket.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Overview - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -689,7 +689,7 @@
    <span class="o">+------------------------------&gt;|</span>                               <span class="o">|</span>
    <span class="o">|</span>     <span class="p">(</span><span class="n">no</span> <span class="n">ack</span> <span class="ow">is</span> <span class="n">sent</span> <span class="n">back</span> <span class="o">--</span>   <span class="o">|</span>                               <span class="o">|</span>
    <span class="o">|</span>      <span class="n">subscribe</span> <span class="ow">is</span> <span class="n">fire</span><span class="o">-</span><span class="ow">and</span><span class="o">-</span>   <span class="o">|</span>                               <span class="o">|</span>
-   <span class="o">|</span>      <span class="n">forget</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">client</span><span class="s1">'s |                               |</span>
+   <span class="o">|</span>      <span class="n">forget</span> <span class="kn">from</span><span class="w"> </span><span class="nn">the</span> <span class="n">client</span><span class="s1">&#39;s |                               |</span>
    <span class="o">|</span>      <span class="n">point</span> <span class="n">of</span> <span class="n">view</span><span class="p">)</span>           <span class="o">|</span>                               <span class="o">|</span>
    <span class="o">|</span>                               <span class="o">|</span>                               <span class="o">|</span>
    <span class="o">|</span>                               <span class="o">|</span>        <span class="mf">4.</span> <span class="n">Event</span> <span class="n">occurs</span>        <span class="o">|</span>
@@ -770,7 +770,7 @@
 <span class="o">|</span> <span class="n">customer_id</span><span class="p">:</span><span class="n">abc123</span><span class="p">:</span><span class="n">message</span>          <span class="o">|</span> <span class="n">All</span> <span class="n">messages</span> <span class="k">for</span> <span class="n">customer</span>       <span class="o">|</span>
 <span class="o">|</span> <span class="n">agent_id</span><span class="p">:</span><span class="n">agent123</span><span class="p">:</span><span class="n">queue</span>             <span class="o">|</span> <span class="n">All</span> <span class="n">queues</span> <span class="k">for</span> <span class="n">agent</span>            <span class="o">|</span>
 <span class="o">|</span> <span class="n">agent_id</span><span class="p">:</span><span class="n">agent123</span><span class="p">:</span><span class="n">conversation</span>      <span class="o">|</span> <span class="n">All</span> <span class="n">conversation</span> <span class="n">events</span> <span class="n">of</span> <span class="n">the</span>  <span class="o">|</span>
-<span class="o">|</span>                                     <span class="o">|</span> <span class="n">agent</span><span class="s1">'s own conversations       |</span>
+<span class="o">|</span>                                     <span class="o">|</span> <span class="n">agent</span><span class="s1">&#39;s own conversations       |</span>
 <span class="o">+-----------------------------------------------------------------------+</span>
 
 <span class="n">Matching</span> <span class="nb">all</span> <span class="n">resources</span> <span class="n">of</span> <span class="n">a</span> <span class="nb">type</span><span class="p">:</span>
@@ -878,9 +878,9 @@ Authentication:
 <p>A server-pushed event is the resource payload itself – the same fields as the corresponding webhook <code class="docutils literal notranslate"><span class="pre">data</span></code> documented in <a class="reference internal" href="webhook_struct_webhook.html#webhook-struct-webhook"><span class="std std-ref">Webhook Struct</span></a> – with one added top-level key, <code class="docutils literal notranslate"><span class="pre">event_type</span></code>, naming the event (e.g. <code class="docutils literal notranslate"><span class="pre">&quot;call_created&quot;</span></code>). There is no <code class="docutils literal notranslate"><span class="pre">topic</span></code>/<code class="docutils literal notranslate"><span class="pre">timestamp</span></code> envelope and no <code class="docutils literal notranslate"><span class="pre">data</span></code> wrapper.</p>
 <p><strong>Example</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"event_type"</span><span class="p">:</span> <span class="s2">"call_created"</span><span class="p">,</span>
-    <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"xyz789"</span><span class="p">,</span>
-    <span class="s2">"customer_id"</span><span class="p">:</span> <span class="s2">"abc123"</span><span class="p">,</span>
+    <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_created&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;xyz789&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;abc123&quot;</span><span class="p">,</span>
     <span class="o">...</span>
 <span class="p">}</span>
 </pre></div>
@@ -995,7 +995,7 @@ Authentication:
 Event Handling:
 +--------------------------------------------+
 | queuecall_created -&gt; Show notification      |
-|                     "New caller waiting"    |
+|                     &quot;New caller waiting&quot;    |
 |                                            |
 | call_updated      -&gt; Pop customer info     |
 |                     Show call controls      |
@@ -1031,16 +1031,16 @@ Agent Interface:
 
 <span class="n">Example</span> <span class="n">Flow</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Incoming</span><span class="p">:</span> <span class="s2">"What are your hours?"</span>           <span class="o">|</span>
+<span class="o">|</span> <span class="n">Incoming</span><span class="p">:</span> <span class="s2">&quot;What are your hours?&quot;</span>           <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Match</span> <span class="n">keyword</span><span class="p">:</span> <span class="s2">"hours"</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Auto</span><span class="o">-</span><span class="n">reply</span><span class="p">:</span> <span class="s2">"We're open Mon-Fri 9-5!"</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Match</span> <span class="n">keyword</span><span class="p">:</span> <span class="s2">&quot;hours&quot;</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Auto</span><span class="o">-</span><span class="n">reply</span><span class="p">:</span> <span class="s2">&quot;We&#39;re open Mon-Fri 9-5!&quot;</span>  <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="n">Incoming</span><span class="p">:</span> <span class="s2">"STOP"</span>                           <span class="o">|</span>
+<span class="o">|</span> <span class="n">Incoming</span><span class="p">:</span> <span class="s2">&quot;STOP&quot;</span>                           <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Match</span> <span class="n">keyword</span><span class="p">:</span> <span class="s2">"STOP"</span>                   <span class="o">|</span>
+<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Match</span> <span class="n">keyword</span><span class="p">:</span> <span class="s2">&quot;STOP&quot;</span>                   <span class="o">|</span>
 <span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Unsubscribe</span> <span class="n">user</span> <span class="kn">from</span><span class="w"> </span><span class="nn">messages</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Confirm</span><span class="p">:</span> <span class="s2">"You've been unsubscribed"</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="o">-&gt;</span> <span class="n">Confirm</span><span class="p">:</span> <span class="s2">&quot;You&#39;ve been unsubscribed&quot;</span>    <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 </pre></div>
 </div>

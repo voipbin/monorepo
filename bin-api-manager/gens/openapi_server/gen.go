@@ -48761,6 +48761,20 @@ func (response PostProvidersIdDiagnosesDiagnosisIdInterpret404JSONResponse) Visi
 	return err
 }
 
+type PostProvidersIdDiagnosesDiagnosisIdInterpret409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret409JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostProvidersIdDiagnosesDiagnosisIdInterpret429JSONResponse struct{ TooManyRequestsJSONResponse }
 
 func (response PostProvidersIdDiagnosesDiagnosisIdInterpret429JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {

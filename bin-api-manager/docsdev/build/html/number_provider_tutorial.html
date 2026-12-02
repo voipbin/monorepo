@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Provider" href="provider.html"><link rel="prev" title="Number Provider" href="number_provider_struct_number_provider.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Tutorial - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -664,30 +664,30 @@
 </div>
 <section id="list-the-number-providers">
 <h3>List the number providers<a class="headerlink" href="#list-the-number-providers" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET 'https://api.voipbin.net/v1.0/number_providers?token=&lt;YOUR_AUTH_TOKEN&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/number_providers?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
 <p>Response (200 OK)</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"result"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;result&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">"provider_name"</span><span class="p">:</span> <span class="s2">"telnyx"</span><span class="p">,</span>
-            <span class="s2">"enabled"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-            <span class="s2">"priority"</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
-            <span class="s2">"has_secret"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-            <span class="s2">"credential_source"</span><span class="p">:</span> <span class="s2">"env"</span><span class="p">,</span>
-            <span class="s2">"usable"</span><span class="p">:</span> <span class="n">true</span>
+            <span class="s2">&quot;provider_name&quot;</span><span class="p">:</span> <span class="s2">&quot;telnyx&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;enabled&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+            <span class="s2">&quot;priority&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+            <span class="s2">&quot;has_secret&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+            <span class="s2">&quot;credential_source&quot;</span><span class="p">:</span> <span class="s2">&quot;env&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;usable&quot;</span><span class="p">:</span> <span class="n">true</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"provider_name"</span><span class="p">:</span> <span class="s2">"twilio"</span><span class="p">,</span>
-            <span class="s2">"enabled"</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
-            <span class="s2">"priority"</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span>
-            <span class="s2">"has_secret"</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
-            <span class="s2">"credential_source"</span><span class="p">:</span> <span class="s2">"none"</span><span class="p">,</span>
-            <span class="s2">"usable"</span><span class="p">:</span> <span class="n">false</span>
+            <span class="s2">&quot;provider_name&quot;</span><span class="p">:</span> <span class="s2">&quot;twilio&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;enabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
+            <span class="s2">&quot;priority&quot;</span><span class="p">:</span> <span class="mi">20</span><span class="p">,</span>
+            <span class="s2">&quot;has_secret&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
+            <span class="s2">&quot;credential_source&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;usable&quot;</span><span class="p">:</span> <span class="n">false</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">"next_page_token"</span><span class="p">:</span> <span class="s2">""</span>
+    <span class="s2">&quot;next_page_token&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -695,7 +695,7 @@
 </section>
 <section id="get-one-number-provider">
 <h3>Get one number provider<a class="headerlink" href="#get-one-number-provider" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET 'https://api.voipbin.net/v1.0/number_providers/telnyx?token=&lt;YOUR_AUTH_TOKEN&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/number_providers/telnyx?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
 </section>
@@ -703,28 +703,28 @@
 <h3>Store the settings of a provider<a class="headerlink" href="#store-the-settings-of-a-provider" title="Link to this heading">¶</a></h3>
 <p>Set the non-secret <code class="docutils literal notranslate"><span class="pre">config</span></code> (it can also come from <code class="docutils literal notranslate"><span class="pre">TELNYX_CONNECTION_ID</span></code>, <code class="docutils literal notranslate"><span class="pre">TELNYX_PROFILE_ID</span></code> or <code class="docutils literal notranslate"><span class="pre">TWILIO_ACCOUNT_SID</span></code>).</p>
 <p>Request (settings)</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT 'https://api.voipbin.net/v1.0/number_providers/telnyx?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "config": {
-            "connection_id": "1234567890123456789"
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/number_providers/telnyx?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{
+        &quot;config&quot;: {
+            &quot;connection_id&quot;: &quot;1234567890123456789&quot;
         }
-    }'
+    }&#39;
 </pre></div>
 </div>
 <p>Response (200 OK)</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"provider_name"</span><span class="p">:</span> <span class="s2">"telnyx"</span><span class="p">,</span>
-    <span class="s2">"enabled"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-    <span class="s2">"priority"</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
-    <span class="s2">"config"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"connection_id"</span><span class="p">:</span> <span class="s2">"1234567890123456789"</span>
+    <span class="s2">&quot;provider_name&quot;</span><span class="p">:</span> <span class="s2">&quot;telnyx&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;enabled&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+    <span class="s2">&quot;priority&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+    <span class="s2">&quot;config&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;connection_id&quot;</span><span class="p">:</span> <span class="s2">&quot;1234567890123456789&quot;</span>
     <span class="p">},</span>
-    <span class="s2">"has_secret"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-    <span class="s2">"credential_source"</span><span class="p">:</span> <span class="s2">"env"</span><span class="p">,</span>
-    <span class="s2">"usable"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-    <span class="s2">"updated_by"</span><span class="p">:</span> <span class="s2">"550e8400-e29b-41d4-a716-446655440000"</span><span class="p">,</span>
-    <span class="s2">"tm_update"</span><span class="p">:</span> <span class="s2">"2026-01-03T04:05:06.000000Z"</span>
+    <span class="s2">&quot;has_secret&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+    <span class="s2">&quot;credential_source&quot;</span><span class="p">:</span> <span class="s2">&quot;env&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;usable&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+    <span class="s2">&quot;updated_by&quot;</span><span class="p">:</span> <span class="s2">&quot;550e8400-e29b-41d4-a716-446655440000&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-01-03T04:05:06.000000Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -732,12 +732,12 @@
 </section>
 <section id="change-the-purchase-order-or-disable-a-provider">
 <h3>Change the purchase order or disable a provider<a class="headerlink" href="#change-the-purchase-order-or-disable-a-provider" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT 'https://api.voipbin.net/v1.0/number_providers/telnyx?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "enabled": false,
-        "priority": 5
-    }'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/number_providers/telnyx?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{
+        &quot;enabled&quot;: false,
+        &quot;priority&quot;: 5
+    }&#39;
 </pre></div>
 </div>
 <p>To remove one <code class="docutils literal notranslate"><span class="pre">config</span></code> key, send it with an empty string value, for example <code class="docutils literal notranslate"><span class="pre">{&quot;config&quot;:</span> <span class="pre">{&quot;profile_id&quot;:</span> <span class="pre">&quot;&quot;}}</span></code>.</p>

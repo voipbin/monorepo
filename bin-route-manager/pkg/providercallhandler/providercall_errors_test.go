@@ -174,8 +174,8 @@ func Test_Create_Errors(t *testing.T) {
 		// no FlowV1FlowDelete expectation: the flow belongs to the caller
 
 		res, err := h.Create(ctx, customerID, providerID, flowID, nil, nil, destinations, "", nil)
-		if res != nil || err == nil {
-			t.Errorf("Wrong match. expect: nil response and an error, got: %v, %v", res, err)
+		if res == nil || err == nil || len(res.CallIDs) != 1 {
+			t.Errorf("Wrong match. expect: the partial record and an error, got: %v, %v", res, err)
 		}
 	})
 
@@ -214,8 +214,8 @@ func Test_Create_Errors(t *testing.T) {
 		mockDB.EXPECT().ProviderCallGet(ctx, gomock.Any()).Return(nil, stderrors.New("read failed"))
 
 		res, err := h.Create(ctx, customerID, providerID, flowID, nil, nil, destinations, "", nil)
-		if res != nil || err == nil {
-			t.Errorf("Wrong match. expect: nil response and an error, got: %v, %v", res, err)
+		if res == nil || err == nil || len(res.CallIDs) != 1 {
+			t.Errorf("Wrong match. expect: the partial record and an error, got: %v, %v", res, err)
 		}
 	})
 }

@@ -317,7 +317,7 @@ A user-initiated request to improve an AI's `init_prompt` based on a set of comp
 - `InterpretRequest{Provider Settings, Steps []Step}`. `Settings` carries the hostname, the codecs, the header names (never values) and the tech prefix and postfix as shapes only (digits become `9`, letters `a`). `Step` carries the allowlisted fields of a report step (`id`, `scenario`, `status`, `summary`, `hint_code`, `evidence`). Limits: 1 to 40 steps, bounded string lengths, evidence at most 4 KB per step (`ValidateRequest`).
 - `InterpretResponse{Available, Message, Suggestions []Suggestion}`. `Suggestion{Field, CurrentValue, SuggestedValue, Reason, Basis}`. `CurrentValue` is never taken from the model; api-manager fills it from the real provider.
 - `ValidateResponse` checks the model answer: `message` is plain text of at most 1500 characters (markdown is flattened); at most 5 suggestions; `field` is one of `hostname`, `tech_prefix`, `tech_postfix`, `codecs`, `tech_headers` (others are dropped); `suggested_value` must pass the per-field format check (a bad item is dropped); `reason` is one line of at most 300 characters; `basis` is `rule` only when the reason names a `hint_code` that is in the request, otherwise `inference`. An answer with no message left is `PROVIDER_HELPER_RESPONSE_INVALID`.
-- Error reasons: `PROVIDER_HELPER_UNAVAILABLE`, `PROVIDER_HELPER_BUSY`, `PROVIDER_HELPER_DAILY_LIMIT`, `PROVIDER_HELPER_TIMEOUT`, `PROVIDER_HELPER_RESPONSE_INVALID`, `PROVIDER_HELPER_INVALID_ARGUMENT`.
+- Error reasons: `PROVIDER_HELPER_NOT_CONFIGURED`, `PROVIDER_HELPER_UNAVAILABLE`, `PROVIDER_HELPER_BUSY`, `PROVIDER_HELPER_DAILY_LIMIT`, `PROVIDER_HELPER_TIMEOUT`, `PROVIDER_HELPER_RESPONSE_INVALID`, `PROVIDER_HELPER_INVALID_ARGUMENT`.
 
 ## Soft-Delete Pattern
 

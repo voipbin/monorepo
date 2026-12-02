@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Diagnosis Structure" href="provider_diagnosis_struct.html"><link rel="prev" title="Tutorial" href="provider_tutorial.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Diagnosis Overview - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -855,6 +855,7 @@ the <code class="docutils literal notranslate"><span class="pre">real_call.dtmf<
 <li><p>Full phone numbers (<code class="docutils literal notranslate"><span class="pre">destination</span></code>, <code class="docutils literal notranslate"><span class="pre">source</span></code>), the request URI, IP addresses and call ids are never sent.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tech_prefix</span></code> and <code class="docutils literal notranslate"><span class="pre">tech_postfix</span></code> are sent only as a shape: digits become <code class="docutils literal notranslate"><span class="pre">9</span></code>, letters become <code class="docutils literal notranslate"><span class="pre">a</span></code>, other characters stay and the length is kept. For example <code class="docutils literal notranslate"><span class="pre">ab-4821#</span></code> is sent as <code class="docutils literal notranslate"><span class="pre">aa-9999#</span></code>.</p></li>
 <li><p>From each step, only a fixed set of evidence values is sent: codes, counts, delays and flags.</p></li>
+<li><p>The provider hostname, the codec list and the header names are sent, because the suggestions refer to them.</p></li>
 </ul>
 </section>
 </section>

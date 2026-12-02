@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Structures" href="contact_struct_contact.html"><link rel="prev" title="Contact" href="contact.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Overview - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -782,23 +782,23 @@ Contact matched → enrich conversation context
 </table>
 </div>
 <p><strong>Star a contact</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X PUT 'https://api.voipbin.net/v1.0/service_agents/contacts/&lt;contact-id&gt;/star?token=&lt;token&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X PUT &#39;https://api.voipbin.net/v1.0/service_agents/contacts/&lt;contact-id&gt;/star?token=&lt;token&gt;&#39;
 
 {
-    "contact_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-    "starred": true,
-    "tm_create": "2026-11-02T09:15:30.123456Z"
+    &quot;contact_id&quot;: &quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;,
+    &quot;starred&quot;: true,
+    &quot;tm_create&quot;: &quot;2026-11-02T09:15:30.123456Z&quot;
 }
 </pre></div>
 </div>
 <p>Removing the star returns <code class="docutils literal notranslate"><span class="pre">{&quot;contact_id&quot;:</span> <span class="pre">&quot;&lt;contact-id&gt;&quot;,</span> <span class="pre">&quot;starred&quot;:</span> <span class="pre">false}</span></code> without <code class="docutils literal notranslate"><span class="pre">tm_create</span></code>. A contact that does not exist, was deleted, or belongs to another customer returns <code class="docutils literal notranslate"><span class="pre">404</span></code>.</p>
 <p><strong>List the starred contacts</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET 'https://api.voipbin.net/v1.0/service_agents/contacts?starred=true&amp;page_size=50&amp;token=&lt;token&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/service_agents/contacts?starred=true&amp;page_size=50&amp;token=&lt;token&gt;&#39;
 </pre></div>
 </div>
 <p>The response has the same shape as the plain contact list. The order and the page token are also the same: the contact’s <code class="docutils literal notranslate"><span class="pre">tm_create</span></code>, newest first, and the next page token is the <code class="docutils literal notranslate"><span class="pre">tm_create</span></code> of the last returned contact. The list is <strong>not</strong> ordered by the time the contact was starred. <code class="docutils literal notranslate"><span class="pre">starred=false</span></code> or omitting the parameter returns every contact. Starred contacts that were deleted are left out.</p>
 <p><strong>List the star entries</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET 'https://api.voipbin.net/v1.0/service_agents/contact_stars?page_size=100&amp;token=&lt;token&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/service_agents/contact_stars?page_size=100&amp;token=&lt;token&gt;&#39;
 </pre></div>
 </div>
 <p>Returns <code class="docutils literal notranslate"><span class="pre">{&quot;result&quot;:</span> <span class="pre">[{&quot;contact_id&quot;:</span> <span class="pre">&quot;...&quot;,</span> <span class="pre">&quot;starred&quot;:</span> <span class="pre">true,</span> <span class="pre">&quot;tm_create&quot;:</span> <span class="pre">&quot;...&quot;}],</span> <span class="pre">&quot;next_page_token&quot;:</span> <span class="pre">&quot;...&quot;}</span></code>, newest star first. The page token is the <code class="docutils literal notranslate"><span class="pre">tm_create</span></code> of the last star. Use it to mark the starred rows of a contact list or a contact detail screen without fetching the contacts again.</p>
@@ -898,10 +898,10 @@ Lookup contact → check tags
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Contact</span><span class="p">:</span> <span class="n">John</span> <span class="n">Smith</span>
 <span class="o">+--------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Addresses</span><span class="p">:</span>                                  <span class="o">|</span>
-<span class="o">|</span>   <span class="o">+</span><span class="mi">15551234567</span> <span class="p">(</span><span class="n">tel</span><span class="p">,</span> <span class="s2">"Mobile"</span><span class="p">,</span> <span class="n">primary</span><span class="p">)</span>    <span class="o">|</span>
-<span class="o">|</span>   <span class="o">+</span><span class="mi">15559876543</span> <span class="p">(</span><span class="n">tel</span><span class="p">,</span> <span class="s2">"Work"</span><span class="p">)</span>               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">john</span><span class="nd">@acme</span><span class="o">.</span><span class="n">com</span> <span class="p">(</span><span class="n">email</span><span class="p">,</span> <span class="s2">"Work"</span><span class="p">,</span> <span class="n">primary</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span>   <span class="n">john</span><span class="o">.</span><span class="n">smith</span><span class="nd">@gmail</span><span class="o">.</span><span class="n">com</span> <span class="p">(</span><span class="n">email</span><span class="p">,</span> <span class="s2">"Personal"</span><span class="p">)</span> <span class="o">|</span>
+<span class="o">|</span>   <span class="o">+</span><span class="mi">15551234567</span> <span class="p">(</span><span class="n">tel</span><span class="p">,</span> <span class="s2">&quot;Mobile&quot;</span><span class="p">,</span> <span class="n">primary</span><span class="p">)</span>    <span class="o">|</span>
+<span class="o">|</span>   <span class="o">+</span><span class="mi">15559876543</span> <span class="p">(</span><span class="n">tel</span><span class="p">,</span> <span class="s2">&quot;Work&quot;</span><span class="p">)</span>               <span class="o">|</span>
+<span class="o">|</span>   <span class="n">john</span><span class="nd">@acme</span><span class="o">.</span><span class="n">com</span> <span class="p">(</span><span class="n">email</span><span class="p">,</span> <span class="s2">&quot;Work&quot;</span><span class="p">,</span> <span class="n">primary</span><span class="p">)</span>   <span class="o">|</span>
+<span class="o">|</span>   <span class="n">john</span><span class="o">.</span><span class="n">smith</span><span class="nd">@gmail</span><span class="o">.</span><span class="n">com</span> <span class="p">(</span><span class="n">email</span><span class="p">,</span> <span class="s2">&quot;Personal&quot;</span><span class="p">)</span> <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="n">All</span> <span class="n">channels</span> <span class="n">linked</span> <span class="n">to</span> <span class="n">one</span> <span class="n">identity</span>        <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>

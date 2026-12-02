@@ -119,7 +119,8 @@ Errors
 |                           | diagnosis belongs to another provider.                     |
 +---------------------------+------------------------------------------------------------+
 | 409 Conflict              | ``diagnosis_running``: a diagnosis of this provider is     |
-|                           | still running. Wait and poll it.                           |
+|                           | still running. Wait and poll it. The interpret call also   |
+|                           | answers ``DIAGNOSIS_RUNNING`` while the report is running. |
 +---------------------------+------------------------------------------------------------+
 | 429 Too Many Requests     | ``rate_limit_invite_probe`` or ``rate_limit_real_call``:   |
 |                           | the limit of 5 per provider per hour was reached. The      |

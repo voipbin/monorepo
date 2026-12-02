@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="ProviderCall" href="providercall.html"><link rel="prev" title="Diagnosis Structure" href="provider_diagnosis_struct.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Diagnosis Tutorial - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -661,79 +661,79 @@
 <section id="run-the-free-checks">
 <h3>Run the free checks<a class="headerlink" href="#run-the-free-checks" title="Link to this heading">¶</a></h3>
 <p>Send an empty body to run <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code> and <code class="docutils literal notranslate"><span class="pre">inbound</span></code>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{}'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{}&#39;
 </pre></div>
 </div>
 <p>The answer is <code class="docutils literal notranslate"><span class="pre">202</span></code> with a report in the <code class="docutils literal notranslate"><span class="pre">running</span></code> state. Poll it until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10?token=&lt;YOUR_AUTH_TOKEN&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
-$ curl --location --request GET 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/latest?token=&lt;YOUR_AUTH_TOKEN&gt;'
+$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/latest?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
 </section>
 <section id="preview-the-dial-string">
 <h3>Preview the dial string<a class="headerlink" href="#preview-the-dial-string" title="Link to this heading">¶</a></h3>
 <p>Add <code class="docutils literal notranslate"><span class="pre">destination</span></code> to the <code class="docutils literal notranslate"><span class="pre">static</span></code> scenario to see the request URI and headers that a call would send, without sending anything.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "scenarios": ["static"],
-        "destination": "+15550100001"
-    }'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{
+        &quot;scenarios&quot;: [&quot;static&quot;],
+        &quot;destination&quot;: &quot;+15550100001&quot;
+    }&#39;
 </pre></div>
 </div>
 </section>
 <section id="probe-with-one-invite-can-be-billed">
 <h3>Probe with one INVITE (can be billed)<a class="headerlink" href="#probe-with-one-invite-can-be-billed" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "scenarios": ["signal", "invite_probe"],
-        "destination": "+15550100001"
-    }'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{
+        &quot;scenarios&quot;: [&quot;signal&quot;, &quot;invite_probe&quot;],
+        &quot;destination&quot;: &quot;+15550100001&quot;
+    }&#39;
 </pre></div>
 </div>
 <p>Read <code class="docutils literal notranslate"><span class="pre">invite_probe.result</span></code>: a ringing answer passes, <code class="docutils literal notranslate"><span class="pre">answered_billable</span></code> is a warning (the provider can bill the answered probe), and a rejection names the likely cause in <code class="docutils literal notranslate"><span class="pre">hint_code</span></code>.</p>
 </section>
 <section id="real-call-billed">
 <h3>Real call (billed)<a class="headerlink" href="#real-call-billed" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "scenarios": ["real_call"],
-        "destination": "+15550100001",
-        "source": "+15550100002"
-    }'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{
+        &quot;scenarios&quot;: [&quot;real_call&quot;],
+        &quot;destination&quot;: &quot;+15550100001&quot;,
+        &quot;source&quot;: &quot;+15550100002&quot;
+    }&#39;
 </pre></div>
 </div>
 <p>Answer the call, press one digit after the prompt and speak to hear the echo. The call is cut at 60 seconds after answer, and in any case 90 seconds after creation.</p>
 </section>
 <section id="observe-an-inbound-call">
 <h3>Observe an inbound call<a class="headerlink" href="#observe-an-inbound-call" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "scenarios": ["inbound"],
-        "inbound_number_id": "550e8400-e29b-41d4-a716-446655440000",
-        "observe_inbound": true
-    }'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{
+        &quot;scenarios&quot;: [&quot;inbound&quot;],
+        &quot;inbound_number_id&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot;,
+        &quot;observe_inbound&quot;: true
+    }&#39;
 </pre></div>
 </div>
 <p>Poll the report. When the <code class="docutils literal notranslate"><span class="pre">inbound.observe</span></code> step is <code class="docutils literal notranslate"><span class="pre">running</span></code>, read <code class="docutils literal notranslate"><span class="pre">evidence.observe_until</span></code> and call the number from your own phone before that time. The window is 120 seconds.</p>
 </section>
 <section id="ask-the-helper">
 <h3>Ask the helper<a class="headerlink" href="#ask-the-helper" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET 'https://api.voipbin.net/v1.0/provider_helper/status?token=&lt;YOUR_AUTH_TOKEN&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/provider_helper/status?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 
-$ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10/interpret?token=&lt;YOUR_AUTH_TOKEN&gt;'
+$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10/interpret?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
 <p>The answer holds a plain English <code class="docutils literal notranslate"><span class="pre">message</span></code> and <code class="docutils literal notranslate"><span class="pre">suggestions</span></code>. Nothing is applied automatically. To apply a suggestion, update the provider yourself:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1?token=&lt;YOUR_AUTH_TOKEN&gt;' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{"codecs": "PCMU"}'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data-raw &#39;{&quot;codecs&quot;: &quot;PCMU&quot;}&#39;
 </pre></div>
 </div>
 </section>
@@ -760,7 +760,8 @@ diagnosis belongs to another provider.</p></td>
 </tr>
 <tr class="row-odd"><td><p>409 Conflict</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">diagnosis_running</span></code>: a diagnosis of this provider is
-still running. Wait and poll it.</p></td>
+still running. Wait and poll it. The interpret call also
+answers <code class="docutils literal notranslate"><span class="pre">DIAGNOSIS_RUNNING</span></code> while the report is running.</p></td>
 </tr>
 <tr class="row-even"><td><p>429 Too Many Requests</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">rate_limit_invite_probe</span></code> or <code class="docutils literal notranslate"><span class="pre">rate_limit_real_call</span></code>:

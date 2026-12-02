@@ -67,6 +67,15 @@ func (r *run) stepsRealCall(ctx context.Context) {
 		// No refund here: a failure after the call request was sent (a timeout, or the audit record that could
 		// not be stored) does not prove that no call went out, and the hourly limit must hold.
 		r.log().Errorf("Could not create the real call. err: %v", err)
+		if pc != nil {
+			// the calls went out but the audit record failed: the 60 and 90 second watch can not run without a call
+			// to read, so the calls go down at once
+			for _, id := range pc.CallIDs {
+				if _, errHangup := r.h.reqHandler.CallV1CallHangup(context.WithoutCancel(ctx), id); errHangup != nil {
+					r.log().Errorf("Could not hang up the call of the failed create. err: %v", errHangup)
+				}
+			}
+		}
 		r.deleteTempFlow(ctx)
 
 		r.end(ctx, idx, skippedBy(hintCheckUnavailable, ""))
@@ -133,6 +142,9 @@ func (r *run) watchCall(ctx context.Context, callID uuid.UUID, created time.Time
 			}
 
 			if c.Status == cmcall.StatusHangup {
+				if w.answered && now.Sub(w.answeredAt) < h.t.statsAfterAnswer {
+					r.pollMedia(ctx, callID, &w) // a short call: the last read is the only one
+				}
 				w.ended = true
 				w.hangupReason = string(c.HangupReason)
 				r.liveCallID = uuid.Nil

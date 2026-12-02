@@ -141,6 +141,7 @@ The helper receives a reduced copy of the report and of the provider:
 * Full phone numbers (``destination``, ``source``), the request URI, IP addresses and call ids are never sent.
 * ``tech_prefix`` and ``tech_postfix`` are sent only as a shape: digits become ``9``, letters become ``a``, other characters stay and the length is kept. For example ``ab-4821#`` is sent as ``aa-9999#``.
 * From each step, only a fixed set of evidence values is sent: codes, counts, delays and flags.
+* The provider hostname, the codec list and the header names are sent, because the suggestions refer to them.
 
 Related Documentation
 ---------------------
