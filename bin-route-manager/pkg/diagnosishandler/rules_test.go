@@ -309,8 +309,12 @@ func Test_ruleInviteProbe(t *testing.T) {
 		{"rejected 404", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 404}, diagnosis.StepStatusFail, hintNumberOrTechPrefix},
 		{"rejected 484", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 484}, diagnosis.StepStatusFail, hintNumberOrTechPrefix},
 		{"rejected 488", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 488}, diagnosis.StepStatusFail, hintCodecMismatch},
+		{"rejected 486", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 486}, diagnosis.StepStatusWarn, hintDestinationUnavailable},
+		{"rejected 480", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 480}, diagnosis.StepStatusWarn, hintDestinationUnavailable},
+		{"rejected 600", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 600}, diagnosis.StepStatusWarn, hintDestinationUnavailable},
+		{"rejected 603", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 603}, diagnosis.StepStatusWarn, hintDestinationUnavailable},
 		{"rejected 503", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 503}, diagnosis.StepStatusFail, hintProviderRejected},
-		{"rejected 603", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 603}, diagnosis.StepStatusFail, hintProviderRejected},
+		{"rejected 500", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 500}, diagnosis.StepStatusFail, hintProviderRejected},
 		{"no-response", requesthandler.KamailioInviteProbeResult{Outcome: "no-response"}, diagnosis.StepStatusFail, hintNoProvisionalResponse},
 		{"timeout", requesthandler.KamailioInviteProbeResult{Outcome: "timeout", Provisional: []int{100}}, diagnosis.StepStatusWarn, hintNoProgress},
 		{"dns-failure", requesthandler.KamailioInviteProbeResult{Outcome: "dns-failure"}, diagnosis.StepStatusFail, hintDNSFailure},
@@ -380,6 +384,9 @@ func Test_checkProbeInput(t *testing.T) {
 		{"crlf value", good, []cmdialspec.Header{{Name: "X-Name", Value: "a\r\nb"}}, false, 0, 0},
 		{"non ascii value", good, []cmdialspec.Header{{Name: "X-Name", Value: "é"}}, false, 0, 0},
 		{"long value", good, []cmdialspec.Header{{Name: "X-Name", Value: strings.Repeat("a", 201)}}, false, 0, 0},
+		{"refused name", good, []cmdialspec.Header{{Name: "Supported", Value: "100rel"}, {Name: "X-Account", Value: "abc"}}, true, 1, 1},
+		{"refused name, case-insensitive", good, []cmdialspec.Header{{Name: "ALLOW", Value: "INVITE"}}, true, 0, 1},
+		{"refused Content-*", good, []cmdialspec.Header{{Name: "Content-Disposition", Value: "x"}}, true, 0, 1},
 		{"max value", good, []cmdialspec.Header{{Name: "X-Name", Value: strings.Repeat("a", 200)}}, true, 1, 0},
 	}
 	for _, tt := range tests {
@@ -391,12 +398,33 @@ func Test_checkProbeInput(t *testing.T) {
 		})
 	}
 
+	// every name the probe API refuses is left out
+	for _, name := range []string{"Via", "From", "To", "Call-ID", "CSeq", "Max-Forwards", "Contact", "Route", "Record-Route",
+		"Content-Type", "Content-Length", "Authorization", "Proxy-Authorization", "Proxy-Require", "Require", "Supported",
+		"Allow", "Expires", "Min-Expires", "Session-Expires", "Min-SE", "Replaces", "Refer-To", "Referred-By", "Event",
+		"Subscription-State", "RSeq", "RAck"} {
+		kept, omitted, ok := checkProbeInput(good, []cmdialspec.Header{{Name: name, Value: "v"}})
+		if !ok || len(kept) != 0 || !reflect.DeepEqual(omitted, []string{name}) {
+			t.Errorf("refused header %s: %v %v %v", name, ok, kept, omitted)
+		}
+	}
+
+	// refused headers do not use up the maximum of 8
+	mixed := []cmdialspec.Header{{Name: "Via", Value: "v"}, {Name: "Allow", Value: "v"}}
+	for i := 0; i < 9; i++ {
+		mixed = append(mixed, cmdialspec.Header{Name: "X-M" + string(rune('A'+i)), Value: "v"})
+	}
+	kept, omitted, ok := checkProbeInput(good, mixed)
+	if !ok || len(kept) != 8 || !reflect.DeepEqual(omitted, []string{"Via", "Allow", "X-MI"}) {
+		t.Errorf("wrong mixed omit: %v %v %v", ok, kept, omitted)
+	}
+
 	// more than 8 headers: the rest is named
 	headers := []cmdialspec.Header{}
 	for i := 0; i < 10; i++ {
 		headers = append(headers, cmdialspec.Header{Name: "X-H" + string(rune('A'+i)), Value: "v"})
 	}
-	kept, omitted, ok := checkProbeInput(good, headers)
+	kept, omitted, ok = checkProbeInput(good, headers)
 	if !ok || len(kept) != 8 || !reflect.DeepEqual(omitted, []string{"X-HI", "X-HJ"}) {
 		t.Errorf("wrong omit: %v %v %v", ok, kept, omitted)
 	}

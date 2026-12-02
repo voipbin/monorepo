@@ -98,6 +98,8 @@ auth_or_ip               The provider rejected the INVITE with 403. Check the cr
 number_or_tech_prefix    The provider rejected the INVITE with 404 or 484. Check the number format, the
                          ``tech_prefix`` and the ``tech_postfix``.
 codec_mismatch           The provider rejected the INVITE with 488. Check the ``codecs`` field.
+destination_unavailable  The provider answered the INVITE with 480, 486, 600 or 603. The route works, the
+                         destination is unavailable or busy. The step is a warning.
 provider_rejected        The provider rejected the INVITE with another final code.
 no_provisional_response  The provider sent no provisional response to the INVITE.
 no_progress              The INVITE got a provisional response but no final answer in time.

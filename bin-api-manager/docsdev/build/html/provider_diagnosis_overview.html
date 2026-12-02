@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Diagnosis Structure" href="provider_diagnosis_struct.html"><link rel="prev" title="Tutorial" href="provider_tutorial.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>Diagnosis Overview - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -790,38 +790,42 @@ platform address is allowed by the provider.</p></td>
 <tr class="row-even"><td><p>codec_mismatch</p></td>
 <td><p>The provider rejected the INVITE with 488. Check the <code class="docutils literal notranslate"><span class="pre">codecs</span></code> field.</p></td>
 </tr>
-<tr class="row-odd"><td><p>provider_rejected</p></td>
+<tr class="row-odd"><td><p>destination_unavailable</p></td>
+<td><p>The provider answered the INVITE with 480, 486, 600 or 603. The route works, the
+destination is unavailable or busy. The step is a warning.</p></td>
+</tr>
+<tr class="row-even"><td><p>provider_rejected</p></td>
 <td><p>The provider rejected the INVITE with another final code.</p></td>
 </tr>
-<tr class="row-even"><td><p>no_provisional_response</p></td>
+<tr class="row-odd"><td><p>no_provisional_response</p></td>
 <td><p>The provider sent no provisional response to the INVITE.</p></td>
 </tr>
-<tr class="row-odd"><td><p>no_progress</p></td>
+<tr class="row-even"><td><p>no_progress</p></td>
 <td><p>The INVITE got a provisional response but no final answer in time.</p></td>
 </tr>
-<tr class="row-even"><td><p>probe_input_refused</p></td>
+<tr class="row-odd"><td><p>probe_input_refused</p></td>
 <td><p>The input could not be sent as a probe. No verdict on the provider.</p></td>
 </tr>
-<tr class="row-odd"><td><p>budget_exceeded</p></td>
+<tr class="row-even"><td><p>budget_exceeded</p></td>
 <td><p>Not enough time was left to start the step. The step is skipped.</p></td>
 </tr>
-<tr class="row-even"><td><p>no_inbound_rtp</p></td>
+<tr class="row-odd"><td><p>no_inbound_rtp</p></td>
 <td><p>A real call connected but no RTP arrived from the provider.</p></td>
 </tr>
-<tr class="row-odd"><td><p>no_outbound_rtp</p></td>
+<tr class="row-even"><td><p>no_outbound_rtp</p></td>
 <td><p>The platform sent RTP but this does not prove that the provider heard it. Check
 the <code class="docutils literal notranslate"><span class="pre">real_call.dtmf</span></code> step and whether you heard the echo.</p></td>
 </tr>
-<tr class="row-even"><td><p>media_stats_unavailable</p></td>
+<tr class="row-odd"><td><p>media_stats_unavailable</p></td>
 <td><p>RTP counters could not be read. The <code class="docutils literal notranslate"><span class="pre">real_call.media</span></code> step is skipped.</p></td>
 </tr>
-<tr class="row-odd"><td><p>runner_panic</p></td>
+<tr class="row-even"><td><p>runner_panic</p></td>
 <td><p>The runner failed unexpectedly. The report is <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p>runner_lost</p></td>
+<tr class="row-odd"><td><p>runner_lost</p></td>
 <td><p>The report was not updated for 8 minutes and is shown as <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p>shutdown</p></td>
+<tr class="row-even"><td><p>shutdown</p></td>
 <td><p>The platform restarted during the run. The report is <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
 </tbody>

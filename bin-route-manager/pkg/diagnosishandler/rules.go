@@ -39,13 +39,14 @@ const (
 	hintNoCallFlow          = "no_call_flow"
 	hintNoInboundSeen       = "no_inbound_seen"
 
-	hintAnsweredBillable      = "answered_billable"
-	hintNoProvisionalResponse = "no_provisional_response"
-	hintNoProgress            = "no_progress"
-	hintAuthOrIP              = "auth_or_ip"
-	hintNumberOrTechPrefix    = "number_or_tech_prefix"
-	hintCodecMismatch         = "codec_mismatch"
-	hintProviderRejected      = "provider_rejected"
+	hintAnsweredBillable       = "answered_billable"
+	hintNoProvisionalResponse  = "no_provisional_response"
+	hintNoProgress             = "no_progress"
+	hintAuthOrIP               = "auth_or_ip"
+	hintNumberOrTechPrefix     = "number_or_tech_prefix"
+	hintCodecMismatch          = "codec_mismatch"
+	hintProviderRejected       = "provider_rejected"
+	hintDestinationUnavailable = "destination_unavailable"
 
 	hintCalleeBusy            = "callee_busy"
 	hintNoAnswer              = "no_answer"
@@ -461,7 +462,7 @@ func ruleInviteProbe(res *requesthandler.KamailioInviteProbeResult, headersOmitt
 	case "answered":
 		return stepResult{diagnosis.StepStatusWarn, "The probe was answered. The call can be billed. The route works." + late, hintAnsweredBillable, ev}
 	case "ringing":
-		return stepResult{diagnosis.StepStatusPass, "The provider rang. The route to the destination works." + late, "", ev}
+		return stepResult{diagnosis.StepStatusPass, "The provider rang. The route to the destination appears to work." + late, "", ev}
 	case "rejected":
 		switch res.FinalCode {
 		case 403:
@@ -470,6 +471,9 @@ func ruleInviteProbe(res *requesthandler.KamailioInviteProbeResult, headersOmitt
 			return stepResult{diagnosis.StepStatusFail, "The provider rejected the probe because it does not know the number. Check the number format and the tech prefix.", hintNumberOrTechPrefix, ev}
 		case 488:
 			return stepResult{diagnosis.StepStatusFail, "The provider rejected the media offer of the probe. Check the codecs.", hintCodecMismatch, ev}
+		case 480, 486, 600, 603:
+			// the signaling path works: the provider reached the point of asking the destination
+			return stepResult{diagnosis.StepStatusWarn, "The provider answered the probe with a final code that says the destination is unavailable or busy. The route to the destination appears to work.", hintDestinationUnavailable, ev}
 		}
 		return stepResult{diagnosis.StepStatusFail, "The provider rejected the probe.", hintProviderRejected, ev}
 	case "no-response":
@@ -506,8 +510,28 @@ const (
 	probeMaxSDPBytes    = 1200
 )
 
+// probeRefusedHeaders are the header names (lower case) the Kamailio probe API refuses in X-Probe-Hdr (the list of
+// voip-kamailio-docker/docs/provider-probe-api.md in monorepo-voip; keep both in step). A provider tech
+// header with one of these names is left out of the probe and reported as omitted, instead of failing the whole probe.
+var probeRefusedHeaders = map[string]struct{}{
+	"via": {}, "from": {}, "to": {}, "call-id": {}, "cseq": {}, "max-forwards": {}, "contact": {}, "route": {},
+	"record-route": {}, "authorization": {}, "proxy-authorization": {}, "proxy-require": {}, "require": {},
+	"supported": {}, "allow": {}, "expires": {}, "min-expires": {}, "session-expires": {}, "min-se": {},
+	"replaces": {}, "refer-to": {}, "referred-by": {}, "event": {}, "subscription-state": {}, "rseq": {}, "rack": {},
+}
+
+// isProbeRefusedHeader reports whether the probe API refuses the header name (case-insensitive, Content-* included).
+func isProbeRefusedHeader(name string) bool {
+	n := strings.ToLower(name)
+	if strings.HasPrefix(n, "content-") {
+		return true
+	}
+	_, refused := probeRefusedHeaders[n]
+	return refused
+}
+
 // checkProbeInput checks the input against the contract of the probe before it is sent. headers are the kept
-// header lines, omitted are the names of the headers over the maximum. ok is false when the input cannot be sent.
+// header lines, omitted are the names of the headers the probe API refuses and of the headers over the maximum. ok is false when the input cannot be sent.
 func checkProbeInput(requestURI string, headers []cmdialspec.Header) (kept []string, omitted []string, ok bool) {
 	rest, found := strings.CutPrefix(requestURI, "sip:")
 	if !found {
@@ -522,7 +546,7 @@ func checkProbeInput(requestURI string, headers []cmdialspec.Header) (kept []str
 		if !regProbeHeaderName.MatchString(h.Name) || !printableASCII(h.Value, 1, probeMaxHeaderValue) {
 			return nil, nil, false
 		}
-		if len(kept) >= probeMaxHeaders {
+		if isProbeRefusedHeader(h.Name) || len(kept) >= probeMaxHeaders {
 			omitted = append(omitted, h.Name)
 			continue
 		}

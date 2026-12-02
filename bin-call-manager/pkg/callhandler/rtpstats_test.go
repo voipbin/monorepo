@@ -19,7 +19,8 @@ import (
 )
 
 func rtpStream(packets interface{}, extra map[string]interface{}) map[string]interface{} {
-	s := map[string]interface{}{"statistics": map[string]interface{}{"packets": packets}}
+	// the shape of an RTPEngine NG query stream: "stats" holds packets, bytes and errors
+	s := map[string]interface{}{"stats": map[string]interface{}{"packets": packets, "bytes": float64(160), "errors": float64(0)}}
 	for k, v := range extra {
 		s[k] = v
 	}
@@ -38,7 +39,7 @@ func Test_extractRTPStats(t *testing.T) {
 		expect  *rtpstat.Stats
 	}{
 		{
-			name: "statistics on both sides",
+			name: "stats on both sides",
 			res: map[string]interface{}{"tags": map[string]interface{}{
 				"ft": rtpTag(rtpStream(float64(20), nil)),
 				"tt": rtpTag(rtpStream(float64(10), map[string]interface{}{"codec": "PCMU"})),
@@ -59,7 +60,15 @@ func Test_extractRTPStats(t *testing.T) {
 			name: "no statistics",
 			res: map[string]interface{}{"tags": map[string]interface{}{
 				"ft": rtpTag(map[string]interface{}{"codec": "PCMU"}),
-				"tt": rtpTag(map[string]interface{}{"statistics": "bad"}, rtpStream("x", nil)),
+				"tt": rtpTag(map[string]interface{}{"stats": "bad"}, rtpStream("x", nil)),
+			}},
+			fromTag: "ft",
+			expect:  &rtpstat.Stats{},
+		},
+		{
+			name: "the key statistics is not the counter key of RTPEngine",
+			res: map[string]interface{}{"tags": map[string]interface{}{
+				"ft": rtpTag(map[string]interface{}{"statistics": map[string]interface{}{"packets": float64(9)}}),
 			}},
 			fromTag: "ft",
 			expect:  &rtpstat.Stats{},
@@ -108,7 +117,7 @@ func Test_extractRTPStats(t *testing.T) {
 func Test_RTPStats(t *testing.T) {
 	callID := uuid.FromStringOrNil("5d1c8a3e-0000-4000-8000-0000000000d1")
 	newCall := func(channelID string) *call.Call {
-		return &call.Call{Identity: commonidentity.Identity{ID: callID}, ChannelID: channelID}
+		return &call.Call{Identity: commonidentity.Identity{ID: callID}, ChannelID: channelID, Direction: call.DirectionOutgoing}
 	}
 	cn := &channel.Channel{
 		SIPCallID: "sip-1",
@@ -129,6 +138,15 @@ func Test_RTPStats(t *testing.T) {
 				m.db.EXPECT().CallGet(gomock.Any(), callID).Return(nil, dbhandler.ErrNotFound)
 			},
 			expectErr: true,
+		},
+		{
+			name: "incoming call: from_tag is the provider side, no statistics",
+			setup: func(m *cov2bMocks) {
+				c := newCall("ch-1")
+				c.Direction = call.DirectionIncoming
+				m.db.EXPECT().CallGet(gomock.Any(), callID).Return(c, nil)
+			},
+			expect: &rtpstat.Stats{},
 		},
 		{
 			name: "call without a channel",

@@ -17,7 +17,7 @@ creates a temporary flow and calls with `route_provider_ids` metadata; flow acti
   `channel.SIPData["source_ip"]` (`models/channel/sipdata.go`), readable with `CallV1ChannelGet(call.ChannelID)`. It can be empty: the
   report then says `source_unavailable`.
 - Per-direction RTP counters exist while a call is up: `RTPEngineV1CommandsSend` with the NG `query` (already used by
-  `rtpdebug.go`), response `tags -> <tag> -> medias[] -> streams[] -> statistics.packets`. The shape of `statistics` was NOT verified
+  `rtpdebug.go`), response `tags -> <tag> -> medias[] -> streams[] -> stats.packets`. The key `stats` (packets, bytes, errors) is from the RTPEngine NG documentation; the response was NOT verified
   against a live rtpengine (no environment here); the parser is tolerant and the field is reported as `unverified_live` in the summary.
 
 ## 2. Decisions
@@ -124,7 +124,7 @@ answered -> warn `answered_billable`; ringing -> pass; rejected -> fail (403 `au
 4 real call: providercall with actions `talk` (short fixed text), `digits_receive` (1 digit, 10s), `echo` (20s), `hangup`. The
 watcher polls the call every 2s: `tm_progressing`, last non-empty digits, hangup reason, RTP statistics (during the call, from the
 poll that follows answer by 8s and then every poll; the last good snapshot is kept). It hangs up at 60s after answer, and in any case 90s after creation (so a late answer at 74s is cut at 90s; AC7's 60s counts from the answer when the call is answered within 30s; the dial timeout of call-manager is 60s (`defaultDialTimeout`), so a late answer leaves a short window, and then `dtmf` and `media` are judged on that window and the report says so). Steps: `connect`, `dtmf` (warn when none; a key pressed after the prompt is also evidence that the provider-to-us and us-to-provider audio worked), `media` from `CallV1CallRTPStats`: for an outgoing call `from_tag` is the
-internal (Asterisk) side (`rtpdebug.go`), so `statistics.packets` summed over the streams of the other tag is `inbound_packets` (received
+internal (Asterisk) side (`rtpdebug.go`), so `stats.packets` summed over the streams of the other tag is `inbound_packets` (received
 from the provider) and over the `from_tag` streams is `outbound_packets` (received from Asterisk, sent to the provider). The counters
 are cumulative; the verdict uses the last good snapshot before hangup, taken by polls from 8s after answer. Rules: inbound 0 -> fail
 `no_inbound_rtp` (the echo then also returns nothing, so the two hints are not independent: `no_outbound_rtp` (Asterisk sent packets; this does not prove the provider heard them, the hint text says so and points to `dtmf` and the operator hearing the echo) is only evaluated when

@@ -9,6 +9,7 @@ import (
 
 	cerrors "monorepo/bin-common-handler/models/errors"
 
+	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/rtpstat"
 	"monorepo/bin-call-manager/pkg/dbhandler"
@@ -28,6 +29,13 @@ func (h *callHandler) RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.
 	c, err := h.Get(ctx, callID)
 	if err != nil {
 		return nil, err
+	}
+
+	// from_tag is the internal (Asterisk) side only for an outgoing call. For an incoming call it is the provider
+	// side, so the directions would be swapped: report no statistics rather than a wrong direction.
+	if c.Direction != call.DirectionOutgoing {
+		log.Debugf("The call is not an outgoing call. direction: %s", c.Direction)
+		return &rtpstat.Stats{}, nil
 	}
 
 	if c.ChannelID == "" {
@@ -66,9 +74,10 @@ func (h *callHandler) RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.
 }
 
 // extractRTPStats sums the packet counters of an RTPEngine NG query response.
-// The response shape is tags -> <tag> -> medias[] -> streams[] -> statistics.packets.
+// The response shape is tags -> <tag> -> medias[] -> streams[] -> stats.packets
+// (the NG query response of RTPEngine; a stream carries "stats": {"packets", "bytes", "errors"}).
 //
-// The tag equal to fromTag is the internal (Asterisk) side: its packets are what RTPEngine got from Asterisk,
+// This is valid for an outgoing call (see RTPStats). The tag equal to fromTag is the internal (Asterisk) side: its packets are what RTPEngine got from Asterisk,
 // so they are OutboundPackets. The packets of every other tag are what RTPEngine got from the provider, so
 // they are InboundPackets. Missing keys or unexpected types are skipped without failing.
 //
@@ -153,14 +162,14 @@ func isRTCPStream(stream map[string]interface{}) bool {
 	return false
 }
 
-// streamPackets returns statistics.packets of the stream. ok is false when it is missing or not a number.
+// streamPackets returns stats.packets of the stream. ok is false when it is missing or not a number.
 func streamPackets(stream map[string]interface{}) (int64, bool) {
-	statistics, ok := stream["statistics"].(map[string]interface{})
+	stats, ok := stream["stats"].(map[string]interface{})
 	if !ok {
 		return 0, false
 	}
 
-	switch p := statistics["packets"].(type) {
+	switch p := stats["packets"].(type) {
 	case float64:
 		return int64(p), true
 	case int:
