@@ -395,3 +395,11 @@ func Test_checkProvider_result_mapping(t *testing.T) {
 		})
 	}
 }
+
+func Test_normalizeResult_longCode(t *testing.T) {
+	long := "0123456789012345678901234567890123456789"
+	status, code := normalizeResult(provider.HealthStatusHealthy, long)
+	if status != provider.HealthStatusUnknown || code != provider.ResultCodeCheckFailed {
+		t.Errorf("Wrong match. got: %s %s", status, code)
+	}
+}

@@ -659,3 +659,22 @@ func Test_summaries_haveNoDigitsOrAddresses(t *testing.T) {
 		}
 	}
 }
+
+func Test_optionsClass_unknownIsNotAnAnswer(t *testing.T) {
+	tests := []struct {
+		code   string
+		expect string
+	}{
+		{"200", "ok"},
+		{"603", "ok"},
+		{"503", "5xx"},
+		{"garbage", ""},
+		{"12", ""},
+		{"check-failed", ""},
+	}
+	for _, tt := range tests {
+		if got := optionsClass(tt.code); got != tt.expect {
+			t.Errorf("Wrong match. code: %q, expect: %q, got: %q", tt.code, tt.expect, got)
+		}
+	}
+}

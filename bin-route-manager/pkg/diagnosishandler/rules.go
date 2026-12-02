@@ -271,8 +271,10 @@ func optionsClass(code string) string {
 		return "5xx"
 	case code == "" || code == "check-failed" || code == "dns-failure":
 		return ""
+	case len(code) == 3 && isDigits(code):
+		return "ok" // another SIP answer: the provider is reachable
 	}
-	return "ok"
+	return "" // not a SIP code and not a known word: no usable answer
 }
 
 func isDigits(s string) bool {

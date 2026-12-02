@@ -187,7 +187,8 @@ func normalizeResult(status, resultCode string) (string, string) {
 	default:
 		return provider.HealthStatusUnknown, provider.ResultCodeCheckFailed
 	}
-	if resultCode == "" {
+	// the column holds 32 characters: a longer or odd value is not a result of a check
+	if resultCode == "" || len(resultCode) > 32 {
 		return provider.HealthStatusUnknown, provider.ResultCodeCheckFailed
 	}
 	return status, resultCode
