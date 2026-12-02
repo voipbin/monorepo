@@ -142,9 +142,7 @@ func (r *run) watchCall(ctx context.Context, callID uuid.UUID, created time.Time
 			}
 
 			if c.Status == cmcall.StatusHangup {
-				if w.answered && now.Sub(w.answeredAt) < h.t.statsAfterAnswer {
-					r.pollMedia(ctx, callID, &w) // a short call: the last read is the only one
-				}
+				r.pollMediaIfShort(ctx, callID, &w, now)
 				w.ended = true
 				w.hangupReason = string(c.HangupReason)
 				r.liveCallID = uuid.Nil
@@ -171,6 +169,13 @@ func (r *run) watchCall(ctx context.Context, callID uuid.UUID, created time.Time
 }
 
 // pollMedia reads the RTP counters and the digits. A failed read keeps the last good value.
+// pollMediaIfShort reads the media of a call that ended before the regular read: the last read is the only one.
+func (r *run) pollMediaIfShort(ctx context.Context, callID uuid.UUID, w *callWatch, now time.Time) {
+	if w.answered && now.Sub(w.answeredAt) < r.h.t.statsAfterAnswer {
+		r.pollMedia(ctx, callID, w)
+	}
+}
+
 func (r *run) pollMedia(ctx context.Context, callID uuid.UUID, w *callWatch) {
 	if st, err := r.h.reqHandler.CallV1CallRTPStats(ctx, callID); err == nil && st != nil && st.Available {
 		w.stats = st
