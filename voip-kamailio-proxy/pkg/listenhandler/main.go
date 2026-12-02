@@ -23,11 +23,20 @@ type listenHandler struct {
 	rabbitQueueListenPermanent string
 	rabbitQueueListenVolatile  string
 	sipTimeout                 time.Duration
-	sipChecker                 siphandler.SIPChecker
+	prober                     siphandler.Prober
+	diagnosticSlots            chan struct{}
 }
 
+// diagnosticSlotCount is the number of options-diagnose and invite-probe requests one
+// replica runs at the same time. Each holds one of the 10 consumer workers of the
+// shared queue for up to 36 s, and Kamailio admits 20 probes in flight for all clients.
+const diagnosticSlotCount = 3
+
 var (
-	regV1ProvidersHealth = regexp.MustCompile(`^/v1/providers/health$`)
+	regV1ProvidersHealth          = regexp.MustCompile(`^/v1/providers/health$`)
+	regV1ProvidersOptionsDiagnose = regexp.MustCompile(`^/v1/providers/options-diagnose$`)
+	regV1ProvidersInviteProbe     = regexp.MustCompile(`^/v1/providers/invite-probe$`)
+	regV1ProvidersPSTNAllowed     = regexp.MustCompile(`^/v1/providers/pstn-allowed$`)
 )
 
 // simpleResponse returns a simple RabbitMQ response with the given status code.
@@ -43,14 +52,15 @@ func NewListenHandler(
 	rabbitQueueListenPermanent string,
 	rabbitQueueListenVolatile string,
 	sipTimeout time.Duration,
-	sipChecker siphandler.SIPChecker,
+	prober siphandler.Prober,
 ) ListenHandler {
 	return &listenHandler{
 		sockHandler:                sockHandler,
 		rabbitQueueListenPermanent: rabbitQueueListenPermanent,
 		rabbitQueueListenVolatile:  rabbitQueueListenVolatile,
 		sipTimeout:                 sipTimeout,
-		sipChecker:                 sipChecker,
+		prober:                     prober,
+		diagnosticSlots:            make(chan struct{}, diagnosticSlotCount),
 	}
 }
 
@@ -102,9 +112,11 @@ func (h *listenHandler) listenRun() error {
 }
 
 func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) {
+	// The request data is not logged: it holds destination numbers and addresses.
 	log := logrus.WithFields(logrus.Fields{
-		"func":    "processRequest",
-		"request": m,
+		"func":   "processRequest",
+		"uri":    m.URI,
+		"method": m.Method,
 	})
 
 	var response *sock.Response
@@ -113,6 +125,18 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	// POST /v1/providers/health
 	case regV1ProvidersHealth.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1ProvidersHealthPost(context.Background(), m)
+
+	// POST /v1/providers/options-diagnose
+	case regV1ProvidersOptionsDiagnose.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1ProvidersOptionsDiagnosePost(context.Background(), m)
+
+	// POST /v1/providers/invite-probe
+	case regV1ProvidersInviteProbe.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1ProvidersInviteProbePost(context.Background(), m)
+
+	// POST /v1/providers/pstn-allowed
+	case regV1ProvidersPSTNAllowed.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1ProvidersPSTNAllowedPost(context.Background(), m)
 
 	default:
 		log.Errorf("Could not find corresponded message handler. method: %s, uri: %s", m.Method, m.URI)

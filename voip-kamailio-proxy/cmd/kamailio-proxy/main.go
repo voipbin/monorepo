@@ -24,6 +24,10 @@ var (
 	prometheusListenAddress = ""
 
 	sipTimeout = 5 * time.Second
+
+	// Address and token of the probe API that Kamailio serves on its internal listener.
+	kamailioProbeURL   = ""
+	kamailioProbeToken = ""
 )
 
 var chSigs = make(chan os.Signal, 1)
@@ -50,7 +54,7 @@ func main() {
 		rabbitQueueListenPermanent,
 		rabbitQueueListenVolatile,
 		sipTimeout,
-		siphandler.SIPChecker(siphandler.SendOptionsCheck),
+		newProber(kamailioProbeURL, kamailioProbeToken),
 	)
 
 	if err := listenHandler.Run(); err != nil {
@@ -88,4 +92,22 @@ func getKamailioID(ifaceName string) (string, error) {
 	}
 
 	return "", fmt.Errorf("interface %q not found", ifaceName)
+}
+
+// newProber returns the client of Kamailio's probe API. Without a valid address
+// and token every health check is unknown and the other RPCs answer 503: probes
+// must leave from the socket real calls use, so there is no direct fallback.
+func newProber(probeURL, token string) siphandler.Prober {
+	if probeURL == "" && token == "" {
+		logrus.Warn("KAMAILIO_PROBE_URL and KAMAILIO_PROBE_TOKEN are not set. Provider health checks report unknown until they are.")
+		return siphandler.NewUnconfiguredProber()
+	}
+
+	client, err := siphandler.NewProbeClient(probeURL, token)
+	if err != nil {
+		logrus.Warnf("The Kamailio probe is not usable: %v. Provider health checks report unknown until it is fixed.", err)
+		return siphandler.NewUnconfiguredProber()
+	}
+
+	return client
 }

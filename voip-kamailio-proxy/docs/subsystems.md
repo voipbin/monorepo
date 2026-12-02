@@ -11,9 +11,12 @@ Despite the name, this service does not start, stop, configure, or communicate
 with the Kamailio SIP daemon. It never did at runtime; it used to be deployed
 onto the same hosts, and that co-location is now gone.
 
-The SIP OPTIONS health check goes straight to the carrier hostname carried in
-the RPC request, over an ordinary UDP socket. Kamailio is not in the path, so
-Kamailio's own state has no bearing on whether a health check succeeds.
+Since VOIP-1746 the SIP OPTIONS health check and the diagnostic probes are sent
+by Kamailio, which this service asks through a token protected HTTP API on
+Kamailio's internal listener (contract:
+`voip-kamailio-docker/docs/provider-probe-api.md`). This service still does not
+start, stop or configure the daemon; it is a client of that one API, and without
+it every health check is `unknown`.
 
 The Kamailio daemon, its `kamailio.cfg`, its control interfaces, the PSTN
 whitelist and TLS transport are owned by a separate repository
@@ -42,9 +45,4 @@ Unlike `voip-asterisk-proxy`, `voip-kamailio-proxy` does **not** register its ad
 
 ### Egress
 
-Outbound UDP on port 5060 must reach the SIP provider IPs. The container sits on
-the `production` Docker bridge, which SNATs outbound traffic to the host's
-default egress address; there is no policy object to configure. If egress is
-blocked upstream, every health check times out and every provider is marked
-unhealthy, regardless of whether the providers are actually reachable from
-elsewhere.
+The container needs TCP access to Kamailio's internal listener (`KAMAILIO_PROBE_URL`) on the `production` bridge, and DNS resolution of provider names. It sends no SIP itself, so outbound UDP 5060 from this container is not needed; Kamailio's own egress decides whether a provider is reachable. If the listener is unreachable or the token differs, every health check is `unknown`.

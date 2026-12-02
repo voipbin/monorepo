@@ -1,13 +1,16 @@
 # Komodo stack: voip-kamailio-proxy
 
-Deployment definition for the provider health-check RPC worker. VOIP-1486.
+Deployment definition for the provider health-check and diagnostics RPC worker. VOIP-1486, VOIP-1746.
 
 ## What this stack runs
 
-`voip-kamailio-proxy` answers exactly one RabbitMQ RPC, `POST /v1/providers/health`,
-by sending a raw UDP SIP OPTIONS packet to the carrier named in the request and
-reporting whether anything answered. Any SIP response code counts as healthy; a
-timeout or network error counts as unhealthy.
+`voip-kamailio-proxy` answers four RabbitMQ RPCs (`docs/probe-rpc.md`): the health check
+`POST /v1/providers/health` and the diagnostics `options-diagnose`, `invite-probe` and
+`pstn-allowed`. It sends no SIP itself: Kamailio sends the OPTIONS or INVITE from the
+socket real calls use, through the token protected probe API on its internal listener
+(`voip-kamailio-docker/docs/provider-probe-api.md`, VOIP-1746). 401, 403, 407 and 5xx are
+unhealthy, any other response is healthy, no response and an unresolvable name are
+unhealthy, and a probe that could not run is `unknown`.
 
 `bin-route-manager` calls it once every 30 seconds from a background ticker
 (`bin-route-manager/pkg/healthcheckhandler`) and writes the verdict to each
@@ -24,10 +27,10 @@ address already differ, and the carrier answers OPTIONS from every source
 address tested. The probe needs egress to the carrier and nothing else, so the
 service runs on its own on the `production` bridge network.
 
-One consequence is worth stating plainly: the probe leaves from the container's
-egress address, not from the SIP proxy's public address. A carrier that
-whitelists by source IP could answer the probe while rejecting real SIP traffic,
-or the reverse.
+Before VOIP-1746 the probe left from this container's egress address, not from the SIP
+proxy's public address, so a carrier that whitelists by source IP could answer the probe
+while rejecting real SIP traffic, or the reverse. Now Kamailio sends it, which removes
+that difference; the cost is a dependency on the Kamailio probe API (see Prerequisites).
 
 ## Queue contract
 
@@ -47,7 +50,9 @@ Set explicitly:
 | Variable | Value | Why |
 |---|---|---|
 | `RABBITMQ_ADDRESS` | Komodo variable | Broker address. |
-| `SIP_TIMEOUT` | `5s` | The per-probe budget. Visible next to route-manager's 10 second RPC timeout, so the relationship between the two is legible. |
+| `SIP_TIMEOUT` | `5s` | The OPTIONS wait of the health check (clamped to 1s..5s). Visible next to route-manager's 10 second RPC timeout, so the relationship between the two is legible. |
+| `KAMAILIO_PROBE_URL` | Komodo variable `VOIP_KAMAILIO__PROBE_URL` | `http://<kamailio internal address>:5060` of the probe API (a variable because this repository is public). |
+| `KAMAILIO_PROBE_TOKEN` | Komodo variable `VOIP_KAMAILIO__PROBE_TOKEN` | The shared token, the same value as in the voip-kamailio-docker stack. |
 | `PROMETHEUS_ENDPOINT` | `/metrics` | Matches the bin-*-manager peers. |
 | `PROMETHEUS_LISTEN_ADDRESS` | `:2112` | The default, written out on purpose: the Ansible precedent used `:9102`, which the planned scrape job will not reach. See Monitoring below. |
 
@@ -61,6 +66,13 @@ writing them out is the only way to get them wrong:
 
 All three defaults are pinned by `Test_defaults` in
 `cmd/kamailio-proxy/main_test.go`.
+
+## Prerequisites (VOIP-1746)
+
+- The voip-kamailio-docker stack with `PROVIDER_PROBE_TOKEN` is deployed first (monorepo-voip, same value as `VOIP_KAMAILIO__PROBE_TOKEN`).
+- The Komodo variables `VOIP_KAMAILIO__PROBE_URL` and `VOIP_KAMAILIO__PROBE_TOKEN` exist before this stack is deployed (an unknown `[[VAR]]` fails the deploy). Creating them is a secret operation that is not done from this repository.
+- Without a valid pair every health check is `unknown`/`check-failed` and the diagnostic RPCs answer 503; the start-up log has one warning. There is no direct UDP fallback.
+- Not verified here: that a container of this stack can open the Kamailio internal listener over TCP. First check after the deploy: provider `health_status` leaves `unknown`, or call `options-diagnose` and read `detail`.
 
 ## Deployment
 
@@ -112,7 +124,8 @@ docker exec infra-rabbitmq rabbitmqctl list_queues name consumers \
 
 Provider health updating is the real signal: `health_checked_at` should advance
 every 30 seconds, and route-manager's log should stop reporting health-check
-failures.
+failures. A provider whose `health_status` stays `unknown` with `result_code` `check-failed` points at the probe API
+(token, listener, Kamailio stack), not at the provider.
 
 ## Known limits
 

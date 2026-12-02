@@ -7,6 +7,7 @@ import (
 	"time"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
+	"monorepo/voip-kamailio-proxy/pkg/siphandler"
 
 	joonix "github.com/joonix/log"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -113,6 +114,26 @@ func initVariable() {
 		logrus.Warnf("Could not parse sip_timeout %q, using default 5s: %v", sipTimeoutStr, parseErr)
 		sipTimeout = 5 * time.Second
 	}
+	// Kamailio refuses a probe timeout under 1000 ms, and the health check has to
+	// finish inside the caller's 10 s RPC deadline.
+	if sipTimeout < siphandler.MinTimeout || sipTimeout > siphandler.MaxTimeout {
+		clamped := min(max(sipTimeout, siphandler.MinTimeout), siphandler.MaxTimeout)
+		logrus.Warnf("sip_timeout %v is outside %v..%v, using %v", sipTimeout, siphandler.MinTimeout, siphandler.MaxTimeout, clamped)
+		sipTimeout = clamped
+	}
+
+	// The probe address and token are read from the environment only: a flag would
+	// show the token in the process arguments.
+	if errEnv := viper.BindEnv("kamailio_probe_url", "KAMAILIO_PROBE_URL"); errEnv != nil {
+		logrus.Errorf("Error binding env: %v", errEnv)
+		panic(errEnv)
+	}
+	kamailioProbeURL = viper.GetString("kamailio_probe_url")
+	if errEnv := viper.BindEnv("kamailio_probe_token", "KAMAILIO_PROBE_TOKEN"); errEnv != nil {
+		logrus.Errorf("Error binding env: %v", errEnv)
+		panic(errEnv)
+	}
+	kamailioProbeToken = viper.GetString("kamailio_probe_token")
 }
 
 func initLog() {

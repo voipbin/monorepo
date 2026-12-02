@@ -26,21 +26,30 @@
 
 ### SIP health check always returns unhealthy
 
-**Symptom:** POST `/v1/providers/health` returns `{"status":"unhealthy","result_code":"timeout"}` for all hostnames.
+**Symptom:** POST `/v1/providers/health` returns `{"status":"unhealthy","result_code":"no-response"}` for all hostnames (or `dns-failure`).
 
 **Possible causes:**
-- UDP port 5060 blocked by firewall or network policy.
-- DNS resolution failure for the hostname.
+- Kamailio's call socket cannot reach the provider (firewall, network policy). The probe leaves from Kamailio, not from this container.
+- DNS resolution failure for the hostname in this container (`dns-failure`).
 - SIP_TIMEOUT too short; the provider responds slowly.
 
+### SIP health check always returns unknown
+
+**Symptom:** `{"status":"unknown","result_code":"check-failed"}` for all hostnames, and the diagnostic RPCs answer `503`.
+
+**Possible causes:**
+- `KAMAILIO_PROBE_URL` or `KAMAILIO_PROBE_TOKEN` is not set or invalid. The start-up log has one warning (`The Kamailio probe is not usable` or `... are not set`).
+- The token differs from the one in the voip-kamailio-docker stack, or Kamailio started without `PROVIDER_PROBE_TOKEN` (every probe API request is a 403, shown as `detail: forbidden` in `options-diagnose`).
+- Kamailio's internal listener is not reachable from this container (`detail: transport`).
+- Kamailio already has 20 probes in flight (`detail: too_many_probes`), usually transient.
+
+Repeated `/v1/providers/options-diagnose` answers with `detail` give the reason. The test of the listener is in `voip-kamailio-docker/komodo/README.md`, "Provider probe API".
+
 **Resolution:**
-1. Test manually from somewhere that has tooling. The service image is
+1. Capture on the Kamailio host: `tcpdump -i any udp port 5060`. Probe traffic has Call-IDs starting with `vprobe-` and source `EXTERNAL_LB_ADDR:5060`. The service image is
    `gcr.io/distroless/static-debian12` (`Dockerfile:12`): no shell, no `nc`, no
-   `nslookup`, so `docker exec` into it is not an option. Use a throwaway
-   container on the same network instead:
-   `docker run --rm --network production nicolaka/netshoot nc -u <hostname> 5060`
-   Or capture on the host: `tcpdump -i any udp port 5060`
-2. Increase timeout, but keep it below the caller's RPC deadline: `SIP_TIMEOUT=8s`. bin-route-manager gives the RPC 10s (`bin-common-handler/pkg/requesthandler/main.go:152`), so a probe budget of 10s or more turns a slow provider into an RPC timeout at the caller instead of an unhealthy verdict.
+   `nslookup`, so `docker exec` into it is not an option.
+2. `SIP_TIMEOUT` is clamped to 1s..5s (a warning is logged). bin-route-manager gives the health RPC 10s (`bin-common-handler/pkg/requesthandler/main.go:162`), and the health check has a 9s cap, so a longer wait would turn a slow provider into an RPC timeout at the caller.
 3. Verify DNS the same way:
    `docker run --rm --network production nicolaka/netshoot nslookup <hostname>`
 
@@ -81,6 +90,8 @@ Look for:
 
 ### Simulate a health check via RabbitMQ
 
+The other RPCs (`options-diagnose`, `invite-probe`, `pstn-allowed`) are described in [probe-rpc.md](probe-rpc.md). Do not publish an `invite-probe` by hand against a real number: it can be billed.
+
 Using `rabbitmqadmin` or any AMQP client, publish to `voip.kamailio.request`:
 
 ```json
@@ -110,7 +121,9 @@ All configuration is read from environment variables (or CLI flags of the same n
 | `INTERFACE_NAME` | `--interface_name` | `eth0` | Network interface used to derive the instance MAC |
 | `PROMETHEUS_ENDPOINT` | `--prometheus_endpoint` | `/metrics` | Prometheus scrape path |
 | `PROMETHEUS_LISTEN_ADDRESS` | `--prometheus_listen_address` | `:2112` | Prometheus HTTP listener address |
-| `SIP_TIMEOUT` | `--sip_timeout` | `5s` | UDP read deadline for SIP OPTIONS checks |
+| `SIP_TIMEOUT` | `--sip_timeout` | `5s` | OPTIONS wait of the health check, clamped to 1s..5s |
+| `KAMAILIO_PROBE_URL` | none (environment only) | empty | `http://host:port` of the Kamailio probe API; empty means the probe is off |
+| `KAMAILIO_PROBE_TOKEN` | none (environment only) | empty | Token of the probe API, 16 to 128 characters of `[A-Za-z0-9._~-]`. Never logged |
 
 Configuration is loaded via Viper. Both env vars and flags are supported; env vars take precedence over flag defaults.
 

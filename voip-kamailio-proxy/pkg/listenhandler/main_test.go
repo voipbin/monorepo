@@ -24,12 +24,9 @@ func Test_NewListenHandler(t *testing.T) {
 	defer mc.Finish()
 
 	mockSock := sockhandler.NewMockSockHandler(mc)
-	sentinel := &siphandler.HealthCheckResult{Healthy: true, ResponseCode: "sentinel"}
-	checker := func(_ context.Context, _ string, _ time.Duration) (*siphandler.HealthCheckResult, error) {
-		return sentinel, nil
-	}
+	prober := &fakeProber{}
 
-	res := NewListenHandler(mockSock, testQueuePermanent, testQueueVolatile, 3*time.Second, checker)
+	res := NewListenHandler(mockSock, testQueuePermanent, testQueueVolatile, 3*time.Second, prober)
 
 	h, ok := res.(*listenHandler)
 	if !ok {
@@ -48,10 +45,11 @@ func Test_NewListenHandler(t *testing.T) {
 		t.Errorf("Expected timeout 3s, got %v", h.sipTimeout)
 	}
 
-	// func values are not comparable, so call the stored checker.
-	got, err := h.sipChecker(context.Background(), "host.invalid", time.Second)
-	if err != nil || got != sentinel {
-		t.Errorf("sipChecker was not preserved. got: %v, err: %v", got, err)
+	if h.prober != siphandler.Prober(prober) {
+		t.Errorf("prober was not preserved")
+	}
+	if cap(h.diagnosticSlots) != 3 {
+		t.Errorf("Expected %d diagnostic slots, got %d", diagnosticSlotCount, cap(h.diagnosticSlots))
 	}
 }
 
@@ -92,7 +90,8 @@ func newTestListenHandler(mockSock sockhandler.SockHandler) *listenHandler {
 		rabbitQueueListenPermanent: testQueuePermanent,
 		rabbitQueueListenVolatile:  testQueueVolatile,
 		sipTimeout:                 3 * time.Second,
-		sipChecker:                 stubHealthyChecker,
+		prober:                     &fakeProber{},
+		diagnosticSlots:            make(chan struct{}, diagnosticSlotCount),
 	}
 }
 
