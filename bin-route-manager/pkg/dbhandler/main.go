@@ -26,7 +26,7 @@ type DBHandler interface {
 	ProviderList(ctx context.Context, token string, limit uint64, filters map[provider.Field]any) ([]*provider.Provider, error)
 	ProviderDelete(ctx context.Context, id uuid.UUID) error
 	ProviderUpdate(ctx context.Context, id uuid.UUID, fields map[provider.Field]any) error
-	ProviderUpdateHealthStatus(ctx context.Context, id uuid.UUID, status string, checkedAt *time.Time) error
+	ProviderUpdateHealthStatus(ctx context.Context, id uuid.UUID, status string, resultCode string, checkedAt *time.Time) error
 
 	// providercall
 	ProviderCallCreate(ctx context.Context, p *providercall.ProviderCall) error

@@ -2839,6 +2839,126 @@ func (e RouteManagerProviderCallAnonymous) Valid() bool {
 	}
 }
 
+// Defines values for RouteManagerProviderDiagnosisStatus.
+const (
+	RouteManagerProviderDiagnosisStatusCompleted RouteManagerProviderDiagnosisStatus = "completed"
+	RouteManagerProviderDiagnosisStatusFailed    RouteManagerProviderDiagnosisStatus = "failed"
+	RouteManagerProviderDiagnosisStatusRunning   RouteManagerProviderDiagnosisStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisStatus enum.
+func (e RouteManagerProviderDiagnosisStatus) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisStatusCompleted:
+		return true
+	case RouteManagerProviderDiagnosisStatusFailed:
+		return true
+	case RouteManagerProviderDiagnosisStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisScenario.
+const (
+	RouteManagerProviderDiagnosisScenarioInbound     RouteManagerProviderDiagnosisScenario = "inbound"
+	RouteManagerProviderDiagnosisScenarioInviteProbe RouteManagerProviderDiagnosisScenario = "invite_probe"
+	RouteManagerProviderDiagnosisScenarioRealCall    RouteManagerProviderDiagnosisScenario = "real_call"
+	RouteManagerProviderDiagnosisScenarioSignal      RouteManagerProviderDiagnosisScenario = "signal"
+	RouteManagerProviderDiagnosisScenarioStatic      RouteManagerProviderDiagnosisScenario = "static"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisScenario enum.
+func (e RouteManagerProviderDiagnosisScenario) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisScenarioInbound:
+		return true
+	case RouteManagerProviderDiagnosisScenarioInviteProbe:
+		return true
+	case RouteManagerProviderDiagnosisScenarioRealCall:
+		return true
+	case RouteManagerProviderDiagnosisScenarioSignal:
+		return true
+	case RouteManagerProviderDiagnosisScenarioStatic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisStepStatus.
+const (
+	RouteManagerProviderDiagnosisStepStatusFail    RouteManagerProviderDiagnosisStepStatus = "fail"
+	RouteManagerProviderDiagnosisStepStatusPass    RouteManagerProviderDiagnosisStepStatus = "pass"
+	RouteManagerProviderDiagnosisStepStatusRunning RouteManagerProviderDiagnosisStepStatus = "running"
+	RouteManagerProviderDiagnosisStepStatusSkipped RouteManagerProviderDiagnosisStepStatus = "skipped"
+	RouteManagerProviderDiagnosisStepStatusWarn    RouteManagerProviderDiagnosisStepStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisStepStatus enum.
+func (e RouteManagerProviderDiagnosisStepStatus) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisStepStatusFail:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusPass:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusRunning:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusSkipped:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisSuggestionBasis.
+const (
+	RouteManagerProviderDiagnosisSuggestionBasisInference RouteManagerProviderDiagnosisSuggestionBasis = "inference"
+	RouteManagerProviderDiagnosisSuggestionBasisRule      RouteManagerProviderDiagnosisSuggestionBasis = "rule"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisSuggestionBasis enum.
+func (e RouteManagerProviderDiagnosisSuggestionBasis) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisSuggestionBasisInference:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionBasisRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisSuggestionField.
+const (
+	RouteManagerProviderDiagnosisSuggestionFieldCodecs      RouteManagerProviderDiagnosisSuggestionField = "codecs"
+	RouteManagerProviderDiagnosisSuggestionFieldHostname    RouteManagerProviderDiagnosisSuggestionField = "hostname"
+	RouteManagerProviderDiagnosisSuggestionFieldTechHeaders RouteManagerProviderDiagnosisSuggestionField = "tech_headers"
+	RouteManagerProviderDiagnosisSuggestionFieldTechPostfix RouteManagerProviderDiagnosisSuggestionField = "tech_postfix"
+	RouteManagerProviderDiagnosisSuggestionFieldTechPrefix  RouteManagerProviderDiagnosisSuggestionField = "tech_prefix"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisSuggestionField enum.
+func (e RouteManagerProviderDiagnosisSuggestionField) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisSuggestionFieldCodecs:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldHostname:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldTechHeaders:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldTechPostfix:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldTechPrefix:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RouteManagerProviderSetupRequestCarrier.
 const (
 	RouteManagerProviderSetupCarrierTelnyx RouteManagerProviderSetupRequestCarrier = "telnyx"
@@ -7600,10 +7720,10 @@ type RouteManagerProvider struct {
 	// Detail The details about the provider.
 	Detail *string `json:"detail,omitempty"`
 
-	// HealthCheckedAt The timestamp of the last successful health check probe.
+	// HealthCheckedAt The timestamp of the last health check probe.
 	HealthCheckedAt *string `json:"health_checked_at,omitempty"`
 
-	// HealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes.
+	// HealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes. `unhealthy` means the last probe got no response, a DNS failure, or a 401, 403, 407 or 5xx response. `healthy` means any other response, 6xx included. `unknown` means the provider was not probed yet, or the probe itself could not run (see `result_code` `check-failed`).
 	HealthStatus *RouteManagerProviderHealthStatus `json:"health_status,omitempty"`
 
 	// Hostname The destination hostname for the provider.
@@ -7617,6 +7737,9 @@ type RouteManagerProvider struct {
 
 	// Name The name of the provider.
 	Name *string `json:"name,omitempty"`
+
+	// ResultCode The result of the last health check probe. Empty when no probe has run since the provider was created or its hostname changed. Otherwise a SIP response code (for example `200` or `503`), `no-response`, `dns-failure`, or `check-failed` (the probe could not run).
+	ResultCode *string `json:"result_code,omitempty"`
 
 	// TechHeaders The tech headers, valid only for SIP type providers.
 	TechHeaders *map[string]string `json:"tech_headers,omitempty"`
@@ -7640,7 +7763,7 @@ type RouteManagerProvider struct {
 	Type *RouteManagerProviderType `json:"type,omitempty"`
 }
 
-// RouteManagerProviderHealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes.
+// RouteManagerProviderHealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes. `unhealthy` means the last probe got no response, a DNS failure, or a 401, 403, 407 or 5xx response. `healthy` means any other response, 6xx included. `unknown` means the provider was not probed yet, or the probe itself could not run (see `result_code` `check-failed`).
 type RouteManagerProviderHealthStatus string
 
 // RouteManagerProviderCall An admin-triggered call placed through a specific provider. Captures the
@@ -7687,6 +7810,135 @@ type RouteManagerProviderCall struct {
 
 // RouteManagerProviderCallAnonymous The anonymous caller-ID option requested. `auto` (default) resolves the same as `no` today.
 type RouteManagerProviderCallAnonymous string
+
+// RouteManagerProviderDiagnosis The report of one diagnosis run.
+type RouteManagerProviderDiagnosis struct {
+	// Destination The destination number that was requested. Omitted when none was given.
+	Destination *string `json:"destination,omitempty"`
+
+	// Id The unique identifier of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response.
+	Id *string `json:"id,omitempty"`
+
+	// InboundNumberId The inbound number that was requested. Omitted when none was given.
+	InboundNumberId *string `json:"inbound_number_id,omitempty"`
+
+	// ObserveInbound Whether the inbound observation was requested. Omitted when false.
+	ObserveInbound *bool `json:"observe_inbound,omitempty"`
+
+	// ProviderId The provider that was diagnosed. Returned from the `GET /providers` response.
+	ProviderId *string `json:"provider_id,omitempty"`
+
+	// Scenarios The scenarios that were requested.
+	Scenarios *[]RouteManagerProviderDiagnosisScenario `json:"scenarios,omitempty"`
+
+	// Source The source number that was requested. Omitted when none was given.
+	Source *string `json:"source,omitempty"`
+
+	// Status The state of the run.
+	Status *RouteManagerProviderDiagnosisStatus `json:"status,omitempty"`
+
+	// Steps The steps in the order they ran. A step is added with status `running` when it starts and replaced when it ends.
+	Steps *[]RouteManagerProviderDiagnosisStep `json:"steps,omitempty"`
+
+	// TmCreate The creation timestamp.
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmUpdate The last update timestamp.
+	TmUpdate *string `json:"tm_update,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisStatus The state of the run.
+type RouteManagerProviderDiagnosisStatus string
+
+// RouteManagerProviderDiagnosisCreateRequest Request body for POST /providers/{id}/diagnoses. Every field is optional.
+type RouteManagerProviderDiagnosisCreateRequest struct {
+	// Destination The destination number in E.164 format. Needed by the dial preview and by `invite_probe` and `real_call`. Short codes and some premium-rate prefixes are refused.
+	Destination *string `json:"destination,omitempty"`
+
+	// InboundNumberId The ID of a number of the requesting customer, used by the `inbound` scenario. The number is returned from the `GET /numbers` response.
+	InboundNumberId *string `json:"inbound_number_id,omitempty"`
+
+	// ObserveInbound If true, the `inbound` scenario waits 120 seconds for an incoming call to `inbound_number_id`. The `observe_until` field of the running step tells when the window ends.
+	ObserveInbound *bool `json:"observe_inbound,omitempty"`
+
+	// Scenarios The scenarios to run. Omit or leave empty for the default `static`, `signal` and `inbound`. An unknown value is refused with 400.
+	Scenarios *[]RouteManagerProviderDiagnosisScenario `json:"scenarios,omitempty"`
+
+	// Source The caller id in E.164 format. Needed by `real_call`.
+	Source *string `json:"source,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisInterpretation The answer of the LLM helper.
+type RouteManagerProviderDiagnosisInterpretation struct {
+	// Available False when the helper is not configured on the platform. `message` and `suggestions` are then empty.
+	Available *bool `json:"available,omitempty"`
+
+	// Message A plain English explanation. Plain text, not markdown.
+	Message *string `json:"message,omitempty"`
+
+	// Suggestions The suggested changes. May be empty.
+	Suggestions *[]RouteManagerProviderDiagnosisSuggestion `json:"suggestions,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).
+type RouteManagerProviderDiagnosisScenario string
+
+// RouteManagerProviderDiagnosisStep One entry of a diagnosis report.
+type RouteManagerProviderDiagnosisStep struct {
+	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step.
+	Evidence *map[string]interface{} `json:"evidence,omitempty"`
+
+	// HintCode A machine readable code that names the finding. Empty when the step passed without a finding.
+	HintCode *string `json:"hint_code,omitempty"`
+
+	// Id The step id, for example `static.fields`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`.
+	Id *string `json:"id,omitempty"`
+
+	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).
+	Scenario *RouteManagerProviderDiagnosisScenario `json:"scenario,omitempty"`
+
+	// Status The verdict of one step. `running` while the step is in progress.
+	Status *RouteManagerProviderDiagnosisStepStatus `json:"status,omitempty"`
+
+	// Summary A one line English summary.
+	Summary *string `json:"summary,omitempty"`
+
+	// TmStart The time the step started.
+	TmStart *string `json:"tm_start,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisStepStatus The verdict of one step. `running` while the step is in progress.
+type RouteManagerProviderDiagnosisStepStatus string
+
+// RouteManagerProviderDiagnosisSuggestion One suggested change. It is never applied automatically.
+type RouteManagerProviderDiagnosisSuggestion struct {
+	// Basis `rule` when the suggestion follows a hint code of the report, `inference` when it is the helper's own estimate.
+	Basis *RouteManagerProviderDiagnosisSuggestionBasis `json:"basis,omitempty"`
+
+	// CurrentValue The current value, read from the provider by the platform. For `tech_headers` it is the header names separated by commas, never the values.
+	CurrentValue *string `json:"current_value,omitempty"`
+
+	// Field The provider field the suggestion is about.
+	Field *RouteManagerProviderDiagnosisSuggestionField `json:"field,omitempty"`
+
+	// Reason Why the helper suggests it, in plain English.
+	Reason *string `json:"reason,omitempty"`
+
+	// SuggestedValue The value the helper suggests.
+	SuggestedValue *string `json:"suggested_value,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisSuggestionBasis `rule` when the suggestion follows a hint code of the report, `inference` when it is the helper's own estimate.
+type RouteManagerProviderDiagnosisSuggestionBasis string
+
+// RouteManagerProviderDiagnosisSuggestionField The provider field the suggestion is about.
+type RouteManagerProviderDiagnosisSuggestionField string
+
+// RouteManagerProviderHelperStatus Whether the provider diagnosis helper can be used.
+type RouteManagerProviderHelperStatus struct {
+	// Available True when the platform key of the helper is configured.
+	Available *bool `json:"available,omitempty"`
+}
 
 // RouteManagerProviderSetupRequest Request body for POST /providers/setup. Submits carrier credentials so the platform can validate the key, create the carrier-side SIP trunk, and auto-create a VoIPBin provider record.
 type RouteManagerProviderSetupRequest struct {
@@ -11848,6 +12100,9 @@ type PostProvidersSetupJSONRequestBody = RouteManagerProviderSetupRequest
 // PutProvidersIdJSONRequestBody defines body for PutProvidersId for application/json ContentType.
 type PutProvidersIdJSONRequestBody PutProvidersIdJSONBody
 
+// PostProvidersIdDiagnosesJSONRequestBody defines body for PostProvidersIdDiagnoses for application/json ContentType.
+type PostProvidersIdDiagnosesJSONRequestBody = RouteManagerProviderDiagnosisCreateRequest
+
 // PostQueuesJSONRequestBody defines body for PostQueues for application/json ContentType.
 type PostQueuesJSONRequestBody PostQueuesJSONBody
 
@@ -12828,6 +13083,9 @@ type ServerInterface interface {
 	// Update dial information of an existing outplan.
 	// (PUT /outplans/{id}/dial_info)
 	PutOutplansIdDialInfo(c *gin.Context, id string)
+	// Check whether the provider diagnosis helper is available
+	// (GET /provider_helper/status)
+	GetProviderHelperStatus(c *gin.Context)
 	// List providercalls
 	// (GET /providercalls)
 	GetProvidercalls(c *gin.Context, params GetProvidercallsParams)
@@ -12858,6 +13116,18 @@ type ServerInterface interface {
 	// Update provider information
 	// (PUT /providers/{id})
 	PutProvidersId(c *gin.Context, id string)
+	// Start a diagnosis of a provider
+	// (POST /providers/{id}/diagnoses)
+	PostProvidersIdDiagnoses(c *gin.Context, id string)
+	// Get the latest diagnosis of a provider
+	// (GET /providers/{id}/diagnoses/latest)
+	GetProvidersIdDiagnosesLatest(c *gin.Context, id string)
+	// Get a diagnosis of a provider
+	// (GET /providers/{id}/diagnoses/{diagnosis_id})
+	GetProvidersIdDiagnosesDiagnosisId(c *gin.Context, id string, diagnosisId string)
+	// Explain a diagnosis with the LLM helper
+	// (POST /providers/{id}/diagnoses/{diagnosis_id}/interpret)
+	PostProvidersIdDiagnosesDiagnosisIdInterpret(c *gin.Context, id string, diagnosisId string)
 	// Serve Linphone remote provisioning XML for an extension (QR code target).
 	// (GET /provisioning/extension)
 	GetProvisioningExtension(c *gin.Context, params GetProvisioningExtensionParams)
@@ -20009,6 +20279,19 @@ func (siw *ServerInterfaceWrapper) PutOutplansIdDialInfo(c *gin.Context) {
 	siw.Handler.PutOutplansIdDialInfo(c, id)
 }
 
+// GetProviderHelperStatus operation middleware
+func (siw *ServerInterfaceWrapper) GetProviderHelperStatus(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProviderHelperStatus(c)
+}
+
 // GetProvidercalls operation middleware
 func (siw *ServerInterfaceWrapper) GetProvidercalls(c *gin.Context) {
 
@@ -20249,6 +20532,124 @@ func (siw *ServerInterfaceWrapper) PutProvidersId(c *gin.Context) {
 	}
 
 	siw.Handler.PutProvidersId(c, id)
+}
+
+// PostProvidersIdDiagnoses operation middleware
+func (siw *ServerInterfaceWrapper) PostProvidersIdDiagnoses(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostProvidersIdDiagnoses(c, id)
+}
+
+// GetProvidersIdDiagnosesLatest operation middleware
+func (siw *ServerInterfaceWrapper) GetProvidersIdDiagnosesLatest(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProvidersIdDiagnosesLatest(c, id)
+}
+
+// GetProvidersIdDiagnosesDiagnosisId operation middleware
+func (siw *ServerInterfaceWrapper) GetProvidersIdDiagnosesDiagnosisId(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "diagnosis_id" -------------
+	var diagnosisId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "diagnosis_id", c.Param("diagnosis_id"), &diagnosisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter diagnosis_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProvidersIdDiagnosesDiagnosisId(c, id, diagnosisId)
+}
+
+// PostProvidersIdDiagnosesDiagnosisIdInterpret operation middleware
+func (siw *ServerInterfaceWrapper) PostProvidersIdDiagnosesDiagnosisIdInterpret(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "diagnosis_id" -------------
+	var diagnosisId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "diagnosis_id", c.Param("diagnosis_id"), &diagnosisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter diagnosis_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostProvidersIdDiagnosesDiagnosisIdInterpret(c, id, diagnosisId)
 }
 
 // GetProvisioningExtension operation middleware
@@ -25707,6 +26108,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/outplans/:id", wrapper.GetOutplansId)
 	router.PUT(options.BaseURL+"/outplans/:id", wrapper.PutOutplansId)
 	router.PUT(options.BaseURL+"/outplans/:id/dial_info", wrapper.PutOutplansIdDialInfo)
+	router.GET(options.BaseURL+"/provider_helper/status", wrapper.GetProviderHelperStatus)
 	router.GET(options.BaseURL+"/providercalls", wrapper.GetProvidercalls)
 	router.POST(options.BaseURL+"/providercalls", wrapper.PostProvidercalls)
 	router.DELETE(options.BaseURL+"/providercalls/:id", wrapper.DeleteProvidercallsId)
@@ -25717,6 +26119,10 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/providers/:id", wrapper.DeleteProvidersId)
 	router.GET(options.BaseURL+"/providers/:id", wrapper.GetProvidersId)
 	router.PUT(options.BaseURL+"/providers/:id", wrapper.PutProvidersId)
+	router.POST(options.BaseURL+"/providers/:id/diagnoses", wrapper.PostProvidersIdDiagnoses)
+	router.GET(options.BaseURL+"/providers/:id/diagnoses/latest", wrapper.GetProvidersIdDiagnosesLatest)
+	router.GET(options.BaseURL+"/providers/:id/diagnoses/:diagnosis_id", wrapper.GetProvidersIdDiagnosesDiagnosisId)
+	router.POST(options.BaseURL+"/providers/:id/diagnoses/:diagnosis_id/interpret", wrapper.PostProvidersIdDiagnosesDiagnosisIdInterpret)
 	router.GET(options.BaseURL+"/provisioning/extension", wrapper.GetProvisioningExtension)
 	router.GET(options.BaseURL+"/queuecalls", wrapper.GetQueuecalls)
 	router.POST(options.BaseURL+"/queuecalls/reference_id/:id/kick", wrapper.PostQueuecallsReferenceIdIdKick)
@@ -47076,6 +47482,69 @@ func (response PutOutplansIdDialInfo500JSONResponse) VisitPutOutplansIdDialInfoR
 	return err
 }
 
+type GetProviderHelperStatusRequestObject struct {
+}
+
+type GetProviderHelperStatusResponseObject interface {
+	VisitGetProviderHelperStatusResponse(w http.ResponseWriter) error
+}
+
+type GetProviderHelperStatus200JSONResponse RouteManagerProviderHelperStatus
+
+func (response GetProviderHelperStatus200JSONResponse) VisitGetProviderHelperStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProviderHelperStatus401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetProviderHelperStatus401JSONResponse) VisitGetProviderHelperStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProviderHelperStatus403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetProviderHelperStatus403JSONResponse) VisitGetProviderHelperStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProviderHelperStatus500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetProviderHelperStatus500JSONResponse) VisitGetProviderHelperStatusResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvidercallsRequestObject struct {
 	Params GetProvidercallsParams
 }
@@ -47903,6 +48372,433 @@ func (response PutProvidersId500JSONResponse) VisitPutProvidersIdResponse(w http
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesRequestObject struct {
+	Id   string `json:"id"`
+	Body *PostProvidersIdDiagnosesJSONRequestBody
+}
+
+type PostProvidersIdDiagnosesResponseObject interface {
+	VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error
+}
+
+type PostProvidersIdDiagnoses202JSONResponse RouteManagerProviderDiagnosis
+
+func (response PostProvidersIdDiagnoses202JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostProvidersIdDiagnoses400JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostProvidersIdDiagnoses401JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostProvidersIdDiagnoses403JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostProvidersIdDiagnoses404JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostProvidersIdDiagnoses409JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostProvidersIdDiagnoses429JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnoses500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostProvidersIdDiagnoses500JSONResponse) VisitPostProvidersIdDiagnosesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatestRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetProvidersIdDiagnosesLatestResponseObject interface {
+	VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error
+}
+
+type GetProvidersIdDiagnosesLatest200JSONResponse RouteManagerProviderDiagnosis
+
+func (response GetProvidersIdDiagnosesLatest200JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatest400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest400JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatest401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest401JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatest403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest403JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatest404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest404JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesLatest500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetProvidersIdDiagnosesLatest500JSONResponse) VisitGetProvidersIdDiagnosesLatestResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdRequestObject struct {
+	Id          string `json:"id"`
+	DiagnosisId string `json:"diagnosis_id"`
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdResponseObject interface {
+	VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error
+}
+
+type GetProvidersIdDiagnosesDiagnosisId200JSONResponse RouteManagerProviderDiagnosis
+
+func (response GetProvidersIdDiagnosesDiagnosisId200JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisId400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId400JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisId401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId401JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisId403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId403JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisId404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId404JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisId500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisId500JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpretRequestObject struct {
+	Id          string `json:"id"`
+	DiagnosisId string `json:"diagnosis_id"`
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpretResponseObject interface {
+	VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret200JSONResponse RouteManagerProviderDiagnosisInterpretation
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret200JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret400JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret401JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret403JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret404JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret429JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret500JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostProvidersIdDiagnosesDiagnosisIdInterpret503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response PostProvidersIdDiagnosesDiagnosisIdInterpret503JSONResponse) VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -64727,6 +65623,9 @@ type StrictServerInterface interface {
 	// Update dial information of an existing outplan.
 	// (PUT /outplans/{id}/dial_info)
 	PutOutplansIdDialInfo(ctx context.Context, request PutOutplansIdDialInfoRequestObject) (PutOutplansIdDialInfoResponseObject, error)
+	// Check whether the provider diagnosis helper is available
+	// (GET /provider_helper/status)
+	GetProviderHelperStatus(ctx context.Context, request GetProviderHelperStatusRequestObject) (GetProviderHelperStatusResponseObject, error)
 	// List providercalls
 	// (GET /providercalls)
 	GetProvidercalls(ctx context.Context, request GetProvidercallsRequestObject) (GetProvidercallsResponseObject, error)
@@ -64757,6 +65656,18 @@ type StrictServerInterface interface {
 	// Update provider information
 	// (PUT /providers/{id})
 	PutProvidersId(ctx context.Context, request PutProvidersIdRequestObject) (PutProvidersIdResponseObject, error)
+	// Start a diagnosis of a provider
+	// (POST /providers/{id}/diagnoses)
+	PostProvidersIdDiagnoses(ctx context.Context, request PostProvidersIdDiagnosesRequestObject) (PostProvidersIdDiagnosesResponseObject, error)
+	// Get the latest diagnosis of a provider
+	// (GET /providers/{id}/diagnoses/latest)
+	GetProvidersIdDiagnosesLatest(ctx context.Context, request GetProvidersIdDiagnosesLatestRequestObject) (GetProvidersIdDiagnosesLatestResponseObject, error)
+	// Get a diagnosis of a provider
+	// (GET /providers/{id}/diagnoses/{diagnosis_id})
+	GetProvidersIdDiagnosesDiagnosisId(ctx context.Context, request GetProvidersIdDiagnosesDiagnosisIdRequestObject) (GetProvidersIdDiagnosesDiagnosisIdResponseObject, error)
+	// Explain a diagnosis with the LLM helper
+	// (POST /providers/{id}/diagnoses/{diagnosis_id}/interpret)
+	PostProvidersIdDiagnosesDiagnosisIdInterpret(ctx context.Context, request PostProvidersIdDiagnosesDiagnosisIdInterpretRequestObject) (PostProvidersIdDiagnosesDiagnosisIdInterpretResponseObject, error)
 	// Serve Linphone remote provisioning XML for an extension (QR code target).
 	// (GET /provisioning/extension)
 	GetProvisioningExtension(ctx context.Context, request GetProvisioningExtensionRequestObject) (GetProvisioningExtensionResponseObject, error)
@@ -72665,6 +73576,30 @@ func (sh *strictHandler) PutOutplansIdDialInfo(ctx *gin.Context, id string) {
 	}
 }
 
+// GetProviderHelperStatus operation middleware
+func (sh *strictHandler) GetProviderHelperStatus(ctx *gin.Context) {
+	var request GetProviderHelperStatusRequestObject
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProviderHelperStatus(ctx, request.(GetProviderHelperStatusRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProviderHelperStatus")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProviderHelperStatusResponseObject); ok {
+		if err := validResponse.VisitGetProviderHelperStatusResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetProvidercalls operation middleware
 func (sh *strictHandler) GetProvidercalls(ctx *gin.Context, params GetProvidercallsParams) {
 	var request GetProvidercallsRequestObject
@@ -72949,6 +73884,122 @@ func (sh *strictHandler) PutProvidersId(ctx *gin.Context, id string) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PutProvidersIdResponseObject); ok {
 		if err := validResponse.VisitPutProvidersIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostProvidersIdDiagnoses operation middleware
+func (sh *strictHandler) PostProvidersIdDiagnoses(ctx *gin.Context, id string) {
+	var request PostProvidersIdDiagnosesRequestObject
+
+	request.Id = id
+
+	var body PostProvidersIdDiagnosesJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(ctx, err)
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostProvidersIdDiagnoses(ctx, request.(PostProvidersIdDiagnosesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostProvidersIdDiagnoses")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostProvidersIdDiagnosesResponseObject); ok {
+		if err := validResponse.VisitPostProvidersIdDiagnosesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProvidersIdDiagnosesLatest operation middleware
+func (sh *strictHandler) GetProvidersIdDiagnosesLatest(ctx *gin.Context, id string) {
+	var request GetProvidersIdDiagnosesLatestRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProvidersIdDiagnosesLatest(ctx, request.(GetProvidersIdDiagnosesLatestRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProvidersIdDiagnosesLatest")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProvidersIdDiagnosesLatestResponseObject); ok {
+		if err := validResponse.VisitGetProvidersIdDiagnosesLatestResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProvidersIdDiagnosesDiagnosisId operation middleware
+func (sh *strictHandler) GetProvidersIdDiagnosesDiagnosisId(ctx *gin.Context, id string, diagnosisId string) {
+	var request GetProvidersIdDiagnosesDiagnosisIdRequestObject
+
+	request.Id = id
+	request.DiagnosisId = diagnosisId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProvidersIdDiagnosesDiagnosisId(ctx, request.(GetProvidersIdDiagnosesDiagnosisIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProvidersIdDiagnosesDiagnosisId")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProvidersIdDiagnosesDiagnosisIdResponseObject); ok {
+		if err := validResponse.VisitGetProvidersIdDiagnosesDiagnosisIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostProvidersIdDiagnosesDiagnosisIdInterpret operation middleware
+func (sh *strictHandler) PostProvidersIdDiagnosesDiagnosisIdInterpret(ctx *gin.Context, id string, diagnosisId string) {
+	var request PostProvidersIdDiagnosesDiagnosisIdInterpretRequestObject
+
+	request.Id = id
+	request.DiagnosisId = diagnosisId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostProvidersIdDiagnosesDiagnosisIdInterpret(ctx, request.(PostProvidersIdDiagnosesDiagnosisIdInterpretRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostProvidersIdDiagnosesDiagnosisIdInterpret")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostProvidersIdDiagnosesDiagnosisIdInterpretResponseObject); ok {
+		if err := validResponse.VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

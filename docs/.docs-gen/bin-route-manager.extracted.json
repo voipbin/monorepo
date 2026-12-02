@@ -16,6 +16,15 @@
       "pattern": "/v1/providers/{{UUID}}$"
     },
     {
+      "pattern": "/v1/providers/{{UUID}}/diagnoses$"
+    },
+    {
+      "pattern": "/v1/providers/{{UUID}}/diagnoses/latest$"
+    },
+    {
+      "pattern": "/v1/providers/{{UUID}}/diagnoses/{{UUID}}$"
+    },
+    {
       "pattern": "/v1/providercalls$"
     },
     {
@@ -65,6 +74,10 @@
       "local_path": "../bin-contact-manager"
     },
     {
+      "module_path": "monorepo/bin-push-manager",
+      "local_path": "../bin-push-manager"
+    },
+    {
       "module_path": "monorepo/bin-talk-manager",
       "local_path": "../bin-talk-manager"
     },
@@ -95,6 +108,10 @@
     {
       "module_path": "monorepo/bin-flow-manager",
       "local_path": "../bin-flow-manager"
+    },
+    {
+      "module_path": "monorepo/bin-webchat-manager",
+      "local_path": "../bin-webchat-manager"
     },
     {
       "module_path": "monorepo/bin-hook-manager",
@@ -131,6 +148,10 @@
     {
       "module_path": "monorepo/bin-route-manager",
       "local_path": "../bin-route-manager"
+    },
+    {
+      "module_path": "monorepo/bin-schedule-manager",
+      "local_path": "../bin-schedule-manager"
     },
     {
       "module_path": "monorepo/bin-storage-manager",
@@ -184,10 +205,19 @@
       "flag": "redis_database"
     },
     {
-      "flag": "external_sip_gateway_addresses"
+      "flag": "external_sip_gateway_fqdn_for_pstn"
+    },
+    {
+      "flag": "signaling_public_address"
     }
   ],
   "metrics": [
+    {
+      "name": "diagnosis_refused_total"
+    },
+    {
+      "name": "diagnosis_total"
+    },
     {
       "name": "receive_request_process_time"
     }

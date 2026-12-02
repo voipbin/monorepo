@@ -83,6 +83,7 @@ import (
 	rmsipauth "monorepo/bin-registrar-manager/models/sipauth"
 	rmtrunk "monorepo/bin-registrar-manager/models/trunk"
 
+	rmdiagnosis "monorepo/bin-route-manager/models/diagnosis"
 	rmprovider "monorepo/bin-route-manager/models/provider"
 	rmprovidercall "monorepo/bin-route-manager/models/providercall"
 	rmroute "monorepo/bin-route-manager/models/route"
@@ -107,6 +108,7 @@ import (
 	tmtransfer "monorepo/bin-transfer-manager/models/transfer"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
+	amproviderhelper "monorepo/bin-ai-manager/models/providerhelper"
 	"monorepo/bin-api-manager/models/auth"
 
 	"github.com/gofrs/uuid"
@@ -894,6 +896,22 @@ type ServiceHandler interface {
 		detail *string,
 		codecs *string,
 	) (*rmprovider.WebhookMessage, error)
+
+	// provider diagnosis handlers (ProjectSuperAdmin only)
+	ProviderDiagnosisCreate(
+		ctx context.Context,
+		a *auth.AuthIdentity,
+		providerID uuid.UUID,
+		scenarios []rmdiagnosis.Scenario,
+		destination string,
+		source string,
+		inboundNumberID uuid.UUID,
+		observeInbound bool,
+	) (*rmdiagnosis.WebhookMessage, error)
+	ProviderDiagnosisGet(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID, diagnosisID uuid.UUID) (*rmdiagnosis.WebhookMessage, error)
+	ProviderDiagnosisGetLatest(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID) (*rmdiagnosis.WebhookMessage, error)
+	ProviderDiagnosisInterpret(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID, diagnosisID uuid.UUID) (*amproviderhelper.InterpretResponse, error)
+	ProviderHelperStatus(ctx context.Context, a *auth.AuthIdentity) (*amproviderhelper.StatusResponse, error)
 
 	// number provider handlers (admin)
 	NumberProviderList(ctx context.Context, a *auth.AuthIdentity) ([]*nmprovider.WebhookMessage, error)

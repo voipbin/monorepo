@@ -41,6 +41,7 @@ func (h *listenHandler) v1ProviderCallsPost(ctx context.Context, m *sock.Request
 		req.Source,
 		req.Destinations,
 		req.Anonymous,
+		nil,
 	)
 	if err != nil {
 		log.Errorf("Could not create a new providercall. err: %v", err)

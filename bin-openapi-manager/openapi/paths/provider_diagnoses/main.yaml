@@ -1,0 +1,52 @@
+post:
+  summary: Start a diagnosis of a provider
+  description: >
+    Starts an asynchronous diagnosis of the provider and answers at once with a report in the
+    `running` state. Poll `GET /providers/{id}/diagnoses/{diagnosis_id}` until the report is
+    `completed` or `failed`. Requires ProjectSuperAdmin permission; direct-access tokens are refused.
+
+
+    Scenarios `static`, `signal` and `inbound` send nothing that can be billed and are the default
+    when `scenarios` is omitted or empty. Scenario `invite_probe` sends one SIP INVITE to the
+    destination and can be billed if the number exists and answers. Scenario `real_call` places a
+    real call and is always billed to the requesting customer.
+
+
+    Limits: one running diagnosis per provider (409), and `invite_probe` and `real_call` each at
+    most 5 times per provider per hour in a fixed window (429).
+  tags:
+    - Provider
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the provider. Returned from the `POST /providers` or `GET /providers` response.
+  requestBody:
+    required: false
+    content:
+      application/json:
+        schema:
+          $ref: '#/components/schemas/RouteManagerProviderDiagnosisCreateRequest'
+  responses:
+    '202':
+      description: The diagnosis was accepted. The report is in the `running` state.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosis'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
+    '500':
+      $ref: '#/components/responses/InternalError'

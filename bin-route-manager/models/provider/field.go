@@ -22,6 +22,7 @@ const (
 
 	FieldHealthStatus    Field = "health_status"     // health_status
 	FieldHealthCheckedAt Field = "health_checked_at" // health_checked_at
+	FieldResultCode      Field = "result_code"       // result_code
 
 	FieldTMCreate Field = "tm_create" // tm_create
 	FieldTMUpdate Field = "tm_update" // tm_update

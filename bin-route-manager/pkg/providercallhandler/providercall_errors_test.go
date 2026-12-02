@@ -154,7 +154,7 @@ func Test_Create_Errors(t *testing.T) {
 			FlowV1FlowCreate(ctx, customerID, gomock.Any(), "tmp", gomock.Any(), actions, uuid.Nil, false).
 			Return(nil, stderrors.New("flow create failed"))
 
-		res, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "")
+		res, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "", nil)
 		if res != nil || err == nil {
 			t.Errorf("Wrong match. expect: nil response and an error, got: %v, %v", res, err)
 		}
@@ -173,7 +173,7 @@ func Test_Create_Errors(t *testing.T) {
 		mockDB.EXPECT().ProviderCallCreate(ctx, gomock.Any()).Return(stderrors.New("insert failed"))
 		// no FlowV1FlowDelete expectation: the flow belongs to the caller
 
-		res, err := h.Create(ctx, customerID, providerID, flowID, nil, nil, destinations, "")
+		res, err := h.Create(ctx, customerID, providerID, flowID, nil, nil, destinations, "", nil)
 		if res != nil || err == nil {
 			t.Errorf("Wrong match. expect: nil response and an error, got: %v, %v", res, err)
 		}
@@ -195,7 +195,7 @@ func Test_Create_Errors(t *testing.T) {
 		mockDB.EXPECT().ProviderCallCreate(ctx, gomock.Any()).Return(stderrors.New("insert failed"))
 		mockReq.EXPECT().FlowV1FlowDelete(ctx, tempFlowID).Return(stubFlow(tempFlowID), nil)
 
-		if _, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, ""); err == nil {
+		if _, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "", nil); err == nil {
 			t.Errorf("Wrong match. expect: an error, got: nil")
 		}
 	})
@@ -213,7 +213,7 @@ func Test_Create_Errors(t *testing.T) {
 		mockDB.EXPECT().ProviderCallCreate(ctx, gomock.Any()).Return(nil)
 		mockDB.EXPECT().ProviderCallGet(ctx, gomock.Any()).Return(nil, stderrors.New("read failed"))
 
-		res, err := h.Create(ctx, customerID, providerID, flowID, nil, nil, destinations, "")
+		res, err := h.Create(ctx, customerID, providerID, flowID, nil, nil, destinations, "", nil)
 		if res != nil || err == nil {
 			t.Errorf("Wrong match. expect: nil response and an error, got: %v, %v", res, err)
 		}

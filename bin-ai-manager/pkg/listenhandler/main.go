@@ -25,6 +25,7 @@ import (
 	"monorepo/bin-ai-manager/pkg/mcpserverhandler"
 	"monorepo/bin-ai-manager/pkg/messagehandler"
 	"monorepo/bin-ai-manager/pkg/participanthandler"
+	"monorepo/bin-ai-manager/pkg/providerhelperhandler"
 	"monorepo/bin-ai-manager/pkg/summaryhandler"
 	"monorepo/bin-ai-manager/pkg/teamhandler"
 	"monorepo/bin-ai-manager/pkg/toolhandler"
@@ -69,6 +70,7 @@ type listenHandler struct {
 	mcpOAuthHandler         mcpoauthhandler.McpOAuthHandler
 	builderHandler          builderhandler.BuilderHandler
 	flowBuilderHandler      builderhandler.FlowBuilderHandler
+	providerHelperHandler   providerhelperhandler.ProviderHelperHandler
 }
 
 var (
@@ -228,6 +230,7 @@ func NewListenHandler(
 	mcpOAuthHandler mcpoauthhandler.McpOAuthHandler,
 	builderHandler builderhandler.BuilderHandler,
 	flowBuilderHandler builderhandler.FlowBuilderHandler,
+	providerHelperHandler providerhelperhandler.ProviderHelperHandler,
 ) ListenHandler {
 	h := &listenHandler{
 		sockHandler:   sockHandler,
@@ -251,6 +254,7 @@ func NewListenHandler(
 		mcpOAuthHandler:         mcpOAuthHandler,
 		builderHandler:          builderHandler,
 		flowBuilderHandler:      flowBuilderHandler,
+		providerHelperHandler:   providerHelperHandler,
 	}
 
 	return h
@@ -283,6 +287,10 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	// Builder body is the customer's own business description. See processBuilder.
 	if isBuilderRoute(m) {
 		return h.processBuilder(m)
+	}
+	// The provider helper (VOIP-1746) gets the same treatment: its body is a diagnosis report.
+	if isProviderHelperRoute(m) {
+		return h.processProviderHelper(m)
 	}
 
 	log := logrus.WithFields(logrus.Fields{

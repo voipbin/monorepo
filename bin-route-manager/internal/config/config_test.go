@@ -45,6 +45,7 @@ func Test_Bootstrap_registersFlags(t *testing.T) {
 		{"health check interval", "health_check_interval", "30s"},
 		{"redis password", "redis_password", ""},
 		{"sip gateway fqdn", "external_sip_gateway_fqdn_for_pstn", ""},
+		{"signaling public address", "signaling_public_address", ""},
 	}
 
 	for _, tt := range tests {
@@ -81,6 +82,7 @@ func Test_LoadGlobalConfig_fromEnv(t *testing.T) {
 	t.Setenv("REDIS_PASSWORD", redisPassword)
 	t.Setenv("HEALTH_CHECK_INTERVAL", "45s")
 	t.Setenv("EXTERNAL_SIP_GATEWAY_FQDN_FOR_PSTN", "gw.example.invalid:5060")
+	t.Setenv("SIGNALING_PUBLIC_ADDRESS", "203.0.113.5:5060")
 
 	cmd := &cobra.Command{Use: "test"}
 	if err := Bootstrap(cmd); err != nil {
@@ -100,6 +102,7 @@ func Test_LoadGlobalConfig_fromEnv(t *testing.T) {
 		RedisPassword:           redisPassword,
 		HealthCheckInterval:     45 * time.Second,
 		SipGatewayFQDNForPSTN:   "gw.example.invalid:5060",
+		SignalingPublicAddress:  "203.0.113.5:5060",
 	}
 	if !reflect.DeepEqual(*got, expect) {
 		t.Errorf("Wrong match.\nexpect: %+v\ngot: %+v", expect, *got)

@@ -1,0 +1,20 @@
+get:
+  summary: Check whether the provider diagnosis helper is available
+  description: >
+    Reports whether the LLM helper of the provider diagnosis can be used. It is available wherever
+    the platform key is configured. Requires ProjectSuperAdmin permission; direct-access tokens are refused.
+  tags:
+    - Provider
+  responses:
+    '200':
+      description: Whether the helper is available.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RouteManagerProviderHelperStatus'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '500':
+      $ref: '#/components/responses/InternalError'

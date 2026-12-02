@@ -419,11 +419,11 @@ func (h *callHandler) getDialURITel(ctx context.Context, c *call.Call) (*dialTar
 		return nil, err
 	}
 
-	userPart := pr.TechPrefix + c.Destination.Target + pr.TechPostfix
-	res := fmt.Sprintf("pjsip/%s/sip:%s@%s;transport=%s", pjsipEndpointOutgoing, userPart, pr.Hostname, constTransportUDP)
+	spec := BuildDialSpec(pr, c.Destination.Target, log)
 
 	return &dialTarget{
-		URI:         res,
+		URI:         spec.DialString,
+		Spec:        spec,
 		TechHeaders: pr.TechHeaders,
 		Codecs:      pr.Codecs,
 		ProviderID:  pr.ID,
@@ -646,7 +646,17 @@ func (h *callHandler) createChannelOutgoing(ctx context.Context, c *call.Call) e
 	// (transport, CALLERID, PAI when anonymous) overwrite on collision.
 	// mergeTechHeaders additionally enforces the reserved-key denylist.
 	channelVariables := map[string]string{}
-	techApplied, techSkipped := mergeTechHeaders(channelVariables, target.TechHeaders, log)
+	var techApplied, techSkipped int
+	if target.Spec != nil {
+		// the provider path: the tech headers were already filtered by BuildDialSpec.
+		for k, v := range target.Spec.TechVariables {
+			channelVariables[k] = v
+		}
+		techApplied = len(target.Spec.Headers)
+		techSkipped = len(target.Spec.SkippedHeaders)
+	} else {
+		techApplied, techSkipped = mergeTechHeaders(channelVariables, target.TechHeaders, log)
+	}
 
 	transport := getDestinationTransport(target.URI)
 	setChannelVariableTransport(channelVariables, transport)

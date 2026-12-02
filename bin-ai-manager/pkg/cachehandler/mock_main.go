@@ -498,6 +498,21 @@ func (mr *MockCacheHandlerMockRecorder) MessageSet(ctx, data any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageSet", reflect.TypeOf((*MockCacheHandler)(nil).MessageSet), ctx, data)
 }
 
+// ProviderHelperCountIncr mocks base method.
+func (m *MockCacheHandler) ProviderHelperCountIncr(ctx context.Context, customerID uuid.UUID, ttl time.Duration) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderHelperCountIncr", ctx, customerID, ttl)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderHelperCountIncr indicates an expected call of ProviderHelperCountIncr.
+func (mr *MockCacheHandlerMockRecorder) ProviderHelperCountIncr(ctx, customerID, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderHelperCountIncr", reflect.TypeOf((*MockCacheHandler)(nil).ProviderHelperCountIncr), ctx, customerID, ttl)
+}
+
 // SummaryGet mocks base method.
 func (m *MockCacheHandler) SummaryGet(ctx context.Context, id uuid.UUID) (*summary.Summary, error) {
 	m.ctrl.T.Helper()

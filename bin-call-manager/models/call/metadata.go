@@ -35,6 +35,10 @@ const (
 	// Overrides the customer-level OutboundConfig.Codecs when set per-call.
 	// Creation-time only.
 	MetadataKeyCodecs MetadataKey = "codecs"
+
+	// MetadataKeyProviderDiagnosis marks a call that was created by a provider diagnosis (the real call scenario),
+	// so a list can tell it from a customer call. Set at creation time only by server-side trusted code.
+	MetadataKeyProviderDiagnosis MetadataKey = "provider_diagnosis"
 )
 
 // ValidMetadataKeys is the registry of every permitted metadata key.
@@ -50,4 +54,5 @@ var ValidMetadataKeys = map[MetadataKey]bool{
 	MetadataKeyRouteProviderIDs:     true,
 	MetadataKeySkipSourceValidation: true,
 	MetadataKeyCodecs:               true,
+	MetadataKeyProviderDiagnosis:    true,
 }

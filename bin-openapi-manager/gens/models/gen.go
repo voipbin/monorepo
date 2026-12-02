@@ -2831,6 +2831,126 @@ func (e RouteManagerProviderCallAnonymous) Valid() bool {
 	}
 }
 
+// Defines values for RouteManagerProviderDiagnosisStatus.
+const (
+	RouteManagerProviderDiagnosisStatusCompleted RouteManagerProviderDiagnosisStatus = "completed"
+	RouteManagerProviderDiagnosisStatusFailed    RouteManagerProviderDiagnosisStatus = "failed"
+	RouteManagerProviderDiagnosisStatusRunning   RouteManagerProviderDiagnosisStatus = "running"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisStatus enum.
+func (e RouteManagerProviderDiagnosisStatus) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisStatusCompleted:
+		return true
+	case RouteManagerProviderDiagnosisStatusFailed:
+		return true
+	case RouteManagerProviderDiagnosisStatusRunning:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisScenario.
+const (
+	RouteManagerProviderDiagnosisScenarioInbound     RouteManagerProviderDiagnosisScenario = "inbound"
+	RouteManagerProviderDiagnosisScenarioInviteProbe RouteManagerProviderDiagnosisScenario = "invite_probe"
+	RouteManagerProviderDiagnosisScenarioRealCall    RouteManagerProviderDiagnosisScenario = "real_call"
+	RouteManagerProviderDiagnosisScenarioSignal      RouteManagerProviderDiagnosisScenario = "signal"
+	RouteManagerProviderDiagnosisScenarioStatic      RouteManagerProviderDiagnosisScenario = "static"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisScenario enum.
+func (e RouteManagerProviderDiagnosisScenario) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisScenarioInbound:
+		return true
+	case RouteManagerProviderDiagnosisScenarioInviteProbe:
+		return true
+	case RouteManagerProviderDiagnosisScenarioRealCall:
+		return true
+	case RouteManagerProviderDiagnosisScenarioSignal:
+		return true
+	case RouteManagerProviderDiagnosisScenarioStatic:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisStepStatus.
+const (
+	RouteManagerProviderDiagnosisStepStatusFail    RouteManagerProviderDiagnosisStepStatus = "fail"
+	RouteManagerProviderDiagnosisStepStatusPass    RouteManagerProviderDiagnosisStepStatus = "pass"
+	RouteManagerProviderDiagnosisStepStatusRunning RouteManagerProviderDiagnosisStepStatus = "running"
+	RouteManagerProviderDiagnosisStepStatusSkipped RouteManagerProviderDiagnosisStepStatus = "skipped"
+	RouteManagerProviderDiagnosisStepStatusWarn    RouteManagerProviderDiagnosisStepStatus = "warn"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisStepStatus enum.
+func (e RouteManagerProviderDiagnosisStepStatus) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisStepStatusFail:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusPass:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusRunning:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusSkipped:
+		return true
+	case RouteManagerProviderDiagnosisStepStatusWarn:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisSuggestionBasis.
+const (
+	RouteManagerProviderDiagnosisSuggestionBasisInference RouteManagerProviderDiagnosisSuggestionBasis = "inference"
+	RouteManagerProviderDiagnosisSuggestionBasisRule      RouteManagerProviderDiagnosisSuggestionBasis = "rule"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisSuggestionBasis enum.
+func (e RouteManagerProviderDiagnosisSuggestionBasis) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisSuggestionBasisInference:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionBasisRule:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RouteManagerProviderDiagnosisSuggestionField.
+const (
+	RouteManagerProviderDiagnosisSuggestionFieldCodecs      RouteManagerProviderDiagnosisSuggestionField = "codecs"
+	RouteManagerProviderDiagnosisSuggestionFieldHostname    RouteManagerProviderDiagnosisSuggestionField = "hostname"
+	RouteManagerProviderDiagnosisSuggestionFieldTechHeaders RouteManagerProviderDiagnosisSuggestionField = "tech_headers"
+	RouteManagerProviderDiagnosisSuggestionFieldTechPostfix RouteManagerProviderDiagnosisSuggestionField = "tech_postfix"
+	RouteManagerProviderDiagnosisSuggestionFieldTechPrefix  RouteManagerProviderDiagnosisSuggestionField = "tech_prefix"
+)
+
+// Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisSuggestionField enum.
+func (e RouteManagerProviderDiagnosisSuggestionField) Valid() bool {
+	switch e {
+	case RouteManagerProviderDiagnosisSuggestionFieldCodecs:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldHostname:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldTechHeaders:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldTechPostfix:
+		return true
+	case RouteManagerProviderDiagnosisSuggestionFieldTechPrefix:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for RouteManagerProviderSetupRequestCarrier.
 const (
 	RouteManagerProviderSetupCarrierTelnyx RouteManagerProviderSetupRequestCarrier = "telnyx"
@@ -9553,12 +9673,13 @@ type RouteManagerProvider struct {
 	// Example: Primary outbound SIP provider
 	Detail *string `json:"detail,omitempty"`
 
-	// HealthCheckedAt The timestamp of the last successful health check probe.
+	// HealthCheckedAt The timestamp of the last health check probe.
 	//
 	// Example: 2026-04-20T10:00:00.000000Z
 	HealthCheckedAt *string `json:"health_checked_at,omitempty"`
 
-	// HealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes.
+	// HealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes. `unhealthy` means the last probe got no response, a DNS failure, or a 401, 403, 407 or 5xx response. `healthy` means any other response, 6xx included. `unknown` means the provider was not probed yet, or the probe itself could not run (see `result_code` `check-failed`).
+	//
 	//
 	// Example: healthy
 	HealthStatus *RouteManagerProviderHealthStatus `json:"health_status,omitempty"`
@@ -9582,6 +9703,12 @@ type RouteManagerProvider struct {
 	//
 	// Example: Twilio SIP Provider
 	Name *string `json:"name,omitempty"`
+
+	// ResultCode The result of the last health check probe. Empty when no probe has run since the provider was created or its hostname changed. Otherwise a SIP response code (for example `200` or `503`), `no-response`, `dns-failure`, or `check-failed` (the probe could not run).
+	//
+	//
+	// Example: 200
+	ResultCode *string `json:"result_code,omitempty"`
 
 	// TechHeaders The tech headers, valid only for SIP type providers.
 	//
@@ -9619,7 +9746,7 @@ type RouteManagerProvider struct {
 	Type *RouteManagerProviderType `json:"type,omitempty"`
 }
 
-// RouteManagerProviderHealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes.
+// RouteManagerProviderHealthStatus The health status of the provider as determined by periodic SIP OPTIONS probes. `unhealthy` means the last probe got no response, a DNS failure, or a 401, 403, 407 or 5xx response. `healthy` means any other response, 6xx included. `unknown` means the provider was not probed yet, or the probe itself could not run (see `result_code` `check-failed`).
 //
 // Example: healthy
 type RouteManagerProviderHealthStatus string
@@ -9690,6 +9817,206 @@ type RouteManagerProviderCall struct {
 //
 // Example: auto
 type RouteManagerProviderCallAnonymous string
+
+// RouteManagerProviderDiagnosis The report of one diagnosis run.
+type RouteManagerProviderDiagnosis struct {
+	// Destination The destination number that was requested. Omitted when none was given.
+	//
+	// Example: +15550100001
+	Destination *string `json:"destination,omitempty"`
+
+	// Id The unique identifier of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response.
+	//
+	// Example: 6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10
+	Id *string `json:"id,omitempty"`
+
+	// InboundNumberId The inbound number that was requested. Omitted when none was given.
+	//
+	// Example: 550e8400-e29b-41d4-a716-446655440000
+	InboundNumberId *string `json:"inbound_number_id,omitempty"`
+
+	// ObserveInbound Whether the inbound observation was requested. Omitted when false.
+	//
+	// Example: false
+	ObserveInbound *bool `json:"observe_inbound,omitempty"`
+
+	// ProviderId The provider that was diagnosed. Returned from the `GET /providers` response.
+	//
+	// Example: 550e8400-e29b-41d4-a716-446655440000
+	ProviderId *string `json:"provider_id,omitempty"`
+
+	// Scenarios The scenarios that were requested.
+	//
+	// Example: ["static","signal","inbound"]
+	Scenarios *[]RouteManagerProviderDiagnosisScenario `json:"scenarios,omitempty"`
+
+	// Source The source number that was requested. Omitted when none was given.
+	//
+	// Example: +15550100002
+	Source *string `json:"source,omitempty"`
+
+	// Status The state of the run.
+	//
+	// Example: completed
+	Status *RouteManagerProviderDiagnosisStatus `json:"status,omitempty"`
+
+	// Steps The steps in the order they ran. A step is added with status `running` when it starts and replaced when it ends.
+	Steps *[]RouteManagerProviderDiagnosisStep `json:"steps,omitempty"`
+
+	// TmCreate The creation timestamp.
+	//
+	// Example: 2026-12-03T10:00:00.000000Z
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmUpdate The last update timestamp.
+	//
+	// Example: 2026-12-03T10:00:30.000000Z
+	TmUpdate *string `json:"tm_update,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisStatus The state of the run.
+//
+// Example: completed
+type RouteManagerProviderDiagnosisStatus string
+
+// RouteManagerProviderDiagnosisCreateRequest Request body for POST /providers/{id}/diagnoses. Every field is optional.
+type RouteManagerProviderDiagnosisCreateRequest struct {
+	// Destination The destination number in E.164 format. Needed by the dial preview and by `invite_probe` and `real_call`. Short codes and some premium-rate prefixes are refused.
+	//
+	// Example: +15550100001
+	Destination *string `json:"destination,omitempty"`
+
+	// InboundNumberId The ID of a number of the requesting customer, used by the `inbound` scenario. The number is returned from the `GET /numbers` response.
+	//
+	// Example: 550e8400-e29b-41d4-a716-446655440000
+	InboundNumberId *string `json:"inbound_number_id,omitempty"`
+
+	// ObserveInbound If true, the `inbound` scenario waits 120 seconds for an incoming call to `inbound_number_id`. The `observe_until` field of the running step tells when the window ends.
+	//
+	// Example: false
+	ObserveInbound *bool `json:"observe_inbound,omitempty"`
+
+	// Scenarios The scenarios to run. Omit or leave empty for the default `static`, `signal` and `inbound`. An unknown value is refused with 400.
+	//
+	// Example: ["static","signal","inbound"]
+	Scenarios *[]RouteManagerProviderDiagnosisScenario `json:"scenarios,omitempty"`
+
+	// Source The caller id in E.164 format. Needed by `real_call`.
+	//
+	// Example: +15550100002
+	Source *string `json:"source,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisInterpretation The answer of the LLM helper.
+type RouteManagerProviderDiagnosisInterpretation struct {
+	// Available False when the helper is not configured on the platform. `message` and `suggestions` are then empty.
+	//
+	// Example: true
+	Available *bool `json:"available,omitempty"`
+
+	// Message A plain English explanation. Plain text, not markdown.
+	//
+	// Example: The carrier rejected the call with 403. Check that the platform address is allowed on the carrier side.
+	Message *string `json:"message,omitempty"`
+
+	// Suggestions The suggested changes. May be empty.
+	Suggestions *[]RouteManagerProviderDiagnosisSuggestion `json:"suggestions,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).
+//
+// Example: signal
+type RouteManagerProviderDiagnosisScenario string
+
+// RouteManagerProviderDiagnosisStep One entry of a diagnosis report.
+type RouteManagerProviderDiagnosisStep struct {
+	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step.
+	//
+	// Example: {"attempt_codes":[200,200,200],"rtt_ms_max":48}
+	Evidence *map[string]interface{} `json:"evidence,omitempty"`
+
+	// HintCode A machine readable code that names the finding. Empty when the step passed without a finding.
+	//
+	// Example: auth_or_ip
+	HintCode *string `json:"hint_code,omitempty"`
+
+	// Id The step id, for example `static.fields`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`.
+	//
+	// Example: signal.options
+	Id *string `json:"id,omitempty"`
+
+	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).
+	//
+	//
+	// Example: signal
+	Scenario *RouteManagerProviderDiagnosisScenario `json:"scenario,omitempty"`
+
+	// Status The verdict of one step. `running` while the step is in progress.
+	//
+	// Example: pass
+	Status *RouteManagerProviderDiagnosisStepStatus `json:"status,omitempty"`
+
+	// Summary A one line English summary.
+	//
+	// Example: OPTIONS answered with 200.
+	Summary *string `json:"summary,omitempty"`
+
+	// TmStart The time the step started.
+	//
+	// Example: 2026-12-03T10:00:00.000000Z
+	TmStart *string `json:"tm_start,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisStepStatus The verdict of one step. `running` while the step is in progress.
+//
+// Example: pass
+type RouteManagerProviderDiagnosisStepStatus string
+
+// RouteManagerProviderDiagnosisSuggestion One suggested change. It is never applied automatically.
+type RouteManagerProviderDiagnosisSuggestion struct {
+	// Basis `rule` when the suggestion follows a hint code of the report, `inference` when it is the helper's own estimate.
+	//
+	// Example: rule
+	Basis *RouteManagerProviderDiagnosisSuggestionBasis `json:"basis,omitempty"`
+
+	// CurrentValue The current value, read from the provider by the platform. For `tech_headers` it is the header names separated by commas, never the values.
+	//
+	// Example: PCMU,PCMA
+	CurrentValue *string `json:"current_value,omitempty"`
+
+	// Field The provider field the suggestion is about.
+	//
+	// Example: codecs
+	Field *RouteManagerProviderDiagnosisSuggestionField `json:"field,omitempty"`
+
+	// Reason Why the helper suggests it, in plain English.
+	//
+	// Example: The carrier rejected the offer with 488, so a narrower codec list may help.
+	Reason *string `json:"reason,omitempty"`
+
+	// SuggestedValue The value the helper suggests.
+	//
+	// Example: PCMU
+	SuggestedValue *string `json:"suggested_value,omitempty"`
+}
+
+// RouteManagerProviderDiagnosisSuggestionBasis `rule` when the suggestion follows a hint code of the report, `inference` when it is the helper's own estimate.
+//
+// Example: rule
+type RouteManagerProviderDiagnosisSuggestionBasis string
+
+// RouteManagerProviderDiagnosisSuggestionField The provider field the suggestion is about.
+//
+// Example: codecs
+type RouteManagerProviderDiagnosisSuggestionField string
+
+// RouteManagerProviderHelperStatus Whether the provider diagnosis helper can be used.
+type RouteManagerProviderHelperStatus struct {
+	// Available True when the platform key of the helper is configured.
+	//
+	// Example: true
+	Available *bool `json:"available,omitempty"`
+}
 
 // RouteManagerProviderSetupRequest Request body for POST /providers/setup. Submits carrier credentials so the platform can validate the key, create the carrier-side SIP trunk, and auto-create a VoIPBin provider record.
 type RouteManagerProviderSetupRequest struct {
@@ -14698,6 +15025,9 @@ type PostProvidersSetupJSONRequestBody = RouteManagerProviderSetupRequest
 
 // PutProvidersIdJSONRequestBody defines body for PutProvidersId for application/json ContentType.
 type PutProvidersIdJSONRequestBody PutProvidersIdJSONBody
+
+// PostProvidersIdDiagnosesJSONRequestBody defines body for PostProvidersIdDiagnoses for application/json ContentType.
+type PostProvidersIdDiagnosesJSONRequestBody = RouteManagerProviderDiagnosisCreateRequest
 
 // PostQueuesJSONRequestBody defines body for PostQueues for application/json ContentType.
 type PostQueuesJSONRequestBody PostQueuesJSONBody

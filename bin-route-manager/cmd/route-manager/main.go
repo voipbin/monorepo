@@ -31,6 +31,7 @@ import (
 	"monorepo/bin-route-manager/migrations"
 	"monorepo/bin-route-manager/pkg/cachehandler"
 	"monorepo/bin-route-manager/pkg/dbhandler"
+	"monorepo/bin-route-manager/pkg/diagnosishandler"
 	"monorepo/bin-route-manager/pkg/healthcheckhandler"
 	"monorepo/bin-route-manager/pkg/listenhandler"
 	"monorepo/bin-route-manager/pkg/providercallhandler"
@@ -145,6 +146,9 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 	providerHandler := providerhandler.NewProviderHandler(db, reqHandler, notifyHandler, cfg.SipGatewayFQDNForPSTN)
 	providerCallHandler := providercallhandler.NewProviderCallHandler(db, reqHandler, notifyHandler)
 
+	// the diagnosis runners derive from ctx, so a shutdown stops them and their cleanup runs
+	diagnosisHandler := diagnosishandler.NewDiagnosisHandler(ctx, db, cache, reqHandler, providerCallHandler, routeHandler, cfg.SignalingPublicAddress)
+
 	// start background provider health check loop, guarded by a redsync
 	// lock so only one replica probes providers per cycle. This uses its
 	// own independent Redis client rather than the cachehandler-owned
@@ -161,7 +165,7 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 	go healthChecker.Run(ctx, cfg.HealthCheckInterval)
 
 	// run request listener
-	if err := runRequestListen(sockHandler, providerHandler, providerCallHandler, routeHandler); err != nil {
+	if err := runRequestListen(sockHandler, providerHandler, providerCallHandler, routeHandler, diagnosisHandler); err != nil {
 		return err
 	}
 
@@ -169,8 +173,8 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 }
 
 // runRequestListen runs the request listen service
-func runRequestListen(sockHandler sockhandler.SockHandler, providerHandler providerhandler.ProviderHandler, providerCallHandler providercallhandler.ProviderCallHandler, routeHandler routehandler.RouteHandler) error {
-	listenHandler := listenhandler.NewListenHandler(sockHandler, providerHandler, providerCallHandler, routeHandler)
+func runRequestListen(sockHandler sockhandler.SockHandler, providerHandler providerhandler.ProviderHandler, providerCallHandler providercallhandler.ProviderCallHandler, routeHandler routehandler.RouteHandler, diagnosisHandler diagnosishandler.DiagnosisHandler) error {
+	listenHandler := listenhandler.NewListenHandler(sockHandler, providerHandler, providerCallHandler, routeHandler, diagnosisHandler)
 
 	// run
 	if err := listenHandler.Run(string(commonoutline.QueueNameRouteRequest), string(commonoutline.QueueNameDelay)); err != nil {

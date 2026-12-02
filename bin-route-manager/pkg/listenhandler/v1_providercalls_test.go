@@ -89,7 +89,7 @@ func Test_v1ProviderCallsPost(t *testing.T) {
 
 			h, mockPC := newProviderCallListenHandler(mc)
 
-			mockPC.EXPECT().Create(gomock.Any(), tt.customerID, tt.providerID, tt.flowID, tt.actions, tt.source, tt.destinations, tt.anonymous).Return(tt.responseProviderCall, nil)
+			mockPC.EXPECT().Create(gomock.Any(), tt.customerID, tt.providerID, tt.flowID, tt.actions, tt.source, tt.destinations, tt.anonymous, nil).Return(tt.responseProviderCall, nil)
 
 			res, err := h.processRequest(tt.request)
 			if err != nil {
@@ -136,7 +136,7 @@ func Test_v1ProviderCallsPost_Errors(t *testing.T) {
 
 		h, mockPC := newProviderCallListenHandler(mc)
 
-		mockPC.EXPECT().Create(gomock.Any(), uuid.Nil, uuid.Nil, uuid.Nil, nil, nil, nil, "").Return(nil, fmt.Errorf("create failed"))
+		mockPC.EXPECT().Create(gomock.Any(), uuid.Nil, uuid.Nil, uuid.Nil, nil, nil, nil, "", nil).Return(nil, fmt.Errorf("create failed"))
 
 		res, err := h.v1ProviderCallsPost(context.Background(), &sock.Request{URI: "/v1/providercalls", Method: sock.RequestMethodPost, Data: []byte(`{}`)})
 		if err == nil || res != nil {

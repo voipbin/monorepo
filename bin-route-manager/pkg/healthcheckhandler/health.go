@@ -156,15 +156,39 @@ func (h *healthCheckHandler) checkProvider(ctx context.Context, p *provider.Prov
 		"hostname":    p.Hostname,
 	})
 
+	status := provider.HealthStatusUnknown
+	resultCode := provider.ResultCodeCheckFailed
+
 	result, err := h.reqHandler.KamailioV1ProviderHealthCheck(ctx, p.Hostname)
 	if err != nil {
+		if ctx.Err() != nil {
+			// the service is shutting down. Do not write a verdict the probe did not give.
+			log.Infof("The health check was stopped by the context. err: %v", err)
+			return
+		}
+		// the probe could not run: the previous value must not stay (it would look current).
 		log.Errorf("Could not check provider health. err: %v", err)
-		return
+	} else {
+		log.WithField("result", result).Debugf("Received health check result.")
+		status, resultCode = normalizeResult(result.Status, result.ResultCode)
 	}
-	log.WithField("result", result).Debugf("Received health check result.")
 
 	now := time.Now()
-	if errUpdate := h.db.ProviderUpdateHealthStatus(ctx, p.ID, result.Status, &now); errUpdate != nil {
+	if errUpdate := h.db.ProviderUpdateHealthStatus(ctx, p.ID, status, resultCode, &now); errUpdate != nil {
 		log.Errorf("Could not update provider health status. err: %v", errUpdate)
 	}
+}
+
+// normalizeResult maps the answer of the probe to the stored pair. A status that is not one of the three
+// known values, or a missing result code, means the probe did not give a usable verdict.
+func normalizeResult(status, resultCode string) (string, string) {
+	switch status {
+	case provider.HealthStatusHealthy, provider.HealthStatusUnhealthy, provider.HealthStatusUnknown:
+	default:
+		return provider.HealthStatusUnknown, provider.ResultCodeCheckFailed
+	}
+	if resultCode == "" {
+		return provider.HealthStatusUnknown, provider.ResultCodeCheckFailed
+	}
+	return status, resultCode
 }

@@ -67,6 +67,8 @@ var (
 	regV1CallsGet                 = regexp.MustCompile(`/v1/calls\?`)
 	regV1CallsID                  = regexp.MustCompile("/v1/calls/" + regUUID + "$")
 	regV1CallsIDHealth            = regexp.MustCompile("/v1/calls/" + regUUID + "/health-check$")
+	regV1CallsIDRTPStats          = regexp.MustCompile("/v1/calls/" + regUUID + "/rtp-stats$")
+	regV1DialPreviews             = regexp.MustCompile("/v1/dial-previews$")
 	regV1CallsIDDigits            = regexp.MustCompile("/v1/calls/" + regUUID + "/digits$")
 	regV1CallsIDActionNext        = regexp.MustCompile("/v1/calls/" + regUUID + "/action-next$")
 	regV1CallsIDActionTimeout     = regexp.MustCompile("/v1/calls/" + regUUID + "/action-timeout$")
@@ -275,6 +277,16 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	////////
 	// calls
 	////////
+	// GET /calls/<call-id>/rtp-stats
+	case regV1CallsIDRTPStats.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1CallsIDRTPStatsGet(ctx, m)
+		requestType = "/v1/calls/<call-id>/rtp-stats"
+
+	// POST /dial-previews
+	case regV1DialPreviews.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1DialPreviewsPost(ctx, m)
+		requestType = "/v1/dial-previews"
+
 	// POST /calls/<call-id>/health-check
 	case regV1CallsIDHealth.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1CallsIDHealthPost(ctx, m)

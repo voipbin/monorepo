@@ -464,7 +464,7 @@ func Test_NewListenHandler_dispatches(t *testing.T) {
 	mockProviderCall := providercallhandler.NewMockProviderCallHandler(mc)
 	mockRoute := routehandler.NewMockRouteHandler(mc)
 
-	h := NewListenHandler(mockSock, mockProvider, mockProviderCall, mockRoute)
+	h := NewListenHandler(mockSock, mockProvider, mockProviderCall, mockRoute, nil)
 
 	// the handler built by the constructor must reach the injected route handler
 	routeID := uuid.FromStringOrNil(testRouteID)

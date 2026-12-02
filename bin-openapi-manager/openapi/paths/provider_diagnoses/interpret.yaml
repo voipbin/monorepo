@@ -1,0 +1,51 @@
+post:
+  summary: Explain a diagnosis with the LLM helper
+  description: >
+    Sends a reduced copy of the report to the LLM helper and returns a plain English explanation
+    and suggested changes. Suggestions are never applied automatically.
+
+
+    Privacy: tech header values, full phone numbers, the request URI, IP addresses and call ids are
+    never sent. The `tech_prefix` and `tech_postfix` are sent only as a shape (digits become `9`,
+    letters become `a`, other characters stay). Header names are sent without values.
+
+
+    When the helper is not configured on the platform, the answer is 200 with `available` false.
+    A busy helper or a daily limit answers 429 or 503 with a reason code. Requires
+    ProjectSuperAdmin permission; direct-access tokens are refused.
+  tags:
+    - Provider
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the provider. Returned from the `POST /providers` or `GET /providers` response.
+    - name: diagnosis_id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response.
+  responses:
+    '200':
+      description: The explanation and the suggestions.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosisInterpretation'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
+    '500':
+      $ref: '#/components/responses/InternalError'
+    '503':
+      $ref: '#/components/responses/Unavailable'

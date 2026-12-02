@@ -24,6 +24,7 @@ import (
 	mcpserver "monorepo/bin-ai-manager/models/mcpserver"
 	message "monorepo/bin-ai-manager/models/message"
 	participant "monorepo/bin-ai-manager/models/participant"
+	providerhelper "monorepo/bin-ai-manager/models/providerhelper"
 	summary "monorepo/bin-ai-manager/models/summary"
 	team "monorepo/bin-ai-manager/models/team"
 	tool "monorepo/bin-ai-manager/models/tool"
@@ -70,6 +71,7 @@ import (
 	extension "monorepo/bin-registrar-manager/models/extension"
 	sipauth "monorepo/bin-registrar-manager/models/sipauth"
 	trunk "monorepo/bin-registrar-manager/models/trunk"
+	diagnosis "monorepo/bin-route-manager/models/diagnosis"
 	provider0 "monorepo/bin-route-manager/models/provider"
 	providercall "monorepo/bin-route-manager/models/providercall"
 	route "monorepo/bin-route-manager/models/route"
@@ -4119,6 +4121,66 @@ func (mr *MockServiceHandlerMockRecorder) ProviderDelete(ctx, a, id any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDelete", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDelete), ctx, a, id)
 }
 
+// ProviderDiagnosisCreate mocks base method.
+func (m *MockServiceHandler) ProviderDiagnosisCreate(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID, scenarios []diagnosis.Scenario, destination, source string, inboundNumberID uuid.UUID, observeInbound bool) (*diagnosis.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderDiagnosisCreate", ctx, a, providerID, scenarios, destination, source, inboundNumberID, observeInbound)
+	ret0, _ := ret[0].(*diagnosis.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderDiagnosisCreate indicates an expected call of ProviderDiagnosisCreate.
+func (mr *MockServiceHandlerMockRecorder) ProviderDiagnosisCreate(ctx, a, providerID, scenarios, destination, source, inboundNumberID, observeInbound any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDiagnosisCreate", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDiagnosisCreate), ctx, a, providerID, scenarios, destination, source, inboundNumberID, observeInbound)
+}
+
+// ProviderDiagnosisGet mocks base method.
+func (m *MockServiceHandler) ProviderDiagnosisGet(ctx context.Context, a *auth.AuthIdentity, providerID, diagnosisID uuid.UUID) (*diagnosis.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderDiagnosisGet", ctx, a, providerID, diagnosisID)
+	ret0, _ := ret[0].(*diagnosis.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderDiagnosisGet indicates an expected call of ProviderDiagnosisGet.
+func (mr *MockServiceHandlerMockRecorder) ProviderDiagnosisGet(ctx, a, providerID, diagnosisID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDiagnosisGet", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDiagnosisGet), ctx, a, providerID, diagnosisID)
+}
+
+// ProviderDiagnosisGetLatest mocks base method.
+func (m *MockServiceHandler) ProviderDiagnosisGetLatest(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID) (*diagnosis.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderDiagnosisGetLatest", ctx, a, providerID)
+	ret0, _ := ret[0].(*diagnosis.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderDiagnosisGetLatest indicates an expected call of ProviderDiagnosisGetLatest.
+func (mr *MockServiceHandlerMockRecorder) ProviderDiagnosisGetLatest(ctx, a, providerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDiagnosisGetLatest", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDiagnosisGetLatest), ctx, a, providerID)
+}
+
+// ProviderDiagnosisInterpret mocks base method.
+func (m *MockServiceHandler) ProviderDiagnosisInterpret(ctx context.Context, a *auth.AuthIdentity, providerID, diagnosisID uuid.UUID) (*providerhelper.InterpretResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderDiagnosisInterpret", ctx, a, providerID, diagnosisID)
+	ret0, _ := ret[0].(*providerhelper.InterpretResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderDiagnosisInterpret indicates an expected call of ProviderDiagnosisInterpret.
+func (mr *MockServiceHandlerMockRecorder) ProviderDiagnosisInterpret(ctx, a, providerID, diagnosisID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDiagnosisInterpret", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDiagnosisInterpret), ctx, a, providerID, diagnosisID)
+}
+
 // ProviderGet mocks base method.
 func (m *MockServiceHandler) ProviderGet(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID) (*provider0.WebhookMessage, error) {
 	m.ctrl.T.Helper()
@@ -4132,6 +4194,21 @@ func (m *MockServiceHandler) ProviderGet(ctx context.Context, a *auth.AuthIdenti
 func (mr *MockServiceHandlerMockRecorder) ProviderGet(ctx, a, providerID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderGet", reflect.TypeOf((*MockServiceHandler)(nil).ProviderGet), ctx, a, providerID)
+}
+
+// ProviderHelperStatus mocks base method.
+func (m *MockServiceHandler) ProviderHelperStatus(ctx context.Context, a *auth.AuthIdentity) (*providerhelper.StatusResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderHelperStatus", ctx, a)
+	ret0, _ := ret[0].(*providerhelper.StatusResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderHelperStatus indicates an expected call of ProviderHelperStatus.
+func (mr *MockServiceHandlerMockRecorder) ProviderHelperStatus(ctx, a any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderHelperStatus", reflect.TypeOf((*MockServiceHandler)(nil).ProviderHelperStatus), ctx, a)
 }
 
 // ProviderList mocks base method.

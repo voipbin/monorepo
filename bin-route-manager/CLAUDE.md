@@ -70,3 +70,5 @@ The schema of `route_providercalls`, `route_providers` and `route_routes` is own
 - **Soft deletes:** `tm_delete = '9999-01-01 00:00:00.000000'` for both providers and routes
 - **Config required:** `external_sip_gateway_addresses` for provider setup
 - **Metrics port:** `:2112/metrics`
+- **Provider diagnosis:** `pkg/diagnosishandler` (asynchronous runner, reports in Redis for 7 days, verdict rules in `rules.go`). Routes `POST /v1/providers/<id>/diagnoses` (202), `GET .../diagnoses/latest`, `GET .../diagnoses/<id>`. One running diagnosis per provider (lock TTL 480 s, run deadline 420 s); `invite_probe` and `real_call` 5 per provider per hour each (initial defaults), Redis errors refuse the request. Request bodies and reports are never logged (numbers). Optional config `SIGNALING_PUBLIC_ADDRESS` is a hint text only
+- **Health:** `route_providers.health_status` + `result_code` are written only by the health check (an RPC error stores `unknown` / `check-failed`); the update API cannot change them

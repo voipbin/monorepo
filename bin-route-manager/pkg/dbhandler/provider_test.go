@@ -416,7 +416,7 @@ func Test_ProviderUpdateHealthStatus(t *testing.T) {
 		t.Fatalf("could not seed. err: %v", err)
 	}
 
-	if err := h.ProviderUpdateHealthStatus(ctx, id, "healthy", checkedAt); err != nil {
+	if err := h.ProviderUpdateHealthStatus(ctx, id, "healthy", "200", checkedAt); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 

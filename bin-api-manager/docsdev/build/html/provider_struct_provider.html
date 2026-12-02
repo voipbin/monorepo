@@ -515,6 +515,9 @@
 <li class="toctree-l2"><a class="reference internal" href="provider_overview.html">Overview</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Provider</a></li>
 <li class="toctree-l2"><a class="reference internal" href="provider_tutorial.html">Tutorial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="provider_diagnosis_overview.html">Diagnosis Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="provider_diagnosis_struct.html">Diagnosis Structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="provider_diagnosis_tutorial.html">Diagnosis Tutorial</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="providercall.html">ProviderCall</a><input aria-label="Toggle navigation of ProviderCall" class="toctree-checkbox" id="toctree-checkbox-35" name="toctree-checkbox-35" role="switch" type="checkbox"/><label for="toctree-checkbox-35"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -664,6 +667,7 @@
     <span class="s2">"metadata"</span><span class="p">:</span> <span class="p">{},</span>
     <span class="s2">"codecs"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
     <span class="s2">"health_status"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+    <span class="s2">"result_code"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
     <span class="s2">"health_checked_at"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
     <span class="s2">"tm_create"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
     <span class="s2">"tm_update"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
@@ -683,7 +687,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">metadata</span></code> (Object): Carrier-specific resource identifiers stored during automated setup. For Telnyx providers created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/setup</span></code>, contains <code class="docutils literal notranslate"><span class="pre">telnyx_profile_id</span></code>, <code class="docutils literal notranslate"><span class="pre">telnyx_connection_id</span></code>, <code class="docutils literal notranslate"><span class="pre">telnyx_fqdn_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">telnyx_fqdn</span></code>. Read-only — populated automatically by the setup endpoint. Empty object <code class="docutils literal notranslate"><span class="pre">{}</span></code> if the provider was created manually via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">codecs</span></code> (String): Comma-separated list of preferred audio codecs for SIP calls routed through this provider (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;PCMU,PCMA&quot;</span></code>). Leave as empty string <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> to use the system default codec negotiation. Valid only for type <code class="docutils literal notranslate"><span class="pre">sip</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">health_status</span></code> (enum string): The result of the most recent SIP OPTIONS health check. See <a class="reference internal" href="#provider-struct-provider-health-status"><span class="std std-ref">Health Status</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">health_checked_at</span></code> (string, ISO 8601 or null): Timestamp of the last completed health check. <code class="docutils literal notranslate"><span class="pre">null</span></code> if no check has been performed yet. Resets to <code class="docutils literal notranslate"><span class="pre">null</span></code> when <code class="docutils literal notranslate"><span class="pre">hostname</span></code> is updated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">result_code</span></code> (String): The raw result of the most recent health check: a SIP response code such as <code class="docutils literal notranslate"><span class="pre">&quot;200&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;503&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;no-response&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">&quot;dns-failure&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;check-failed&quot;</span></code> (the check itself could not run). Empty string <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> when no check has run since the provider was created or its <code class="docutils literal notranslate"><span class="pre">hostname</span></code> changed. Read-only.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">health_checked_at</span></code> (string, ISO 8601 or null): Timestamp of the last health check. <code class="docutils literal notranslate"><span class="pre">null</span></code> if no check has been performed yet. Resets to <code class="docutils literal notranslate"><span class="pre">null</span></code> when <code class="docutils literal notranslate"><span class="pre">hostname</span></code> is updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the provider was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to any provider property.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601): Timestamp when the provider was deleted. Set to <code class="docutils literal notranslate"><span class="pre">9999-01-01</span> <span class="pre">00:00:00.000000</span></code> if not deleted.</p></li>
@@ -723,6 +728,7 @@ is a no-op and returns the provider unchanged without publishing a
     <span class="p">},</span>
     <span class="s2">"codecs"</span><span class="p">:</span> <span class="s2">"PCMU,PCMA"</span><span class="p">,</span>
     <span class="s2">"health_status"</span><span class="p">:</span> <span class="s2">"healthy"</span><span class="p">,</span>
+    <span class="s2">"result_code"</span><span class="p">:</span> <span class="s2">"200"</span><span class="p">,</span>
     <span class="s2">"health_checked_at"</span><span class="p">:</span> <span class="s2">"2026-04-20 03:15:00.000000"</span><span class="p">,</span>
     <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"telnyx basic"</span><span class="p">,</span>
     <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"telnyx basic"</span><span class="p">,</span>
@@ -745,26 +751,30 @@ is a no-op and returns the provider unchanged without publishing a
 </thead>
 <tbody>
 <tr class="row-even"><td><p>unknown</p></td>
-<td><p>No health check has been performed yet. Initial state for all new providers
-and after the <code class="docutils literal notranslate"><span class="pre">hostname</span></code> field is updated.</p></td>
+<td><p>No health check has been performed yet (initial state, and after the
+<code class="docutils literal notranslate"><span class="pre">hostname</span></code> field is updated), or the check itself could not run
+(<code class="docutils literal notranslate"><span class="pre">result_code</span></code> is <code class="docutils literal notranslate"><span class="pre">check-failed</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p>healthy</p></td>
-<td><p>The provider responded to a SIP OPTIONS request within the timeout window.
-Any SIP response code is considered healthy.</p></td>
+<td><p>The provider answered the SIP OPTIONS request with any response other than
+the ones listed for <code class="docutils literal notranslate"><span class="pre">unhealthy</span></code>. This includes 2xx, 3xx, 4xx other than
+401, 403 and 407, and every 6xx response.</p></td>
 </tr>
 <tr class="row-even"><td><p>unhealthy</p></td>
-<td><p>No SIP response was received within the timeout (default 5 seconds), or the
-hostname could not be resolved.</p></td>
+<td><p>No SIP response was received within the timeout (<code class="docutils literal notranslate"><span class="pre">no-response</span></code>), the
+hostname could not be resolved (<code class="docutils literal notranslate"><span class="pre">dns-failure</span></code>), or the provider answered
+with 401, 403, 407 or a 5xx response.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p><code class="docutils literal notranslate"><span class="pre">result_code</span></code> keeps the raw value behind the verdict, so a <code class="docutils literal notranslate"><span class="pre">503</span></code> can be told from a <code class="docutils literal notranslate"><span class="pre">no-response</span></code>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
 <p><code class="docutils literal notranslate"><span class="pre">health_status</span></code> is read-only. It is set automatically by the background health check
 goroutine and cannot be set via the API. When <code class="docutils literal notranslate"><span class="pre">hostname</span></code> is updated on a provider,
-<code class="docutils literal notranslate"><span class="pre">health_status</span></code> resets to <code class="docutils literal notranslate"><span class="pre">unknown</span></code> and <code class="docutils literal notranslate"><span class="pre">health_checked_at</span></code> resets to <code class="docutils literal notranslate"><span class="pre">null</span></code>
+<code class="docutils literal notranslate"><span class="pre">health_status</span></code> resets to <code class="docutils literal notranslate"><span class="pre">unknown</span></code>, <code class="docutils literal notranslate"><span class="pre">result_code</span></code> resets to <code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">health_checked_at</span></code> resets to <code class="docutils literal notranslate"><span class="pre">null</span></code>
 until the next health check cycle completes.</p>
 </div>
 </section>

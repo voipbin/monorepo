@@ -1,0 +1,32 @@
+get:
+  summary: Get the latest diagnosis of a provider
+  description: >
+    Returns the latest diagnosis report of the provider. Reports are kept for 7 days. The report
+    is shared by every ProjectSuperAdmin of the project, including the destination and source
+    numbers that were typed. Requires ProjectSuperAdmin permission; direct-access tokens are refused.
+  tags:
+    - Provider
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the provider. Returned from the `POST /providers` or `GET /providers` response.
+  responses:
+    '200':
+      description: The latest diagnosis report.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosis'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'

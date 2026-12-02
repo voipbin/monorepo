@@ -281,11 +281,12 @@ func (h *handler) ProviderUpdate(ctx context.Context, id uuid.UUID, fields map[p
 	return nil
 }
 
-// ProviderUpdateHealthStatus updates the health_status and health_checked_at fields for a provider.
-// Called by the background health check goroutine (Phase 5).
-func (h *handler) ProviderUpdateHealthStatus(ctx context.Context, id uuid.UUID, status string, checkedAt *time.Time) error {
+// ProviderUpdateHealthStatus updates the health_status, result_code and health_checked_at fields for a provider.
+// Called by the background health check goroutine.
+func (h *handler) ProviderUpdateHealthStatus(ctx context.Context, id uuid.UUID, status string, resultCode string, checkedAt *time.Time) error {
 	fields := map[provider.Field]any{
 		provider.FieldHealthStatus:    status,
+		provider.FieldResultCode:      resultCode,
 		provider.FieldHealthCheckedAt: checkedAt,
 	}
 	return h.ProviderUpdate(ctx, id, fields)

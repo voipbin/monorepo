@@ -29,6 +29,7 @@ type WebhookMessage struct {
 	// health check
 	HealthStatus    string     `json:"health_status"`
 	HealthCheckedAt *time.Time `json:"health_checked_at"`
+	ResultCode      string     `json:"result_code"`
 
 	// timestamp
 	TMCreate *time.Time `json:"tm_create"`
@@ -57,6 +58,7 @@ func (h *Provider) ConvertWebhookMessage() *WebhookMessage {
 
 		HealthStatus:    h.HealthStatus,
 		HealthCheckedAt: h.HealthCheckedAt,
+		ResultCode:      h.ResultCode,
 
 		TMCreate: h.TMCreate,
 		TMUpdate: h.TMUpdate,

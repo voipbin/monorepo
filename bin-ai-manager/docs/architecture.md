@@ -88,6 +88,8 @@ ListenHandler (`pkg/listenhandler/`) routes by regex URI pattern over the shared
 | `POST /v1/aipromptproposals/<uuid>/reject` | Reject a proposal without applying it |
 | `POST /v1/aipromptproposals/expire` | Sweep endpoint: expire completed proposals whose basis prompt has drifted (invoked by schedule-manager cron, replaces the old in-process ticker) |
 | `DELETE /v1/aipromptproposals/<uuid>` | Soft-delete an AI prompt improvement proposal |
+| `GET /v1/provider_helper/status` | Whether the provider helper can be used (the analysis engine key is set). Routed before the request log entry exists (the body of the interpret route is a diagnosis report) |
+| `POST /v1/provider_helper/interpret` | Interpret an allowlisted provider diagnosis report (VOIP-1746): one model call, answer checked per field (`pkg/providerhelperhandler`). Never logs the body; errors carry reason codes only |
 
 ## Event Subscriptions
 

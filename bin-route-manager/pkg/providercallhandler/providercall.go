@@ -31,6 +31,7 @@ func (h *providerCallHandler) Create(
 	source *commonaddress.Address,
 	destinations []commonaddress.Address,
 	anonymous string,
+	extraMetadata map[string]any,
 ) (*providercall.ProviderCall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "Create",
@@ -78,6 +79,13 @@ func (h *providerCallHandler) Create(
 		string(cmcall.MetadataKeyRouteProviderIDs):     []string{providerID.String()},
 		string(cmcall.MetadataKeySkipSourceValidation): true,
 		string(cmcall.MetadataKeyRTPDebug):             true, // force rtp_debug for all provider calls
+	}
+
+	for k, v := range extraMetadata {
+		if _, reserved := metadata[k]; reserved {
+			continue
+		}
+		metadata[k] = v
 	}
 
 	// 3. Issue the call creation synchronously. Call-manager persists the Call(s),

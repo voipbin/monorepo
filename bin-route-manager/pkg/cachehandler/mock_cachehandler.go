@@ -11,9 +11,11 @@ package cachehandler
 
 import (
 	context "context"
+	diagnosis "monorepo/bin-route-manager/models/diagnosis"
 	provider "monorepo/bin-route-manager/models/provider"
 	route "monorepo/bin-route-manager/models/route"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -55,6 +57,124 @@ func (m *MockCacheHandler) Connect() error {
 func (mr *MockCacheHandlerMockRecorder) Connect() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Connect", reflect.TypeOf((*MockCacheHandler)(nil).Connect))
+}
+
+// CounterRefund mocks base method.
+func (m *MockCacheHandler) CounterRefund(ctx context.Context, key string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CounterRefund", ctx, key)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CounterRefund indicates an expected call of CounterRefund.
+func (mr *MockCacheHandlerMockRecorder) CounterRefund(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CounterRefund", reflect.TypeOf((*MockCacheHandler)(nil).CounterRefund), ctx, key)
+}
+
+// CounterTake mocks base method.
+func (m *MockCacheHandler) CounterTake(ctx context.Context, key string, limit int, window time.Duration) (int64, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CounterTake", ctx, key, limit, window)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// CounterTake indicates an expected call of CounterTake.
+func (mr *MockCacheHandlerMockRecorder) CounterTake(ctx, key, limit, window any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CounterTake", reflect.TypeOf((*MockCacheHandler)(nil).CounterTake), ctx, key, limit, window)
+}
+
+// DiagnosisGet mocks base method.
+func (m *MockCacheHandler) DiagnosisGet(ctx context.Context, id uuid.UUID) (*diagnosis.Diagnosis, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DiagnosisGet", ctx, id)
+	ret0, _ := ret[0].(*diagnosis.Diagnosis)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DiagnosisGet indicates an expected call of DiagnosisGet.
+func (mr *MockCacheHandlerMockRecorder) DiagnosisGet(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiagnosisGet", reflect.TypeOf((*MockCacheHandler)(nil).DiagnosisGet), ctx, id)
+}
+
+// DiagnosisLatestGet mocks base method.
+func (m *MockCacheHandler) DiagnosisLatestGet(ctx context.Context, providerID uuid.UUID) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DiagnosisLatestGet", ctx, providerID)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DiagnosisLatestGet indicates an expected call of DiagnosisLatestGet.
+func (mr *MockCacheHandlerMockRecorder) DiagnosisLatestGet(ctx, providerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiagnosisLatestGet", reflect.TypeOf((*MockCacheHandler)(nil).DiagnosisLatestGet), ctx, providerID)
+}
+
+// DiagnosisLatestSet mocks base method.
+func (m *MockCacheHandler) DiagnosisLatestSet(ctx context.Context, providerID, diagnosisID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DiagnosisLatestSet", ctx, providerID, diagnosisID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DiagnosisLatestSet indicates an expected call of DiagnosisLatestSet.
+func (mr *MockCacheHandlerMockRecorder) DiagnosisLatestSet(ctx, providerID, diagnosisID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiagnosisLatestSet", reflect.TypeOf((*MockCacheHandler)(nil).DiagnosisLatestSet), ctx, providerID, diagnosisID)
+}
+
+// DiagnosisSet mocks base method.
+func (m *MockCacheHandler) DiagnosisSet(ctx context.Context, d *diagnosis.Diagnosis) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DiagnosisSet", ctx, d)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// DiagnosisSet indicates an expected call of DiagnosisSet.
+func (mr *MockCacheHandlerMockRecorder) DiagnosisSet(ctx, d any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DiagnosisSet", reflect.TypeOf((*MockCacheHandler)(nil).DiagnosisSet), ctx, d)
+}
+
+// LockAcquire mocks base method.
+func (m *MockCacheHandler) LockAcquire(ctx context.Context, key string, ttl time.Duration) (string, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LockAcquire", ctx, key, ttl)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// LockAcquire indicates an expected call of LockAcquire.
+func (mr *MockCacheHandlerMockRecorder) LockAcquire(ctx, key, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LockAcquire", reflect.TypeOf((*MockCacheHandler)(nil).LockAcquire), ctx, key, ttl)
+}
+
+// LockRelease mocks base method.
+func (m *MockCacheHandler) LockRelease(ctx context.Context, key, token string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "LockRelease", ctx, key, token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// LockRelease indicates an expected call of LockRelease.
+func (mr *MockCacheHandlerMockRecorder) LockRelease(ctx, key, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "LockRelease", reflect.TypeOf((*MockCacheHandler)(nil).LockRelease), ctx, key, token)
 }
 
 // ProviderGet mocks base method.

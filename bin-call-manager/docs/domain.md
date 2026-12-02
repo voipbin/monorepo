@@ -54,6 +54,12 @@ Answer methods: `hangup_others` (when one answers, hang up the rest), `none` (do
 
 Statuses: `progressing`, `hangingup`, `hangup`.
 
+### DialSpec (derived, not stored)
+What an outgoing call to a provider puts on the wire, built by the pure function `callhandler.BuildDialSpec(provider, target)`: `request_uri` (`sip:<tech_prefix><target><tech_postfix>@<hostname>;transport=udp`), `dial_string` (`pjsip/<endpoint>/<request_uri>`), `headers` (applied provider tech headers, sorted by name), `skipped_headers` (names of refused tech headers), `codecs` and `codec_header` (the internal `VBOUT-CODECS` header, absent when codecs are empty or contain CR/LF). The real dial (`createChannelOutgoing`) and `POST /v1/dial-previews` both use it, so the preview can not differ from the real call.
+
+### RTP Stats (derived, not stored)
+Packet counters read from RTPEngine for a live call (`GET /v1/calls/<id>/rtp-stats`): `available`, `inbound_packets` (from the provider), `outbound_packets` (from Asterisk), `codec`. `available` is false when the channel has no RTPEngine address or RTPEngine returns no statistics. RTCP streams are not summed; how RTPEngine marks them is not verified against a live instance.
+
 ### PushRing (cache only)
 
 A push ring session owns the ring window of an incoming extension call that the mobile app of the agent can answer through a push notification while the registered SIP legs ring. The session lives only in Redis (`call:pushring:*`, `call:pushticket:*`), every state change is a single Lua script, and the keys expire after the window plus the redundant expire delay. Each device gets a one-time join ticket (`direct.` plus 32 hex characters) that is stored as a sha256 hash and claimed on the incoming direct INVITE. The first path to enter the confbridge wins; the others are cancelled when the window ends.

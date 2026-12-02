@@ -7525,13 +7525,24 @@ components:
             - RouteManagerProviderHealthStatusUnknown
             - RouteManagerProviderHealthStatusHealthy
             - RouteManagerProviderHealthStatusUnhealthy
-          description: "The health status of the provider as determined by periodic SIP OPTIONS probes."
+          description: >
+            The health status of the provider as determined by periodic SIP OPTIONS probes.
+            `unhealthy` means the last probe got no response, a DNS failure, or a 401, 403, 407 or 5xx
+            response. `healthy` means any other response, 6xx included. `unknown` means the provider
+            was not probed yet, or the probe itself could not run (see `result_code` `check-failed`).
           example: "healthy"
+        result_code:
+          type: string
+          description: >
+            The result of the last health check probe. Empty when no probe has run since the provider
+            was created or its hostname changed. Otherwise a SIP response code (for example `200` or `503`),
+            `no-response`, `dns-failure`, or `check-failed` (the probe could not run).
+          example: "200"
         health_checked_at:
           type: string
           format: date-time
           x-go-type: string
-          description: "The timestamp of the last successful health check probe."
+          description: "The timestamp of the last health check probe."
           example: "2026-04-20T10:00:00.000000Z"
         tm_create:
           type: string
@@ -7551,6 +7562,241 @@ components:
           x-go-type: string
           description: "The deletion timestamp."
           example: "2026-01-17T18:45:00.000000Z"
+
+    RouteManagerProviderDiagnosisScenario:
+      type: string
+      description: >
+        A group of diagnosis steps. `static`: field checks and the preview of the dial string.
+        `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed).
+        `real_call`: a real call (billed).
+      enum:
+        - static
+        - signal
+        - inbound
+        - invite_probe
+        - real_call
+      x-enum-varnames:
+        - RouteManagerProviderDiagnosisScenarioStatic
+        - RouteManagerProviderDiagnosisScenarioSignal
+        - RouteManagerProviderDiagnosisScenarioInbound
+        - RouteManagerProviderDiagnosisScenarioInviteProbe
+        - RouteManagerProviderDiagnosisScenarioRealCall
+      example: "signal"
+    RouteManagerProviderDiagnosisCreateRequest:
+      type: object
+      description: "Request body for POST /providers/{id}/diagnoses. Every field is optional."
+      properties:
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosisScenario'
+          description: "The scenarios to run. Omit or leave empty for the default `static`, `signal` and `inbound`. An unknown value is refused with 400."
+          example: ["static", "signal", "inbound"]
+        destination:
+          type: string
+          description: "The destination number in E.164 format. Needed by the dial preview and by `invite_probe` and `real_call`. Short codes and some premium-rate prefixes are refused."
+          example: "+15550100001"
+        source:
+          type: string
+          description: "The caller id in E.164 format. Needed by `real_call`."
+          example: "+15550100002"
+        inbound_number_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The ID of a number of the requesting customer, used by the `inbound` scenario. The number is returned from the `GET /numbers` response."
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        observe_inbound:
+          type: boolean
+          description: "If true, the `inbound` scenario waits 120 seconds for an incoming call to `inbound_number_id`. The `observe_until` field of the running step tells when the window ends."
+          example: false
+    RouteManagerProviderDiagnosisStepStatus:
+      type: string
+      description: "The verdict of one step. `running` while the step is in progress."
+      enum:
+        - running
+        - pass
+        - warn
+        - fail
+        - skipped
+      x-enum-varnames:
+        - RouteManagerProviderDiagnosisStepStatusRunning
+        - RouteManagerProviderDiagnosisStepStatusPass
+        - RouteManagerProviderDiagnosisStepStatusWarn
+        - RouteManagerProviderDiagnosisStepStatusFail
+        - RouteManagerProviderDiagnosisStepStatusSkipped
+      example: "pass"
+    RouteManagerProviderDiagnosisStep:
+      type: object
+      description: "One entry of a diagnosis report."
+      properties:
+        id:
+          type: string
+          description: "The step id, for example `static.fields`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`."
+          example: "signal.options"
+        scenario:
+          $ref: '#/components/schemas/RouteManagerProviderDiagnosisScenario'
+          description: "The scenario the step belongs to."
+        status:
+          $ref: '#/components/schemas/RouteManagerProviderDiagnosisStepStatus'
+          description: "The verdict of the step."
+        summary:
+          type: string
+          description: "A one line English summary."
+          example: "OPTIONS answered with 200."
+        evidence:
+          type: object
+          additionalProperties: true
+          description: "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step."
+          example:
+            attempt_codes: [200, 200, 200]
+            rtt_ms_max: 48
+        hint_code:
+          type: string
+          description: "A machine readable code that names the finding. Empty when the step passed without a finding."
+          example: "auth_or_ip"
+        tm_start:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "The time the step started."
+          example: "2026-12-03T10:00:00.000000Z"
+    RouteManagerProviderDiagnosis:
+      type: object
+      description: "The report of one diagnosis run."
+      properties:
+        id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response."
+          example: "6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10"
+        provider_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The provider that was diagnosed. Returned from the `GET /providers` response."
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        status:
+          type: string
+          description: "The state of the run."
+          enum:
+            - running
+            - completed
+            - failed
+          x-enum-varnames:
+            - RouteManagerProviderDiagnosisStatusRunning
+            - RouteManagerProviderDiagnosisStatusCompleted
+            - RouteManagerProviderDiagnosisStatusFailed
+          example: "completed"
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosisScenario'
+          description: "The scenarios that were requested."
+          example: ["static", "signal", "inbound"]
+        destination:
+          type: string
+          description: "The destination number that was requested. Omitted when none was given."
+          example: "+15550100001"
+        source:
+          type: string
+          description: "The source number that was requested. Omitted when none was given."
+          example: "+15550100002"
+        inbound_number_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The inbound number that was requested. Omitted when none was given."
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        observe_inbound:
+          type: boolean
+          description: "Whether the inbound observation was requested. Omitted when false."
+          example: false
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosisStep'
+          description: "The steps in the order they ran. A step is added with status `running` when it starts and replaced when it ends."
+        tm_create:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "The creation timestamp."
+          example: "2026-12-03T10:00:00.000000Z"
+        tm_update:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "The last update timestamp."
+          example: "2026-12-03T10:00:30.000000Z"
+    RouteManagerProviderDiagnosisSuggestion:
+      type: object
+      description: "One suggested change. It is never applied automatically."
+      properties:
+        field:
+          type: string
+          description: "The provider field the suggestion is about."
+          enum:
+            - hostname
+            - tech_prefix
+            - tech_postfix
+            - codecs
+            - tech_headers
+          x-enum-varnames:
+            - RouteManagerProviderDiagnosisSuggestionFieldHostname
+            - RouteManagerProviderDiagnosisSuggestionFieldTechPrefix
+            - RouteManagerProviderDiagnosisSuggestionFieldTechPostfix
+            - RouteManagerProviderDiagnosisSuggestionFieldCodecs
+            - RouteManagerProviderDiagnosisSuggestionFieldTechHeaders
+          example: "codecs"
+        current_value:
+          type: string
+          description: "The current value, read from the provider by the platform. For `tech_headers` it is the header names separated by commas, never the values."
+          example: "PCMU,PCMA"
+        suggested_value:
+          type: string
+          description: "The value the helper suggests."
+          example: "PCMU"
+        reason:
+          type: string
+          description: "Why the helper suggests it, in plain English."
+          example: "The carrier rejected the offer with 488, so a narrower codec list may help."
+        basis:
+          type: string
+          description: "`rule` when the suggestion follows a hint code of the report, `inference` when it is the helper's own estimate."
+          enum:
+            - rule
+            - inference
+          x-enum-varnames:
+            - RouteManagerProviderDiagnosisSuggestionBasisRule
+            - RouteManagerProviderDiagnosisSuggestionBasisInference
+          example: "rule"
+    RouteManagerProviderDiagnosisInterpretation:
+      type: object
+      description: "The answer of the LLM helper."
+      properties:
+        available:
+          type: boolean
+          description: "False when the helper is not configured on the platform. `message` and `suggestions` are then empty."
+          example: true
+        message:
+          type: string
+          description: "A plain English explanation. Plain text, not markdown."
+          example: "The carrier rejected the call with 403. Check that the platform address is allowed on the carrier side."
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosisSuggestion'
+          description: "The suggested changes. May be empty."
+    RouteManagerProviderHelperStatus:
+      type: object
+      description: "Whether the provider diagnosis helper can be used."
+      properties:
+        available:
+          type: boolean
+          description: "True when the platform key of the helper is configured."
+          example: true
 
     RouteManagerProviderCall:
       type: object
@@ -9544,6 +9790,16 @@ paths:
 
   /providers/setup:
     $ref: './paths/providers/setup.yaml'
+  /providers/{id}/diagnoses/latest:
+    $ref: './paths/provider_diagnoses/latest.yaml'
+  /providers/{id}/diagnoses/{diagnosis_id}/interpret:
+    $ref: './paths/provider_diagnoses/interpret.yaml'
+  /providers/{id}/diagnoses/{diagnosis_id}:
+    $ref: './paths/provider_diagnoses/id.yaml'
+  /providers/{id}/diagnoses:
+    $ref: './paths/provider_diagnoses/main.yaml'
+  /provider_helper/status:
+    $ref: './paths/provider_helper/status.yaml'
   /providers/{id}:
     $ref: './paths/providers/id.yaml'
   /providers:

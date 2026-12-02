@@ -18,6 +18,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-route-manager/pkg/dbhandler"
+	"monorepo/bin-route-manager/pkg/diagnosishandler"
 	"monorepo/bin-route-manager/pkg/providercallhandler"
 	"monorepo/bin-route-manager/pkg/providerhandler"
 	"monorepo/bin-route-manager/pkg/routehandler"
@@ -40,6 +41,7 @@ type listenHandler struct {
 	providerHandler     providerhandler.ProviderHandler
 	providerCallHandler providercallhandler.ProviderCallHandler
 	routeHandler        routehandler.RouteHandler
+	diagnosisHandler    diagnosishandler.DiagnosisHandler
 }
 
 var (
@@ -50,6 +52,11 @@ var (
 	regV1Providers      = regexp.MustCompile("/v1/providers$")
 	regV1ProvidersGet   = regexp.MustCompile(`/v1/providers\?`)
 	regV1ProvidersID    = regexp.MustCompile("/v1/providers/" + regUUID + "$")
+
+	// provider diagnoses
+	regV1ProvidersIDDiagnoses       = regexp.MustCompile("/v1/providers/" + regUUID + "/diagnoses$")
+	regV1ProvidersIDDiagnosesLatest = regexp.MustCompile("/v1/providers/" + regUUID + "/diagnoses/latest$")
+	regV1ProvidersIDDiagnosesID     = regexp.MustCompile("/v1/providers/" + regUUID + "/diagnoses/" + regUUID + "$")
 
 	// providercalls
 	regV1ProviderCalls    = regexp.MustCompile(`/v1/providercalls$`)
@@ -127,6 +134,7 @@ func NewListenHandler(
 	providerHandler providerhandler.ProviderHandler,
 	providerCallHandler providercallhandler.ProviderCallHandler,
 	routeHandler routehandler.RouteHandler,
+	diagnosisHandler diagnosishandler.DiagnosisHandler,
 ) ListenHandler {
 	h := &listenHandler{
 		sockHandler: sockHandler,
@@ -134,6 +142,7 @@ func NewListenHandler(
 		providerHandler:     providerHandler,
 		providerCallHandler: providerCallHandler,
 		routeHandler:        routeHandler,
+		diagnosisHandler:    diagnosisHandler,
 	}
 
 	return h
@@ -171,6 +180,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	if regV1ProvidersSetup.MatchString(m.URI) {
 		logData = []byte("[redacted]")
 	}
+	// A diagnosis request and its report hold the numbers the operator typed: they are not logged.
+	isDiagnosis := isDiagnosisURI(m.URI)
+	if isDiagnosis {
+		logData = []byte("[redacted]")
+	}
 	logrus.WithFields(
 		logrus.Fields{
 			"uri":       m.URI,
@@ -204,6 +218,19 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1RoutesID.MatchString(m.URI) && m.Method == sock.RequestMethodDelete:
 		requestType = "/routes/<route-id>"
 		response, err = h.v1RoutesIDDelete(ctx, m)
+
+	// providers/<provider-id>/diagnoses
+	case regV1ProvidersIDDiagnoses.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/providers/<provider-id>/diagnoses"
+		response, err = h.v1ProvidersIDDiagnosesPost(ctx, m)
+
+	case regV1ProvidersIDDiagnosesLatest.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		requestType = "/providers/<provider-id>/diagnoses/latest"
+		response, err = h.v1ProvidersIDDiagnosesLatestGet(ctx, m)
+
+	case regV1ProvidersIDDiagnosesID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		requestType = "/providers/<provider-id>/diagnoses/<diagnosis-id>"
+		response, err = h.v1ProvidersIDDiagnosesIDGet(ctx, m)
 
 	// providers/setup (must be before /providers to avoid wrong match)
 	case regV1ProvidersSetup.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
@@ -289,11 +316,22 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		err = nil
 	}
 
+	logResponse := response
+	if isDiagnosis && response != nil {
+		logResponse = &sock.Response{StatusCode: response.StatusCode, DataType: response.DataType}
+	}
 	logrus.WithFields(
 		logrus.Fields{
-			"response": response,
+			"response": logResponse,
 			"err":      err,
 		}).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
 
 	return response, err
+}
+
+// isDiagnosisURI returns true for the diagnosis routes of a provider.
+func isDiagnosisURI(uri string) bool {
+	return regV1ProvidersIDDiagnoses.MatchString(uri) ||
+		regV1ProvidersIDDiagnosesLatest.MatchString(uri) ||
+		regV1ProvidersIDDiagnosesID.MatchString(uri)
 }

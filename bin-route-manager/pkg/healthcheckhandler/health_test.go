@@ -74,7 +74,7 @@ func Test_runOnce_oneProvider_healthy(t *testing.T) {
 		Return(&requesthandler.KamailioProviderHealthResult{Status: "healthy", ResultCode: "200"}, nil)
 
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, p.ID, "healthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, p.ID, "healthy", gomock.Any(), gomock.Any()).
 		Return(nil)
 
 	h := &healthCheckHandler{db: mockDB, reqHandler: mockReq, locker: newAlwaysSucceedsLocker(mc)}
@@ -107,7 +107,7 @@ func Test_runOnce_oneProvider_unhealthy(t *testing.T) {
 		Return(&requesthandler.KamailioProviderHealthResult{Status: "unhealthy", ResultCode: "timeout"}, nil)
 
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, p.ID, "unhealthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, p.ID, "unhealthy", gomock.Any(), gomock.Any()).
 		Return(nil)
 
 	h := &healthCheckHandler{db: mockDB, reqHandler: mockReq, locker: newAlwaysSucceedsLocker(mc)}
@@ -176,7 +176,7 @@ func Test_runOnce_multiPage(t *testing.T) {
 		Times(int(healthCheckPageSize) + 1)
 
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, gomock.Any(), "healthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, gomock.Any(), "healthy", gomock.Any(), gomock.Any()).
 		Return(nil).
 		Times(int(healthCheckPageSize) + 1)
 
@@ -196,10 +196,13 @@ func Test_checkProvider_rpcError(t *testing.T) {
 
 	p := &provider.Provider{ID: [16]byte{1}, Hostname: "sip.example.com"}
 
-	// RPC error → no update call
+	// RPC error → unknown / check-failed (the previous value is not kept)
 	mockReq.EXPECT().
 		KamailioV1ProviderHealthCheck(ctx, "sip.example.com").
 		Return(nil, fmt.Errorf("rpc timeout"))
+	mockDB.EXPECT().
+		ProviderUpdateHealthStatus(ctx, p.ID, provider.HealthStatusUnknown, provider.ResultCodeCheckFailed, gomock.Any()).
+		Return(nil)
 
 	// checkProvider does not touch the lock, so this test does not need
 	// (and does not construct) a locker.
@@ -263,7 +266,7 @@ func Test_runOnce_lockRedisError_failsOpen(t *testing.T) {
 		KamailioV1ProviderHealthCheck(ctx, "sip.example.com").
 		Return(&requesthandler.KamailioProviderHealthResult{Status: "healthy", ResultCode: "200"}, nil)
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, p.ID, "healthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, p.ID, "healthy", gomock.Any(), gomock.Any()).
 		Return(nil)
 
 	h := &healthCheckHandler{db: mockDB, reqHandler: mockReq, locker: mockLocker}
@@ -321,7 +324,7 @@ func Test_runOnce_extendFails_continuesCycle(t *testing.T) {
 		Return(&requesthandler.KamailioProviderHealthResult{Status: "healthy", ResultCode: "200"}, nil).
 		Times(int(healthCheckPageSize) + 1)
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, gomock.Any(), "healthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, gomock.Any(), "healthy", gomock.Any(), gomock.Any()).
 		Return(nil).
 		Times(int(healthCheckPageSize) + 1)
 
@@ -330,5 +333,65 @@ func Test_runOnce_extendFails_continuesCycle(t *testing.T) {
 	// (all 101 providers) are still checked.
 	if err := h.runOnce(ctx); err != nil {
 		t.Errorf("Expected nil error (extend failure fails open, cycle continues), got: %v", err)
+	}
+}
+
+func Test_checkProvider_shutdownContext_noUpdate(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	mockDB := dbhandler.NewMockDBHandler(mc)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+
+	p := &provider.Provider{ID: [16]byte{1}, Hostname: "sip.example.com"}
+
+	mockReq.EXPECT().
+		KamailioV1ProviderHealthCheck(ctx, "sip.example.com").
+		DoAndReturn(func(context.Context, string) (*requesthandler.KamailioProviderHealthResult, error) {
+			cancel()
+			return nil, context.Canceled
+		})
+
+	// no ProviderUpdateHealthStatus expected: the strict mock fails the test if it is called
+	h := &healthCheckHandler{db: mockDB, reqHandler: mockReq}
+	h.checkProvider(ctx, p)
+}
+
+func Test_checkProvider_result_mapping(t *testing.T) {
+	tests := []struct {
+		name         string
+		status       string
+		resultCode   string
+		expectStatus string
+		expectCode   string
+	}{
+		{"healthy", "healthy", "200", "healthy", "200"},
+		{"healthy 6xx", "healthy", "603", "healthy", "603"},
+		{"unhealthy no-response", "unhealthy", "no-response", "unhealthy", "no-response"},
+		{"unhealthy dns", "unhealthy", "dns-failure", "unhealthy", "dns-failure"},
+		{"unknown check-failed", "unknown", "check-failed", "unknown", "check-failed"},
+		{"unknown status value", "weird", "200", "unknown", "check-failed"},
+		{"empty status", "", "200", "unknown", "check-failed"},
+		{"empty result code", "healthy", "", "unknown", "check-failed"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			ctx := context.Background()
+			mockDB := dbhandler.NewMockDBHandler(mc)
+			mockReq := requesthandler.NewMockRequestHandler(mc)
+
+			p := &provider.Provider{ID: [16]byte{1}, Hostname: "sip.example.com"}
+			mockReq.EXPECT().KamailioV1ProviderHealthCheck(ctx, "sip.example.com").
+				Return(&requesthandler.KamailioProviderHealthResult{Status: tt.status, ResultCode: tt.resultCode}, nil)
+			mockDB.EXPECT().ProviderUpdateHealthStatus(ctx, p.ID, tt.expectStatus, tt.expectCode, gomock.Any()).Return(nil)
+
+			h := &healthCheckHandler{db: mockDB, reqHandler: mockReq}
+			h.checkProvider(ctx, p)
+		})
 	}
 }
