@@ -480,3 +480,10 @@ func Test_requestDataIsNotLogged(t *testing.T) {
 		}
 	}
 }
+
+// Test_budgetConstants pins the caps that keep a slow probe below the caller's RPC deadline.
+func Test_budgetConstants(t *testing.T) {
+	if healthBudget != 9*time.Second || diagnoseBudget != 35*time.Second || inviteBudget != 36*time.Second {
+		t.Errorf("Wrong match. health: %v, diagnose: %v, invite: %v", healthBudget, diagnoseBudget, inviteBudget)
+	}
+}

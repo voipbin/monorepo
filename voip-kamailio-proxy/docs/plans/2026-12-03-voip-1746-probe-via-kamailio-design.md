@@ -1,6 +1,6 @@
 # VOIP-1746: voip-kamailio-proxy sends probes through Kamailio
 
-Scope: `voip-kamailio-proxy` only (monorepo card of VOIP-1746). The Kamailio side is monorepo-voip PR #154 (contract: `voip-kamailio-docker/docs/provider-probe-api.md`). Callers (`bin-route-manager`, `bin-common-handler` client) are the backend card.
+Scope: `voip-kamailio-proxy` only (VOIP-1746). The Kamailio side is a configuration change in the VoIP stack that adds the probe API (its contract is in that stack's documentation). Callers (`bin-route-manager`, `bin-common-handler` client) are the backend card.
 
 ## A. Issue analysis (claims treated as wrong until checked on origin/main 27ce69e2a)
 
@@ -9,17 +9,17 @@ Scope: `voip-kamailio-proxy` only (monorepo card of VOIP-1746). The Kamailio sid
 | Health check sends OPTIONS from an arbitrary port and any answer is healthy | `pkg/siphandler/health.go`: `net.DialUDP("udp", nil, addr)`, any parsed response gives `Healthy: true` | true |
 | DNS failure is reported as `timeout` | same file: `ResolveUDPAddr` error returns `ResponseCode: "timeout"`, as do dial and write errors | true |
 | route-manager keeps the old status when the RPC fails | `bin-route-manager/pkg/healthcheckhandler/health.go` `checkProvider`: on error returns without update | true (backend card changes it) |
-| RPC timeout is 10 s | `bin-common-handler/pkg/requesthandler/main.go:162` `requestTimeoutKamailio = 10000` | true (line 162). Three OPTIONS of up to 5 s, or an INVITE probe of 15 s, do not fit: callers must pass a longer timeout (backend card) |
+| RPC timeout is 10 s | `bin-common-handler/pkg/requesthandler/main.go` `requestTimeoutKamailio = 10000` | true. Three OPTIONS of up to 5 s, or an INVITE probe of 15 s, do not fit: callers must pass a longer timeout (backend card) |
 | Nothing else calls the proxy | only `KamailioV1ProviderHealthCheck` publishes to `voip.kamailio.request` | true |
 
 Affected files: `pkg/siphandler`, `pkg/listenhandler`, `cmd/kamailio-proxy`, `komodo/`, `docs/` (architecture, domain, operations incl. its stale `timeout` troubleshooting and `SIP_TIMEOUT` advice, dependencies, CLAUDE.md, komodo README and compose header). Not cheaper alternatives: keeping the direct UDP send cannot meet AC4 (same socket as real calls).
 
 Not verifiable here: that a proxy container reaches the Kamailio internal listener, and real carrier behaviour. Only loopback fakes are used. No external number, no PSTN call, no SMS or Email is made by tests.
 
-## B. Design (rev5, review rounds 1 to 4 applied; round 4 Approve on A to E, its MINOR items are folded in below)
+## B. Design
 
 Behaviour:
-- There is no direct-UDP fallback (round 2: it would silently keep the old source address and apply the new 401/403/407 verdict to it, reviving the false result this ticket removes). The old `SendOptionsCheck` and its tests are deleted (orphaned by this change). The probe must be configured: until `KAMAILIO_PROBE_URL` and `KAMAILIO_PROBE_TOKEN` are valid, every RPC answers as "means unavailable": `/health` returns `{status:"unknown", result_code:"check-failed"}`, the others `503`. Deploy order (parent PR): Kamailio stack with the token first, then this service. The service logs one warning at start when unconfigured.
+- There is no direct-UDP fallback (it would silently keep the old source address and apply the new 401/403/407 verdict to it, reviving the false result this ticket removes). The old `SendOptionsCheck` and its tests are deleted (orphaned by this change). The probe must be configured: until `KAMAILIO_PROBE_URL` and `KAMAILIO_PROBE_TOKEN` are valid, every RPC answers as "means unavailable": `/health` returns `{status:"unknown", result_code:"check-failed"}`, the others `503`. Deploy order (parent PR): Kamailio stack with the token first, then this service. The service logs one warning at start when unconfigured.
 - Classification (spec H), one function: 401, 403, 407 and 500-599 unhealthy; any other code 200-499 and 600-699 healthy (spec: "other responses are healthy"); no answer unhealthy `no-response`; the name definitively absent, or unusable as a host (outside `[A-Za-z0-9.-]`, a port, IPv6) unhealthy `dns-failure` (an unresolvable-in-practice hostname is a provider configuration error, not a tool failure); the means failed `unknown` `check-failed`. A code outside 200-699 or missing is `check-failed`. `result_code` is the decimal SIP code or `no-response`, `dns-failure`, `check-failed`. `check-failed` covers token rejected (403), 429, 502, 404 on the id, other 4xx/5xx of the probe API, transport error, bad JSON, poll or total deadline, temporary DNS error, `final_source: local` with a code other than 408, probe not configured.
 - `dns-failure` is the proxy container's resolver view (A and SRV, no NAPTR, its search domains). Kamailio resolves again during the POST; the two can differ. The diagnose answer returns the resolved `ips` as evidence. A name with only AAAA records resolves here but Kamailio answers 502: `check-failed` with `detail: send_failed`.
 - New RPCs (POST, JSON, same queue): `options-diagnose`, `invite-probe`, `pstn-allowed` under `/v1/providers/`; no probe configured: `503`. Caller input errors: `400` with `{"detail": "<name>"}` (invite-probe: Kamailio's `invalid_ruri`, `invalid_uri`, `invalid_header`, `too_many_headers`, `invalid_body`, `invalid_timeout` are passed through as the 400 detail; limits are in the Kamailio contract: SDP 1200 bytes starting `v=0`, header value 1..200, 8 headers). Failure of the means (token, 429, 502, transport, deadline) is `200` with `outcome: check-failed` and a `detail`. pstn-allowed failure of the means is `503`.
@@ -28,7 +28,7 @@ Behaviour:
 - `processRequest` today logs the whole request (`request: m`, including `Data`) on its error paths; it is changed to log method and URI only, so INVITE destination numbers and allow-list lookups are not written to logs.
 - Not here (decision): per-provider hourly and concurrency limits (they need state shared by both replicas, route-manager; the backend card must implement them).
 
-## C. Detailed design (rev4)
+## C. Detailed design
 
 `siphandler`:
 - `result.go`: `Classify(code int) (Status, string)`. `probe.go`: `ProbeClient` (baseURL, token, `http.Client`, injectable `lookup`, `lookupSRV`, `wait`, poll 250 ms). Domain types (not listenhandler DTOs): `InviteProbeParams`, `InviteProbeResult`, `OptionsAttempt`, `OptionsDiagnosis`. Handlers in `listenhandler` own the semaphore.

@@ -33,25 +33,30 @@
 - DNS resolution failure for the hostname in this container (`dns-failure`).
 - SIP_TIMEOUT too short; the provider responds slowly.
 
+**Resolution:**
+1. Capture on the Kamailio host: `tcpdump -i any udp port 5060`. Probe traffic has Call-IDs starting with `vprobe-` and source `EXTERNAL_LB_ADDR:5060`. The service image is
+   `gcr.io/distroless/static-debian12` (`Dockerfile:12`): no shell, no `nc`, no
+   `nslookup`, so `docker exec` into it is not an option.
+2. `SIP_TIMEOUT` is clamped to 1s..5s (a warning is logged). bin-route-manager gives the health RPC 10s (`requestTimeoutKamailio` in `bin-common-handler/pkg/requesthandler/main.go`), and the health check has a 9s cap, so a longer wait would turn a slow provider into an RPC timeout at the caller.
+3. Verify DNS the same way:
+   `docker run --rm --network production nicolaka/netshoot nslookup <hostname>`
+
 ### SIP health check always returns unknown
 
 **Symptom:** `{"status":"unknown","result_code":"check-failed"}` for all hostnames, and the diagnostic RPCs answer `503`.
 
 **Possible causes:**
 - `KAMAILIO_PROBE_URL` or `KAMAILIO_PROBE_TOKEN` is not set or invalid. The start-up log has one warning (`The Kamailio probe is not usable` or `... are not set`).
-- The token differs from the one in the voip-kamailio-docker stack, or Kamailio started without `PROVIDER_PROBE_TOKEN` (every probe API request is a 403, shown as `detail: forbidden` in `options-diagnose`).
+- The token differs from the one in the Kamailio stack, or Kamailio started without `PROVIDER_PROBE_TOKEN` (every probe API request is a 403, shown as `detail: forbidden` in `options-diagnose`).
 - Kamailio's internal listener is not reachable from this container (`detail: transport`).
 - Kamailio already has 20 probes in flight (`detail: too_many_probes`), usually transient.
 
-Repeated `/v1/providers/options-diagnose` answers with `detail` give the reason. The test of the listener is in `voip-kamailio-docker/komodo/README.md`, "Provider probe API".
+Repeated `/v1/providers/options-diagnose` answers with `detail` give the reason. The listener test is described in the Kamailio stack documentation (provider probe API).
 
 **Resolution:**
-1. Capture on the Kamailio host: `tcpdump -i any udp port 5060`. Probe traffic has Call-IDs starting with `vprobe-` and source `EXTERNAL_LB_ADDR:5060`. The service image is
-   `gcr.io/distroless/static-debian12` (`Dockerfile:12`): no shell, no `nc`, no
-   `nslookup`, so `docker exec` into it is not an option.
-2. `SIP_TIMEOUT` is clamped to 1s..5s (a warning is logged). bin-route-manager gives the health RPC 10s (`bin-common-handler/pkg/requesthandler/main.go:162`), and the health check has a 9s cap, so a longer wait would turn a slow provider into an RPC timeout at the caller.
-3. Verify DNS the same way:
-   `docker run --rm --network production nicolaka/netshoot nslookup <hostname>`
+1. Check the start-up log for the warning (`The Kamailio probe is not usable` or `... are not set`) and set `KAMAILIO_PROBE_URL` and `KAMAILIO_PROBE_TOKEN` to the values of the Kamailio stack.
+2. Run `/v1/providers/options-diagnose` and read `detail`: `forbidden` means a token mismatch, `transport` means the listener is not reachable, `too_many_probes` is transient.
+3. Restart the service after correcting the environment (the probe settings are read at start-up).
 
 ### Queue not being consumed
 

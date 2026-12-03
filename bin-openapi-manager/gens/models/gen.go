@@ -9923,7 +9923,7 @@ type RouteManagerProviderDiagnosisInterpretation struct {
 	Suggestions *[]RouteManagerProviderDiagnosisSuggestion `json:"suggestions,omitempty"`
 }
 
-// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).
+// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.
 //
 // Example: signal
 type RouteManagerProviderDiagnosisScenario string
@@ -9945,7 +9945,7 @@ type RouteManagerProviderDiagnosisStep struct {
 	// Example: signal.options
 	Id *string `json:"id,omitempty"`
 
-	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).
+	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.
 	//
 	//
 	// Example: signal

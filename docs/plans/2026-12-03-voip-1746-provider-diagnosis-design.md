@@ -1,18 +1,15 @@
-# VOIP-1746 provider deep diagnosis: backend design (rev4)
+# VOIP-1746 provider deep diagnosis: backend design
 
 Scope: bin-route-manager (runner, report, limits, health), bin-call-manager (shared dial-spec function, preview and RTP statistics RPCs),
 bin-ai-manager (report interpretation), bin-common-handler (RPC client), bin-api-manager and bin-openapi-manager (API, docs). The
 Kamailio probe RPCs are used as they are (`voip-kamailio-proxy/docs/probe-rpc.md`). Out of scope: square-admin.
-rev2 changes: review round 1 (2 BLOCKER, 7 MAJOR) applied; two facts of rev1 were wrong and are corrected in section 1.
-rev4 changes: review round 3 applied (step status `running` with the observation window, probe input pre-check, real call time cap, pstn-allowed call cap, result_code reset, golden scope, deviations list).
-rev3 changes: review round 2 (3 MAJOR, 7 MINOR) applied: codec header is not sent by the probe, by-products of the real call listed, RTP tag mapping and rule, step budget table, shutdown cleanup, helper settings masked.
 
-## 1. Ticket review (premises re-checked on origin/main)
+## 1. Ticket premises (re-checked on origin/main)
 
 Valid. `healthcheckhandler.checkProvider` returns on an RPC error without updating and stores only `result.Status`; `route_providers`
 has no `result_code`; the dial string is built privately in `callhandler.getDialURITel` and `createChannelOutgoing`; `POST /providercalls`
 creates a temporary flow and calls with `route_provider_ids` metadata; flow actions `talk`, `digits_receive`, `echo`, `hangup` exist;
-`CallV1CallGetDigits` reads the digits of a call. Corrected after review:
+`CallV1CallGetDigits` reads the digits of a call. Corrected:
 - The SIP source IP of an inbound leg IS stored: Kamailio writes `source_ip` into its hash, call-manager keeps it in
   `channel.SIPData["source_ip"]` (`models/channel/sipdata.go`), readable with `CallV1ChannelGet(call.ChannelID)`. It can be empty: the
   report then says `source_unavailable`.
@@ -40,7 +37,7 @@ creates a temporary flow and calls with `route_provider_ids` metadata; flow acti
    `providercall_created` event (webhook-visible): unchanged, they are the audit of the call; (c) the forced `rtp_debug` PCAP: kept,
    the media step needs it; (d) the temporary flow: deleted by the runner after the call ended (a runner that dies leaks one `tmp` flow,
    the same limit the existing comment in `providercall.go` accepts). Reading AC6 as "no extra by-products beyond the call
-   itself" is an interpretation of the spec and is reported to the owner in the card summary and the PR body; it is not a technical
+   itself" is an interpretation of the spec and is stated in the PR description; it is not a technical
    gap that a code change would close.
 4. One pure function builds the dial spec (AC3): `callhandler.BuildDialSpec(pr, target) *dialspec.DialSpec` (type in
    `bin-call-manager/models/dialspec`: `RequestURI`, `DialString`, `TechVariables` (channel variables, as used on the channel),
@@ -52,7 +49,7 @@ creates a temporary flow and calls with `route_provider_ids` metadata; flow acti
    Atomicity by Lua: lock = `SET NX PX` with a random token, released with compare-and-delete; counter = INCR plus EXPIRE only on the
    first increment, in one script. Counted at admission; refunded only when nothing was sent (probe `busy`, `dns-failure`, 400, real call
    creation failed). 429 carries the reason code (`rate_limit_invite_probe`, `rate_limit_real_call`) in the error detail; no report
-   is stored for a refused request. This deviates from spec 3 ("the report holds the reason"): the 429 body holds it. Reported to the owner as a deviation. The window is fixed (a burst at its border can reach 10 per hour): documented in the operations notes.
+   is stored for a refused request. This deviates from spec 3 ("the report holds the reason"): the 429 body holds it. The window is fixed (a burst at its border can reach 10 per hour): documented in the operations notes.
 6. Runner deadline 420s for the whole run, lock TTL 480s. Steps run in this order with these minimum budgets (a step starts only when
    the remaining budget is at least its minimum, otherwise it is `skipped` `budget_exceeded`): static 5s, signal 40s, inbound auto 45s,
    invite probe 40s, real call 100s, inbound observation 125s (last, because it waits for the operator). Worst case 355s.
@@ -145,7 +142,7 @@ Admission checks run before anything is sent. Logs hold ids, never numbers or he
 (request URI, headers); only the helper view is reduced. Sizes: step evidence is bounded (strings cut at 200 chars). Metrics: counters
 of diagnoses by scenario and result, refusals by reason. Docs: operations notes on lock behaviour and limits.
 
-The QA-TEST regression card is a separate card of the chain, not part of this change. `latest` is per provider: another ProjectSuperAdmin of the project sees the same report (destination and source numbers included); documented. Deviations from the spec, to be reported: 429 body instead of a stored report; AC6 real call read as above (and not billed by VoIPBin); AC7 60s counted from answer within the 90s cap; per-direction packet counters unverified against a live rtpengine.
+Regression tests against a running stack are not part of this change. `latest` is per provider: another ProjectSuperAdmin of the project sees the same report (destination and source numbers included); documented. Deviations from the spec, to be reported: 429 body instead of a stored report; AC6 real call read as above (and not billed by VoIPBin); AC7 60s counted from answer within the 90s cap; per-direction packet counters unverified against a live rtpengine.
 
 ## 7. Verification
 

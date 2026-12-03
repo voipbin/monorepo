@@ -35409,7 +35409,7 @@
       },
       "RouteManagerProviderDiagnosisScenario": {
         "type": "string",
-        "description": "A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call (billed).\n",
+        "description": "A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.\n",
         "enum": [
           "static",
           "signal",

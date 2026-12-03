@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -11,6 +12,7 @@ import (
 	amproviderhelper "monorepo/bin-ai-manager/models/providerhelper"
 	"monorepo/bin-api-manager/gens/openapi_server"
 	"monorepo/bin-api-manager/models/auth"
+	"monorepo/bin-api-manager/pkg/serviceerrors"
 	"monorepo/bin-api-manager/pkg/servicehandler"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
@@ -300,4 +302,69 @@ func Test_providerHelperStatusGet(t *testing.T) {
 			t.Errorf("Wrong code. expect: 401, got: %d %s", w.Code, w.Body)
 		}
 	})
+}
+
+// Test_providerDiagnoses_permissionDenied checks that a caller without the permission is refused with 403 on every
+// diagnosis endpoint, and that the refusal reaches the client unchanged.
+func Test_providerDiagnoses_permissionDenied(t *testing.T) {
+	providerID := uuid.FromStringOrNil(diagTestProviderID)
+	diagnosisID := uuid.FromStringOrNil(diagTestDiagnosisID)
+	denied := fmt.Errorf("%w: user has no permission", serviceerrors.ErrPermissionDenied)
+	base := "/providers/" + diagTestProviderID + "/diagnoses"
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		expect func(mockSvc *servicehandler.MockServiceHandler, req *http.Request, agent *auth.AuthIdentity)
+	}{
+		{
+			name:   "create",
+			method: "POST",
+			path:   base,
+			expect: func(m *servicehandler.MockServiceHandler, req *http.Request, a *auth.AuthIdentity) {
+				m.EXPECT().ProviderDiagnosisCreate(req.Context(), a, providerID, []rmdiagnosis.Scenario{}, "", "", uuid.Nil, false).Return(nil, denied)
+			},
+		},
+		{
+			name:   "latest",
+			method: "GET",
+			path:   base + "/latest",
+			expect: func(m *servicehandler.MockServiceHandler, req *http.Request, a *auth.AuthIdentity) {
+				m.EXPECT().ProviderDiagnosisGetLatest(req.Context(), a, providerID).Return(nil, denied)
+			},
+		},
+		{
+			name:   "get",
+			method: "GET",
+			path:   base + "/" + diagTestDiagnosisID,
+			expect: func(m *servicehandler.MockServiceHandler, req *http.Request, a *auth.AuthIdentity) {
+				m.EXPECT().ProviderDiagnosisGet(req.Context(), a, providerID, diagnosisID).Return(nil, denied)
+			},
+		},
+		{
+			name:   "interpret",
+			method: "POST",
+			path:   base + "/" + diagTestDiagnosisID + "/interpret",
+			expect: func(m *servicehandler.MockServiceHandler, req *http.Request, a *auth.AuthIdentity) {
+				m.EXPECT().ProviderDiagnosisInterpret(req.Context(), a, providerID, diagnosisID).Return(nil, denied)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			agent := diagTestAgent()
+			r, w, mockSvc := diagTestRouter(t, agent)
+
+			req, _ := http.NewRequest(tt.method, tt.path, bytes.NewBufferString(`{}`))
+			req.Header.Set("Content-Type", "application/json")
+			tt.expect(mockSvc, req, agent)
+
+			r.ServeHTTP(w, req)
+			if w.Code != 403 || !strings.Contains(w.Body.String(), "PERMISSION_DENIED") {
+				t.Errorf("Wrong match. expect: 403 PERMISSION_DENIED, got: %d %s", w.Code, w.Body)
+			}
+		})
+	}
 }

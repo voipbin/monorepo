@@ -982,3 +982,66 @@ func Test_poll_transportRetry(t *testing.T) {
 		}
 	})
 }
+
+// Test_probeConstants pins the time limits that other components depend on (the caller RPC timeouts, the Kamailio API limits).
+func Test_probeConstants(t *testing.T) {
+	tests := []struct {
+		name   string
+		got    time.Duration
+		expect time.Duration
+	}{
+		{"lateAnswerWait", lateAnswerWait, 10 * time.Second},
+		{"httpTimeout", httpTimeout, 3 * time.Second},
+		{"dnsBudget", dnsBudget, 2 * time.Second},
+		{"pollSlack", pollSlack, 3 * time.Second},
+		{"minProbeTimeout", minProbeTimeout, time.Second},
+		{"maxOptionsTimeout", maxOptionsTimeout, 5 * time.Second},
+		{"maxInviteTimeout", maxInviteTimeout, 15 * time.Second},
+		{"MinTimeout", MinTimeout, time.Second},
+		{"MaxTimeout", MaxTimeout, 5 * time.Second},
+	}
+	for _, tt := range tests {
+		if tt.got != tt.expect {
+			t.Errorf("Wrong match. %s expect: %v, got: %v", tt.name, tt.expect, tt.got)
+		}
+	}
+
+	c, err := NewProbeClient("http://127.0.0.1:5090", testToken)
+	if err != nil {
+		t.Fatalf("NewProbeClient: %v", err)
+	}
+	if c.lateWait != lateAnswerWait {
+		t.Errorf("Wrong match. lateWait expect: %v, got: %v", lateAnswerWait, c.lateWait)
+	}
+	if c.httpClient.Timeout != httpTimeout {
+		t.Errorf("Wrong match. http timeout expect: %v, got: %v", httpTimeout, c.httpClient.Timeout)
+	}
+}
+
+// Test_Health_noRedirect checks that a 3xx answer of the probe API is not followed: the token must not go anywhere else.
+func Test_Health_noRedirect(t *testing.T) {
+	var targetHits int
+	var mu sync.Mutex
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		targetHits++
+		mu.Unlock()
+		w.WriteHeader(http.StatusAccepted)
+		_, _ = fmt.Fprintf(w, `{"id":%q}`, probeID(1))
+	}))
+	t.Cleanup(target.Close)
+
+	f := newFake(t, func(f *fakeKamailio, w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+r.URL.Path, http.StatusTemporaryRedirect)
+	})
+	c, _ := f.newClient()
+	got := c.Health(context.Background(), "sip.example.com", 2*time.Second)
+	if got.Status != StatusUnknown || got.ResultCode != CodeCheckFailed {
+		t.Errorf("Wrong match. got: %+v", got)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if targetHits != 0 {
+		t.Errorf("Wrong match. the redirect was followed %d times", targetHits)
+	}
+}

@@ -3,17 +3,24 @@ package diagnosis
 import "regexp"
 
 // safeToken is the form of a string that may go to the helper: a short word, a code, a header name or a fixed shape.
-// A carrier text does not fit it (spaces, long text). A string of digits (a number) and a dotted address do not pass
+// A carrier text does not fit it (spaces, long text). A string of digits (a number), an IPv4 or IPv6 address and a URI with a number as its user part do not pass
 // either: see isSafeToken.
 var safeToken = regexp.MustCompile(`^[A-Za-z0-9_.:<>@/-]{1,80}$`)
 
 var (
 	digitsOnly = regexp.MustCompile(`^\+?[0-9*#-]{5,}$`)
-	dottedAddr = regexp.MustCompile(`^[0-9]{1,3}(\.[0-9]{1,3}){3}`)
+	// dottedAddr is an IPv4 address anywhere in the string (a bare address, "user@203.0.113.9", "sip:203.0.113.9").
+	dottedAddr = regexp.MustCompile(`(^|[^0-9])[0-9]{1,3}(\.[0-9]{1,3}){3}($|[^0-9])`)
+	// ipv6Addr is two colons around hex groups ("2001:db8::1", "::1", "sip:2001:db8::1"). A word followed by one colon
+	// ("sip:<host>") does not match.
+	ipv6Addr = regexp.MustCompile(`(^|[^0-9A-Za-z])[0-9A-Fa-f]{0,4}:[0-9A-Fa-f]{0,4}:`)
+	// numericUser is a number as the user part of a URI ("sip:15550100@host", "tel:15550100", "15550100@host").
+	numericUser = regexp.MustCompile(`(^|:)\+?[0-9*#-]{5,}(@|$)`)
 )
 
 func isSafeToken(s string) bool {
-	return safeToken.MatchString(s) && !digitsOnly.MatchString(s) && !dottedAddr.MatchString(s)
+	return safeToken.MatchString(s) && !digitsOnly.MatchString(s) && !dottedAddr.MatchString(s) &&
+		!ipv6Addr.MatchString(s) && !numericUser.MatchString(s)
 }
 
 // safeEvidenceValue returns the value in a form that may go to the helper. Numbers and booleans pass. A string must be a
