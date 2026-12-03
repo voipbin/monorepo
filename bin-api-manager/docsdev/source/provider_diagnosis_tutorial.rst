@@ -8,7 +8,7 @@ Prerequisites
 
 * An authentication token with **ProjectSuperAdmin** permission.
 * The ``id`` of the provider to diagnose, from ``GET /providers``.
-* (Optional) A number you own for ``invite_probe`` or ``real_call``. These can be billed.
+* (Optional) A number you own for ``invite_probe`` or ``real_call``. The provider can charge these calls (``real_call`` is not billed by VoIPBin).
 
 Run the free checks
 -------------------
@@ -57,8 +57,8 @@ Probe with one INVITE (can be billed)
 
 Read ``invite_probe.result``: a ringing answer passes, ``answered_billable`` is a warning (the provider can bill the answered probe), and a rejection names the likely cause in ``hint_code``.
 
-Real call (billed)
-------------------
+Real call (no VoIPBin billing, carrier cost possible)
+-----------------------------------------------------
 
 .. code::
 

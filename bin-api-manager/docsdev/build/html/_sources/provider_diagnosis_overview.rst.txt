@@ -6,7 +6,7 @@ Diagnosis Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Scenarios ``static``, ``signal`` and ``inbound`` are free. Scenario ``invite_probe`` can be billed if the destination number exists and answers. Scenario ``real_call`` places a real call and is always billed to the requesting customer.
+   * **Cost:** Scenarios ``static``, ``signal`` and ``inbound`` are free. Scenario ``invite_probe`` can be billed if the destination number exists and answers. Scenario ``real_call`` places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.
    * **Async:** Yes. ``POST /providers/{id}/diagnoses`` returns ``202`` with a ``running`` report. Poll ``GET /providers/{id}/diagnoses/{diagnosis_id}`` until ``status`` is ``completed`` or ``failed``.
    * **Permission:** ProjectSuperAdmin only. Direct-access tokens are refused.
 
@@ -37,15 +37,15 @@ inbound         Free           Whether the carrier addresses are on the platform
 invite_probe    Can be billed  Sends one SIP INVITE to ``destination`` and reports how the provider answered.
                                No call record, flow or media is created. If the number exists and the
                                provider answers the call, the answer can be billed by the provider.
-real_call       Billed         Places a real call from ``source`` to ``destination`` through the provider,
+real_call       Carrier cost   Places a real call from ``source`` to ``destination`` through the provider,
                                plays a prompt, waits for one DTMF digit, echoes audio and hangs up. It
                                reports the connect result, the digit and the RTP packet counters per
-                               direction. The call is billed to the requesting customer.
+                               direction. VoIPBin does not bill the call; the carrier can still charge it.
 =============== ============== ==============================================================================
 
 .. warning::
 
-   ``invite_probe`` and ``real_call`` send traffic to a real number. Use a number you own and expect charges. The platform cannot prove that the number is yours. ``destination`` must be a valid E.164 number with at least 6 digits in the national part, and some premium-rate prefixes are refused. ``real_call`` also needs ``source`` in E.164 format.
+   ``invite_probe`` and ``real_call`` send traffic to a real number. Use a number you own and expect charges from the carrier (``real_call`` is not billed by VoIPBin). The platform cannot prove that the number is yours. ``destination`` must be a valid E.164 number with at least 6 digits in the national part, and some premium-rate prefixes are refused. ``real_call`` also needs ``source`` in E.164 format.
 
 Asynchronous run and polling
 ----------------------------

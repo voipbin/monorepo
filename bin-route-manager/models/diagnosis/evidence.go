@@ -97,6 +97,8 @@ const (
 	EvRingMs             = "ring_ms"
 	EvTalkMs             = "talk_ms"
 	EvDigitsReceived     = "digits_received"
+	EvVoipbinBilled      = "voipbin_billed"        // real call connect: always false, the call is excluded from VoIPBin billing
+	EvCarrierCost        = "carrier_cost_possible" // real call connect: always true, the provider can charge the call
 	EvInboundPackets     = "inbound_packets"
 	EvOutboundPackets    = "outbound_packets"
 	EvNegotiatedCodec    = "negotiated_codec"

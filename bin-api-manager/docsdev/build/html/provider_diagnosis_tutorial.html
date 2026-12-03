@@ -656,7 +656,7 @@
 <ul class="simple">
 <li><p>An authentication token with <strong>ProjectSuperAdmin</strong> permission.</p></li>
 <li><p>The <code class="docutils literal notranslate"><span class="pre">id</span></code> of the provider to diagnose, from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers</span></code>.</p></li>
-<li><p>(Optional) A number you own for <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> or <code class="docutils literal notranslate"><span class="pre">real_call</span></code>. These can be billed.</p></li>
+<li><p>(Optional) A number you own for <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> or <code class="docutils literal notranslate"><span class="pre">real_call</span></code>. The provider can charge these calls (<code class="docutils literal notranslate"><span class="pre">real_call</span></code> is not billed by VoIPBin).</p></li>
 </ul>
 <section id="run-the-free-checks">
 <h3>Run the free checks<a class="headerlink" href="#run-the-free-checks" title="Link to this heading">¶</a></h3>
@@ -697,8 +697,8 @@ $ curl --location --request GET &#39;https://api.voipbin.net/v1.0/providers/4dbe
 </div>
 <p>Read <code class="docutils literal notranslate"><span class="pre">invite_probe.result</span></code>: a ringing answer passes, <code class="docutils literal notranslate"><span class="pre">answered_billable</span></code> is a warning (the provider can bill the answered probe), and a rejection names the likely cause in <code class="docutils literal notranslate"><span class="pre">hint_code</span></code>.</p>
 </section>
-<section id="real-call-billed">
-<h3>Real call (billed)<a class="headerlink" href="#real-call-billed" title="Link to this heading">¶</a></h3>
+<section id="real-call-no-voipbin-billing-carrier-cost-possible">
+<h3>Real call (no VoIPBin billing, carrier cost possible)<a class="headerlink" href="#real-call-no-voipbin-billing-carrier-cost-possible" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -843,7 +843,7 @@ limit is reached.</p></td>
 <li><a class="reference internal" href="#run-the-free-checks">Run the free checks</a></li>
 <li><a class="reference internal" href="#preview-the-dial-string">Preview the dial string</a></li>
 <li><a class="reference internal" href="#probe-with-one-invite-can-be-billed">Probe with one INVITE (can be billed)</a></li>
-<li><a class="reference internal" href="#real-call-billed">Real call (billed)</a></li>
+<li><a class="reference internal" href="#real-call-no-voipbin-billing-carrier-cost-possible">Real call (no VoIPBin billing, carrier cost possible)</a></li>
 <li><a class="reference internal" href="#observe-an-inbound-call">Observe an inbound call</a></li>
 <li><a class="reference internal" href="#ask-the-helper">Ask the helper</a></li>
 <li><a class="reference internal" href="#errors">Errors</a></li>

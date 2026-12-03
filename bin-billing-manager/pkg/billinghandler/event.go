@@ -21,6 +21,17 @@ import (
 
 // EventCMCallProgressing handles the call-manager's call_progressing event
 func (h *billingHandler) EventCMCallProgressing(ctx context.Context, c *cmcall.Call) error {
+	// A provider diagnosis call is an admin operation test and is not billed. No billing record is created, so the
+	// hangup event finds no record and is ignored (EventCMCallHangup).
+	if c.IsProviderDiagnosis() {
+		logrus.WithFields(logrus.Fields{
+			"func":        "EventCMCallProgressing",
+			"call_id":     c.ID,
+			"customer_id": c.CustomerID,
+		}).Infof("Skip billing for a provider diagnosis call. call_id: %s", c.ID)
+		return nil
+	}
+
 	refType := getReferenceTypeForCall(c)
 	costType := getCostTypeForCall(c)
 

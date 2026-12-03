@@ -1633,3 +1633,65 @@ func Test_EventNMNumberRenewed_billing_error(t *testing.T) {
 		})
 	}
 }
+
+// A provider diagnosis call is not billed: no mock expectation exists, so any db, account or notify call fails the test.
+// A call with the mark set to anything other than the boolean true, and a call without metadata, are billed as before
+// (see Test_EventCMCallProgressing).
+func Test_EventCMCallProgressing_providerDiagnosis(t *testing.T) {
+	tests := []struct {
+		name         string
+		metadata     map[string]any
+		expectBilled bool
+	}{
+		{"diagnosis mark true is not billed", map[string]any{cmcall.MetadataKeyProviderDiagnosis: true}, false},
+		{"diagnosis mark with other keys is not billed", map[string]any{cmcall.MetadataKeyRTPDebug: true, cmcall.MetadataKeyProviderDiagnosis: true}, false},
+		{"diagnosis mark false is billed", map[string]any{cmcall.MetadataKeyProviderDiagnosis: false}, true},
+		{"diagnosis mark string is billed", map[string]any{cmcall.MetadataKeyProviderDiagnosis: "true"}, true},
+		{"other metadata only is billed", map[string]any{cmcall.MetadataKeyRTPDebug: true}, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockUtil := utilhandler.NewMockUtilHandler(mc)
+			mockDB := dbhandler.NewMockDBHandler(mc)
+			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+			mockAccount := accounthandler.NewMockAccountHandler(mc)
+
+			h := billingHandler{
+				utilHandler:    mockUtil,
+				db:             mockDB,
+				notifyHandler:  mockNotify,
+				accountHandler: mockAccount,
+			}
+			ctx := context.Background()
+
+			c := &cmcall.Call{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("c1a2b3c4-0000-4000-8000-000000000001"),
+					CustomerID: uuid.FromStringOrNil("c1a2b3c4-0000-4000-8000-000000000002"),
+				},
+				Metadata: tt.metadata,
+			}
+
+			if tt.expectBilled {
+				responseUUID := uuid.FromStringOrNil("c1a2b3c4-0000-4000-8000-000000000003")
+				responseAccount := &account.Account{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("c1a2b3c4-0000-4000-8000-000000000004")}}
+				expectBilling := &billing.Billing{Identity: commonidentity.Identity{ID: responseUUID}}
+
+				mockDB.EXPECT().BillingGetByReferenceTypeAndID(ctx, billing.ReferenceTypeCall, c.ID).Return(nil, dbhandler.ErrNotFound)
+				mockAccount.EXPECT().GetByCustomerID(ctx, c.CustomerID).Return(responseAccount, nil)
+				mockUtil.EXPECT().UUIDCreate().Return(responseUUID)
+				mockDB.EXPECT().BillingCreate(ctx, gomock.Any()).Return(nil)
+				mockDB.EXPECT().BillingGet(ctx, responseUUID).Return(expectBilling, nil)
+				mockNotify.EXPECT().PublishEvent(ctx, billing.EventTypeBillingCreated, expectBilling)
+			}
+
+			if err := h.EventCMCallProgressing(ctx, c); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
+	}
+}

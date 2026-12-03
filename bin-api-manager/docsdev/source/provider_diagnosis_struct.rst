@@ -55,7 +55,7 @@ Step
 * ``scenario`` (enum string): The scenario of the step.
 * ``status`` (enum string): ``running`` (in progress), ``pass``, ``warn``, ``fail`` or ``skipped``.
 * ``summary`` (String): One English line.
-* ``evidence`` (Object, omitted when empty): Measured values such as response codes, delays and addresses. The keys depend on the step. While ``inbound.observe`` is ``running``, it holds ``observe_until`` (RFC 3339 time, the end of the 120 second window).
+* ``evidence`` (Object, omitted when empty): Measured values such as response codes, delays and addresses. The keys depend on the step. While ``inbound.observe`` is ``running``, it holds ``observe_until`` (RFC 3339 time, the end of the 120 second window). The step ``real_call.connect`` holds ``voipbin_billed`` (always ``false``: the call is excluded from VoIPBin billing) and ``carrier_cost_possible`` (always ``true``: the carrier can still charge the call).
 * ``hint_code`` (String, omitted when empty): A machine readable name for the finding. See :ref:`hint codes <provider-diagnosis-overview>`.
 * ``tm_start`` (string, ISO 8601): Timestamp when the step started.
 

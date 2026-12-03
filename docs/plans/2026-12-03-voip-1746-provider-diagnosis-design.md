@@ -26,14 +26,20 @@ creates a temporary flow and calls with `route_provider_ids` metadata; flow acti
    step. The report and the "latest" pointer live in Redis, 7 days (the spec asks for one latest report; fetching by id is kept because
    the 202 answer hands out an id and the screen polls it). The only schema change is `route_providers.result_code`.
 2. INVITE probe: Kamailio `invite-probe` RPC. It creates no call record, flow, PCAP or billing event (AC6 for the probe).
-3. Real call (scenario 4): providercall path, a real call of the requesting customer, billed to that customer (spec: "과금" with a UI
-   warning). Its by-products, all of them:
-   (a) the call and its billing event: intended (the UI warns about the charge); the call metadata gets the additive key
-   `provider_diagnosis=true` (registered in `ValidMetadataKeys`; `providercallhandler.Create` gets one more argument for extra metadata)
-   so a later list filter can hide it; no list or billing code is changed here; (b) the `route_providercalls` record and the
-   `providercall_created` event (webhook-visible): unchanged, they are the audit of the paid call; (c) the forced `rtp_debug` PCAP: kept,
+3. Real call (scenario 4): providercall path, a real call of the requesting customer that is excluded from VoIPBin billing (design
+   decision: the diagnosis is an operation test run with ProjectSuperAdmin permission, so it must not be billed; this
+   replaces the first reading of the spec, "billed to that customer"). The carrier can still charge the call, so the report evidence
+   of `real_call.connect` says `voipbin_billed=false` and `carrier_cost_possible=true` (the base of the UI warning). Its by-products, all of them:
+   (a) the call: the call metadata gets the additive key `provider_diagnosis=true` (registered in `ValidMetadataKeys`;
+   `providercallhandler.Create` gets one more argument for extra metadata). The key is the billing exclusion switch:
+   call-manager `CreateCallOutgoing` skips the balance validation for it (an account with no balance can run the test), and
+   billing-manager `EventCMCallProgressing` creates no billing record for it (the hangup event then finds no record and is ignored).
+   Only the boolean `true` counts. Trust boundary: only the diagnosis runner sets the key. Every other creator of calls passes nil
+   metadata to call-manager and `POST /providercalls` passes nil extra metadata (audit in the PR body); a later list filter can
+   hide the calls by the same key, which is not part of this change; (b) the `route_providercalls` record and the
+   `providercall_created` event (webhook-visible): unchanged, they are the audit of the call; (c) the forced `rtp_debug` PCAP: kept,
    the media step needs it; (d) the temporary flow: deleted by the runner after the call ended (a runner that dies leaks one `tmp` flow,
-   the same limit the existing comment in `providercall.go` accepts). Reading AC6 as "no extra by-products beyond the paid call
+   the same limit the existing comment in `providercall.go` accepts). Reading AC6 as "no extra by-products beyond the call
    itself" is an interpretation of the spec and is reported to the owner in the card summary and the PR body; it is not a technical
    gap that a code change would close.
 4. One pure function builds the dial spec (AC3): `callhandler.BuildDialSpec(pr, target) *dialspec.DialSpec` (type in
@@ -139,7 +145,7 @@ Admission checks run before anything is sent. Logs hold ids, never numbers or he
 (request URI, headers); only the helper view is reduced. Sizes: step evidence is bounded (strings cut at 200 chars). Metrics: counters
 of diagnoses by scenario and result, refusals by reason. Docs: operations notes on lock behaviour and limits.
 
-The QA-TEST regression card is a separate card of the chain, not part of this change. `latest` is per provider: another ProjectSuperAdmin of the project sees the same report (destination and source numbers included); documented. Deviations from the spec, to be reported: 429 body instead of a stored report; AC6 real call read as above; AC7 60s counted from answer within the 90s cap; per-direction packet counters unverified against a live rtpengine.
+The QA-TEST regression card is a separate card of the chain, not part of this change. `latest` is per provider: another ProjectSuperAdmin of the project sees the same report (destination and source numbers included); documented. Deviations from the spec, to be reported: 429 body instead of a stored report; AC6 real call read as above (and not billed by VoIPBin); AC7 60s counted from answer within the 90s cap; per-direction packet counters unverified against a live rtpengine.
 
 ## 7. Verification
 

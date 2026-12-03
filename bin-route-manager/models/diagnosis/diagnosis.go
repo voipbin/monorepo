@@ -37,7 +37,7 @@ const (
 	ScenarioSignal      Scenario = "signal"       // 1: DNS and OPTIONS from the Kamailio external socket
 	ScenarioInbound     Scenario = "inbound"      // 2: inbound path
 	ScenarioInviteProbe Scenario = "invite_probe" // 3: INVITE probe (can be billed)
-	ScenarioRealCall    Scenario = "real_call"    // 4: real call (billed)
+	ScenarioRealCall    Scenario = "real_call"    // 4: real call (no VoIPBin billing, carrier cost possible)
 )
 
 // DefaultScenarios are the scenarios that cost nothing.

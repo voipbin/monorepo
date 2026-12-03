@@ -498,6 +498,13 @@ func Test_ruleRealConnect(t *testing.T) {
 	if res.Evidence[diagnosis.EvRingMs] != 1200 || res.Evidence[diagnosis.EvHangupReason] != "normal" {
 		t.Errorf("wrong evidence: %v", res.Evidence)
 	}
+	// the evidence says that VoIPBin does not bill the call and the carrier can (the base of the UI warning)
+	for _, answered := range []bool{true, false} {
+		res := ruleRealConnect(answered, "busy", 0, false)
+		if res.Evidence[diagnosis.EvVoipbinBilled] != false || res.Evidence[diagnosis.EvCarrierCost] != true {
+			t.Errorf("wrong billing evidence. answered: %v, evidence: %v", answered, res.Evidence)
+		}
+	}
 }
 
 func Test_ruleRealDTMF(t *testing.T) {

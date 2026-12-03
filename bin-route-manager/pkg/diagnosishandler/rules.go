@@ -621,7 +621,8 @@ func ruleRealConnect(answered bool, hangupReason string, ringMs int, unknown boo
 		return skippedBy(hintCheckUnavailable, "")
 	}
 
-	ev := map[string]any{diagnosis.EvAnswered: answered}
+	// The call carries the provider diagnosis mark, so VoIPBin does not bill it. The carrier can still charge it.
+	ev := map[string]any{diagnosis.EvAnswered: answered, diagnosis.EvVoipbinBilled: false, diagnosis.EvCarrierCost: true}
 	if hangupReason != "" {
 		ev[diagnosis.EvHangupReason] = diagnosis.Truncate(hangupReason)
 	}

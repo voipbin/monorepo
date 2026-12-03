@@ -37,7 +37,9 @@ const (
 	MetadataKeyCodecs MetadataKey = "codecs"
 
 	// MetadataKeyProviderDiagnosis marks a call that was created by a provider diagnosis (the real call scenario),
-	// so a list can tell it from a customer call. Set at creation time only by server-side trusted code.
+	// so a list can tell it from a customer call. Set at creation time only by server-side trusted code
+	// (bin-route-manager diagnosis runner). The mark makes the call free of VoIPBin charges: call-manager skips the
+	// balance validation and billing-manager creates no billing record. No customer-facing path may set it.
 	MetadataKeyProviderDiagnosis MetadataKey = "provider_diagnosis"
 )
 
@@ -55,4 +57,19 @@ var ValidMetadataKeys = map[MetadataKey]bool{
 	MetadataKeySkipSourceValidation: true,
 	MetadataKeyCodecs:               true,
 	MetadataKeyProviderDiagnosis:    true,
+}
+
+// IsProviderDiagnosis returns true if the call was created by a provider diagnosis (an admin operation test).
+// Only the boolean value true counts; any other value or a missing key is a normal call.
+func (c *Call) IsProviderDiagnosis() bool {
+	if c == nil {
+		return false
+	}
+	return IsProviderDiagnosisMetadata(c.Metadata)
+}
+
+// IsProviderDiagnosisMetadata returns true if the given call metadata carries the provider diagnosis mark.
+func IsProviderDiagnosisMetadata(metadata map[string]interface{}) bool {
+	v, ok := metadata[MetadataKeyProviderDiagnosis].(bool)
+	return ok && v
 }

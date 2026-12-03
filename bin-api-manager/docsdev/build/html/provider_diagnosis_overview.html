@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Diagnosis Structure" href="provider_diagnosis_struct.html"><link rel="prev" title="Tutorial" href="provider_tutorial.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Diagnosis Overview - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -656,7 +656,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Scenarios <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code> and <code class="docutils literal notranslate"><span class="pre">inbound</span></code> are free. Scenario <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> can be billed if the destination number exists and answers. Scenario <code class="docutils literal notranslate"><span class="pre">real_call</span></code> places a real call and is always billed to the requesting customer.</p></li>
+<li><p><strong>Cost:</strong> Scenarios <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code> and <code class="docutils literal notranslate"><span class="pre">inbound</span></code> are free. Scenario <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> can be billed if the destination number exists and answers. Scenario <code class="docutils literal notranslate"><span class="pre">real_call</span></code> places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code> returns <code class="docutils literal notranslate"><span class="pre">202</span></code> with a <code class="docutils literal notranslate"><span class="pre">running</span></code> report. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></li>
 <li><p><strong>Permission:</strong> ProjectSuperAdmin only. Direct-access tokens are refused.</p></li>
 </ul>
@@ -703,18 +703,18 @@ No call record, flow or media is created. If the number exists and the
 provider answers the call, the answer can be billed by the provider.</p></td>
 </tr>
 <tr class="row-even"><td><p>real_call</p></td>
-<td><p>Billed</p></td>
+<td><p>Carrier cost</p></td>
 <td><p>Places a real call from <code class="docutils literal notranslate"><span class="pre">source</span></code> to <code class="docutils literal notranslate"><span class="pre">destination</span></code> through the provider,
 plays a prompt, waits for one DTMF digit, echoes audio and hangs up. It
 reports the connect result, the digit and the RTP packet counters per
-direction. The call is billed to the requesting customer.</p></td>
+direction. VoIPBin does not bill the call; the carrier can still charge it.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
-<p><code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> and <code class="docutils literal notranslate"><span class="pre">real_call</span></code> send traffic to a real number. Use a number you own and expect charges. The platform cannot prove that the number is yours. <code class="docutils literal notranslate"><span class="pre">destination</span></code> must be a valid E.164 number with at least 6 digits in the national part, and some premium-rate prefixes are refused. <code class="docutils literal notranslate"><span class="pre">real_call</span></code> also needs <code class="docutils literal notranslate"><span class="pre">source</span></code> in E.164 format.</p>
+<p><code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> and <code class="docutils literal notranslate"><span class="pre">real_call</span></code> send traffic to a real number. Use a number you own and expect charges from the carrier (<code class="docutils literal notranslate"><span class="pre">real_call</span></code> is not billed by VoIPBin). The platform cannot prove that the number is yours. <code class="docutils literal notranslate"><span class="pre">destination</span></code> must be a valid E.164 number with at least 6 digits in the national part, and some premium-rate prefixes are refused. <code class="docutils literal notranslate"><span class="pre">real_call</span></code> also needs <code class="docutils literal notranslate"><span class="pre">source</span></code> in E.164 format.</p>
 </div>
 </section>
 <section id="asynchronous-run-and-polling">

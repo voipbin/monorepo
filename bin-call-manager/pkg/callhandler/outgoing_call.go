@@ -191,8 +191,11 @@ func (h *callHandler) CreateCallOutgoing(
 		return nil, err
 	}
 
-	// validate customer's account balance
-	if validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination); !validBalance {
+	// validate customer's account balance.
+	// A provider diagnosis call is an admin operation test that billing-manager does not charge, so it needs no balance.
+	if call.IsProviderDiagnosisMetadata(metadata) {
+		log.Debugf("Skip the balance validation for a provider diagnosis call. customer_id: %s", customerID)
+	} else if validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination); !validBalance {
 		log.Debugf("Could not pass the balance validation. customer_id: %s", customerID)
 		return nil, fmt.Errorf("could not pass the balance validation")
 	}
