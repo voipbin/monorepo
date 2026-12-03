@@ -1,8 +1,15 @@
 package main
 
 import (
+	"context"
 	"net"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/sirupsen/logrus"
+
+	"monorepo/voip-kamailio-proxy/pkg/siphandler"
 )
 
 func Test_getKamailioID(t *testing.T) {
@@ -92,6 +99,52 @@ func Test_defaults(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if tt.got != tt.want {
 				t.Errorf("default = %q, want %q", tt.got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_newProber(t *testing.T) {
+	const token = "valid-token-0123456789"
+	tests := []struct {
+		name       string
+		url        string
+		token      string
+		configured bool
+		warn       bool
+	}{
+		{"nothing set", "", "", false, true},
+		{"valid", "http://kamailio.example:5060", token, true, false},
+		{"url only", "http://kamailio.example:5060", "", false, true},
+		{"token only", "", token, false, true},
+		{"bad scheme", "https://kamailio.example:5060", token, false, true},
+		{"bad token", "http://kamailio.example:5060", "short", false, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hook := isolateLogger(t)
+			p := newProber(tt.url, tt.token)
+
+			_, isClient := p.(*siphandler.ProbeClient)
+			if isClient != tt.configured {
+				t.Errorf("Expected a probe client = %v, got %T", tt.configured, p)
+			}
+			if !tt.configured {
+				if got := p.Health(context.Background(), "sip.example.com", time.Second); got.Status != siphandler.StatusUnknown {
+					t.Errorf("Expected unknown health, got %+v", got)
+				}
+			}
+			var warned bool
+			for _, e := range hook.AllEntries() {
+				if e.Level == logrus.WarnLevel {
+					warned = true
+				}
+				if tt.token != "" && strings.Contains(e.Message, tt.token) {
+					t.Errorf("A log line holds the token: %s", e.Message)
+				}
+			}
+			if warned != tt.warn {
+				t.Errorf("Expected a warning = %v, got %v", tt.warn, warned)
 			}
 		})
 	}

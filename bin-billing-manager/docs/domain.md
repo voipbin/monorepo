@@ -68,6 +68,8 @@ For metered accounts, balance is deducted only after the billable event conclude
 1. `call_progressing` → create billing record with status `progressing` (no deduction yet)
 2. `call_hangup` → update billing record with final duration → deduct from account balance
 
+A call whose metadata carries `provider_diagnosis=true` (a provider diagnosis real call, an admin operation test, set only by bin-route-manager's diagnosis runner) is not billed: `call_progressing` creates no billing record, so `call_hangup` finds none and is ignored.
+
 For number purchases and SMS, deduction is immediate on event receipt.
 
 ### Billing Event Processing

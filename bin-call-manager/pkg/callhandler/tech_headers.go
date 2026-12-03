@@ -1,6 +1,7 @@
 package callhandler
 
 import (
+	"sort"
 	"strings"
 
 	"github.com/sirupsen/logrus"
@@ -49,37 +50,50 @@ var reservedTechHeaderKeys = map[string]struct{}{
 // Returns counts of applied and skipped entries for a single summary log at
 // the call site.
 func mergeTechHeaders(dst map[string]string, src map[string]string, log *logrus.Entry) (applied int, skipped int) {
+	appliedNames, skippedNames := mergeTechHeadersNamed(dst, src, log)
+	return len(appliedNames), len(skippedNames)
+}
+
+// emptyTechHeaderName is how an entry with an empty key is reported in the skipped names.
+const emptyTechHeaderName = "<empty>"
+
+// mergeTechHeadersNamed is mergeTechHeaders that reports the header names instead of the counts.
+// Both lists are sorted. The name of an entry with an empty key is reported as emptyTechHeaderName.
+func mergeTechHeadersNamed(dst map[string]string, src map[string]string, log *logrus.Entry) (applied []string, skipped []string) {
 	for k, v := range src {
 		if k == "" {
 			log.Debugf("Skipping tech_header with empty key.")
-			skipped++
+			skipped = append(skipped, emptyTechHeaderName)
 			continue
 		}
 		if _, reserved := reservedTechHeaderKeys[k]; reserved {
 			log.Debugf("Skipping tech_header that collides with system-reserved key. key=%q", k)
-			skipped++
+			skipped = append(skipped, k)
 			continue
 		}
 		if strings.ContainsAny(k, "\r\n(),") {
 			log.Debugf("Skipping tech_header with invalid key char. key=%q", k)
-			skipped++
+			skipped = append(skipped, k)
 			continue
 		}
 		if strings.ContainsAny(v, "\r\n") {
 			log.Debugf("Skipping tech_header with CRLF in value. key=%q", k)
-			skipped++
+			skipped = append(skipped, k)
 			continue
 		}
 
 		varKey := "PJSIP_HEADER(add," + k + ")"
 		if _, reserved := reservedTechHeaderKeys[varKey]; reserved {
 			log.Debugf("Skipping tech_header that collides with system-reserved header. key=%q", k)
-			skipped++
+			skipped = append(skipped, k)
 			continue
 		}
 
 		dst[varKey] = v
-		applied++
+		applied = append(applied, k)
 	}
+
+	sort.Strings(applied)
+	sort.Strings(skipped)
 	return applied, skipped
 }

@@ -304,7 +304,7 @@ func Test_runService(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
-	if err := runService(ctx, newTestDB(t), mockCache); err != nil {
+	if _, err := runService(ctx, newTestDB(t), mockCache); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 

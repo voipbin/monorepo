@@ -47,6 +47,7 @@ import (
 	"monorepo/bin-ai-manager/pkg/mcptoolhandler"
 	"monorepo/bin-ai-manager/pkg/messagehandler"
 	"monorepo/bin-ai-manager/pkg/participanthandler"
+	"monorepo/bin-ai-manager/pkg/providerhelperhandler"
 	"monorepo/bin-ai-manager/pkg/subscribehandler"
 	"monorepo/bin-ai-manager/pkg/summaryhandler"
 	"monorepo/bin-ai-manager/pkg/teamhandler"
@@ -237,6 +238,8 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	}
 	// The Assistant and Flow builders share one concurrency semaphore.
 	builderHandler, flowBuilderHandler := builderhandler.NewBuilderHandlers(analysisEngine, cache, builderConfig, builderOptions)
+	// The provider helper (VOIP-1746) reuses the builder's model, timeout, daily limit and concurrency settings.
+	providerHelperHandler := providerhelperhandler.NewProviderHelperHandler(analysisEngine, cache, builderConfig, builderOptions)
 
 	utilHandler := utilhandler.NewUtilHandler()
 	aiprompthistoryHandler := aiprompthistoryhandler.New(db, utilHandler)
@@ -251,7 +254,7 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	aipromptproposalHandler.SweepStaleProposals(context.Background())
 
 	// run listen
-	if errListen := runListen(sockHandler, aiHandler, aicallHandler, aiauditHandler, aiprompthistoryHandler, aipromptproposalHandler, messageHandler, summaryHandler, teamHandler, participantHandler, analysisHandler, mcpServerHandler, mcpOAuthHandler, builderHandler, flowBuilderHandler); errListen != nil {
+	if errListen := runListen(sockHandler, aiHandler, aicallHandler, aiauditHandler, aiprompthistoryHandler, aipromptproposalHandler, messageHandler, summaryHandler, teamHandler, participantHandler, analysisHandler, mcpServerHandler, mcpOAuthHandler, builderHandler, flowBuilderHandler, providerHelperHandler); errListen != nil {
 		log.Errorf("Could not start runListen. err: %v", errListen)
 		return errListen
 	}
@@ -308,6 +311,7 @@ func runListen(
 	mcpOAuthHandler mcpoauthhandler.McpOAuthHandler,
 	builderHandler builderhandler.BuilderHandler,
 	flowBuilderHandler builderhandler.FlowBuilderHandler,
+	providerHelperHandler providerhelperhandler.ProviderHelperHandler,
 ) error {
 	utilHandler := utilhandler.NewUtilHandler()
 	toolHandler := toolhandler.NewToolHandler()
@@ -332,6 +336,7 @@ func runListen(
 		mcpOAuthHandler,
 		builderHandler,
 		flowBuilderHandler,
+		providerHelperHandler,
 	)
 
 	// run

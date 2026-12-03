@@ -13,11 +13,13 @@ import (
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmchannel "monorepo/bin-call-manager/models/channel"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
+	cmdialspec "monorepo/bin-call-manager/models/dialspec"
 	cmexternalmedia "monorepo/bin-call-manager/models/externalmedia"
 	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 	cmoutboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	cmpushring "monorepo/bin-call-manager/models/pushring"
 	cmrecording "monorepo/bin-call-manager/models/recording"
+	cmrtpstat "monorepo/bin-call-manager/models/rtpstat"
 	ememail "monorepo/bin-email-manager/models/email"
 
 	bmaccount "monorepo/bin-billing-manager/models/account"
@@ -39,6 +41,7 @@ import (
 	ammcpserver "monorepo/bin-ai-manager/models/mcpserver"
 	ammessage "monorepo/bin-ai-manager/models/message"
 	amparticipant "monorepo/bin-ai-manager/models/participant"
+	amproviderhelper "monorepo/bin-ai-manager/models/providerhelper"
 	amsummary "monorepo/bin-ai-manager/models/summary"
 	amteam "monorepo/bin-ai-manager/models/team"
 	amtool "monorepo/bin-ai-manager/models/tool"
@@ -88,6 +91,7 @@ import (
 	rmsipauth "monorepo/bin-registrar-manager/models/sipauth"
 	rmtrunk "monorepo/bin-registrar-manager/models/trunk"
 
+	rmdiagnosis "monorepo/bin-route-manager/models/diagnosis"
 	rmprovider "monorepo/bin-route-manager/models/provider"
 	rmprovidercall "monorepo/bin-route-manager/models/providercall"
 	rmroute "monorepo/bin-route-manager/models/route"
@@ -257,6 +261,8 @@ type RequestHandler interface {
 	) (*amai.AI, error)
 	AIV1BuilderChat(ctx context.Context, customerID uuid.UUID, req *ambuilder.ChatRequest) (*ambuilder.ChatResponse, error)
 	AIV1BuilderStatus(ctx context.Context) (*ambuilder.StatusResponse, error)
+	AIV1ProviderHelperInterpret(ctx context.Context, customerID uuid.UUID, req *amproviderhelper.InterpretRequest) (*amproviderhelper.InterpretResponse, error)
+	AIV1ProviderHelperStatus(ctx context.Context) (*amproviderhelper.StatusResponse, error)
 	AIV1FlowBuilderChat(ctx context.Context, customerID uuid.UUID, req *amflowbuilder.ChatRequest) (*amflowbuilder.ChatResponse, error)
 	AIV1AIDelete(ctx context.Context, aiID uuid.UUID) (*amai.AI, error)
 	AIV1AIActivateInsight(ctx context.Context, aiID uuid.UUID) (*amai.AI, error)
@@ -497,6 +503,9 @@ type RequestHandler interface {
 
 	// kamailio-proxy
 	KamailioV1ProviderHealthCheck(ctx context.Context, hostname string) (*KamailioProviderHealthResult, error)
+	KamailioV1ProviderOptionsDiagnose(ctx context.Context, hostname string, count int, timeoutMS int) (*KamailioOptionsDiagnoseResult, error)
+	KamailioV1ProviderInviteProbe(ctx context.Context, req *KamailioInviteProbeRequest) (*KamailioInviteProbeResult, error)
+	KamailioV1ProviderPSTNAllowed(ctx context.Context, ip string) (bool, error)
 
 	// agent-manager agent
 	AgentV1AgentCreate(
@@ -609,6 +618,8 @@ type RequestHandler interface {
 	CallV1CallDelete(ctx context.Context, callID uuid.UUID) (*cmcall.Call, error)
 	CallV1CallGet(ctx context.Context, callID uuid.UUID) (*cmcall.Call, error)
 	CallV1CallList(ctx context.Context, pageToken string, pageSize uint64, filters map[cmcall.Field]any) ([]cmcall.Call, error)
+	CallV1DialPreview(ctx context.Context, providerID uuid.UUID, destination string) (*cmdialspec.DialSpec, error)
+	CallV1CallRTPStats(ctx context.Context, callID uuid.UUID) (*cmrtpstat.Stats, error)
 	CallV1CallGetDigits(ctx context.Context, callID uuid.UUID) (string, error)
 	CallV1CallMediaStop(ctx context.Context, callID uuid.UUID) error
 	CallV1CallPlay(ctx context.Context, callID uuid.UUID, mediaURLs []string) error
@@ -1411,6 +1422,9 @@ type RequestHandler interface {
 	RouteV1ProviderCallGet(ctx context.Context, providerCallID uuid.UUID) (*rmprovidercall.ProviderCall, error)
 	RouteV1ProviderCallGets(ctx context.Context, pageToken string, pageSize uint64, filters map[rmprovidercall.Field]any) ([]rmprovidercall.ProviderCall, error)
 	RouteV1ProviderCallDelete(ctx context.Context, providerCallID uuid.UUID) (*rmprovidercall.ProviderCall, error)
+	RouteV1ProviderDiagnosisCreate(ctx context.Context, providerID uuid.UUID, customerID uuid.UUID, scenarios []rmdiagnosis.Scenario, destination string, source string, inboundNumberID uuid.UUID, observeInbound bool) (*rmdiagnosis.Diagnosis, error)
+	RouteV1ProviderDiagnosisGet(ctx context.Context, providerID uuid.UUID, diagnosisID uuid.UUID) (*rmdiagnosis.Diagnosis, error)
+	RouteV1ProviderDiagnosisGetLatest(ctx context.Context, providerID uuid.UUID) (*rmdiagnosis.Diagnosis, error)
 
 	// route-manager routes
 	RouteV1RouteCreate(

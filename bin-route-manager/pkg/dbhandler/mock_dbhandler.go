@@ -176,17 +176,17 @@ func (mr *MockDBHandlerMockRecorder) ProviderUpdate(ctx, id, fields any) *gomock
 }
 
 // ProviderUpdateHealthStatus mocks base method.
-func (m *MockDBHandler) ProviderUpdateHealthStatus(ctx context.Context, id uuid.UUID, status string, checkedAt *time.Time) error {
+func (m *MockDBHandler) ProviderUpdateHealthStatus(ctx context.Context, id uuid.UUID, status, resultCode string, checkedAt *time.Time) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ProviderUpdateHealthStatus", ctx, id, status, checkedAt)
+	ret := m.ctrl.Call(m, "ProviderUpdateHealthStatus", ctx, id, status, resultCode, checkedAt)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // ProviderUpdateHealthStatus indicates an expected call of ProviderUpdateHealthStatus.
-func (mr *MockDBHandlerMockRecorder) ProviderUpdateHealthStatus(ctx, id, status, checkedAt any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) ProviderUpdateHealthStatus(ctx, id, status, resultCode, checkedAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderUpdateHealthStatus", reflect.TypeOf((*MockDBHandler)(nil).ProviderUpdateHealthStatus), ctx, id, status, checkedAt)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderUpdateHealthStatus", reflect.TypeOf((*MockDBHandler)(nil).ProviderUpdateHealthStatus), ctx, id, status, resultCode, checkedAt)
 }
 
 // RouteCreate mocks base method.

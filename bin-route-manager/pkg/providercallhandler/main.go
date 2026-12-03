@@ -32,6 +32,12 @@ type ProviderCallHandler interface {
 	//    metadata to getDialroutes / getValidatedSourceForOutgoingCall.
 	// 4. Persist the ProviderCall audit record with the resulting call/groupcall IDs.
 	// 5. Publish the providercall_created event.
+	//
+	// When the calls were created but the audit record could not be stored or read back, the error comes with the
+	// partial record (the call ids and the flow id), so the caller can still hang the calls up.
+	//
+	// extraMetadata is merged into the call metadata (for example provider_diagnosis=true). A key that the
+	// server sets itself is never overwritten.
 	Create(
 		ctx context.Context,
 		customerID uuid.UUID,
@@ -41,6 +47,7 @@ type ProviderCallHandler interface {
 		source *commonaddress.Address,
 		destinations []commonaddress.Address,
 		anonymous string,
+		extraMetadata map[string]any,
 	) (*providercall.ProviderCall, error)
 
 	Get(ctx context.Context, id uuid.UUID) (*providercall.ProviderCall, error)

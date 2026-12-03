@@ -1,0 +1,38 @@
+get:
+  summary: Get a diagnosis of a provider
+  description: >
+    Returns one diagnosis report. The report must belong to the provider in the path, otherwise
+    the answer is 404. A report that stays `running` for more than 8 minutes is shown as `failed`.
+    Requires ProjectSuperAdmin permission; direct-access tokens are refused.
+  tags:
+    - Provider
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the provider. Returned from the `POST /providers` or `GET /providers` response.
+    - name: diagnosis_id
+      in: path
+      required: true
+      schema:
+        type: string
+      description: The ID of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response.
+  responses:
+    '200':
+      description: The diagnosis report.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RouteManagerProviderDiagnosis'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'

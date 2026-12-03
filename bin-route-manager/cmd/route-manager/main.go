@@ -31,6 +31,7 @@ import (
 	"monorepo/bin-route-manager/migrations"
 	"monorepo/bin-route-manager/pkg/cachehandler"
 	"monorepo/bin-route-manager/pkg/dbhandler"
+	"monorepo/bin-route-manager/pkg/diagnosishandler"
 	"monorepo/bin-route-manager/pkg/healthcheckhandler"
 	"monorepo/bin-route-manager/pkg/listenhandler"
 	"monorepo/bin-route-manager/pkg/providercallhandler"
@@ -109,13 +110,15 @@ func run(cmd *cobra.Command, args []string) error {
 
 	ctx, cancel := context.WithCancel(context.Background())
 
-	if err := runService(ctx, sqlDB, cache); err != nil {
+	waitRunners, err := runService(ctx, sqlDB, cache)
+	if err != nil {
 		cancel()
 		log.Errorf("Run func has finished. err: %v", err)
 		return err
 	}
 	<-chDone
 	cancel()
+	stopRunners(waitRunners)
 	return nil
 }
 
@@ -126,8 +129,21 @@ func signalHandler() {
 	chDone <- true
 }
 
-// runService runs the route-manager
-func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
+// shutdownWait is how long the shutdown waits for the diagnosis runners to hang up their calls and delete their flows.
+const shutdownWait = 8 * time.Second
+
+// stopRunners waits for the diagnosis runners after the service context was cancelled, with an upper bound.
+func stopRunners(wait func(context.Context)) {
+	if wait == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), shutdownWait)
+	defer cancel()
+	wait(ctx)
+}
+
+// runService runs the route-manager. It returns the function that waits for the diagnosis runners.
+func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHandler) (func(context.Context), error) {
 	cfg := config.Get()
 
 	// dbhandler
@@ -145,6 +161,9 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 	providerHandler := providerhandler.NewProviderHandler(db, reqHandler, notifyHandler, cfg.SipGatewayFQDNForPSTN)
 	providerCallHandler := providercallhandler.NewProviderCallHandler(db, reqHandler, notifyHandler)
 
+	// the diagnosis runners derive from ctx, so a shutdown stops them and their cleanup runs
+	diagnosisHandler := diagnosishandler.NewDiagnosisHandler(ctx, db, cache, reqHandler, providerCallHandler, routeHandler, cfg.SignalingPublicAddress)
+
 	// start background provider health check loop, guarded by a redsync
 	// lock so only one replica probes providers per cycle. This uses its
 	// own independent Redis client rather than the cachehandler-owned
@@ -161,16 +180,16 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 	go healthChecker.Run(ctx, cfg.HealthCheckInterval)
 
 	// run request listener
-	if err := runRequestListen(sockHandler, providerHandler, providerCallHandler, routeHandler); err != nil {
-		return err
+	if err := runRequestListen(sockHandler, providerHandler, providerCallHandler, routeHandler, diagnosisHandler); err != nil {
+		return nil, err
 	}
 
-	return nil
+	return diagnosisHandler.Wait, nil
 }
 
 // runRequestListen runs the request listen service
-func runRequestListen(sockHandler sockhandler.SockHandler, providerHandler providerhandler.ProviderHandler, providerCallHandler providercallhandler.ProviderCallHandler, routeHandler routehandler.RouteHandler) error {
-	listenHandler := listenhandler.NewListenHandler(sockHandler, providerHandler, providerCallHandler, routeHandler)
+func runRequestListen(sockHandler sockhandler.SockHandler, providerHandler providerhandler.ProviderHandler, providerCallHandler providercallhandler.ProviderCallHandler, routeHandler routehandler.RouteHandler, diagnosisHandler diagnosishandler.DiagnosisHandler) error {
+	listenHandler := listenhandler.NewListenHandler(sockHandler, providerHandler, providerCallHandler, routeHandler, diagnosisHandler)
 
 	// run
 	if err := listenHandler.Run(string(commonoutline.QueueNameRouteRequest), string(commonoutline.QueueNameDelay)); err != nil {

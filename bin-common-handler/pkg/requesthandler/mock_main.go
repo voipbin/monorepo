@@ -24,6 +24,7 @@ import (
 	mcpserver "monorepo/bin-ai-manager/models/mcpserver"
 	message "monorepo/bin-ai-manager/models/message"
 	participant "monorepo/bin-ai-manager/models/participant"
+	providerhelper "monorepo/bin-ai-manager/models/providerhelper"
 	summary "monorepo/bin-ai-manager/models/summary"
 	team "monorepo/bin-ai-manager/models/team"
 	tool "monorepo/bin-ai-manager/models/tool"
@@ -34,11 +35,13 @@ import (
 	call "monorepo/bin-call-manager/models/call"
 	channel "monorepo/bin-call-manager/models/channel"
 	confbridge "monorepo/bin-call-manager/models/confbridge"
+	dialspec "monorepo/bin-call-manager/models/dialspec"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	pushring "monorepo/bin-call-manager/models/pushring"
 	recording "monorepo/bin-call-manager/models/recording"
+	rtpstat "monorepo/bin-call-manager/models/rtpstat"
 	campaign "monorepo/bin-campaign-manager/models/campaign"
 	campaigncall "monorepo/bin-campaign-manager/models/campaigncall"
 	outplan "monorepo/bin-campaign-manager/models/outplan"
@@ -85,6 +88,7 @@ import (
 	extension "monorepo/bin-registrar-manager/models/extension"
 	sipauth "monorepo/bin-registrar-manager/models/sipauth"
 	trunk "monorepo/bin-registrar-manager/models/trunk"
+	diagnosis "monorepo/bin-route-manager/models/diagnosis"
 	provider0 "monorepo/bin-route-manager/models/provider"
 	providercall "monorepo/bin-route-manager/models/providercall"
 	route "monorepo/bin-route-manager/models/route"
@@ -877,6 +881,36 @@ func (m *MockRequestHandler) AIV1MessageSend(ctx context.Context, aicallID uuid.
 func (mr *MockRequestHandlerMockRecorder) AIV1MessageSend(ctx, aicallID, role, content, runImmediately, audioResponse, timeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1MessageSend", reflect.TypeOf((*MockRequestHandler)(nil).AIV1MessageSend), ctx, aicallID, role, content, runImmediately, audioResponse, timeout)
+}
+
+// AIV1ProviderHelperInterpret mocks base method.
+func (m *MockRequestHandler) AIV1ProviderHelperInterpret(ctx context.Context, customerID uuid.UUID, req *providerhelper.InterpretRequest) (*providerhelper.InterpretResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AIV1ProviderHelperInterpret", ctx, customerID, req)
+	ret0, _ := ret[0].(*providerhelper.InterpretResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AIV1ProviderHelperInterpret indicates an expected call of AIV1ProviderHelperInterpret.
+func (mr *MockRequestHandlerMockRecorder) AIV1ProviderHelperInterpret(ctx, customerID, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1ProviderHelperInterpret", reflect.TypeOf((*MockRequestHandler)(nil).AIV1ProviderHelperInterpret), ctx, customerID, req)
+}
+
+// AIV1ProviderHelperStatus mocks base method.
+func (m *MockRequestHandler) AIV1ProviderHelperStatus(ctx context.Context) (*providerhelper.StatusResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AIV1ProviderHelperStatus", ctx)
+	ret0, _ := ret[0].(*providerhelper.StatusResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AIV1ProviderHelperStatus indicates an expected call of AIV1ProviderHelperStatus.
+func (mr *MockRequestHandlerMockRecorder) AIV1ProviderHelperStatus(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1ProviderHelperStatus", reflect.TypeOf((*MockRequestHandler)(nil).AIV1ProviderHelperStatus), ctx)
 }
 
 // AIV1ServiceTypeAIcallStart mocks base method.
@@ -2439,6 +2473,21 @@ func (mr *MockRequestHandlerMockRecorder) CallV1CallPlay(ctx, callID, mediaURLs 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallPlay", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallPlay), ctx, callID, mediaURLs)
 }
 
+// CallV1CallRTPStats mocks base method.
+func (m *MockRequestHandler) CallV1CallRTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.Stats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1CallRTPStats", ctx, callID)
+	ret0, _ := ret[0].(*rtpstat.Stats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallV1CallRTPStats indicates an expected call of CallV1CallRTPStats.
+func (mr *MockRequestHandlerMockRecorder) CallV1CallRTPStats(ctx, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallRTPStats", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallRTPStats), ctx, callID)
+}
+
 // CallV1CallRecordingStart mocks base method.
 func (m *MockRequestHandler) CallV1CallRecordingStart(ctx context.Context, callID uuid.UUID, format recording.Format, endOfSilence int, endOfKey string, duration int, onEndFlowID uuid.UUID) (*call.Call, error) {
 	m.ctrl.T.Helper()
@@ -2804,6 +2853,21 @@ func (m *MockRequestHandler) CallV1ConfbridgeTerminate(ctx context.Context, conf
 func (mr *MockRequestHandlerMockRecorder) CallV1ConfbridgeTerminate(ctx, confbridgeID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1ConfbridgeTerminate", reflect.TypeOf((*MockRequestHandler)(nil).CallV1ConfbridgeTerminate), ctx, confbridgeID)
+}
+
+// CallV1DialPreview mocks base method.
+func (m *MockRequestHandler) CallV1DialPreview(ctx context.Context, providerID uuid.UUID, destination string) (*dialspec.DialSpec, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1DialPreview", ctx, providerID, destination)
+	ret0, _ := ret[0].(*dialspec.DialSpec)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallV1DialPreview indicates an expected call of CallV1DialPreview.
+func (mr *MockRequestHandlerMockRecorder) CallV1DialPreview(ctx, providerID, destination any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1DialPreview", reflect.TypeOf((*MockRequestHandler)(nil).CallV1DialPreview), ctx, providerID, destination)
 }
 
 // CallV1ExternalMediaGet mocks base method.
@@ -5460,6 +5524,51 @@ func (mr *MockRequestHandlerMockRecorder) KamailioV1ProviderHealthCheck(ctx, hos
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KamailioV1ProviderHealthCheck", reflect.TypeOf((*MockRequestHandler)(nil).KamailioV1ProviderHealthCheck), ctx, hostname)
 }
 
+// KamailioV1ProviderInviteProbe mocks base method.
+func (m *MockRequestHandler) KamailioV1ProviderInviteProbe(ctx context.Context, req *KamailioInviteProbeRequest) (*KamailioInviteProbeResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KamailioV1ProviderInviteProbe", ctx, req)
+	ret0, _ := ret[0].(*KamailioInviteProbeResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// KamailioV1ProviderInviteProbe indicates an expected call of KamailioV1ProviderInviteProbe.
+func (mr *MockRequestHandlerMockRecorder) KamailioV1ProviderInviteProbe(ctx, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KamailioV1ProviderInviteProbe", reflect.TypeOf((*MockRequestHandler)(nil).KamailioV1ProviderInviteProbe), ctx, req)
+}
+
+// KamailioV1ProviderOptionsDiagnose mocks base method.
+func (m *MockRequestHandler) KamailioV1ProviderOptionsDiagnose(ctx context.Context, hostname string, count, timeoutMS int) (*KamailioOptionsDiagnoseResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KamailioV1ProviderOptionsDiagnose", ctx, hostname, count, timeoutMS)
+	ret0, _ := ret[0].(*KamailioOptionsDiagnoseResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// KamailioV1ProviderOptionsDiagnose indicates an expected call of KamailioV1ProviderOptionsDiagnose.
+func (mr *MockRequestHandlerMockRecorder) KamailioV1ProviderOptionsDiagnose(ctx, hostname, count, timeoutMS any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KamailioV1ProviderOptionsDiagnose", reflect.TypeOf((*MockRequestHandler)(nil).KamailioV1ProviderOptionsDiagnose), ctx, hostname, count, timeoutMS)
+}
+
+// KamailioV1ProviderPSTNAllowed mocks base method.
+func (m *MockRequestHandler) KamailioV1ProviderPSTNAllowed(ctx context.Context, ip string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KamailioV1ProviderPSTNAllowed", ctx, ip)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// KamailioV1ProviderPSTNAllowed indicates an expected call of KamailioV1ProviderPSTNAllowed.
+func (mr *MockRequestHandlerMockRecorder) KamailioV1ProviderPSTNAllowed(ctx, ip any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KamailioV1ProviderPSTNAllowed", reflect.TypeOf((*MockRequestHandler)(nil).KamailioV1ProviderPSTNAllowed), ctx, ip)
+}
+
 // MessageV1Hook mocks base method.
 func (m *MockRequestHandler) MessageV1Hook(ctx context.Context, hm *hook.Hook) error {
 	m.ctrl.T.Helper()
@@ -7040,6 +7149,51 @@ func (m *MockRequestHandler) RouteV1ProviderDelete(ctx context.Context, provider
 func (mr *MockRequestHandlerMockRecorder) RouteV1ProviderDelete(ctx, providerID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RouteV1ProviderDelete", reflect.TypeOf((*MockRequestHandler)(nil).RouteV1ProviderDelete), ctx, providerID)
+}
+
+// RouteV1ProviderDiagnosisCreate mocks base method.
+func (m *MockRequestHandler) RouteV1ProviderDiagnosisCreate(ctx context.Context, providerID, customerID uuid.UUID, scenarios []diagnosis.Scenario, destination, source string, inboundNumberID uuid.UUID, observeInbound bool) (*diagnosis.Diagnosis, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RouteV1ProviderDiagnosisCreate", ctx, providerID, customerID, scenarios, destination, source, inboundNumberID, observeInbound)
+	ret0, _ := ret[0].(*diagnosis.Diagnosis)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RouteV1ProviderDiagnosisCreate indicates an expected call of RouteV1ProviderDiagnosisCreate.
+func (mr *MockRequestHandlerMockRecorder) RouteV1ProviderDiagnosisCreate(ctx, providerID, customerID, scenarios, destination, source, inboundNumberID, observeInbound any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RouteV1ProviderDiagnosisCreate", reflect.TypeOf((*MockRequestHandler)(nil).RouteV1ProviderDiagnosisCreate), ctx, providerID, customerID, scenarios, destination, source, inboundNumberID, observeInbound)
+}
+
+// RouteV1ProviderDiagnosisGet mocks base method.
+func (m *MockRequestHandler) RouteV1ProviderDiagnosisGet(ctx context.Context, providerID, diagnosisID uuid.UUID) (*diagnosis.Diagnosis, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RouteV1ProviderDiagnosisGet", ctx, providerID, diagnosisID)
+	ret0, _ := ret[0].(*diagnosis.Diagnosis)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RouteV1ProviderDiagnosisGet indicates an expected call of RouteV1ProviderDiagnosisGet.
+func (mr *MockRequestHandlerMockRecorder) RouteV1ProviderDiagnosisGet(ctx, providerID, diagnosisID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RouteV1ProviderDiagnosisGet", reflect.TypeOf((*MockRequestHandler)(nil).RouteV1ProviderDiagnosisGet), ctx, providerID, diagnosisID)
+}
+
+// RouteV1ProviderDiagnosisGetLatest mocks base method.
+func (m *MockRequestHandler) RouteV1ProviderDiagnosisGetLatest(ctx context.Context, providerID uuid.UUID) (*diagnosis.Diagnosis, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RouteV1ProviderDiagnosisGetLatest", ctx, providerID)
+	ret0, _ := ret[0].(*diagnosis.Diagnosis)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RouteV1ProviderDiagnosisGetLatest indicates an expected call of RouteV1ProviderDiagnosisGetLatest.
+func (mr *MockRequestHandlerMockRecorder) RouteV1ProviderDiagnosisGetLatest(ctx, providerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RouteV1ProviderDiagnosisGetLatest", reflect.TypeOf((*MockRequestHandler)(nil).RouteV1ProviderDiagnosisGetLatest), ctx, providerID)
 }
 
 // RouteV1ProviderGet mocks base method.

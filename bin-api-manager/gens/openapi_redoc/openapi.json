@@ -16025,6 +16025,267 @@
         }
       }
     },
+    "/providers/{id}/diagnoses/latest": {
+      "get": {
+        "summary": "Get the latest diagnosis of a provider",
+        "description": "Returns the latest diagnosis report of the provider. Reports are kept for 7 days. The report is shared by every ProjectSuperAdmin of the project, including the destination and source numbers that were typed. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n",
+        "tags": [
+          "Provider"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the provider. Returned from the `POST /providers` or `GET /providers` response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The latest diagnosis report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteManagerProviderDiagnosis"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/providers/{id}/diagnoses/{diagnosis_id}/interpret": {
+      "post": {
+        "summary": "Explain a diagnosis with the LLM helper",
+        "description": "Sends a reduced copy of the report to the LLM helper and returns a plain English explanation and suggested changes. Suggestions are never applied automatically.\n\nPrivacy: tech header values, full phone numbers, the request URI, IP addresses and call ids are never sent. The `tech_prefix` and `tech_postfix` are sent only as a shape (digits become `9`, letters become `a`, other characters stay). Header names are sent without values. The provider hostname and the codec list are sent.\n\nWhen the helper is not configured on the platform, the answer is 200 with `available` false. A report that is still running answers 409 (`DIAGNOSIS_RUNNING`). A busy helper or a daily limit answers 429 or 503 with a reason code. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n",
+        "tags": [
+          "Provider"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the provider. Returned from the `POST /providers` or `GET /providers` response."
+          },
+          {
+            "name": "diagnosis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The explanation and the suggestions.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteManagerProviderDiagnosisInterpretation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
+    "/providers/{id}/diagnoses/{diagnosis_id}": {
+      "get": {
+        "summary": "Get a diagnosis of a provider",
+        "description": "Returns one diagnosis report. The report must belong to the provider in the path, otherwise the answer is 404. A report that stays `running` for more than 8 minutes is shown as `failed`. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n",
+        "tags": [
+          "Provider"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the provider. Returned from the `POST /providers` or `GET /providers` response."
+          },
+          {
+            "name": "diagnosis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The diagnosis report.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteManagerProviderDiagnosis"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/providers/{id}/diagnoses": {
+      "post": {
+        "summary": "Start a diagnosis of a provider",
+        "description": "Starts an asynchronous diagnosis of the provider and answers at once with a report in the `running` state. Poll `GET /providers/{id}/diagnoses/{diagnosis_id}` until the report is `completed` or `failed`. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n\nScenarios `static`, `signal` and `inbound` send nothing that can be billed and are the default when `scenarios` is omitted or empty. Scenario `invite_probe` sends one SIP INVITE to the destination and can be billed if the number exists and answers. Scenario `real_call` places a real call that is excluded from VoIPBin billing (it needs no account balance and creates no billing record); the carrier can still charge the call.\n\nLimits: one running diagnosis per provider (409), and `invite_probe` and `real_call` each at most 5 times per provider per hour in a fixed window (429).\n",
+        "tags": [
+          "Provider"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the provider. Returned from the `POST /providers` or `GET /providers` response."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RouteManagerProviderDiagnosisCreateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The diagnosis was accepted. The report is in the `running` state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteManagerProviderDiagnosis"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/provider_helper/status": {
+      "get": {
+        "summary": "Check whether the provider diagnosis helper is available",
+        "description": "Reports whether the LLM helper of the provider diagnosis can be used. It is available wherever the platform key is configured. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n",
+        "tags": [
+          "Provider"
+        ],
+        "responses": {
+          "200": {
+            "description": "Whether the helper is available.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RouteManagerProviderHelperStatus"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/providers/{id}": {
       "get": {
         "summary": "Get provider by ID",
@@ -35108,14 +35369,19 @@
               "RouteManagerProviderHealthStatusHealthy",
               "RouteManagerProviderHealthStatusUnhealthy"
             ],
-            "description": "The health status of the provider as determined by periodic SIP OPTIONS probes.",
+            "description": "The health status of the provider as determined by periodic SIP OPTIONS probes. `unhealthy` means the last probe got no response, a DNS failure, or a 401, 403, 407 or 5xx response. `healthy` means any other response, 6xx included. `unknown` means the provider was not probed yet, or the probe itself could not run (see `result_code` `check-failed`).\n",
             "example": "healthy"
+          },
+          "result_code": {
+            "type": "string",
+            "description": "The result of the last health check probe. Empty when no probe has run since the provider was created or its hostname changed. Otherwise a SIP response code (for example `200` or `503`), `no-response`, `dns-failure`, or `check-failed` (the probe could not run).\n",
+            "example": "200"
           },
           "health_checked_at": {
             "type": "string",
             "format": "date-time",
             "x-go-type": "string",
-            "description": "The timestamp of the last successful health check probe.",
+            "description": "The timestamp of the last health check probe.",
             "example": "2026-04-20T10:00:00.000000Z"
           },
           "tm_create": {
@@ -35138,6 +35404,310 @@
             "x-go-type": "string",
             "description": "The deletion timestamp.",
             "example": "2026-01-17T18:45:00.000000Z"
+          }
+        }
+      },
+      "RouteManagerProviderDiagnosisScenario": {
+        "type": "string",
+        "description": "A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.\n",
+        "enum": [
+          "static",
+          "signal",
+          "inbound",
+          "invite_probe",
+          "real_call"
+        ],
+        "x-enum-varnames": [
+          "RouteManagerProviderDiagnosisScenarioStatic",
+          "RouteManagerProviderDiagnosisScenarioSignal",
+          "RouteManagerProviderDiagnosisScenarioInbound",
+          "RouteManagerProviderDiagnosisScenarioInviteProbe",
+          "RouteManagerProviderDiagnosisScenarioRealCall"
+        ],
+        "example": "signal"
+      },
+      "RouteManagerProviderDiagnosisCreateRequest": {
+        "type": "object",
+        "description": "Request body for POST /providers/{id}/diagnoses. Every field is optional.",
+        "properties": {
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteManagerProviderDiagnosisScenario"
+            },
+            "description": "The scenarios to run. Omit or leave empty for the default `static`, `signal` and `inbound`. An unknown value is refused with 400.",
+            "example": [
+              "static",
+              "signal",
+              "inbound"
+            ]
+          },
+          "destination": {
+            "type": "string",
+            "description": "The destination number in E.164 format. Needed by the dial preview and by `invite_probe` and `real_call`. Short codes and some premium-rate prefixes are refused.",
+            "example": "+15550100001"
+          },
+          "source": {
+            "type": "string",
+            "description": "The caller id in E.164 format. Needed by `real_call`.",
+            "example": "+15550100002"
+          },
+          "inbound_number_id": {
+            "type": "string",
+            "format": "uuid",
+            "x-go-type": "string",
+            "description": "The ID of a number of the requesting customer, used by the `inbound` scenario. The number is returned from the `GET /numbers` response.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "observe_inbound": {
+            "type": "boolean",
+            "description": "If true, the `inbound` scenario waits 120 seconds for an incoming call to `inbound_number_id`. The `observe_until` field of the running step tells when the window ends.",
+            "example": false
+          }
+        }
+      },
+      "RouteManagerProviderDiagnosisStepStatus": {
+        "type": "string",
+        "description": "The verdict of one step. `running` while the step is in progress.",
+        "enum": [
+          "running",
+          "pass",
+          "warn",
+          "fail",
+          "skipped"
+        ],
+        "x-enum-varnames": [
+          "RouteManagerProviderDiagnosisStepStatusRunning",
+          "RouteManagerProviderDiagnosisStepStatusPass",
+          "RouteManagerProviderDiagnosisStepStatusWarn",
+          "RouteManagerProviderDiagnosisStepStatusFail",
+          "RouteManagerProviderDiagnosisStepStatusSkipped"
+        ],
+        "example": "pass"
+      },
+      "RouteManagerProviderDiagnosisStep": {
+        "type": "object",
+        "description": "One entry of a diagnosis report.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The step id, for example `static.fields`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`.",
+            "example": "signal.options"
+          },
+          "scenario": {
+            "$ref": "#/components/schemas/RouteManagerProviderDiagnosisScenario",
+            "description": "The scenario the step belongs to."
+          },
+          "status": {
+            "$ref": "#/components/schemas/RouteManagerProviderDiagnosisStepStatus",
+            "description": "The verdict of the step."
+          },
+          "summary": {
+            "type": "string",
+            "description": "A one line English summary.",
+            "example": "OPTIONS answered with 200."
+          },
+          "evidence": {
+            "type": "object",
+            "additionalProperties": true,
+            "description": "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step.",
+            "example": {
+              "attempt_codes": [
+                200,
+                200,
+                200
+              ],
+              "rtt_ms_max": 48
+            }
+          },
+          "hint_code": {
+            "type": "string",
+            "description": "A machine readable code that names the finding. Empty when the step passed without a finding.",
+            "example": "auth_or_ip"
+          },
+          "tm_start": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-type": "string",
+            "description": "The time the step started.",
+            "example": "2026-12-03T10:00:00.000000Z"
+          }
+        }
+      },
+      "RouteManagerProviderDiagnosis": {
+        "type": "object",
+        "description": "The report of one diagnosis run.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "x-go-type": "string",
+            "description": "The unique identifier of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response.",
+            "example": "6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10"
+          },
+          "provider_id": {
+            "type": "string",
+            "format": "uuid",
+            "x-go-type": "string",
+            "description": "The provider that was diagnosed. Returned from the `GET /providers` response.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "status": {
+            "type": "string",
+            "description": "The state of the run.",
+            "enum": [
+              "running",
+              "completed",
+              "failed"
+            ],
+            "x-enum-varnames": [
+              "RouteManagerProviderDiagnosisStatusRunning",
+              "RouteManagerProviderDiagnosisStatusCompleted",
+              "RouteManagerProviderDiagnosisStatusFailed"
+            ],
+            "example": "completed"
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteManagerProviderDiagnosisScenario"
+            },
+            "description": "The scenarios that were requested.",
+            "example": [
+              "static",
+              "signal",
+              "inbound"
+            ]
+          },
+          "destination": {
+            "type": "string",
+            "description": "The destination number that was requested. Omitted when none was given.",
+            "example": "+15550100001"
+          },
+          "source": {
+            "type": "string",
+            "description": "The source number that was requested. Omitted when none was given.",
+            "example": "+15550100002"
+          },
+          "inbound_number_id": {
+            "type": "string",
+            "format": "uuid",
+            "x-go-type": "string",
+            "description": "The inbound number that was requested. Omitted when none was given.",
+            "example": "550e8400-e29b-41d4-a716-446655440000"
+          },
+          "observe_inbound": {
+            "type": "boolean",
+            "description": "Whether the inbound observation was requested. Omitted when false.",
+            "example": false
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteManagerProviderDiagnosisStep"
+            },
+            "description": "The steps in the order they ran. A step is added with status `running` when it starts and replaced when it ends."
+          },
+          "tm_create": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-type": "string",
+            "description": "The creation timestamp.",
+            "example": "2026-12-03T10:00:00.000000Z"
+          },
+          "tm_update": {
+            "type": "string",
+            "format": "date-time",
+            "x-go-type": "string",
+            "description": "The last update timestamp.",
+            "example": "2026-12-03T10:00:30.000000Z"
+          }
+        }
+      },
+      "RouteManagerProviderDiagnosisSuggestion": {
+        "type": "object",
+        "description": "One suggested change. It is never applied automatically.",
+        "properties": {
+          "field": {
+            "type": "string",
+            "description": "The provider field the suggestion is about.",
+            "enum": [
+              "hostname",
+              "tech_prefix",
+              "tech_postfix",
+              "codecs",
+              "tech_headers"
+            ],
+            "x-enum-varnames": [
+              "RouteManagerProviderDiagnosisSuggestionFieldHostname",
+              "RouteManagerProviderDiagnosisSuggestionFieldTechPrefix",
+              "RouteManagerProviderDiagnosisSuggestionFieldTechPostfix",
+              "RouteManagerProviderDiagnosisSuggestionFieldCodecs",
+              "RouteManagerProviderDiagnosisSuggestionFieldTechHeaders"
+            ],
+            "example": "codecs"
+          },
+          "current_value": {
+            "type": "string",
+            "description": "The current value, read from the provider by the platform. For `tech_headers` it is the header names separated by commas, never the values.",
+            "example": "PCMU,PCMA"
+          },
+          "suggested_value": {
+            "type": "string",
+            "description": "The value the helper suggests.",
+            "example": "PCMU"
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why the helper suggests it, in plain English.",
+            "example": "The carrier rejected the offer with 488, so a narrower codec list may help."
+          },
+          "basis": {
+            "type": "string",
+            "description": "`rule` when the suggestion follows a hint code of the report, `inference` when it is the helper's own estimate.",
+            "enum": [
+              "rule",
+              "inference"
+            ],
+            "x-enum-varnames": [
+              "RouteManagerProviderDiagnosisSuggestionBasisRule",
+              "RouteManagerProviderDiagnosisSuggestionBasisInference"
+            ],
+            "example": "rule"
+          }
+        }
+      },
+      "RouteManagerProviderDiagnosisInterpretation": {
+        "type": "object",
+        "description": "The answer of the LLM helper.",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "False when the helper is not configured on the platform. `message` and `suggestions` are then empty.",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "description": "A plain English explanation. Plain text, not markdown.",
+            "example": "The carrier rejected the call with 403. Check that the platform address is allowed on the carrier side."
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RouteManagerProviderDiagnosisSuggestion"
+            },
+            "description": "The suggested changes. May be empty."
+          }
+        }
+      },
+      "RouteManagerProviderHelperStatus": {
+        "type": "object",
+        "description": "Whether the provider diagnosis helper can be used.",
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "True when the platform key of the helper is configured.",
+            "example": true
           }
         }
       },

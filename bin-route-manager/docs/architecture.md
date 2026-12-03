@@ -17,7 +17,10 @@
 | `pkg/routehandler` | Route CRUD and dialroute merge/selection logic |
 | `pkg/providerhandler` | Provider CRUD |
 | `pkg/dbhandler` | MySQL + Redis coordination |
-| `pkg/cachehandler` | Redis cache for provider/route lookups |
+| `pkg/cachehandler` | Redis cache for provider/route lookups; also the diagnosis reports, the per-provider lock and the hourly counters |
+| `pkg/diagnosishandler` | Provider deep diagnosis: admission (input checks, lock, counters), the asynchronous runner, the pure verdict rules (`rules.go`) |
+| `pkg/healthcheckhandler` | Background health check loop of the providers (status and result code) |
+| `models/diagnosis` | Diagnosis report types (domain types marshaled directly) and the allowlisted helper view |
 | `models/provider` | Provider struct and type constants |
 | `models/route` | Route struct, `CustomerIDBasicRoute` constant |
 
@@ -41,6 +44,10 @@ RabbitMQ
 - **dbhandler**: `Masterminds/squirrel` query builder; soft-delete pattern for both tables.
 - **cachehandler**: Redis cache reduces DB load for frequent dialroute lookups during call setup.
 
+## Provider Diagnosis
+
+`POST /v1/providers/{id}/diagnoses` is asynchronous. `diagnosishandler.Start` validates the input, takes a per-provider lock and the hourly counters, stores a `running` report in Redis and returns it; a runner goroutine then runs the requested scenarios in a fixed order (static, signal, inbound, invite probe, real call, and the observation of an inbound call last) and stores the report after every step change. The runner context derives from the service context, so a service stop ends the runner; the cleanup (hang up a live real call, delete the temporary flow, store the final report, release the lock) runs on a fresh 5 second context. The RPCs it uses are the Kamailio probe RPCs (OPTIONS diagnose, INVITE probe, allow list), call-manager (dial preview, call read, RTP statistics, digits, hangup, channel), number-manager, flow-manager and timeline-manager, all through `requesthandler`.
+
 ## Event Publishing
 
 Both NotifyHandler construction sites — `cmd/route-manager` and `cmd/route-control` — are built with `notifyhandler.WithGlobalTopicPublish()`, so every event is published to the global topic exchange `bin-manager.event` with the routing key `route-manager.<resource>.<resource-id>.<action>`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.route-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. No code in this service changed for VOIP-1407; the behavior change (dual publish → topic-only) comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update. The two sites must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
@@ -57,6 +64,9 @@ Requests arrive via RabbitMQ queue `bin-manager.route-manager.request`. The `lis
 | `/v1/providers$` | POST | Create provider |
 | `/v1/providers\?` | GET | List providers with pagination |
 | `/v1/providers/{uuid}$` | GET, PUT, DELETE | Get / update / delete provider |
+| `/v1/providers/{uuid}/diagnoses$` | POST | Start a diagnosis of the provider. Answers `202` with the running report |
+| `/v1/providers/{uuid}/diagnoses/latest$` | GET | Latest diagnosis report of the provider |
+| `/v1/providers/{uuid}/diagnoses/{uuid}$` | GET | One diagnosis report. A report of another provider is `404` |
 | `/v1/providercalls$` | POST | Create provider call record |
 | `/v1/providercalls(\?.*)?$` | GET | List provider call records |
 | `/v1/providercalls/{uuid}$` | GET | Get provider call record |
@@ -64,5 +74,7 @@ Requests arrive via RabbitMQ queue `bin-manager.route-manager.request`. The `lis
 | `/v1/routes(\?.*)?$` | GET | List routes with pagination |
 | `/v1/routes/{uuid}$` | GET, PUT, DELETE | Get / update / delete route |
 | `/v1/dialroutes(\?.*)?$` | GET | Get effective routes for a (customer, target) pair |
+
+The diagnosis routes carry the numbers the operator typed, so the request body and the report are not written to the log (the listenhandler logs `[redacted]`).
 
 Unmatched URIs return `404`. Mismatched HTTP methods return `405`.

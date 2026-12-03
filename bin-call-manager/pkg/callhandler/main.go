@@ -25,10 +25,12 @@ import (
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/common"
+	"monorepo/bin-call-manager/models/dialspec"
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	"monorepo/bin-call-manager/models/recording"
+	"monorepo/bin-call-manager/models/rtpstat"
 	"monorepo/bin-call-manager/pkg/bridgehandler"
 	"monorepo/bin-call-manager/pkg/channelhandler"
 	"monorepo/bin-call-manager/pkg/confbridgehandler"
@@ -50,6 +52,9 @@ type CallHandler interface {
 	ARIStasisStart(ctx context.Context, cn *channel.Channel) error
 
 	HealthCheck(ctx context.Context, id uuid.UUID, retryCount int)
+
+	DialPreview(ctx context.Context, providerID uuid.UUID, destination string) (*dialspec.DialSpec, error)
+	RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.Stats, error)
 
 	DigitsGet(ctx context.Context, id uuid.UUID) (string, error)
 	DigitsSet(ctx context.Context, id uuid.UUID, digits string) error

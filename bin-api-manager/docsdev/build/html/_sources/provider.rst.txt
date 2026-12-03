@@ -13,3 +13,6 @@ A provider represents a telephony carrier configuration (e.g., Telnyx, Twilio) t
    provider_overview
    provider_struct_provider
    provider_tutorial
+   provider_diagnosis_overview
+   provider_diagnosis_struct
+   provider_diagnosis_tutorial

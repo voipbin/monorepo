@@ -5,6 +5,15 @@
   "routing_table": [
     {
       "pattern": "^/v1/providers/health$"
+    },
+    {
+      "pattern": "^/v1/providers/options-diagnose$"
+    },
+    {
+      "pattern": "^/v1/providers/invite-probe$"
+    },
+    {
+      "pattern": "^/v1/providers/pstn-allowed$"
     }
   ],
   "events_subscribed": [],

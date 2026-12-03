@@ -31,6 +31,7 @@ func (h *providerCallHandler) Create(
 	source *commonaddress.Address,
 	destinations []commonaddress.Address,
 	anonymous string,
+	extraMetadata map[string]any,
 ) (*providercall.ProviderCall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "Create",
@@ -78,6 +79,13 @@ func (h *providerCallHandler) Create(
 		string(cmcall.MetadataKeyRouteProviderIDs):     []string{providerID.String()},
 		string(cmcall.MetadataKeySkipSourceValidation): true,
 		string(cmcall.MetadataKeyRTPDebug):             true, // force rtp_debug for all provider calls
+	}
+
+	for k, v := range extraMetadata {
+		if _, reserved := metadata[k]; reserved {
+			continue
+		}
+		metadata[k] = v
 	}
 
 	// 3. Issue the call creation synchronously. Call-manager persists the Call(s),
@@ -136,14 +144,15 @@ func (h *providerCallHandler) Create(
 		// trade-off rather than compensating with a Call delete.
 		log.Errorf("Could not persist providercall record (calls created: %v, groupcalls: %v). err: %v", callIDs, groupcallIDs, errCreate)
 		returnErr = errCreate
-		return nil, errors.Wrap(errCreate, "could not persist providercall record")
+		// the partial record (call ids and flow id) goes back with the error, so a caller that needs to hang the calls up can
+		return p, errors.Wrap(errCreate, "could not persist providercall record")
 	}
 
 	res, err := h.db.ProviderCallGet(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get created providercall info. err: %v", err)
 		returnErr = err
-		return nil, errors.Wrap(err, "could not get created providercall info")
+		return p, errors.Wrap(err, "could not get created providercall info")
 	}
 	h.notifyHandler.PublishEvent(ctx, providercall.EventTypeProviderCallCreated, res)
 

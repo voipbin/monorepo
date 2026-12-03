@@ -102,6 +102,15 @@ VOIP-1342/bin-call-manager pilot pattern) instead of the older SSH +
   watch for `WARN`-level "healthcheck lock" log lines during a Redis
   incident, which is the passive signal this is happening.
 
+## Provider Diagnosis
+
+- **Lock behavior:** one diagnosis per provider runs at a time. The lock (`route:diagnosis:lock:<provider-id>`) has a TTL of 480 seconds and is released when the runner ends, also after a panic or a service stop. If a pod is killed while a runner is up, the lock stays until the TTL ends, so the provider answers `409 diagnosis_running` for at most 8 minutes. The report of that run is shown as `failed` (`runner_lost`) once its `tm_update` is 8 minutes old. A real call that was up in the killed pod ends by the call timeouts of call-manager; its temporary flow (`tmp`) is not deleted (the same limit as `providercallhandler`).
+- **Limits:** `invite_probe` and `real_call` are limited to 5 per provider per hour each (counters `route:diagnosis:cnt:invite_probe:<provider-id>` and `route:diagnosis:cnt:real_call:<provider-id>`, window 1 hour). The numbers are initial defaults with no measured basis; change them in `pkg/diagnosishandler/main.go` (`limitPerHour`) when usage shows a need. The window is fixed: a burst at the border of two windows can reach 10 in an hour. Redis errors refuse the request (fail closed), so a Redis outage disables new diagnoses (`503`), not the health check.
+- **Cost:** the `invite_probe` scenario can reach a real phone and be billed when the destination exists; the `real_call` scenario is a call of the requesting customer that VoIPBin does not bill: the call metadata `provider_diagnosis=true` (set only by the diagnosis runner) makes call-manager skip the balance validation and billing-manager create no billing record, so an account with no balance can run it (the other outgoing call checks, such as the customer status, the identity verification and the destination whitelist, still apply). The carrier can still charge the call (evidence `voipbin_billed=false`, `carrier_cost_possible=true` on `real_call.connect`). The call keeps its `route_providercalls` record and the `providercall_created` event. The default scenarios send nothing that costs money.
+- **Logs:** the diagnosis routes are logged without the request body and the response, and the runner logs ids only. Numbers, header values and addresses are in the report only.
+- **Reports:** Redis only, 7 days. `latest` is per provider, so another super admin of the project sees the same report, including the numbers.
+- **Reading a failure:** a step `skipped` with `check_unavailable` means the check could not run and says nothing about the provider; `probe_unavailable` means the Kamailio probe API is not configured or not reachable; `probe_busy` means the probe service is at its limit.
+
 ## Database Migrations
 
 The service applies the migrations of its three tables itself (`migrations/`, embedded) on every start, after the database connection and before the cache and RabbitMQ; version table `route_schema_migrations`.
@@ -127,6 +136,7 @@ Check the state with `./bin/route-control migrate status` (database only). The n
 | `--redis_database` | `REDIS_DATABASE` | `` | Redis DB index |
 | `--health_check_interval` | `HEALTH_CHECK_INTERVAL` | `30s` | Provider health check ticker interval |
 | `--external_sip_gateway_fqdn_for_pstn` | `EXTERNAL_SIP_GATEWAY_FQDN_FOR_PSTN` | `` | Public SIP gateway FQDN:port (e.g. `pstn.voipbin.net:5060`) registered on Telnyx as an FQDN connection for provider setup |
+| `--signaling_public_address` | `SIGNALING_PUBLIC_ADDRESS` | `` | Optional public signaling address of the platform. A text value shown in the evidence of a diagnosis step when the carrier refuses OPTIONS with 401, 403 or 407. Not a flag that turns anything on or off |
 | `--prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | `/metrics` | Metrics path |
 | `--prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | `:2112` | Metrics listen address |
 
@@ -137,6 +147,8 @@ Metrics are served at `<prometheus_listen_address><prometheus_endpoint>` (defaul
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
 | `route_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing latency |
+| `route_manager_diagnosis_total` | Counter | `scenario`, `result` | Finished diagnosis scenarios; `result` is the worst step verdict of the scenario (`pass`, `warn`, `fail`, `skipped`) |
+| `route_manager_diagnosis_refused_total` | Counter | `reason` | Refused diagnosis requests: `diagnosis_running`, `rate_limit_invite_probe`, `rate_limit_real_call`, `invalid_input`, `provider_not_found`, `unavailable` |
 
 **Useful PromQL:**
 ```promql

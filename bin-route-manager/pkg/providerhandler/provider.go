@@ -207,6 +207,7 @@ func (h *providerHandler) Update(
 	// Reset health status only when hostname actually changes.
 	if hostname != nil && current.Hostname != *hostname {
 		fields[provider.FieldHealthStatus] = provider.HealthStatusUnknown
+		fields[provider.FieldResultCode] = ""
 		fields[provider.FieldHealthCheckedAt] = nil
 	}
 

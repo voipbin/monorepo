@@ -6,7 +6,7 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Advanced Call Scenarios" href="call_scenarios.html"><link rel="prev" title="Tutorial" href="call_tutorial.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Internal Call Sequences - VoIPBin Documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
@@ -515,6 +515,9 @@
 <li class="toctree-l2"><a class="reference internal" href="provider_overview.html">Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="provider_struct_provider.html">Provider</a></li>
 <li class="toctree-l2"><a class="reference internal" href="provider_tutorial.html">Tutorial</a></li>
+<li class="toctree-l2"><a class="reference internal" href="provider_diagnosis_overview.html">Diagnosis Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="provider_diagnosis_struct.html">Diagnosis Structure</a></li>
+<li class="toctree-l2"><a class="reference internal" href="provider_diagnosis_tutorial.html">Diagnosis Tutorial</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="providercall.html">ProviderCall</a><input aria-label="Toggle navigation of ProviderCall" class="toctree-checkbox" id="toctree-checkbox-35" name="toctree-checkbox-35" role="switch" type="checkbox"/><label for="toctree-checkbox-35"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -1092,7 +1095,7 @@
    <span class="o">|</span>           <span class="o">|</span> <span class="n">Connected</span>    <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">|</span> <span class="n">Speak</span><span class="p">:</span>    <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
-   <span class="o">|</span> <span class="s2">"Hello"</span>   <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
+   <span class="o">|</span> <span class="s2">&quot;Hello&quot;</span>   <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">+----------&gt;|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span> <span class="n">Audio</span> <span class="n">Frame</span>  <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
@@ -1108,7 +1111,7 @@
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">+-----------------&gt;|</span>                <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span> <span class="n">STT</span><span class="p">:</span> <span class="n">Deepgram</span>  <span class="o">|</span>
-   <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span> <span class="s2">"Hello"</span>        <span class="o">|</span>
+   <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span> <span class="s2">&quot;Hello&quot;</span>        <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">+---------------&gt;|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|</span>                <span class="o">|</span>
    <span class="o">|</span>           <span class="o">|</span>              <span class="o">|</span>                  <span class="o">|&lt;---------------+</span>
@@ -1146,7 +1149,7 @@
       <span class="o">|</span> <span class="n">Frame</span><span class="p">:</span>          <span class="o">|</span>                 <span class="o">|</span>                <span class="o">|</span>
       <span class="o">|</span> <span class="n">LLM_FUNCTION_CALL</span>                 <span class="o">|</span>                <span class="o">|</span>
       <span class="o">|</span> <span class="n">tool</span><span class="p">:</span> <span class="n">transfer_call</span>               <span class="o">|</span>                <span class="o">|</span>
-      <span class="o">|</span> <span class="n">args</span><span class="p">:</span> <span class="p">{</span><span class="n">dest</span><span class="p">:</span> <span class="s2">"sales"</span><span class="p">}</span>             <span class="o">|</span>                <span class="o">|</span>
+      <span class="o">|</span> <span class="n">args</span><span class="p">:</span> <span class="p">{</span><span class="n">dest</span><span class="p">:</span> <span class="s2">&quot;sales&quot;</span><span class="p">}</span>             <span class="o">|</span>                <span class="o">|</span>
       <span class="o">+----------------&gt;|</span>                 <span class="o">|</span>                <span class="o">|</span>
       <span class="o">|</span>                 <span class="o">|</span>                 <span class="o">|</span>                <span class="o">|</span>
       <span class="o">|</span>                 <span class="o">|</span> <span class="n">RPC</span><span class="p">:</span> <span class="n">Execute</span>    <span class="o">|</span>                <span class="o">|</span>

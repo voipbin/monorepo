@@ -16,6 +16,9 @@ A SIP gateway or PSTN carrier used for outbound call routing.
 | `tech_prefix` | string | Dial string prefix prepended to the dialed number |
 | `tech_postfix` | string | Dial string suffix appended to the dialed number |
 | `tech_headers` | []string | Custom SIP headers injected for calls via this provider |
+| `health_status` | string | `healthy`, `unhealthy` or `unknown`. Written only by the health check; the update API cannot change it |
+| `health_checked_at` | timestamp | Time of the last health check that wrote a verdict |
+| `result_code` | string | Last probe result: a SIP response code, `no-response`, `dns-failure` or `check-failed`. Written only by the health check |
 | `tm_create` | timestamp | |
 | `tm_update` | timestamp | |
 | `tm_delete` | timestamp | Soft-delete sentinel; active = `9999-01-01` |
@@ -42,6 +45,40 @@ Maps a customer destination to a provider with priority ordering.
 Table: `route_manager_routes`
 
 **System default routes** use a reserved customer ID: `CustomerIDBasicRoute = "00000000-0000-0000-0000-000000000001"`. These serve as the global fallback when a customer has no route for a given destination.
+
+### Diagnosis
+
+The report of one provider diagnosis. It is not stored in the database: it lives in Redis for 7 days (key `route:diagnosis:<id>`), with a per provider pointer to the latest report (`route:diagnosis:latest:<provider-id>`). The domain type `models/diagnosis.Diagnosis` is marshaled directly.
+
+| Field | Type | Notes |
+|-------|------|-------|
+| `id`, `provider_id` | UUID | |
+| `customer_id` | UUID | The requester; not exposed externally (`WebhookMessage`) |
+| `status` | enum | `running`, `completed`, `failed` |
+| `scenarios` | []enum | `static`, `signal`, `inbound`, `invite_probe`, `real_call`. Default (empty request): `static`, `signal`, `inbound`. The default scenarios cost nothing |
+| `destination`, `source`, `inbound_number_id`, `observe_inbound` | | Echo of the request. The numbers are shown to the operator who typed them and never go to the interpretation helper |
+| `steps` | []Step | `id`, `scenario`, `status` (`running`, `pass`, `warn`, `fail`, `skipped`), `summary` (one fixed English line, no numbers), `evidence`, `hint_code`, `tm_start` |
+| `tm_create`, `tm_update` | timestamp | `tm_update` moves at every step change |
+
+A step is appended as `running` when it starts and replaced when it ends. A report that is `running` and has no update for 8 minutes is shown as `failed` with a `runner` step (`runner_lost`) when read; the stored value is not changed. A run that panics ends `failed` with a `runner` step (`runner_panic`); a run that is stopped because the service stops ends `failed` (hint `shutdown`). Step verdicts come from the pure functions in `pkg/diagnosishandler/rules.go`: the same input gives the same result, with no clock or randomness. `Diagnosis.HelperSteps()` reduces the steps to the allowlisted evidence keys (codes, counts, milliseconds, booleans, header names) for the interpretation helper.
+
+#### Limits
+
+| Rule | Value |
+|------|-------|
+| Running diagnoses per provider | 1 (Redis lock, TTL 480 s, so a lost runner blocks the provider for at most 8 minutes: `409 diagnosis_running`) |
+| `invite_probe` per provider | 5 per hour (fixed window, `429 rate_limit_invite_probe`) |
+| `real_call` per provider | 5 per hour (fixed window, `429 rate_limit_real_call`) |
+| Run deadline | 420 s |
+| Step budgets (minimum remaining time to start a scenario) | static 5 s, signal 40 s, inbound 45 s, invite probe 40 s, real call 100 s, inbound observation 125 s; a scenario that does not fit is recorded as `skipped` (`budget_exceeded`) |
+
+The limit numbers are initial defaults with no measured basis. The window is fixed, so a burst at the border of two windows can reach 10 in an hour. A counter is taken at admission and given back only when nothing was sent (the probe was busy, did not resolve, was refused with 400 or 503, or the input could not be sent). A real call counter is never given back: a create that failed may still have sent a call. A scenario that was skipped for lack of time budget or because the service stopped keeps its counter too. A Redis error refuses the request (fail closed). A refused request stores no report: the `429` and `409` errors carry the reason. The limits are per provider; many providers can be diagnosed in parallel, and the server cannot prove that a `source` or `destination` is the operator's own number.
+
+Destination checks for the scenarios that can cost money: E.164, a national number of at least 6 digits, and not a small premium prefix (`+1900`, `+1976`, `+44909`, `+44908`, `+4990`). `source` of a real call must be E.164. The inbound number must belong to the requesting customer; a foreign number is refused as not found.
+
+#### Health verdict
+
+`health_status` keeps three values and `result_code` holds the last probe result (`varchar(32)`, migration `000002`). The health check stores the status and the code the probe returned. A status that is not `healthy`, `unhealthy` or `unknown`, or an empty code, is stored as `unknown` with `check-failed`; an RPC error (other than a cancelled service context) also stores `unknown` with `check-failed`, so a previous value never looks current. A cancelled service context stores nothing. A changed hostname resets `health_status`, `health_checked_at` and `result_code`.
 
 ### Dialroute
 

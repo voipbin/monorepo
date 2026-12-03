@@ -76,11 +76,17 @@ teardown() {
     [ "$output" -eq 0 ]
 }
 
-@test "compose: environment sets exactly the four intended variables" {
-    # Count first, so a fifth variable cannot slip in alongside the four
+@test "compose: environment sets exactly the six intended variables" {
+    # Count first, so a seventh variable cannot slip in alongside the six
     # asserted below.
     run bash -c "awk '/^    environment:/{f=1;next} /^    [a-z]/{f=0} f' '$COMPOSE' | grep -cE '^      - [A-Z_]+='"
-    [ "$output" -eq 4 ]
+    [ "$output" -eq 6 ]
+
+    # VOIP-1746: the probe API of the voip-kamailio-docker stack. Both values
+    # come from Komodo variables, never literals (the URL holds an internal
+    # address and the token is a secret).
+    [ "$(grep -cE '^[[:space:]]*-[[:space:]]*KAMAILIO_PROBE_URL=\[\[VOIP_KAMAILIO__PROBE_URL\]\]$' "$COMPOSE")" -eq 1 ]
+    [ "$(grep -cE '^[[:space:]]*-[[:space:]]*KAMAILIO_PROBE_TOKEN=\[\[VOIP_KAMAILIO__PROBE_TOKEN\]\]$' "$COMPOSE")" -eq 1 ]
 
     [ "$(grep -cE '^[[:space:]]*-[[:space:]]*RABBITMQ_ADDRESS=\[\[BIN_MANAGER__RABBITMQ_ADDRESS\]\]$' "$COMPOSE")" -eq 1 ]
     [ "$(grep -cE '^[[:space:]]*-[[:space:]]*PROMETHEUS_LISTEN_ADDRESS=:2112$' "$COMPOSE")" -eq 1 ]

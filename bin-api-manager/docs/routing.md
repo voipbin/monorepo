@@ -501,6 +501,11 @@ Public endpoint — no authentication required. Redeems a token issued by `POST 
 | GET | `/providers/:id` | bin-direct-manager | Get provider |
 | PUT | `/providers/:id` | bin-direct-manager | Update provider |
 | DELETE | `/providers/:id` | bin-direct-manager | Delete provider |
+| POST | `/providers/:id/diagnoses` | bin-route-manager | Start a provider diagnosis (202, async). ProjectSuperAdmin only, direct access refused. Body is optional; empty `scenarios` runs static, signal, inbound. `invite_probe` can be billed and `real_call` is billed. 409 `diagnosis_running`, 429 `rate_limit_invite_probe` / `rate_limit_real_call` |
+| GET | `/providers/:id/diagnoses/latest` | bin-route-manager | Latest diagnosis report of the provider |
+| GET | `/providers/:id/diagnoses/:diagnosis_id` | bin-route-manager | One diagnosis report (404 if it belongs to another provider) |
+| POST | `/providers/:id/diagnoses/:diagnosis_id/interpret` | bin-ai-manager | LLM helper explanation and suggestions. Sends only a reduced view (no header values, numbers, request URI; prefix and postfix as shapes). `available=false` with 200 when the platform key is missing |
+| GET | `/provider_helper/status` | bin-ai-manager | Whether the provider diagnosis helper is available |
 | GET | `/providercalls` | bin-direct-manager | List provider calls |
 | POST | `/providercalls` | bin-direct-manager | Create provider call |
 | GET | `/providercalls/:id` | bin-direct-manager | Get provider call |

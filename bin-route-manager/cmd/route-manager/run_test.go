@@ -20,6 +20,7 @@ import (
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-route-manager/internal/config"
+	"monorepo/bin-route-manager/pkg/diagnosishandler"
 	"monorepo/bin-route-manager/pkg/providercallhandler"
 	"monorepo/bin-route-manager/pkg/providerhandler"
 	"monorepo/bin-route-manager/pkg/routehandler"
@@ -133,7 +134,7 @@ func Test_runRequestListen(t *testing.T) {
 				return nil
 			})
 
-		if err := runRequestListen(mockSock, mockProvider, mockProviderCall, mockRoute); err != nil {
+		if err := runRequestListen(mockSock, mockProvider, mockProviderCall, mockRoute, diagnosishandler.NewMockDiagnosisHandler(mc)); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
 
@@ -156,7 +157,7 @@ func Test_runRequestListen(t *testing.T) {
 		// ConsumeRPC has no expectation: a call would fail the test
 		mockSock.EXPECT().QueueCreate(queue, "normal").Return(context.DeadlineExceeded)
 
-		if err := runRequestListen(mockSock, mockProvider, mockProviderCall, mockRoute); err != nil {
+		if err := runRequestListen(mockSock, mockProvider, mockProviderCall, mockRoute, diagnosishandler.NewMockDiagnosisHandler(mc)); err != nil {
 			t.Errorf("Wrong match. expect: nil, got: %v", err)
 		}
 	})

@@ -29,6 +29,7 @@ type Provider struct {
 	// health check
 	HealthStatus    string     `json:"health_status"     db:"health_status"`
 	HealthCheckedAt *time.Time `json:"health_checked_at" db:"health_checked_at"`
+	ResultCode      string     `json:"result_code"       db:"result_code"` // last probe result: a SIP response code, no-response, dns-failure or check-failed
 
 	// timestamp
 	TMCreate *time.Time `json:"tm_create" db:"tm_create"`
@@ -55,4 +56,11 @@ const (
 	HealthStatusUnknown   = "unknown"
 	HealthStatusHealthy   = "healthy"
 	HealthStatusUnhealthy = "unhealthy"
+)
+
+// Result code values that are not a SIP response code.
+const (
+	ResultCodeNoResponse  = "no-response"  // nothing answered within the timeout
+	ResultCodeDNSFailure  = "dns-failure"  // the name does not resolve
+	ResultCodeCheckFailed = "check-failed" // the probe means failed, health_status is unknown
 )

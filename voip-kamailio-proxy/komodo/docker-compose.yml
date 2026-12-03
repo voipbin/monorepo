@@ -1,15 +1,17 @@
-# Komodo Stack definition for voip-kamailio-proxy (VOIP-1486).
+# Komodo Stack definition for voip-kamailio-proxy (VOIP-1486, VOIP-1746).
 # See voip-kamailio-proxy/docs/plans/2026-09-07-kamailio-proxy-komodo-stack-design.md
-# for the design and its evidence.
+# for the original design and its evidence.
 #
-# This is a STANDALONE stack, not a sidecar. The service was originally
-# deployed by voip-kamailio-ansible onto the GCP Kamailio VMs, co-located with
-# the Kamailio SIP daemon, on the premise that the SIP OPTIONS probe had to
-# leave from Kamailio's own source address. That premise was measured and
-# refuted: Kamailio's SIP address and the host's default egress address are
-# already different, and the carrier answers OPTIONS from every source address
-# tested. The probe only needs egress to the carrier, which any container on
-# the production bridge has, so the service runs on its own.
+# This is a STANDALONE stack, not a sidecar. The service does not open a SIP
+# socket of its own. Since VOIP-1746 every SIP request it reports on (the
+# periodic OPTIONS health check, the diagnostic OPTIONS, the INVITE probe) is
+# sent by Kamailio, through the token protected probe API it serves on its
+# internal listener, so the request leaves from the socket real calls use.
+# The earlier design (VOIP-1486) sent from this container's own address and
+# recorded that the one carrier measured answered from any source address; a
+# provider that filters by source address would have given a false result.
+# The service therefore needs a network path to that listener and the shared
+# token (KAMAILIO_PROBE_URL, KAMAILIO_PROBE_TOKEN below).
 services:
   kamailio-proxy:
     image: voipbin/voip-kamailio-proxy:__IMAGE_TAG__
@@ -45,12 +47,19 @@ services:
     environment:
       - RABBITMQ_ADDRESS=[[BIN_MANAGER__RABBITMQ_ADDRESS]]
       - SIP_TIMEOUT=5s
+      # VOIP-1746: address (http://host:port, no path) and token of the probe API
+      # of the voip-kamailio-docker stack. Both are Komodo variables that must
+      # exist before this stack is deployed; the token has the same value as the
+      # one in voip-kamailio-docker (VOIP_KAMAILIO__PROBE_TOKEN). If either is
+      # missing or invalid the service reports every provider as unknown and
+      # answers 503 to the diagnostic RPCs: there is no direct fallback.
+      - KAMAILIO_PROBE_URL=[[VOIP_KAMAILIO__PROBE_URL]]
+      - KAMAILIO_PROBE_TOKEN=[[VOIP_KAMAILIO__PROBE_TOKEN]]
       - PROMETHEUS_ENDPOINT=/metrics
       - PROMETHEUS_LISTEN_ADDRESS=:2112
     # No command: this image sets ENTRYPOINT ["/app/bin/kamailio-proxy"]
     # (Dockerfile:17), unlike the bin-*-manager images. No container_name
-    # (Compose rejects it with replicas > 1), no cap_add: NET_RAW (the probe
-    # uses an ordinary net.DialUDP socket, not a raw socket), and no
+    # (Compose rejects it with replicas > 1), no cap_add: NET_RAW (the service sends no SIP itself), and no
     # depends_on (the RabbitMQ handler retries connection forever at 1s
     # intervals, rabbitmqhandler/main.go:244).
     networks:

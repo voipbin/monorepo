@@ -19,6 +19,7 @@ With the Provider API you can:
 - Manage provider credentials
 - Define routing preferences
 - Monitor provider status
+- Diagnose a provider that does not work with the deep diagnosis (see :ref:`Provider Diagnosis <provider-diagnosis-overview>`)
 
 
 Easy Provider Setup

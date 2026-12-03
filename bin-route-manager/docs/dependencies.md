@@ -20,7 +20,13 @@ The following services send RPC requests to this service:
 
 ### Downstream Services (called via RabbitMQ RPC)
 
-This service does not make outbound RPC calls to other services.
+The diagnosis (`pkg/diagnosishandler`) and the health check call, through `bin-common-handler/pkg/requesthandler`:
+
+- `voip-kamailio-proxy`: health check, OPTIONS diagnose, INVITE probe, allow list read (`pstn-allowed`)
+- `bin-call-manager`: dial preview, call get / list / hangup, digits, RTP statistics, channel get (source address of an inbound leg); calls are created through `bin-call-manager` by `providercallhandler`
+- `bin-number-manager`: inbound number get (ownership check)
+- `bin-flow-manager`: temporary flow create / delete (real call scenario)
+- `bin-timeline-manager`: SIP analysis (RTCP quality of the real call, best effort)
 
 ### Event Subscriptions (consumed)
 
@@ -37,12 +43,17 @@ Direct monorepo dependencies (via `replace` directives in `go.mod`):
 | Module | Usage |
 |--------|-------|
 | `monorepo/bin-common-handler` | sockhandler, requesthandler, notifyhandler, databasehandler, utilhandler |
+| `monorepo/bin-call-manager` | Models only: `dialspec`, `rtpstat`, `call` (call fields, metadata key `provider_diagnosis`), `channel` |
+| `monorepo/bin-number-manager` | Model only: `number` |
+| `monorepo/bin-timeline-manager` | Model only: `sipmessage` (RTCP quality) |
 
 Notable third-party dependencies:
 
 | Library | Purpose |
 |---------|---------|
 | `github.com/gofrs/uuid` | UUID generation and parsing |
+| `github.com/ttacon/libphonenumber` | E.164 parsing of the destination and the source of a diagnosis (the library call-manager uses) |
+| `github.com/go-redis/redis/v8` | Diagnosis reports, lock and counter scripts (Lua) |
 | `github.com/Masterminds/squirrel` | SQL query builder |
 | `go.uber.org/mock` | Interface mock generation for tests |
 | `github.com/prometheus/client_golang` | Metrics exposure |

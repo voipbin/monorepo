@@ -146,7 +146,7 @@ func Test_runOnce_fullPageWithoutCreateTime_stops(t *testing.T) {
 		Return(&requesthandler.KamailioProviderHealthResult{Status: "healthy", ResultCode: "200"}, nil).
 		Times(int(healthCheckPageSize))
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, gomock.Any(), "healthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, gomock.Any(), "healthy", gomock.Any(), gomock.Any()).
 		Return(nil).
 		Times(int(healthCheckPageSize))
 
@@ -170,7 +170,7 @@ func Test_checkProvider_updateFails_doesNotPanic(t *testing.T) {
 		KamailioV1ProviderHealthCheck(ctx, "sip.example.invalid").
 		Return(&requesthandler.KamailioProviderHealthResult{Status: "unhealthy", ResultCode: "503"}, nil)
 	mockDB.EXPECT().
-		ProviderUpdateHealthStatus(ctx, p.ID, "unhealthy", gomock.Any()).
+		ProviderUpdateHealthStatus(ctx, p.ID, "unhealthy", gomock.Any(), gomock.Any()).
 		Return(errors.New("update failed"))
 
 	h := &healthCheckHandler{db: mockDB, reqHandler: mockReq, locker: newAlwaysSucceedsLocker(mc)}

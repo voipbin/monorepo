@@ -58,6 +58,8 @@ var configEnvKeys = []string{
 	"PROMETHEUS_ENDPOINT",
 	"PROMETHEUS_LISTEN_ADDRESS",
 	"SIP_TIMEOUT",
+	"KAMAILIO_PROBE_URL",
+	"KAMAILIO_PROBE_TOKEN",
 }
 
 type configSnapshot struct {
@@ -67,6 +69,8 @@ type configSnapshot struct {
 	prometheusEndpoint      string
 	prometheusListenAddress string
 	sipTimeout              time.Duration
+	kamailioProbeURL        string
+	kamailioProbeToken      string
 }
 
 func snapshotConfig() configSnapshot {
@@ -77,6 +81,8 @@ func snapshotConfig() configSnapshot {
 		prometheusEndpoint:      prometheusEndpoint,
 		prometheusListenAddress: prometheusListenAddress,
 		sipTimeout:              sipTimeout,
+		kamailioProbeURL:        kamailioProbeURL,
+		kamailioProbeToken:      kamailioProbeToken,
 	}
 }
 
@@ -98,6 +104,8 @@ func runInitVariable(t *testing.T, args []string, env map[string]string) configS
 		prometheusEndpoint = saved.prometheusEndpoint
 		prometheusListenAddress = saved.prometheusListenAddress
 		sipTimeout = saved.sipTimeout
+		kamailioProbeURL = saved.kamailioProbeURL
+		kamailioProbeToken = saved.kamailioProbeToken
 		pflag.CommandLine = savedFlags
 		os.Args = savedArgs
 	})
@@ -144,6 +152,8 @@ func Test_initVariable_env(t *testing.T) {
 		"PROMETHEUS_ENDPOINT":       "/env-metrics",
 		"PROMETHEUS_LISTEN_ADDRESS": ":3111",
 		"SIP_TIMEOUT":               "3s",
+		"KAMAILIO_PROBE_URL":        "http://kamailio.example:5060",
+		"KAMAILIO_PROBE_TOKEN":      "env-token-0123456789",
 	})
 
 	want := configSnapshot{
@@ -153,6 +163,8 @@ func Test_initVariable_env(t *testing.T) {
 		prometheusEndpoint:      "/env-metrics",
 		prometheusListenAddress: ":3111",
 		sipTimeout:              3 * time.Second,
+		kamailioProbeURL:        "http://kamailio.example:5060",
+		kamailioProbeToken:      "env-token-0123456789",
 	}
 	if got != want {
 		t.Errorf("Wrong env configuration.\nexpect: %+v\ngot: %+v", want, got)
@@ -166,7 +178,7 @@ func Test_initVariable_flags(t *testing.T) {
 		"--interface_name=flagif0",
 		"--prometheus_endpoint=/flag-metrics",
 		"--prometheus_listen_address=:4222",
-		"--sip_timeout=7s",
+		"--sip_timeout=4s",
 	}, nil)
 
 	want := configSnapshot{
@@ -175,7 +187,7 @@ func Test_initVariable_flags(t *testing.T) {
 		interfaceName:           "flagif0",
 		prometheusEndpoint:      "/flag-metrics",
 		prometheusListenAddress: ":4222",
-		sipTimeout:              7 * time.Second,
+		sipTimeout:              4 * time.Second,
 	}
 	if got != want {
 		t.Errorf("Wrong flag configuration.\nexpect: %+v\ngot: %+v", want, got)
@@ -184,14 +196,14 @@ func Test_initVariable_flags(t *testing.T) {
 
 func Test_initVariable_flagOverEnv(t *testing.T) {
 	got := runInitVariable(t,
-		[]string{"--interface_name=flagif0", "--sip_timeout=7s"},
+		[]string{"--interface_name=flagif0", "--sip_timeout=4s"},
 		map[string]string{"INTERFACE_NAME": "envif0", "SIP_TIMEOUT": "3s"},
 	)
 
 	if got.interfaceName != "flagif0" {
 		t.Errorf("Expected the flag to win over the environment, got interface %q", got.interfaceName)
 	}
-	if got.sipTimeout != 7*time.Second {
+	if got.sipTimeout != 4*time.Second {
 		t.Errorf("Expected the flag to win over the environment, got timeout %v", got.sipTimeout)
 	}
 }
@@ -237,5 +249,59 @@ func Test_initProm_listenError(t *testing.T) {
 	e := waitLogEntry(t, hook, "Could not start prometheus server", "99999")
 	if e.Level != logrus.ErrorLevel {
 		t.Errorf("Expected error level, got %v", e.Level)
+	}
+}
+
+func Test_initVariable_sipTimeoutClamp(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		want time.Duration
+	}{
+		{"below one second", "500ms", time.Second},
+		{"zero", "0s", time.Second},
+		{"negative", "-3s", time.Second},
+		{"lower bound", "1s", time.Second},
+		{"upper bound", "5s", 5 * time.Second},
+		{"above five seconds", "8s", 5 * time.Second},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			hook := isolateLogger(t)
+			got := runInitVariable(t, nil, map[string]string{"SIP_TIMEOUT": tt.env})
+			if got.sipTimeout != tt.want {
+				t.Errorf("Expected %v, got %v", tt.want, got.sipTimeout)
+			}
+			clamped := tt.want != mustParse(t, tt.env)
+			var warned bool
+			for _, e := range hook.AllEntries() {
+				if e.Level == logrus.WarnLevel && strings.Contains(e.Message, "outside") {
+					warned = true
+				}
+			}
+			if warned != clamped {
+				t.Errorf("Expected a clamp warning = %v, got %v", clamped, warned)
+			}
+		})
+	}
+}
+
+func mustParse(t *testing.T, s string) time.Duration {
+	t.Helper()
+	d, err := time.ParseDuration(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+// Test_initVariable_probeIsEnvironmentOnly verifies the token has no flag: a flag
+// would show it in the process arguments and in --help.
+func Test_initVariable_probeIsEnvironmentOnly(t *testing.T) {
+	runInitVariable(t, nil, nil)
+	for _, name := range []string{"kamailio_probe_token", "kamailio_probe_url"} {
+		if pflag.Lookup(name) != nil {
+			t.Errorf("%s must not be a flag", name)
+		}
 	}
 }

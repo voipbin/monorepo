@@ -79,6 +79,9 @@ type CacheHandler interface {
 	// Assistant Builder daily turn counter (see builder.go).
 	BuilderChatCountIncr(ctx context.Context, customerID uuid.UUID, ttl time.Duration) (int64, error)
 	BuilderFlowChatCountIncr(ctx context.Context, customerID uuid.UUID, ttl time.Duration) (int64, error)
+
+	// Provider helper daily interpretation counter (see provider_helper.go).
+	ProviderHelperCountIncr(ctx context.Context, customerID uuid.UUID, ttl time.Duration) (int64, error)
 }
 
 // NewHandler creates DBHandler

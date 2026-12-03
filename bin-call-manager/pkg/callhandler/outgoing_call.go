@@ -191,8 +191,11 @@ func (h *callHandler) CreateCallOutgoing(
 		return nil, err
 	}
 
-	// validate customer's account balance
-	if validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination); !validBalance {
+	// validate customer's account balance.
+	// A provider diagnosis call is an admin operation test that billing-manager does not charge, so it needs no balance.
+	if call.IsProviderDiagnosisMetadata(metadata) {
+		log.Debugf("Skip the balance validation for a provider diagnosis call. customer_id: %s", customerID)
+	} else if validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination); !validBalance {
 		log.Debugf("Could not pass the balance validation. customer_id: %s", customerID)
 		return nil, fmt.Errorf("could not pass the balance validation")
 	}
@@ -419,11 +422,11 @@ func (h *callHandler) getDialURITel(ctx context.Context, c *call.Call) (*dialTar
 		return nil, err
 	}
 
-	userPart := pr.TechPrefix + c.Destination.Target + pr.TechPostfix
-	res := fmt.Sprintf("pjsip/%s/sip:%s@%s;transport=%s", pjsipEndpointOutgoing, userPart, pr.Hostname, constTransportUDP)
+	spec := BuildDialSpec(pr, c.Destination.Target, log)
 
 	return &dialTarget{
-		URI:         res,
+		URI:         spec.DialString,
+		Spec:        spec,
 		TechHeaders: pr.TechHeaders,
 		Codecs:      pr.Codecs,
 		ProviderID:  pr.ID,
@@ -646,7 +649,17 @@ func (h *callHandler) createChannelOutgoing(ctx context.Context, c *call.Call) e
 	// (transport, CALLERID, PAI when anonymous) overwrite on collision.
 	// mergeTechHeaders additionally enforces the reserved-key denylist.
 	channelVariables := map[string]string{}
-	techApplied, techSkipped := mergeTechHeaders(channelVariables, target.TechHeaders, log)
+	var techApplied, techSkipped int
+	if target.Spec != nil {
+		// the provider path: the tech headers were already filtered by BuildDialSpec.
+		for k, v := range target.Spec.TechVariables {
+			channelVariables[k] = v
+		}
+		techApplied = len(target.Spec.Headers)
+		techSkipped = len(target.Spec.SkippedHeaders)
+	} else {
+		techApplied, techSkipped = mergeTechHeaders(channelVariables, target.TechHeaders, log)
+	}
 
 	transport := getDestinationTransport(target.URI)
 	setChannelVariableTransport(channelVariables, transport)
@@ -656,7 +669,11 @@ func (h *callHandler) createChannelOutgoing(ctx context.Context, c *call.Call) e
 		return err
 	}
 	setChannelVariableCodecs(channelVariables, c.Metadata)
-	setProviderCodecs(channelVariables, target.Codecs)
+	if target.Spec != nil {
+		setSpecCodecs(channelVariables, target.Spec) // the codec header of the dial spec, the same one the preview shows
+	} else {
+		setProviderCodecs(channelVariables, target.Codecs)
+	}
 	if target.Codecs != "" {
 		log.Debugf("Provider codec applied for dial attempt. provider_id: %s, codecs: %s",
 			target.ProviderID, target.Codecs)

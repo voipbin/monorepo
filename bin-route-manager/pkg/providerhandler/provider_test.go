@@ -297,6 +297,7 @@ func Test_Update(t *testing.T) {
 				provider.FieldDetail:          tt.detail,
 				provider.FieldCodecs:          "",
 				provider.FieldHealthStatus:    provider.HealthStatusUnknown,
+				provider.FieldResultCode:      "",
 				provider.FieldHealthCheckedAt: nil,
 			}
 			// Pre-fetch to check hostname, then update, then final get.
@@ -368,6 +369,7 @@ func Test_Update_PartialUpdate(t *testing.T) {
 			expectFields: map[provider.Field]any{
 				provider.FieldHostname:        "new.example.com",
 				provider.FieldHealthStatus:    provider.HealthStatusUnknown,
+				provider.FieldResultCode:      "",
 				provider.FieldHealthCheckedAt: nil,
 			},
 		},

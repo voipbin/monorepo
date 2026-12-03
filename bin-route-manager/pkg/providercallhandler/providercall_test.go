@@ -125,7 +125,7 @@ func Test_Create_NoActions_HappyPath(t *testing.T) {
 	mockDB.EXPECT().ProviderCallGet(ctx, gomock.Any()).Return(persistedPC, nil)
 	mockNotify.EXPECT().PublishEvent(ctx, providercall.EventTypeProviderCallCreated, persistedPC).Return()
 
-	res, err := h.Create(ctx, customerID, providerID, flowID, nil, source, destinations, "auto")
+	res, err := h.Create(ctx, customerID, providerID, flowID, nil, source, destinations, "auto", nil)
 	if err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
@@ -164,7 +164,7 @@ func Test_Create_TempFlowCleanup_OnCallsCreateFailure(t *testing.T) {
 	// Cleanup of the orphaned temp flow MUST fire.
 	mockReq.EXPECT().FlowV1FlowDelete(ctx, tempFlowID).Return(stubFlow(tempFlowID), nil)
 
-	if _, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "auto"); err == nil {
+	if _, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "auto", nil); err == nil {
 		t.Fatal("expected error when CallV1CallsCreate fails")
 	}
 }
@@ -201,7 +201,7 @@ func Test_Create_WithActions_CreatesTempFlow(t *testing.T) {
 	mockDB.EXPECT().ProviderCallGet(ctx, gomock.Any()).Return(persistedPC, nil)
 	mockNotify.EXPECT().PublishEvent(ctx, providercall.EventTypeProviderCallCreated, persistedPC).Return()
 
-	if _, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "auto"); err != nil {
+	if _, err := h.Create(ctx, customerID, providerID, uuid.Nil, actions, nil, destinations, "auto", nil); err != nil {
 		t.Fatalf("unexpected err: %v", err)
 	}
 }

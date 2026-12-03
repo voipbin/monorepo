@@ -15,10 +15,12 @@ import (
 	bridge "monorepo/bin-call-manager/models/bridge"
 	call "monorepo/bin-call-manager/models/call"
 	channel "monorepo/bin-call-manager/models/channel"
+	dialspec "monorepo/bin-call-manager/models/dialspec"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	recording "monorepo/bin-call-manager/models/recording"
+	rtpstat "monorepo/bin-call-manager/models/rtpstat"
 	address "monorepo/bin-common-handler/models/address"
 	customer "monorepo/bin-customer-manager/models/customer"
 	action "monorepo/bin-flow-manager/models/action"
@@ -269,6 +271,21 @@ func (m *MockCallHandler) Delete(ctx context.Context, id uuid.UUID) (*call.Call,
 func (mr *MockCallHandlerMockRecorder) Delete(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockCallHandler)(nil).Delete), ctx, id)
+}
+
+// DialPreview mocks base method.
+func (m *MockCallHandler) DialPreview(ctx context.Context, providerID uuid.UUID, destination string) (*dialspec.DialSpec, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DialPreview", ctx, providerID, destination)
+	ret0, _ := ret[0].(*dialspec.DialSpec)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DialPreview indicates an expected call of DialPreview.
+func (mr *MockCallHandlerMockRecorder) DialPreview(ctx, providerID, destination any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DialPreview", reflect.TypeOf((*MockCallHandler)(nil).DialPreview), ctx, providerID, destination)
 }
 
 // DigitsGet mocks base method.
@@ -568,6 +585,21 @@ func (m *MockCallHandler) Play(ctx context.Context, callID uuid.UUID, runNext bo
 func (mr *MockCallHandlerMockRecorder) Play(ctx, callID, runNext, urls any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Play", reflect.TypeOf((*MockCallHandler)(nil).Play), ctx, callID, runNext, urls)
+}
+
+// RTPStats mocks base method.
+func (m *MockCallHandler) RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.Stats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RTPStats", ctx, callID)
+	ret0, _ := ret[0].(*rtpstat.Stats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RTPStats indicates an expected call of RTPStats.
+func (mr *MockCallHandlerMockRecorder) RTPStats(ctx, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RTPStats", reflect.TypeOf((*MockCallHandler)(nil).RTPStats), ctx, callID)
 }
 
 // RecordingStart mocks base method.

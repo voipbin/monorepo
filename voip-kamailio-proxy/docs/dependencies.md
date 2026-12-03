@@ -55,5 +55,7 @@ The large transitive replace list is inherited from `bin-common-handler`'s own m
 | Dependency | Purpose |
 |-----------|---------|
 | RabbitMQ | Message bus for RPC request/response |
+| Kamailio probe API | `voip-kamailio-docker` (`monorepo-voip`): HTTP on Kamailio's internal listener, token protected. Sends every SIP request this service reports on. Contract `voip-kamailio-docker/docs/provider-probe-api.md` |
+| DNS resolver | Resolves provider names (A and SRV) to tell a DNS failure from a probe failure |
 
 The service does not depend on MySQL, Redis, or any other storage system. All state is transient.

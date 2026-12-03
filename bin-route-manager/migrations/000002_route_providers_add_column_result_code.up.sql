@@ -1,0 +1,1 @@
+ALTER TABLE route_providers ADD COLUMN result_code varchar(32) NOT NULL DEFAULT '', ALGORITHM=INPLACE, LOCK=NONE;

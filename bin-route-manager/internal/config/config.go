@@ -25,6 +25,7 @@ type Config struct {
 	RedisPassword           string
 	HealthCheckInterval     time.Duration
 	SipGatewayFQDNForPSTN   string
+	SignalingPublicAddress  string
 }
 
 // Get returns the current configuration
@@ -46,6 +47,7 @@ func Bootstrap(cmd *cobra.Command) error {
 	f.Int("redis_database", 1, "Redis database index")
 	f.Duration("health_check_interval", 30*time.Second, "Provider health check interval")
 	f.String("external_sip_gateway_fqdn_for_pstn", "", "Public SIP gateway FQDN:port (e.g. pstn.voipbin.net:5060) registered on Telnyx as an FQDN connection")
+	f.String("signaling_public_address", "", "Optional public signaling address of the platform, shown only as a hint text in provider diagnosis reports")
 
 	bindings := map[string]string{
 		"rabbitmq_address":                   "RABBITMQ_ADDRESS",
@@ -57,6 +59,7 @@ func Bootstrap(cmd *cobra.Command) error {
 		"redis_database":                     "REDIS_DATABASE",
 		"health_check_interval":              "HEALTH_CHECK_INTERVAL",
 		"external_sip_gateway_fqdn_for_pstn": "EXTERNAL_SIP_GATEWAY_FQDN_FOR_PSTN",
+		"signaling_public_address":           "SIGNALING_PUBLIC_ADDRESS",
 	}
 
 	for flagKey, envKey := range bindings {
@@ -86,6 +89,7 @@ func LoadGlobalConfig() {
 			RedisPassword:           viper.GetString("redis_password"),
 			HealthCheckInterval:     viper.GetDuration("health_check_interval"),
 			SipGatewayFQDNForPSTN:   viper.GetString("external_sip_gateway_fqdn_for_pstn"),
+			SignalingPublicAddress:  viper.GetString("signaling_public_address"),
 		}
 	})
 }
