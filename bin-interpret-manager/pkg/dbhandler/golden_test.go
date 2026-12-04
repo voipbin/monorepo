@@ -184,13 +184,13 @@ func Test_buildListUnbound_golden(t *testing.T) {
 		{
 			name:       "by peer call",
 			build:      func() (string, []any, error) { return buildListUnboundByPeerCall(id).ToSql() },
-			expectSQL:  goldenSelect + " FROM interpret_interprets WHERE status = ? AND call_id IS NULL AND peer_call_id IS NOT NULL AND peer_call_id = ? ORDER BY tm_create ASC",
+			expectSQL:  goldenSelect + " FROM interpret_interprets WHERE status = ? AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL AND peer_call_id = ? ORDER BY tm_create ASC",
 			expectArgs: []any{"initiating", id.Bytes()},
 		},
 		{
 			name:       "all, limited",
 			build:      func() (string, []any, error) { return buildListUnbound(20).ToSql() },
-			expectSQL:  goldenSelect + " FROM interpret_interprets WHERE status = ? AND call_id IS NULL AND peer_call_id IS NOT NULL ORDER BY tm_create ASC LIMIT 20",
+			expectSQL:  goldenSelect + " FROM interpret_interprets WHERE status = ? AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL ORDER BY tm_create ASC LIMIT 20",
 			expectArgs: []any{"initiating"},
 		},
 	}
@@ -221,7 +221,7 @@ func Test_buildBindCall_golden(t *testing.T) {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 
-	expect := "UPDATE interpret_interprets SET call_id = ?, tm_update = ? WHERE id = ? AND status = ? AND call_id IS NULL"
+	expect := "UPDATE interpret_interprets SET call_id = ?, tm_update = ? WHERE id = ? AND status = ? AND call_id IS NULL AND tm_delete IS NULL"
 	if sql != expect {
 		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
 	}

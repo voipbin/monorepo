@@ -282,3 +282,36 @@ func Test_Stop_callJoin(t *testing.T) {
 		t.Errorf("expected ok, got: %v", err)
 	}
 }
+
+// The call_join path always snoops with spy none and whisper out. Any other direction is rejected before
+// anything is read or created: gomock fails on any call, because no call is expected.
+func Test_startReferenceTypeCallJoin_rejectsOtherDirections(t *testing.T) {
+	callID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-000000000001")
+
+	tests := []struct {
+		name   string
+		listen externalmedia.Direction
+		speak  externalmedia.Direction
+	}{
+		{"listen in", externalmedia.DirectionIn, externalmedia.DirectionOut},
+		{"listen out", externalmedia.DirectionOut, externalmedia.DirectionOut},
+		{"listen both", externalmedia.DirectionBoth, externalmedia.DirectionOut},
+		{"speak none", externalmedia.DirectionNone, externalmedia.DirectionNone},
+		{"speak in", externalmedia.DirectionNone, externalmedia.DirectionIn},
+		{"speak both", externalmedia.DirectionNone, externalmedia.DirectionBoth},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, _ := newCovHandler(t)
+
+			res, err := h.Start(context.Background(), uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000e1"), externalmedia.ReferenceTypeCallJoin, callID, "INCOMING", "", "", "", "", "", tt.listen, tt.speak)
+			if err == nil || !strings.Contains(err.Error(), "supports only listen none and speak out") {
+				t.Fatalf("expected the direction error, got: %v", err)
+			}
+			if res != nil {
+				t.Errorf("expected nil result, got: %v", res)
+			}
+		})
+	}
+}

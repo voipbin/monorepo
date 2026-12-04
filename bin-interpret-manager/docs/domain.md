@@ -21,9 +21,9 @@ Fields:
 
 The webhook message exposes `call_id`, `peer_call_id`, `language`, `peer_language` and `peer_voice_id` (no media ids, pod ids, rotation fields or error message).
 
-Legacy columns: `origin_call_id`, `origin_language`, `origin_voice_id`, `origin_transcribe_id`, `peer_transcribe_id`, `origin_speaking_id`, `peer_speaking_id`, `origin_speaking_pod_id`, `peer_speaking_pod_id`, `origin_prev_transcribe_id`, `peer_prev_transcribe_id` still exist in the table from the pair model. They are neither read nor written and are dropped in a later change. A row of the pair model has `call_id` NULL and no `peer_call_id` binding, so it is never matched as an unbound peer row.
+Legacy columns: `origin_call_id`, `origin_language`, `origin_voice_id`, `origin_transcribe_id`, `peer_transcribe_id`, `origin_speaking_id`, `peer_speaking_id`, `origin_speaking_pod_id`, `peer_speaking_pod_id`, `origin_prev_transcribe_id`, `peer_prev_transcribe_id` still exist in the table from the pair model. They are neither read nor written and are dropped in a later change. A row of the pair model has `call_id` NULL, a filled `origin_call_id` and `peer_call_id`, and a NULL `language`, so the `language IS NOT NULL` condition keeps it from being matched as an unbound peer row.
 
-Unbound peer row: `status = initiating AND call_id IS NULL AND peer_call_id IS NOT NULL`. The hangup lookup (`InterpretListUnboundByPeerCall`), the bind retry (`InterpretListUnbound`) and the tests use this one condition. `InterpretBindCall` sets `call_id` with a compare-and-set (`WHERE id = ? AND call_id IS NULL AND status = 'initiating'`) and reports whether the caller won.
+Unbound peer row: `status = initiating AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL` (soft deleted rows are excluded). The hangup lookup (`InterpretListUnboundByPeerCall`), the bind retry (`InterpretListUnbound`) and the tests use this one condition. `InterpretBindCall` sets `call_id` with a compare-and-set (`WHERE id = ? AND call_id IS NULL AND status = 'initiating' AND tm_delete IS NULL`) and reports whether the caller won.
 
 ### Utterance
 One translated sentence. Table `interpret_utterances`. `speaker_call_id` is the session call and `listener_call_id` is `peer_call_id`.
@@ -51,3 +51,5 @@ The settings given by the API, the connect option and the `interpret_start` acti
 - **Active session limit.** `INTERPRET_MAX_SESSIONS_PER_CUSTOMER` (default 20) counts the sessions in `initiating`, `starting`, `progressing` or `ending` that are not deleted.
 - **Languages.** The two languages of a session must be supported and different (`models/language`).
 - **Rotation.** A progressing session rotates its one transcribe every 240 seconds: `InterpretRotateLease` claims it, `InterpretRotateCommit` publishes the new transcribe only while the session is still `progressing` at the generation that the caller read.
+
+Rolling deploy: a pod of the previous image reads only the string key `interpret:confbridge:<id>`, so it never receives the events of a new-model session. The events of a new session are handled by new pods only. An automatic end that was missed is handled again by the reaper.

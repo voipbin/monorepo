@@ -55,11 +55,11 @@ type DBHandler interface {
 	// confbridge, oldest first, including unbound peer rows and soft deleted rows (their media still has to be cleaned up).
 	InterpretListActiveByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error)
 	// InterpretListUnboundByPeerCall returns the unbound peer rows of the peer call: status = initiating AND call_id IS NULL
-	// AND peer_call_id IS NOT NULL AND peer_call_id = peerCallID. It runs for every call hangup and uses the peer_call_id index.
+	// AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL AND peer_call_id = peerCallID. It runs for every call hangup and uses the peer_call_id index.
 	InterpretListUnboundByPeerCall(ctx context.Context, peerCallID uuid.UUID) ([]*interpret.Interpret, error)
 	// InterpretListUnbound returns at most limit unbound peer rows (the same condition), oldest first, for the bind retry of the reaper.
 	InterpretListUnbound(ctx context.Context, limit uint64) ([]*interpret.Interpret, error)
-	// InterpretBindCall sets call_id of an unbound session: UPDATE ... WHERE id = ? AND call_id IS NULL AND status = initiating.
+	// InterpretBindCall sets call_id of an unbound session: UPDATE ... WHERE id = ? AND call_id IS NULL AND status = initiating AND tm_delete IS NULL.
 	// It returns true for the caller that did it, false when another caller bound it first or the row left initiating.
 	InterpretBindCall(ctx context.Context, id uuid.UUID, callID uuid.UUID) (bool, error)
 

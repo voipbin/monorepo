@@ -1037,3 +1037,49 @@ func contains(s, sub string) bool {
 
 	return false
 }
+
+// A failed promotion must not leave a session behind that is initiating with its keys held: the caller
+// is told that the start failed, so the row is ended and the reserved keys are released.
+func Test_Create_promoteError_endsTheSession(t *testing.T) {
+	fx := newFixture(t)
+	fx.sequenceUUIDs(idSession, idOriginTr)
+	fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
+	fdb := fx.useFakeDB()
+	fc := fx.useFakeCache()
+	fm := fx.useFakeMedia()
+
+	fx.req.EXPECT().CallV1CallGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*cmcall.Call, error) {
+		return mkCall(id, cmcall.StatusProgressing), nil
+	}).AnyTimes()
+	// the read of the resolution in Create succeeds, the one of the promotion fails
+	var reads int
+	fx.req.EXPECT().CallV1ConfbridgeGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, _ uuid.UUID) (*cmconfbridge.Confbridge, error) {
+		reads++
+		if reads > 1 {
+			return nil, errors.New("rpc timeout")
+		}
+		return cbPair(), nil
+	}).AnyTimes()
+
+	res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
+	if res != nil || err == nil {
+		t.Fatalf("Wrong match. expect: nil and an error, got: %v, %v", res, err)
+	}
+
+	row := fdb.get(idSession)
+	if row.Status != interpret.StatusFailed && row.Status != interpret.StatusEnded {
+		t.Errorf("Wrong match. the session must be over, got: %s", row.Status)
+	}
+	if row.EndReason != interpret.EndReasonStartFailed {
+		t.Errorf("Wrong match. expect: start_failed, got: %s", row.EndReason)
+	}
+	if _, ok := fc.callHolder(idOriginCall); ok {
+		t.Errorf("Wrong match. the call key must be released")
+	}
+	if fc.confbridgeHas(idConfbridge, idSession) {
+		t.Errorf("Wrong match. the confbridge set must be released")
+	}
+	if len(fm.starts) != 0 {
+		t.Errorf("Wrong match. no media may start")
+	}
+}

@@ -180,5 +180,5 @@ The payload of the ``interpret_utterance_failed`` event. It carries no customer 
 * ``speaker_call_id`` (UUID): The call that the words came from.
 * ``listener_call_id`` (UUID): The call that would have heard the translation.
 * ``stage`` (String): The stage that failed: ``stt``, ``translate``, ``tts`` or ``queue``.
-* ``error`` (String, Optional): The error class reported by the translation provider, for example ``NOT_FOUND``. It never contains the provider message or the text.
+* ``error`` (String, Optional): The class of a translation failure. It is set only when ``stage`` is ``translate``. The value is ``http_<status>`` or ``http_<status>_<ENUM>`` when the translation provider answered with an error (for example ``http_404`` or ``http_404_NOT_FOUND``, where ``<status>`` is the HTTP status and ``<ENUM>`` is the status name of the provider), or one of ``timeout``, ``parse_error``, ``empty_response``, ``key_not_configured`` and ``request_failed``. It never contains the provider message or the text.
 * ``tm_create`` (string, ISO 8601): Timestamp when the failure was recorded.

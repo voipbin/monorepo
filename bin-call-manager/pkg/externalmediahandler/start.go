@@ -260,6 +260,12 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 	})
 	log.Debug("Creating the external media for call_join type.")
 
+	// the snoop of the call_join path is always spy none and whisper out, so any other direction
+	// would make the stored record differ from the real media. Reject it before anything is created.
+	if directionListen != externalmedia.DirectionNone || directionSpeak != externalmedia.DirectionOut {
+		return nil, fmt.Errorf("the call_join type supports only listen none and speak out. call_id: %s, direction_listen: %q, direction_speak: %q", callID, directionListen, directionSpeak)
+	}
+
 	c, err := h.reqHandler.CallV1CallGet(ctx, callID)
 	if err != nil {
 		log.Errorf("Could not get a call info. err: %v", err)

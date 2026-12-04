@@ -701,3 +701,23 @@ func Test_mediaIsolation_lifecycle(t *testing.T) {
 		})
 	}
 }
+
+// A lost bind whose row cannot be read must not release the key: it may be the key of the winner. It
+// expires by its TTL.
+func Test_tryBind_lostBindUnreadableRow_keepsTheKey(t *testing.T) {
+	b := newBindFixture(t, map[string]uuid.UUID{"o": idOriginCall, "a": idAnswer}, answered(idOriginCall), answered(idAnswer))
+	tm := testNow
+	b.util.EXPECT().TimeNow().Return(&tm).AnyTimes()
+	b.fdb.onBind = func(id uuid.UUID) {
+		// the row is not initiating any more, and the database cannot be read afterwards
+		b.fdb.mutate(id, func(r *interpret.Interpret) { r.Status = interpret.StatusEnding })
+		b.fdb.getErr = func(int) error { return errors.New("db down") }
+	}
+
+	if err := b.bind(t); err != nil {
+		t.Fatalf("Wrong match. a lost compare and set is no error, got: %v", err)
+	}
+	if h, ok := b.fc.callHolder(idAnswer); !ok || h != b.row.ID {
+		t.Errorf("Wrong match. the key must be kept when the row cannot be read, got: %s, %v", h, ok)
+	}
+}

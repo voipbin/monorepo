@@ -211,6 +211,11 @@ func (h *interpretHandler) Create(ctx context.Context, customerID uuid.UUID, act
 
 	res, err := h.tryPromote(ctx, row.ID)
 	if err != nil {
+		// the caller is told that it failed, so the session must not start later on its own: the row
+		// is ended and the reserved keys are released
+		if _, errEnd := h.endAndCleanup(ctx, row.ID, interpret.EndReasonStartFailed, "the interpretation could not be started", true); errEnd != nil {
+			log.Errorf("Could not end the interpret that could not be started. err: %v", errEnd)
+		}
 		return nil, err
 	}
 	if res.Status != interpret.StatusProgressing {
@@ -554,8 +559,10 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 	if !bound {
 		// another event bound it first or the row has ended: no-op. The key just reserved is released,
 		// unless the row is bound to this very call.
+		// When the row cannot be read the key is kept: it may be the key of the winner, and it
+		// expires by its TTL.
 		cur, errGet := h.db.InterpretGet(ctx, row.ID)
-		if errGet != nil || cur.CallID != target {
+		if errGet == nil && cur.CallID != target {
 			_ = h.cache.CallSessionRelease(ctx, target, row.ID)
 		}
 		log.Debugf("The bind was lost. call_id: %s", target)

@@ -420,12 +420,15 @@ func (h *handler) InterpretListActiveByConfbridge(ctx context.Context, confbridg
 }
 
 // unboundWhere is the one definition of an unbound peer row: waiting in initiating, no call yet,
-// and created with a peer call (so rows of the old pair model, which have no call_id either, are
-// never matched). The hangup lookup, the bind retry and the reaper use it.
+// and created with a peer call and a language (rows of the old pair model have no call_id either,
+// but a NULL language, so they are never matched), and not soft deleted. The hangup lookup, the
+// bind retry and the reaper use it.
 func unboundWhere(sb squirrel.SelectBuilder) squirrel.SelectBuilder {
 	return sb.Where(squirrel.Eq{string(interpret.FieldStatus): string(interpret.StatusInitiating)}).
 		Where(squirrel.Expr(string(interpret.FieldCallID) + " IS NULL")).
-		Where(squirrel.Expr(string(interpret.FieldPeerCallID) + " IS NOT NULL"))
+		Where(squirrel.Expr(string(interpret.FieldPeerCallID) + " IS NOT NULL")).
+		Where(squirrel.Expr(string(interpret.FieldLanguage) + " IS NOT NULL")).
+		Where(squirrel.Expr(string(interpret.FieldTMDelete) + " IS NULL"))
 }
 
 // buildListUnboundByPeerCall builds the query of the unbound peer rows of a peer call.
@@ -469,6 +472,7 @@ func buildBindCall(id uuid.UUID, callID uuid.UUID, now *time.Time) squirrel.Upda
 			string(interpret.FieldStatus): string(interpret.StatusInitiating),
 		}).
 		Where(squirrel.Expr(string(interpret.FieldCallID) + " IS NULL")).
+		Where(squirrel.Expr(string(interpret.FieldTMDelete) + " IS NULL")).
 		PlaceholderFormat(squirrel.Question)
 }
 

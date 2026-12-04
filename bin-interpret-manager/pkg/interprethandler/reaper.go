@@ -308,7 +308,15 @@ func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Inte
 	row = cur // the transcribe may have been rotated since the list was read
 
 	// the keys are helpers. A flushed cache is rebuilt from the row (the call column).
-	_, _ = h.cache.CallSessionAcquire(ctx, row.CallID, row.ID)
+	ok, errAcquire := h.cache.CallSessionAcquire(ctx, row.CallID, row.ID)
+	if errAcquire == nil && !ok {
+		// another session holds the key of the call. It is not taken over here.
+		logrus.WithFields(logrus.Fields{
+			"func":         "reconcileOne",
+			"interpret_id": row.ID,
+			"call_id":      row.CallID,
+		}).Warn("The call key is held by another session.")
+	}
 	_ = h.cache.ConfbridgeSetAdd(ctx, row.ConfbridgeID, row.ID)
 
 	if row.TranscribeID != uuid.Nil {

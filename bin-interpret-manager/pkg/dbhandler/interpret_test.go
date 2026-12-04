@@ -545,6 +545,33 @@ func newUnboundRow(seed string, customerID uuid.UUID, peerCallID uuid.UUID) *int
 	return data
 }
 
+// mustInsertLegacyPairRow inserts a row in the shape of the old pair model: call_id NULL,
+// origin_call_id and peer_call_id filled, language NULL, initiating.
+func mustInsertLegacyPairRow(t *testing.T, seed string, customerID uuid.UUID, peerCallID uuid.UUID, created time.Time) uuid.UUID {
+	t.Helper()
+
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-" + seed[4:] + "0001")
+	origin := uuid.FromStringOrNil("b0000000-0000-4000-8000-" + seed[4:] + "0002")
+	_, err := dbTest.Exec(
+		"INSERT INTO interpret_interprets (id, customer_id, origin_call_id, peer_call_id, origin_language, peer_language, status, tm_create, tm_update) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		id.Bytes(), customerID.Bytes(), origin.Bytes(), peerCallID.Bytes(), "en-US", "es-ES", string(interpret.StatusInitiating), created, created,
+	)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	return id
+}
+
+// mustSoftDelete sets tm_delete of the row.
+func mustSoftDelete(t *testing.T, id uuid.UUID, at time.Time) {
+	t.Helper()
+
+	if _, err := dbTest.Exec("UPDATE interpret_interprets SET tm_delete = ? WHERE id = ?", at, id.Bytes()); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
 func Test_InterpretCreate_unboundIsNull(t *testing.T) {
 	h, mockUtil := newTestHandler(t)
 	ctx := context.Background()
@@ -645,9 +672,15 @@ func Test_InterpretListUnbound(t *testing.T) {
 	ended.Status = interpret.StatusEnded
 	// a row of the old pair model: no call_id, and no peer call
 	legacy := newUnboundRow("000000000837", customerID, uuid.Nil)
-	for _, r := range []*interpret.Interpret{bound, starting, ended, legacy} {
+	// a soft deleted unbound row
+	deleted := newUnboundRow("000000000838", customerID, peerCall)
+	for _, r := range []*interpret.Interpret{bound, starting, ended, legacy, deleted} {
 		mustCreate(t, h, mockUtil, r, time.Date(2023, time.February, 13, 0, 0, 0, 0, time.UTC))
 	}
+	mustSoftDelete(t, deleted.ID, time.Date(2023, time.February, 13, 1, 0, 0, 0, time.UTC))
+	// a row of the old pair model with its real shape: origin_call_id and peer_call_id filled,
+	// call_id and language NULL, initiating
+	legacyPairID := mustInsertLegacyPairRow(t, "000000000839", customerID, peerCall, time.Date(2023, time.February, 13, 0, 0, 0, 0, time.UTC))
 
 	ids := func(rows []*interpret.Interpret) []uuid.UUID {
 		res := []uuid.UUID{}
@@ -665,6 +698,18 @@ func Test_InterpretListUnbound(t *testing.T) {
 		got := ids(res)
 		if len(got) != 2 || got[0] != older.ID || got[1] != newer.ID {
 			t.Errorf("Wrong match. expect: [%s %s], got: %v", older.ID, newer.ID, got)
+		}
+	})
+
+	t.Run("by peer call, neither the old pair row nor the deleted row", func(t *testing.T) {
+		res, err := h.InterpretListUnboundByPeerCall(ctx, peerCall)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		for _, r := range res {
+			if r.ID == legacyPairID || r.ID == deleted.ID {
+				t.Errorf("Wrong match. %s must not be listed", r.ID)
+			}
 		}
 	})
 
@@ -703,7 +748,7 @@ func Test_InterpretListUnbound(t *testing.T) {
 		if pos[older.ID] >= pos[newer.ID] || pos[newer.ID] >= pos[other.ID] {
 			t.Errorf("Wrong match. oldest first expected, got positions: %v", pos)
 		}
-		for _, id := range []uuid.UUID{bound.ID, starting.ID, ended.ID, legacy.ID} {
+		for _, id := range []uuid.UUID{bound.ID, starting.ID, ended.ID, legacy.ID, deleted.ID, legacyPairID} {
 			if _, ok := pos[id]; ok {
 				t.Errorf("Wrong match. %s must not be listed", id)
 			}
@@ -775,6 +820,23 @@ func Test_InterpretBindCall(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("a soft deleted initiating row is not bound", func(t *testing.T) {
+		data := newUnboundRow("000000000845", seedCustomer("000000000845"), peerCall)
+		mustCreate(t, h, mockUtil, data, created)
+		mustSoftDelete(t, data.ID, created.Add(time.Second))
+
+		mockUtil.EXPECT().TimeNow().Return(timePtr(bindTime))
+		won, err := h.InterpretBindCall(ctx, data.ID, callA)
+		if err != nil || won {
+			t.Errorf("Wrong match. expect: false, got: %v, err: %v", won, err)
+		}
+
+		res, err := h.InterpretGet(ctx, data.ID)
+		if err != nil || res.CallID != uuid.Nil {
+			t.Errorf("Wrong match. the deleted row must stay unbound. got: %+v, err: %v", res, err)
+		}
+	})
 
 	t.Run("two binds race, one wins", func(t *testing.T) {
 		data := newUnboundRow("000000000844", seedCustomer("000000000844"), peerCall)

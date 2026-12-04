@@ -15,6 +15,8 @@ import (
 	tmspeaking "monorepo/bin-tts-manager/models/speaking"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-interpret-manager/models/interpret"
@@ -704,5 +706,28 @@ func Test_rotateTranscribe_boundaryFollowsSlowStart(t *testing.T) {
 
 	if err := fx.h.rotateTranscribe(context.Background(), row, next); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+func Test_reconcileOne_callKeyHeldByAnotherSession_warns(t *testing.T) {
+	fx := newFixture(t)
+	fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), nil, nil)
+	fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil).Times(2)
+	fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(false, nil)
+	fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(nil)
+
+	hook := logtest.NewGlobal()
+	defer hook.Reset()
+
+	fx.h.reconcileOne(context.Background(), testRow(interpret.StatusProgressing))
+
+	found := false
+	for _, e := range hook.AllEntries() {
+		if e.Level == logrus.WarnLevel && e.Data["interpret_id"] == idSession {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("Wrong match. expect a warning with the interpret id, got: %v", hook.AllEntries())
 	}
 }
