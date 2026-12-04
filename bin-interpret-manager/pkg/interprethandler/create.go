@@ -504,50 +504,14 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 		return nil
 	}
 
-	var target uuid.UUID
-	switch row.PeerCallID {
-	case ids[0]:
-		target = ids[1]
-	case ids[1]:
-		target = ids[0]
-	default:
-		return nil
-	}
-
-	// read only: the call the row refers to and the call to bind must both be answered, of the same customer
-	for _, v := range []struct {
-		id        uuid.UUID
-		joinCheck bool
-	}{{row.PeerCallID, false}, {target, true}} {
-		c, errGet := h.reqHandler.CallV1CallGet(ctx, v.id)
-		if errGet != nil {
-			if isNotFound(errGet) {
-				// a gone call is handled by the hangup rule and the expiry
-				return nil
-			}
-			return fmt.Errorf("could not look up the call: %w", errGet)
-		}
-		if c.CustomerID != row.CustomerID || c.Status != cmcall.StatusProgressing {
-			return nil
-		}
-		if v.joinCheck && c.ConfbridgeID != row.ConfbridgeID {
-			return nil
-		}
+	target, ok, err := h.bindableTarget(ctx, row, ids)
+	if err != nil || !ok {
+		return err
 	}
 
 	// 1. reserve the call key. The same session id is allowed (a retry after a crash or a race).
-	ok, err := h.cache.CallSessionAcquire(ctx, target, row.ID)
-	if err != nil {
-		return fmt.Errorf("could not reserve the call: %w", err)
-	}
-	if !ok {
-		holder, errGet := h.cache.CallSessionGet(ctx, target)
-		if errGet != nil {
-			return fmt.Errorf("could not read the holder of the call: %w", errGet)
-		}
-		if holder != row.ID {
-			return h.failBind(ctx, row.ID, "the call already has an interpretation")
-		}
+	if err := h.reserveForBind(ctx, row, target); err != nil {
+		return err
 	}
 
 	// 2. compare-and-set the call
@@ -557,15 +521,7 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 		return fmt.Errorf("could not bind the call: %w", err)
 	}
 	if !bound {
-		// another event bound it first or the row has ended: no-op. The key just reserved is released,
-		// unless a live row is bound to this very call (an ended row no longer holds the key, so a late loser
-		// must not keep the key it just reserved).
-		// When the row cannot be read the key is kept: it may be the key of the winner, and it
-		// expires by its TTL.
-		cur, errGet := h.db.InterpretGet(ctx, row.ID)
-		if errGet == nil && (cur.CallID != target || !cur.Status.IsActive()) {
-			_ = h.cache.CallSessionRelease(ctx, target, row.ID)
-		}
+		h.releaseLostBind(ctx, row.ID, target)
 		log.Debugf("The bind was lost. call_id: %s", target)
 		return nil
 	}
@@ -577,6 +533,74 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 	}
 
 	return nil
+}
+
+// bindableTarget picks the call to bind (the joined call that is not the peer call of the row) and checks,
+// read only, that both calls are answered, of the same customer, and that the target is in the connect.
+// ok is false when a condition does not hold; that is no error.
+func (h *interpretHandler) bindableTarget(ctx context.Context, row *interpret.Interpret, ids []uuid.UUID) (target uuid.UUID, ok bool, err error) {
+	switch row.PeerCallID {
+	case ids[0]:
+		target = ids[1]
+	case ids[1]:
+		target = ids[0]
+	default:
+		return uuid.Nil, false, nil
+	}
+
+	for _, v := range []struct {
+		id        uuid.UUID
+		joinCheck bool
+	}{{row.PeerCallID, false}, {target, true}} {
+		c, errGet := h.reqHandler.CallV1CallGet(ctx, v.id)
+		if errGet != nil {
+			if isNotFound(errGet) {
+				// a gone call is handled by the hangup rule and the expiry
+				return uuid.Nil, false, nil
+			}
+			return uuid.Nil, false, fmt.Errorf("could not look up the call: %w", errGet)
+		}
+		if c.CustomerID != row.CustomerID || c.Status != cmcall.StatusProgressing {
+			return uuid.Nil, false, nil
+		}
+		if v.joinCheck && c.ConfbridgeID != row.ConfbridgeID {
+			return uuid.Nil, false, nil
+		}
+	}
+
+	return target, true, nil
+}
+
+// reserveForBind reserves the call key for the row. A call that another session holds fails the row.
+func (h *interpretHandler) reserveForBind(ctx context.Context, row *interpret.Interpret, target uuid.UUID) error {
+	ok, err := h.cache.CallSessionAcquire(ctx, target, row.ID)
+	if err != nil {
+		return fmt.Errorf("could not reserve the call: %w", err)
+	}
+	if ok {
+		return nil
+	}
+
+	holder, errGet := h.cache.CallSessionGet(ctx, target)
+	if errGet != nil {
+		return fmt.Errorf("could not read the holder of the call: %w", errGet)
+	}
+	if holder != row.ID {
+		return h.failBind(ctx, row.ID, "the call already has an interpretation")
+	}
+
+	return nil
+}
+
+// releaseLostBind releases the key just reserved by a bind that was lost: another event bound the row
+// first or the row has ended. The key is kept when a live row is bound to this very call, and when the
+// row cannot be read (it may be the key of the winner; it expires by its TTL). An ended row no longer
+// holds the key, so a late loser must not keep the key it just reserved.
+func (h *interpretHandler) releaseLostBind(ctx context.Context, id, target uuid.UUID) {
+	cur, errGet := h.db.InterpretGet(ctx, id)
+	if errGet == nil && (cur.CallID != target || !cur.Status.IsActive()) {
+		_ = h.cache.CallSessionRelease(ctx, target, id)
+	}
 }
 
 // failBind ends a peer row that cannot be bound or promoted with start_failed.
