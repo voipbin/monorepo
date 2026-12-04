@@ -7287,7 +7287,7 @@ type InterpretManagerInterpret struct {
 	// TmCreate Timestamp when the interpretation was created.
 	TmCreate *string `json:"tm_create,omitempty"`
 
-	// TmDelete Timestamp when the interpretation was deleted. 9999-01-01 while it is not deleted.
+	// TmDelete Timestamp when the interpretation was deleted. The field is absent while it is not deleted.
 	TmDelete *string `json:"tm_delete,omitempty"`
 
 	// TmEnd Timestamp when the interpretation ended.
@@ -44257,6 +44257,20 @@ func (response PostInterprets409JSONResponse) VisitPostInterpretsResponse(w http
 	return err
 }
 
+type PostInterprets429JSONResponse struct{ TooManyRequestsJSONResponse }
+
+func (response PostInterprets429JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostInterprets500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostInterprets500JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
@@ -44555,6 +44569,20 @@ func (response PostInterpretsIdStop404JSONResponse) VisitPostInterpretsIdStopRes
 	return err
 }
 
+type PostInterpretsIdStop409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostInterpretsIdStop409JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostInterpretsIdStop500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostInterpretsIdStop500JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
@@ -44648,6 +44676,20 @@ func (response GetInterpretsIdUtterances404JSONResponse) VisitGetInterpretsIdUtt
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances409JSONResponse struct{ ConflictJSONResponse }
+
+func (response GetInterpretsIdUtterances409JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }

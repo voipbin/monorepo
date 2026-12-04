@@ -54,9 +54,15 @@ func Test_VolumeSet(t *testing.T) {
 			responseCall: &call.Call{Identity: commonidentity.Identity{ID: id}, ChannelID: "ch-1", Status: call.StatusHangup},
 		},
 		{
-			name:         "call without a channel is a success",
+			name:         "a live call without a channel is an error: the original voice must not stay unmanaged",
 			rxGain:       -4,
 			responseCall: &call.Call{Identity: commonidentity.Identity{ID: id}, Status: call.StatusProgressing},
+			expectError:  true,
+		},
+		{
+			name:         "a hung up call without a channel is a success",
+			rxGain:       -4,
+			responseCall: &call.Call{Identity: commonidentity.Identity{ID: id}, Status: call.StatusHangup},
 		},
 		{
 			name:               "set error and the call hung up meanwhile is a success",

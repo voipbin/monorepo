@@ -205,6 +205,12 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 	}
 	u.CustomerID = row.CustomerID
 
+	// an input that cannot be played back anyway is not sent to the translation
+	if len([]rune(text)) > maxTTSChars {
+		h.utteranceFailed(ctx, row, d, utterance.StageTranslate)
+		return nil
+	}
+
 	// translate
 	translated, err := h.translateHandler.Translate(ctx, text, d.speakerLang, d.listenerLang)
 	if err != nil {

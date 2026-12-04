@@ -66,6 +66,6 @@ Limits and billing
 
 Events
 ------
-The ``interpret_created`` and ``interpret_ended`` events carry the :ref:`Interpret <interpret-struct-interpret>`.
+The ``interpret_created``, ``interpret_ended`` and ``interpret_deleted`` events carry the :ref:`Interpret <interpret-struct-interpret>`.
 The ``interpret_utterance_created`` event carries the :ref:`Utterance <interpret-struct-utterance>`, and ``interpret_utterance_failed`` is
 published when an utterance could not be interpreted.

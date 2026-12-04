@@ -8944,9 +8944,9 @@ type InterpretManagerInterpret struct {
 	// Example: 2026-12-04T10:15:28.000000Z
 	TmCreate *string `json:"tm_create,omitempty"`
 
-	// TmDelete Timestamp when the interpretation was deleted. 9999-01-01 while it is not deleted.
+	// TmDelete Timestamp when the interpretation was deleted. The field is absent while it is not deleted.
 	//
-	// Example: 9999-01-01T00:00:00.000000Z
+	// Example: 2026-12-04T10:30:00.000000Z
 	TmDelete *string `json:"tm_delete,omitempty"`
 
 	// TmEnd Timestamp when the interpretation ended.

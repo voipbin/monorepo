@@ -33,7 +33,7 @@ Start an interpretation
     }
 
 The response is ``409`` when the call already has an interpretation or is not a progressing two party call, ``400`` when a
-language is not supported or both languages are equal, ``429`` above the concurrent limit, and ``503`` when the translation provider is not configured.
+language is not supported or both languages are equal, ``429`` above the concurrent limit, and ``503`` when the translation provider is not configured or the interpretation could not be started.
 
 Start it from a connect action
 ------------------------------

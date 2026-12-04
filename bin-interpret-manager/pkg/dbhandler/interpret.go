@@ -226,14 +226,20 @@ func (h *handler) InterpretDelete(ctx context.Context, id uuid.UUID) error {
 		Update(interpretTable).
 		SetMap(tmp).
 		Where(squirrel.Eq{string(interpret.FieldID): id.Bytes()}).
+		Where(squirrel.Expr(string(interpret.FieldTMDelete) + " IS NULL")).
 		PlaceholderFormat(squirrel.Question).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("InterpretDelete: build SQL failed: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+	res, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
 		return fmt.Errorf("InterpretDelete: exec failed: %w", err)
+	}
+	// a row that is already deleted (or gone) is not deleted twice: the loser must not publish a second event
+	if n, errRows := res.RowsAffected(); errRows == nil && n == 0 {
+		return ErrNotFound
 	}
 
 	if err := tx.Commit(); err != nil {

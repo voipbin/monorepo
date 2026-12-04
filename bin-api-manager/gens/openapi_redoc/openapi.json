@@ -13798,6 +13798,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
@@ -13867,6 +13870,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -14126,11 +14132,14 @@
           "409": {
             "$ref": "#/components/responses/Conflict"
           },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           },
           "503": {
-            "description": "The translation provider is not configured."
+            "description": "The translation provider is not configured, or the interpretation could not be started."
           }
         }
       }
@@ -31841,8 +31850,8 @@
             "type": "string",
             "format": "date-time",
             "x-go-type": "string",
-            "description": "Timestamp when the interpretation was deleted. 9999-01-01 while it is not deleted.",
-            "example": "9999-01-01T00:00:00.000000Z"
+            "description": "Timestamp when the interpretation was deleted. The field is absent while it is not deleted.",
+            "example": "2026-12-04T10:30:00.000000Z"
           }
         }
       },

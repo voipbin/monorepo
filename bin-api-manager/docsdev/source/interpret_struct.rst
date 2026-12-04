@@ -58,7 +58,7 @@ Interpret
 * ``tm_end`` (string, ISO 8601): Timestamp when the interpretation ended.
 * ``tm_create`` (string, ISO 8601): Timestamp when the interpretation was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update.
-* ``tm_delete`` (string, ISO 8601): Timestamp when the interpretation was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+* ``tm_delete`` (string, ISO 8601): Timestamp when the interpretation was deleted. The field is absent while it is not deleted.
 
 Example
 +++++++
@@ -89,7 +89,7 @@ Example
         "tm_end": "",
         "tm_create": "2026-12-04T10:15:28.000000Z",
         "tm_update": "2026-12-04T10:25:30.000000Z",
-        "tm_delete": "9999-01-01T00:00:00.000000Z"
+        "tm_delete": "2026-12-04T10:30:00.000000Z"
     }
 
 .. _interpret-struct-interpret-status:

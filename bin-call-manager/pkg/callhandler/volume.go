@@ -2,6 +2,7 @@ package callhandler
 
 import (
 	"context"
+	"fmt"
 	"math"
 	"strconv"
 
@@ -33,8 +34,12 @@ func (h *callHandler) VolumeSet(ctx context.Context, id uuid.UUID, rxGain float6
 		return errors.Wrap(err, "could not get call info")
 	}
 
-	if c.Status == call.StatusHangup || c.ChannelID == "" {
+	if c.Status == call.StatusHangup {
 		return nil
+	}
+	if c.ChannelID == "" {
+		// fail closed: the original voice must not stay unmanaged
+		return fmt.Errorf("the call has no channel")
 	}
 
 	value := strconv.FormatFloat(math.Round(rxGain), 'f', 0, 64)

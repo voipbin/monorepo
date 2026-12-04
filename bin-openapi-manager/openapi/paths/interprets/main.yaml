@@ -136,7 +136,9 @@ post:
       $ref: '#/components/responses/NotFound'
     '409':
       $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
     '503':
-      description: The translation provider is not configured.
+      description: The translation provider is not configured, or the interpretation could not be started.
     '500':
       $ref: '#/components/responses/InternalError'
