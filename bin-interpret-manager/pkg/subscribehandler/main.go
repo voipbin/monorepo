@@ -128,55 +128,52 @@ func decode[T any](m *sock.Event) (*T, error) {
 	return res, nil
 }
 
+// eventRoute decodes the data of one event type and calls its handler.
+type eventRoute func(ctx context.Context, m *sock.Event) error
+
+// route builds the route of an event whose data is a T.
+func route[T any](fn func(context.Context, *T) error) eventRoute {
+	return func(ctx context.Context, m *sock.Event) error {
+		return handle(m, func(v *T) error { return fn(ctx, v) })
+	}
+}
+
+// routeKey is the key of the route of an event.
+func routeKey(publisher string, eventType string) string {
+	return publisher + "|" + eventType
+}
+
+// routes returns the events that the service handles.
+func (h *subscribeHandler) routes() map[string]eventRoute {
+	cm := string(commonoutline.ServiceNameCallManager)
+	tm := string(commonoutline.ServiceNameTranscribeManager)
+	cu := string(commonoutline.ServiceNameCustomerManager)
+
+	return map[string]eventRoute{
+		routeKey(cm, cmcall.EventTypeCallProgressing):            route(h.interpretHandler.EventCMCallProgressing),
+		routeKey(cm, cmcall.EventTypeCallHangup):                 route(h.interpretHandler.EventCMCallHangup),
+		routeKey(cm, cmconfbridge.EventTypeConfbridgeJoined):     route(h.interpretHandler.EventCMConfbridgeJoined),
+		routeKey(cm, cmconfbridge.EventTypeConfbridgeLeaved):     route(h.interpretHandler.EventCMConfbridgeLeaved),
+		routeKey(cm, cmconfbridge.EventTypeConfbridgeTerminated): route(h.interpretHandler.EventCMConfbridgeTerminated),
+		routeKey(tm, tmtranscript.EventTypeTranscriptCreated):    route(h.interpretHandler.EventTMTranscriptCreated),
+		routeKey(tm, tmstreaming.EventTypeSpeechStarted):         route(h.interpretHandler.EventTMSpeechStarted),
+		routeKey(tm, tmstreaming.EventTypeSpeechEnded):           route(h.interpretHandler.EventTMSpeechEnded),
+		routeKey(tm, tmtranscribe.EventTypeTranscribeDone):       route(h.interpretHandler.EventTMTranscribeDone),
+		routeKey(tm, tmstreaming.EventTypeStreamingStopped):      route(h.interpretHandler.EventTMStreamingStopped),
+		routeKey(cu, cucustomer.EventTypeCustomerDeleted):        route(h.interpretHandler.EventCUCustomerDeleted),
+	}
+}
+
 // processEvent dispatches the event.
 func (h *subscribeHandler) processEvent(m *sock.Event) error {
-	ctx := context.Background()
-	start := time.Now()
-
-	var err error
-	switch {
-	case m.Publisher == string(commonoutline.ServiceNameCallManager) && m.Type == cmcall.EventTypeCallProgressing:
-		err = handle(m, func(v *cmcall.Call) error { return h.interpretHandler.EventCMCallProgressing(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameCallManager) && m.Type == cmcall.EventTypeCallHangup:
-		err = handle(m, func(v *cmcall.Call) error { return h.interpretHandler.EventCMCallHangup(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameCallManager) && m.Type == cmconfbridge.EventTypeConfbridgeJoined:
-		err = handle(m, func(v *cmconfbridge.EventConfbridgeJoined) error {
-			return h.interpretHandler.EventCMConfbridgeJoined(ctx, v)
-		})
-
-	case m.Publisher == string(commonoutline.ServiceNameCallManager) && m.Type == cmconfbridge.EventTypeConfbridgeLeaved:
-		err = handle(m, func(v *cmconfbridge.EventConfbridgeLeaved) error {
-			return h.interpretHandler.EventCMConfbridgeLeaved(ctx, v)
-		})
-
-	case m.Publisher == string(commonoutline.ServiceNameCallManager) && m.Type == cmconfbridge.EventTypeConfbridgeTerminated:
-		err = handle(m, func(v *cmconfbridge.Confbridge) error { return h.interpretHandler.EventCMConfbridgeTerminated(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameTranscribeManager) && m.Type == tmtranscript.EventTypeTranscriptCreated:
-		err = handle(m, func(v *tmtranscript.Transcript) error { return h.interpretHandler.EventTMTranscriptCreated(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameTranscribeManager) && m.Type == tmstreaming.EventTypeSpeechStarted:
-		err = handle(m, func(v *tmstreaming.Speech) error { return h.interpretHandler.EventTMSpeechStarted(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameTranscribeManager) && m.Type == tmstreaming.EventTypeSpeechEnded:
-		err = handle(m, func(v *tmstreaming.Speech) error { return h.interpretHandler.EventTMSpeechEnded(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameTranscribeManager) && m.Type == tmtranscribe.EventTypeTranscribeDone:
-		err = handle(m, func(v *tmtranscribe.Transcribe) error { return h.interpretHandler.EventTMTranscribeDone(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameTranscribeManager) && m.Type == tmstreaming.EventTypeStreamingStopped:
-		err = handle(m, func(v *tmstreaming.Streaming) error { return h.interpretHandler.EventTMStreamingStopped(ctx, v) })
-
-	case m.Publisher == string(commonoutline.ServiceNameCustomerManager) && m.Type == cucustomer.EventTypeCustomerDeleted:
-		err = handle(m, func(v *cucustomer.Customer) error { return h.interpretHandler.EventCUCustomerDeleted(ctx, v) })
-
-	default:
+	fn, ok := h.routes()[routeKey(m.Publisher, m.Type)]
+	if !ok {
 		// ignore the event
 		return nil
 	}
 
+	start := time.Now()
+	err := fn(context.Background(), m)
 	promSubscribeProcessTime.WithLabelValues(m.Publisher, m.Type).Observe(float64(time.Since(start).Milliseconds()))
 
 	return err
