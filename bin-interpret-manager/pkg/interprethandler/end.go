@@ -174,16 +174,30 @@ func (h *interpretHandler) cleanupMedia(ctx context.Context, row *interpret.Inte
 // cleanupLate runs the media cleanup of a start that lost the race with the end. The row is read again,
 // because the ids that the start saved after the end read it are only there.
 func (h *interpretHandler) cleanupLate(ctx context.Context, id uuid.UUID) {
-	row, err := h.db.InterpretGet(ctx, id)
-	if err != nil {
-		logrus.WithField("interpret_id", id).Errorf("Could not get the interpret for the late cleanup. err: %v", err)
-		return
-	}
+	// the row is finished, so no reaper looks at it again: a failure is retried here
+	for attempt := 0; attempt < lateCleanupAttempts; attempt++ {
+		if attempt > 0 {
+			time.Sleep(lateCleanupBackoff)
+		}
 
-	if errMedia := h.cleanupMedia(ctx, row); errMedia != nil {
-		logrus.WithField("interpret_id", id).Errorf("Could not clean up late. err: %v", errMedia)
+		row, err := h.db.InterpretGet(ctx, id)
+		if err != nil {
+			logrus.WithField("interpret_id", id).Errorf("Could not get the interpret for the late cleanup. err: %v", err)
+			continue
+		}
+
+		errMedia := h.cleanupMedia(ctx, row)
+		if errMedia == nil {
+			return
+		}
+		logrus.WithField("interpret_id", id).Errorf("Could not clean up late. attempt: %d, err: %v", attempt+1, errMedia)
 	}
 }
+
+const lateCleanupAttempts = 3
+
+// lateCleanupBackoff is a variable so that the tests do not wait.
+var lateCleanupBackoff = 2 * time.Second
 
 // stopTranscribe stops and deletes one transcribe of the session. It never fails.
 func (h *interpretHandler) stopTranscribe(ctx context.Context, id uuid.UUID) {

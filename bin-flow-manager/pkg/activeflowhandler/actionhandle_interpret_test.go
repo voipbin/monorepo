@@ -3,7 +3,9 @@ package activeflowhandler
 import (
 	"context"
 	"fmt"
+	"sync"
 	"testing"
+	"time"
 
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	commonaddress "monorepo/bin-common-handler/models/address"
@@ -272,12 +274,69 @@ func Test_connectInterpretStart_createError(t *testing.T) {
 
 	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, gomock.Any()).Return(nil, fmt.Errorf("rpc timeout"))
 
-	if requested := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, opt); !requested {
+	if created := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, opt); created == nil {
 		t.Errorf("Wrong match. expect: true, got: false")
 	}
 
 	// no request without a language
-	if requested := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, &action.OptionConnect{}); requested {
+	if created := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, &action.OptionConnect{}); created != nil {
 		t.Errorf("Wrong match. expect: false, got: true")
+	}
+}
+
+// Test_connectInterpretAbort_waitsForCreate verifies that the stop of a failed connect is sent after the
+// creation that is still running, so that the created session is not left on the failed connect.
+func Test_connectInterpretAbort_waitsForCreate(t *testing.T) {
+	origRun := runInterpretAsync
+	runInterpretAsync = func(fn func()) { go fn() }
+	defer func() { runInterpretAsync = origRun }()
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &activeflowHandler{reqHandler: mockReq}
+
+	af := &activeflow.Activeflow{Identity: commonidentity.Identity{ID: testInterpretActiveflowID, CustomerID: testInterpretCustomerID}, ReferenceID: testInterpretCallID}
+	opt := &action.OptionConnect{InterpretOriginLanguage: "en-US", InterpretPeerLanguage: "es-ES"}
+
+	release := make(chan struct{})
+	var order []string
+	var mu sync.Mutex
+	record := func(v string) {
+		mu.Lock()
+		defer mu.Unlock()
+		order = append(order, v)
+	}
+
+	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, gomock.Any()).
+		DoAndReturn(func(_ context.Context, _, _, _, _ uuid.UUID, _ interpret.Options) (*interpret.Interpret, error) {
+			<-release
+			record("create")
+			return &interpret.Interpret{}, nil
+		})
+	mockReq.EXPECT().InterpretV1InterpretStopByConfbridge(gomock.Any(), testInterpretConfbridgeID).
+		DoAndReturn(func(_ context.Context, _ uuid.UUID) (*interpret.Interpret, error) {
+			record("stop")
+			return &interpret.Interpret{}, nil
+		})
+
+	created := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, opt)
+	if created == nil {
+		t.Fatalf("Wrong match. expect: a channel, got: nil")
+	}
+
+	finished := make(chan struct{})
+	go func() {
+		h.connectInterpretAbort(context.Background(), testInterpretConfbridgeID, created)
+		close(finished)
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	close(release)
+	<-finished
+
+	if len(order) != 2 || order[0] != "create" || order[1] != "stop" {
+		t.Errorf("Wrong match. expect: [create stop], got: %v", order)
 	}
 }

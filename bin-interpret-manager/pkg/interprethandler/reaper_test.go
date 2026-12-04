@@ -440,6 +440,7 @@ func Test_reconcileOne(t *testing.T) {
 	t.Run("a flushed cache is rebuilt from the row", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(true, nil)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idPeerCall, idSession).Return(false, nil) // held already: fine
 		fx.cache.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), idConfbridge, idSession).Return(true, nil)
@@ -455,11 +456,29 @@ func Test_reconcileOne(t *testing.T) {
 	t.Run("a row without transcribe ids rebuilds no transcribe key", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), gomock.Any(), idSession).Return(true, nil).Times(2)
 		fx.cache.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), idConfbridge, idSession).Return(true, nil)
 
 		fx.h.reconcileOne(context.Background(), testRow(interpret.StatusProgressing))
 	})
+}
+
+func Test_reconcileOne_endedInBetween(t *testing.T) {
+	// the session ended while the calls were read: the keys that the end released are not given back
+	for _, name := range []string{"ended", "read error"} {
+		t.Run(name, func(t *testing.T) {
+			fx := newFixture(t)
+			fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), nil)
+			if name == "ended" {
+				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusEnded), nil)
+			} else {
+				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, errors.New("db down"))
+			}
+
+			fx.h.reconcileOne(context.Background(), testRowMedia(interpret.StatusProgressing))
+		})
+	}
 }
 
 func Test_reconcile(t *testing.T) {

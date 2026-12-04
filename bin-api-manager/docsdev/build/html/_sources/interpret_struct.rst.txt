@@ -86,10 +86,8 @@ Example
         "translate_out_chars": 690,
         "tts_chars": 690,
         "tm_start": "2026-12-04T10:15:30.000000Z",
-        "tm_end": "",
         "tm_create": "2026-12-04T10:15:28.000000Z",
-        "tm_update": "2026-12-04T10:25:30.000000Z",
-        "tm_delete": "2026-12-04T10:30:00.000000Z"
+        "tm_update": "2026-12-04T10:25:30.000000Z"
     }
 
 .. _interpret-struct-interpret-status:

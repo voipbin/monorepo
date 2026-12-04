@@ -28,7 +28,7 @@ func (h *interpretHandler) Get(ctx context.Context, id uuid.UUID) (*interpret.In
 
 // List returns the sessions.
 func (h *interpretHandler) List(ctx context.Context, size uint64, token string, filters map[interpret.Field]any) ([]*interpret.Interpret, error) {
-	res, err := h.db.InterpretList(ctx, size, token, filters)
+	res, err := h.db.InterpretList(ctx, clampPageSize(size), token, filters)
 	if err != nil {
 		return nil, fmt.Errorf("could not list the interprets: %w", err)
 	}
@@ -135,10 +135,22 @@ func (h *interpretHandler) UtteranceList(ctx context.Context, interpretID uuid.U
 		utterance.FieldDeleted:     false,
 	}
 
-	res, err := h.db.UtteranceList(ctx, size, token, filters)
+	res, err := h.db.UtteranceList(ctx, clampPageSize(size), token, filters)
 	if err != nil {
 		return nil, fmt.Errorf("could not list the utterances: %w", err)
 	}
 
 	return res, nil
+}
+
+// maxPageSize is the largest page and the page of a list that asks for none.
+const maxPageSize = 100
+
+// clampPageSize keeps the page size in 1..maxPageSize, a size of 0 or above the bound is the bound.
+func clampPageSize(size uint64) uint64 {
+	if size == 0 || size > maxPageSize {
+		return maxPageSize
+	}
+
+	return size
 }

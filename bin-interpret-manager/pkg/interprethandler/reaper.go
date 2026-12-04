@@ -281,6 +281,11 @@ func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Inte
 		}
 	}
 
+	// the session may have ended while the calls were read, an ended session must not get its keys back
+	if cur, err := h.db.InterpretGet(ctx, row.ID); err != nil || cur.Status != interpret.StatusProgressing {
+		return
+	}
+
 	// the keys are helpers. A flushed cache is rebuilt from the row.
 	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
 		_, _ = h.cache.CallSessionAcquire(ctx, callID, row.ID)

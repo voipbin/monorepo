@@ -252,7 +252,9 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 	if errStore := h.db.UtteranceCreate(ctx, u); errStore != nil {
 		promStoreError.Inc()
 		log.Errorf("Could not store the utterance. err: %v", errStore)
-	} else if errUsage := h.db.InterpretUsageAdd(ctx, row.ID, 1, len([]rune(text)), len([]rune(translated)), len([]rune(translated))); errUsage != nil {
+	}
+	// the cost is already spent, so the usage does not depend on the storage of the utterance
+	if errUsage := h.db.InterpretUsageAdd(ctx, row.ID, 1, len([]rune(text)), len([]rune(translated)), len([]rune(translated))); errUsage != nil {
 		promStoreError.Inc()
 		log.Errorf("Could not update the usage. err: %v", errUsage)
 	}

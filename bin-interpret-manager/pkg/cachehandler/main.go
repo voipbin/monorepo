@@ -31,8 +31,9 @@ const (
 	// TTLSpeech is the lifetime of the speech start and end time of a transcribe.
 	TTLSpeech = 10 * time.Minute
 
-	// TTLEcho is how long a translated text is remembered for the echo filter.
-	TTLEcho = 15 * time.Second
+	// TTLEcho is how long a translated text is remembered for the echo filter. It covers the longest
+	// queue delay of the audio and the playing time of a long sentence.
+	TTLEcho = 45 * time.Second
 
 	// EchoMax is how many translated texts are remembered per call.
 	EchoMax = 5
@@ -79,8 +80,9 @@ type handler struct {
 type CacheHandler interface {
 	Connect() error
 
-	// CallSessionAcquire sets interpret:call:<call id> to the session id with SETNX. It returns false when
-	// the call already has a session, which is the race free "call already has a session" check.
+	// CallSessionAcquire sets interpret:call:<call id> to the session id. It returns true when the key was
+	// free or already holds the same session id (the TTL is refreshed), and false when the call has another
+	// session, which is the race free "call already has a session" check.
 	CallSessionAcquire(ctx context.Context, callID uuid.UUID, interpretID uuid.UUID) (bool, error)
 	// CallSessionGet returns the session id of the call, or ErrNotFound.
 	CallSessionGet(ctx context.Context, callID uuid.UUID) (uuid.UUID, error)

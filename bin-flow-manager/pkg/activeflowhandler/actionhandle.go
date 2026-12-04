@@ -507,11 +507,11 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 	log.WithField("confbridge", cb).Debug("Created confbridge for connect.")
 
 	// the real-time interpretation is optional and never delays or fails the connect
-	if h.connectInterpretStart(ctx, af, cb.ID, &opt) {
+	if created := h.connectInterpretStart(ctx, af, cb.ID, &opt); created != nil {
 		// a connect that fails from here on takes the interpretation with it
 		defer func() {
 			if resErr != nil {
-				h.connectInterpretAbort(ctx, cb.ID)
+				h.connectInterpretAbort(ctx, cb.ID, created)
 			}
 		}()
 	}

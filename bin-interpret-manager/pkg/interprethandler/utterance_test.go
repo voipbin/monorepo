@@ -748,10 +748,9 @@ func Test_EventTMTranscriptCreated_storeFailureNeverBlocks(t *testing.T) {
 
 		createErr error
 		usageErr  error
-		usage     bool
 	}{
-		{name: "utterance store fails", createErr: errors.New("insert failed")},
-		{name: "usage update fails", usageErr: errors.New("update failed"), usage: true},
+		{name: "utterance store fails, the usage is still counted", createErr: errors.New("insert failed")},
+		{name: "usage update fails", usageErr: errors.New("update failed")},
 	}
 
 	for _, tt := range tests {
@@ -771,9 +770,7 @@ func Test_EventTMTranscriptCreated_storeFailureNeverBlocks(t *testing.T) {
 			fx.cache.EXPECT().EchoPush(gomock.Any(), idPeerCall, "hola").Return(nil)
 			fx.util.EXPECT().UUIDCreate().Return(tid(400))
 			fx.db.EXPECT().UtteranceCreate(gomock.Any(), gomock.Any()).Return(tt.createErr)
-			if tt.usage {
-				fx.db.EXPECT().InterpretUsageAdd(gomock.Any(), idSession, 1, 5, 4, 4).Return(tt.usageErr)
-			}
+			fx.db.EXPECT().InterpretUsageAdd(gomock.Any(), idSession, 1, 5, 4, 4).Return(tt.usageErr)
 			// the utterance event is published in every case
 			fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, utterance.EventTypeUtteranceCreated, gomock.Any())
 

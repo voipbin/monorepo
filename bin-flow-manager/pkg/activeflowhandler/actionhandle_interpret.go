@@ -40,18 +40,23 @@ func interpretOptions(opt *action.OptionConnect) (interpret.Options, bool) {
 }
 
 // connectInterpretStart creates the interpretation session of the connect. It returns right away: the
-// session is created in the background and a failure is only logged.
-func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activeflow.Activeflow, confbridgeID uuid.UUID, opt *action.OptionConnect) bool {
+// session is created in the background and a failure is only logged. The returned channel is closed
+// when the creation has finished, and it is nil when the connect asks for no interpretation.
+func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activeflow.Activeflow, confbridgeID uuid.UUID, opt *action.OptionConnect) <-chan struct{} {
 	opts, requested := interpretOptions(opt)
 	if !requested {
-		return false
+		return nil
 	}
+
+	done := make(chan struct{})
 
 	customerID := af.CustomerID
 	activeflowID := af.ID
 	originCallID := af.ReferenceID
 
 	runInterpretAsync(func() {
+		defer close(done)
+
 		// the request must not wait for it and its cancellation must not cancel it
 		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), interpretCreateTimeout)
 		defer cancel()
@@ -65,11 +70,15 @@ func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activ
 		}
 	})
 
-	return true
+	return done
 }
 
 // connectInterpretAbort ends the interpretation session of a connect that could not be set up.
-func (h *activeflowHandler) connectInterpretAbort(ctx context.Context, confbridgeID uuid.UUID) {
+// It waits for a creation that is still running (at most interpretCreateTimeout), otherwise the stop
+// would find no session and the created one would stay on the failed connect.
+func (h *activeflowHandler) connectInterpretAbort(ctx context.Context, confbridgeID uuid.UUID, created <-chan struct{}) {
+	<-created
+
 	if _, err := h.reqHandler.InterpretV1InterpretStopByConfbridge(ctx, confbridgeID); err != nil {
 		logrus.WithFields(logrus.Fields{
 			"func":          "connectInterpretAbort",
