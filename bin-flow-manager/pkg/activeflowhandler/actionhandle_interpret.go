@@ -22,28 +22,54 @@ const interpretCreateTimeout = 2 * time.Second
 // runInterpretAsync runs the function in its own goroutine. Tests replace it to run the function inline.
 var runInterpretAsync = func(fn func()) { go fn() }
 
-// interpretOptions returns the interpretation options of the connect option and whether any was requested.
-// Both languages empty means that the connect asks for no interpretation. A single language is a
-// request that the interpret-manager rejects with a failed session, so the reason stays visible.
-func interpretOptions(opt *action.OptionConnect) (interpret.Options, bool) {
-	res := interpret.Options{
-		OriginLanguage:        opt.InterpretOriginLanguage,
+// interpretOptions returns the interpretation options of the origin session and of the peer session of the
+// connect option, and whether any interpretation was requested. A nil pointer means that side has no session.
+//
+// Both languages empty means that the connect asks for no interpretation. A single language is a request that
+// the interpret-manager rejects with a failed session, so the reason stays visible. An unknown speakers value is
+// a start failure too: it is sent as an origin session without languages, which the interpret-manager rejects.
+func interpretOptions(opt *action.OptionConnect) (originOpts *interpret.Options, peerOpts *interpret.Options, requested bool) {
+	if opt.InterpretOriginLanguage == "" && opt.InterpretPeerLanguage == "" {
+		return nil, nil, false
+	}
+
+	// origin session: speaker is the call that runs the connect, the peer hears the peer voice
+	origin := &interpret.Options{
+		Language:              opt.InterpretOriginLanguage,
 		PeerLanguage:          opt.InterpretPeerLanguage,
 		KeepOriginalAudio:     opt.InterpretKeepOriginalAudio,
 		OriginalAttenuationDB: opt.InterpretOriginalAttenuationDB,
 		Provider:              opt.InterpretProvider,
-		OriginVoiceID:         opt.InterpretOriginVoiceID,
 		PeerVoiceID:           opt.InterpretPeerVoiceID,
 	}
 
-	return res, res.OriginLanguage != "" || res.PeerLanguage != ""
+	// peer session: speaker is the connected call, the origin hears the origin voice
+	peer := &interpret.Options{
+		Language:              opt.InterpretPeerLanguage,
+		PeerLanguage:          opt.InterpretOriginLanguage,
+		KeepOriginalAudio:     opt.InterpretKeepOriginalAudio,
+		OriginalAttenuationDB: opt.InterpretOriginalAttenuationDB,
+		Provider:              opt.InterpretProvider,
+		PeerVoiceID:           opt.InterpretOriginVoiceID,
+	}
+
+	switch opt.InterpretSpeakers {
+	case "", action.InterpretSpeakersBoth:
+		return origin, peer, true
+	case action.InterpretSpeakersOrigin:
+		return origin, nil, true
+	case action.InterpretSpeakersPeer:
+		return nil, peer, true
+	default:
+		return &interpret.Options{}, nil, true
+	}
 }
 
-// connectInterpretStart creates the interpretation session of the connect. It returns right away: the
-// session is created in the background and a failure is only logged. The returned channel is closed
+// connectInterpretStart creates the interpretation sessions of the connect. It returns right away: the
+// sessions are created in the background and a failure is only logged. The returned channel is closed
 // when the creation has finished, and it is nil when the connect asks for no interpretation.
 func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activeflow.Activeflow, confbridgeID uuid.UUID, opt *action.OptionConnect) <-chan struct{} {
-	opts, requested := interpretOptions(opt)
+	originOpts, peerOpts, requested := interpretOptions(opt)
 	if !requested {
 		return nil
 	}
@@ -61,7 +87,7 @@ func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activ
 		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), interpretCreateTimeout)
 		defer cancel()
 
-		if _, err := h.reqHandler.InterpretV1InterpretCreateForConfbridge(bg, customerID, activeflowID, confbridgeID, originCallID, opts); err != nil {
+		if _, err := h.reqHandler.InterpretV1InterpretCreateForConfbridge(bg, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts); err != nil {
 			logrus.WithFields(logrus.Fields{
 				"func":          "connectInterpretStart",
 				"activeflow_id": activeflowID,
@@ -87,7 +113,7 @@ func (h *activeflowHandler) connectInterpretAbort(ctx context.Context, confbridg
 	}
 }
 
-// actionHandleInterpretStart handles interpret_start. The call of the activeflow is the origin side.
+// actionHandleInterpretStart handles interpret_start. Only the call of the activeflow is interpreted.
 func (h *activeflowHandler) actionHandleInterpretStart(ctx context.Context, af *activeflow.Activeflow) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "actionHandleInterpretStart",
@@ -112,12 +138,11 @@ func (h *activeflowHandler) actionHandleInterpretStart(ctx context.Context, af *
 	}
 
 	res, err := h.reqHandler.InterpretV1InterpretCreate(ctx, af.CustomerID, af.ID, af.ReferenceID, interpret.Options{
-		OriginLanguage:        opt.OriginLanguage,
+		Language:              opt.Language,
 		PeerLanguage:          opt.PeerLanguage,
 		KeepOriginalAudio:     opt.KeepOriginalAudio,
 		OriginalAttenuationDB: opt.OriginalAttenuationDB,
 		Provider:              opt.Provider,
-		OriginVoiceID:         opt.OriginVoiceID,
 		PeerVoiceID:           opt.PeerVoiceID,
 	})
 	if err != nil {

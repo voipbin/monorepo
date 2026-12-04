@@ -1,7 +1,7 @@
 post:
   summary: Stop an interpretation
   description: >-
-    Stops the interpretation. The original voices are restored and the
+    Stops the interpretation. The original voice of the call is restored and the
     interpretation moves to `ending`, then to `ended`. An interpretation that is already
     ending or ended is returned unchanged.
   tags:

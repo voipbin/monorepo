@@ -2191,6 +2191,27 @@ func (e FlowManagerActionOptionConnectInterpretProvider) Valid() bool {
 	}
 }
 
+// Defines values for FlowManagerActionOptionConnectInterpretSpeakers.
+const (
+	Both   FlowManagerActionOptionConnectInterpretSpeakers = "both"
+	Origin FlowManagerActionOptionConnectInterpretSpeakers = "origin"
+	Peer   FlowManagerActionOptionConnectInterpretSpeakers = "peer"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionConnectInterpretSpeakers enum.
+func (e FlowManagerActionOptionConnectInterpretSpeakers) Valid() bool {
+	switch e {
+	case Both:
+		return true
+	case Origin:
+		return true
+	case Peer:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowManagerActionOptionInterpretStartProvider.
 const (
 	FlowManagerActionOptionInterpretStartProviderAws        FlowManagerActionOptionInterpretStartProvider = "aws"
@@ -6772,7 +6793,7 @@ type FlowManagerActionOptionConnect struct {
 	// InterpretKeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
 	InterpretKeepOriginalAudio *bool `json:"interpret_keep_original_audio,omitempty"`
 
-	// InterpretOriginLanguage Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded.
+	// InterpretOriginLanguage Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded. Each interpreted call has its own interpretation session (see `interpret_speakers`).
 	InterpretOriginLanguage *string `json:"interpret_origin_language,omitempty"`
 
 	// InterpretOriginVoiceId Voice that the call that runs the connect hears.
@@ -6790,6 +6811,9 @@ type FlowManagerActionOptionConnect struct {
 	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
 	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
 
+	// InterpretSpeakers Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
+	InterpretSpeakers *FlowManagerActionOptionConnectInterpretSpeakers `json:"interpret_speakers,omitempty"`
+
 	// RelayReason If true, the master call will try to hang up with the same reason as the first destination call.
 	// Valid only if the first destination call hangs up earlier than the master call.
 	RelayReason *bool `json:"relay_reason,omitempty"`
@@ -6803,6 +6827,9 @@ type FlowManagerActionOptionConnectAnonymous string
 
 // FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
 type FlowManagerActionOptionConnectInterpretProvider string
+
+// FlowManagerActionOptionConnectInterpretSpeakers Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
+type FlowManagerActionOptionConnectInterpretSpeakers string
 
 // FlowManagerActionOptionConversationSend defines model for FlowManagerActionOptionConversationSend.
 type FlowManagerActionOptionConversationSend struct {
@@ -6926,24 +6953,21 @@ type FlowManagerActionOptionHangup struct {
 	ReferenceId *string `json:"reference_id,omitempty"`
 }
 
-// FlowManagerActionOptionInterpretStart Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. The call of the activeflow is the origin side. A failure is logged and the flow continues.
+// FlowManagerActionOptionInterpretStart Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. Only the call of the activeflow is interpreted: its speech is translated into `peer_language` for the other party. A failure is logged and the flow continues.
 type FlowManagerActionOptionInterpretStart struct {
 	// KeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
 	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
 
-	// OriginLanguage BCP47 language spoken on the call of the activeflow.
-	OriginLanguage *string `json:"origin_language,omitempty"`
-
-	// OriginVoiceId Voice that the call of the activeflow hears.
-	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+	// Language BCP47 language spoken on the call of the activeflow.
+	Language *string `json:"language,omitempty"`
 
 	// OriginalAttenuationDb Attenuation of the original voice in dB, used with `keep_original_audio`. Default 12.
 	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
 
-	// PeerLanguage BCP47 language spoken on the connected call. It must differ from `origin_language`.
+	// PeerLanguage BCP47 language that the other party hears. It must differ from `language`.
 	PeerLanguage *string `json:"peer_language,omitempty"`
 
-	// PeerVoiceId Voice that the connected call hears.
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`).
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
 	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
@@ -7242,6 +7266,9 @@ type InterpretManagerInterpret struct {
 	// ActiveflowId The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. Empty for an interpretation started by the API.
 	ActiveflowId *string `json:"activeflow_id,omitempty"`
 
+	// CallId The call that this interpretation belongs to. Its speech is interpreted and the original voice of this call only is controlled. Returned from the `GET /calls` response. Empty while the session of a connected call waits for that call to answer.
+	CallId *string `json:"call_id,omitempty"`
+
 	// ConfbridgeId The unique identifier of the two party connect that the calls are joined to.
 	ConfbridgeId *string `json:"confbridge_id,omitempty"`
 
@@ -7257,31 +7284,25 @@ type InterpretManagerInterpret struct {
 	// KeepOriginalAudio True when the original voice stays audible but attenuated.
 	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
 
-	// OriginCallId The call that started the interpretation (the call that ran the connect, or the call given to the API). Returned from the `GET /calls` response.
-	OriginCallId *string `json:"origin_call_id,omitempty"`
-
-	// OriginLanguage BCP47 language spoken on the origin call.
-	OriginLanguage *string `json:"origin_language,omitempty"`
-
-	// OriginVoiceId Voice that the origin call hears.
-	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+	// Language BCP47 language spoken on the call `call_id`.
+	Language *string `json:"language,omitempty"`
 
 	// OriginalAttenuationDb Attenuation of the original voice in dB, when keep_original_audio is true.
 	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
 
-	// PeerCallId The connected call. Returned from the `GET /calls` response.
+	// PeerCallId The other call of the connect. It is a reference only: this interpretation never touches its media. Returned from the `GET /calls` response.
 	PeerCallId *string `json:"peer_call_id,omitempty"`
 
-	// PeerLanguage BCP47 language spoken on the peer call.
+	// PeerLanguage BCP47 language that the other party hears.
 	PeerLanguage *string `json:"peer_language,omitempty"`
 
-	// PeerVoiceId Voice that the peer call hears.
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`).
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
 	// Provider Text to speech provider. Empty is the platform default.
 	Provider *string `json:"provider,omitempty"`
 
-	// Status Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
+	// Status Status of the interpretation. initiating: waiting to be started, or for the call to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
 	Status *InterpretManagerInterpretStatus `json:"status,omitempty"`
 
 	// TmCreate Timestamp when the interpretation was created.
@@ -7315,7 +7336,7 @@ type InterpretManagerInterpret struct {
 // InterpretManagerInterpretEndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
 type InterpretManagerInterpretEndReason string
 
-// InterpretManagerInterpretStatus Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
+// InterpretManagerInterpretStatus Status of the interpretation. initiating: waiting to be started, or for the call to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
 type InterpretManagerInterpretStatus string
 
 // InterpretManagerUtterance defines model for InterpretManagerUtterance.
@@ -10455,25 +10476,22 @@ type GetInterpretsParams struct {
 
 // PostInterpretsJSONBody defines parameters for PostInterprets.
 type PostInterpretsJSONBody struct {
-	// CallId The call whose speech is interpreted into `peer_language`. It is the origin side. The connected call is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.
+	// CallId The call whose speech is interpreted into `peer_language`. The other call of the connect is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.
 	CallId string `json:"call_id"`
 
 	// KeepOriginalAudio If true, the original voice stays audible but attenuated by `original_attenuation_db`. Default false: the original voice is silenced.
 	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
 
-	// OriginLanguage BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES, fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
-	OriginLanguage string `json:"origin_language"`
-
-	// OriginVoiceId Voice that the call `call_id` hears (spoken in `origin_language`). The value depends on the provider.
-	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+	// Language BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES, fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
+	Language string `json:"language"`
 
 	// OriginalAttenuationDb Attenuation of the original voice in dB. Used only with `keep_original_audio`. Default 12.
 	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
 
-	// PeerLanguage BCP47 language spoken on the connected call. It must differ from `origin_language`.
+	// PeerLanguage BCP47 language that the other party hears. It must differ from `language`.
 	PeerLanguage string `json:"peer_language"`
 
-	// PeerVoiceId Voice that the connected call hears (spoken in `peer_language`). The value depends on the provider.
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). The value depends on the provider.
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
 	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used.

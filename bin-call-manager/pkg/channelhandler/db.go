@@ -16,6 +16,16 @@ import (
 	"monorepo/bin-call-manager/models/channel"
 )
 
+// List returns a list of channels of the given filters.
+func (h *channelHandler) List(ctx context.Context, size uint64, token string, filters map[channel.Field]any) ([]*channel.Channel, error) {
+	res, err := h.db.ChannelList(ctx, size, token, filters)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not list channels")
+	}
+
+	return res, nil
+}
+
 // Create creates a channel.
 func (h *channelHandler) Create(
 	ctx context.Context,

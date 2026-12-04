@@ -23,39 +23,34 @@ func testInterpret() *Interpret {
 			ID:         uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000001"),
 			CustomerID: uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000002"),
 		},
-		ActiveflowID:           uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000003"),
-		ConfbridgeID:           uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000004"),
-		OriginCallID:           uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000005"),
-		PeerCallID:             uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000006"),
-		OriginLanguage:         "en-US",
-		PeerLanguage:           "es-ES",
-		KeepOriginalAudio:      true,
-		OriginalAttenuationDB:  12,
-		Provider:               "elevenlabs",
-		OriginVoiceID:          "voice-origin",
-		PeerVoiceID:            "voice-peer",
-		Status:                 StatusProgressing,
-		EndReason:              EndReasonCallHangup,
-		ErrorMessage:           "internal detail",
-		OriginTranscribeID:     uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000007"),
-		PeerTranscribeID:       uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000008"),
-		OriginSpeakingID:       uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000009"),
-		PeerSpeakingID:         uuid.FromStringOrNil("a0000000-0000-4000-8000-00000000000a"),
-		OriginSpeakingPod:      "pod-a",
-		PeerSpeakingPod:        "pod-b",
-		TranscribeGeneration:   3,
-		TMRotate:               &now,
-		OriginPrevTranscribeID: uuid.FromStringOrNil("a0000000-0000-4000-8000-00000000000b"),
-		PeerPrevTranscribeID:   uuid.FromStringOrNil("a0000000-0000-4000-8000-00000000000c"),
-		UtteranceCount:         4,
-		TranslateInChars:       100,
-		TranslateOutChars:      110,
-		TTSChars:               120,
-		TMStart:                &now,
-		TMEnd:                  &now,
-		TMCreate:               &now,
-		TMUpdate:               &now,
-		TMDelete:               nil,
+		ActiveflowID:          uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000003"),
+		ConfbridgeID:          uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000004"),
+		CallID:                uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000005"),
+		PeerCallID:            uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000006"),
+		Language:              "en-US",
+		PeerLanguage:          "es-ES",
+		KeepOriginalAudio:     true,
+		OriginalAttenuationDB: 12,
+		Provider:              "elevenlabs",
+		PeerVoiceID:           "voice-peer",
+		Status:                StatusProgressing,
+		EndReason:             EndReasonCallHangup,
+		ErrorMessage:          "internal detail",
+		TranscribeID:          uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000007"),
+		SpeakingID:            uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000009"),
+		SpeakingPodID:         "pod-a",
+		TranscribeGeneration:  3,
+		TMRotate:              &now,
+		PrevTranscribeID:      uuid.FromStringOrNil("a0000000-0000-4000-8000-00000000000b"),
+		UtteranceCount:        4,
+		TranslateInChars:      100,
+		TranslateOutChars:     110,
+		TTSChars:              120,
+		TMStart:               &now,
+		TMEnd:                 &now,
+		TMCreate:              &now,
+		TMUpdate:              &now,
+		TMDelete:              nil,
 	}
 }
 
@@ -67,14 +62,13 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 		Identity:              i.Identity,
 		ActiveflowID:          i.ActiveflowID,
 		ConfbridgeID:          i.ConfbridgeID,
-		OriginCallID:          i.OriginCallID,
+		CallID:                i.CallID,
 		PeerCallID:            i.PeerCallID,
-		OriginLanguage:        "en-US",
+		Language:              "en-US",
 		PeerLanguage:          "es-ES",
 		KeepOriginalAudio:     true,
 		OriginalAttenuationDB: 12,
 		Provider:              "elevenlabs",
-		OriginVoiceID:         "voice-origin",
 		PeerVoiceID:           "voice-peer",
 		Status:                StatusProgressing,
 		EndReason:             EndReasonCallHangup,
@@ -106,15 +100,16 @@ func Test_WebhookMessage_noInternalFields(t *testing.T) {
 	}
 
 	for _, key := range []string{
-		"origin_transcribe_id", "peer_transcribe_id", "origin_speaking_id", "peer_speaking_id",
-		"origin_speaking_pod_id", "peer_speaking_pod_id", "transcribe_generation", "tm_rotate",
-		"origin_prev_transcribe_id", "peer_prev_transcribe_id", "error_message",
+		"transcribe_id", "speaking_id", "speaking_pod_id", "transcribe_generation", "tm_rotate",
+		"prev_transcribe_id", "error_message",
+		// the legacy pair columns are never exposed
+		"origin_call_id", "origin_language", "origin_voice_id",
 	} {
 		if _, ok := got[key]; ok {
 			t.Errorf("Wrong match. %s must not be in the webhook payload", key)
 		}
 	}
-	for _, key := range []string{"id", "customer_id", "origin_call_id", "peer_call_id", "status", "end_reason", "original_attenuation_db", "utterance_count"} {
+	for _, key := range []string{"id", "customer_id", "call_id", "peer_call_id", "language", "peer_language", "status", "end_reason", "original_attenuation_db", "utterance_count"} {
 		if _, ok := got[key]; !ok {
 			t.Errorf("Wrong match. %s must be in the webhook payload", key)
 		}
@@ -126,13 +121,12 @@ func Test_WebhookMessage_noInternalFields(t *testing.T) {
 func Test_dbFields(t *testing.T) {
 	expect := []string{
 		"id", "customer_id",
-		"activeflow_id", "confbridge_id", "origin_call_id", "peer_call_id",
-		"origin_language", "peer_language", "keep_original_audio", "attenuation_db",
-		"provider", "origin_voice_id", "peer_voice_id",
+		"activeflow_id", "confbridge_id", "call_id", "peer_call_id",
+		"language", "peer_language", "keep_original_audio", "attenuation_db",
+		"provider", "peer_voice_id",
 		"status", "end_reason", "error_message",
-		"origin_transcribe_id", "peer_transcribe_id", "origin_speaking_id", "peer_speaking_id",
-		"origin_speaking_pod_id", "peer_speaking_pod_id",
-		"transcribe_generation", "tm_rotate", "origin_prev_transcribe_id", "peer_prev_transcribe_id",
+		"transcribe_id", "speaking_id", "speaking_pod_id",
+		"transcribe_generation", "tm_rotate", "prev_transcribe_id",
 		"utterance_count", "translate_in_chars", "translate_out_chars", "tts_chars",
 		"tm_start", "tm_end", "tm_create", "tm_update", "tm_delete",
 	}
@@ -145,14 +139,12 @@ func Test_dbFields(t *testing.T) {
 	// every column has a Field constant
 	fields := map[Field]bool{
 		FieldID: true, FieldCustomerID: true, FieldActiveflowID: true, FieldConfbridgeID: true,
-		FieldOriginCallID: true, FieldPeerCallID: true, FieldOriginLanguage: true, FieldPeerLanguage: true,
+		FieldCallID: true, FieldPeerCallID: true, FieldLanguage: true, FieldPeerLanguage: true,
 		FieldKeepOriginalAudio: true, FieldAttenuationDB: true, FieldProvider: true,
-		FieldOriginVoiceID: true, FieldPeerVoiceID: true, FieldStatus: true, FieldEndReason: true,
-		FieldErrorMessage: true, FieldOriginTranscribeID: true, FieldPeerTranscribeID: true,
-		FieldOriginSpeakingID: true, FieldPeerSpeakingID: true, FieldOriginSpeakingPodID: true,
-		FieldPeerSpeakingPodID: true, FieldTranscribeGeneration: true, FieldTMRotate: true,
-		FieldOriginPrevTranscribeID: true, FieldPeerPrevTranscribeID: true, FieldUtteranceCount: true,
-		FieldTranslateInChars: true, FieldTranslateOutChars: true, FieldTTSChars: true,
+		FieldPeerVoiceID: true, FieldStatus: true, FieldEndReason: true,
+		FieldErrorMessage: true, FieldTranscribeID: true, FieldSpeakingID: true, FieldSpeakingPodID: true,
+		FieldTranscribeGeneration: true, FieldTMRotate: true, FieldPrevTranscribeID: true,
+		FieldUtteranceCount: true, FieldTranslateInChars: true, FieldTranslateOutChars: true, FieldTTSChars: true,
 		FieldTMStart: true, FieldTMEnd: true, FieldTMCreate: true, FieldTMUpdate: true, FieldTMDelete: true,
 	}
 	for _, column := range expect {
@@ -232,14 +224,36 @@ func Test_StatusHelpers(t *testing.T) {
 	}
 }
 
+// Test_Interpret_json pins the stored shape of the session: the legacy pair fields are gone.
+func Test_Interpret_json(t *testing.T) {
+	m, err := json.Marshal(testInterpret())
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	var got map[string]any
+	if err := json.Unmarshal(m, &got); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	for _, key := range []string{"call_id", "language", "transcribe_id", "prev_transcribe_id", "speaking_id", "speaking_pod_id"} {
+		if _, ok := got[key]; !ok {
+			t.Errorf("Wrong match. %s must be in the session json", key)
+		}
+	}
+	for _, key := range []string{"origin_call_id", "origin_language", "origin_voice_id", "origin_transcribe_id", "peer_transcribe_id"} {
+		if _, ok := got[key]; ok {
+			t.Errorf("Wrong match. %s must not be in the session json", key)
+		}
+	}
+}
+
 func Test_Options_json(t *testing.T) {
 	o := Options{
-		OriginLanguage:        "en-US",
+		Language:              "en-US",
 		PeerLanguage:          "es-ES",
 		KeepOriginalAudio:     true,
 		OriginalAttenuationDB: 12,
 		Provider:              "gcp",
-		OriginVoiceID:         "v1",
 		PeerVoiceID:           "v2",
 	}
 
@@ -249,7 +263,7 @@ func Test_Options_json(t *testing.T) {
 	}
 
 	// the keys are the contract with the flow and api services
-	expect := `{"origin_language":"en-US","peer_language":"es-ES","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","origin_voice_id":"v1","peer_voice_id":"v2"}`
+	expect := `{"language":"en-US","peer_language":"es-ES","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","peer_voice_id":"v2"}`
 	if string(m) != expect {
 		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, m)
 	}

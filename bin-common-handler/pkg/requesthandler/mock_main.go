@@ -5541,18 +5541,18 @@ func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretCreate(ctx, custom
 }
 
 // InterpretV1InterpretCreateForConfbridge mocks base method.
-func (m *MockRequestHandler) InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
+func (m *MockRequestHandler) InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, originOpts, peerOpts *interpret.Options) ([]*interpret.Interpret, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "InterpretV1InterpretCreateForConfbridge", ctx, customerID, activeflowID, confbridgeID, originCallID, opts)
-	ret0, _ := ret[0].(*interpret.Interpret)
+	ret := m.ctrl.Call(m, "InterpretV1InterpretCreateForConfbridge", ctx, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts)
+	ret0, _ := ret[0].([]*interpret.Interpret)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // InterpretV1InterpretCreateForConfbridge indicates an expected call of InterpretV1InterpretCreateForConfbridge.
-func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretCreateForConfbridge(ctx, customerID, activeflowID, confbridgeID, originCallID, opts any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretCreateForConfbridge(ctx, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretCreateForConfbridge", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretCreateForConfbridge), ctx, customerID, activeflowID, confbridgeID, originCallID, opts)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretCreateForConfbridge", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretCreateForConfbridge), ctx, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts)
 }
 
 // InterpretV1InterpretDelete mocks base method.
@@ -5631,10 +5631,10 @@ func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretStopByCall(ctx, ca
 }
 
 // InterpretV1InterpretStopByConfbridge mocks base method.
-func (m *MockRequestHandler) InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error) {
+func (m *MockRequestHandler) InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "InterpretV1InterpretStopByConfbridge", ctx, confbridgeID)
-	ret0, _ := ret[0].(*interpret.Interpret)
+	ret0, _ := ret[0].([]*interpret.Interpret)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

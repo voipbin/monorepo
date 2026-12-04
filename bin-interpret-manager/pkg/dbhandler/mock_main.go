@@ -44,6 +44,21 @@ func (m *MockDBHandler) EXPECT() *MockDBHandlerMockRecorder {
 	return m.recorder
 }
 
+// InterpretBindCall mocks base method.
+func (m *MockDBHandler) InterpretBindCall(ctx context.Context, id, callID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretBindCall", ctx, id, callID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretBindCall indicates an expected call of InterpretBindCall.
+func (mr *MockDBHandlerMockRecorder) InterpretBindCall(ctx, id, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretBindCall", reflect.TypeOf((*MockDBHandler)(nil).InterpretBindCall), ctx, id, callID)
+}
+
 // InterpretClaimStuck mocks base method.
 func (m *MockDBHandler) InterpretClaimStuck(ctx context.Context, id uuid.UUID, olderThan time.Time) (bool, error) {
 	m.ctrl.T.Helper()
@@ -132,6 +147,51 @@ func (mr *MockDBHandlerMockRecorder) InterpretList(ctx, size, token, filters any
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretList", reflect.TypeOf((*MockDBHandler)(nil).InterpretList), ctx, size, token, filters)
 }
 
+// InterpretListActiveByConfbridge mocks base method.
+func (m *MockDBHandler) InterpretListActiveByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretListActiveByConfbridge", ctx, confbridgeID)
+	ret0, _ := ret[0].([]*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretListActiveByConfbridge indicates an expected call of InterpretListActiveByConfbridge.
+func (mr *MockDBHandlerMockRecorder) InterpretListActiveByConfbridge(ctx, confbridgeID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretListActiveByConfbridge", reflect.TypeOf((*MockDBHandler)(nil).InterpretListActiveByConfbridge), ctx, confbridgeID)
+}
+
+// InterpretListUnbound mocks base method.
+func (m *MockDBHandler) InterpretListUnbound(ctx context.Context, limit uint64) ([]*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretListUnbound", ctx, limit)
+	ret0, _ := ret[0].([]*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretListUnbound indicates an expected call of InterpretListUnbound.
+func (mr *MockDBHandlerMockRecorder) InterpretListUnbound(ctx, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretListUnbound", reflect.TypeOf((*MockDBHandler)(nil).InterpretListUnbound), ctx, limit)
+}
+
+// InterpretListUnboundByPeerCall mocks base method.
+func (m *MockDBHandler) InterpretListUnboundByPeerCall(ctx context.Context, peerCallID uuid.UUID) ([]*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretListUnboundByPeerCall", ctx, peerCallID)
+	ret0, _ := ret[0].([]*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretListUnboundByPeerCall indicates an expected call of InterpretListUnboundByPeerCall.
+func (mr *MockDBHandlerMockRecorder) InterpretListUnboundByPeerCall(ctx, peerCallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretListUnboundByPeerCall", reflect.TypeOf((*MockDBHandler)(nil).InterpretListUnboundByPeerCall), ctx, peerCallID)
+}
+
 // InterpretReapCandidates mocks base method.
 func (m *MockDBHandler) InterpretReapCandidates(ctx context.Context, stuckBefore, rotateDue, initiatingBefore time.Time) (*interpret.ReapCandidates, error) {
 	m.ctrl.T.Helper()
@@ -148,18 +208,18 @@ func (mr *MockDBHandlerMockRecorder) InterpretReapCandidates(ctx, stuckBefore, r
 }
 
 // InterpretRotateCommit mocks base method.
-func (m *MockDBHandler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, side interpret.Side, newID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
+func (m *MockDBHandler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, newID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "InterpretRotateCommit", ctx, id, generation, side, newID, prevID, nextRotate)
+	ret := m.ctrl.Call(m, "InterpretRotateCommit", ctx, id, generation, newID, prevID, nextRotate)
 	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // InterpretRotateCommit indicates an expected call of InterpretRotateCommit.
-func (mr *MockDBHandlerMockRecorder) InterpretRotateCommit(ctx, id, generation, side, newID, prevID, nextRotate any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) InterpretRotateCommit(ctx, id, generation, newID, prevID, nextRotate any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretRotateCommit", reflect.TypeOf((*MockDBHandler)(nil).InterpretRotateCommit), ctx, id, generation, side, newID, prevID, nextRotate)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretRotateCommit", reflect.TypeOf((*MockDBHandler)(nil).InterpretRotateCommit), ctx, id, generation, newID, prevID, nextRotate)
 }
 
 // InterpretRotateLease mocks base method.

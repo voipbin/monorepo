@@ -17,6 +17,7 @@ type Failed struct {
 	SpeakerCallID  uuid.UUID `json:"speaker_call_id"`
 	ListenerCallID uuid.UUID `json:"listener_call_id"`
 	Stage          Stage     `json:"stage"`
+	Error          string    `json:"error,omitempty"` // provider error class (for example NOT_FOUND), never the provider message, the text or a key
 
 	TMCreate *time.Time `json:"tm_create,omitempty"`
 }

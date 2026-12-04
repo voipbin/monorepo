@@ -35,7 +35,7 @@ func testInterpretAgent(customerID uuid.UUID, perm amagent.Permission) *auth.Aut
 }
 
 func Test_InterpretCreate(t *testing.T) {
-	opts := interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES"}
+	opts := interpret.Options{Language: "en-US", PeerLanguage: "es-ES"}
 
 	tests := []struct {
 		name string

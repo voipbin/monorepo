@@ -19,11 +19,11 @@ var (
 
 func Test_V1DataInterpretsPost(t *testing.T) {
 	raw := `{"customer_id":"` + idA.String() + `","activeflow_id":"` + idB.String() + `","call_id":"` + idC.String() + `",` +
-		`"options":{"origin_language":"en-US","peer_language":"ko-KR","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","origin_voice_id":"v1","peer_voice_id":"v2"}}`
+		`"options":{"language":"en-US","peer_language":"ko-KR","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","peer_voice_id":"v2"}}`
 
 	want := V1DataInterpretsPost{
 		CustomerID: idA, ActiveflowID: idB, CallID: idC,
-		Options: interpret.Options{OriginLanguage: "en-US", PeerLanguage: "ko-KR", KeepOriginalAudio: true, OriginalAttenuationDB: 12, Provider: "gcp", OriginVoiceID: "v1", PeerVoiceID: "v2"},
+		Options: interpret.Options{Language: "en-US", PeerLanguage: "ko-KR", KeepOriginalAudio: true, OriginalAttenuationDB: 12, Provider: "gcp", PeerVoiceID: "v2"},
 	}
 
 	var got V1DataInterpretsPost
@@ -40,15 +40,49 @@ func Test_V1DataInterpretsPost(t *testing.T) {
 }
 
 func Test_V1DataInterpretsConfbridgePost(t *testing.T) {
-	raw := `{"customer_id":"` + idA.String() + `","activeflow_id":"` + idB.String() + `","confbridge_id":"` + idC.String() + `","origin_call_id":"` + idD.String() + `","options":{"origin_language":"en-US"}}`
+	head := `{"customer_id":"` + idA.String() + `","activeflow_id":"` + idB.String() + `","confbridge_id":"` + idC.String() + `","origin_call_id":"` + idD.String() + `"`
 
-	var got V1DataInterpretsConfbridgePost
-	if err := json.Unmarshal([]byte(raw), &got); err != nil {
-		t.Fatal(err)
+	tests := []struct {
+		name string
+		raw  string
+		want V1DataInterpretsConfbridgePost
+	}{
+		{
+			"both sides",
+			head + `,"origin_options":{"language":"en-US","peer_language":"ko-KR"},"peer_options":{"language":"ko-KR","peer_language":"en-US","peer_voice_id":"v2"}}`,
+			V1DataInterpretsConfbridgePost{
+				CustomerID: idA, ActiveflowID: idB, ConfbridgeID: idC, OriginCallID: idD,
+				OriginOptions: &interpret.Options{Language: "en-US", PeerLanguage: "ko-KR"},
+				PeerOptions:   &interpret.Options{Language: "ko-KR", PeerLanguage: "en-US", PeerVoiceID: "v2"},
+			},
+		},
+		{
+			"origin only",
+			head + `,"origin_options":{"language":"en-US"}}`,
+			V1DataInterpretsConfbridgePost{CustomerID: idA, ActiveflowID: idB, ConfbridgeID: idC, OriginCallID: idD, OriginOptions: &interpret.Options{Language: "en-US"}},
+		},
+		{
+			"peer only and null origin",
+			head + `,"origin_options":null,"peer_options":{"language":"ko-KR"}}`,
+			V1DataInterpretsConfbridgePost{CustomerID: idA, ActiveflowID: idB, ConfbridgeID: idC, OriginCallID: idD, PeerOptions: &interpret.Options{Language: "ko-KR"}},
+		},
+		{
+			"no options",
+			head + `}`,
+			V1DataInterpretsConfbridgePost{CustomerID: idA, ActiveflowID: idB, ConfbridgeID: idC, OriginCallID: idD},
+		},
 	}
-	want := V1DataInterpretsConfbridgePost{CustomerID: idA, ActiveflowID: idB, ConfbridgeID: idC, OriginCallID: idD, Options: interpret.Options{OriginLanguage: "en-US"}}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("got %+v, want %+v", got, want)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got V1DataInterpretsConfbridgePost
+			if err := json.Unmarshal([]byte(tt.raw), &got); err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("got %+v, want %+v", got, tt.want)
+			}
+		})
 	}
 }
 

@@ -3,20 +3,73 @@ package interprethandler
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	cucustomer "monorepo/bin-customer-manager/models/customer"
+	ttsstreaming "monorepo/bin-tts-manager/models/streaming"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-interpret-manager/models/interpret"
 )
 
-var testOpts = interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES"}
+var testOpts = interpret.Options{Language: "en-US", PeerLanguage: "es-ES"}
+
+// capturedLog collects the log entries of a test, to check what is logged.
+type capturedLog struct {
+	mu      sync.Mutex
+	entries []*logrus.Entry
+}
+
+func (c *capturedLog) Levels() []logrus.Level { return logrus.AllLevels }
+
+func (c *capturedLog) Fire(e *logrus.Entry) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries = append(c.entries, e)
+
+	return nil
+}
+
+// captureLog installs a hook for the duration of the test. It is not safe for parallel tests.
+func captureLog(t *testing.T) *capturedLog {
+	t.Helper()
+
+	c := &capturedLog{}
+	logrus.AddHook(c)
+	t.Cleanup(func() {
+		hooks := logrus.StandardLogger().Hooks
+		for level, list := range hooks {
+			kept := list[:0]
+			for _, h := range list {
+				if h != logrus.Hook(c) {
+					kept = append(kept, h)
+				}
+			}
+			hooks[level] = kept
+		}
+	})
+
+	return c
+}
+
+func (c *capturedLog) has(level logrus.Level, sub string) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for _, e := range c.entries {
+		if e.Level == level && contains(e.Message, sub) {
+			return true
+		}
+	}
+
+	return false
+}
 
 func Test_Create_validation(t *testing.T) {
 	tests := []struct {
@@ -29,13 +82,13 @@ func Test_Create_validation(t *testing.T) {
 		expectReason string
 	}{
 		{"key not configured", false, testOpts, cerrors.StatusUnavailable, "TRANSLATE_NOT_CONFIGURED"},
-		{"unsupported origin language", true, interpret.Options{OriginLanguage: "xx", PeerLanguage: "es-ES"}, cerrors.StatusInvalidArgument, "INVALID_LANGUAGE"},
-		{"unsupported peer language", true, interpret.Options{OriginLanguage: "en-US", PeerLanguage: "xx"}, cerrors.StatusInvalidArgument, "INVALID_LANGUAGE"},
-		{"same language", true, interpret.Options{OriginLanguage: "en-US", PeerLanguage: "en-US"}, cerrors.StatusInvalidArgument, "SAME_LANGUAGE"},
-		{"unsupported provider", true, interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", Provider: "x"}, cerrors.StatusInvalidArgument, "INVALID_PROVIDER"},
-		{"bad voice", true, interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", PeerVoiceID: "a b"}, cerrors.StatusInvalidArgument, "INVALID_VOICE"},
-		{"attenuation too low", true, interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 5}, cerrors.StatusInvalidArgument, "INVALID_ATTENUATION"},
-		{"attenuation too high", true, interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 41}, cerrors.StatusInvalidArgument, "INVALID_ATTENUATION"},
+		{"unsupported language", true, interpret.Options{Language: "xx", PeerLanguage: "es-ES"}, cerrors.StatusInvalidArgument, "INVALID_LANGUAGE"},
+		{"unsupported peer language", true, interpret.Options{Language: "en-US", PeerLanguage: "xx"}, cerrors.StatusInvalidArgument, "INVALID_LANGUAGE"},
+		{"same language", true, interpret.Options{Language: "en-US", PeerLanguage: "en-US"}, cerrors.StatusInvalidArgument, "SAME_LANGUAGE"},
+		{"unsupported provider", true, interpret.Options{Language: "en-US", PeerLanguage: "es-ES", Provider: "x"}, cerrors.StatusInvalidArgument, "INVALID_PROVIDER"},
+		{"bad voice", true, interpret.Options{Language: "en-US", PeerLanguage: "es-ES", PeerVoiceID: "a b"}, cerrors.StatusInvalidArgument, "INVALID_VOICE"},
+		{"attenuation too low", true, interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 5}, cerrors.StatusInvalidArgument, "INVALID_ATTENUATION"},
+		{"attenuation too high", true, interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 41}, cerrors.StatusInvalidArgument, "INVALID_ATTENUATION"},
 	}
 
 	for _, tt := range tests {
@@ -53,7 +106,7 @@ func Test_Create_validation(t *testing.T) {
 	}
 }
 
-func Test_Create_resolvePair(t *testing.T) {
+func Test_Create_resolveCall(t *testing.T) {
 	otherCustomer := tid(99)
 
 	tests := []struct {
@@ -65,14 +118,14 @@ func Test_Create_resolvePair(t *testing.T) {
 		expectReason string
 	}{
 		{
-			name: "origin call not found",
+			name: "call not found",
 			setup: func(fx *fixture) {
 				fx.stubPair(nil, nil, nil)
 			},
 			expectStatus: cerrors.StatusNotFound, expectReason: "CALL_NOT_FOUND",
 		},
 		{
-			name: "origin call of another customer",
+			name: "call of another customer",
 			setup: func(fx *fixture) {
 				c := mkCall(idOriginCall, cmcall.StatusProgressing)
 				c.CustomerID = otherCustomer
@@ -81,14 +134,14 @@ func Test_Create_resolvePair(t *testing.T) {
 			expectStatus: cerrors.StatusNotFound, expectReason: "CALL_NOT_FOUND",
 		},
 		{
-			name: "origin call not progressing",
+			name: "call not progressing",
 			setup: func(fx *fixture) {
 				fx.stubPair(mkCall(idOriginCall, cmcall.StatusRinging), nil, nil)
 			},
 			expectStatus: cerrors.StatusFailedPrecondition, expectReason: "CALL_NOT_READY",
 		},
 		{
-			name: "origin call without confbridge",
+			name: "call without confbridge",
 			setup: func(fx *fixture) {
 				c := mkCall(idOriginCall, cmcall.StatusProgressing)
 				c.ConfbridgeID = uuid.Nil
@@ -136,7 +189,7 @@ func Test_Create_resolvePair(t *testing.T) {
 			expectStatus: cerrors.StatusFailedPrecondition, expectReason: "CALL_NOT_READY",
 		},
 		{
-			name: "origin call is not among the joined calls",
+			name: "call is not among the joined calls",
 			setup: func(fx *fixture) {
 				fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), nil, cbConnect(map[string]uuid.UUID{"a": tid(50), "b": tid(51)}))
 			},
@@ -169,7 +222,7 @@ func Test_Create_resolvePair(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			// strict mocks for the database and the cache: nothing is reserved before the pair is valid
+			// strict mocks for the database and the cache: nothing is reserved before the structure is valid
 			fx := newFixture(t)
 			tt.setup(fx)
 
@@ -217,69 +270,73 @@ func Test_Create_limit(t *testing.T) {
 			assertErr(t, err, tt.expectStatus, tt.expectReason)
 		})
 	}
+
+	t.Run("one below the limit is accepted", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+		fx.sequenceUUIDs(idSession, idOriginTr)
+		fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(9, nil)
+		fx.useFakeDB()
+		fx.useFakeCache()
+		fx.useFakeMedia()
+
+		res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
+		if err != nil || res == nil || res.Status != interpret.StatusProgressing {
+			t.Errorf("Wrong match. got: %v, %v", res, err)
+		}
+	})
 }
 
 func Test_Create_alreadyExists(t *testing.T) {
-	tests := []struct {
-		name string
-
-		preloadOrigin     bool
-		preloadPeer       bool
-		preloadConfbridge bool
-	}{
-		{name: "origin call has a session", preloadOrigin: true},
-		{name: "peer call has a session", preloadPeer: true},
-		{name: "confbridge has a session", preloadConfbridge: true},
-	}
-
 	other := tid(60)
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fx := newFixture(t)
-			fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-			fx.sequenceUUIDs(idSession)
-			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
-			fc := fx.useFakeCache()
-			if tt.preloadOrigin {
-				fc.preload(idOriginCall, other)
-			}
-			if tt.preloadPeer {
-				fc.preload(idPeerCall, other)
-			}
-			if tt.preloadConfbridge {
-				fc.preloadConfbridge(idConfbridge, other)
-			}
 
-			res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
-			if res != nil {
-				t.Errorf("Wrong match. expect: nil, got: %v", res)
-			}
-			assertErr(t, err, cerrors.StatusAlreadyExists, "ALREADY_INTERPRETING")
+	t.Run("the call has a session", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+		fx.sequenceUUIDs(idSession)
+		fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
+		fc := fx.useFakeCache()
+		fc.preload(idOriginCall, other)
 
-			// what this attempt reserved is given back, what the other session holds stays
-			if tt.preloadOrigin {
-				if v, _ := fc.callHolder(idOriginCall); v != other {
-					t.Errorf("Wrong match. the key of the other session must stay, got: %s", v)
-				}
-			} else if _, ok := fc.callHolder(idOriginCall); ok {
-				t.Errorf("Wrong match. the origin call key must be released")
-			}
-			if tt.preloadPeer {
-				if v, _ := fc.callHolder(idPeerCall); v != other {
-					t.Errorf("Wrong match. the key of the other session must stay, got: %s", v)
-				}
-			} else if _, ok := fc.callHolder(idPeerCall); ok {
-				t.Errorf("Wrong match. the peer call key must be released")
-			}
-			if tt.preloadConfbridge {
-				if v, _ := fc.confbridgeHolder(idConfbridge); v != other {
-					t.Errorf("Wrong match. the key of the other session must stay, got: %s", v)
-				}
-			} else if _, ok := fc.confbridgeHolder(idConfbridge); ok {
-				t.Errorf("Wrong match. the confbridge key must be released")
-			}
-		})
-	}
+		res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
+		if res != nil {
+			t.Errorf("Wrong match. expect: nil, got: %v", res)
+		}
+		assertErr(t, err, cerrors.StatusAlreadyExists, "ALREADY_INTERPRETING")
+
+		// the key of the other session stays, nothing of this attempt is left
+		if v, _ := fc.callHolder(idOriginCall); v != other {
+			t.Errorf("Wrong match. the key of the other session must stay, got: %s", v)
+		}
+		if fc.confbridgeHas(idConfbridge, idSession) {
+			t.Errorf("Wrong match. the confbridge set must not hold this attempt")
+		}
+	})
+
+	// the other call of the connect and the confbridge are not reserved by this session, so the session of
+	// the other call (or of anything else on the confbridge) never blocks it
+	t.Run("the session of the other call does not block", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+		fx.sequenceUUIDs(idSession, idOriginTr)
+		fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
+		fx.useFakeDB()
+		fc := fx.useFakeCache()
+		fx.useFakeMedia()
+		fc.preload(idPeerCall, other)
+		fc.preloadConfbridge(idConfbridge, other)
+
+		res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
+		if err != nil || res == nil || res.Status != interpret.StatusProgressing {
+			t.Fatalf("Wrong match. got: %v, %v", res, err)
+		}
+		if v, _ := fc.callHolder(idPeerCall); v != other {
+			t.Errorf("Wrong match. the key of the peer call must stay with its own session, got: %s", v)
+		}
+		if !fc.confbridgeHas(idConfbridge, idSession) || !fc.confbridgeHas(idConfbridge, other) {
+			t.Errorf("Wrong match. both sessions are members of the confbridge set")
+		}
+	})
 }
 
 func Test_Create_reserveErrors(t *testing.T) {
@@ -288,9 +345,8 @@ func Test_Create_reserveErrors(t *testing.T) {
 
 		failOn string
 	}{
-		{"origin acquire error", "origin"},
-		{"peer acquire error", "peer"},
-		{"confbridge acquire error", "confbridge"},
+		{"call acquire error", "call"},
+		{"confbridge set error", "confbridge"},
 	}
 
 	for _, tt := range tests {
@@ -301,21 +357,17 @@ func Test_Create_reserveErrors(t *testing.T) {
 			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
 
 			boom := errors.New("redis down")
-			fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, _ uuid.UUID) (bool, error) {
-				if (tt.failOn == "origin" && id == idOriginCall) || (tt.failOn == "peer" && id == idPeerCall) {
+			fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).DoAndReturn(func(_ context.Context, _ uuid.UUID, _ uuid.UUID) (bool, error) {
+				if tt.failOn == "call" {
 					return false, boom
 				}
 				return true, nil
-			}).AnyTimes()
-			fx.cache.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, _ uuid.UUID, _ uuid.UUID) (bool, error) {
-				if tt.failOn == "confbridge" {
-					return false, boom
-				}
-				return true, nil
-			}).AnyTimes()
-			fx.cache.EXPECT().CallSessionRelease(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-			fx.cache.EXPECT().ConfbridgeSessionRelease(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-			fx.cache.EXPECT().FailReset(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+			})
+			if tt.failOn == "confbridge" {
+				fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(boom)
+				// the call key that was taken is given back
+				fx.cache.EXPECT().CallSessionRelease(gomock.Any(), idOriginCall, idSession).Return(nil)
+			}
 
 			res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
 			if res != nil || !errors.Is(err, boom) {
@@ -341,13 +393,10 @@ func Test_Create_dbCreateError(t *testing.T) {
 	}
 	// the keys that were taken are released again
 	if _, ok := fc.callHolder(idOriginCall); ok {
-		t.Errorf("Wrong match. the origin call key is still held")
+		t.Errorf("Wrong match. the call key is still held")
 	}
-	if _, ok := fc.callHolder(idPeerCall); ok {
-		t.Errorf("Wrong match. the peer call key is still held")
-	}
-	if _, ok := fc.confbridgeHolder(idConfbridge); ok {
-		t.Errorf("Wrong match. the confbridge key is still held")
+	if fc.confbridgeHas(idConfbridge, idSession) {
+		t.Errorf("Wrong match. the confbridge set still holds the session")
 	}
 }
 
@@ -362,17 +411,17 @@ func Test_Create_success(t *testing.T) {
 	}{
 		{
 			name:       "delete mode",
-			opts:       interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", Provider: "elevenlabs", OriginVoiceID: "voice-o", PeerVoiceID: "voice-p"},
+			opts:       interpret.Options{Language: "en-US", PeerLanguage: "es-ES", Provider: "elevenlabs", PeerVoiceID: "voice-p"},
 			expectGain: -10000, expectProvider: "elevenlabs",
 		},
 		{
 			name:       "keep mode with the default attenuation",
-			opts:       interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true},
+			opts:       interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true},
 			expectGain: -4,
 		},
 		{
 			name:       "keep mode with 20 dB",
-			opts:       interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 20},
+			opts:       interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 20},
 			expectGain: -10,
 		},
 	}
@@ -381,7 +430,7 @@ func Test_Create_success(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
 			fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-			fx.sequenceUUIDs(idSession, idOriginTr, idPeerTr)
+			fx.sequenceUUIDs(idSession, idOriginTr)
 			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
 			fdb := fx.useFakeDB()
 			fc := fx.useFakeCache()
@@ -394,55 +443,53 @@ func Test_Create_success(t *testing.T) {
 			if res.Status != interpret.StatusProgressing || res.ID != idSession {
 				t.Fatalf("Wrong match. expect: progressing %s, got: %s %s", idSession, res.Status, res.ID)
 			}
-			if res.PeerCallID != idPeerCall || res.OriginTranscribeID != idOriginTr || res.PeerTranscribeID != idPeerTr {
-				t.Errorf("Wrong match. the media ids are not stored: %+v", res)
+			if res.CallID != idOriginCall || res.PeerCallID != idPeerCall || res.TranscribeID != idOriginTr {
+				t.Errorf("Wrong match. the call and media ids are not stored: %+v", res)
 			}
-			if res.OriginSpeakingID != idOriginSpk || res.PeerSpeakingID != idPeerSpk || res.OriginSpeakingPod != "pod-a" || res.PeerSpeakingPod != "pod-b" {
-				t.Errorf("Wrong match. the speaking ids are not stored: %+v", res)
+			if res.SpeakingID != idOriginSpk || res.SpeakingPodID != "pod-a" {
+				t.Errorf("Wrong match. the speaking id is not stored: %+v", res)
 			}
 			if res.TMRotate == nil || !res.TMRotate.Equal(testNow.Add(rotationAge)) {
 				t.Errorf("Wrong match. expect: %v, got: %v", testNow.Add(rotationAge), res.TMRotate)
 			}
 
-			// one transcribe per call in the language of that call, owned by the system customer
-			if len(fm.starts) != 2 {
-				t.Fatalf("Wrong match. expect: 2 transcribes, got: %d", len(fm.starts))
+			// one transcribe on the own call in its language, owned by the system customer
+			if len(fm.starts) != 1 {
+				t.Fatalf("Wrong match. expect: 1 transcribe, got: %d", len(fm.starts))
 			}
-			if fm.starts[0] != (startRecord{idOriginTr, cucustomer.IDInterpretManager, idOriginCall, "en-US"}) ||
-				fm.starts[1] != (startRecord{idPeerTr, cucustomer.IDInterpretManager, idPeerCall, "es-ES"}) {
+			if fm.starts[0] != (startRecord{idOriginTr, cucustomer.IDInterpretManager, idOriginCall, "en-US"}) {
 				t.Errorf("Wrong match. got: %+v", fm.starts)
 			}
 
-			// one speaking per listener call, in the language of that call, with its own voice
-			if len(fm.speakings) != 2 {
-				t.Fatalf("Wrong match. expect: 2 speakings, got: %d", len(fm.speakings))
+			// one speaking on the join leg of the own call, in the language and with the voice the peer hears
+			if len(fm.speakings) != 1 {
+				t.Fatalf("Wrong match. expect: 1 speaking, got: %d", len(fm.speakings))
 			}
-			if fm.speakings[0].callID != idOriginCall || fm.speakings[0].language != "en-US" || fm.speakings[0].voice != tt.opts.OriginVoiceID || fm.speakings[0].provider != tt.expectProvider {
-				t.Errorf("Wrong match. got: %+v", fm.speakings[0])
-			}
-			if fm.speakings[1].callID != idPeerCall || fm.speakings[1].language != "es-ES" || fm.speakings[1].voice != tt.opts.PeerVoiceID {
-				t.Errorf("Wrong match. got: %+v", fm.speakings[1])
+			sp := fm.speakings[0]
+			if sp.refType != ttsstreaming.ReferenceTypeCallJoin || sp.callID != idOriginCall || sp.language != "es-ES" || sp.voice != tt.opts.PeerVoiceID || sp.provider != tt.expectProvider || sp.direction != ttsstreaming.DirectionOutgoing {
+				t.Errorf("Wrong match. got: %+v", sp)
 			}
 
-			// the volume of both speaker calls, set once, after the media exists
-			for _, callID := range []uuid.UUID{idOriginCall, idPeerCall} {
-				if v := fm.volumeOf(callID); len(v) != 1 || v[0] != tt.expectGain {
-					t.Errorf("Wrong match. expect: [%v], got: %v", tt.expectGain, v)
-				}
+			// the volume of the own call only, set once, after the media exists
+			if v := fm.volumeOf(idOriginCall); len(v) != 1 || v[0] != tt.expectGain {
+				t.Errorf("Wrong match. expect: [%v], got: %v", tt.expectGain, v)
+			}
+			if v := fm.volumeOf(idPeerCall); len(v) != 0 {
+				t.Errorf("Wrong match. the peer call must not be touched, got: %v", v)
 			}
 
-			// keys
+			// keys: the own call and the confbridge set only
 			if v, _ := fc.callHolder(idOriginCall); v != idSession {
-				t.Errorf("Wrong match. the origin call key: %s", v)
+				t.Errorf("Wrong match. the call key: %s", v)
 			}
-			if v, _ := fc.callHolder(idPeerCall); v != idSession {
-				t.Errorf("Wrong match. the peer call key: %s", v)
+			if _, ok := fc.callHolder(idPeerCall); ok {
+				t.Errorf("Wrong match. the peer call must not be reserved")
 			}
-			if v, ok := fc.transcribe(idOriginTr); !ok || v.Side != interpret.SideOrigin || v.State != "active" || v.SinceMilli != testNow.UnixMilli() {
-				t.Errorf("Wrong match. the origin transcribe key: %+v", v)
+			if !fc.confbridgeHas(idConfbridge, idSession) {
+				t.Errorf("Wrong match. the session must be in the confbridge set")
 			}
-			if v, ok := fc.transcribe(idPeerTr); !ok || v.Side != interpret.SidePeer {
-				t.Errorf("Wrong match. the peer transcribe key: %+v", v)
+			if v, ok := fc.transcribe(idOriginTr); !ok || v.State != "active" || v.SinceMilli != testNow.UnixMilli() || v.Session != idSession {
+				t.Errorf("Wrong match. the transcribe key: %+v", v)
 			}
 
 			expectCAS := []string{"initiating->starting:", "starting->progressing:"}
@@ -453,6 +500,28 @@ func Test_Create_success(t *testing.T) {
 				t.Errorf("Wrong match. expect: [interpret_created], got: %v", ev)
 			}
 		})
+	}
+}
+
+// Media isolation (design 3.1): a strict mock request handler that allows media requests for the session
+// call only. A request that names the other call (a transcribe, a speaking or a volume) is an unexpected
+// call and fails the test. The reads of the structure (call and confbridge get) are allowed on both calls.
+func Test_Create_mediaIsolationStrict(t *testing.T) {
+	fx := newFixture(t)
+	fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+	fx.sequenceUUIDs(idSession, idOriginTr)
+	fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
+	fx.useFakeDB()
+	fx.useFakeCache()
+	fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, interpret.EventTypeInterpretCreated, gomock.Any())
+
+	fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), idOriginTr, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
+	fx.req.EXPECT().TTSV1SpeakingCreate(gomock.Any(), cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, idOriginCall, "es-ES", "", "", ttsstreaming.DirectionOutgoing).Return(testSpeaking(idOriginSpk, "pod-a"), nil)
+	fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, -10000.0).Return(nil)
+
+	res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
+	if err != nil || res == nil || res.Status != interpret.StatusProgressing {
+		t.Fatalf("Wrong match. got: %v, %v", res, err)
 	}
 }
 
@@ -467,20 +536,12 @@ func Test_Create_startFailures(t *testing.T) {
 		expectVolumeCalls int // the calls that set an attenuation (not the restore to 0)
 	}{
 		{
-			name:  "origin transcribe fails",
+			name:  "transcribe fails",
 			setup: func(fm *fakeMedia) { fm.startErr = func(n int) error { return errIf(n == 0, boom) } },
 		},
 		{
-			name:  "peer transcribe fails",
-			setup: func(fm *fakeMedia) { fm.startErr = func(n int) error { return errIf(n == 1, boom) } },
-		},
-		{
-			name:  "origin speaking fails",
+			name:  "speaking fails",
 			setup: func(fm *fakeMedia) { fm.speakingErr = func(n int) error { return errIf(n == 0, boom) } },
-		},
-		{
-			name:  "peer speaking fails",
-			setup: func(fm *fakeMedia) { fm.speakingErr = func(n int) error { return errIf(n == 1, boom) } },
 		},
 		{
 			name: "volume fails closed",
@@ -495,7 +556,7 @@ func Test_Create_startFailures(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
 			fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-			fx.sequenceUUIDs(idSession, idOriginTr, idPeerTr)
+			fx.sequenceUUIDs(idSession, idOriginTr)
 			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
 			fdb := fx.useFakeDB()
 			fc := fx.useFakeCache()
@@ -518,17 +579,17 @@ func Test_Create_startFailures(t *testing.T) {
 			if _, ok := fc.callHolder(idOriginCall); ok {
 				t.Errorf("Wrong match. the keys must be released")
 			}
-			if _, ok := fc.confbridgeHolder(idConfbridge); ok {
-				t.Errorf("Wrong match. the confbridge key must be released")
+			if fc.confbridgeHas(idConfbridge, idSession) {
+				t.Errorf("Wrong match. the confbridge set must be released")
 			}
-			// the original audio is restored on both calls
-			for _, callID := range []uuid.UUID{idOriginCall, idPeerCall} {
-				v := fm.volumeOf(callID)
-				if len(v) == 0 || v[len(v)-1] != 0 {
-					t.Errorf("Wrong match. the volume must end restored, got: %v", v)
-				}
+			// the original audio of the own call is restored, the peer call is never touched
+			if v := fm.volumeOf(idOriginCall); len(v) == 0 || v[len(v)-1] != 0 {
+				t.Errorf("Wrong match. the volume must end restored, got: %v", v)
 			}
-			if tt.expectVolumeCalls == 0 && fm.countVolume() != 2 {
+			if v := fm.volumeOf(idPeerCall); len(v) != 0 {
+				t.Errorf("Wrong match. the peer call must never be touched, got: %v", v)
+			}
+			if tt.expectVolumeCalls == 0 && fm.countVolume() != 1 {
 				t.Errorf("Wrong match. no attenuation may be set before the media exists, got: %d volume calls", fm.countVolume())
 			}
 			if ev := fm.eventList(); len(ev) != 1 || ev[0] != interpret.EventTypeInterpretEnded {
@@ -561,7 +622,7 @@ func Test_Create_endedDuringStart(t *testing.T) {
 			name: "before the fence",
 			hook: func(fdb *fakeDB, fm *fakeMedia) {
 				fm.speakingErr = func(n int) error {
-					if n == 1 {
+					if n == 0 {
 						fdb.mutate(idSession, func(r *interpret.Interpret) {
 							r.Status = interpret.StatusEnding
 							r.EndReason = interpret.EndReasonAPIStop
@@ -606,7 +667,7 @@ func Test_Create_endedDuringStart(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
 			fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-			fx.sequenceUUIDs(idSession, idOriginTr, idPeerTr)
+			fx.sequenceUUIDs(idSession, idOriginTr)
 			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
 			fdb := fx.useFakeDB()
 			fc := fx.useFakeCache()
@@ -623,237 +684,22 @@ func Test_Create_endedDuringStart(t *testing.T) {
 			if row.Status != interpret.StatusEnded || row.EndReason != interpret.EndReasonAPIStop {
 				t.Errorf("Wrong match. expect: ended/api_stop, got: %s/%s", row.Status, row.EndReason)
 			}
-			for _, callID := range []uuid.UUID{idOriginCall, idPeerCall} {
-				v := fm.volumeOf(callID)
-				if len(v) == 0 || v[len(v)-1] != 0 {
-					t.Errorf("Wrong match. the volume must end restored, got: %v", v)
-				}
-				if !tt.expectAttenuation && len(v) != 1 {
-					t.Errorf("Wrong match. no attenuation may be set after the end, got: %v", v)
-				}
+			v := fm.volumeOf(idOriginCall)
+			if len(v) == 0 || v[len(v)-1] != 0 {
+				t.Errorf("Wrong match. the volume must end restored, got: %v", v)
+			}
+			if !tt.expectAttenuation && len(v) != 1 {
+				t.Errorf("Wrong match. no attenuation may be set after the end, got: %v", v)
+			}
+			if v := fm.volumeOf(idPeerCall); len(v) != 0 {
+				t.Errorf("Wrong match. the peer call must never be touched, got: %v", v)
 			}
 			if _, ok := fc.callHolder(idOriginCall); ok {
 				t.Errorf("Wrong match. the keys must be released")
 			}
-			if len(fm.stoppedTr) != 2 || len(fm.deletedSpk) != 2 {
+			if len(fm.stoppedTr) != 1 || len(fm.deletedSpk) != 1 {
 				t.Errorf("Wrong match. the media must be cleaned up. transcribes: %v, speakings: %v", fm.stoppedTr, fm.deletedSpk)
 			}
-		})
-	}
-}
-
-func Test_CreateForConfbridge_failedSession(t *testing.T) {
-	bad := interpret.Options{OriginLanguage: "en-US", PeerLanguage: "en-US", KeepOriginalAudio: true, OriginalAttenuationDB: 99, Provider: "elevenlabs"}
-
-	tests := []struct {
-		name string
-
-		keyOK bool
-		opts  interpret.Options
-		setup func(fx *fixture, fc *fakeCache)
-
-		expectInMessage string
-	}{
-		{
-			name: "invalid options", keyOK: true, opts: bad,
-			setup:           func(fx *fixture, fc *fakeCache) {},
-			expectInMessage: "different",
-		},
-		{
-			name: "translation key missing", keyOK: false, opts: testOpts,
-			setup:           func(fx *fixture, fc *fakeCache) {},
-			expectInMessage: "not configured",
-		},
-		{
-			name: "limit reached", keyOK: true, opts: testOpts,
-			setup: func(fx *fixture, fc *fakeCache) {
-				fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(10, nil)
-			},
-			expectInMessage: "limit",
-		},
-		{
-			name: "limit count fails", keyOK: true, opts: testOpts,
-			setup: func(fx *fixture, fc *fakeCache) {
-				fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, errors.New("db down"))
-			},
-			expectInMessage: "could not count",
-		},
-		{
-			name: "confbridge already has a session", keyOK: true, opts: testOpts,
-			setup: func(fx *fixture, fc *fakeCache) {
-				fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
-				fc.preloadConfbridge(idConfbridge, tid(70))
-			},
-			expectInMessage: "confbridge already has",
-		},
-		{
-			name: "origin call already has a session", keyOK: true, opts: testOpts,
-			setup: func(fx *fixture, fc *fakeCache) {
-				fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
-				fc.preload(idOriginCall, tid(70))
-			},
-			expectInMessage: "call already has",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fx := newFixture(t)
-			fx.h.keyConfigured = func() bool { return tt.keyOK }
-			fx.sequenceUUIDs(idSession)
-			fdb := fx.useFakeDB()
-			fc := fx.useFakeCache()
-			fm := fx.useFakeMedia()
-			tm := testNow
-			fx.util.EXPECT().TimeNow().Return(&tm).AnyTimes()
-			tt.setup(fx, fc)
-
-			res, err := fx.h.CreateForConfbridge(context.Background(), idCustomer, idActiveflow, idConfbridge, idOriginCall, tt.opts)
-			if err != nil {
-				t.Fatalf("Wrong match. a validation problem must never fail the connect, got: %v", err)
-			}
-			if res.Status != interpret.StatusFailed || res.EndReason != interpret.EndReasonStartFailed {
-				t.Errorf("Wrong match. expect: failed/start_failed, got: %s/%s", res.Status, res.EndReason)
-			}
-			if res.ErrorMessage == "" || !contains(res.ErrorMessage, tt.expectInMessage) {
-				t.Errorf("Wrong match. expect message with %q, got: %q", tt.expectInMessage, res.ErrorMessage)
-			}
-			// what the caller asked for is kept for the report
-			if res.OriginLanguage != tt.opts.OriginLanguage || res.PeerLanguage != tt.opts.PeerLanguage || res.OriginalAttenuationDB != tt.opts.OriginalAttenuationDB || res.Provider != tt.opts.Provider {
-				t.Errorf("Wrong match. the requested options are not kept: %+v", res)
-			}
-			if res.TMEnd == nil || !res.TMEnd.Equal(testNow) {
-				t.Errorf("Wrong match. tm_end: %v", res.TMEnd)
-			}
-			if ev := fm.eventList(); len(ev) != 1 || ev[0] != interpret.EventTypeInterpretEnded {
-				t.Errorf("Wrong match. expect: [interpret_ended], got: %v", ev)
-			}
-			if got := fdb.get(idSession); got.Status != interpret.StatusFailed {
-				t.Errorf("Wrong match. stored: %s", got.Status)
-			}
-		})
-	}
-}
-
-func contains(s, sub string) bool {
-	for i := 0; i+len(sub) <= len(s); i++ {
-		if s[i:i+len(sub)] == sub {
-			return true
-		}
-	}
-
-	return false
-}
-
-func Test_CreateForConfbridge_dbErrors(t *testing.T) {
-	t.Run("create error", func(t *testing.T) {
-		fx := newFixture(t)
-		fx.sequenceUUIDs(idSession)
-		fx.useFakeCache()
-		fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
-		boom := errors.New("insert failed")
-		fx.db.EXPECT().InterpretCreate(gomock.Any(), gomock.Any()).Return(boom)
-
-		res, err := fx.h.CreateForConfbridge(context.Background(), idCustomer, idActiveflow, idConfbridge, idOriginCall, testOpts)
-		if res != nil || !errors.Is(err, boom) {
-			t.Errorf("Wrong match. expect: %v, got: %v, %v", boom, res, err)
-		}
-	})
-
-	t.Run("failed row create error", func(t *testing.T) {
-		fx := newFixture(t)
-		fx.sequenceUUIDs(idSession)
-		tm := testNow
-		fx.util.EXPECT().TimeNow().Return(&tm)
-		boom := errors.New("insert failed")
-		fx.db.EXPECT().InterpretCreate(gomock.Any(), gomock.Any()).Return(boom)
-
-		res, err := fx.h.CreateForConfbridge(context.Background(), idCustomer, idActiveflow, idConfbridge, idOriginCall, interpret.Options{})
-		if res != nil || !errors.Is(err, boom) {
-			t.Errorf("Wrong match. expect: %v, got: %v, %v", boom, res, err)
-		}
-	})
-
-	t.Run("failed row get error", func(t *testing.T) {
-		fx := newFixture(t)
-		fx.sequenceUUIDs(idSession)
-		tm := testNow
-		fx.util.EXPECT().TimeNow().Return(&tm)
-		boom := errors.New("get failed")
-		fx.db.EXPECT().InterpretCreate(gomock.Any(), gomock.Any()).Return(nil)
-		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
-
-		res, err := fx.h.CreateForConfbridge(context.Background(), idCustomer, idActiveflow, idConfbridge, idOriginCall, interpret.Options{})
-		if res != nil || !errors.Is(err, boom) {
-			t.Errorf("Wrong match. expect: %v, got: %v, %v", boom, res, err)
-		}
-	})
-}
-
-func Test_CreateForConfbridge_initiatingAndPromote(t *testing.T) {
-	tests := []struct {
-		name string
-
-		origin *cmcall.Call
-		peer   *cmcall.Call
-
-		expectStatus  interpret.Status
-		expectReason  interpret.EndReason
-		expectEvents  []string
-		expectKeyHeld bool
-	}{
-		{
-			name:   "origin still ringing stays initiating",
-			origin: mkCall(idOriginCall, cmcall.StatusRinging), peer: mkCall(idPeerCall, cmcall.StatusRinging),
-			expectStatus: interpret.StatusInitiating, expectKeyHeld: true,
-		},
-		{
-			name:   "peer not answered yet stays initiating",
-			origin: mkCall(idOriginCall, cmcall.StatusProgressing), peer: mkCall(idPeerCall, cmcall.StatusRinging),
-			expectStatus: interpret.StatusInitiating, expectKeyHeld: true,
-		},
-		{
-			name:   "both answered already is promoted right away",
-			origin: mkCall(idOriginCall, cmcall.StatusProgressing), peer: mkCall(idPeerCall, cmcall.StatusProgressing),
-			expectStatus: interpret.StatusProgressing, expectEvents: []string{interpret.EventTypeInterpretCreated}, expectKeyHeld: true,
-		},
-		{
-			name:   "origin call is gone ends with start_failed",
-			origin: nil, peer: nil,
-			expectStatus: interpret.StatusFailed, expectReason: interpret.EndReasonStartFailed, expectEvents: []string{interpret.EventTypeInterpretEnded},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			fx := newFixture(t)
-			fx.sequenceUUIDs(idSession, idOriginTr, idPeerTr)
-			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
-			fdb := fx.useFakeDB()
-			fc := fx.useFakeCache()
-			fm := fx.useFakeMedia()
-			fx.stubPair(tt.origin, tt.peer, cbPair())
-
-			res, err := fx.h.CreateForConfbridge(context.Background(), idCustomer, idActiveflow, idConfbridge, idOriginCall, testOpts)
-			if err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-			if res.Status != tt.expectStatus || res.EndReason != tt.expectReason {
-				t.Errorf("Wrong match. expect: %s/%s, got: %s/%s", tt.expectStatus, tt.expectReason, res.Status, res.EndReason)
-			}
-			if got := fm.eventList(); len(got) != len(tt.expectEvents) || (len(got) > 0 && got[0] != tt.expectEvents[0]) {
-				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectEvents, got)
-			}
-			v, ok := fc.confbridgeHolder(idConfbridge)
-			if ok != tt.expectKeyHeld || (ok && v != idSession) {
-				t.Errorf("Wrong match. confbridge key held: %v (%s), expect: %v", ok, v, tt.expectKeyHeld)
-			}
-			// only the origin call is reserved at creation. the peer is taken when the session is promoted.
-			_, peerHeld := fc.callHolder(idPeerCall)
-			if peerHeld != (tt.expectStatus == interpret.StatusProgressing) {
-				t.Errorf("Wrong match. peer key held: %v, status: %s", peerHeld, tt.expectStatus)
-			}
-			_ = fdb
 		})
 	}
 }
@@ -881,7 +727,19 @@ func Test_tryPromote(t *testing.T) {
 		}
 	})
 
-	t.Run("confbridge of the origin call changed", func(t *testing.T) {
+	t.Run("a row without a call is not promoted", func(t *testing.T) {
+		// strict mocks: no call lookup for a row that waits to be bound
+		fx := newFixture(t)
+		row := testUnboundRow(idSession)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
+
+		res, err := fx.h.tryPromote(context.Background(), idSession)
+		if err != nil || res != row {
+			t.Errorf("Wrong match. got: %v, %v", res, err)
+		}
+	})
+
+	t.Run("confbridge of the call changed", func(t *testing.T) {
 		fx := newFixture(t)
 		row := testRow(interpret.StatusInitiating)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
@@ -897,38 +755,62 @@ func Test_tryPromote(t *testing.T) {
 		}
 	})
 
-	t.Run("peer call belongs to another session", func(t *testing.T) {
+	t.Run("a row whose peer call is not the other call of the connect stays initiating", func(t *testing.T) {
 		fx := newFixture(t)
-		fdb := fx.useFakeDB(testRow(interpret.StatusInitiating))
-		fc := fx.useFakeCache()
-		fm := fx.useFakeMedia()
+		row := testRow(interpret.StatusInitiating)
+		row.PeerCallID = tid(78)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-		fc.preload(idOriginCall, idSession)
-		fc.preloadConfbridge(idConfbridge, idSession)
-		fc.preload(idPeerCall, tid(70))
 
 		res, err := fx.h.tryPromote(context.Background(), idSession)
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		if err != nil || res != row {
+			t.Errorf("Wrong match. got: %v, %v", res, err)
 		}
-		if res.Status != interpret.StatusFailed || res.EndReason != interpret.EndReasonStartFailed {
-			t.Errorf("Wrong match. expect: failed/start_failed, got: %s/%s", res.Status, res.EndReason)
-		}
-		if v, _ := fc.callHolder(idPeerCall); v != tid(70) {
-			t.Errorf("Wrong match. the key of the other session must stay, got: %s", v)
-		}
-		if len(fm.starts) != 0 {
-			t.Errorf("Wrong match. no media may be started, got: %d", len(fm.starts))
-		}
-		_ = fdb
 	})
 
-	t.Run("peer acquire error", func(t *testing.T) {
+	t.Run("the peer call of an origin row is set at the promotion", func(t *testing.T) {
+		fx := newFixture(t)
+		row := testRow(interpret.StatusInitiating)
+		row.PeerCallID = uuid.Nil
+		fdb := fx.useFakeDB(row)
+		fx.useFakeCache()
+		fx.useFakeMedia()
+		fx.sequenceUUIDs(idOriginTr)
+		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+
+		res, err := fx.h.tryPromote(context.Background(), idSession)
+		if err != nil || res.Status != interpret.StatusProgressing || res.PeerCallID != idPeerCall {
+			t.Fatalf("Wrong match. got: %v, %v", res, err)
+		}
+		if got := fdb.get(idSession); got.PeerCallID != idPeerCall {
+			t.Errorf("Wrong match. the peer call is stored: %s", got.PeerCallID)
+		}
+	})
+
+	t.Run("a peer row keeps the peer call it was created with", func(t *testing.T) {
+		fx := newFixture(t)
+		row := testUnboundRow(idSession)
+		row.CallID = idPeerCall // bound
+		fdb := fx.useFakeDB(row)
+		fx.useFakeCache()
+		fx.useFakeMedia()
+		fx.sequenceUUIDs(idPeerTr)
+		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+
+		res, err := fx.h.tryPromote(context.Background(), idSession)
+		if err != nil || res.Status != interpret.StatusProgressing {
+			t.Fatalf("Wrong match. got: %v, %v", res, err)
+		}
+		if got := fdb.get(idSession); got.PeerCallID != idOriginCall || got.CallID != idPeerCall {
+			t.Errorf("Wrong match. call: %s, peer call: %s", got.CallID, got.PeerCallID)
+		}
+	})
+
+	t.Run("a call that cannot be read is a transient failure", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusInitiating), nil)
-		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-		boom := errors.New("redis down")
-		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idPeerCall, idSession).Return(false, boom)
+		boom := errors.New("rpc timeout")
+		fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(nil, boom)
 
 		res, err := fx.h.tryPromote(context.Background(), idSession)
 		if res != nil || !errors.Is(err, boom) {
@@ -944,7 +826,6 @@ func Test_tryPromote(t *testing.T) {
 			fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusStarting), nil),
 		)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idPeerCall, idSession).Return(true, nil)
 		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), idSession, []interpret.Status{interpret.StatusInitiating}, interpret.StatusStarting, interpret.EndReasonNone, gomock.Any()).Return(false, nil)
 
 		res, err := fx.h.tryPromote(context.Background(), idSession)
@@ -957,7 +838,6 @@ func Test_tryPromote(t *testing.T) {
 		fx := newFixture(t)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusInitiating), nil)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
-		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idPeerCall, idSession).Return(true, nil)
 		boom := errors.New("cas failed")
 		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), idSession, gomock.Any(), interpret.StatusStarting, gomock.Any(), gomock.Any()).Return(false, boom)
 
@@ -967,9 +847,24 @@ func Test_tryPromote(t *testing.T) {
 		}
 	})
 
+	t.Run("a call that is gone ends the row with start_failed", func(t *testing.T) {
+		fx := newFixture(t)
+		fdb := fx.useFakeDB(testRow(interpret.StatusInitiating))
+		fc := fx.useFakeCache()
+		fc.preload(idOriginCall, idSession)
+		fx.useFakeMedia()
+		fx.stubPair(nil, nil, nil)
+
+		res, err := fx.h.tryPromote(context.Background(), idSession)
+		if err != nil || res.Status != interpret.StatusFailed || res.EndReason != interpret.EndReasonStartFailed {
+			t.Errorf("Wrong match. got: %v, %v", res, err)
+		}
+		_ = fdb
+	})
+
 	t.Run("concurrent promotions start the media once", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.sequenceUUIDs(idOriginTr, idPeerTr)
+		fx.sequenceUUIDs(idOriginTr)
 		fdb := fx.useFakeDB(testRow(interpret.StatusInitiating))
 		fc := fx.useFakeCache()
 		fm := fx.useFakeMedia()
@@ -987,8 +882,8 @@ func Test_tryPromote(t *testing.T) {
 		<-done
 		<-done
 
-		if len(fm.starts) != 2 {
-			t.Errorf("Wrong match. expect: 2 transcribes (one promotion), got: %d", len(fm.starts))
+		if len(fm.starts) != 1 {
+			t.Errorf("Wrong match. expect: 1 transcribe (one promotion), got: %d", len(fm.starts))
 		}
 		if got := fdb.get(idSession); got.Status != interpret.StatusProgressing {
 			t.Errorf("Wrong match. got: %s", got.Status)
@@ -996,7 +891,52 @@ func Test_tryPromote(t *testing.T) {
 	})
 }
 
-var _ = cmconfbridge.TypeConnect
+// The language pair of two sessions is not validated against each other: both run as configured and a
+// warning records the mismatch at the promotion.
+func Test_warnPairMismatch(t *testing.T) {
+	other := tid(120)
+
+	tests := []struct {
+		name string
+
+		otherRow *interpret.Interpret
+		holder   uuid.UUID
+		holdErr  error
+
+		expectWarn bool
+	}{
+		{name: "matching pair", otherRow: &interpret.Interpret{Language: "es-ES", PeerLanguage: "en-US"}, holder: other},
+		{name: "the other session expects another language", otherRow: &interpret.Interpret{Language: "ja-JP", PeerLanguage: "en-US"}, holder: other, expectWarn: true},
+		{name: "the other session speaks to another language", otherRow: &interpret.Interpret{Language: "es-ES", PeerLanguage: "ja-JP"}, holder: other, expectWarn: true},
+		{name: "no session on the other call", holdErr: errors.New("not found")},
+		{name: "the holder is this very session", holder: idSession},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			logs := captureLog(t)
+			fx := newFixture(t)
+			row := testRow(interpret.StatusStarting) // en-US to es-ES
+			fx.cache.EXPECT().CallSessionGet(gomock.Any(), idPeerCall).Return(tt.holder, tt.holdErr)
+			if tt.otherRow != nil {
+				tt.otherRow.ID = other
+				fx.db.EXPECT().InterpretGet(gomock.Any(), other).Return(tt.otherRow, nil)
+			}
+
+			fx.h.warnPairMismatch(context.Background(), row)
+			if got := logs.has(logrus.WarnLevel, "does not match"); got != tt.expectWarn {
+				t.Errorf("Wrong match. expect warning: %v, got: %v", tt.expectWarn, got)
+			}
+		})
+	}
+
+	t.Run("the row of the other session cannot be read", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idPeerCall).Return(other, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), other).Return(nil, errors.New("db down"))
+		fx.h.warnPairMismatch(context.Background(), testRow(interpret.StatusStarting))
+	})
+}
 
 // Every step of the start that can fail ends the session with start_failed and cleans up.
 func Test_start_stepFailures(t *testing.T) {
@@ -1010,16 +950,16 @@ func Test_start_stepFailures(t *testing.T) {
 		expectDeletedSpeakings int
 	}{
 		{
-			name:  "media ids cannot be saved",
+			name:  "media id cannot be saved",
 			setup: func(fdb *fakeDB, fc *fakeCache) { fdb.updateErr = func(n int) error { return errIf(n == 0, boom) } },
 		},
 		{
 			name:  "transcribe key cannot be saved",
-			setup: func(fdb *fakeDB, fc *fakeCache) { fc.setErr = func(n int) error { return errIf(n == 1, boom) } },
+			setup: func(fdb *fakeDB, fc *fakeCache) { fc.setErr = func(n int) error { return errIf(n == 0, boom) } },
 		},
 		{
 			// the speaking exists but is not recorded: it is removed on the spot, the cleanup cannot find it
-			name:                   "speaking ids cannot be saved",
+			name:                   "speaking id cannot be saved",
 			setup:                  func(fdb *fakeDB, fc *fakeCache) { fdb.updateErr = func(n int) error { return errIf(n == 1, boom) } },
 			expectDeletedSpeakings: 1,
 		},
@@ -1038,7 +978,7 @@ func Test_start_stepFailures(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
-			fx.sequenceUUIDs(idOriginTr, idPeerTr)
+			fx.sequenceUUIDs(idOriginTr)
 			row := testRow(interpret.StatusStarting)
 			fdb := fx.useFakeDB(row)
 			fc := fx.useFakeCache()
@@ -1055,10 +995,11 @@ func Test_start_stepFailures(t *testing.T) {
 			if tt.expectDeletedSpeakings > 0 && len(fm.deletedSpk) < tt.expectDeletedSpeakings {
 				t.Errorf("Wrong match. the unrecorded speaking must be deleted, got: %v", fm.deletedSpk)
 			}
-			for _, callID := range []uuid.UUID{idOriginCall, idPeerCall} {
-				if v := fm.volumeOf(callID); len(v) == 0 || v[len(v)-1] != 0 {
-					t.Errorf("Wrong match. the volume must end restored after a failed start, got: %v", v)
-				}
+			if v := fm.volumeOf(idOriginCall); len(v) == 0 || v[len(v)-1] != 0 {
+				t.Errorf("Wrong match. the volume must end restored after a failed start, got: %v", v)
+			}
+			if v := fm.volumeOf(idPeerCall); len(v) != 0 {
+				t.Errorf("Wrong match. the peer call must never be touched, got: %v", v)
 			}
 		})
 	}
@@ -1077,12 +1018,22 @@ func Test_failStart_endError(t *testing.T) {
 }
 
 // A failed lookup of the calls is a transient failure of the call-manager, not a call that is gone.
-func Test_resolvePair_transientLookupFailure(t *testing.T) {
+func Test_resolveCall_transientLookupFailure(t *testing.T) {
 	fx := newFixture(t)
 	fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(nil, errors.New("rpc timeout"))
 
-	_, _, err := fx.h.resolvePair(context.Background(), idCustomer, idOriginCall)
+	_, _, err := fx.h.resolveCall(context.Background(), idCustomer, idOriginCall)
 	if err == nil || isNotFound(err) {
 		t.Errorf("Wrong match. expect: an error that is not a not found, got: %v", err)
 	}
+}
+
+func contains(s, sub string) bool {
+	for i := 0; i+len(sub) <= len(s); i++ {
+		if s[i:i+len(sub)] == sub {
+			return true
+		}
+	}
+
+	return false
 }

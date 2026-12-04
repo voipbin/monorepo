@@ -51,3 +51,49 @@ func Test_baselineTables(t *testing.T) {
 		t.Errorf("Wrong match. expect: interpret_schema_migrations, got: %s", VersionTable)
 	}
 }
+
+// Test_expandMigrations pins the non destructive expand step of the per call session model: one
+// online statement per file, each down file marked lossy.
+func Test_expandMigrations(t *testing.T) {
+	tests := []struct {
+		name   string
+		expect string
+	}{
+		{"000002_interpret_interprets_add_column_call_id", "ADD COLUMN call_id binary(16) DEFAULT NULL"},
+		{"000003_interpret_interprets_add_column_language", "ADD COLUMN language varchar(16) DEFAULT NULL"},
+		{"000004_interpret_interprets_add_column_transcribe_id", "ADD COLUMN transcribe_id binary(16) DEFAULT NULL"},
+		{"000005_interpret_interprets_add_column_prev_transcribe_id", "ADD COLUMN prev_transcribe_id binary(16) DEFAULT NULL"},
+		{"000006_interpret_interprets_add_column_speaking_id", "ADD COLUMN speaking_id binary(16) DEFAULT NULL"},
+		{"000007_interpret_interprets_add_column_speaking_pod_id", "ADD COLUMN speaking_pod_id varchar(255) DEFAULT NULL"},
+		{"000008_interpret_interprets_add_index_call_id", "ADD INDEX idx_interpret_interprets_call_id (call_id)"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			up, err := fs.ReadFile(FS, tt.name+".up.sql")
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if !strings.Contains(string(up), tt.expect) {
+				t.Errorf("Wrong match. expect: %s, got: %s", tt.expect, up)
+			}
+			if !strings.Contains(string(up), "ALGORITHM=INPLACE, LOCK=NONE;") {
+				t.Errorf("Wrong match. the up file must be an online statement, got: %s", up)
+			}
+			if got := strings.Count(string(up), ";"); got != 1 {
+				t.Errorf("Wrong match. expect: one statement, got: %d", got)
+			}
+
+			down, err := fs.ReadFile(FS, tt.name+".down.sql")
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if !strings.HasPrefix(string(down), "-- DOWN-LOSSY: ") {
+				t.Errorf("Wrong match. the down file must start with the lossy marker, got: %s", down)
+			}
+			if !strings.Contains(string(down), "ALGORITHM=INPLACE, LOCK=NONE;") {
+				t.Errorf("Wrong match. the down file must be an online statement, got: %s", down)
+			}
+		})
+	}
+}

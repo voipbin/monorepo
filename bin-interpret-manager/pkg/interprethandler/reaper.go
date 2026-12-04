@@ -19,6 +19,9 @@ import (
 	"monorepo/bin-interpret-manager/pkg/cachehandler"
 )
 
+// unboundRetryLimit is how many unbound peer rows one reaper pass tries to bind.
+const unboundRetryLimit = 100
+
 // Run runs the reaper loop of this replica until the context is done. The loop takes over the sessions
 // that a crashed replica left, expires the sessions that were never answered, renews the speech
 // recognition streams and removes the orphans.
@@ -56,9 +59,6 @@ func (h *interpretHandler) reapOnce(ctx context.Context) {
 		log.Errorf("Could not get the candidates. err: %v", err)
 		return
 	}
-	if cands.IsEmpty() {
-		return
-	}
 
 	// sessions that were left by a replica that stopped in the middle of a start or an end
 	for _, row := range cands.Stuck {
@@ -81,8 +81,21 @@ func (h *interpretHandler) reapOnce(ctx context.Context) {
 		_, _ = h.endAndCleanup(ctx, row.ID, interpret.EndReasonStartFailed, "the calls were not answered in time", false)
 	}
 
-	// transcribe streams that are due to be renewed
 	var wg sync.WaitGroup
+
+	// peer rows that wait for their call: bind them again. It runs after the expiry, so a row that has just
+	// expired is not bound.
+	for _, row := range h.unboundRows(ctx, now) {
+		wg.Add(1)
+		go func(row *interpret.Interpret) {
+			defer wg.Done()
+			if errBind := h.tryBind(ctx, row); errBind != nil {
+				log.Errorf("Could not bind the interpret. interpret_id: %s, err: %v", row.ID, errBind)
+			}
+		}(row)
+	}
+
+	// transcribe streams that are due to be renewed
 	for _, row := range cands.RotateDue {
 		wg.Add(1)
 		go func(row *interpret.Interpret) {
@@ -91,6 +104,25 @@ func (h *interpretHandler) reapOnce(ctx context.Context) {
 		}(row)
 	}
 	wg.Wait()
+}
+
+// unboundRows returns the unbound peer rows that are not yet expired.
+func (h *interpretHandler) unboundRows(ctx context.Context, now time.Time) []*interpret.Interpret {
+	rows, err := h.db.InterpretListUnbound(ctx, unboundRetryLimit)
+	if err != nil {
+		logrus.WithField("func", "unboundRows").Errorf("Could not list the unbound interprets. err: %v", err)
+		return nil
+	}
+
+	res := make([]*interpret.Interpret, 0, len(rows))
+	for _, row := range rows {
+		if row.TMCreate != nil && row.TMCreate.Before(now.Add(-pendingTimeout)) {
+			continue
+		}
+		res = append(res, row)
+	}
+
+	return res
 }
 
 // cleanupDetached runs the cleanup in its own context.
@@ -103,7 +135,7 @@ func (h *interpretHandler) cleanupDetached(id uuid.UUID) {
 	}
 }
 
-// rotate renews the transcribe streams of the session before the speech provider ends them. The new
+// rotate renews the transcribe stream of the session before the speech provider ends it. The new
 // stream is started first and the old one is stopped after a short overlap (make before break).
 func (h *interpretHandler) rotate(ctx context.Context, row *interpret.Interpret) {
 	log := logrus.WithFields(logrus.Fields{
@@ -117,36 +149,25 @@ func (h *interpretHandler) rotate(ctx context.Context, row *interpret.Interpret)
 		return
 	}
 
-	for _, side := range []interpret.Side{interpret.SideOrigin, interpret.SidePeer} {
-		cur, errGet := h.db.InterpretGet(ctx, row.ID)
-		if errGet != nil || cur.Status != interpret.StatusProgressing {
+	cur, errGet := h.db.InterpretGet(ctx, row.ID)
+	if errGet != nil || cur.Status != interpret.StatusProgressing {
+		return
+	}
+
+	if errRotate := h.rotateTranscribe(ctx, cur, h.now().Add(rotationAge)); errRotate != nil {
+		if errors.Is(errRotate, errRotateSuperseded) {
 			return
 		}
-
-		next := h.now().Add(rotationRetry)
-		if side == interpret.SidePeer {
-			next = h.now().Add(rotationAge)
-		}
-
-		if errSide := h.rotateSide(ctx, cur, side, next); errSide != nil {
-			if errors.Is(errSide, errRotateSuperseded) {
-				return
-			}
-			log.Errorf("Could not renew the transcribe. side: %s, err: %v", side, errSide)
-			return
-		}
+		log.Errorf("Could not renew the transcribe. err: %v", errRotate)
 	}
 }
 
 // errRotateSuperseded means that the session ended or another replica renewed the transcribe first.
 var errRotateSuperseded = errors.New("the rotation was superseded")
 
-// rotateSide renews the transcribe of one side if it is old enough.
-func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interpret, side interpret.Side, nextRotate time.Time) error {
-	oldID, prevID, callID, lang := row.OriginTranscribeID, row.OriginPrevTranscribeID, row.OriginCallID, row.OriginLanguage
-	if side == interpret.SidePeer {
-		oldID, prevID, callID, lang = row.PeerTranscribeID, row.PeerPrevTranscribeID, row.PeerCallID, row.PeerLanguage
-	}
+// rotateTranscribe renews the transcribe of the session if it is old enough.
+func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.Interpret, nextRotate time.Time) error {
+	oldID, prevID, callID, lang := row.TranscribeID, row.PrevTranscribeID, row.CallID, row.Language
 
 	now := h.now()
 	oldValue, err := h.cache.TranscribeGet(ctx, oldID)
@@ -157,7 +178,7 @@ func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interp
 		return err
 	}
 
-	// the other side of this round was already renewed
+	// the transcribe was already renewed
 	if age < rotationAge-30*time.Second {
 		return nil
 	}
@@ -185,7 +206,7 @@ func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interp
 	// until the start returns, the boundary is the latest it can be: nothing of the new stream is used before it
 	pending := now.Add(time.Duration(transcribeStartTimeout)*time.Millisecond + rotationOverlap)
 	if errSet := h.cache.TranscribeSet(ctx, newID, &cachehandler.TranscribeValue{
-		Session: row.ID, Side: side, State: cachehandler.TranscribeStateActive,
+		Session: row.ID, State: cachehandler.TranscribeStateActive,
 		SinceMilli: now.UnixMilli(), SwitchAtMilli: pending.UnixMilli(),
 	}); errSet != nil {
 		return errSet
@@ -199,14 +220,14 @@ func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interp
 	// the boundary follows the moment the new stream is live, so that no utterance falls between the streams
 	switchAt := h.now().Add(rotationOverlap)
 	if errSet := h.cache.TranscribeSet(ctx, newID, &cachehandler.TranscribeValue{
-		Session: row.ID, Side: side, State: cachehandler.TranscribeStateActive,
+		Session: row.ID, State: cachehandler.TranscribeStateActive,
 		SinceMilli: now.UnixMilli(), SwitchAtMilli: switchAt.UnixMilli(),
 	}); errSet != nil {
 		h.stopTranscribe(ctx, newID)
 		return errSet
 	}
 
-	ok, errCommit := h.db.InterpretRotateCommit(ctx, row.ID, row.TranscribeGeneration, side, newID, oldID, nextRotate)
+	ok, errCommit := h.db.InterpretRotateCommit(ctx, row.ID, row.TranscribeGeneration, newID, oldID, nextRotate)
 	if errCommit != nil || !ok {
 		// the session ended or another replica won: the new stream is not needed
 		h.stopTranscribe(ctx, newID)
@@ -217,7 +238,7 @@ func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interp
 	}
 
 	// the old stream gets only the finals up to the boundary, then it is stopped
-	retiring := &cachehandler.TranscribeValue{Session: row.ID, Side: side, State: cachehandler.TranscribeStateRetiring, SwitchAtMilli: switchAt.UnixMilli()}
+	retiring := &cachehandler.TranscribeValue{Session: row.ID, State: cachehandler.TranscribeStateRetiring, SwitchAtMilli: switchAt.UnixMilli()}
 	if oldValue != nil {
 		retiring.SinceMilli = oldValue.SinceMilli
 	}
@@ -266,48 +287,34 @@ func (h *interpretHandler) reconcile(ctx context.Context) {
 }
 
 func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Interpret) {
-	// both calls must still be up
-	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
-		c, err := h.reqHandler.CallV1CallGet(ctx, callID)
-		if err != nil {
-			if isNotFound(err) {
-				_, _ = h.endAndCleanup(ctx, row.ID, interpret.EndReasonCallHangup, "", false)
-			}
-			return
-		}
-		if c.Status == cmcall.StatusHangup || c.Status == cmcall.StatusTerminating {
+	// the own call must still be up
+	c, err := h.reqHandler.CallV1CallGet(ctx, row.CallID)
+	if err != nil {
+		if isNotFound(err) {
 			_, _ = h.endAndCleanup(ctx, row.ID, interpret.EndReasonCallHangup, "", false)
-			return
 		}
+		return
+	}
+	if c.Status == cmcall.StatusHangup || c.Status == cmcall.StatusTerminating {
+		_, _ = h.endAndCleanup(ctx, row.ID, interpret.EndReasonCallHangup, "", false)
+		return
 	}
 
-	// the session may have ended while the calls were read, an ended session must not get its keys back
+	// the session may have ended while the call was read, an ended session must not get its keys back
 	cur, err := h.db.InterpretGet(ctx, row.ID)
 	if err != nil || cur.Status != interpret.StatusProgressing {
 		return
 	}
-	row = cur // the transcribes may have been rotated since the list was read
+	row = cur // the transcribe may have been rotated since the list was read
 
-	// the keys are helpers. A flushed cache is rebuilt from the row.
-	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
-		_, _ = h.cache.CallSessionAcquire(ctx, callID, row.ID)
-	}
-	_, _ = h.cache.ConfbridgeSessionAcquire(ctx, row.ConfbridgeID, row.ID)
+	// the keys are helpers. A flushed cache is rebuilt from the row (the call column).
+	_, _ = h.cache.CallSessionAcquire(ctx, row.CallID, row.ID)
+	_ = h.cache.ConfbridgeSetAdd(ctx, row.ConfbridgeID, row.ID)
 
-	for _, v := range []struct {
-		id    uuid.UUID
-		side  interpret.Side
-		state cachehandler.TranscribeState
-	}{
-		{row.OriginTranscribeID, interpret.SideOrigin, cachehandler.TranscribeStateActive},
-		{row.PeerTranscribeID, interpret.SidePeer, cachehandler.TranscribeStateActive},
-	} {
-		if v.id == uuid.Nil {
-			continue
-		}
-		if _, err := h.cache.TranscribeGet(ctx, v.id); errors.Is(err, cachehandler.ErrNotFound) {
-			_ = h.cache.TranscribeSet(ctx, v.id, &cachehandler.TranscribeValue{
-				Session: row.ID, Side: v.side, State: v.state, SinceMilli: h.now().UnixMilli(),
+	if row.TranscribeID != uuid.Nil {
+		if _, err := h.cache.TranscribeGet(ctx, row.TranscribeID); errors.Is(err, cachehandler.ErrNotFound) {
+			_ = h.cache.TranscribeSet(ctx, row.TranscribeID, &cachehandler.TranscribeValue{
+				Session: row.ID, State: cachehandler.TranscribeStateActive, SinceMilli: h.now().UnixMilli(),
 			})
 		}
 	}
@@ -315,10 +322,8 @@ func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Inte
 	// the end may have released the keys after the check above: what was restored is taken back
 	if after, errAfter := h.db.InterpretGet(ctx, row.ID); errAfter == nil && after.Status != interpret.StatusProgressing {
 		h.release(ctx, row)
-		for _, id := range []uuid.UUID{row.OriginTranscribeID, row.PeerTranscribeID} {
-			if id != uuid.Nil {
-				_ = h.cache.TranscribeDelete(ctx, id)
-			}
+		if row.TranscribeID != uuid.Nil {
+			_ = h.cache.TranscribeDelete(ctx, row.TranscribeID)
 		}
 	}
 }
@@ -342,11 +347,9 @@ func (h *interpretHandler) sweep(ctx context.Context) {
 			return
 		}
 		for _, row := range rows {
-			for _, id := range []uuid.UUID{row.OriginTranscribeID, row.PeerTranscribeID, row.OriginPrevTranscribeID, row.PeerPrevTranscribeID} {
-				liveTranscribes[id] = true
-			}
-			liveSpeakings[row.OriginSpeakingID] = true
-			liveSpeakings[row.PeerSpeakingID] = true
+			liveTranscribes[row.TranscribeID] = true
+			liveTranscribes[row.PrevTranscribeID] = true
+			liveSpeakings[row.SpeakingID] = true
 		}
 	}
 

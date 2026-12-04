@@ -133,3 +133,56 @@ func Test_constants(t *testing.T) {
 		}
 	}
 }
+
+func Test_Failed_json(t *testing.T) {
+	tests := []struct {
+		name   string
+		failed *Failed
+		expect string
+		hasErr bool
+	}{
+		{
+			name: "translate failure with the provider error class",
+			failed: &Failed{
+				SpeakerCallID:  uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000001"),
+				ListenerCallID: uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000002"),
+				Stage:          StageTranslate,
+				Error:          "NOT_FOUND",
+			},
+			hasErr: true,
+			expect: "NOT_FOUND",
+		},
+		{
+			name: "stt failure without an error class omits the key",
+			failed: &Failed{
+				SpeakerCallID:  uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000001"),
+				ListenerCallID: uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000002"),
+				Stage:          StageSTT,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			m, err := tt.failed.CreateWebhookEvent()
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+
+			var got map[string]any
+			if err := json.Unmarshal(m, &got); err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			v, ok := got["error"]
+			if ok != tt.hasErr {
+				t.Fatalf("Wrong match. expect error key: %v, got: %v", tt.hasErr, ok)
+			}
+			if ok && v != tt.expect {
+				t.Errorf("Wrong match. expect: %s, got: %v", tt.expect, v)
+			}
+			if got["stage"] != string(tt.failed.Stage) {
+				t.Errorf("Wrong match. expect: %s, got: %v", tt.failed.Stage, got["stage"])
+			}
+		})
+	}
+}

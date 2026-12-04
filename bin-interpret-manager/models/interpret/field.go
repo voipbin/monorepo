@@ -9,34 +9,29 @@ const (
 
 	FieldActiveflowID Field = "activeflow_id"
 	FieldConfbridgeID Field = "confbridge_id"
-	FieldOriginCallID Field = "origin_call_id"
+	FieldCallID       Field = "call_id"
 	FieldPeerCallID   Field = "peer_call_id"
 
-	FieldOriginLanguage Field = "origin_language"
-	FieldPeerLanguage   Field = "peer_language"
+	FieldLanguage     Field = "language"
+	FieldPeerLanguage Field = "peer_language"
 
 	FieldKeepOriginalAudio Field = "keep_original_audio"
 	FieldAttenuationDB     Field = "attenuation_db"
 
-	FieldProvider      Field = "provider"
-	FieldOriginVoiceID Field = "origin_voice_id"
-	FieldPeerVoiceID   Field = "peer_voice_id"
+	FieldProvider    Field = "provider"
+	FieldPeerVoiceID Field = "peer_voice_id"
 
 	FieldStatus       Field = "status"
 	FieldEndReason    Field = "end_reason"
 	FieldErrorMessage Field = "error_message"
 
-	FieldOriginTranscribeID  Field = "origin_transcribe_id"
-	FieldPeerTranscribeID    Field = "peer_transcribe_id"
-	FieldOriginSpeakingID    Field = "origin_speaking_id"
-	FieldPeerSpeakingID      Field = "peer_speaking_id"
-	FieldOriginSpeakingPodID Field = "origin_speaking_pod_id"
-	FieldPeerSpeakingPodID   Field = "peer_speaking_pod_id"
+	FieldTranscribeID  Field = "transcribe_id"
+	FieldSpeakingID    Field = "speaking_id"
+	FieldSpeakingPodID Field = "speaking_pod_id"
 
-	FieldTranscribeGeneration   Field = "transcribe_generation"
-	FieldTMRotate               Field = "tm_rotate"
-	FieldOriginPrevTranscribeID Field = "origin_prev_transcribe_id"
-	FieldPeerPrevTranscribeID   Field = "peer_prev_transcribe_id"
+	FieldTranscribeGeneration Field = "transcribe_generation"
+	FieldTMRotate             Field = "tm_rotate"
+	FieldPrevTranscribeID     Field = "prev_transcribe_id"
 
 	FieldUtteranceCount    Field = "utterance_count"
 	FieldTranslateInChars  Field = "translate_in_chars"

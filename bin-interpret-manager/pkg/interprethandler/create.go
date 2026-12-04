@@ -26,30 +26,28 @@ const transcribeStartTimeout = 10000
 
 // validateOptions validates the options and returns them with the defaults filled in.
 func validateOptions(opts interpret.Options) (interpret.Options, error) {
-	if !language.IsSupported(opts.OriginLanguage) {
-		return opts, errInvalid("INVALID_LANGUAGE", "origin_language is not a supported language")
+	if !language.IsSupported(opts.Language) {
+		return opts, errInvalid("INVALID_LANGUAGE", "language is not a supported language")
 	}
 	if !language.IsSupported(opts.PeerLanguage) {
 		return opts, errInvalid("INVALID_LANGUAGE", "peer_language is not a supported language")
 	}
-	if opts.OriginLanguage == opts.PeerLanguage {
-		return opts, errInvalid("SAME_LANGUAGE", "origin_language and peer_language must be different")
+	if opts.Language == opts.PeerLanguage {
+		return opts, errInvalid("SAME_LANGUAGE", "language and peer_language must be different")
 	}
 
 	if !supportedProviders[opts.Provider] {
 		return opts, errInvalid("INVALID_PROVIDER", "provider does not support realtime streaming. supported: elevenlabs, gcp, aws")
 	}
 
-	for _, v := range []struct{ voice, lang string }{{opts.OriginVoiceID, opts.OriginLanguage}, {opts.PeerVoiceID, opts.PeerLanguage}} {
-		if v.voice == "" {
-			continue
-		}
-		if !reVoice.MatchString(v.voice) {
+	// the voice is spoken in the peer language
+	if opts.PeerVoiceID != "" {
+		if !reVoice.MatchString(opts.PeerVoiceID) {
 			return opts, errInvalid("INVALID_VOICE", "voice id has invalid characters or length")
 		}
 		// the voice names of gcp start with the language of the voice
-		if opts.Provider == "gcp" && !strings.HasPrefix(v.voice, v.lang+"-") {
-			return opts, errInvalid("INVALID_VOICE", "the gcp voice does not match the language of the side")
+		if opts.Provider == "gcp" && !strings.HasPrefix(opts.PeerVoiceID, opts.PeerLanguage+"-") {
+			return opts, errInvalid("INVALID_VOICE", "the gcp voice does not match the peer language")
 		}
 	}
 
@@ -67,7 +65,7 @@ func validateOptions(opts interpret.Options) (interpret.Options, error) {
 	return opts, nil
 }
 
-// rxGain returns the value of VOLUME(RX) that the speaker call gets: a negative value divides.
+// rxGain returns the value of VOLUME(RX) that the session call gets: a negative value divides.
 // The delete mode divides by 10000 (-80 dB), the keep mode divides by 10^(db/20).
 func rxGain(i *interpret.Interpret) float64 {
 	if !i.KeepOriginalAudio {
@@ -77,10 +75,11 @@ func rxGain(i *interpret.Interpret) float64 {
 	return -math.Round(math.Pow(10, float64(i.OriginalAttenuationDB)/20))
 }
 
-// pair is the resolved two party call of a connect confbridge.
-type pair struct {
-	origin     *cmcall.Call
-	peer       *cmcall.Call
+// callContext is the resolved structure around the call of a session: the call, its confbridge and the
+// other call of the two party connect. The other call is only read, never a target of a media operation.
+type callContext struct {
+	call       *cmcall.Call
+	peerID     uuid.UUID
 	confbridge *cmconfbridge.Confbridge
 }
 
@@ -110,24 +109,24 @@ func lookupError(err error, reason string, message string) error {
 	return fmt.Errorf("could not look up the call: %w", err)
 }
 
-// resolvePair resolves the two party call of the origin call. ready is false when the calls
-// are not yet in the state to be interpreted, with the reason in notReady.
-func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID, originCallID uuid.UUID) (res *pair, notReady string, err error) {
-	origin, err := h.reqHandler.CallV1CallGet(ctx, originCallID)
+// resolveCall resolves the two party connect around the call. notReady is not empty when the calls
+// are not yet in the state to be interpreted, with the reason in it.
+func (h *interpretHandler) resolveCall(ctx context.Context, customerID uuid.UUID, callID uuid.UUID) (res *callContext, notReady string, err error) {
+	c, err := h.reqHandler.CallV1CallGet(ctx, callID)
 	if err != nil {
 		return nil, "", lookupError(err, "CALL_NOT_FOUND", "the call does not exist")
 	}
-	if origin.CustomerID != customerID {
+	if c.CustomerID != customerID {
 		return nil, "", errNotFound("CALL_NOT_FOUND", "the call does not exist")
 	}
-	if origin.Status != cmcall.StatusProgressing {
+	if c.Status != cmcall.StatusProgressing {
 		return nil, "the call is not progressing", nil
 	}
-	if origin.ConfbridgeID == uuid.Nil {
+	if c.ConfbridgeID == uuid.Nil {
 		return nil, "the call is not joined to a confbridge", nil
 	}
 
-	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, origin.ConfbridgeID)
+	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, c.ConfbridgeID)
 	if err != nil {
 		return nil, "", lookupError(err, "CONFBRIDGE_NOT_FOUND", "the confbridge of the call does not exist")
 	}
@@ -144,7 +143,7 @@ func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID
 	}
 
 	var peerID uuid.UUID
-	switch originCallID {
+	switch callID {
 	case ids[0]:
 		peerID = ids[1]
 	case ids[1]:
@@ -153,6 +152,7 @@ func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID
 		return nil, "the call is not joined to its confbridge", nil
 	}
 
+	// read only: the structure check of the connected call
 	peer, err := h.reqHandler.CallV1CallGet(ctx, peerID)
 	if err != nil {
 		return nil, "", lookupError(err, "CALL_NOT_FOUND", "the connected call does not exist")
@@ -164,10 +164,10 @@ func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID
 		return nil, "the connected call is not progressing", nil
 	}
 
-	return &pair{origin: origin, peer: peer, confbridge: cb}, "", nil
+	return &callContext{call: c, peerID: peerID, confbridge: cb}, "", nil
 }
 
-// Create starts an interpretation on an already connected call.
+// Create starts the interpretation of one call that is already connected.
 func (h *interpretHandler) Create(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, callID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "Create",
@@ -184,7 +184,7 @@ func (h *interpretHandler) Create(ctx context.Context, customerID uuid.UUID, act
 		return nil, err
 	}
 
-	p, notReady, err := h.resolvePair(ctx, customerID, callID)
+	cc, notReady, err := h.resolveCall(ctx, customerID, callID)
 	if err != nil {
 		return nil, err
 	}
@@ -192,14 +192,14 @@ func (h *interpretHandler) Create(ctx context.Context, customerID uuid.UUID, act
 		return nil, errPrecondition("CALL_NOT_READY", notReady)
 	}
 
-	if errLimit := h.checkLimit(ctx, customerID); errLimit != nil {
+	if errLimit := h.checkLimit(ctx, customerID, 1); errLimit != nil {
 		return nil, errLimit
 	}
 
-	row := h.newRow(customerID, activeflowID, p.confbridge.ID, callID, opts)
-	row.PeerCallID = p.peer.ID
+	row := h.newRow(customerID, activeflowID, cc.confbridge.ID, callID, opts)
+	row.PeerCallID = cc.peerID
 
-	if errReserve := h.reserve(ctx, row, p.peer.ID); errReserve != nil {
+	if errReserve := h.reserve(ctx, row); errReserve != nil {
 		return nil, errReserve
 	}
 
@@ -226,30 +226,107 @@ func (h *interpretHandler) Create(ctx context.Context, customerID uuid.UUID, act
 	return res, nil
 }
 
-// CreateForConfbridge creates the session of a connect that is being set up.
-func (h *interpretHandler) CreateForConfbridge(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
+// sideSpec is one side of a connect: the options of the session and the call of the row. The call of
+// a peer side is not known yet, its origin call is the raw reference.
+type sideSpec struct {
+	opts     interpret.Options
+	callID   uuid.UUID
+	peerCall uuid.UUID
+}
+
+// CreateForConfbridge creates the sessions of a connect that is being set up.
+func (h *interpretHandler) CreateForConfbridge(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, originCallID uuid.UUID, originOpts *interpret.Options, peerOpts *interpret.Options) ([]*interpret.Interpret, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "CreateForConfbridge",
 		"customer_id":   customerID,
 		"confbridge_id": confbridgeID,
 	})
 
-	normalized, errValidate := validateOptions(opts)
-	if errValidate == nil && !h.keyConfigured() {
-		errValidate = errUnavailable("TRANSLATE_NOT_CONFIGURED", "the translation provider is not configured")
+	sides := []sideSpec{}
+	if originOpts != nil {
+		sides = append(sides, sideSpec{opts: *originOpts, callID: originCallID})
 	}
-	if errValidate == nil {
-		errValidate = h.checkLimit(ctx, customerID)
+	if peerOpts != nil {
+		// the peer row has no call until it is bound. The origin call is its raw reference.
+		sides = append(sides, sideSpec{opts: *peerOpts, peerCall: originCallID})
+	}
+	if len(sides) == 0 {
+		return []*interpret.Interpret{}, nil
 	}
 
-	row := h.newRow(customerID, activeflowID, confbridgeID, originCallID, normalized)
-	if errValidate != nil {
+	// validate every side, the limit is checked for the sessions that would really be created
+	normalized := make([]interpret.Options, len(sides))
+	causes := make([]error, len(sides))
+	valid := 0
+	for i, side := range sides {
+		normalized[i], causes[i] = validateOptions(side.opts)
+		if causes[i] == nil && !h.keyConfigured() {
+			causes[i] = errUnavailable("TRANSLATE_NOT_CONFIGURED", "the translation provider is not configured")
+		}
+		if causes[i] == nil {
+			valid++
+		}
+	}
+	if valid > 0 {
+		if errLimit := h.checkLimit(ctx, customerID, valid); errLimit != nil {
+			for i := range causes {
+				if causes[i] == nil {
+					causes[i] = errLimit
+				}
+			}
+		}
+	}
+
+	// the origin row is created first: when it fails nothing is created. When a later side fails the
+	// session that exists continues.
+	ids := []uuid.UUID{}
+	for i, side := range sides {
+		row := h.newRow(customerID, activeflowID, confbridgeID, side.callID, normalized[i])
+		row.PeerCallID = side.peerCall
+
+		created, err := h.createSide(ctx, row, side.opts, causes[i])
+		if err != nil {
+			if len(ids) == 0 {
+				return nil, err
+			}
+			log.Errorf("Could not create the session of the side. err: %v", err)
+			continue
+		}
+		ids = append(ids, created.ID)
+	}
+
+	// the calls may already be answered when the rows are created
+	res := make([]*interpret.Interpret, 0, len(ids))
+	for _, id := range ids {
+		if errAdvance := h.advance(ctx, id); errAdvance != nil {
+			log.Infof("Could not advance the interpret right away. interpret_id: %s, err: %v", id, errAdvance)
+		}
+
+		cur, err := h.db.InterpretGet(ctx, id)
+		if err != nil {
+			log.Errorf("Could not read the created interpret. interpret_id: %s, err: %v", id, err)
+			continue
+		}
+		res = append(res, cur)
+	}
+
+	return res, nil
+}
+
+// createSide inserts the row of one side. A side that cannot start is stored as a failed session.
+func (h *interpretHandler) createSide(ctx context.Context, row *interpret.Interpret, original interpret.Options, cause error) (*interpret.Interpret, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "createSide",
+		"interpret_id": row.ID,
+	})
+
+	if cause != nil {
 		// the connect continues unchanged. A failed session makes the reason visible.
-		return h.createFailed(ctx, row, opts, errValidate)
+		return h.createFailed(ctx, row, original, cause)
 	}
 
-	if errReserve := h.reserve(ctx, row, uuid.Nil); errReserve != nil {
-		return h.createFailed(ctx, row, opts, errReserve)
+	if errReserve := h.reserve(ctx, row); errReserve != nil {
+		return h.createFailed(ctx, row, original, errReserve)
 	}
 
 	if errCreate := h.db.InterpretCreate(ctx, row); errCreate != nil {
@@ -258,25 +335,17 @@ func (h *interpretHandler) CreateForConfbridge(ctx context.Context, customerID u
 		return nil, fmt.Errorf("could not create the interpret: %w", errCreate)
 	}
 
-	// the calls may already be answered when the row is created
-	res, err := h.tryPromote(ctx, row.ID)
-	if err != nil {
-		log.Infof("Could not promote the interpret right away. err: %v", err)
-		return h.db.InterpretGet(ctx, row.ID)
-	}
-
-	return res, nil
+	return row, nil
 }
 
 // createFailed stores a failed session that explains why the interpretation did not start.
 func (h *interpretHandler) createFailed(ctx context.Context, row *interpret.Interpret, original interpret.Options, cause error) (*interpret.Interpret, error) {
 	// keep what the caller asked for, the normalized values are not trustworthy after a validation error
-	row.OriginLanguage = original.OriginLanguage
+	row.Language = original.Language
 	row.PeerLanguage = original.PeerLanguage
 	row.KeepOriginalAudio = original.KeepOriginalAudio
 	row.OriginalAttenuationDB = original.OriginalAttenuationDB
 	row.Provider = original.Provider
-	row.OriginVoiceID = original.OriginVoiceID
 	row.PeerVoiceID = original.PeerVoiceID
 
 	now := h.utilHandler.TimeNow()
@@ -299,32 +368,32 @@ func (h *interpretHandler) createFailed(ctx context.Context, row *interpret.Inte
 	return res, nil
 }
 
-// checkLimit returns an error when the customer has too many active sessions.
-func (h *interpretHandler) checkLimit(ctx context.Context, customerID uuid.UUID) error {
+// checkLimit returns an error when the customer would have too many active sessions: the active
+// sessions (initiating ones included) plus the rows to create must not exceed the limit.
+func (h *interpretHandler) checkLimit(ctx context.Context, customerID uuid.UUID, toCreate int) error {
 	count, err := h.db.InterpretCountActiveByCustomer(ctx, customerID)
 	if err != nil {
 		return fmt.Errorf("could not count the active interprets: %w", err)
 	}
-	if count >= h.maxSessions {
+	if count+toCreate > h.maxSessions {
 		return errExhausted("TOO_MANY_SESSIONS", "the concurrent interpretation limit of the customer is reached")
 	}
 
 	return nil
 }
 
-// newRow builds a new initiating session row.
-func (h *interpretHandler) newRow(customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, originCallID uuid.UUID, opts interpret.Options) *interpret.Interpret {
+// newRow builds a new initiating session row. callID is uuid.Nil for a peer row that is not bound yet.
+func (h *interpretHandler) newRow(customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, callID uuid.UUID, opts interpret.Options) *interpret.Interpret {
 	row := &interpret.Interpret{
 		ActiveflowID: activeflowID,
 		ConfbridgeID: confbridgeID,
-		OriginCallID: originCallID,
+		CallID:       callID,
 
-		OriginLanguage:        opts.OriginLanguage,
+		Language:              opts.Language,
 		PeerLanguage:          opts.PeerLanguage,
 		KeepOriginalAudio:     opts.KeepOriginalAudio,
 		OriginalAttenuationDB: opts.OriginalAttenuationDB,
 		Provider:              opts.Provider,
-		OriginVoiceID:         opts.OriginVoiceID,
 		PeerVoiceID:           opts.PeerVoiceID,
 
 		Status: interpret.StatusInitiating,
@@ -335,10 +404,10 @@ func (h *interpretHandler) newRow(customerID uuid.UUID, activeflowID uuid.UUID, 
 	return row
 }
 
-// reserve takes the call and confbridge keys of the session. A key that is already held means that the
-// call (or the confbridge) already has a session. The peer call is reserved when it is known.
-func (h *interpretHandler) reserve(ctx context.Context, row *interpret.Interpret, peerCallID uuid.UUID) error {
-	ok, err := h.cache.CallSessionAcquire(ctx, row.OriginCallID, row.ID)
+// acquireCall reserves the call key of the session. A key that is held by another session means that
+// the call already has a session. A key that holds this session id is allowed.
+func (h *interpretHandler) acquireCall(ctx context.Context, callID uuid.UUID, interpretID uuid.UUID) error {
+	ok, err := h.cache.CallSessionAcquire(ctx, callID, interpretID)
 	if err != nil {
 		return fmt.Errorf("could not reserve the call: %w", err)
 	}
@@ -346,47 +415,171 @@ func (h *interpretHandler) reserve(ctx context.Context, row *interpret.Interpret
 		return errConflict("ALREADY_INTERPRETING", "the call already has an interpretation")
 	}
 
-	if peerCallID != uuid.Nil {
-		ok, err = h.cache.CallSessionAcquire(ctx, peerCallID, row.ID)
-		if err != nil || !ok {
-			h.release(ctx, row)
-			if err != nil {
-				return fmt.Errorf("could not reserve the connected call: %w", err)
-			}
-			return errConflict("ALREADY_INTERPRETING", "the connected call already has an interpretation")
+	return nil
+}
+
+// reserve takes the keys of a new row: its own call key (a row without a call has none yet) and its
+// place in the event routing set of the confbridge. It never touches the key of the other call.
+func (h *interpretHandler) reserve(ctx context.Context, row *interpret.Interpret) error {
+	if row.CallID != uuid.Nil {
+		if err := h.acquireCall(ctx, row.CallID, row.ID); err != nil {
+			return err
 		}
 	}
 
-	ok, err = h.cache.ConfbridgeSessionAcquire(ctx, row.ConfbridgeID, row.ID)
-	if err != nil || !ok {
-		_ = h.cache.CallSessionRelease(ctx, row.OriginCallID, row.ID)
-		if peerCallID != uuid.Nil {
-			_ = h.cache.CallSessionRelease(ctx, peerCallID, row.ID)
+	if err := h.cache.ConfbridgeSetAdd(ctx, row.ConfbridgeID, row.ID); err != nil {
+		if row.CallID != uuid.Nil {
+			_ = h.cache.CallSessionRelease(ctx, row.CallID, row.ID)
 		}
-		if err != nil {
-			return fmt.Errorf("could not reserve the confbridge: %w", err)
-		}
-		return errConflict("ALREADY_INTERPRETING", "the confbridge already has an interpretation")
+		return fmt.Errorf("could not register the interpret on the confbridge: %w", err)
 	}
 
 	return nil
 }
 
-// release deletes the call and confbridge keys of the session.
+// release deletes the keys of the session: its own call key, its place in the confbridge set and the
+// failure counter.
 func (h *interpretHandler) release(ctx context.Context, row *interpret.Interpret) {
-	for _, id := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
-		if id != uuid.Nil {
-			_ = h.cache.CallSessionRelease(ctx, id, row.ID)
-		}
+	if row.CallID != uuid.Nil {
+		_ = h.cache.CallSessionRelease(ctx, row.CallID, row.ID)
 	}
 	if row.ConfbridgeID != uuid.Nil {
-		_ = h.cache.ConfbridgeSessionRelease(ctx, row.ConfbridgeID, row.ID)
+		_ = h.cache.ConfbridgeSetRemove(ctx, row.ConfbridgeID, row.ID)
 	}
 	_ = h.cache.FailReset(ctx, row.ID)
 }
 
-// tryPromote moves an initiating session forward when both calls are answered. It returns the
-// current row. A session that is not ready is returned unchanged.
+// advance moves an initiating session forward: a session with a call is promoted, a peer session
+// without a call is bound first. A session in another status is left alone.
+func (h *interpretHandler) advance(ctx context.Context, id uuid.UUID) error {
+	row, err := h.db.InterpretGet(ctx, id)
+	if err != nil {
+		return err
+	}
+	if row.Status != interpret.StatusInitiating {
+		return nil
+	}
+
+	if row.CallID == uuid.Nil {
+		return h.tryBind(ctx, row)
+	}
+
+	_, err = h.tryPromote(ctx, id)
+
+	return err
+}
+
+// tryBind binds an unbound peer row to the answering call and promotes it. The answering call is the
+// joined call that is not the peer call of the row, and the confbridge must be a progressing two party
+// connect of the same customer. A condition that does not hold is no error: a later event or the reaper
+// tries again. The order is reserve, compare-and-set, promote.
+func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret) error {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "tryBind",
+		"interpret_id": row.ID,
+	})
+
+	if row.Status != interpret.StatusInitiating || row.CallID != uuid.Nil || row.PeerCallID == uuid.Nil {
+		return nil
+	}
+
+	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, row.ConfbridgeID)
+	if err != nil {
+		if !isNotFound(err) {
+			return fmt.Errorf("could not look up the confbridge: %w", err)
+		}
+		return h.failBind(ctx, row.ID, "the confbridge is not available")
+	}
+	if cb.Type != cmconfbridge.TypeConnect || cb.Status != cmconfbridge.StatusProgressing {
+		return nil
+	}
+
+	ids := joinedCallIDs(cb)
+	if len(ids) != 2 {
+		return nil
+	}
+
+	var target uuid.UUID
+	switch row.PeerCallID {
+	case ids[0]:
+		target = ids[1]
+	case ids[1]:
+		target = ids[0]
+	default:
+		return nil
+	}
+
+	// read only: the call the row refers to and the call to bind must both be answered, of the same customer
+	for _, v := range []struct {
+		id        uuid.UUID
+		joinCheck bool
+	}{{row.PeerCallID, false}, {target, true}} {
+		c, errGet := h.reqHandler.CallV1CallGet(ctx, v.id)
+		if errGet != nil {
+			if isNotFound(errGet) {
+				// a gone call is handled by the hangup rule and the expiry
+				return nil
+			}
+			return fmt.Errorf("could not look up the call: %w", errGet)
+		}
+		if c.CustomerID != row.CustomerID || c.Status != cmcall.StatusProgressing {
+			return nil
+		}
+		if v.joinCheck && c.ConfbridgeID != row.ConfbridgeID {
+			return nil
+		}
+	}
+
+	// 1. reserve the call key. The same session id is allowed (a retry after a crash or a race).
+	ok, err := h.cache.CallSessionAcquire(ctx, target, row.ID)
+	if err != nil {
+		return fmt.Errorf("could not reserve the call: %w", err)
+	}
+	if !ok {
+		holder, errGet := h.cache.CallSessionGet(ctx, target)
+		if errGet != nil {
+			return fmt.Errorf("could not read the holder of the call: %w", errGet)
+		}
+		if holder != row.ID {
+			return h.failBind(ctx, row.ID, "the call already has an interpretation")
+		}
+	}
+
+	// 2. compare-and-set the call
+	bound, err := h.db.InterpretBindCall(ctx, row.ID, target)
+	if err != nil {
+		_ = h.cache.CallSessionRelease(ctx, target, row.ID)
+		return fmt.Errorf("could not bind the call: %w", err)
+	}
+	if !bound {
+		// another event bound it first or the row has ended: no-op. The key just reserved is released,
+		// unless the row is bound to this very call.
+		cur, errGet := h.db.InterpretGet(ctx, row.ID)
+		if errGet != nil || cur.CallID != target {
+			_ = h.cache.CallSessionRelease(ctx, target, row.ID)
+		}
+		log.Debugf("The bind was lost. call_id: %s", target)
+		return nil
+	}
+
+	// 3. promote. A failure right after the bind ends the row at once.
+	if _, errPromote := h.tryPromote(ctx, row.ID); errPromote != nil {
+		log.Errorf("Could not promote the bound interpret. err: %v", errPromote)
+		return h.failBind(ctx, row.ID, "the promotion after the bind failed")
+	}
+
+	return nil
+}
+
+// failBind ends a peer row that cannot be bound or promoted with start_failed.
+func (h *interpretHandler) failBind(ctx context.Context, id uuid.UUID, message string) error {
+	_, err := h.endAndCleanup(ctx, id, interpret.EndReasonStartFailed, message, true)
+
+	return err
+}
+
+// tryPromote moves an initiating session that has its call forward when the calls are answered. It
+// returns the current row. A session that is not ready is returned unchanged.
 func (h *interpretHandler) tryPromote(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "tryPromote",
@@ -397,11 +590,11 @@ func (h *interpretHandler) tryPromote(ctx context.Context, id uuid.UUID) (*inter
 	if err != nil {
 		return nil, err
 	}
-	if row.Status != interpret.StatusInitiating {
+	if row.Status != interpret.StatusInitiating || row.CallID == uuid.Nil {
 		return row, nil
 	}
 
-	p, notReady, err := h.resolvePair(ctx, row.CustomerID, row.OriginCallID)
+	cc, notReady, err := h.resolveCall(ctx, row.CustomerID, row.CallID)
 	if err != nil {
 		if !isNotFound(err) {
 			// the lookup failed: the session stays initiating, a later event or the expiry decides
@@ -409,42 +602,29 @@ func (h *interpretHandler) tryPromote(ctx context.Context, id uuid.UUID) (*inter
 		}
 
 		// a not found call at this point is a call that is gone
-		log.Infof("Could not resolve the pair. err: %v", err)
+		log.Infof("Could not resolve the call. err: %v", err)
 		if _, errEnd := h.endAndCleanup(ctx, id, interpret.EndReasonStartFailed, "the calls are not available", true); errEnd != nil {
 			return nil, errEnd
 		}
 		return h.db.InterpretGet(ctx, id)
 	}
-	if notReady != "" {
-		if p == nil {
-			log.Debugf("The calls are not ready. reason: %s", notReady)
-			return row, nil
-		}
-	}
-	if p == nil {
+	if notReady != "" || cc == nil {
+		log.Debugf("The calls are not ready. reason: %s", notReady)
 		return row, nil
 	}
-	if p.confbridge.ID != row.ConfbridgeID {
+	if cc.confbridge.ID != row.ConfbridgeID {
+		return row, nil
+	}
+	// a row that knows its peer call keeps it: it must still be the other call of the connect
+	if row.PeerCallID != uuid.Nil && row.PeerCallID != cc.peerID {
 		return row, nil
 	}
 
-	// the peer call is reserved now. The origin call and the confbridge were reserved at the creation.
-	ok, errAcquire := h.cache.CallSessionAcquire(ctx, p.peer.ID, id)
-	if errAcquire != nil {
-		return nil, fmt.Errorf("could not reserve the connected call: %w", errAcquire)
+	var fields map[interpret.Field]any
+	if row.PeerCallID == uuid.Nil {
+		fields = map[interpret.Field]any{interpret.FieldPeerCallID: cc.peerID}
 	}
-	if !ok {
-		if holder, errGet := h.cache.CallSessionGet(ctx, p.peer.ID); errGet != nil || holder != id {
-			if _, errEnd := h.endAndCleanup(ctx, id, interpret.EndReasonStartFailed, "the connected call already has an interpretation", true); errEnd != nil {
-				return nil, errEnd
-			}
-			return h.db.InterpretGet(ctx, id)
-		}
-	}
-
-	won, err := h.db.InterpretStatusCAS(ctx, id, []interpret.Status{interpret.StatusInitiating}, interpret.StatusStarting, interpret.EndReasonNone, map[interpret.Field]any{
-		interpret.FieldPeerCallID: p.peer.ID,
-	})
+	won, err := h.db.InterpretStatusCAS(ctx, id, []interpret.Status{interpret.StatusInitiating}, interpret.StatusStarting, interpret.EndReasonNone, fields)
 	if err != nil {
 		return nil, fmt.Errorf("could not move the interpret to starting: %w", err)
 	}
@@ -452,73 +632,75 @@ func (h *interpretHandler) tryPromote(ctx context.Context, id uuid.UUID) (*inter
 		return h.db.InterpretGet(ctx, id)
 	}
 
-	row.PeerCallID = p.peer.ID
+	row.PeerCallID = cc.peerID
 	row.Status = interpret.StatusStarting
+	h.warnPairMismatch(ctx, row)
 
 	return h.start(ctx, row)
 }
 
-// start creates the media of a starting session: two transcribes, two speakings and the volume.
-// The caller won the initiating -> starting transition and owns this step.
+// warnPairMismatch logs when the session of the other call of the connect runs with a language pair
+// that does not match this session. The pair is not validated against each other: both sessions run as
+// configured. It only reads the session row of the other call.
+func (h *interpretHandler) warnPairMismatch(ctx context.Context, row *interpret.Interpret) {
+	otherID, err := h.cache.CallSessionGet(ctx, row.PeerCallID)
+	if err != nil || otherID == row.ID {
+		return
+	}
+	other, err := h.db.InterpretGet(ctx, otherID)
+	if err != nil {
+		return
+	}
+	if other.Language != row.PeerLanguage || other.PeerLanguage != row.Language {
+		logrus.WithFields(logrus.Fields{
+			"func":         "warnPairMismatch",
+			"interpret_id": row.ID,
+			"other_id":     other.ID,
+		}).Warnf("The language pair of the two sessions does not match. language: %s, peer_language: %s, other_language: %s, other_peer_language: %s",
+			row.Language, row.PeerLanguage, other.Language, other.PeerLanguage)
+	}
+}
+
+// start creates the media of a starting session: one transcribe, one speaking and the volume of its own
+// call. The caller won the initiating -> starting transition and owns this step.
 func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) (*interpret.Interpret, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "start",
 		"interpret_id": row.ID,
 	})
 
-	originTranscribeID := h.utilHandler.UUIDCreate()
-	peerTranscribeID := h.utilHandler.UUIDCreate()
+	transcribeID := h.utilHandler.UUIDCreate()
 	since := h.now().UnixMilli()
 
-	// the ids are saved before the media is created, so that every cleanup path finds them
+	// the id is saved before the media is created, so that every cleanup path finds it
 	if err := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{
-		interpret.FieldOriginTranscribeID: originTranscribeID,
-		interpret.FieldPeerTranscribeID:   peerTranscribeID,
+		interpret.FieldTranscribeID: transcribeID,
 	}); err != nil {
 		return h.failStart(ctx, row.ID, "could not save the media ids", err)
 	}
-	for _, v := range []struct {
-		id   uuid.UUID
-		side interpret.Side
-	}{{originTranscribeID, interpret.SideOrigin}, {peerTranscribeID, interpret.SidePeer}} {
-		if err := h.cache.TranscribeSet(ctx, v.id, &cachehandler.TranscribeValue{
-			Session: row.ID, Side: v.side, State: cachehandler.TranscribeStateActive, SinceMilli: since,
-		}); err != nil {
-			return h.failStart(ctx, row.ID, "could not save the media keys", err)
-		}
+	if err := h.cache.TranscribeSet(ctx, transcribeID, &cachehandler.TranscribeValue{
+		Session: row.ID, State: cachehandler.TranscribeStateActive, SinceMilli: since,
+	}); err != nil {
+		return h.failStart(ctx, row.ID, "could not save the media keys", err)
 	}
 
-	// speech to text, one stream per call, on the audio the call sends
-	for _, v := range []struct {
-		id     uuid.UUID
-		callID uuid.UUID
-		lang   string
-	}{{originTranscribeID, row.OriginCallID, row.OriginLanguage}, {peerTranscribeID, row.PeerCallID, row.PeerLanguage}} {
-		if _, err := h.reqHandler.TranscribeV1TranscribeStart(ctx, v.id, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, v.callID, v.lang, tmtranscribe.DirectionIn, tmtranscribe.ProviderEmpty, transcribeStartTimeout); err != nil {
-			return h.failStart(ctx, row.ID, "could not start the speech recognition", err)
-		}
+	// speech to text on the audio the call sends (its own call only)
+	if _, err := h.reqHandler.TranscribeV1TranscribeStart(ctx, transcribeID, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, row.CallID, row.Language, tmtranscribe.DirectionIn, tmtranscribe.ProviderEmpty, transcribeStartTimeout); err != nil {
+		return h.failStart(ctx, row.ID, "could not start the speech recognition", err)
 	}
 
-	// text to speech, one session per call, on the audio the call receives
-	for _, v := range []struct {
-		callID  uuid.UUID
-		lang    string
-		voice   string
-		fieldID interpret.Field
-		fieldPD interpret.Field
-	}{
-		{row.OriginCallID, row.OriginLanguage, row.OriginVoiceID, interpret.FieldOriginSpeakingID, interpret.FieldOriginSpeakingPodID},
-		{row.PeerCallID, row.PeerLanguage, row.PeerVoiceID, interpret.FieldPeerSpeakingID, interpret.FieldPeerSpeakingPodID},
-	} {
-		sp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCall, v.callID, v.lang, row.Provider, v.voice, ttsstreaming.DirectionOutgoing)
-		if err != nil {
-			return h.failStart(ctx, row.ID, "could not start the speech synthesis", err)
-		}
-		if errUpdate := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{v.fieldID: sp.ID, v.fieldPD: sp.PodID}); errUpdate != nil {
-			// the speaking is not recorded: remove it here, the cleanup cannot find it
-			_, _ = h.reqHandler.TTSV1SpeakingDelete(ctx, sp.ID)
-			return h.failStart(ctx, row.ID, "could not save the media ids", errUpdate)
-		}
+	// text to speech on the join leg of its own call: the peer hears it
+	sp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, row.CallID, row.PeerLanguage, row.Provider, row.PeerVoiceID, ttsstreaming.DirectionOutgoing)
+	if err != nil {
+		return h.failStart(ctx, row.ID, "could not start the speech synthesis", err)
+	}
+	if errUpdate := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{
+		interpret.FieldSpeakingID:    sp.ID,
+		interpret.FieldSpeakingPodID: sp.PodID,
+	}); errUpdate != nil {
+		// the speaking is not recorded: remove it here, the cleanup cannot find it
+		_, _ = h.reqHandler.TTSV1SpeakingDelete(ctx, sp.ID)
+		return h.failStart(ctx, row.ID, "could not save the media ids", errUpdate)
 	}
 
 	// fence: do not touch the audio of a session that has been ended in the meantime
@@ -536,13 +718,10 @@ func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) 
 		return h.db.InterpretGet(ctx, row.ID)
 	}
 
-	// the original voice is attenuated after the spies took it, so recognition keeps the original
-	gain := rxGain(cur)
-	for _, callID := range []uuid.UUID{cur.OriginCallID, cur.PeerCallID} {
-		if errVolume := h.reqHandler.CallV1CallVolumeSet(ctx, callID, gain); errVolume != nil {
-			// fail closed: the original audio is never left unmanaged
-			return h.failStart(ctx, row.ID, "could not control the original voice", errVolume)
-		}
+	// the original voice is attenuated after the spy took it, so recognition keeps the original
+	if errVolume := h.reqHandler.CallV1CallVolumeSet(ctx, cur.CallID, rxGain(cur)); errVolume != nil {
+		// fail closed: the original audio is never left unmanaged
+		return h.failStart(ctx, row.ID, "could not control the original voice", errVolume)
 	}
 
 	won, err := h.db.InterpretStatusCAS(ctx, row.ID, []interpret.Status{interpret.StatusStarting}, interpret.StatusProgressing, interpret.EndReasonNone, map[interpret.Field]any{

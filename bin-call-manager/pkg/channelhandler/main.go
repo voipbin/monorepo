@@ -66,6 +66,8 @@ type ChannelHandler interface {
 	UpdateBridgeID(ctx context.Context, id string, bridgeID string) (*channel.Channel, error)
 	UpdatePlaybackID(ctx context.Context, id string, playbackID string) (*channel.Channel, error)
 
+	List(ctx context.Context, size uint64, token string, filters map[channel.Field]any) ([]*channel.Channel, error)
+
 	Answer(ctx context.Context, id string) error
 
 	StartChannelWithBaseChannel(ctx context.Context, baseChannelID string, id string, appArgs string, endpoint string, otherChannelID string, originator string, formats string, variables map[string]string) (*channel.Channel, error)

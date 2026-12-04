@@ -33,12 +33,15 @@ import (
 //
 // It takes and returns domain values only. The wire DTOs stay in pkg/listenhandler.
 type InterpretHandler interface {
-	// Create starts an interpretation on the connected call. It returns the progressing session.
+	// Create starts the interpretation session of one call (the API and interpret_start). It returns the
+	// progressing session. The session touches only its own call.
 	Create(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, callID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error)
-	// CreateForConfbridge creates the session of a connect that is just being set up. The session is
-	// returned in the initiating status and is promoted when both calls are answered. An invalid
-	// option or a missing translation key never fails: a failed session is returned instead.
-	CreateForConfbridge(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error)
+	// CreateForConfbridge creates the sessions of a connect that is just being set up: the origin session
+	// (call_id = originCallID) from originOpts and the peer session (bound to the answering call later)
+	// from peerOpts. A nil options pointer creates no session for that side, both nil returns an empty
+	// list. The sessions are returned in the status they have after the first promotion attempt. An
+	// invalid option or a missing translation key never fails: a failed session is returned instead.
+	CreateForConfbridge(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, originCallID uuid.UUID, originOpts *interpret.Options, peerOpts *interpret.Options) ([]*interpret.Interpret, error)
 	// Get returns the session.
 	Get(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error)
 	// List returns the sessions.
@@ -47,8 +50,9 @@ type InterpretHandler interface {
 	Stop(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error)
 	// StopByCall ends the session of the call with the reason flow_stop.
 	StopByCall(ctx context.Context, callID uuid.UUID) (*interpret.Interpret, error)
-	// StopByConfbridge ends the session of the confbridge with the reason flow_stop.
-	StopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error)
+	// StopByConfbridge ends every active session of the confbridge with the reason flow_stop and returns
+	// them. A confbridge without a session returns an empty list.
+	StopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error)
 	// Delete soft deletes the ended session and its utterances.
 	Delete(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error)
 	// UtteranceList returns the utterances of the session.

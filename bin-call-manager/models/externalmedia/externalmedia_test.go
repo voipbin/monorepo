@@ -91,6 +91,7 @@ func TestReferenceTypeConstants(t *testing.T) {
 	}{
 		{"reference_type_call", ReferenceTypeCall, "call"},
 		{"reference_type_confbridge", ReferenceTypeConfbridge, "confbridge"},
+		{"reference_type_call_join", ReferenceTypeCallJoin, "call_join"},
 	}
 
 	for _, tt := range tests {

@@ -46,10 +46,22 @@ type DBHandler interface {
 	// InterpretRotateLease claims the transcribe rotation of a progressing session whose tm_rotate is due
 	// (tm_rotate <= now) by moving tm_rotate to leaseUntil. It returns true for the caller that got the lease.
 	InterpretRotateLease(ctx context.Context, id uuid.UUID, now time.Time, leaseUntil time.Time) (bool, error)
-	// InterpretRotateCommit makes the rotation visible: generation+1, the new transcribe id of the side,
+	// InterpretRotateCommit makes the rotation visible: generation+1, the new transcribe id of the session,
 	// the old one as prev id and the next rotation time, only while the session is progressing and still
 	// at the given generation. It returns false when the session left progressing or another rotation won.
-	InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, side interpret.Side, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error)
+	InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error)
+
+	// InterpretListActiveByConfbridge returns every active (initiating, starting, progressing, ending) session of the
+	// confbridge, oldest first, including unbound peer rows and soft deleted rows (their media still has to be cleaned up).
+	InterpretListActiveByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error)
+	// InterpretListUnboundByPeerCall returns the unbound peer rows of the peer call: status = initiating AND call_id IS NULL
+	// AND peer_call_id IS NOT NULL AND peer_call_id = peerCallID. It runs for every call hangup and uses the peer_call_id index.
+	InterpretListUnboundByPeerCall(ctx context.Context, peerCallID uuid.UUID) ([]*interpret.Interpret, error)
+	// InterpretListUnbound returns at most limit unbound peer rows (the same condition), oldest first, for the bind retry of the reaper.
+	InterpretListUnbound(ctx context.Context, limit uint64) ([]*interpret.Interpret, error)
+	// InterpretBindCall sets call_id of an unbound session: UPDATE ... WHERE id = ? AND call_id IS NULL AND status = initiating.
+	// It returns true for the caller that did it, false when another caller bound it first or the row left initiating.
+	InterpretBindCall(ctx context.Context, id uuid.UUID, callID uuid.UUID) (bool, error)
 
 	// InterpretReapCandidates returns the sessions the reaper has to look at (at most 100 per group).
 	InterpretReapCandidates(ctx context.Context, stuckBefore time.Time, rotateDue time.Time, initiatingBefore time.Time) (*interpret.ReapCandidates, error)

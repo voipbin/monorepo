@@ -70,10 +70,10 @@ func interpretServe(t *testing.T, agent *auth.AuthIdentity, method, path string,
 
 func Test_PostInterprets(t *testing.T) {
 	t.Run("all options are passed", func(t *testing.T) {
-		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","origin_language":"en-US","peer_language":"es-ES","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","origin_voice_id":"v1","peer_voice_id":"v2"}`)
+		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","language":"en-US","peer_language":"es-ES","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","peer_voice_id":"v2"}`)
 		expect := interpret.Options{
-			OriginLanguage: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 12,
-			Provider: "gcp", OriginVoiceID: "v1", PeerVoiceID: "v2",
+			Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 12,
+			Provider: "gcp", PeerVoiceID: "v2",
 		}
 
 		w := interpretServe(t, testInterpretAgent, http.MethodPost, "/interprets", body, func(m *servicehandler.MockServiceHandler) {
@@ -90,8 +90,8 @@ func Test_PostInterprets(t *testing.T) {
 	})
 
 	t.Run("optional options stay empty", func(t *testing.T) {
-		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","origin_language":"en-US","peer_language":"es-ES"}`)
-		expect := interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES"}
+		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","language":"en-US","peer_language":"es-ES"}`)
+		expect := interpret.Options{Language: "en-US", PeerLanguage: "es-ES"}
 
 		w := interpretServe(t, testInterpretAgent, http.MethodPost, "/interprets", body, func(m *servicehandler.MockServiceHandler) {
 			m.EXPECT().InterpretCreate(gomock.Any(), testInterpretAgent, testInterpretCall, expect).Return(&interpret.WebhookMessage{}, nil)
@@ -102,7 +102,7 @@ func Test_PostInterprets(t *testing.T) {
 	})
 
 	t.Run("invalid call id", func(t *testing.T) {
-		body := []byte(`{"call_id":"nope","origin_language":"en-US","peer_language":"es-ES"}`)
+		body := []byte(`{"call_id":"nope","language":"en-US","peer_language":"es-ES"}`)
 		w := interpretServe(t, testInterpretAgent, http.MethodPost, "/interprets", body, nil)
 		assertErrorResponse(t, w, cerrors.StatusInvalidArgument, "INVALID_CALL_ID")
 	})
@@ -118,7 +118,7 @@ func Test_PostInterprets(t *testing.T) {
 	})
 
 	t.Run("service error", func(t *testing.T) {
-		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","origin_language":"en-US","peer_language":"es-ES"}`)
+		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","language":"en-US","peer_language":"es-ES"}`)
 		w := interpretServe(t, testInterpretAgent, http.MethodPost, "/interprets", body, func(m *servicehandler.MockServiceHandler) {
 			m.EXPECT().InterpretCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("boom"))
 		})

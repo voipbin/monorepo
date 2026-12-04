@@ -58,7 +58,6 @@ func Test_cleanupLate_retry(t *testing.T) {
 		gomock.InOrder(
 			fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, 0.0).Return(errors.New("boom")),
 			fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, 0.0).Return(nil),
-			fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idPeerCall, 0.0).Return(nil),
 		)
 
 		fx.h.cleanupLate(context.Background(), idSession)

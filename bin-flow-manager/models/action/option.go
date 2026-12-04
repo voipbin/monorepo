@@ -218,6 +218,8 @@ type OptionConnect struct {
 	// Real-time voice interpretation of the connected call. Both languages empty: no interpretation.
 	// A wrong value never fails the connect: the call is connected without the interpretation.
 	// The origin side is the call that runs this connect, the peer side is the connected call.
+	// Each side is its own per-call session: the origin session interprets the origin call and
+	// the peer session interprets the connected call.
 	InterpretOriginLanguage        string `json:"interpret_origin_language,omitempty"`         // BCP47 language spoken on the call that runs the connect. en-US
 	InterpretPeerLanguage          string `json:"interpret_peer_language,omitempty"`           // BCP47 language spoken on the connected call. es-ES
 	InterpretKeepOriginalAudio     bool   `json:"interpret_keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
@@ -225,18 +227,26 @@ type OptionConnect struct {
 	InterpretProvider              string `json:"interpret_provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws). default: the platform default
 	InterpretOriginVoiceID         string `json:"interpret_origin_voice_id,omitempty"`         // voice the call that runs the connect hears
 	InterpretPeerVoiceID           string `json:"interpret_peer_voice_id,omitempty"`           // voice the connected call hears
+	InterpretSpeakers              string `json:"interpret_speakers,omitempty"`                // which calls are interpreted: both (default), origin or peer. an unknown value is a start failure
 }
 
+// list of interpret_speakers values of the connect option
+const (
+	InterpretSpeakersBoth   = "both"
+	InterpretSpeakersOrigin = "origin"
+	InterpretSpeakersPeer   = "peer"
+)
+
 // OptionInterpretStart defines action TypeInterpretStart's option.
-// It starts the interpretation on the call of the activeflow, which must be joined to a two party connect.
+// It starts the interpretation of the call of the activeflow, which must be joined to a two party connect.
+// Only that call is interpreted.
 type OptionInterpretStart struct {
-	OriginLanguage        string `json:"origin_language,omitempty"`         // BCP47 language spoken on the call of the activeflow. en-US
-	PeerLanguage          string `json:"peer_language,omitempty"`           // BCP47 language spoken on the connected call. es-ES
+	Language              string `json:"language,omitempty"`                // BCP47 language spoken on the call of the activeflow. en-US
+	PeerLanguage          string `json:"peer_language,omitempty"`           // BCP47 language the other party hears. es-ES
 	KeepOriginalAudio     bool   `json:"keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
 	OriginalAttenuationDB int    `json:"original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
 	Provider              string `json:"provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws). default: the platform default
-	OriginVoiceID         string `json:"origin_voice_id,omitempty"`         // voice the call of the activeflow hears
-	PeerVoiceID           string `json:"peer_voice_id,omitempty"`           // voice the connected call hears
+	PeerVoiceID           string `json:"peer_voice_id,omitempty"`           // voice the other party hears
 }
 
 // OptionInterpretStop defines action TypeInterpretStop's option.

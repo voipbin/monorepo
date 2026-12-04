@@ -2,7 +2,9 @@ package interprethandler
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 	"time"
@@ -11,11 +13,13 @@ import (
 	tmtranscript "monorepo/bin-transcribe-manager/models/transcript"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-interpret-manager/models/interpret"
 	"monorepo/bin-interpret-manager/models/utterance"
 	"monorepo/bin-interpret-manager/pkg/cachehandler"
+	"monorepo/bin-interpret-manager/pkg/translatehandler"
 )
 
 var idTranscript = tid(300)
@@ -141,13 +145,15 @@ func Test_switchAllowed(t *testing.T) {
 func Test_directionOf(t *testing.T) {
 	row := testRowMedia(interpret.StatusProgressing)
 
-	o := directionOf(row, interpret.SideOrigin)
-	if o.speakerCallID != idOriginCall || o.listenerCallID != idPeerCall || o.speakerLang != "en-US" || o.listenerLang != "es-ES" || o.speakingID != idPeerSpk || o.speakingPod != "pod-b" {
-		t.Errorf("Wrong match. the origin speaks, the peer listens: %+v", o)
+	// the session call speaks and its speaking is on its own join leg, the peer call only listens
+	o := directionOf(row)
+	if o.speakerCallID != idOriginCall || o.listenerCallID != idPeerCall || o.speakerLang != "en-US" || o.listenerLang != "es-ES" || o.speakingID != idOriginSpk || o.speakingPod != "pod-a" {
+		t.Errorf("Wrong match. the session call speaks, the peer call listens: %+v", o)
 	}
-	p := directionOf(row, interpret.SidePeer)
-	if p.speakerCallID != idPeerCall || p.listenerCallID != idOriginCall || p.speakerLang != "es-ES" || p.listenerLang != "en-US" || p.speakingID != idOriginSpk || p.speakingPod != "pod-a" {
-		t.Errorf("Wrong match. the peer speaks, the origin listens: %+v", p)
+
+	p := directionOf(testPeerRowMedia(interpret.StatusProgressing))
+	if p.speakerCallID != idPeerCall || p.listenerCallID != idOriginCall || p.speakerLang != "es-ES" || p.listenerLang != "en-US" || p.speakingID != idPeerSpk || p.speakingPod != "pod-b" {
+		t.Errorf("Wrong match. the session of the other call: %+v", p)
 	}
 }
 
@@ -166,8 +172,8 @@ func testTranscript(message string) *tmtranscript.Transcript {
 	}
 }
 
-func activeValue(side interpret.Side) *cachehandler.TranscribeValue {
-	return &cachehandler.TranscribeValue{Session: idSession, Side: side, State: cachehandler.TranscribeStateActive}
+func activeValue() *cachehandler.TranscribeValue {
+	return &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateActive}
 }
 
 // expectArrival expects the lookups at the start of the pipeline.
@@ -229,7 +235,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			name: "session row error",
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
-				fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(activeValue(interpret.SideOrigin), nil)
+				fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(activeValue(), nil)
 				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
 			},
 			expectErr: boom,
@@ -238,7 +244,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			name: "seen check error",
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
-				fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+				fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(false, boom)
 			},
 			expectErr: boom,
@@ -247,7 +253,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			name: "redelivered event is dropped",
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
-				fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+				fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(false, nil)
 			},
 		},
@@ -255,7 +261,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			name: "session is not progressing",
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
-				fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusEnding))
+				fx.expectArrival(activeValue(), testRowMedia(interpret.StatusEnding))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 			},
 		},
@@ -263,7 +269,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			name: "blank transcript",
 			tr:   testTranscript("  \n\t "),
 			setup: func(fx *fixture) {
-				fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+				fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 			},
 		},
@@ -272,7 +278,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
 				h := testNow.Add(3 * time.Second)
-				v := &cachehandler.TranscribeValue{Session: idSession, Side: interpret.SideOrigin, State: cachehandler.TranscribeStateRetiring, SwitchAtMilli: h.UnixMilli()}
+				v := &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateRetiring, SwitchAtMilli: h.UnixMilli()}
 				fx.expectArrival(v, testRowMedia(interpret.StatusProgressing))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 				end := h.Add(time.Second)
@@ -284,7 +290,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
 				h := testNow.Add(3 * time.Second)
-				v := &cachehandler.TranscribeValue{Session: idSession, Side: interpret.SideOrigin, State: cachehandler.TranscribeStateActive, SwitchAtMilli: h.UnixMilli()}
+				v := &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateActive, SwitchAtMilli: h.UnixMilli()}
 				fx.expectArrival(v, testRowMedia(interpret.StatusProgressing))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 				fx.expectSpeech(nil, nil) // now (< H)
@@ -294,7 +300,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			name: "echo of the last translation is dropped before any cost",
 			tr:   testTranscript("Hola, que tal"),
 			setup: func(fx *fixture) {
-				fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+				fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 				fx.expectSpeech(nil, nil)
 				// the origin hears the translation of the peer: the echo is read for the speaker call
@@ -324,13 +330,13 @@ func Test_EventTMTranscriptCreated_success(t *testing.T) {
 	tests := []struct {
 		name string
 
-		side       interpret.Side
-		peerLang   string
-		playUntil  time.Time
-		text       string
-		translated string
-		speech     bool
-		noCreate   bool // the transcript has no create time
+		peerSession bool // the session of the peer call speaks
+		peerLang    string
+		playUntil   time.Time
+		text        string
+		translated  string
+		speech      bool
+		noCreate    bool // the transcript has no create time
 
 		expectSpeaker   uuid.UUID
 		expectListener  uuid.UUID
@@ -342,38 +348,38 @@ func Test_EventTMTranscriptCreated_success(t *testing.T) {
 		expectLatency   int
 	}{
 		{
-			name: "origin speaks", side: interpret.SideOrigin, text: "Hello there", translated: "Hola", speech: true,
-			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "en-US", expectTo: "es-ES",
+			name: "origin speaks", text: "Hello there", translated: "Hola", speech: true,
+			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "en-US", expectTo: "es-ES",
 			expectPlayStart: testNow.Add(playStartDelay), expectLatency: 1000,
 		},
 		{
-			name: "peer speaks", side: interpret.SidePeer, text: "Buenos dias", translated: "Good morning", speech: true,
-			expectSpeaker: idPeerCall, expectListener: idOriginCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "es-ES", expectTo: "en-US",
+			name: "peer session speaks", peerSession: true, text: "Buenos dias", translated: "Good morning", speech: true,
+			expectSpeaker: idPeerCall, expectListener: idOriginCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "es-ES", expectTo: "en-US",
 			expectPlayStart: testNow.Add(playStartDelay), expectLatency: 1000,
 		},
 		{
-			name: "queued behind earlier audio", side: interpret.SideOrigin, text: "Hello there", translated: "Hola", playUntil: testNow.Add(5 * time.Second),
-			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "en-US", expectTo: "es-ES",
+			name: "queued behind earlier audio", text: "Hello there", translated: "Hola", playUntil: testNow.Add(5 * time.Second),
+			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "en-US", expectTo: "es-ES",
 			expectPlayStart: testNow.Add(5*time.Second + playStartDelay), expectLatency: 1000,
 		},
 		{
-			name: "earlier audio already finished", side: interpret.SideOrigin, text: "Hello there", translated: "Hola", playUntil: testNow.Add(-5 * time.Second),
-			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "en-US", expectTo: "es-ES",
+			name: "earlier audio already finished", text: "Hello there", translated: "Hola", playUntil: testNow.Add(-5 * time.Second),
+			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "en-US", expectTo: "es-ES",
 			expectPlayStart: testNow.Add(playStartDelay), expectLatency: 1000,
 		},
 		{
-			name: "queue exactly at the limit is accepted", side: interpret.SideOrigin, text: "Hello there", translated: "Hola", playUntil: testNow.Add(maxQueueDelay),
-			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "en-US", expectTo: "es-ES",
+			name: "queue exactly at the limit is accepted", text: "Hello there", translated: "Hola", playUntil: testNow.Add(maxQueueDelay),
+			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "en-US", expectTo: "es-ES",
 			expectPlayStart: testNow.Add(maxQueueDelay + playStartDelay), expectLatency: 1000,
 		},
 		{
-			name: "cjk listener estimate", side: interpret.SideOrigin, peerLang: "ja-JP", text: "Hello there", translated: "こんにちは",
-			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "en-US", expectTo: "ja-JP",
+			name: "cjk listener estimate", peerLang: "ja-JP", text: "Hello there", translated: "こんにちは",
+			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "en-US", expectTo: "ja-JP",
 			expectPlayStart: testNow.Add(playStartDelay), expectLatency: 1000,
 		},
 		{
-			name: "transcript without create time", side: interpret.SideOrigin, text: "Hello there", translated: "Hola", noCreate: true,
-			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-b", expectSpeaking: idPeerSpk, expectFrom: "en-US", expectTo: "es-ES",
+			name: "transcript without create time", text: "Hello there", translated: "Hola", noCreate: true,
+			expectSpeaker: idOriginCall, expectListener: idPeerCall, expectPod: "pod-a", expectSpeaking: idOriginSpk, expectFrom: "en-US", expectTo: "es-ES",
 			expectPlayStart: testNow.Add(playStartDelay), expectLatency: 0,
 		},
 	}
@@ -382,6 +388,9 @@ func Test_EventTMTranscriptCreated_success(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
 			row := testRowMedia(interpret.StatusProgressing)
+			if tt.peerSession {
+				row = testPeerRowMedia(interpret.StatusProgressing)
+			}
 			if tt.peerLang != "" {
 				row.PeerLanguage = tt.peerLang
 			}
@@ -397,7 +406,7 @@ func Test_EventTMTranscriptCreated_success(t *testing.T) {
 
 			var created *utterance.Utterance
 			gomock.InOrder(
-				fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(activeValue(tt.side), nil),
+				fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(activeValue(), nil),
 				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil),
 				fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil),
 				fx.cache.EXPECT().SpeechGet(gomock.Any(), idOriginTr).Return(start, end, nil),
@@ -474,7 +483,7 @@ func Test_EventTMTranscriptCreated_overlapRule(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
-			v := &cachehandler.TranscribeValue{Session: idSession, Side: interpret.SideOrigin, State: tt.state, SwitchAtMilli: h.UnixMilli()}
+			v := &cachehandler.TranscribeValue{Session: idSession, State: tt.state, SwitchAtMilli: h.UnixMilli()}
 			fx.expectArrival(v, testRowMedia(interpret.StatusProgressing))
 			fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 			end := tt.end
@@ -496,7 +505,7 @@ func Test_EventTMTranscriptCreated_overlapRule(t *testing.T) {
 
 func Test_EventTMTranscriptCreated_echoIsPerSpeakerCall(t *testing.T) {
 	fx := newFixture(t)
-	fx.expectArrival(activeValue(interpret.SidePeer), testRowMedia(interpret.StatusProgressing))
+	fx.expectArrival(activeValue(), testPeerRowMedia(interpret.StatusProgressing))
 	fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 	fx.expectSpeech(nil, nil)
 	// the speaker is the peer call, so its recent texts are checked and a similar text is dropped
@@ -509,7 +518,7 @@ func Test_EventTMTranscriptCreated_echoIsPerSpeakerCall(t *testing.T) {
 
 func Test_EventTMTranscriptCreated_echoReadErrorDoesNotBlock(t *testing.T) {
 	fx := newFixture(t)
-	fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+	fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 	fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 	fx.expectSpeech(nil, nil)
 	fx.cache.EXPECT().EchoRecent(gomock.Any(), idOriginCall).Return([]string{"hello"}, errors.New("redis down"))
@@ -549,7 +558,7 @@ func Test_EventTMTranscriptCreated_failures(t *testing.T) {
 			name: "lock error",
 			setup: func(fx *fixture) {
 				fx.translate.EXPECT().Translate(gomock.Any(), "hello", "en-US", "es-ES").Return("hola", nil)
-				fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("", false, boom)
+				fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("", false, boom)
 			},
 			stage: utterance.StageTTS,
 		},
@@ -557,9 +566,9 @@ func Test_EventTMTranscriptCreated_failures(t *testing.T) {
 			name: "queue longer than 20 seconds discards the new utterance",
 			setup: func(fx *fixture) {
 				fx.translate.EXPECT().Translate(gomock.Any(), "hello", "en-US", "es-ES").Return("hola", nil)
-				fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil)
-				fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idPeerSpk).Return(testNow.Add(maxQueueDelay+time.Millisecond), nil)
-				fx.cache.EXPECT().LockRelease(gomock.Any(), idPeerSpk, "tok").Return(nil)
+				fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil)
+				fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idOriginSpk).Return(testNow.Add(maxQueueDelay+time.Millisecond), nil)
+				fx.cache.EXPECT().LockRelease(gomock.Any(), idOriginSpk, "tok").Return(nil)
 			},
 			stage: utterance.StageQueue,
 		},
@@ -567,9 +576,9 @@ func Test_EventTMTranscriptCreated_failures(t *testing.T) {
 			name: "queue read error",
 			setup: func(fx *fixture) {
 				fx.translate.EXPECT().Translate(gomock.Any(), "hello", "en-US", "es-ES").Return("hola", nil)
-				fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil)
-				fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idPeerSpk).Return(time.Time{}, boom)
-				fx.cache.EXPECT().LockRelease(gomock.Any(), idPeerSpk, "tok").Return(nil)
+				fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil)
+				fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idOriginSpk).Return(time.Time{}, boom)
+				fx.cache.EXPECT().LockRelease(gomock.Any(), idOriginSpk, "tok").Return(nil)
 			},
 			stage: utterance.StageTTS,
 		},
@@ -577,10 +586,10 @@ func Test_EventTMTranscriptCreated_failures(t *testing.T) {
 			name: "say fails",
 			setup: func(fx *fixture) {
 				fx.translate.EXPECT().Translate(gomock.Any(), "hello", "en-US", "es-ES").Return("hola", nil)
-				fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil)
-				fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idPeerSpk).Return(time.Time{}, nil)
-				fx.req.EXPECT().TTSV1SpeakingSay(gomock.Any(), "pod-b", idPeerSpk, "hola").Return(nil, boom)
-				fx.cache.EXPECT().LockRelease(gomock.Any(), idPeerSpk, "tok").Return(nil)
+				fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil)
+				fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idOriginSpk).Return(time.Time{}, nil)
+				fx.req.EXPECT().TTSV1SpeakingSay(gomock.Any(), "pod-a", idOriginSpk, "hola").Return(nil, boom)
+				fx.cache.EXPECT().LockRelease(gomock.Any(), idOriginSpk, "tok").Return(nil)
 			},
 			stage: utterance.StageTTS,
 		},
@@ -589,7 +598,7 @@ func Test_EventTMTranscriptCreated_failures(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
-			fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+			fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 			fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 			fx.expectSpeech(nil, nil)
 			fx.cache.EXPECT().EchoRecent(gomock.Any(), idOriginCall).Return(nil, nil)
@@ -631,7 +640,7 @@ func Test_EventTMTranscriptCreated_fiveFailuresEndTheSession(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
-			fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+			fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 			fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 			fx.expectSpeech(nil, nil)
 			fx.cache.EXPECT().EchoRecent(gomock.Any(), idOriginCall).Return(nil, nil)
@@ -674,11 +683,11 @@ func Test_EventTMTranscriptCreated_consecutiveCount(t *testing.T) {
 		return nil
 	}).AnyTimes()
 
-	fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(activeValue(interpret.SideOrigin), nil).AnyTimes()
+	fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(activeValue(), nil).AnyTimes()
 	fx.cache.EXPECT().TranscribeGet(gomock.Any(), gomock.Any()).Return(nil, cachehandler.ErrNotFound).AnyTimes()
 	fx.cache.EXPECT().TranscribeDelete(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fx.cache.EXPECT().CallSessionRelease(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	fx.cache.EXPECT().ConfbridgeSessionRelease(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	fx.cache.EXPECT().ConfbridgeSetRemove(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
 	fx.cache.EXPECT().SpeechGet(gomock.Any(), gomock.Any()).Return(nil, nil, nil).AnyTimes()
 	fx.cache.EXPECT().EchoRecent(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
@@ -756,16 +765,16 @@ func Test_EventTMTranscriptCreated_storeFailureNeverBlocks(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
-			fx.expectArrival(activeValue(interpret.SideOrigin), testRowMedia(interpret.StatusProgressing))
+			fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
 			fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
 			fx.expectSpeech(nil, nil)
 			fx.cache.EXPECT().EchoRecent(gomock.Any(), idOriginCall).Return(nil, nil)
 			fx.translate.EXPECT().Translate(gomock.Any(), "hello", "en-US", "es-ES").Return("hola", nil)
-			fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil)
-			fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idPeerSpk).Return(time.Time{}, nil)
-			fx.req.EXPECT().TTSV1SpeakingSay(gomock.Any(), "pod-b", idPeerSpk, "hola").Return(nil, nil)
-			fx.cache.EXPECT().PlayUntilSet(gomock.Any(), idPeerSpk, gomock.Any()).Return(errors.New("redis down")) // never blocks either
-			fx.cache.EXPECT().LockRelease(gomock.Any(), idPeerSpk, "tok").Return(nil)
+			fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil)
+			fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idOriginSpk).Return(time.Time{}, nil)
+			fx.req.EXPECT().TTSV1SpeakingSay(gomock.Any(), "pod-a", idOriginSpk, "hola").Return(nil, nil)
+			fx.cache.EXPECT().PlayUntilSet(gomock.Any(), idOriginSpk, gomock.Any()).Return(errors.New("redis down")) // never blocks either
+			fx.cache.EXPECT().LockRelease(gomock.Any(), idOriginSpk, "tok").Return(nil)
 			fx.cache.EXPECT().FailReset(gomock.Any(), idSession).Return(nil)
 			fx.cache.EXPECT().EchoPush(gomock.Any(), idPeerCall, "hola").Return(nil)
 			fx.util.EXPECT().UUIDCreate().Return(tid(400))
@@ -784,8 +793,8 @@ func Test_EventTMTranscriptCreated_storeFailureNeverBlocks(t *testing.T) {
 func Test_lockSpeaking(t *testing.T) {
 	t.Run("acquired at once", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil)
-		token, err := fx.h.lockSpeaking(context.Background(), idPeerSpk)
+		fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil)
+		token, err := fx.h.lockSpeaking(context.Background(), idOriginSpk)
 		if err != nil || token != "tok" {
 			t.Errorf("Wrong match. got: %q, %v", token, err)
 		}
@@ -794,10 +803,10 @@ func Test_lockSpeaking(t *testing.T) {
 	t.Run("acquired after waiting for the earlier text", func(t *testing.T) {
 		fx := newFixture(t)
 		gomock.InOrder(
-			fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("", false, nil),
-			fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil),
+			fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("", false, nil),
+			fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil),
 		)
-		token, err := fx.h.lockSpeaking(context.Background(), idPeerSpk)
+		token, err := fx.h.lockSpeaking(context.Background(), idOriginSpk)
 		if err != nil || token != "tok" {
 			t.Errorf("Wrong match. got: %q, %v", token, err)
 		}
@@ -806,11 +815,11 @@ func Test_lockSpeaking(t *testing.T) {
 	t.Run("context is done while waiting", func(t *testing.T) {
 		fx := newFixture(t)
 		ctx, cancel := context.WithCancel(context.Background())
-		fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).DoAndReturn(func(_ context.Context, _ uuid.UUID) (string, bool, error) {
+		fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).DoAndReturn(func(_ context.Context, _ uuid.UUID) (string, bool, error) {
 			cancel()
 			return "", false, nil
 		})
-		_, err := fx.h.lockSpeaking(ctx, idPeerSpk)
+		_, err := fx.h.lockSpeaking(ctx, idOriginSpk)
 		if !errors.Is(err, context.Canceled) {
 			t.Errorf("Wrong match. expect: %v, got: %v", context.Canceled, err)
 		}
@@ -819,8 +828,8 @@ func Test_lockSpeaking(t *testing.T) {
 	t.Run("cache error", func(t *testing.T) {
 		fx := newFixture(t)
 		boom := errors.New("redis down")
-		fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("", false, boom)
-		if _, err := fx.h.lockSpeaking(context.Background(), idPeerSpk); !errors.Is(err, boom) {
+		fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("", false, boom)
+		if _, err := fx.h.lockSpeaking(context.Background(), idOriginSpk); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -830,18 +839,137 @@ func Test_lockSpeaking(t *testing.T) {
 // two directions never share them.
 func Test_say_serializedPerDirection(t *testing.T) {
 	fx := newFixture(t)
-	d := directionOf(testRowMedia(interpret.StatusProgressing), interpret.SideOrigin)
+	d := directionOf(testRowMedia(interpret.StatusProgressing))
 
 	gomock.InOrder(
-		fx.cache.EXPECT().LockAcquire(gomock.Any(), idPeerSpk).Return("tok", true, nil),
-		fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idPeerSpk).Return(time.Time{}, nil),
-		fx.req.EXPECT().TTSV1SpeakingSay(gomock.Any(), "pod-b", idPeerSpk, "uno").Return(nil, nil),
-		fx.cache.EXPECT().PlayUntilSet(gomock.Any(), idPeerSpk, gomock.Any()).Return(nil),
-		fx.cache.EXPECT().LockRelease(gomock.Any(), idPeerSpk, "tok").Return(nil),
+		fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil),
+		fx.cache.EXPECT().PlayUntilGet(gomock.Any(), idOriginSpk).Return(time.Time{}, nil),
+		fx.req.EXPECT().TTSV1SpeakingSay(gomock.Any(), "pod-a", idOriginSpk, "uno").Return(nil, nil),
+		fx.cache.EXPECT().PlayUntilSet(gomock.Any(), idOriginSpk, gomock.Any()).Return(nil),
+		fx.cache.EXPECT().LockRelease(gomock.Any(), idOriginSpk, "tok").Return(nil),
 	)
 
 	start, err := fx.h.say(context.Background(), d, "uno")
 	if err != nil || !start.Equal(testNow.Add(playStartDelay)) {
 		t.Errorf("Wrong match. got: %v, %v", start, err)
+	}
+}
+
+// providerErr is a translation error as the translation handler returns it for a failed request. Its
+// wrapped message plays the part of a provider body that quotes the input: it must never reach the
+// customer or the log.
+func providerErr(status int, class string) error {
+	return fmt.Errorf("provider says: could not translate hello there: %w", &translatehandler.TranslateError{Status: status, Class: class})
+}
+
+// The failed event and the log of a translation failure carry the class only: never the provider message
+// (it may quote the input) and never the text of the speaker.
+func Test_EventTMTranscriptCreated_translateFailureClass(t *testing.T) {
+	tests := []struct {
+		name string
+
+		err error
+
+		expectClass string
+	}{
+		{"status and class of the provider", providerErr(404, "NOT_FOUND"), "http_404_NOT_FOUND"},
+		{"status only", providerErr(500, ""), "http_500"},
+		{"error that is not a provider answer", errors.New("provider says: could not translate hello there"), "request_failed"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			logs := captureLog(t)
+			fx := newFixture(t)
+			fx.expectArrival(activeValue(), testRowMedia(interpret.StatusProgressing))
+			fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), idTranscript).Return(true, nil)
+			fx.expectSpeech(nil, nil)
+			fx.cache.EXPECT().EchoRecent(gomock.Any(), idOriginCall).Return(nil, nil)
+			fx.translate.EXPECT().Translate(gomock.Any(), "hello there", "en-US", "es-ES").Return("", tt.err)
+
+			tm := testNow
+			fx.util.EXPECT().TimeNow().Return(&tm)
+			var evt *utterance.Failed
+			fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, utterance.EventTypeUtteranceFailed, gomock.Any()).Do(
+				func(_ context.Context, _ uuid.UUID, _ string, data any) { evt, _ = data.(*utterance.Failed) })
+			fx.cache.EXPECT().FailIncr(gomock.Any(), idSession).Return(int64(1), nil)
+
+			if err := fx.h.EventTMTranscriptCreated(context.Background(), testTranscript("hello there")); err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if evt == nil || evt.Stage != utterance.StageTranslate || evt.Error != tt.expectClass {
+				t.Fatalf("Wrong match. expect class %q, got: %+v", tt.expectClass, evt)
+			}
+
+			payload, err := json.Marshal(evt)
+			if err != nil {
+				t.Fatalf("Wrong match. got: %v", err)
+			}
+			for _, secret := range []string{"hello", "provider says"} {
+				if contains(string(payload), secret) {
+					t.Errorf("Wrong match. the event must not hold %q: %s", secret, payload)
+				}
+			}
+			for _, level := range []logrus.Level{logrus.ErrorLevel, logrus.WarnLevel, logrus.InfoLevel, logrus.DebugLevel} {
+				for _, secret := range []string{"hello", "provider says"} {
+					if logs.has(level, secret) {
+						t.Errorf("Wrong match. the log must not hold %q", secret)
+					}
+				}
+			}
+		})
+	}
+}
+
+// The failures of the other stages carry no class.
+func Test_utteranceFailed_otherStagesHaveNoClass(t *testing.T) {
+	for _, stage := range []utterance.Stage{utterance.StageSTT, utterance.StageTTS, utterance.StageQueue} {
+		t.Run(string(stage), func(t *testing.T) {
+			fx := newFixture(t)
+			tm := testNow
+			fx.util.EXPECT().TimeNow().Return(&tm)
+			var evt *utterance.Failed
+			fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, utterance.EventTypeUtteranceFailed, gomock.Any()).Do(
+				func(_ context.Context, _ uuid.UUID, _ string, data any) { evt, _ = data.(*utterance.Failed) })
+			fx.cache.EXPECT().FailIncr(gomock.Any(), idSession).Return(int64(1), nil)
+
+			// even an error with a class code does not put it into a stage that is not the translation
+			fx.h.utteranceFailed(context.Background(), testRowMedia(interpret.StatusProgressing), directionOf(testRowMedia(interpret.StatusProgressing)), stage, providerErr(404, "NOT_FOUND"))
+			if evt == nil || evt.Error != "" || evt.Stage != stage {
+				t.Errorf("Wrong match. got: %+v", evt)
+			}
+		})
+	}
+}
+
+// Five consecutive failures end the session: the stored message names the last stage and the class, and
+// holds neither the provider message nor the text.
+func Test_utteranceFailed_endMessage(t *testing.T) {
+	tests := []struct {
+		name string
+
+		stage utterance.Stage
+		cause error
+
+		expectMessage string
+	}{
+		{"translate with a class", utterance.StageTranslate, providerErr(404, "NOT_FOUND"), "consecutive utterance failures. last stage: translate, class: http_404_NOT_FOUND"},
+		{"translate that is not a provider answer", utterance.StageTranslate, errors.New("boom hello there"), "consecutive utterance failures. last stage: translate, class: request_failed"},
+		{"tts", utterance.StageTTS, nil, "consecutive utterance failures. last stage: tts"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fx := newFixture(t)
+			tm := testNow
+			fx.util.EXPECT().TimeNow().Return(&tm)
+			fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, utterance.EventTypeUtteranceFailed, gomock.Any())
+			fx.cache.EXPECT().FailIncr(gomock.Any(), idSession).Return(int64(maxFailures), nil)
+			fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), idSession, gomock.Any(), interpret.StatusEnding, interpret.EndReasonFailure,
+				map[interpret.Field]any{interpret.FieldErrorMessage: tt.expectMessage}).Return(false, nil)
+
+			row := testRowMedia(interpret.StatusProgressing)
+			fx.h.utteranceFailed(context.Background(), row, directionOf(row), tt.stage, tt.cause)
+		})
 	}
 }

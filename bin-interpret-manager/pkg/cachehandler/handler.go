@@ -14,16 +14,16 @@ import (
 
 // key formats
 const (
-	keyCall       = "interpret:call:%s"
-	keyConfbridge = "interpret:confbridge:%s"
-	keyTranscribe = "interpret:transcribe:%s"
-	keySeen       = "interpret:seen:%s"
-	keyLock       = "interpret:lock:%s"
-	keyPlayUntil  = "interpret:playuntil:%s"
-	keyFail       = "interpret:fail:%s"
-	keySpeech     = "interpret:speech:%s"
-	keySweep      = "interpret:sweep"
-	keyEcho       = "interpret:echo:%s"
+	keyCall          = "interpret:call:%s"
+	keyConfbridgeSet = "interpret:confbridge_set:%s"
+	keyTranscribe    = "interpret:transcribe:%s"
+	keySeen          = "interpret:seen:%s"
+	keyLock          = "interpret:lock:%s"
+	keyPlayUntil     = "interpret:playuntil:%s"
+	keyFail          = "interpret:fail:%s"
+	keySpeech        = "interpret:speech:%s"
+	keySweep         = "interpret:sweep"
+	keyEcho          = "interpret:echo:%s"
 )
 
 // hash fields of interpret:speech:<transcribe id>
@@ -52,6 +52,13 @@ if cur == ARGV[1] then
 	return 1
 end
 return 0
+`)
+
+// setAddRefresh adds the member to the set and renews the lifetime of the set in one step.
+var setAddRefresh = redis.NewScript(`
+redis.call("sadd", KEYS[1], ARGV[1])
+redis.call("pexpire", KEYS[1], ARGV[2])
+return 1
 `)
 
 // acquire sets the key with SETNX and the given value.
@@ -108,19 +115,35 @@ func (h *handler) CallSessionRelease(ctx context.Context, callID uuid.UUID, inte
 	return h.release(ctx, fmt.Sprintf(keyCall, callID), interpretID.String())
 }
 
-// ConfbridgeSessionAcquire sets the session of the confbridge.
-func (h *handler) ConfbridgeSessionAcquire(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) (bool, error) {
-	return h.acquireSession(ctx, fmt.Sprintf(keyConfbridge, confbridgeID), interpretID.String(), TTLSession)
+// ConfbridgeSetAdd adds the session to the set of the confbridge and renews the lifetime of the set.
+func (h *handler) ConfbridgeSetAdd(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error {
+	return setAddRefresh.Run(ctx, h.Cache, []string{fmt.Sprintf(keyConfbridgeSet, confbridgeID)}, interpretID.String(), TTLSession.Milliseconds()).Err()
 }
 
-// ConfbridgeSessionGet returns the session of the confbridge.
-func (h *handler) ConfbridgeSessionGet(ctx context.Context, confbridgeID uuid.UUID) (uuid.UUID, error) {
-	return h.getUUID(ctx, fmt.Sprintf(keyConfbridge, confbridgeID))
+// ConfbridgeSetRemove removes the session from the set of the confbridge.
+func (h *handler) ConfbridgeSetRemove(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error {
+	return h.Cache.SRem(ctx, fmt.Sprintf(keyConfbridgeSet, confbridgeID), interpretID.String()).Err()
 }
 
-// ConfbridgeSessionRelease releases the session of the confbridge.
-func (h *handler) ConfbridgeSessionRelease(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error {
-	return h.release(ctx, fmt.Sprintf(keyConfbridge, confbridgeID), interpretID.String())
+// ConfbridgeSetMembers returns the sessions of the confbridge.
+func (h *handler) ConfbridgeSetMembers(ctx context.Context, confbridgeID uuid.UUID) ([]uuid.UUID, error) {
+	key := fmt.Sprintf(keyConfbridgeSet, confbridgeID)
+
+	tmp, err := h.Cache.SMembers(ctx, key).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]uuid.UUID, 0, len(tmp))
+	for _, v := range tmp {
+		id, err := uuid.FromString(v)
+		if err != nil {
+			return nil, fmt.Errorf("could not parse the stored id. key: %s, err: %w", key, err)
+		}
+		res = append(res, id)
+	}
+
+	return res, nil
 }
 
 // TranscribeSet writes the value of the transcribe.

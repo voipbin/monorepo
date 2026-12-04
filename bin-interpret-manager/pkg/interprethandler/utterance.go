@@ -16,38 +16,29 @@ import (
 	"monorepo/bin-interpret-manager/models/language"
 	"monorepo/bin-interpret-manager/models/utterance"
 	"monorepo/bin-interpret-manager/pkg/cachehandler"
+	"monorepo/bin-interpret-manager/pkg/translatehandler"
 )
 
-// direction is one direction of a session: the speaker call and the listener that hears the translation.
+// direction is the direction of a session: the speaker call is its own call, the listener is the peer call
+// that hears the translation. The listener call is only the key of the echo cache, never a media target.
 type direction struct {
 	speakerCallID  uuid.UUID
 	listenerCallID uuid.UUID
 	speakerLang    string
 	listenerLang   string
-	speakingID     uuid.UUID // the speaking of the listener call
+	speakingID     uuid.UUID // the speaking on the join leg of the session call
 	speakingPod    string
 }
 
-// directionOf returns the direction whose speaker is the given side.
-func directionOf(row *interpret.Interpret, side interpret.Side) direction {
-	if side == interpret.SideOrigin {
-		return direction{
-			speakerCallID:  row.OriginCallID,
-			listenerCallID: row.PeerCallID,
-			speakerLang:    row.OriginLanguage,
-			listenerLang:   row.PeerLanguage,
-			speakingID:     row.PeerSpeakingID,
-			speakingPod:    row.PeerSpeakingPod,
-		}
-	}
-
+// directionOf returns the direction of the session.
+func directionOf(row *interpret.Interpret) direction {
 	return direction{
-		speakerCallID:  row.PeerCallID,
-		listenerCallID: row.OriginCallID,
-		speakerLang:    row.PeerLanguage,
-		listenerLang:   row.OriginLanguage,
-		speakingID:     row.OriginSpeakingID,
-		speakingPod:    row.OriginSpeakingPod,
+		speakerCallID:  row.CallID,
+		listenerCallID: row.PeerCallID,
+		speakerLang:    row.Language,
+		listenerLang:   row.PeerLanguage,
+		speakingID:     row.SpeakingID,
+		speakingPod:    row.SpeakingPodID,
 	}
 }
 
@@ -183,7 +174,7 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 		return nil
 	}
 
-	d := directionOf(row, value.Side)
+	d := directionOf(row)
 
 	// echo: the translation that was said to the speaker call is heard again by the speaker's phone
 	recent, errEcho := h.cache.EchoRecent(ctx, d.speakerCallID)
@@ -207,20 +198,21 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 
 	// an input that cannot be played back anyway is not sent to the translation
 	if len([]rune(text)) > maxTTSChars {
-		h.utteranceFailed(ctx, row, d, utterance.StageTranslate)
+		h.utteranceFailed(ctx, row, d, utterance.StageTranslate, nil)
 		return nil
 	}
 
 	// translate
 	translated, err := h.translateHandler.Translate(ctx, text, d.speakerLang, d.listenerLang)
 	if err != nil {
-		log.Errorf("Could not translate. err: %v", err)
-		h.utteranceFailed(ctx, row, d, utterance.StageTranslate)
+		// only the class is logged and recorded: the message of the provider may quote the input
+		log.Errorf("Could not translate. class: %s", translatehandler.ErrorClass(err))
+		h.utteranceFailed(ctx, row, d, utterance.StageTranslate, err)
 		return nil
 	}
 	u.TranslatedText = translated
 	if len([]rune(translated)) > maxTTSChars {
-		h.utteranceFailed(ctx, row, d, utterance.StageQueue)
+		h.utteranceFailed(ctx, row, d, utterance.StageQueue, nil)
 		return nil
 	}
 
@@ -232,7 +224,7 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 			stage = utterance.StageQueue
 		}
 		log.Errorf("Could not say the translation. stage: %s, err: %v", stage, err)
-		h.utteranceFailed(ctx, row, d, stage)
+		h.utteranceFailed(ctx, row, d, stage, nil)
 		return nil
 	}
 	u.TMPlayStartEst = &playStart
@@ -245,7 +237,9 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 
 	promUtteranceTotal.WithLabelValues("success").Inc()
 	_ = h.cache.FailReset(ctx, row.ID)
-	_ = h.cache.EchoPush(ctx, d.listenerCallID, translated)
+	if d.listenerCallID != uuid.Nil {
+		_ = h.cache.EchoPush(ctx, d.listenerCallID, translated)
+	}
 
 	// store. A storage failure never blocks the interpretation.
 	u.ID = h.utilHandler.UUIDCreate()
@@ -334,15 +328,22 @@ func (h *interpretHandler) lockSpeaking(ctx context.Context, speakingID uuid.UUI
 	}
 }
 
-// utteranceFailed publishes the failure of one utterance and counts it. Five failures in a row end the session.
-func (h *interpretHandler) utteranceFailed(ctx context.Context, row *interpret.Interpret, d direction, stage utterance.Stage) {
+// utteranceFailed publishes the failure of one utterance and counts it. Five failures in a row end the
+// session. The customer sees the stage and, for a translation failure, the class of the error only.
+func (h *interpretHandler) utteranceFailed(ctx context.Context, row *interpret.Interpret, d direction, stage utterance.Stage, cause error) {
 	promUtteranceTotal.WithLabelValues("failed_" + string(stage)).Inc()
+
+	class := ""
+	if stage == utterance.StageTranslate && cause != nil {
+		class = translatehandler.ErrorClass(cause)
+	}
 
 	now := h.utilHandler.TimeNow()
 	evt := &utterance.Failed{
 		SpeakerCallID:  d.speakerCallID,
 		ListenerCallID: d.listenerCallID,
 		Stage:          stage,
+		Error:          class,
 		TMCreate:       now,
 	}
 	evt.ID = row.ID
@@ -355,7 +356,11 @@ func (h *interpretHandler) utteranceFailed(ctx context.Context, row *interpret.I
 		return
 	}
 	if count >= maxFailures {
-		if errEnd := h.endAsync(ctx, row.ID, interpret.EndReasonFailure); errEnd != nil {
+		message := "consecutive utterance failures. last stage: " + string(stage)
+		if class != "" {
+			message += ", class: " + class
+		}
+		if errEnd := h.endAsync(ctx, row.ID, interpret.EndReasonFailure, message); errEnd != nil {
 			logrus.Errorf("Could not end the interpret. err: %v", errEnd)
 		}
 	}

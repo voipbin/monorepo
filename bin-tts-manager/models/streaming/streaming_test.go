@@ -239,6 +239,11 @@ func TestReferenceTypeConstants(t *testing.T) {
 			constant: ReferenceTypeConfbridge,
 			expected: "confbridge",
 		},
+		{
+			name:     "reference_type_call_join",
+			constant: ReferenceTypeCallJoin,
+			expected: "call_join",
+		},
 	}
 
 	for _, tt := range tests {

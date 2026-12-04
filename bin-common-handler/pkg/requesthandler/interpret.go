@@ -25,11 +25,14 @@ type interpretDataInterpretsPost struct {
 
 // interpretDataInterpretsConfbridgePost is the body of POST /v1/interprets/confbridge.
 type interpretDataInterpretsConfbridgePost struct {
-	CustomerID   uuid.UUID         `json:"customer_id"`
-	ActiveflowID uuid.UUID         `json:"activeflow_id"`
-	ConfbridgeID uuid.UUID         `json:"confbridge_id"`
-	OriginCallID uuid.UUID         `json:"origin_call_id"`
-	Options      interpret.Options `json:"options"`
+	CustomerID   uuid.UUID `json:"customer_id"`
+	ActiveflowID uuid.UUID `json:"activeflow_id"`
+	ConfbridgeID uuid.UUID `json:"confbridge_id"`
+	OriginCallID uuid.UUID `json:"origin_call_id"`
+
+	// a nil pointer means that side has no session
+	OriginOptions *interpret.Options `json:"origin_options"`
+	PeerOptions   *interpret.Options `json:"peer_options"`
 }
 
 // interpretDataInterpretsStopPost is the body of POST /v1/interprets/stop. Exactly one id is set;
@@ -59,6 +62,21 @@ func (r *requestHandler) interpretSend(ctx context.Context, uri string, method s
 	return &res, nil
 }
 
+// interpretSendList sends the request to interpret-manager and parses an array of interprets.
+func (r *requestHandler) interpretSendList(ctx context.Context, uri string, method sock.RequestMethod, resource string, dataType string, data []byte) ([]*interpret.Interpret, error) {
+	tmp, err := r.sendRequestInterpret(ctx, uri, method, resource, requestTimeoutDefault, 0, dataType, data)
+	if err != nil {
+		return nil, err
+	}
+
+	var res []*interpret.Interpret
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return res, nil
+}
+
 // InterpretV1InterpretCreate sends a request to interpret-manager to start an interpret on the call.
 // it returns the progressing interpret if it succeed.
 func (r *requestHandler) InterpretV1InterpretCreate(ctx context.Context, customerID, activeflowID, callID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
@@ -75,21 +93,23 @@ func (r *requestHandler) InterpretV1InterpretCreate(ctx context.Context, custome
 	return r.interpretSend(ctx, "/v1/interprets", sock.RequestMethodPost, "interpret/interprets", ContentTypeJSON, m)
 }
 
-// InterpretV1InterpretCreateForConfbridge sends a request to interpret-manager to create an interpret
-// for the confbridge. The interpret is returned in the initiating status.
-func (r *requestHandler) InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
+// InterpretV1InterpretCreateForConfbridge sends a request to interpret-manager to create the interpret
+// sessions of the confbridge. originOpts is the session of the origin call and peerOpts is the session
+// of the connected call; a nil pointer means that side has no session. The created sessions are returned.
+func (r *requestHandler) InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, originOpts *interpret.Options, peerOpts *interpret.Options) ([]*interpret.Interpret, error) {
 	m, err := json.Marshal(&interpretDataInterpretsConfbridgePost{
-		CustomerID:   customerID,
-		ActiveflowID: activeflowID,
-		ConfbridgeID: confbridgeID,
-		OriginCallID: originCallID,
-		Options:      opts,
+		CustomerID:    customerID,
+		ActiveflowID:  activeflowID,
+		ConfbridgeID:  confbridgeID,
+		OriginCallID:  originCallID,
+		OriginOptions: originOpts,
+		PeerOptions:   peerOpts,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return r.interpretSend(ctx, "/v1/interprets/confbridge", sock.RequestMethodPost, "interpret/interprets/confbridge", ContentTypeJSON, m)
+	return r.interpretSendList(ctx, "/v1/interprets/confbridge", sock.RequestMethodPost, "interpret/interprets/confbridge", ContentTypeJSON, m)
 }
 
 // InterpretV1InterpretGet sends a request to interpret-manager to get the interpret.
@@ -138,14 +158,15 @@ func (r *requestHandler) InterpretV1InterpretStopByCall(ctx context.Context, cal
 	return r.interpretSend(ctx, "/v1/interprets/stop", sock.RequestMethodPost, "interpret/interprets/stop", ContentTypeJSON, m)
 }
 
-// InterpretV1InterpretStopByConfbridge sends a request to interpret-manager to stop the interpret of the confbridge.
-func (r *requestHandler) InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error) {
+// InterpretV1InterpretStopByConfbridge sends a request to interpret-manager to stop every active interpret of the confbridge.
+// The stopped interprets are returned.
+func (r *requestHandler) InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
 	m, err := json.Marshal(&interpretDataInterpretsStopPost{ConfbridgeID: &confbridgeID})
 	if err != nil {
 		return nil, err
 	}
 
-	return r.interpretSend(ctx, "/v1/interprets/stop", sock.RequestMethodPost, "interpret/interprets/stop", ContentTypeJSON, m)
+	return r.interpretSendList(ctx, "/v1/interprets/stop", sock.RequestMethodPost, "interpret/interprets/stop", ContentTypeJSON, m)
 }
 
 // InterpretV1InterpretDelete sends a request to interpret-manager to delete the interpret.

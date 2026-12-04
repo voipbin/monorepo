@@ -13758,7 +13758,7 @@
     "/interprets/{id}/stop": {
       "post": {
         "summary": "Stop an interpretation",
-        "description": "Stops the interpretation. The original voices are restored and the interpretation moves to `ending`, then to `ended`. An interpretation that is already ending or ended is returned unchanged.",
+        "description": "Stops the interpretation. The original voice of the call is restored and the interpretation moves to `ending`, then to `ended`. An interpretation that is already ending or ended is returned unchanged.",
         "tags": [
           "Interpret"
         ],
@@ -14036,7 +14036,7 @@
       },
       "post": {
         "summary": "Start an interpretation",
-        "description": "Starts the real-time bidirectional voice interpretation of a two party call. The call must be progressing and joined to a two party connect (for example a call created by the connect action or connected by a queue), and the other party must be progressing too. The speech of each party is recognized, translated and played to the other party in the other party's language. The original voice of the speaking party is silenced by default, or attenuated when `keep_original_audio` is true. Recordings of the speaking party's own call keep the original voice at full level. The interpreted voice is not part of any recording.\n\nThe request is rejected with 409 when the call already has an interpretation or is not a progressing two party call, with 400 when a language is not supported or both languages are equal, with 429 when the concurrent interpretation limit of the customer is reached, and with 503 when the translation provider is not configured. A conference call is rejected.",
+        "description": "Starts the real-time voice interpretation of one call. The call must be progressing and joined to a two party connect (for example a call created by the connect action or connected by a queue), and the other party must be progressing too. The speech of the call `call_id` is recognized in `language`, translated and played to the other party in `peer_language`. Only the call `call_id` is interpreted and controlled: to interpret the other party, start a second interpretation with its own `call_id`, and use the swapped languages so that the pair matches. The echo suppression works only when the two sessions are a matching pair (`language` of one is `peer_language` of the other). The original voice of the call is silenced by default, or attenuated when `keep_original_audio` is true. Recordings of the call keep its original voice at full level. The interpreted voice is played to the other party only.\n\nThe request is rejected with 409 when the call already has an interpretation or is not a progressing two party call, with 400 when a language is not supported or both languages are equal, with 429 when the concurrent interpretation limit of the customer is reached, and with 503 when the translation provider is not configured. A conference call is rejected.",
         "tags": [
           "Interpret"
         ],
@@ -14051,17 +14051,17 @@
                     "type": "string",
                     "format": "uuid",
                     "x-go-type": "string",
-                    "description": "The call whose speech is interpreted into `peer_language`. It is the origin side. The connected call is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.",
+                    "description": "The call whose speech is interpreted into `peer_language`. The other call of the connect is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.",
                     "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
                   },
-                  "origin_language": {
+                  "language": {
                     "type": "string",
                     "description": "BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES, fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.",
                     "example": "en-US"
                   },
                   "peer_language": {
                     "type": "string",
-                    "description": "BCP47 language spoken on the connected call. It must differ from `origin_language`.",
+                    "description": "BCP47 language that the other party hears. It must differ from `language`.",
                     "example": "es-ES"
                   },
                   "keep_original_audio": {
@@ -14086,20 +14086,15 @@
                     "description": "Text to speech provider with realtime streaming support. If omitted, the platform default is used.",
                     "example": "elevenlabs"
                   },
-                  "origin_voice_id": {
-                    "type": "string",
-                    "description": "Voice that the call `call_id` hears (spoken in `origin_language`). The value depends on the provider.",
-                    "example": "21m00Tcm4TlvDq8ikWAM"
-                  },
                   "peer_voice_id": {
                     "type": "string",
-                    "description": "Voice that the connected call hears (spoken in `peer_language`). The value depends on the provider.",
+                    "description": "Voice that the other party hears (spoken in `peer_language`). The value depends on the provider.",
                     "example": "AZnzlk1XvdvUeBnXmlld"
                   }
                 },
                 "required": [
                   "call_id",
-                  "origin_language",
+                  "language",
                   "peer_language"
                 ]
               }
@@ -31670,7 +31665,7 @@
       },
       "InterpretManagerInterpretStatus": {
         "type": "string",
-        "description": "Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.",
+        "description": "Status of the interpretation. initiating: waiting to be started, or for the call to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.",
         "enum": [
           "initiating",
           "starting",
@@ -31741,28 +31736,28 @@
             "description": "The unique identifier of the two party connect that the calls are joined to.",
             "example": "0d1e2f3a-4b5c-6789-2345-678901abcdef"
           },
-          "origin_call_id": {
+          "call_id": {
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "The call that started the interpretation (the call that ran the connect, or the call given to the API). Returned from the `GET /calls` response.",
+            "description": "The call that this interpretation belongs to. Its speech is interpreted and the original voice of this call only is controlled. Returned from the `GET /calls` response. Empty while the session of a connected call waits for that call to answer.",
             "example": "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
           },
           "peer_call_id": {
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "The connected call. Returned from the `GET /calls` response.",
+            "description": "The other call of the connect. It is a reference only: this interpretation never touches its media. Returned from the `GET /calls` response.",
             "example": "b2c3d4e5-f6a7-8901-bcde-f12345678901"
           },
-          "origin_language": {
+          "language": {
             "type": "string",
-            "description": "BCP47 language spoken on the origin call.",
+            "description": "BCP47 language spoken on the call `call_id`.",
             "example": "en-US"
           },
           "peer_language": {
             "type": "string",
-            "description": "BCP47 language spoken on the peer call.",
+            "description": "BCP47 language that the other party hears.",
             "example": "es-ES"
           },
           "keep_original_audio": {
@@ -31780,14 +31775,9 @@
             "description": "Text to speech provider. Empty is the platform default.",
             "example": "elevenlabs"
           },
-          "origin_voice_id": {
-            "type": "string",
-            "description": "Voice that the origin call hears.",
-            "example": "21m00Tcm4TlvDq8ikWAM"
-          },
           "peer_voice_id": {
             "type": "string",
-            "description": "Voice that the peer call hears.",
+            "description": "Voice that the other party hears (spoken in `peer_language`).",
             "example": "AZnzlk1XvdvUeBnXmlld"
           },
           "status": {
@@ -33884,7 +33874,7 @@
           },
           "interpret_origin_language": {
             "type": "string",
-            "description": "Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded.",
+            "description": "Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded. Each interpreted call has its own interpretation session (see `interpret_speakers`).",
             "example": "en-US"
           },
           "interpret_peer_language": {
@@ -33923,6 +33913,16 @@
             "type": "string",
             "description": "Voice that the connected call hears.",
             "example": "AZnzlk1XvdvUeBnXmlld"
+          },
+          "interpret_speakers": {
+            "type": "string",
+            "enum": [
+              "both",
+              "origin",
+              "peer"
+            ],
+            "description": "Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.",
+            "example": "both"
           }
         }
       },
@@ -34146,16 +34146,16 @@
       },
       "FlowManagerActionOptionInterpretStart": {
         "type": "object",
-        "description": "Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. The call of the activeflow is the origin side. A failure is logged and the flow continues.",
+        "description": "Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. Only the call of the activeflow is interpreted: its speech is translated into `peer_language` for the other party. A failure is logged and the flow continues.",
         "properties": {
-          "origin_language": {
+          "language": {
             "type": "string",
             "description": "BCP47 language spoken on the call of the activeflow.",
             "example": "en-US"
           },
           "peer_language": {
             "type": "string",
-            "description": "BCP47 language spoken on the connected call. It must differ from `origin_language`.",
+            "description": "BCP47 language that the other party hears. It must differ from `language`.",
             "example": "es-ES"
           },
           "keep_original_audio": {
@@ -34180,14 +34180,9 @@
             "description": "Text to speech provider of the interpreted voice. If omitted, the platform default is used.",
             "example": "elevenlabs"
           },
-          "origin_voice_id": {
-            "type": "string",
-            "description": "Voice that the call of the activeflow hears.",
-            "example": "21m00Tcm4TlvDq8ikWAM"
-          },
           "peer_voice_id": {
             "type": "string",
-            "description": "Voice that the connected call hears.",
+            "description": "Voice that the other party hears (spoken in `peer_language`).",
             "example": "AZnzlk1XvdvUeBnXmlld"
           }
         }

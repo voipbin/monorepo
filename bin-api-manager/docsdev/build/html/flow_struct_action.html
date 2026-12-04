@@ -308,6 +308,7 @@
 <li class="toctree-l2"><a class="reference internal" href="interpret_tutorial.html">Tutorial</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interpret_struct.html">Interpret</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interpret_struct.html#utterance">Utterance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interpret_struct.html#utterance-failed">Utterance failed</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="speaking.html">Speaking</a><input aria-label="Toggle navigation of Speaking" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -779,7 +780,7 @@
 <td><p>Hang up the current call.</p></td>
 </tr>
 <tr class="row-even"><td><p>interpret_start</p></td>
-<td><p>Start real-time voice interpretation between the current call and the call it is connected to.</p></td>
+<td><p>Start real-time voice interpretation of the current call.</p></td>
 </tr>
 <tr class="row-odd"><td><p>interpret_stop</p></td>
 <td><p>Stop the real-time voice interpretation of the current call.</p></td>
@@ -1106,7 +1107,8 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
         <span class="s2">&quot;interpret_original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="s2">&quot;interpret_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;interpret_origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">&quot;interpret_peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;interpret_speakers&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1120,12 +1122,13 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <li><p><code class="docutils literal notranslate"><span class="pre">early_execution</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, VoIPBin will execute the flow when the call starts ringing (before answer). Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">anonymous</span></code> (String, Optional): Controls anonymous caller ID for the outbound PSTN call. One of: <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> (always hide caller ID), <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> (always show), <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (inherit from incoming call’s Privacy header). Default: <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>. Only affects PSTN destinations (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code> (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code> and <code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> (String, BCP47, Optional): Language spoken on the connected call. It must differ from <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code> (String, BCP47, Optional): Language spoken on the connected call. It must differ from <code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code>. Each interpreted call has its own interpretation; the languages are swapped for the connected call, so the pair matches.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">interpret_keep_original_audio</span></code> (Boolean, Optional): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the original voice stays audible but attenuated. Default: the original voice is silenced.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">interpret_original_attenuation_db</span></code> (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">interpret_provider</span></code> (String, Optional): Text-to-speech provider: <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>. Default: the platform default.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_voice_id</span></code> (String, Optional): Voice that the call running the connect hears.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_voice_id</span></code> (String, Optional): Voice that the connected call hears.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> (String, Optional): Which calls are interpreted: <code class="docutils literal notranslate"><span class="pre">both</span></code> (default), <code class="docutils literal notranslate"><span class="pre">origin</span></code> (the call that runs the connect) or <code class="docutils literal notranslate"><span class="pre">peer</span></code> (the connected call). An unknown value is a start failure: the connect proceeds and an interpretation with status <code class="docutils literal notranslate"><span class="pre">failed</span></code> is recorded.</p></li>
 </ul>
 </section>
 <section id="id15">
@@ -1795,32 +1798,30 @@ It checks the call’s status and if it matched with condition then move to the 
 </section>
 <section id="interpret-start">
 <span id="flow-struct-action-interpret-start"></span><h2>Interpret start<a class="headerlink" href="#interpret-start" title="Link to this heading">¶</a></h2>
-<p>Start the real-time voice interpretation between the call of the activeflow and the call it is connected to. The call of the
-activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p>
+<p>Start the real-time voice interpretation of the call of the activeflow. Only that call is interpreted: its speech is translated into
+<code class="docutils literal notranslate"><span class="pre">peer_language</span></code> for the other party. The call of the activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p>
 <section id="id49">
 <h3>Parameters<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="s2">&quot;original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">origin_language</span></code> (String, BCP47): Language spoken on the call of the activeflow.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">peer_language</span></code> (String, BCP47): Language spoken on the connected call. It must differ from <code class="docutils literal notranslate"><span class="pre">origin_language</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String, BCP47): Language spoken on the call of the activeflow.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">peer_language</span></code> (String, BCP47): Language that the other party hears. It must differ from <code class="docutils literal notranslate"><span class="pre">language</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keep_original_audio</span></code> (Boolean, Optional): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the original voice stays audible but attenuated. Default: silenced.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">original_attenuation_db</span></code> (Integer, Optional): Attenuation in dB, 6 to 40. Default: 12.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String, Optional): <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">origin_voice_id</span></code> (String, Optional): Voice that the call of the activeflow hears.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> (String, Optional): Voice that the connected call hears.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> (String, Optional): Voice that the other party hears.</p></li>
 </ul>
 </section>
 <section id="id50">
@@ -1828,7 +1829,7 @@ activeflow must already be joined to a two party connect. A failure is logged an
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
         <span class="s2">&quot;peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;es-ES&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
@@ -1838,7 +1839,7 @@ activeflow must already be joined to a two party connect. A failure is logged an
 </section>
 <section id="interpret-stop">
 <span id="flow-struct-action-interpret-stop"></span><h2>Interpret stop<a class="headerlink" href="#interpret-stop" title="Link to this heading">¶</a></h2>
-<p>Stop the real-time voice interpretation of the call of the activeflow. Nothing happens when there is none.</p>
+<p>Stop the real-time voice interpretation of the call of the activeflow only. The interpretation of the other call is not stopped. Nothing happens when there is none.</p>
 <section id="id51">
 <h3>Parameters<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
