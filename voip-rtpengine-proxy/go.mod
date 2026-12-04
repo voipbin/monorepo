@@ -4,6 +4,8 @@ go 1.27.1
 
 replace monorepo/bin-common-handler => ../bin-common-handler
 
+replace monorepo/bin-interpret-manager => ../bin-interpret-manager
+
 replace monorepo/bin-push-manager => ../bin-push-manager
 
 replace monorepo/bin-schedule-manager => ../bin-schedule-manager

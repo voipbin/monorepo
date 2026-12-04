@@ -352,6 +352,14 @@ func (r *requestHandler) sendRequestPush(ctx context.Context, uri string, method
 	return r.sendRequest(ctx, commonoutline.QueueNamePushRequest, uri, method, resource, timeout, delayed, dataType, data)
 }
 
+// sendRequestInterpret send a request to the interpret-manager and return the response
+// timeout millisecond
+// delayed millisecond
+func (r *requestHandler) sendRequestInterpret(ctx context.Context, uri string, method sock.RequestMethod, resource string, timeout, delayed int, dataType string, data json.RawMessage) (*sock.Response, error) {
+
+	return r.sendRequest(ctx, commonoutline.QueueNameInterpretRequest, uri, method, resource, timeout, delayed, dataType, data)
+}
+
 // sendRequestWebchat send a request to the webchat-manager and return the response
 // timeout millisecond
 // delayed millisecond

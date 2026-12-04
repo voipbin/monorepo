@@ -64,6 +64,8 @@ replace monorepo/bin-contact-manager => ../bin-contact-manager
 
 replace monorepo/bin-customer-manager => ../bin-customer-manager
 
+replace monorepo/bin-interpret-manager => ../bin-interpret-manager
+
 replace monorepo/bin-rag-manager => ../bin-rag-manager
 
 replace monorepo/bin-timeline-manager => ../bin-timeline-manager
@@ -201,6 +203,7 @@ require (
 	monorepo/bin-email-manager v0.0.0-00010101000000-000000000000 // indirect
 	monorepo/bin-flow-manager v0.0.0-20240403034140-ce82222fe7f4 // indirect
 	monorepo/bin-hook-manager v0.0.0-20240313052650-d3e4c79af4c0 // indirect
+	monorepo/bin-interpret-manager v0.0.0-00010101000000-000000000000 // indirect
 	monorepo/bin-message-manager v0.0.0-20240328053936-9008e28c2268 // indirect
 	monorepo/bin-number-manager v0.0.0-20240328055052-ec1c723aa183 // indirect
 	monorepo/bin-outdial-manager v0.0.0-20240313064601-888fe8578646 // indirect

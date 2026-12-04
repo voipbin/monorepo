@@ -24,6 +24,7 @@ const (
 	ServiceNameEmailManager        ServiceName = "email-manager"
 	ServiceNameFlowManager         ServiceName = "flow-manager"
 	ServiceNameHookManager         ServiceName = "hook-manager"
+	ServiceNameInterpretManager    ServiceName = "interpret-manager"
 	ServiceNameMessageManager      ServiceName = "message-manager"
 	ServiceNameNumberManager       ServiceName = "number-manager"
 	ServiceNameOutdialManager      ServiceName = "outdial-manager"

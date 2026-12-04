@@ -78,6 +78,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/calls/{{UUID}}/hangup$` | POST | Hang up a call |
 | `/v1/calls/{{UUID}}/hold$` | POST/DELETE | Hold or unhold a call |
 | `/v1/calls/{{UUID}}/mute$` | POST/DELETE | Mute or unmute a call |
+| `/v1/calls/{{UUID}}/volume$` | POST | Set the receive gain of the call channel (used by interpret-manager) |
 | `/v1/calls/{{UUID}}/moh$` | POST/DELETE | Enable or disable music on hold |
 | `/v1/calls/{{UUID}}/silence$` | POST/DELETE | Enable or disable silence |
 | `/v1/calls/{{UUID}}/confbridge_id$` | POST | Associate a confbridge with a call |

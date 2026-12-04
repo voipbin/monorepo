@@ -88,6 +88,11 @@ const (
 	QueueNameFlowRequest   QueueName = "bin-manager.flow-manager.request"
 	QueueNameFlowSubscribe QueueName = "bin-manager.flow-manager.subscribe"
 
+	// interpret-manager
+	QueueNameInterpretEvent     QueueName = "bin-manager.interpret-manager.event"
+	QueueNameInterpretRequest   QueueName = "bin-manager.interpret-manager.request"
+	QueueNameInterpretSubscribe QueueName = "bin-manager.interpret-manager.subscribe"
+
 	// message-manager
 	QueueNameMessageEvent     QueueName = "bin-manager.message-manager.event"
 	QueueNameMessageRequest   QueueName = "bin-manager.message-manager.request"
@@ -215,6 +220,7 @@ func QueueNameRequestAll() []QueueName {
 		QueueNameDirectRequest,
 		QueueNameEmailRequest,
 		QueueNameFlowRequest,
+		QueueNameInterpretRequest,
 		QueueNameMessageRequest,
 		QueueNameNumberRequest,
 		QueueNameOutdialRequest,

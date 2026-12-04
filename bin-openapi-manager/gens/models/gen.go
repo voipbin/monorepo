@@ -2162,6 +2162,48 @@ func (e FlowManagerActionOptionConnectAnonymous) Valid() bool {
 	}
 }
 
+// Defines values for FlowManagerActionOptionConnectInterpretProvider.
+const (
+	FlowManagerActionOptionConnectInterpretProviderAws        FlowManagerActionOptionConnectInterpretProvider = "aws"
+	FlowManagerActionOptionConnectInterpretProviderElevenlabs FlowManagerActionOptionConnectInterpretProvider = "elevenlabs"
+	FlowManagerActionOptionConnectInterpretProviderGcp        FlowManagerActionOptionConnectInterpretProvider = "gcp"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionConnectInterpretProvider enum.
+func (e FlowManagerActionOptionConnectInterpretProvider) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionConnectInterpretProviderAws:
+		return true
+	case FlowManagerActionOptionConnectInterpretProviderElevenlabs:
+		return true
+	case FlowManagerActionOptionConnectInterpretProviderGcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FlowManagerActionOptionInterpretStartProvider.
+const (
+	FlowManagerActionOptionInterpretStartProviderAws        FlowManagerActionOptionInterpretStartProvider = "aws"
+	FlowManagerActionOptionInterpretStartProviderElevenlabs FlowManagerActionOptionInterpretStartProvider = "elevenlabs"
+	FlowManagerActionOptionInterpretStartProviderGcp        FlowManagerActionOptionInterpretStartProvider = "gcp"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionInterpretStartProvider enum.
+func (e FlowManagerActionOptionInterpretStartProvider) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionInterpretStartProviderAws:
+		return true
+	case FlowManagerActionOptionInterpretStartProviderElevenlabs:
+		return true
+	case FlowManagerActionOptionInterpretStartProviderGcp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowManagerActionOptionTalkDigitsHandle.
 const (
 	FlowManagerActionOptionTalkDigitsHandleNext FlowManagerActionOptionTalkDigitsHandle = "next"
@@ -2231,6 +2273,8 @@ const (
 	FlowManagerActionTypeFetchFlow           FlowManagerActionType = "fetch_flow"
 	FlowManagerActionTypeGoto                FlowManagerActionType = "goto"
 	FlowManagerActionTypeHangup              FlowManagerActionType = "hangup"
+	FlowManagerActionTypeInterpretStart      FlowManagerActionType = "interpret_start"
+	FlowManagerActionTypeInterpretStop       FlowManagerActionType = "interpret_stop"
 	FlowManagerActionTypeMessageSend         FlowManagerActionType = "message_send"
 	FlowManagerActionTypeMute                FlowManagerActionType = "mute"
 	FlowManagerActionTypePlay                FlowManagerActionType = "play"
@@ -2300,6 +2344,10 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeGoto:
 		return true
 	case FlowManagerActionTypeHangup:
+		return true
+	case FlowManagerActionTypeInterpretStart:
+		return true
+	case FlowManagerActionTypeInterpretStop:
 		return true
 	case FlowManagerActionTypeMessageSend:
 		return true
@@ -2441,6 +2489,66 @@ func (e FlowManagerWebhookMethod) Valid() bool {
 	case FlowManagerWebhookMethodPost:
 		return true
 	case FlowManagerWebhookMethodPut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InterpretManagerInterpretEndReason.
+const (
+	InterpretManagerInterpretEndReasonAPIStop          InterpretManagerInterpretEndReason = "api_stop"
+	InterpretManagerInterpretEndReasonCallHangup       InterpretManagerInterpretEndReason = "call_hangup"
+	InterpretManagerInterpretEndReasonFailure          InterpretManagerInterpretEndReason = "failure"
+	InterpretManagerInterpretEndReasonFlowStop         InterpretManagerInterpretEndReason = "flow_stop"
+	InterpretManagerInterpretEndReasonStartFailed      InterpretManagerInterpretEndReason = "start_failed"
+	InterpretManagerInterpretEndReasonStructureChanged InterpretManagerInterpretEndReason = "structure_changed"
+)
+
+// Valid indicates whether the value is a known member of the InterpretManagerInterpretEndReason enum.
+func (e InterpretManagerInterpretEndReason) Valid() bool {
+	switch e {
+	case InterpretManagerInterpretEndReasonAPIStop:
+		return true
+	case InterpretManagerInterpretEndReasonCallHangup:
+		return true
+	case InterpretManagerInterpretEndReasonFailure:
+		return true
+	case InterpretManagerInterpretEndReasonFlowStop:
+		return true
+	case InterpretManagerInterpretEndReasonStartFailed:
+		return true
+	case InterpretManagerInterpretEndReasonStructureChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InterpretManagerInterpretStatus.
+const (
+	InterpretManagerInterpretStatusEnded       InterpretManagerInterpretStatus = "ended"
+	InterpretManagerInterpretStatusEnding      InterpretManagerInterpretStatus = "ending"
+	InterpretManagerInterpretStatusFailed      InterpretManagerInterpretStatus = "failed"
+	InterpretManagerInterpretStatusInitiating  InterpretManagerInterpretStatus = "initiating"
+	InterpretManagerInterpretStatusProgressing InterpretManagerInterpretStatus = "progressing"
+	InterpretManagerInterpretStatusStarting    InterpretManagerInterpretStatus = "starting"
+)
+
+// Valid indicates whether the value is a known member of the InterpretManagerInterpretStatus enum.
+func (e InterpretManagerInterpretStatus) Valid() bool {
+	switch e {
+	case InterpretManagerInterpretStatusEnded:
+		return true
+	case InterpretManagerInterpretStatusEnding:
+		return true
+	case InterpretManagerInterpretStatusFailed:
+		return true
+	case InterpretManagerInterpretStatusInitiating:
+		return true
+	case InterpretManagerInterpretStatusProgressing:
+		return true
+	case InterpretManagerInterpretStatusStarting:
 		return true
 	default:
 		return false
@@ -3776,6 +3884,27 @@ func (e GetConversationsJSONBodyType) Valid() bool {
 	case Line:
 		return true
 	case Message:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostInterpretsJSONBodyProvider.
+const (
+	PostInterpretsJSONBodyProviderAws        PostInterpretsJSONBodyProvider = "aws"
+	PostInterpretsJSONBodyProviderElevenlabs PostInterpretsJSONBodyProvider = "elevenlabs"
+	PostInterpretsJSONBodyProviderGcp        PostInterpretsJSONBodyProvider = "gcp"
+)
+
+// Valid indicates whether the value is a known member of the PostInterpretsJSONBodyProvider enum.
+func (e PostInterpretsJSONBodyProvider) Valid() bool {
+	switch e {
+	case PostInterpretsJSONBodyProviderAws:
+		return true
+	case PostInterpretsJSONBodyProviderElevenlabs:
+		return true
+	case PostInterpretsJSONBodyProviderGcp:
 		return true
 	default:
 		return false
@@ -7853,6 +7982,8 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow
 	// - For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto
 	// - For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup
+	// - For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart
+	// - For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop
 	// - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
 	// - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
 	// - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
@@ -8033,6 +8164,41 @@ type FlowManagerActionOptionConnect struct {
 	// Example: false
 	EarlyMedia *bool `json:"early_media,omitempty"`
 
+	// InterpretKeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
+	//
+	// Example: false
+	InterpretKeepOriginalAudio *bool `json:"interpret_keep_original_audio,omitempty"`
+
+	// InterpretOriginLanguage Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded.
+	//
+	// Example: en-US
+	InterpretOriginLanguage *string `json:"interpret_origin_language,omitempty"`
+
+	// InterpretOriginVoiceId Voice that the call that runs the connect hears.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	InterpretOriginVoiceId *string `json:"interpret_origin_voice_id,omitempty"`
+
+	// InterpretOriginalAttenuationDb Attenuation of the original voice in dB, used with `interpret_keep_original_audio`. Default 12.
+	//
+	// Example: 12
+	InterpretOriginalAttenuationDb *int `json:"interpret_original_attenuation_db,omitempty"`
+
+	// InterpretPeerLanguage BCP47 language spoken on the connected call. It must differ from `interpret_origin_language`.
+	//
+	// Example: es-ES
+	InterpretPeerLanguage *string `json:"interpret_peer_language,omitempty"`
+
+	// InterpretPeerVoiceId Voice that the connected call hears.
+	//
+	// Example: AZnzlk1XvdvUeBnXmlld
+	InterpretPeerVoiceId *string `json:"interpret_peer_voice_id,omitempty"`
+
+	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+	//
+	// Example: elevenlabs
+	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
+
 	// RelayReason If true, the master call will try to hang up with the same reason as the first destination call.
 	// Valid only if the first destination call hangs up earlier than the master call.
 	//
@@ -8048,6 +8214,11 @@ type FlowManagerActionOptionConnect struct {
 //
 // Example: auto
 type FlowManagerActionOptionConnectAnonymous string
+
+// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+//
+// Example: elevenlabs
+type FlowManagerActionOptionConnectInterpretProvider string
 
 // FlowManagerActionOptionConversationSend defines model for FlowManagerActionOptionConversationSend.
 type FlowManagerActionOptionConversationSend struct {
@@ -8227,6 +8398,52 @@ type FlowManagerActionOptionHangup struct {
 	// Example: f6a7b8c9-d0e1-2345-6789-0abcdef01234
 	ReferenceId *string `json:"reference_id,omitempty"`
 }
+
+// FlowManagerActionOptionInterpretStart Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. The call of the activeflow is the origin side. A failure is logged and the flow continues.
+type FlowManagerActionOptionInterpretStart struct {
+	// KeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
+	//
+	// Example: false
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// OriginLanguage BCP47 language spoken on the call of the activeflow.
+	//
+	// Example: en-US
+	OriginLanguage *string `json:"origin_language,omitempty"`
+
+	// OriginVoiceId Voice that the call of the activeflow hears.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB, used with `keep_original_audio`. Default 12.
+	//
+	// Example: 12
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerLanguage BCP47 language spoken on the connected call. It must differ from `origin_language`.
+	//
+	// Example: es-ES
+	PeerLanguage *string `json:"peer_language,omitempty"`
+
+	// PeerVoiceId Voice that the connected call hears.
+	//
+	// Example: AZnzlk1XvdvUeBnXmlld
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+	//
+	// Example: elevenlabs
+	Provider *FlowManagerActionOptionInterpretStartProvider `json:"provider,omitempty"`
+}
+
+// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+//
+// Example: elevenlabs
+type FlowManagerActionOptionInterpretStartProvider string
+
+// FlowManagerActionOptionInterpretStop No options for this action.
+type FlowManagerActionOptionInterpretStop = map[string]interface{}
 
 // FlowManagerActionOptionMessageSend defines model for FlowManagerActionOptionMessageSend.
 type FlowManagerActionOptionMessageSend struct {
@@ -8644,6 +8861,212 @@ type FlowManagerReferenceType string
 //
 // Example: POST
 type FlowManagerWebhookMethod string
+
+// InterpretManagerInterpret defines model for InterpretManagerInterpret.
+type InterpretManagerInterpret struct {
+	// ActiveflowId The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. Empty for an interpretation started by the API.
+	//
+	// Example: d4e5f6a7-b8c9-0123-4567-890abcdef012
+	ActiveflowId *string `json:"activeflow_id,omitempty"`
+
+	// ConfbridgeId The unique identifier of the two party connect that the calls are joined to.
+	//
+	// Example: 0d1e2f3a-4b5c-6789-2345-678901abcdef
+	ConfbridgeId *string `json:"confbridge_id,omitempty"`
+
+	// CustomerId The unique identifier of the customer who owns the interpretation. Returned from the `GET /customers` response.
+	//
+	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
+	CustomerId *string `json:"customer_id,omitempty"`
+
+	// EndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
+	//
+	// Example: call_hangup
+	EndReason *InterpretManagerInterpretEndReason `json:"end_reason,omitempty"`
+
+	// Id The unique identifier of the interpretation. Returned from the `POST /interprets` or `GET /interprets` response.
+	//
+	// Example: 3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11
+	Id *string `json:"id,omitempty"`
+
+	// KeepOriginalAudio True when the original voice stays audible but attenuated.
+	//
+	// Example: false
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// OriginCallId The call that started the interpretation (the call that ran the connect, or the call given to the API). Returned from the `GET /calls` response.
+	//
+	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+	OriginCallId *string `json:"origin_call_id,omitempty"`
+
+	// OriginLanguage BCP47 language spoken on the origin call.
+	//
+	// Example: en-US
+	OriginLanguage *string `json:"origin_language,omitempty"`
+
+	// OriginVoiceId Voice that the origin call hears.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB, when keep_original_audio is true.
+	//
+	// Example: 12
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerCallId The connected call. Returned from the `GET /calls` response.
+	//
+	// Example: b2c3d4e5-f6a7-8901-bcde-f12345678901
+	PeerCallId *string `json:"peer_call_id,omitempty"`
+
+	// PeerLanguage BCP47 language spoken on the peer call.
+	//
+	// Example: es-ES
+	PeerLanguage *string `json:"peer_language,omitempty"`
+
+	// PeerVoiceId Voice that the peer call hears.
+	//
+	// Example: AZnzlk1XvdvUeBnXmlld
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider. Empty is the platform default.
+	//
+	// Example: elevenlabs
+	Provider *string `json:"provider,omitempty"`
+
+	// Status Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
+	//
+	// Example: progressing
+	Status *InterpretManagerInterpretStatus `json:"status,omitempty"`
+
+	// TmCreate Timestamp when the interpretation was created.
+	//
+	// Example: 2026-12-04T10:15:28.000000Z
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmDelete Timestamp when the interpretation was deleted. The field is absent while it is not deleted.
+	//
+	// Example: 2026-12-04T10:30:00.000000Z
+	TmDelete *string `json:"tm_delete,omitempty"`
+
+	// TmEnd Timestamp when the interpretation ended.
+	//
+	// Example: 2026-12-04T10:25:30.000000Z
+	TmEnd *string `json:"tm_end,omitempty"`
+
+	// TmStart Timestamp when the interpretation started to interpret.
+	//
+	// Example: 2026-12-04T10:15:30.000000Z
+	TmStart *string `json:"tm_start,omitempty"`
+
+	// TmUpdate Timestamp when the interpretation was last updated.
+	//
+	// Example: 2026-12-04T10:25:30.000000Z
+	TmUpdate *string `json:"tm_update,omitempty"`
+
+	// TranslateInChars Number of characters sent to the translation.
+	//
+	// Example: 620
+	TranslateInChars *int `json:"translate_in_chars,omitempty"`
+
+	// TranslateOutChars Number of characters received from the translation.
+	//
+	// Example: 690
+	TranslateOutChars *int `json:"translate_out_chars,omitempty"`
+
+	// TtsChars Number of characters played by the text to speech.
+	//
+	// Example: 690
+	TtsChars *int `json:"tts_chars,omitempty"`
+
+	// UtteranceCount Number of interpreted utterances.
+	//
+	// Example: 14
+	UtteranceCount *int `json:"utterance_count,omitempty"`
+}
+
+// InterpretManagerInterpretEndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
+//
+// Example: call_hangup
+type InterpretManagerInterpretEndReason string
+
+// InterpretManagerInterpretStatus Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
+//
+// Example: progressing
+type InterpretManagerInterpretStatus string
+
+// InterpretManagerUtterance defines model for InterpretManagerUtterance.
+type InterpretManagerUtterance struct {
+	// CustomerId The unique identifier of the customer who owns the utterance. Returned from the `GET /customers` response.
+	//
+	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
+	CustomerId *string `json:"customer_id,omitempty"`
+
+	// Id The unique identifier of the utterance. Returned from the `GET /interprets/{id}/utterances` response.
+	//
+	// Example: 9a8b7c6d-5e4f-4321-8765-0fedcba98765
+	Id *string `json:"id,omitempty"`
+
+	// InterpretId The interpretation that the utterance belongs to. Returned from the `GET /interprets` response.
+	//
+	// Example: 3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11
+	InterpretId *string `json:"interpret_id,omitempty"`
+
+	// LatencyMs Milliseconds from the final recognition result to the moment the translation was handed to the text to speech.
+	//
+	// Example: 1500
+	LatencyMs *int `json:"latency_ms,omitempty"`
+
+	// ListenerCallId The call that heard the translation. Returned from the `GET /calls` response.
+	//
+	// Example: b2c3d4e5-f6a7-8901-bcde-f12345678901
+	ListenerCallId *string `json:"listener_call_id,omitempty"`
+
+	// ListenerLanguage BCP47 language of the translation.
+	//
+	// Example: es-ES
+	ListenerLanguage *string `json:"listener_language,omitempty"`
+
+	// SpeakerCallId The call that the words came from. Returned from the `GET /calls` response.
+	//
+	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+	SpeakerCallId *string `json:"speaker_call_id,omitempty"`
+
+	// SpeakerLanguage BCP47 language of the recognized words.
+	//
+	// Example: en-US
+	SpeakerLanguage *string `json:"speaker_language,omitempty"`
+
+	// SpeechText The recognized words. Customer content.
+	//
+	// Example: Hello, how can I help you?
+	SpeechText *string `json:"speech_text,omitempty"`
+
+	// TmCreate Timestamp when the utterance was created.
+	//
+	// Example: 2026-12-04T10:15:35.000000Z
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmPlayStartEst Estimated time that the translation started to play. It is an estimate.
+	//
+	// Example: 2026-12-04T10:15:35.400000Z
+	TmPlayStartEst *string `json:"tm_play_start_est,omitempty"`
+
+	// TmSpeechEnd Time the speech recognition reported the end of the speech. It is the receive time at the recognition service, so it is later than the real speech.
+	//
+	// Example: 2026-12-04T10:15:33.000000Z
+	TmSpeechEnd *string `json:"tm_speech_end,omitempty"`
+
+	// TmSpeechStart Time the speech recognition reported the start of the speech. It is the receive time at the recognition service, so it is later than the real speech.
+	//
+	// Example: 2026-12-04T10:15:31.000000Z
+	TmSpeechStart *string `json:"tm_speech_start,omitempty"`
+
+	// TranslatedText The translation. Customer content.
+	//
+	// Example: Hola, en que puedo ayudarle?
+	TranslatedText *string `json:"translated_text,omitempty"`
+}
 
 // MessageManagerMessage defines model for MessageManagerMessage.
 type MessageManagerMessage struct {
@@ -12818,6 +13241,70 @@ type PostGroupcallsJSONBody struct {
 	Source CommonAddress `json:"source"`
 }
 
+// GetInterpretsParams defines parameters for GetInterprets.
+type GetInterpretsParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
+// PostInterpretsJSONBody defines parameters for PostInterprets.
+type PostInterpretsJSONBody struct {
+	// CallId The call whose speech is interpreted into `peer_language`. It is the origin side. The connected call is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.
+	//
+	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+	CallId string `json:"call_id"`
+
+	// KeepOriginalAudio If true, the original voice stays audible but attenuated by `original_attenuation_db`. Default false: the original voice is silenced.
+	//
+	// Example: false
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// OriginLanguage BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES, fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
+	//
+	// Example: en-US
+	OriginLanguage string `json:"origin_language"`
+
+	// OriginVoiceId Voice that the call `call_id` hears (spoken in `origin_language`). The value depends on the provider.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB. Used only with `keep_original_audio`. Default 12.
+	//
+	// Example: 12
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerLanguage BCP47 language spoken on the connected call. It must differ from `origin_language`.
+	//
+	// Example: es-ES
+	PeerLanguage string `json:"peer_language"`
+
+	// PeerVoiceId Voice that the connected call hears (spoken in `peer_language`). The value depends on the provider.
+	//
+	// Example: AZnzlk1XvdvUeBnXmlld
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used.
+	//
+	// Example: elevenlabs
+	Provider *PostInterpretsJSONBodyProvider `json:"provider,omitempty"`
+}
+
+// PostInterpretsJSONBodyProvider defines parameters for PostInterprets.
+type PostInterpretsJSONBodyProvider string
+
+// GetInterpretsIdUtterancesParams defines parameters for GetInterpretsIdUtterances.
+type GetInterpretsIdUtterancesParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
 // GetMcpserversParams defines parameters for GetMcpservers.
 type GetMcpserversParams struct {
 	// PageSize Number of results to return per page.
@@ -14947,6 +15434,9 @@ type PutFlowsIdJSONRequestBody PutFlowsIdJSONBody
 
 // PostGroupcallsJSONRequestBody defines body for PostGroupcalls for application/json ContentType.
 type PostGroupcallsJSONRequestBody PostGroupcallsJSONBody
+
+// PostInterpretsJSONRequestBody defines body for PostInterprets for application/json ContentType.
+type PostInterpretsJSONRequestBody PostInterpretsJSONBody
 
 // PostMcpserversJSONRequestBody defines body for PostMcpservers for application/json ContentType.
 type PostMcpserversJSONRequestBody PostMcpserversJSONBody

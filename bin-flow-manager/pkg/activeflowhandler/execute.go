@@ -304,6 +304,20 @@ func (h *activeflowHandler) executeAction(ctx context.Context, af *activeflow.Ac
 		}
 		return &action.ActionNext, nil
 
+	case action.TypeInterpretStart:
+		if err := h.actionHandleInterpretStart(ctx, af); err != nil {
+			log.Errorf("Could not start the interpretation. err: %v", err)
+			// we can move on to the next action even it's failed
+		}
+		return &action.ActionNext, nil
+
+	case action.TypeInterpretStop:
+		if err := h.actionHandleInterpretStop(ctx, af); err != nil {
+			log.Errorf("Could not stop the interpretation. err: %v", err)
+			// we can move on to the next action even it's failed
+		}
+		return &action.ActionNext, nil
+
 	case action.TypeTranscribeRecording:
 		if err := h.actionHandleTranscribeRecording(ctx, af); err != nil {
 			log.Errorf("Could not handle the recording_to_text action correctly. err: %v", err)

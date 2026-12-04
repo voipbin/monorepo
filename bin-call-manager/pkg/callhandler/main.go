@@ -120,6 +120,7 @@ type CallHandler interface {
 	MOHOff(ctx context.Context, id uuid.UUID) error
 	MuteOn(ctx context.Context, id uuid.UUID, direction call.MuteDirection) error
 	MuteOff(ctx context.Context, id uuid.UUID, direction call.MuteDirection) error
+	VolumeSet(ctx context.Context, id uuid.UUID, rxGain float64) error
 	SilenceOn(ctx context.Context, id uuid.UUID) error
 	SilenceOff(ctx context.Context, id uuid.UUID) error
 

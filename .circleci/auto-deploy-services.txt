@@ -22,6 +22,7 @@ bin-direct-manager
 bin-email-manager
 bin-flow-manager
 bin-hook-manager
+bin-interpret-manager
 bin-message-manager
 bin-number-manager
 bin-outdial-manager

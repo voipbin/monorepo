@@ -54,6 +54,8 @@ var OptionStructByType = map[Type]any{
 	TypeGoto:                OptionGoto{},
 	TypeHangup:              OptionHangup{},
 	TypeMessageSend:         OptionMessageSend{},
+	TypeInterpretStart:      OptionInterpretStart{},
+	TypeInterpretStop:       OptionInterpretStop{},
 	TypeMute:                struct{}{}, // no options
 	TypePlay:                OptionPlay{},
 	TypeQueueJoin:           OptionQueueJoin{},

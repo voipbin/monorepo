@@ -66,6 +66,8 @@ fetch                   Fetch actions from a remote URL endpoint. Forks the flow
 fetch_flow              Fetch actions from an existing VoIPBin flow by ID. Forks the flow.
 goto                    Jump to another action by ID. Use ``loop_count`` to prevent infinite loops.
 hangup                  Hang up the current call.
+interpret_start         Start real-time voice interpretation between the current call and the call it is connected to.
+interpret_stop          Stop the real-time voice interpretation of the current call.
 message_send            Send an SMS/message to one or more destinations. Fire-and-forget.
 mute                    Mute the call.
 play                    Play audio file(s) from the given URL(s). Waits for playback to complete.
@@ -359,7 +361,14 @@ Parameters
             ],
             "chained": <boolean>,
             "early_execution": <boolean>,
-            "anonymous": "<string>"
+            "anonymous": "<string>",
+            "interpret_origin_language": "<string>",
+            "interpret_peer_language": "<string>",
+            "interpret_keep_original_audio": <boolean>,
+            "interpret_original_attenuation_db": <integer>,
+            "interpret_provider": "<string>",
+            "interpret_origin_voice_id": "<string>",
+            "interpret_peer_voice_id": "<string>"
         }
     }
 
@@ -370,6 +379,13 @@ Parameters
 * ``chained`` (Boolean): If ``true``, the new call will be hung up when the master call hangs up. Default: ``false``.
 * ``early_execution`` (Boolean): If ``true``, VoIPBin will execute the flow when the call starts ringing (before answer). Default: ``false``.
 * ``anonymous`` (String, Optional): Controls anonymous caller ID for the outbound PSTN call. One of: ``"yes"`` (always hide caller ID), ``"no"`` (always show), ``"auto"`` (inherit from incoming call's Privacy header). Default: ``"auto"``. Only affects PSTN destinations (``type: "tel"``).
+* ``interpret_origin_language`` (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both ``interpret_origin_language`` and ``interpret_peer_language`` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See :ref:`Interpret <interpret-overview>`.
+* ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``.
+* ``interpret_keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: the original voice is silenced.
+* ``interpret_original_attenuation_db`` (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.
+* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp`` or ``aws``. Default: the platform default.
+* ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect hears.
+* ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears.
 
 Example
 +++++++
@@ -1053,6 +1069,64 @@ Example
 
     {
         "type": "hangup"
+    }
+
+.. _flow-struct-action-interpret_start:
+
+Interpret start
+---------------
+Start the real-time voice interpretation between the call of the activeflow and the call it is connected to. The call of the
+activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See :ref:`Interpret <interpret-overview>`.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "interpret_start",
+        "option": {
+            "origin_language": "<string>",
+            "peer_language": "<string>",
+            "keep_original_audio": <boolean>,
+            "original_attenuation_db": <integer>,
+            "provider": "<string>",
+            "origin_voice_id": "<string>",
+            "peer_voice_id": "<string>"
+        }
+    }
+
+* ``origin_language`` (String, BCP47): Language spoken on the call of the activeflow.
+* ``peer_language`` (String, BCP47): Language spoken on the connected call. It must differ from ``origin_language``.
+* ``keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: silenced.
+* ``original_attenuation_db`` (Integer, Optional): Attenuation in dB, 6 to 40. Default: 12.
+* ``provider`` (String, Optional): ``elevenlabs``, ``gcp`` or ``aws``.
+* ``origin_voice_id`` (String, Optional): Voice that the call of the activeflow hears.
+* ``peer_voice_id`` (String, Optional): Voice that the connected call hears.
+
+Example
++++++++
+.. code::
+
+    {
+        "type": "interpret_start",
+        "option": {
+            "origin_language": "en-US",
+            "peer_language": "es-ES"
+        }
+    }
+
+.. _flow-struct-action-interpret_stop:
+
+Interpret stop
+--------------
+Stop the real-time voice interpretation of the call of the activeflow. Nothing happens when there is none.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "interpret_stop"
     }
 
 .. _flow-struct-action-message_send:

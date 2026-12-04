@@ -118,6 +118,10 @@ parameters:
     type: boolean
     default: false
 
+  run-bin-interpret-manager:
+    type: boolean
+    default: false
+
   run-bin-message-manager:
     type: boolean
     default: false
@@ -544,6 +548,24 @@ workflows:
           serial-group: << pipeline.project.slug >>/deploy-bin-hook-manager
           requires:
             - bin-hook-manager-build
+  bin-interpret-manager:
+    when: << pipeline.parameters.run-bin-interpret-manager >>
+    jobs:
+      - bin-interpret-manager-test:
+          <<: *non_main_filters
+      - bin-interpret-manager-test:
+          name: bin-interpret-manager-test-auto
+          <<: *deploy_filters
+      - bin-interpret-manager-build:
+          <<: *context_production
+          requires:
+            - bin-interpret-manager-test
+            - bin-interpret-manager-test-auto
+      - bin-interpret-manager-deploy:
+          <<: [*context_production, *deploy_filters]
+          serial-group: << pipeline.project.slug >>/deploy-bin-interpret-manager
+          requires:
+            - bin-interpret-manager-build
   bin-message-manager:
     when: << pipeline.parameters.run-bin-message-manager >>
     jobs:
@@ -1618,6 +1640,38 @@ jobs:
             DEPLOY_REQUIRE_LATEST_FOR_PATHS="bin-hook-manager" \
             CC_KOMODO_POLL_ATTEMPTS=60 CC_KOMODO_POLL_INTERVAL_S=3 \
               .circleci/scripts/komodo-api-deploy.sh bin-hook-manager bin-hook-manager/komodo/docker-compose.yml
+
+  # bin-interpret-manager
+  bin-interpret-manager-test:
+    docker: *go_image
+    resource_class: small
+    steps:
+      - go-test:
+          source-directory: bin-interpret-manager
+
+  bin-interpret-manager-build:
+    docker: *gcp_image
+    resource_class: small
+    steps:
+      - docker-build:
+          project-id: voipbin
+          project-repository: bin-interpret-manager
+          source-directory: bin-interpret-manager
+
+  bin-interpret-manager-deploy:
+    docker: *gcp_image
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Render image tag into Komodo compose fragment
+          command: .circleci/scripts/render-image-tag.sh bin-interpret-manager/komodo/docker-compose.yml "$CIRCLE_SHA1"
+      - run:
+          name: Deploy bin-interpret-manager via Komodo API
+          command: |
+            DEPLOY_REQUIRE_LATEST_FOR_PATHS="bin-interpret-manager" \
+            CC_KOMODO_POLL_ATTEMPTS=60 CC_KOMODO_POLL_INTERVAL_S=3 \
+              .circleci/scripts/komodo-api-deploy.sh bin-interpret-manager bin-interpret-manager/komodo/docker-compose.yml bin-interpret-manager/komodo/environment.env
 
   # bin-message-manager
   bin-message-manager-test:

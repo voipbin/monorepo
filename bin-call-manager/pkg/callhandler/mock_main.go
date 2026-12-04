@@ -774,3 +774,17 @@ func (mr *MockCallHandlerMockRecorder) ValidateDestination(ctx, customerID, conf
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ValidateDestination", reflect.TypeOf((*MockCallHandler)(nil).ValidateDestination), ctx, customerID, config, destination)
 }
+
+// VolumeSet mocks base method.
+func (m *MockCallHandler) VolumeSet(ctx context.Context, id uuid.UUID, rxGain float64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VolumeSet", ctx, id, rxGain)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// VolumeSet indicates an expected call of VolumeSet.
+func (mr *MockCallHandlerMockRecorder) VolumeSet(ctx, id, rxGain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VolumeSet", reflect.TypeOf((*MockCallHandler)(nil).VolumeSet), ctx, id, rxGain)
+}

@@ -475,7 +475,7 @@ func (h *activeflowHandler) actionHandleConferenceJoin(ctx context.Context, af *
 }
 
 // actionHandleConnect handles action connect with active flow.
-func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activeflow.Activeflow) error {
+func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activeflow.Activeflow) (resErr error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "actionHandleConnect",
 		"activeflow_id": af.ID,
@@ -505,6 +505,16 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 		"confbridge_id": cb.ID,
 	})
 	log.WithField("confbridge", cb).Debug("Created confbridge for connect.")
+
+	// the real-time interpretation is optional and never delays or fails the connect
+	if created := h.connectInterpretStart(ctx, af, cb.ID, &opt); created != nil {
+		// a connect that fails from here on takes the interpretation with it
+		defer func() {
+			if resErr != nil {
+				h.connectInterpretAbort(ctx, cb.ID, created)
+			}
+		}()
+	}
 
 	tmpActions := []action.Action{
 		{
