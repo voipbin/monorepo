@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"reflect"
+	"sync"
 	"testing"
 	"time"
 
@@ -106,7 +107,14 @@ func Test_Stop(t *testing.T) {
 			return h.StopByCall(context.Background(), idOriginCall)
 		}, interpret.EndReasonFlowStop},
 		{"stop by confbridge", func(h *interpretHandler) (*interpret.Interpret, error) {
-			return h.StopByConfbridge(context.Background(), idConfbridge)
+			rows, err := h.StopByConfbridge(context.Background(), idConfbridge)
+			if err != nil {
+				return nil, err
+			}
+			if len(rows) != 1 {
+				return nil, errors.New("expected one session")
+			}
+			return rows[0], nil
 		}, interpret.EndReasonFlowStop},
 	}
 
@@ -202,29 +210,113 @@ func Test_Stop_errors(t *testing.T) {
 		assertErr(t, err, cerrors.StatusNotFound, "INTERPRET_NOT_FOUND")
 	})
 
-	t.Run("confbridge without session", func(t *testing.T) {
+	t.Run("confbridge without session is an empty list", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(uuid.Nil, cachehandler.ErrNotFound)
-		_, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
-		assertErr(t, err, cerrors.StatusNotFound, "INTERPRET_NOT_FOUND")
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil)
+		res, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
+		if err != nil || res == nil || len(res) != 0 {
+			t.Errorf("Wrong match. expect: empty list, got: %v, %v", res, err)
+		}
 	})
 
 	t.Run("confbridge cache error", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(uuid.Nil, boom)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return(nil, boom)
 		_, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
 		if !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
 
-	t.Run("confbridge session row missing", func(t *testing.T) {
+	t.Run("confbridge session row missing is skipped", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(idSession, nil)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, dbhandler.ErrNotFound)
-		_, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
-		assertErr(t, err, cerrors.StatusNotFound, "INTERPRET_NOT_FOUND")
+		res, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
+		if err != nil || len(res) != 0 {
+			t.Errorf("Wrong match. expect: empty list, got: %v, %v", res, err)
+		}
 	})
+
+	t.Run("confbridge session row read error", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
+		_, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
+		if !errors.Is(err, boom) {
+			t.Errorf("Wrong match. got: %v", err)
+		}
+	})
+
+	t.Run("one failing session does not keep the other from ending", func(t *testing.T) {
+		fx := newFixture(t)
+		second := tid(61)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession, second}, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil)
+		other := testRow(interpret.StatusProgressing)
+		other.ID = second
+		fx.db.EXPECT().InterpretGet(gomock.Any(), second).Return(other, nil).Times(2)
+		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), idSession, gomock.Any(), interpret.StatusEnding, interpret.EndReasonFlowStop, gomock.Any()).Return(false, boom)
+		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), second, gomock.Any(), interpret.StatusEnding, interpret.EndReasonFlowStop, gomock.Any()).Return(false, nil)
+
+		res, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
+		if !errors.Is(err, boom) || len(res) != 1 || res[0].ID != second {
+			t.Errorf("Wrong match. got: %v, %v", res, err)
+		}
+	})
+}
+
+// Stop by confbridge ends every session of the confbridge (the origin and the peer session) and lists both.
+func Test_StopByConfbridge_bothSessions(t *testing.T) {
+	fx := newFixture(t)
+	peerID := tid(62)
+	peerRow := testPeerRowMedia(interpret.StatusProgressing)
+	peerRow.ID = peerID
+	peerRow.TranscribeID = idPeerTr
+	fdb := fx.useFakeDB(testRowMedia(interpret.StatusProgressing), peerRow)
+	fc := fx.useFakeCache()
+	fc.preloadConfbridge(idConfbridge, idSession)
+	fc.preloadConfbridge(idConfbridge, peerID)
+	fm := fx.useFakeMedia()
+	done := make(chan struct{})
+	var cnt int
+	var mu sync.Mutex
+	fm.onEvent = func(ev string) {
+		if ev != interpret.EventTypeInterpretEnded {
+			return
+		}
+		mu.Lock()
+		cnt++
+		last := cnt == 2
+		mu.Unlock()
+		if last {
+			onceCloser(done)()
+		}
+	}
+
+	res, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
+	if err != nil || len(res) != 2 {
+		t.Fatalf("Wrong match. expect: two sessions, got: %v, %v", res, err)
+	}
+	for _, r := range res {
+		if r.EndReason != interpret.EndReasonFlowStop {
+			t.Errorf("Wrong match. expect: flow_stop, got: %s", r.EndReason)
+		}
+	}
+	waitDone(t, done)
+
+	for _, id := range []uuid.UUID{idSession, peerID} {
+		if row := fdb.get(id); row.Status != interpret.StatusEnded {
+			t.Errorf("Wrong match. expect: ended, got: %s", row.Status)
+		}
+	}
+	// each session restores only its own call
+	if v := fm.volumeOf(idOriginCall); len(v) != 1 {
+		t.Errorf("Wrong match. the origin call volume: %v", v)
+	}
+	if v := fm.volumeOf(idPeerCall); len(v) != 1 {
+		t.Errorf("Wrong match. the peer call volume: %v", v)
+	}
 }
 
 func Test_Delete(t *testing.T) {

@@ -1674,12 +1674,12 @@ type RequestHandler interface {
 
 	// interpret-manager interprets
 	InterpretV1InterpretCreate(ctx context.Context, customerID, activeflowID, callID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error)
-	InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error)
+	InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, originOpts *interpret.Options, peerOpts *interpret.Options) ([]*interpret.Interpret, error)
 	InterpretV1InterpretGet(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error)
 	InterpretV1InterpretList(ctx context.Context, pageToken string, pageSize uint64, filters map[interpret.Field]any) ([]interpret.Interpret, error)
 	InterpretV1InterpretStop(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error)
 	InterpretV1InterpretStopByCall(ctx context.Context, callID uuid.UUID) (*interpret.Interpret, error)
-	InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error)
+	InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error)
 	InterpretV1InterpretDelete(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error)
 	InterpretV1UtteranceList(ctx context.Context, interpretID uuid.UUID, pageToken string, pageSize uint64) ([]utterance.Utterance, error)
 

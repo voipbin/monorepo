@@ -92,12 +92,13 @@ func Test_endAndCleanup_race(t *testing.T) {
 	if winners != 1 {
 		t.Errorf("Wrong match. expect: 1 winner, got: %d", winners)
 	}
-	for _, callID := range []uuid.UUID{idOriginCall, idPeerCall} {
-		if v := fm.volumeOf(callID); len(v) != 1 || v[0] != 0 {
-			t.Errorf("Wrong match. the volume is restored exactly once per call, got: %v", v)
-		}
+	if v := fm.volumeOf(idOriginCall); len(v) != 1 || v[0] != 0 {
+		t.Errorf("Wrong match. the volume of the session call is restored exactly once, got: %v", v)
 	}
-	if len(fm.stoppedTr) != 2 || len(fm.deletedSpk) != 2 {
+	if v := fm.volumeOf(idPeerCall); len(v) != 0 {
+		t.Errorf("Wrong match. the peer call must never be touched, got: %v", v)
+	}
+	if len(fm.stoppedTr) != 1 || len(fm.deletedSpk) != 1 {
 		t.Errorf("Wrong match. the media is stopped once. transcribes: %v, speakings: %v", fm.stoppedTr, fm.deletedSpk)
 	}
 	if ev := fm.eventList(); len(ev) != 1 {
@@ -240,7 +241,7 @@ func Test_cleanup(t *testing.T) {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
 		}
-		if fm.countVolume() != 2 || len(fm.eventList()) != 1 {
+		if fm.countVolume() != 1 || len(fm.eventList()) != 1 {
 			t.Errorf("Wrong match. volume calls: %d, events: %v", fm.countVolume(), fm.eventList())
 		}
 		if row := fdb.get(idSession); row.Status != interpret.StatusEnded {
@@ -251,25 +252,7 @@ func Test_cleanup(t *testing.T) {
 	t.Run("retired and previous transcribes are stopped too", func(t *testing.T) {
 		fx := newFixture(t)
 		row := testRowMedia(interpret.StatusEnding)
-		row.OriginPrevTranscribeID = tid(31)
-		row.PeerPrevTranscribeID = tid(32)
-		fx.useFakeDB(row)
-		fc := fx.useFakeCache()
-		fm := fx.useFakeMedia()
-		_ = fc.transcribes
-
-		if err := fx.h.cleanup(context.Background(), idSession); err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-		if len(fm.stoppedTr) != 4 || len(fm.deletedTr) != 4 {
-			t.Errorf("Wrong match. expect: 4 stops and deletes, got: %v, %v", fm.stoppedTr, fm.deletedTr)
-		}
-	})
-
-	t.Run("speaking without a pod is deleted but not stopped", func(t *testing.T) {
-		fx := newFixture(t)
-		row := testRowMedia(interpret.StatusEnding)
-		row.OriginSpeakingPod = ""
+		row.PrevTranscribeID = tid(31)
 		fx.useFakeDB(row)
 		fx.useFakeCache()
 		fm := fx.useFakeMedia()
@@ -277,7 +260,23 @@ func Test_cleanup(t *testing.T) {
 		if err := fx.h.cleanup(context.Background(), idSession); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
-		if len(fm.stoppedSpk) != 1 || fm.stoppedSpk[0] != idPeerSpk || len(fm.deletedSpk) != 2 {
+		if len(fm.stoppedTr) != 2 || len(fm.deletedTr) != 2 {
+			t.Errorf("Wrong match. expect: 2 stops and deletes, got: %v, %v", fm.stoppedTr, fm.deletedTr)
+		}
+	})
+
+	t.Run("speaking without a pod is deleted but not stopped", func(t *testing.T) {
+		fx := newFixture(t)
+		row := testRowMedia(interpret.StatusEnding)
+		row.SpeakingPodID = ""
+		fx.useFakeDB(row)
+		fx.useFakeCache()
+		fm := fx.useFakeMedia()
+
+		if err := fx.h.cleanup(context.Background(), idSession); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		if len(fm.stoppedSpk) != 0 || len(fm.deletedSpk) != 1 || fm.deletedSpk[0] != idOriginSpk {
 			t.Errorf("Wrong match. stopped: %v, deleted: %v", fm.stoppedSpk, fm.deletedSpk)
 		}
 	})
@@ -303,10 +302,10 @@ func Test_cleanup(t *testing.T) {
 		fx := newFixture(t)
 		fdb := fx.useFakeDB(testRowMedia(interpret.StatusEnding))
 		fx.useFakeCache()
-		fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), gomock.Any(), 0.0).Return(nil).Times(2)
-		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), gomock.Any()).Return(nil, errors.New("boom")).Times(2)
-		fx.req.EXPECT().TTSV1SpeakingStop(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("boom")).Times(2)
-		fx.req.EXPECT().TTSV1SpeakingDelete(gomock.Any(), gomock.Any()).Return(nil, errors.New("boom")).Times(2)
+		fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, 0.0).Return(nil)
+		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), gomock.Any()).Return(nil, errors.New("boom"))
+		fx.req.EXPECT().TTSV1SpeakingStop(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("boom"))
+		fx.req.EXPECT().TTSV1SpeakingDelete(gomock.Any(), gomock.Any()).Return(nil, errors.New("boom"))
 		fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, interpret.EventTypeInterpretEnded, gomock.Any())
 
 		if err := fx.h.cleanup(context.Background(), idSession); err != nil {
@@ -362,6 +361,54 @@ func Test_cleanup(t *testing.T) {
 			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
 		}
 	})
+}
+
+// A peer row that was never bound has no call: its end touches no call and no media at all.
+func Test_cleanup_unboundPeerRow(t *testing.T) {
+	fx := newFixture(t)
+	row := testRow(interpret.StatusEnding)
+	row.CallID = uuid.Nil // strict request mock: any call-manager, transcribe or tts request fails the test
+	fdb := fx.useFakeDB(row)
+	fc := fx.useFakeCache()
+	fc.preloadConfbridge(idConfbridge, idSession)
+	fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, interpret.EventTypeInterpretEnded, gomock.Any())
+
+	if err := fx.h.cleanup(context.Background(), idSession); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if got := fdb.get(idSession); got.Status != interpret.StatusEnded {
+		t.Errorf("Wrong match. expect: ended, got: %s", got.Status)
+	}
+	if fc.confbridgeHas(idConfbridge, idSession) {
+		t.Errorf("Wrong match. the session must leave the confbridge set")
+	}
+}
+
+// The end releases the own call key and the own place in the confbridge set, never the key of another session.
+func Test_cleanup_releasesOwnKeysOnly(t *testing.T) {
+	other := tid(77)
+
+	fx := newFixture(t)
+	fx.useFakeDB(testRowMedia(interpret.StatusEnding))
+	fc := fx.useFakeCache()
+	fc.preload(idOriginCall, idSession)
+	fc.preload(idPeerCall, other)
+	fc.preloadConfbridge(idConfbridge, idSession)
+	fc.preloadConfbridge(idConfbridge, other)
+	fx.useFakeMedia()
+
+	if err := fx.h.cleanup(context.Background(), idSession); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if _, ok := fc.callHolder(idOriginCall); ok {
+		t.Errorf("Wrong match. the own call key must be released")
+	}
+	if v, _ := fc.callHolder(idPeerCall); v != other {
+		t.Errorf("Wrong match. the key of the other call must stay, got: %s", v)
+	}
+	if fc.confbridgeHas(idConfbridge, idSession) || !fc.confbridgeHas(idConfbridge, other) {
+		t.Errorf("Wrong match. only the own member of the confbridge set is removed")
+	}
 }
 
 func Test_stopTranscribe(t *testing.T) {

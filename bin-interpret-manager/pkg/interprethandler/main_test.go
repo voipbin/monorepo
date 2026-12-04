@@ -93,28 +93,39 @@ func newFixture(t *testing.T) *fixture {
 // testRow returns a session row of the given status with the common ids.
 func testRow(status interpret.Status) *interpret.Interpret {
 	return &interpret.Interpret{
-		Identity:       commonidentity.Identity{ID: idSession, CustomerID: idCustomer},
-		ActiveflowID:   idActiveflow,
-		ConfbridgeID:   idConfbridge,
-		OriginCallID:   idOriginCall,
-		PeerCallID:     idPeerCall,
-		OriginLanguage: "en-US",
-		PeerLanguage:   "es-ES",
-		Status:         status,
+		Identity:     commonidentity.Identity{ID: idSession, CustomerID: idCustomer},
+		ActiveflowID: idActiveflow,
+		ConfbridgeID: idConfbridge,
+		CallID:       idOriginCall,
+		PeerCallID:   idPeerCall,
+		Language:     "en-US",
+		PeerLanguage: "es-ES",
+		Status:       status,
 	}
 }
 
 // testRowMedia returns a progressing session row with the media ids.
 func testRowMedia(status interpret.Status) *interpret.Interpret {
 	r := testRow(status)
-	r.OriginTranscribeID = idOriginTr
-	r.PeerTranscribeID = idPeerTr
-	r.OriginSpeakingID = idOriginSpk
-	r.PeerSpeakingID = idPeerSpk
-	r.OriginSpeakingPod = "pod-a"
-	r.PeerSpeakingPod = "pod-b"
+	r.TranscribeID = idOriginTr
+	r.SpeakingID = idOriginSpk
+	r.SpeakingPodID = "pod-a"
 	tm := testNow.Add(-time.Minute)
 	r.TMStart = &tm
+
+	return r
+}
+
+// testPeerRowMedia returns the progressing session of the peer call: the speaker is the other call of
+// the connect, with its own transcribe and speaking.
+func testPeerRowMedia(status interpret.Status) *interpret.Interpret {
+	r := testRowMedia(status)
+	r.CallID = idPeerCall
+	r.PeerCallID = idOriginCall
+	r.Language = "es-ES"
+	r.PeerLanguage = "en-US"
+	r.SpeakingID = idPeerSpk
+	r.SpeakingPodID = "pod-b"
 
 	return r
 }
@@ -164,8 +175,16 @@ type fakeDB struct {
 	getErr    func(n int) error
 	updateErr func(n int) error
 	casErr    func(to interpret.Status) error
+	bindErr   func() error
+	createErr func(n int) error
 	gets      int
 	updates   int
+	creates   int
+
+	// onBind runs before the compare-and-set of a bind, with the lock released, to interleave another actor
+	onBind    func(id uuid.UUID)
+	binds     []uuid.UUID
+	bindTries int
 }
 
 // useFakeDB makes the database mock a compare-and-set state machine over the given rows.
@@ -198,6 +217,13 @@ func (fx *fixture) useFakeDB(rows ...*interpret.Interpret) *fakeDB {
 	fx.db.EXPECT().InterpretCreate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, r *interpret.Interpret) error {
 		f.mu.Lock()
 		defer f.mu.Unlock()
+		n := f.creates
+		f.creates++
+		if f.createErr != nil {
+			if err := f.createErr(n); err != nil {
+				return err
+			}
+		}
 		c := *r
 		f.rows[r.ID] = &c
 
@@ -217,6 +243,80 @@ func (fx *fixture) useFakeDB(rows ...*interpret.Interpret) *fakeDB {
 		applyFields(f.rows[id], fields)
 
 		return nil
+	}).AnyTimes()
+
+	fx.db.EXPECT().InterpretBindCall(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, callID uuid.UUID) (bool, error) {
+		f.mu.Lock()
+		f.bindTries++
+		hook := f.onBind
+		errFn := f.bindErr
+		f.mu.Unlock()
+		if hook != nil {
+			hook(id)
+		}
+		if errFn != nil {
+			if err := errFn(); err != nil {
+				return false, err
+			}
+		}
+
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		r, ok := f.rows[id]
+		if !ok || r.Status != interpret.StatusInitiating || r.CallID != uuid.Nil {
+			return false, nil
+		}
+		r.CallID = callID
+		f.binds = append(f.binds, callID)
+
+		return true, nil
+	}).AnyTimes()
+
+	fx.db.EXPECT().InterpretRotateLease(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
+	fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, next time.Time) (bool, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			r, ok := f.rows[id]
+			if !ok || r.Status != interpret.StatusProgressing || r.TranscribeGeneration != generation {
+				return false, nil
+			}
+			r.TranscribeGeneration++
+			r.TranscribeID = newID
+			r.PrevTranscribeID = prevID
+			r.TMRotate = &next
+
+			return true, nil
+		}).AnyTimes()
+
+	unbound := func(r *interpret.Interpret) bool {
+		return r.Status == interpret.StatusInitiating && r.CallID == uuid.Nil && r.PeerCallID != uuid.Nil
+	}
+	fx.db.EXPECT().InterpretListUnboundByPeerCall(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, peerCallID uuid.UUID) ([]*interpret.Interpret, error) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		res := []*interpret.Interpret{}
+		for _, r := range f.rows {
+			if unbound(r) && r.PeerCallID == peerCallID {
+				c := *r
+				res = append(res, &c)
+			}
+		}
+
+		return res, nil
+	}).AnyTimes()
+	fx.db.EXPECT().InterpretListUnbound(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, _ uint64) ([]*interpret.Interpret, error) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		res := []*interpret.Interpret{}
+		for _, r := range f.rows {
+			if unbound(r) {
+				c := *r
+				res = append(res, &c)
+			}
+		}
+
+		return res, nil
 	}).AnyTimes()
 
 	fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
@@ -274,18 +374,12 @@ func applyFields(r *interpret.Interpret, fields map[interpret.Field]any) {
 		case interpret.FieldTMRotate:
 			tm := v.(time.Time)
 			r.TMRotate = &tm
-		case interpret.FieldOriginTranscribeID:
-			r.OriginTranscribeID = v.(uuid.UUID)
-		case interpret.FieldPeerTranscribeID:
-			r.PeerTranscribeID = v.(uuid.UUID)
-		case interpret.FieldOriginSpeakingID:
-			r.OriginSpeakingID = v.(uuid.UUID)
-		case interpret.FieldPeerSpeakingID:
-			r.PeerSpeakingID = v.(uuid.UUID)
-		case interpret.FieldOriginSpeakingPodID:
-			r.OriginSpeakingPod = v.(string)
-		case interpret.FieldPeerSpeakingPodID:
-			r.PeerSpeakingPod = v.(string)
+		case interpret.FieldTranscribeID:
+			r.TranscribeID = v.(uuid.UUID)
+		case interpret.FieldSpeakingID:
+			r.SpeakingID = v.(uuid.UUID)
+		case interpret.FieldSpeakingPodID:
+			r.SpeakingPodID = v.(string)
 		}
 	}
 }
@@ -316,7 +410,7 @@ func (f *fakeDB) casLog() []string {
 // ---------------------------------------------------------------------------
 
 func Test_validateOptions(t *testing.T) {
-	base := interpret.Options{OriginLanguage: "en-US", PeerLanguage: "es-ES"}
+	base := interpret.Options{Language: "en-US", PeerLanguage: "es-ES"}
 	with := func(fn func(o *interpret.Options)) interpret.Options {
 		o := base
 		fn(&o)
@@ -333,31 +427,26 @@ func Test_validateOptions(t *testing.T) {
 		expectAtt    int
 	}{
 		{name: "normal", opts: base},
-		{name: "unsupported origin language", opts: with(func(o *interpret.Options) { o.OriginLanguage = "xx-XX" }), expectReason: "INVALID_LANGUAGE"},
-		{name: "empty origin language", opts: with(func(o *interpret.Options) { o.OriginLanguage = "" }), expectReason: "INVALID_LANGUAGE"},
+		{name: "unsupported language", opts: with(func(o *interpret.Options) { o.Language = "xx-XX" }), expectReason: "INVALID_LANGUAGE"},
+		{name: "empty language", opts: with(func(o *interpret.Options) { o.Language = "" }), expectReason: "INVALID_LANGUAGE"},
 		{name: "unsupported peer language", opts: with(func(o *interpret.Options) { o.PeerLanguage = "klingon" }), expectReason: "INVALID_LANGUAGE"},
 		{name: "same language", opts: with(func(o *interpret.Options) { o.PeerLanguage = "en-US" }), expectReason: "SAME_LANGUAGE"},
 		{name: "provider unsupported", opts: with(func(o *interpret.Options) { o.Provider = "openai" }), expectReason: "INVALID_PROVIDER"},
 		{name: "provider elevenlabs", opts: with(func(o *interpret.Options) { o.Provider = "elevenlabs" })},
 		{name: "provider aws", opts: with(func(o *interpret.Options) { o.Provider = "aws" })},
-		{name: "voice invalid characters", opts: with(func(o *interpret.Options) { o.OriginVoiceID = "bad voice!" }), expectReason: "INVALID_VOICE"},
+		{name: "voice invalid characters", opts: with(func(o *interpret.Options) { o.PeerVoiceID = "bad voice!" }), expectReason: "INVALID_VOICE"},
 		{name: "voice too long", opts: with(func(o *interpret.Options) {
 			o.PeerVoiceID = fmt.Sprintf("%0129d", 1)
 		}), expectReason: "INVALID_VOICE"},
 		{name: "voice max length", opts: with(func(o *interpret.Options) {
 			o.PeerVoiceID = fmt.Sprintf("%0128d", 1)
 		})},
-		{name: "voice allowed charset", opts: with(func(o *interpret.Options) { o.OriginVoiceID = "Voice_1.2:3-x" })},
-		{name: "gcp voice matches language", opts: with(func(o *interpret.Options) {
+		{name: "voice allowed charset", opts: with(func(o *interpret.Options) { o.PeerVoiceID = "Voice_1.2:3-x" })},
+		{name: "gcp voice matches the peer language", opts: with(func(o *interpret.Options) {
 			o.Provider = "gcp"
-			o.OriginVoiceID = "en-US-Neural2-A"
 			o.PeerVoiceID = "es-ES-Standard-B"
 		})},
-		{name: "gcp origin voice with the wrong language", opts: with(func(o *interpret.Options) {
-			o.Provider = "gcp"
-			o.OriginVoiceID = "es-ES-Standard-B"
-		}), expectReason: "INVALID_VOICE"},
-		{name: "gcp peer voice with the wrong language", opts: with(func(o *interpret.Options) {
+		{name: "gcp voice with the language of the session call", opts: with(func(o *interpret.Options) {
 			o.Provider = "gcp"
 			o.PeerVoiceID = "en-US-Neural2-A"
 		}), expectReason: "INVALID_VOICE"},

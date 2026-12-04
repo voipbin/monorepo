@@ -9,8 +9,6 @@ import (
 
 	"github.com/go-redis/redis/v8"
 	"github.com/gofrs/uuid"
-
-	"monorepo/bin-interpret-manager/models/interpret"
 )
 
 // list of the key lifetimes
@@ -57,10 +55,9 @@ const (
 // TranscribeValue is the value of interpret:transcribe:<transcribe id>.
 type TranscribeValue struct {
 	Session uuid.UUID       `json:"session"`
-	Side    interpret.Side  `json:"side"`
 	State   TranscribeState `json:"state"`
 
-	// SinceMilli is the time the transcribe was started (unix milliseconds). The rotation of a side is due when it is old enough.
+	// SinceMilli is the time the transcribe was started (unix milliseconds). The rotation of the session is due when it is old enough.
 	SinceMilli int64 `json:"since,omitempty"`
 	// SwitchAtMilli is the overlap boundary H (unix milliseconds) of a rotation. The retiring transcribe is used up to H and
 	// its successor after H. Zero when the transcribe was never part of a rotation.
@@ -89,10 +86,13 @@ type CacheHandler interface {
 	// CallSessionRelease deletes the key only while it still holds the given session id.
 	CallSessionRelease(ctx context.Context, callID uuid.UUID, interpretID uuid.UUID) error
 
-	// ConfbridgeSessionAcquire, ConfbridgeSessionGet and ConfbridgeSessionRelease are the same for interpret:confbridge:<confbridge id>.
-	ConfbridgeSessionAcquire(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) (bool, error)
-	ConfbridgeSessionGet(ctx context.Context, confbridgeID uuid.UUID) (uuid.UUID, error)
-	ConfbridgeSessionRelease(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error
+	// ConfbridgeSetAdd adds the session id to the set interpret:confbridge_set:<confbridge id> and renews the lifetime
+	// of the set (TTLSession) in one atomic step. Adding a member that is already in the set only renews the lifetime.
+	ConfbridgeSetAdd(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error
+	// ConfbridgeSetRemove removes the session id from the set. The other members stay. A missing key or member is no error.
+	ConfbridgeSetRemove(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error
+	// ConfbridgeSetMembers returns the session ids of the set. A missing key is an empty list, no error.
+	ConfbridgeSetMembers(ctx context.Context, confbridgeID uuid.UUID) ([]uuid.UUID, error)
 
 	// TranscribeSet writes interpret:transcribe:<transcribe id> (it overwrites, a rotation switches active to retiring).
 	TranscribeSet(ctx context.Context, transcribeID uuid.UUID, value *TranscribeValue) error

@@ -43,8 +43,8 @@ func (h *server) PostInterprets(c *gin.Context) {
 	}
 
 	opts := interpret.Options{
-		OriginLanguage: req.OriginLanguage,
-		PeerLanguage:   req.PeerLanguage,
+		Language:     req.Language,
+		PeerLanguage: req.PeerLanguage,
 	}
 	if req.KeepOriginalAudio != nil {
 		opts.KeepOriginalAudio = *req.KeepOriginalAudio
@@ -54,9 +54,6 @@ func (h *server) PostInterprets(c *gin.Context) {
 	}
 	if req.Provider != nil {
 		opts.Provider = string(*req.Provider)
-	}
-	if req.OriginVoiceId != nil {
-		opts.OriginVoiceID = *req.OriginVoiceId
 	}
 	if req.PeerVoiceId != nil {
 		opts.PeerVoiceID = *req.PeerVoiceId

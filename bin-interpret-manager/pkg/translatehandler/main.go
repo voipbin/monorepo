@@ -6,9 +6,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"regexp"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +27,97 @@ const requestTimeout = 6 * time.Second
 
 // maxResponseBytes bounds the size of a response that is read.
 const maxResponseBytes = 1 << 20
+
+// reasoningEffort disables the thinking time of the model so that it is not added to the latency
+// (the same value that bin-ai-manager sends to the same endpoint).
+const reasoningEffort = "none"
+
+// list of the error classes that ErrorClass returns for a failure that has no HTTP status.
+const (
+	errorClassTimeout          = "timeout"
+	errorClassParseError       = "parse_error"
+	errorClassEmptyResponse    = "empty_response"
+	errorClassKeyNotConfigured = "key_not_configured"
+	errorClassRequestFailed    = "request_failed"
+)
+
+// providerStatusPattern is the only form of the provider status enum that is kept.
+var providerStatusPattern = regexp.MustCompile(`^[A-Z_]{1,40}$`)
+
+var (
+	errKeyNotConfigured = errors.New("the translation key is not configured")
+	errParse            = errors.New("could not parse the response")
+	errEmptyResponse    = errors.New("the translation is empty")
+	errNoChoice         = errors.New("the response has no choice")
+)
+
+// TranslateError is the error of a translation request that the provider answered with a non 200 status.
+// It keeps the HTTP status and the provider status enum only. The provider message, the request text
+// and the key are never kept, because the message may quote the input.
+type TranslateError struct {
+	Status int    // HTTP status
+	Class  string // provider error.status enum (for example NOT_FOUND), empty when it is absent or malformed
+}
+
+// Error implements error. The string is status centered and carries no provider text.
+func (e *TranslateError) Error() string {
+	return fmt.Sprintf("translation request returned status %d", e.Status)
+}
+
+// ErrorClass returns a short, fixed-vocabulary class of a translation failure that is safe to log and to
+// show to a customer: "http_<status>", "http_<status>_<Class>", or one of "timeout", "parse_error",
+// "empty_response", "key_not_configured", "request_failed".
+func ErrorClass(err error) string {
+	var te *TranslateError
+	if errors.As(err, &te) {
+		if te.Class != "" {
+			return "http_" + strconv.Itoa(te.Status) + "_" + te.Class
+		}
+		return "http_" + strconv.Itoa(te.Status)
+	}
+
+	var ne net.Error
+	switch {
+	case errors.Is(err, errKeyNotConfigured):
+		return errorClassKeyNotConfigured
+	case errors.Is(err, errParse):
+		return errorClassParseError
+	case errors.Is(err, errEmptyResponse), errors.Is(err, errNoChoice):
+		return errorClassEmptyResponse
+	case errors.Is(err, context.DeadlineExceeded), errors.As(err, &ne) && ne.Timeout():
+		return errorClassTimeout
+	}
+
+	return errorClassRequestFailed
+}
+
+// providerStatus extracts the error.status enum of a provider error body. It returns an empty string
+// when the body has none or the value does not match the allowed pattern.
+func providerStatus(data []byte) string {
+	var one struct {
+		Error struct {
+			Status string `json:"status"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(data, &one); err == nil {
+		if providerStatusPattern.MatchString(one.Error.Status) {
+			return one.Error.Status
+		}
+		return ""
+	}
+
+	// some Google endpoints wrap the error object in an array
+	var many []struct {
+		Error struct {
+			Status string `json:"status"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(data, &many); err == nil && len(many) > 0 && providerStatusPattern.MatchString(many[0].Error.Status) {
+		return many[0].Error.Status
+	}
+
+	return ""
+}
 
 // TranslateHandler translates one sentence.
 type TranslateHandler interface {
@@ -64,6 +159,9 @@ type chatRequest struct {
 	Model       string        `json:"model"`
 	Messages    []chatMessage `json:"messages"`
 	Temperature float64       `json:"temperature"`
+
+	// ReasoningEffort is the top level field of the OpenAI compatible chat completions request.
+	ReasoningEffort string `json:"reasoning_effort,omitempty"`
 }
 
 type chatResponse struct {
@@ -86,7 +184,7 @@ func buildSystemPrompt(from string, to string) string {
 func (h *translateHandler) Translate(ctx context.Context, text string, from string, to string) (string, error) {
 	key := strings.TrimSpace(h.key())
 	if key == "" {
-		return "", fmt.Errorf("the translation key is not configured")
+		return "", errKeyNotConfigured
 	}
 
 	body, err := json.Marshal(&chatRequest{
@@ -95,7 +193,8 @@ func (h *translateHandler) Translate(ctx context.Context, text string, from stri
 			{Role: "system", Content: buildSystemPrompt(from, to)},
 			{Role: "user", Content: text},
 		},
-		Temperature: 0,
+		Temperature:     0,
+		ReasoningEffort: reasoningEffort,
 	})
 	if err != nil {
 		return "", fmt.Errorf("could not marshal the request: %w", err)
@@ -123,21 +222,21 @@ func (h *translateHandler) Translate(ctx context.Context, text string, from stri
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		// the body is not returned: it may echo the request content
-		return "", fmt.Errorf("translation request returned status %d", resp.StatusCode)
+		// only the status and the provider status enum are kept: the body may echo the request content
+		return "", &TranslateError{Status: resp.StatusCode, Class: providerStatus(data)}
 	}
 
 	var res chatResponse
-	if errParse := json.Unmarshal(data, &res); errParse != nil {
-		return "", fmt.Errorf("could not parse the response: %w", errParse)
+	if errUnmarshal := json.Unmarshal(data, &res); errUnmarshal != nil {
+		return "", fmt.Errorf("%w: %w", errParse, errUnmarshal)
 	}
 	if len(res.Choices) == 0 {
-		return "", fmt.Errorf("the response has no choice")
+		return "", errNoChoice
 	}
 
 	out := strings.TrimSpace(res.Choices[0].Message.Content)
 	if out == "" {
-		return "", fmt.Errorf("the translation is empty")
+		return "", errEmptyResponse
 	}
 
 	return out, nil

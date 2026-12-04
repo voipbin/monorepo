@@ -331,6 +331,21 @@ func (mr *MockChannelHandlerMockRecorder) HoldOn(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HoldOn", reflect.TypeOf((*MockChannelHandler)(nil).HoldOn), ctx, id)
 }
 
+// List mocks base method.
+func (m *MockChannelHandler) List(ctx context.Context, size uint64, token string, filters map[channel.Field]any) ([]*channel.Channel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "List", ctx, size, token, filters)
+	ret0, _ := ret[0].([]*channel.Channel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// List indicates an expected call of List.
+func (mr *MockChannelHandlerMockRecorder) List(ctx, size, token, filters any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockChannelHandler)(nil).List), ctx, size, token, filters)
+}
+
 // MOHOff mocks base method.
 func (m *MockChannelHandler) MOHOff(ctx context.Context, id string) error {
 	m.ctrl.T.Helper()

@@ -1,0 +1,1 @@
+ALTER TABLE interpret_interprets ADD COLUMN language varchar(16) DEFAULT NULL, ALGORITHM=INPLACE, LOCK=NONE;

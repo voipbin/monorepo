@@ -33,6 +33,17 @@ func (h *handler) interpretGetFromRow(row *sql.Rows) (*interpret.Interpret, erro
 	return res, nil
 }
 
+// isZeroBytes returns true when every byte is zero (the nil uuid).
+func isZeroBytes(b []byte) bool {
+	for _, v := range b {
+		if v != 0 {
+			return false
+		}
+	}
+
+	return true
+}
+
 // statusStrings converts the statuses to plain strings for the IN clause.
 func statusStrings(statuses []interpret.Status) []string {
 	res := make([]string, 0, len(statuses))
@@ -55,6 +66,14 @@ func (h *handler) InterpretCreate(ctx context.Context, i *interpret.Interpret) e
 	fields, err := commondatabasehandler.PrepareFields(i)
 	if err != nil {
 		return fmt.Errorf("could not prepare fields. InterpretCreate. err: %w", err)
+	}
+
+	// an unset call id is NULL, not 16 zero bytes: the unbound peer row is found by call_id IS NULL
+	// and peer_call_id IS NOT NULL
+	for _, f := range []interpret.Field{interpret.FieldCallID, interpret.FieldPeerCallID} {
+		if v, ok := fields[string(f)].([]byte); ok && isZeroBytes(v) {
+			fields[string(f)] = nil
+		}
 	}
 
 	query, args, err := squirrel.
@@ -361,41 +380,106 @@ func (h *handler) InterpretRotateLease(ctx context.Context, id uuid.UUID, now ti
 }
 
 // buildRotateCommit builds the commit update of the rotation.
-func buildRotateCommit(id uuid.UUID, generation int, side interpret.Side, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (squirrel.UpdateBuilder, error) {
-	var fieldTranscribe, fieldPrev interpret.Field
-	switch side {
-	case interpret.SideOrigin:
-		fieldTranscribe = interpret.FieldOriginTranscribeID
-		fieldPrev = interpret.FieldOriginPrevTranscribeID
-	case interpret.SidePeer:
-		fieldTranscribe = interpret.FieldPeerTranscribeID
-		fieldPrev = interpret.FieldPeerPrevTranscribeID
-	default:
-		return squirrel.UpdateBuilder{}, fmt.Errorf("unknown side: %q", side)
-	}
-
+func buildRotateCommit(id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) squirrel.UpdateBuilder {
 	return squirrel.
 		Update(interpretTable).
 		Set(string(interpret.FieldTranscribeGeneration), generation+1).
-		Set(string(fieldTranscribe), newID.Bytes()).
-		Set(string(fieldPrev), prevID.Bytes()).
+		Set(string(interpret.FieldTranscribeID), newID.Bytes()).
+		Set(string(interpret.FieldPrevTranscribeID), prevID.Bytes()).
 		Set(string(interpret.FieldTMRotate), nextRotate).
 		Where(squirrel.Eq{
 			string(interpret.FieldID):                   id.Bytes(),
 			string(interpret.FieldStatus):               string(interpret.StatusProgressing),
 			string(interpret.FieldTranscribeGeneration): generation,
 		}).
-		PlaceholderFormat(squirrel.Question), nil
+		PlaceholderFormat(squirrel.Question)
 }
 
-// InterpretRotateCommit commits the rotation of one side.
-func (h *handler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, side interpret.Side, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
-	ub, err := buildRotateCommit(id, generation, side, newID, prevID, nextRotate)
-	if err != nil {
-		return false, fmt.Errorf("InterpretRotateCommit: %w", err)
-	}
+// InterpretRotateCommit commits the rotation of the transcribe of the session.
+func (h *handler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
+	return h.execCAS(ctx, buildRotateCommit(id, generation, newID, prevID, nextRotate), "InterpretRotateCommit")
+}
 
-	return h.execCAS(ctx, ub, "InterpretRotateCommit")
+// buildListActiveByConfbridge builds the query of the active sessions of the confbridge.
+// Soft deleted rows are not skipped: the media of a deleted session still has to be cleaned up.
+func buildListActiveByConfbridge(confbridgeID uuid.UUID) squirrel.SelectBuilder {
+	return squirrel.
+		Select(commondatabasehandler.GetDBFields(&interpret.Interpret{})...).
+		From(interpretTable).
+		Where(squirrel.Eq{
+			string(interpret.FieldConfbridgeID): confbridgeID.Bytes(),
+			string(interpret.FieldStatus):       statusStrings(interpret.ActiveStatuses()),
+		}).
+		OrderBy(string(interpret.FieldTMCreate) + " ASC").
+		PlaceholderFormat(squirrel.Question)
+}
+
+// InterpretListActiveByConfbridge returns every active session of the confbridge.
+func (h *handler) InterpretListActiveByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
+	return h.interpretQuery(ctx, buildListActiveByConfbridge(confbridgeID), "InterpretListActiveByConfbridge")
+}
+
+// unboundWhere is the one definition of an unbound peer row: waiting in initiating, no call yet,
+// and created with a peer call and a language (rows of the old pair model have no call_id either,
+// but a NULL language, so they are never matched), and not soft deleted. The hangup lookup, the
+// bind retry and the reaper use it.
+func unboundWhere(sb squirrel.SelectBuilder) squirrel.SelectBuilder {
+	return sb.Where(squirrel.Eq{string(interpret.FieldStatus): string(interpret.StatusInitiating)}).
+		Where(squirrel.Expr(string(interpret.FieldCallID) + " IS NULL")).
+		Where(squirrel.Expr(string(interpret.FieldPeerCallID) + " IS NOT NULL")).
+		Where(squirrel.Expr(string(interpret.FieldLanguage) + " IS NOT NULL")).
+		Where(squirrel.Expr(string(interpret.FieldTMDelete) + " IS NULL"))
+}
+
+// buildListUnboundByPeerCall builds the query of the unbound peer rows of a peer call.
+func buildListUnboundByPeerCall(peerCallID uuid.UUID) squirrel.SelectBuilder {
+	return unboundWhere(squirrel.
+		Select(commondatabasehandler.GetDBFields(&interpret.Interpret{})...).
+		From(interpretTable)).
+		Where(squirrel.Eq{string(interpret.FieldPeerCallID): peerCallID.Bytes()}).
+		OrderBy(string(interpret.FieldTMCreate) + " ASC").
+		PlaceholderFormat(squirrel.Question)
+}
+
+// InterpretListUnboundByPeerCall returns the unbound peer rows whose peer call is the given call.
+func (h *handler) InterpretListUnboundByPeerCall(ctx context.Context, peerCallID uuid.UUID) ([]*interpret.Interpret, error) {
+	return h.interpretQuery(ctx, buildListUnboundByPeerCall(peerCallID), "InterpretListUnboundByPeerCall")
+}
+
+// buildListUnbound builds the query of the unbound peer rows, oldest first.
+func buildListUnbound(limit uint64) squirrel.SelectBuilder {
+	return unboundWhere(squirrel.
+		Select(commondatabasehandler.GetDBFields(&interpret.Interpret{})...).
+		From(interpretTable)).
+		OrderBy(string(interpret.FieldTMCreate) + " ASC").
+		Limit(limit).
+		PlaceholderFormat(squirrel.Question)
+}
+
+// InterpretListUnbound returns at most limit unbound peer rows, oldest first.
+func (h *handler) InterpretListUnbound(ctx context.Context, limit uint64) ([]*interpret.Interpret, error) {
+	return h.interpretQuery(ctx, buildListUnbound(limit), "InterpretListUnbound")
+}
+
+// buildBindCall builds the compare-and-set update of the bind.
+func buildBindCall(id uuid.UUID, callID uuid.UUID, now *time.Time) squirrel.UpdateBuilder {
+	return squirrel.
+		Update(interpretTable).
+		Set(string(interpret.FieldCallID), callID.Bytes()).
+		Set(string(interpret.FieldTMUpdate), now).
+		Where(squirrel.Eq{
+			string(interpret.FieldID):     id.Bytes(),
+			string(interpret.FieldStatus): string(interpret.StatusInitiating),
+		}).
+		Where(squirrel.Expr(string(interpret.FieldCallID) + " IS NULL")).
+		Where(squirrel.Expr(string(interpret.FieldTMDelete) + " IS NULL")).
+		PlaceholderFormat(squirrel.Question)
+}
+
+// InterpretBindCall binds the call to an unbound initiating session. It returns true for the caller
+// that did it, and false when the row was bound by another caller or is not initiating any more.
+func (h *handler) InterpretBindCall(ctx context.Context, id uuid.UUID, callID uuid.UUID) (bool, error) {
+	return h.execCAS(ctx, buildBindCall(id, callID, h.utilHandler.TimeNow()), "InterpretBindCall")
 }
 
 // InterpretReapCandidates returns the sessions the reaper has to look at.

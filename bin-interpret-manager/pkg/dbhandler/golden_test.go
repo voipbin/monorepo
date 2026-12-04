@@ -1,13 +1,20 @@
 package dbhandler
 
 import (
+	"reflect"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/gofrs/uuid"
 
+	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+
 	"monorepo/bin-interpret-manager/models/interpret"
 )
+
+// goldenSelect is the select list of the session table: every column of the struct, in order.
+var goldenSelect = "SELECT " + strings.Join(commondatabasehandler.GetDBFields(&interpret.Interpret{}), ", ")
 
 // The statements below use syntax that the sqlite test database cannot prove for MySQL, so
 // their text is pinned. Keys of SetMap and Eq are sorted by squirrel, so the text is stable.
@@ -129,43 +136,96 @@ func Test_buildRotateCommit_golden(t *testing.T) {
 	prevID := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a06")
 	next := time.Date(2023, time.February, 15, 4, 4, 0, 0, time.UTC)
 
+	sql, args, err := buildRotateCommit(id, 2, newID, prevID, next).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := "UPDATE interpret_interprets SET transcribe_generation = ?, transcribe_id = ?, prev_transcribe_id = ?, tm_rotate = ? WHERE id = ? AND status = ? AND transcribe_generation = ?"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+
+	// generation+1 is stored, the expected generation is compared
+	if len(args) != 7 || args[0] != 3 || args[6] != 2 || args[5] != "progressing" {
+		t.Errorf("Wrong match. args: %v", args)
+	}
+}
+
+func Test_buildListActiveByConfbridge_golden(t *testing.T) {
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a07")
+
+	sql, args, err := buildListActiveByConfbridge(id).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := goldenSelect + " FROM interpret_interprets WHERE confbridge_id = ? AND status IN (?,?,?,?) ORDER BY tm_create ASC"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+	if len(args) != 5 || args[1] != "initiating" || args[2] != "starting" || args[3] != "progressing" || args[4] != "ending" {
+		t.Errorf("Wrong match. args: %v", args)
+	}
+}
+
+// The unbound peer row condition is the one of the design (section 5): the hangup query and the
+// bind retry use the same text, so a row of the old pair model (no call_id and no peer call) is
+// never matched.
+func Test_buildListUnbound_golden(t *testing.T) {
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a08")
+
 	tests := []struct {
-		side      interpret.Side
-		expectSQL string
+		name       string
+		build      func() (string, []any, error)
+		expectSQL  string
+		expectArgs []any
 	}{
 		{
-			interpret.SideOrigin,
-			"UPDATE interpret_interprets SET transcribe_generation = ?, origin_transcribe_id = ?, origin_prev_transcribe_id = ?, tm_rotate = ? WHERE id = ? AND status = ? AND transcribe_generation = ?",
+			name:       "by peer call",
+			build:      func() (string, []any, error) { return buildListUnboundByPeerCall(id).ToSql() },
+			expectSQL:  goldenSelect + " FROM interpret_interprets WHERE status = ? AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL AND peer_call_id = ? ORDER BY tm_create ASC",
+			expectArgs: []any{"initiating", id.Bytes()},
 		},
 		{
-			interpret.SidePeer,
-			"UPDATE interpret_interprets SET transcribe_generation = ?, peer_transcribe_id = ?, peer_prev_transcribe_id = ?, tm_rotate = ? WHERE id = ? AND status = ? AND transcribe_generation = ?",
+			name:       "all, limited",
+			build:      func() (string, []any, error) { return buildListUnbound(20).ToSql() },
+			expectSQL:  goldenSelect + " FROM interpret_interprets WHERE status = ? AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL ORDER BY tm_create ASC LIMIT 20",
+			expectArgs: []any{"initiating"},
 		},
 	}
 
 	for _, tt := range tests {
-		t.Run(string(tt.side), func(t *testing.T) {
-			ub, err := buildRotateCommit(id, 2, tt.side, newID, prevID, next)
-			if err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-
-			sql, args, err := ub.ToSql()
+		t.Run(tt.name, func(t *testing.T) {
+			sql, args, err := tt.build()
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
 			if sql != tt.expectSQL {
 				t.Errorf("Wrong match.\nexpect: %s\ngot: %s", tt.expectSQL, sql)
 			}
-
-			// generation+1 is stored, the expected generation is compared
-			if args[0] != 3 || args[6] != 2 || args[5] != "progressing" {
-				t.Errorf("Wrong match. args: %v", args)
+			if !reflect.DeepEqual(args, tt.expectArgs) {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectArgs, args)
 			}
 		})
 	}
+}
 
-	if _, err := buildRotateCommit(id, 2, interpret.Side(""), newID, prevID, next); err == nil {
-		t.Errorf("Wrong match. an unknown side must be refused")
+func Test_buildBindCall_golden(t *testing.T) {
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a09")
+	call := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a0a")
+	now := time.Date(2023, time.February, 15, 4, 4, 0, 0, time.UTC)
+
+	sql, args, err := buildBindCall(id, call, &now).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := "UPDATE interpret_interprets SET call_id = ?, tm_update = ? WHERE id = ? AND status = ? AND call_id IS NULL AND tm_delete IS NULL"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+	if len(args) != 4 || !reflect.DeepEqual(args[2], id.Bytes()) || args[3] != "initiating" {
+		t.Errorf("Wrong match. args: %v", args)
 	}
 }

@@ -13,14 +13,13 @@ Interpret
         "customer_id": "<string>",
         "activeflow_id": "<string>",
         "confbridge_id": "<string>",
-        "origin_call_id": "<string>",
+        "call_id": "<string>",
         "peer_call_id": "<string>",
-        "origin_language": "<string>",
+        "language": "<string>",
         "peer_language": "<string>",
         "keep_original_audio": <boolean>,
         "original_attenuation_db": <integer>,
         "provider": "<string>",
-        "origin_voice_id": "<string>",
         "peer_voice_id": "<string>",
         "status": "<string>",
         "end_reason": "<string>",
@@ -39,15 +38,14 @@ Interpret
 * ``customer_id`` (UUID): The customer who owns the interpretation. Obtained from ``GET /customers``.
 * ``activeflow_id`` (UUID): The activeflow that started the interpretation. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` when started by the API.
 * ``confbridge_id`` (UUID): The two party connect that the calls are joined to.
-* ``origin_call_id`` (UUID): The call that started the interpretation. Obtained from ``GET /calls``.
-* ``peer_call_id`` (UUID): The connected call. Obtained from ``GET /calls``.
-* ``origin_language`` (String, BCP47): Language spoken on the origin call. See :ref:`Supported Languages <interpret-overview-supported_languages>`.
-* ``peer_language`` (String, BCP47): Language spoken on the peer call.
+* ``call_id`` (UUID): The call of this interpretation. Only this call is interpreted and controlled. Obtained from ``GET /calls``. Empty while the interpretation of a connected call waits for that call to answer.
+* ``peer_call_id`` (UUID): The other call of the connect. A reference only: its media is never touched. Obtained from ``GET /calls``.
+* ``language`` (String, BCP47): Language spoken on the call ``call_id``. See :ref:`Supported Languages <interpret-overview-supported_languages>`.
+* ``peer_language`` (String, BCP47): Language that the other party hears.
 * ``keep_original_audio`` (Boolean): ``true`` when the original voice stays audible but attenuated.
 * ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB.
 * ``provider`` (String): Text-to-speech provider. Empty is the platform default.
-* ``origin_voice_id`` (String): Voice that the origin call hears.
-* ``peer_voice_id`` (String): Voice that the peer call hears.
+* ``peer_voice_id`` (String): Voice that the other party hears.
 * ``status`` (enum string): See :ref:`Status <interpret-struct-interpret-status>`.
 * ``end_reason`` (enum string): See :ref:`End reason <interpret-struct-interpret-end_reason>`. Empty while the interpretation is active.
 * ``utterance_count`` (Integer): Number of interpreted utterances.
@@ -70,14 +68,13 @@ Example
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "activeflow_id": "00000000-0000-0000-0000-000000000000",
         "confbridge_id": "0d1e2f3a-4b5c-6789-2345-678901abcdef",
-        "origin_call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "peer_call_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-        "origin_language": "en-US",
+        "language": "en-US",
         "peer_language": "es-ES",
         "keep_original_audio": false,
         "original_attenuation_db": 12,
         "provider": "elevenlabs",
-        "origin_voice_id": "21m00Tcm4TlvDq8ikWAM",
         "peer_voice_id": "AZnzlk1XvdvUeBnXmlld",
         "status": "progressing",
         "end_reason": "",
@@ -97,10 +94,10 @@ Status
 =========== ==========================================================================
 Status      Description
 =========== ==========================================================================
-initiating  Waiting for both calls to be answered.
+initiating  Waiting to be started, or for the connected call to answer.
 starting    The media is being prepared.
 progressing Interpreting.
-ending      Being stopped. The original voices are restored.
+ending      Being stopped. The original voice of the call is restored.
 ended       Finished.
 failed      Finished by a failure.
 =========== ==========================================================================
@@ -114,7 +111,7 @@ End reason         Description
 ================== ==========================================================================
 api_stop           Stopped by ``POST /interprets/{id}/stop``.
 flow_stop          Stopped by the ``interpret_stop`` action or by a failed connect.
-call_hangup        One of the calls hung up.
+call_hangup        The call or the other call of the connect hung up.
 structure_changed  The call is no longer a two party connect.
 failure            Failed while running.
 start_failed       Could not start.
@@ -158,3 +155,30 @@ Utterance
 * ``tm_play_start_est`` (string, ISO 8601): Estimated time that the translation started to play.
 * ``latency_ms`` (Integer): Milliseconds from the final recognition result to the moment the translation was handed to the text-to-speech.
 * ``tm_create`` (string, ISO 8601): Timestamp when the utterance was created.
+
+
+.. _interpret-struct-utterance-failed:
+
+Utterance failed
+================
+The payload of the ``interpret_utterance_failed`` event. It carries no customer content.
+
+.. code::
+
+    {
+        "id": "<string>",
+        "customer_id": "<string>",
+        "speaker_call_id": "<string>",
+        "listener_call_id": "<string>",
+        "stage": "<string>",
+        "error": "<string>",
+        "tm_create": "<string>"
+    }
+
+* ``id`` (UUID): The interpretation that the failed utterance belongs to.
+* ``customer_id`` (UUID): The customer who owns the interpretation.
+* ``speaker_call_id`` (UUID): The call that the words came from.
+* ``listener_call_id`` (UUID): The call that would have heard the translation.
+* ``stage`` (String): The stage that failed: ``stt``, ``translate``, ``tts`` or ``queue``.
+* ``error`` (String, Optional): The class of a translation failure. It is set only when ``stage`` is ``translate``. The value is ``http_<status>`` or ``http_<status>_<ENUM>`` when the translation provider answered with an error (for example ``http_404`` or ``http_404_NOT_FOUND``, where ``<status>`` is the HTTP status and ``<ENUM>`` is the status name of the provider), or one of ``timeout``, ``parse_error``, ``empty_response``, ``key_not_configured`` and ``request_failed``. It never contains the provider message or the text.
+* ``tm_create`` (string, ISO 8601): Timestamp when the failure was recorded.

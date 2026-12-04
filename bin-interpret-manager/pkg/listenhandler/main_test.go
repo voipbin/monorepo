@@ -24,6 +24,7 @@ import (
 
 var (
 	testID         = uuid.FromStringOrNil("6f1c0a52-3d0e-4a0c-9d1a-0a1b2c3d4e01")
+	testID2        = uuid.FromStringOrNil("6f1c0a52-3d0e-4a0c-9d1a-0a1b2c3d4e07")
 	testCustomerID = uuid.FromStringOrNil("6f1c0a52-3d0e-4a0c-9d1a-0a1b2c3d4e02")
 	testActiveID   = uuid.FromStringOrNil("6f1c0a52-3d0e-4a0c-9d1a-0a1b2c3d4e03")
 	testCallID     = uuid.FromStringOrNil("6f1c0a52-3d0e-4a0c-9d1a-0a1b2c3d4e04")
@@ -140,7 +141,7 @@ func Test_processRequest_notfound(t *testing.T) {
 }
 
 func Test_processRequest_interprets_post(t *testing.T) {
-	opts := interpret.Options{OriginLanguage: "en-US", PeerLanguage: "ko-KR", KeepOriginalAudio: true, OriginalAttenuationDB: 12, Provider: "gcp"}
+	opts := interpret.Options{Language: "en-US", PeerLanguage: "ko-KR", KeepOriginalAudio: true, OriginalAttenuationDB: 12, Provider: "gcp"}
 	session := &interpret.Interpret{}
 	session.ID = testID
 
@@ -235,31 +236,77 @@ func Test_processRequest_interprets_post(t *testing.T) {
 }
 
 func Test_processRequest_confbridge_post(t *testing.T) {
-	opts := interpret.Options{OriginLanguage: "en-US", PeerLanguage: "ja-JP"}
+	originOpts := &interpret.Options{Language: "en-US", PeerLanguage: "ja-JP", PeerVoiceID: "v1"}
+	peerOpts := &interpret.Options{Language: "ja-JP", PeerLanguage: "en-US", PeerVoiceID: "v2"}
 	session := &interpret.Interpret{}
 	session.ID = testID
+	session2 := &interpret.Interpret{}
+	session2.ID = testID2
 
-	body, _ := json.Marshal(map[string]any{
-		"customer_id":    testCustomerID,
-		"activeflow_id":  testActiveID,
-		"confbridge_id":  testConfID,
-		"origin_call_id": testOriginCall,
-		"options":        opts,
-	})
+	newBody := func(origin, peer *interpret.Options) []byte {
+		m := map[string]any{
+			"customer_id":    testCustomerID,
+			"activeflow_id":  testActiveID,
+			"confbridge_id":  testConfID,
+			"origin_call_id": testOriginCall,
+		}
+		if origin != nil {
+			m["origin_options"] = origin
+		}
+		if peer != nil {
+			m["peer_options"] = peer
+		}
+		b, _ := json.Marshal(m)
+		return b
+	}
+	body := newBody(originOpts, peerOpts)
 
 	tests := []struct {
 		name     string
 		data     []byte
 		setup    func(m *interprethandler.MockInterpretHandler)
 		wantCode int
+		wantIDs  []uuid.UUID
 	}{
 		{
-			name: "normal",
+			name: "both sides",
 			data: body,
 			setup: func(m *interprethandler.MockInterpretHandler) {
-				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, opts).Return(session, nil)
+				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, originOpts, peerOpts).
+					Return([]*interpret.Interpret{session, session2}, nil)
 			},
 			wantCode: 200,
+			wantIDs:  []uuid.UUID{testID, testID2},
+		},
+		{
+			name: "origin side only",
+			data: newBody(originOpts, nil),
+			setup: func(m *interprethandler.MockInterpretHandler) {
+				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, originOpts, (*interpret.Options)(nil)).
+					Return([]*interpret.Interpret{session}, nil)
+			},
+			wantCode: 200,
+			wantIDs:  []uuid.UUID{testID},
+		},
+		{
+			name: "peer side only",
+			data: newBody(nil, peerOpts),
+			setup: func(m *interprethandler.MockInterpretHandler) {
+				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, (*interpret.Options)(nil), peerOpts).
+					Return([]*interpret.Interpret{session2}, nil)
+			},
+			wantCode: 200,
+			wantIDs:  []uuid.UUID{testID2},
+		},
+		{
+			name: "nil result is an empty array",
+			data: newBody(nil, nil),
+			setup: func(m *interprethandler.MockInterpretHandler) {
+				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, (*interpret.Options)(nil), (*interpret.Options)(nil)).
+					Return(nil, nil)
+			},
+			wantCode: 200,
+			wantIDs:  []uuid.UUID{},
 		},
 		{
 			name:     "invalid json",
@@ -271,7 +318,7 @@ func Test_processRequest_confbridge_post(t *testing.T) {
 			name: "voipbin error",
 			data: body,
 			setup: func(m *interprethandler.MockInterpretHandler) {
-				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, opts).
+				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, originOpts, peerOpts).
 					Return(nil, cerrors.NotFound(commonoutline.ServiceNameInterpretManager, "not_found", "x"))
 			},
 			wantCode: 404,
@@ -280,7 +327,7 @@ func Test_processRequest_confbridge_post(t *testing.T) {
 			name: "unexpected error",
 			data: body,
 			setup: func(m *interprethandler.MockInterpretHandler) {
-				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, opts).Return(nil, errors.New("boom"))
+				m.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, originOpts, peerOpts).Return(nil, errors.New("boom"))
 			},
 			wantCode: 500,
 		},
@@ -296,7 +343,23 @@ func Test_processRequest_confbridge_post(t *testing.T) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 			if res.StatusCode != tt.wantCode {
-				t.Errorf("status = %d, want %d", res.StatusCode, tt.wantCode)
+				t.Fatalf("status = %d, want %d", res.StatusCode, tt.wantCode)
+			}
+			if tt.wantIDs != nil {
+				if string(res.Data) == "null" {
+					t.Fatalf("the body must be a JSON array, got null")
+				}
+				var got []*interpret.Interpret
+				if errUnmarshal := json.Unmarshal(res.Data, &got); errUnmarshal != nil {
+					t.Fatalf("could not unmarshal the response: %v", errUnmarshal)
+				}
+				ids := []uuid.UUID{}
+				for _, g := range got {
+					ids = append(ids, g.ID)
+				}
+				if !reflect.DeepEqual(ids, tt.wantIDs) {
+					t.Errorf("ids = %v, want %v", ids, tt.wantIDs)
+				}
 			}
 		})
 	}
@@ -315,6 +378,7 @@ func Test_processRequest_stop_post(t *testing.T) {
 		data     []byte
 		setup    func(m *interprethandler.MockInterpretHandler)
 		wantCode int
+		wantArr  bool
 	}{
 		{
 			name: "by call",
@@ -328,13 +392,23 @@ func Test_processRequest_stop_post(t *testing.T) {
 			name: "by confbridge",
 			data: byConf,
 			setup: func(m *interprethandler.MockInterpretHandler) {
-				m.EXPECT().StopByConfbridge(gomock.Any(), testConfID).Return(session, nil)
+				m.EXPECT().StopByConfbridge(gomock.Any(), testConfID).Return([]*interpret.Interpret{session}, nil)
 			},
 			wantCode: 200,
+			wantArr:  true,
 		},
-		{"invalid json", []byte("{"), func(m *interprethandler.MockInterpretHandler) {}, 400},
-		{"empty object", []byte(`{}`), func(m *interprethandler.MockInterpretHandler) {}, 400},
-		{"both ids", both, func(m *interprethandler.MockInterpretHandler) {}, 400},
+		{
+			name: "by confbridge nothing active",
+			data: byConf,
+			setup: func(m *interprethandler.MockInterpretHandler) {
+				m.EXPECT().StopByConfbridge(gomock.Any(), testConfID).Return(nil, nil)
+			},
+			wantCode: 200,
+			wantArr:  true,
+		},
+		{"invalid json", []byte("{"), func(m *interprethandler.MockInterpretHandler) {}, 400, false},
+		{"empty object", []byte(`{}`), func(m *interprethandler.MockInterpretHandler) {}, 400, false},
+		{"both ids", both, func(m *interprethandler.MockInterpretHandler) {}, 400, false},
 		{
 			name: "by call not found",
 			data: byCall,
@@ -372,7 +446,13 @@ func Test_processRequest_stop_post(t *testing.T) {
 				t.Fatalf("unexpected error: %v", err)
 			}
 			if res.StatusCode != tt.wantCode {
-				t.Errorf("status = %d, want %d", res.StatusCode, tt.wantCode)
+				t.Fatalf("status = %d, want %d", res.StatusCode, tt.wantCode)
+			}
+			if tt.wantCode == 200 {
+				isArr := len(res.Data) > 0 && res.Data[0] == '['
+				if isArr != tt.wantArr {
+					t.Errorf("array body = %v, want %v. body: %s", isArr, tt.wantArr, res.Data)
+				}
 			}
 		})
 	}
@@ -428,6 +508,18 @@ func Test_processRequest_list_get(t *testing.T) {
 			data:     []byte("{bad"),
 			setup:    func(m *interprethandler.MockInterpretHandler) {},
 			wantCode: 400,
+		},
+		{
+			name: "call_id filter",
+			uri:  "/v1/interprets?page_size=10",
+			data: []byte(`{"call_id":"` + testCallID.String() + `","origin_call_id":"` + testOriginCall.String() + `"}`),
+			setup: func(m *interprethandler.MockInterpretHandler) {
+				m.EXPECT().List(gomock.Any(), uint64(10), "", map[interpret.Field]any{
+					interpret.FieldCallID: testCallID,
+				}).Return([]*interpret.Interpret{item}, nil)
+			},
+			wantCode:    200,
+			wantListLen: 1,
 		},
 		{
 			name: "unknown filter field is ignored",

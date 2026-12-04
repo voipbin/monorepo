@@ -19,6 +19,7 @@ import (
 
 	"monorepo/bin-interpret-manager/models/interpret"
 	"monorepo/bin-interpret-manager/pkg/cachehandler"
+	"monorepo/bin-interpret-manager/pkg/dbhandler"
 )
 
 // expectSessionOfCall makes the call resolve to the row.
@@ -27,18 +28,51 @@ func (fx *fixture) expectSessionOfCall(callID uuid.UUID, row *interpret.Interpre
 	fx.db.EXPECT().InterpretGet(gomock.Any(), row.ID).Return(row, nil)
 }
 
-// expectSessionOfConfbridge makes the confbridge resolve to the row.
-func (fx *fixture) expectSessionOfConfbridge(cbID uuid.UUID, row *interpret.Interpret) {
-	fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), cbID).Return(row.ID, nil)
-	fx.db.EXPECT().InterpretGet(gomock.Any(), row.ID).Return(row, nil)
+// expectSessionsOfConfbridge makes the confbridge set resolve to the rows.
+func (fx *fixture) expectSessionsOfConfbridge(cbID uuid.UUID, rows ...*interpret.Interpret) {
+	ids := []uuid.UUID{}
+	for _, row := range rows {
+		ids = append(ids, row.ID)
+	}
+	fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), cbID).Return(ids, nil)
+	for _, row := range rows {
+		fx.db.EXPECT().InterpretGet(gomock.Any(), row.ID).Return(row, nil)
+	}
 }
 
-// expectEnd expects the transition to ending with the reason. The compare and set is answered
-// with "lost" so that no background cleanup starts and the test stays deterministic.
-func (fx *fixture) expectEnd(reason interpret.EndReason) {
-	fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), idSession,
+// expectSessionOfConfbridge makes the confbridge resolve to the one row.
+func (fx *fixture) expectSessionOfConfbridge(cbID uuid.UUID, row *interpret.Interpret) {
+	fx.expectSessionsOfConfbridge(cbID, row)
+}
+
+// expectEndOf expects the transition of the session to ending with the reason. The compare and set is
+// answered with "lost" so that no background cleanup starts and the test stays deterministic.
+func (fx *fixture) expectEndOf(id uuid.UUID, reason interpret.EndReason) {
+	fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), id,
 		[]interpret.Status{interpret.StatusInitiating, interpret.StatusStarting, interpret.StatusProgressing},
 		interpret.StatusEnding, reason, gomock.Any()).Return(false, nil)
+}
+
+// expectEnd expects the end of the test session.
+func (fx *fixture) expectEnd(reason interpret.EndReason) {
+	fx.expectEndOf(idSession, reason)
+}
+
+// expectNoUnbound expects the lookup of the unbound peer rows of the call, with no rows.
+func (fx *fixture) expectNoUnbound(callID uuid.UUID) {
+	fx.db.EXPECT().InterpretListUnboundByPeerCall(gomock.Any(), callID).Return(nil, nil)
+}
+
+// testUnboundRow returns a peer row that waits for its call: no call, the origin call as the reference.
+func testUnboundRow(id uuid.UUID) *interpret.Interpret {
+	r := testRow(interpret.StatusInitiating)
+	r.ID = id
+	r.CallID = uuid.Nil
+	r.PeerCallID = idOriginCall
+	r.Language = "es-ES"
+	r.PeerLanguage = "en-US"
+
+	return r
 }
 
 func Test_sessionLookups_errors(t *testing.T) {
@@ -46,6 +80,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 
 	t.Run("call lookup error", func(t *testing.T) {
 		fx := newFixture(t)
+		fx.expectNoUnbound(idOriginCall)
 		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idOriginCall).Return(uuid.Nil, boom)
 		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
@@ -54,6 +89,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 
 	t.Run("call without session", func(t *testing.T) {
 		fx := newFixture(t)
+		fx.expectNoUnbound(idOriginCall)
 		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idOriginCall).Return(uuid.Nil, cachehandler.ErrNotFound)
 		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); err != nil {
 			t.Errorf("Wrong match. got: %v", err)
@@ -62,6 +98,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 
 	t.Run("row read error", func(t *testing.T) {
 		fx := newFixture(t)
+		fx.expectNoUnbound(idOriginCall)
 		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idOriginCall).Return(idSession, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
 		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); !errors.Is(err, boom) {
@@ -71,7 +108,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 
 	t.Run("confbridge lookup error", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(uuid.Nil, boom)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return(nil, boom)
 		if err := fx.h.EventCMConfbridgeTerminated(context.Background(), &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
@@ -79,8 +116,27 @@ func Test_sessionLookups_errors(t *testing.T) {
 
 	t.Run("confbridge without session", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(uuid.Nil, cachehandler.ErrNotFound)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil)
 		if err := fx.h.EventCMConfbridgeTerminated(context.Background(), &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}); err != nil {
+			t.Errorf("Wrong match. got: %v", err)
+		}
+	})
+
+	t.Run("a member whose row is gone is skipped, a read error is returned", func(t *testing.T) {
+		fx := newFixture(t)
+		gone := tid(81)
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{gone, idSession}, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), gone).Return(nil, dbhandler.ErrNotFound)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil)
+		fx.expectEnd(interpret.EndReasonStructureChanged)
+		if err := fx.h.EventCMConfbridgeTerminated(context.Background(), &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}); err != nil {
+			t.Errorf("Wrong match. got: %v", err)
+		}
+
+		fx2 := newFixture(t)
+		fx2.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
+		fx2.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
+		if err := fx2.h.EventCMConfbridgeTerminated(context.Background(), &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -91,33 +147,117 @@ func Test_EventCMCallHangup(t *testing.T) {
 		name string
 
 		status   interpret.Status
-		callID   uuid.UUID
 		expectEn bool
 	}{
-		{"initiating origin hangs up", interpret.StatusInitiating, idOriginCall, true},
-		{"initiating peer leg comes and goes", interpret.StatusInitiating, idPeerCall, false},
-		{"starting origin", interpret.StatusStarting, idOriginCall, true},
-		{"starting peer", interpret.StatusStarting, idPeerCall, true},
-		{"progressing origin", interpret.StatusProgressing, idOriginCall, true},
-		{"progressing peer", interpret.StatusProgressing, idPeerCall, true},
-		{"ending is left to its owner", interpret.StatusEnding, idOriginCall, false},
-		{"ended", interpret.StatusEnded, idOriginCall, false},
-		{"failed", interpret.StatusFailed, idOriginCall, false},
+		{"initiating session of the call", interpret.StatusInitiating, true},
+		{"starting", interpret.StatusStarting, true},
+		{"progressing", interpret.StatusProgressing, true},
+		{"ending is left to its owner", interpret.StatusEnding, false},
+		{"ended", interpret.StatusEnded, false},
+		{"failed", interpret.StatusFailed, false},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			fx := newFixture(t)
-			fx.expectSessionOfCall(tt.callID, testRow(tt.status))
+			fx.expectNoUnbound(idOriginCall)
+			fx.expectSessionOfCall(idOriginCall, testRow(tt.status))
 			if tt.expectEn {
 				fx.expectEnd(interpret.EndReasonCallHangup)
 			}
 
-			if err := fx.h.EventCMCallHangup(context.Background(), mkCall(tt.callID, cmcall.StatusHangup)); err != nil {
+			if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
 	}
+
+	t.Run("a session of an initiating origin is not ended by the hangup of its other call", func(t *testing.T) {
+		// the other call holds no key of this session, so the lookup of its session finds nothing
+		fx := newFixture(t)
+		fx.expectNoUnbound(idPeerCall)
+		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idPeerCall).Return(uuid.Nil, cachehandler.ErrNotFound)
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idPeerCall, cmcall.StatusHangup)); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+	})
+
+	t.Run("a key holder that is not bound to the call is not ended", func(t *testing.T) {
+		fx := newFixture(t)
+		row := testRow(interpret.StatusProgressing)
+		row.CallID = tid(55)
+		fx.expectNoUnbound(idOriginCall)
+		fx.expectSessionOfCall(idOriginCall, row)
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+	})
+}
+
+// The hangup of the origin call ends the peer rows that wait for their call, also when no session has the
+// origin call (interpret_speakers = peer). The lookup of the unbound rows runs before the session lookup.
+func Test_EventCMCallHangup_unboundPeerRow(t *testing.T) {
+	unbound := testUnboundRow(tid(90))
+
+	t.Run("peer only connect: no session on the origin call", func(t *testing.T) {
+		fx := newFixture(t)
+		gomock.InOrder(
+			fx.db.EXPECT().InterpretListUnboundByPeerCall(gomock.Any(), idOriginCall).Return([]*interpret.Interpret{unbound}, nil),
+			fx.cache.EXPECT().CallSessionGet(gomock.Any(), idOriginCall).Return(uuid.Nil, cachehandler.ErrNotFound),
+		)
+		fx.expectEndOf(unbound.ID, interpret.EndReasonCallHangup)
+
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+	})
+
+	t.Run("both sessions: the origin session and the unbound peer row end", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.db.EXPECT().InterpretListUnboundByPeerCall(gomock.Any(), idOriginCall).Return([]*interpret.Interpret{unbound}, nil)
+		fx.expectEndOf(unbound.ID, interpret.EndReasonCallHangup)
+		fx.expectSessionOfCall(idOriginCall, testRow(interpret.StatusInitiating))
+		fx.expectEnd(interpret.EndReasonCallHangup)
+
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+	})
+
+	t.Run("a failing lookup is returned and the session of the call still ends", func(t *testing.T) {
+		fx := newFixture(t)
+		boom := errors.New("db down")
+		fx.db.EXPECT().InterpretListUnboundByPeerCall(gomock.Any(), idOriginCall).Return(nil, boom)
+		fx.expectSessionOfCall(idOriginCall, testRow(interpret.StatusProgressing))
+		fx.expectEnd(interpret.EndReasonCallHangup)
+
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); !errors.Is(err, boom) {
+			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
+		}
+	})
+
+	t.Run("a failing end of the unbound row is returned", func(t *testing.T) {
+		fx := newFixture(t)
+		boom := errors.New("cas failed")
+		fx.db.EXPECT().InterpretListUnboundByPeerCall(gomock.Any(), idOriginCall).Return([]*interpret.Interpret{unbound}, nil)
+		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), unbound.ID, gomock.Any(), interpret.StatusEnding, interpret.EndReasonCallHangup, gomock.Any()).Return(false, boom)
+		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idOriginCall).Return(uuid.Nil, cachehandler.ErrNotFound)
+
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); !errors.Is(err, boom) {
+			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
+		}
+	})
+
+	t.Run("a session lookup error is returned", func(t *testing.T) {
+		fx := newFixture(t)
+		boom := errors.New("redis down")
+		fx.expectNoUnbound(idOriginCall)
+		fx.cache.EXPECT().CallSessionGet(gomock.Any(), idOriginCall).Return(uuid.Nil, boom)
+
+		if err := fx.h.EventCMCallHangup(context.Background(), mkCall(idOriginCall, cmcall.StatusHangup)); !errors.Is(err, boom) {
+			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
+		}
+	})
 }
 
 func Test_EventCMConfbridgeLeaved(t *testing.T) {
@@ -135,21 +275,21 @@ func Test_EventCMConfbridgeLeaved(t *testing.T) {
 		{name: "ended ignores the leave", status: interpret.StatusEnded, leaved: idOriginCall, expectNo: true},
 		{name: "a third call that leaves is ignored", status: interpret.StatusProgressing, leaved: tid(50), expectNo: true},
 		{
-			name: "leaved call is hung up", status: interpret.StatusProgressing, leaved: idOriginCall,
+			name: "own call leaves and is hung up", status: interpret.StatusProgressing, leaved: idOriginCall,
 			callGet: func(fx *fixture) {
 				fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(mkCall(idOriginCall, cmcall.StatusHangup), nil)
 			},
 			expect: interpret.EndReasonCallHangup,
 		},
 		{
-			name: "leaved call is still up (moved away)", status: interpret.StatusProgressing, leaved: idPeerCall,
+			name: "peer_call_id leaves and is still up (moved away)", status: interpret.StatusProgressing, leaved: idPeerCall,
 			callGet: func(fx *fixture) {
 				fx.req.EXPECT().CallV1CallGet(gomock.Any(), idPeerCall).Return(mkCall(idPeerCall, cmcall.StatusProgressing), nil)
 			},
 			expect: interpret.EndReasonStructureChanged,
 		},
 		{
-			name: "leaved call cannot be read", status: interpret.StatusStarting, leaved: idPeerCall,
+			name: "starting session, leaved call cannot be read", status: interpret.StatusStarting, leaved: idPeerCall,
 			callGet: func(fx *fixture) {
 				fx.req.EXPECT().CallV1CallGet(gomock.Any(), idPeerCall).Return(nil, errors.New("boom"))
 			},
@@ -175,6 +315,76 @@ func Test_EventCMConfbridgeLeaved(t *testing.T) {
 			}
 		})
 	}
+}
+
+// One event is applied to every session of the confbridge: the leave of a call of a connect ends both
+// sessions (the structure rule), each with its own end, and the early media leg of an initiating
+// multi destination connect ends none.
+func Test_EventCMConfbridgeLeaved_twoSessions(t *testing.T) {
+	originRow := testRow(interpret.StatusProgressing)
+	peerRow := testPeerRowMedia(interpret.StatusProgressing)
+	peerRow.ID = tid(91)
+
+	leave := func(callID uuid.UUID) *cmconfbridge.EventConfbridgeLeaved {
+		return &cmconfbridge.EventConfbridgeLeaved{
+			Confbridge:   cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}},
+			LeavedCallID: callID,
+		}
+	}
+
+	t.Run("both running sessions end by the same leave", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.expectSessionsOfConfbridge(idConfbridge, originRow, peerRow)
+		fx.req.EXPECT().CallV1CallGet(gomock.Any(), idPeerCall).Return(mkCall(idPeerCall, cmcall.StatusProgressing), nil).Times(2)
+		fx.expectEndOf(originRow.ID, interpret.EndReasonStructureChanged)
+		fx.expectEndOf(peerRow.ID, interpret.EndReasonStructureChanged)
+
+		if err := fx.h.EventCMConfbridgeLeaved(context.Background(), leave(idPeerCall)); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+	})
+
+	t.Run("initiating sessions ignore the leave of an early media leg", func(t *testing.T) {
+		// strict mocks: no end, no call read. The origin row is initiating and the peer row is unbound
+		// and only retries its bind in the background
+		fx := newFixture(t)
+		o := testRow(interpret.StatusInitiating)
+		u := testUnboundRow(tid(92))
+		fx.expectSessionsOfConfbridge(idConfbridge, o, u)
+		done := make(chan struct{})
+		// the bind retry of the unbound row: the row is read again and found bound by someone else
+		fx.db.EXPECT().InterpretGet(gomock.Any(), u.ID).DoAndReturn(func(_ context.Context, _ uuid.UUID) (*interpret.Interpret, error) {
+			onceCloser(done)()
+			return testRow(interpret.StatusProgressing), nil
+		})
+
+		if err := fx.h.EventCMConfbridgeLeaved(context.Background(), leave(tid(93))); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+		waitDone(t, done)
+	})
+
+	t.Run("a failing end is returned and the other session still ends", func(t *testing.T) {
+		fx := newFixture(t)
+		boom := errors.New("cas failed")
+		fx.expectSessionsOfConfbridge(idConfbridge, originRow, peerRow)
+		fx.req.EXPECT().CallV1CallGet(gomock.Any(), idPeerCall).Return(mkCall(idPeerCall, cmcall.StatusProgressing), nil).Times(2)
+		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), originRow.ID, gomock.Any(), interpret.StatusEnding, gomock.Any(), gomock.Any()).Return(false, boom)
+		fx.expectEndOf(peerRow.ID, interpret.EndReasonStructureChanged)
+
+		if err := fx.h.EventCMConfbridgeLeaved(context.Background(), leave(idPeerCall)); !errors.Is(err, boom) {
+			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
+		}
+	})
+
+	t.Run("lookup error", func(t *testing.T) {
+		fx := newFixture(t)
+		boom := errors.New("redis down")
+		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return(nil, boom)
+		if err := fx.h.EventCMConfbridgeLeaved(context.Background(), leave(idPeerCall)); !errors.Is(err, boom) {
+			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
+		}
+	})
 }
 
 func Test_EventCMConfbridgeTerminated(t *testing.T) {
@@ -205,6 +415,39 @@ func Test_EventCMConfbridgeTerminated(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("every session is ended, the initiating and the unbound one too", func(t *testing.T) {
+		fx := newFixture(t)
+		o := testRow(interpret.StatusInitiating)
+		u := testUnboundRow(tid(94))
+		p := testPeerRowMedia(interpret.StatusProgressing)
+		p.ID = tid(95)
+		fx.expectSessionsOfConfbridge(idConfbridge, o, u, p)
+		fx.expectEndOf(o.ID, interpret.EndReasonStructureChanged)
+		fx.expectEndOf(u.ID, interpret.EndReasonStructureChanged)
+		fx.expectEndOf(p.ID, interpret.EndReasonStructureChanged)
+
+		cb := &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}
+		if err := fx.h.EventCMConfbridgeTerminated(context.Background(), cb); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+	})
+
+	t.Run("a failing end is returned and the others still end", func(t *testing.T) {
+		fx := newFixture(t)
+		boom := errors.New("cas failed")
+		a := testRow(interpret.StatusProgressing)
+		b := testPeerRowMedia(interpret.StatusProgressing)
+		b.ID = tid(96)
+		fx.expectSessionsOfConfbridge(idConfbridge, a, b)
+		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), a.ID, gomock.Any(), interpret.StatusEnding, gomock.Any(), gomock.Any()).Return(false, boom)
+		fx.expectEndOf(b.ID, interpret.EndReasonStructureChanged)
+
+		cb := &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}
+		if err := fx.h.EventCMConfbridgeTerminated(context.Background(), cb); !errors.Is(err, boom) {
+			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
+		}
+	})
 }
 
 func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
@@ -222,7 +465,7 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 	for name, fn := range run {
 		t.Run(name+" promotes an initiating session in the background", func(t *testing.T) {
 			fx := newFixture(t)
-			fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(idSession, nil)
+			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
 			done := make(chan struct{})
 			finish := onceCloser(done)
 			gomock.InOrder(
@@ -231,6 +474,28 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).DoAndReturn(func(_ context.Context, _ uuid.UUID) (*interpret.Interpret, error) {
 					finish()
 					return testRow(interpret.StatusProgressing), nil
+				}),
+			)
+
+			if err := fn(fx.h); err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			waitDone(t, done)
+		})
+
+		t.Run(name+" tries to bind an unbound peer row in the background", func(t *testing.T) {
+			fx := newFixture(t)
+			u := testUnboundRow(tid(97))
+			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{u.ID}, nil)
+			done := make(chan struct{})
+			finish := onceCloser(done)
+			gomock.InOrder(
+				fx.db.EXPECT().InterpretGet(gomock.Any(), u.ID).Return(u, nil),
+				fx.db.EXPECT().InterpretGet(gomock.Any(), u.ID).Return(u, nil),
+				// only one call is joined: the condition does not hold and nothing is bound
+				fx.req.EXPECT().CallV1ConfbridgeGet(gomock.Any(), idConfbridge).DoAndReturn(func(_ context.Context, _ uuid.UUID) (*cmconfbridge.Confbridge, error) {
+					finish()
+					return cbConnect(map[string]uuid.UUID{"a": idOriginCall}), nil
 				}),
 			)
 
@@ -250,9 +515,18 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 
 		t.Run(name+" ignores a confbridge without session", func(t *testing.T) {
 			fx := newFixture(t)
-			fx.cache.EXPECT().ConfbridgeSessionGet(gomock.Any(), idConfbridge).Return(uuid.Nil, cachehandler.ErrNotFound)
+			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil)
 			if err := fn(fx.h); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
+
+		t.Run(name+" returns the lookup error", func(t *testing.T) {
+			fx := newFixture(t)
+			boom := errors.New("redis down")
+			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return(nil, boom)
+			if err := fn(fx.h); !errors.Is(err, boom) {
+				t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
 			}
 		})
 	}
@@ -268,8 +542,8 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 }
 
 func Test_transcribeLost(t *testing.T) {
-	active := &cachehandler.TranscribeValue{Session: idSession, Side: interpret.SideOrigin, State: cachehandler.TranscribeStateActive}
-	retiring := &cachehandler.TranscribeValue{Session: idSession, Side: interpret.SideOrigin, State: cachehandler.TranscribeStateRetiring}
+	active := &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateActive}
+	retiring := &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateRetiring}
 
 	tests := []struct {
 		name string
@@ -277,18 +551,15 @@ func Test_transcribeLost(t *testing.T) {
 		value  *cachehandler.TranscribeValue
 		status interpret.Status
 
-		originCall *cmcall.Call
-		peerCall   *cmcall.Call
+		call *cmcall.Call // the session call as call-manager reports it. nil: it cannot be read
 
 		expect interpret.EndReason // empty: no end
 	}{
-		{name: "active transcribe stopped, calls fine", value: active, status: interpret.StatusProgressing,
-			originCall: mkCall(idOriginCall, cmcall.StatusProgressing), peerCall: mkCall(idPeerCall, cmcall.StatusProgressing), expect: interpret.EndReasonFailure},
-		{name: "origin call hung up first", value: active, status: interpret.StatusProgressing,
-			originCall: mkCall(idOriginCall, cmcall.StatusHangup), peerCall: mkCall(idPeerCall, cmcall.StatusProgressing), expect: interpret.EndReasonCallHangup},
-		{name: "peer call hung up first", value: active, status: interpret.StatusProgressing,
-			originCall: mkCall(idOriginCall, cmcall.StatusProgressing), peerCall: mkCall(idPeerCall, cmcall.StatusHangup), expect: interpret.EndReasonCallHangup},
-		{name: "calls cannot be read", value: active, status: interpret.StatusProgressing, expect: interpret.EndReasonFailure},
+		{name: "active transcribe stopped, call fine", value: active, status: interpret.StatusProgressing,
+			call: mkCall(idOriginCall, cmcall.StatusProgressing), expect: interpret.EndReasonFailure},
+		{name: "call hung up first", value: active, status: interpret.StatusProgressing,
+			call: mkCall(idOriginCall, cmcall.StatusHangup), expect: interpret.EndReasonCallHangup},
+		{name: "call cannot be read", value: active, status: interpret.StatusProgressing, expect: interpret.EndReasonFailure},
 		{name: "retiring transcribe is ignored", value: retiring, status: interpret.StatusProgressing},
 		{name: "starting session is ignored", value: active, status: interpret.StatusStarting},
 		{name: "ending session is ignored", value: active, status: interpret.StatusEnding},
@@ -312,7 +583,12 @@ func Test_transcribeLost(t *testing.T) {
 				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(tt.status), nil)
 
 				if tt.expect != "" {
-					fx.stubPair(tt.originCall, tt.peerCall, nil)
+					// strict mock: only the session call is read, never the peer call
+					if tt.call != nil {
+						fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(tt.call, nil)
+					} else {
+						fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(nil, errors.New("boom"))
+					}
 					fx.expectEnd(tt.expect)
 				}
 
@@ -326,7 +602,7 @@ func Test_transcribeLost(t *testing.T) {
 	t.Run("a retired predecessor that is still marked active is ignored", func(t *testing.T) {
 		fx := newFixture(t)
 		row := testRowMedia(interpret.StatusProgressing)
-		row.OriginTranscribeID = tid(70) // the successor
+		row.TranscribeID = tid(70) // the successor
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(active, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
 		if err := fx.h.EventTMTranscribeDone(context.Background(), &tmtranscribe.Transcribe{Identity: commonidentity.Identity{ID: idOriginTr}}); err != nil {
@@ -364,7 +640,7 @@ func Test_transcribeLost(t *testing.T) {
 
 func Test_EventTMSpeech(t *testing.T) {
 	at := testNow.Add(-2 * time.Second)
-	value := &cachehandler.TranscribeValue{Session: idSession, Side: interpret.SideOrigin, State: cachehandler.TranscribeStateActive}
+	value := &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateActive}
 
 	t.Run("started with the event time", func(t *testing.T) {
 		fx := newFixture(t)

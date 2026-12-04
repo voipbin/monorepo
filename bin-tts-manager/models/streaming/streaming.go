@@ -61,6 +61,7 @@ const (
 	ReferenceTypeNone       ReferenceType = ""           // reference type is not set
 	ReferenceTypeCall       ReferenceType = "call"       // reference type is a call
 	ReferenceTypeConfbridge ReferenceType = "confbridge" // reference type is a confbridge (conference bridge)
+	ReferenceTypeCallJoin   ReferenceType = "call_join"  // reference type is the join leg of a call (internal use only)
 )
 
 type VendorName string

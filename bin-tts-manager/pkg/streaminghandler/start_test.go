@@ -52,6 +52,23 @@ func Test_Start(t *testing.T) {
 			// websocketConnect will fail because there is no real WebSocket server
 			expectErr: true,
 		},
+		{
+			name: "call_join reference type is passed to CallV1ExternalMediaStart unchanged",
+
+			customerID:    uuid.FromStringOrNil("e1d034f4-e9df-11ef-990b-2f91a795184b"),
+			activeflowID:  uuid.FromStringOrNil("dfe51622-87c4-11f0-9fbc-0be63c71e5fc"),
+			referenceType: streaming.ReferenceTypeCallJoin,
+			referenceID:   uuid.FromStringOrNil("e24d0934-e9df-11ef-9193-e30e5103f5bd"),
+			language:      "en-US",
+			direction:     streaming.DirectionOutgoing,
+
+			responseUUID: uuid.FromStringOrNil("e2b13e22-e9df-11ef-81b9-dfb396f7f633"),
+			responseExternalMedia: &cmexternalmedia.ExternalMedia{
+				ID: uuid.FromStringOrNil("e2b13e22-e9df-11ef-81b9-dfb396f7f633"),
+			},
+
+			expectErr: true,
+		},
 	}
 
 	for _, tt := range tests {

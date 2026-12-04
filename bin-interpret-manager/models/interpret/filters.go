@@ -9,7 +9,7 @@ type FieldStruct struct {
 	CustomerID   uuid.UUID `filter:"customer_id"`
 	ActiveflowID uuid.UUID `filter:"activeflow_id"`
 	ConfbridgeID uuid.UUID `filter:"confbridge_id"`
-	OriginCallID uuid.UUID `filter:"origin_call_id"`
+	CallID       uuid.UUID `filter:"call_id"`
 	PeerCallID   uuid.UUID `filter:"peer_call_id"`
 	Status       Status    `filter:"status"`
 	Deleted      bool      `filter:"deleted"`

@@ -49,6 +49,9 @@ func (h *externalMediaHandler) Start(
 	case externalmedia.ReferenceTypeCall:
 		return h.startReferenceTypeCall(ctx, id, referenceID, externalHost, encapsulation, transport, transportData, connectionType, format, directionListen, directionSpeak)
 
+	case externalmedia.ReferenceTypeCallJoin:
+		return h.startReferenceTypeCallJoin(ctx, id, referenceID, externalHost, encapsulation, transport, transportData, connectionType, format, directionListen, directionSpeak)
+
 	case externalmedia.ReferenceTypeConfbridge:
 		return h.startReferenceTypeConfbridge(ctx, id, referenceID, externalHost, encapsulation, transport, transportData, connectionType, format)
 
@@ -155,6 +158,10 @@ func (h *externalMediaHandler) startReferenceTypeCall(
 	return res, nil
 }
 
+// joinChannelListSize is the page size of the join channel lookup. It is above one so that
+// several matches are detected instead of silently picking the first.
+const joinChannelListSize = 2
+
 // externalHostIncoming is the external host literal used by the platform services (pipecat, tts, transcribe)
 // for the websocket server mode.
 const externalHostIncoming = "INCOMING"
@@ -228,6 +235,123 @@ func (h *externalMediaHandler) startReferenceTypeCallBridge(
 		directionListen,
 		directionSpeak,
 	)
+}
+
+// startReferenceTypeCallJoin starts the external media on the join channel of the call.
+// It reads only the given call and its own join channel. The snoop channel (whisper only) and its
+// private mixing bridge are created for this external media and are the only objects touched.
+func (h *externalMediaHandler) startReferenceTypeCallJoin(
+	ctx context.Context,
+	id uuid.UUID,
+	callID uuid.UUID,
+	externalHost string,
+	encapsulation externalmedia.Encapsulation,
+	transport externalmedia.Transport,
+	transportData string,
+	connectionType string,
+	format string,
+	directionListen externalmedia.Direction,
+	directionSpeak externalmedia.Direction,
+) (*externalmedia.ExternalMedia, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":    "startReferenceTypeCallJoin",
+		"id":      id,
+		"call_id": callID,
+	})
+	log.Debug("Creating the external media for call_join type.")
+
+	// the snoop of the call_join path is always spy none and whisper out, so any other direction
+	// would make the stored record differ from the real media. Reject it before anything is created.
+	if directionListen != externalmedia.DirectionNone || directionSpeak != externalmedia.DirectionOut {
+		return nil, fmt.Errorf("the call_join type supports only listen none and speak out. call_id: %s, direction_listen: %q, direction_speak: %q", callID, directionListen, directionSpeak)
+	}
+
+	c, err := h.reqHandler.CallV1CallGet(ctx, callID)
+	if err != nil {
+		log.Errorf("Could not get a call info. err: %v", err)
+		return nil, errors.Wrapf(err, "could not get call info for call_id: %s", callID)
+	}
+
+	if c.Status != call.StatusProgressing {
+		return nil, fmt.Errorf("the call is not progressing. call_id: %s, status: %s", c.ID, c.Status)
+	}
+	if c.BridgeID == "" {
+		return nil, fmt.Errorf("the call has no bridge. call_id: %s", c.ID)
+	}
+	if c.ConfbridgeID == uuid.Nil {
+		return nil, fmt.Errorf("the call is not in a confbridge. call_id: %s", c.ID)
+	}
+
+	// find the join channel of the call. Asking for more than one result detects an ambiguous state.
+	filters := map[channel.Field]any{
+		channel.FieldType:     channel.TypeJoin,
+		channel.FieldBridgeID: c.BridgeID,
+		channel.FieldDeleted:  false,
+	}
+	joins, err := h.channelHandler.List(ctx, joinChannelListSize, "", filters)
+	if err != nil {
+		log.Errorf("Could not list the join channels. err: %v", err)
+		return nil, errors.Wrapf(err, "could not list the join channels. call_id: %s", c.ID)
+	}
+	if len(joins) == 0 {
+		return nil, fmt.Errorf("the call has no join channel. call_id: %s", c.ID)
+	}
+	if len(joins) > 1 {
+		return nil, fmt.Errorf("the call has more than one join channel. call_id: %s, count: %d", c.ID, len(joins))
+	}
+	joinCh := joins[0]
+
+	// create a private bridge for the snoop channel and the external media
+	bridgeID := h.utilHandler.UUIDCreate().String()
+	bridgeName := fmt.Sprintf("reference_type=%s,reference_id=%s", bridge.ReferenceTypeCallSnoop, c.ID)
+	br, err := h.bridgeHandler.Start(ctx, joinCh.AsteriskID, bridgeID, bridgeName, []bridge.Type{bridge.TypeMixing, bridge.TypeProxyMedia})
+	if err != nil {
+		log.Errorf("Could not create a bridge for external media. error: %v", err)
+		return nil, err
+	}
+
+	appArgs := fmt.Sprintf("%s=%s,%s=%s,%s=%s,%s=%s",
+		channel.StasisDataTypeContextType, channel.ContextTypeCall,
+		channel.StasisDataTypeContext, channel.ContextExternalSnoop,
+		channel.StasisDataTypeCallID, c.ID,
+		channel.StasisDataTypeBridgeID, br.ID,
+	)
+
+	// whisper only snoop: the injected audio goes into the join channel, nothing is spied
+	snoopID := h.utilHandler.UUIDCreate().String()
+	tmp, err := h.channelHandler.StartSnoop(ctx, joinCh.ID, snoopID, appArgs, channel.SnoopDirectionNone, channel.SnoopDirectionOut)
+	if err != nil {
+		log.Errorf("Could not create a snoop channel for the external media. error: %v", err)
+		_ = h.bridgeHandler.Destroy(ctx, br.ID)
+		return nil, err
+	}
+	log.WithField("snoop_channel", tmp).Debugf("Created a new snoop channel. channel_id: %s", tmp.ID)
+
+	res, err := h.startExternalMedia(
+		ctx,
+		id,
+		joinCh.AsteriskID,
+		br.ID,
+		"",
+		externalmedia.ReferenceTypeCallJoin,
+		c.ID,
+		externalHost,
+		encapsulation,
+		transport,
+		transportData,
+		connectionType,
+		format,
+		directionListen,
+		directionSpeak,
+	)
+	if err != nil {
+		log.Errorf("Could not start the external media. err: %v", err)
+		_, _ = h.channelHandler.HangingUp(ctx, tmp.ID, ari.ChannelCauseNormalClearing)
+		_ = h.bridgeHandler.Destroy(ctx, br.ID)
+		return nil, err
+	}
+
+	return res, nil
 }
 
 // startReferenceTypeConfbridge starts the external media processing reference type

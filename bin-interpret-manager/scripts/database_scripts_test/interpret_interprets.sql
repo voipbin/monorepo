@@ -7,10 +7,12 @@ create table interpret_interprets(
   activeflow_id binary(16),
   confbridge_id binary(16),
   origin_call_id binary(16),
+  call_id       binary(16),
   peer_call_id  binary(16),
 
   -- settings
   origin_language varchar(16),
+  language        varchar(16),
   peer_language   varchar(16),
   keep_original_audio integer default 0,
   attenuation_db  integer default 0,
@@ -24,6 +26,10 @@ create table interpret_interprets(
   error_message text,
 
   -- internal media sessions
+  transcribe_id        binary(16),
+  prev_transcribe_id   binary(16),
+  speaking_id          binary(16),
+  speaking_pod_id      varchar(255),
   origin_transcribe_id binary(16),
   peer_transcribe_id   binary(16),
   origin_speaking_id   binary(16),
@@ -53,6 +59,7 @@ create table interpret_interprets(
 );
 
 create index idx_interpret_interprets_customer_id_tm_create on interpret_interprets(customer_id, tm_create);
+create index idx_interpret_interprets_call_id on interpret_interprets(call_id);
 create index idx_interpret_interprets_origin_call_id on interpret_interprets(origin_call_id);
 create index idx_interpret_interprets_peer_call_id on interpret_interprets(peer_call_id);
 create index idx_interpret_interprets_confbridge_id on interpret_interprets(confbridge_id);

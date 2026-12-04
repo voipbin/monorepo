@@ -12,8 +12,14 @@
 | `PROMETHEUS_ENDPOINT` | `prometheus_endpoint` | Metrics path (default `/metrics`) |
 | `PROMETHEUS_LISTEN_ADDRESS` | `prometheus_listen_address` | Metrics listen address (default `:2112`) |
 | `GOOGLE_API_KEY` | `google_api_key` | Translation API key. Empty or an unresolved `[[...]]` placeholder disables the interpretation. Never logged |
-| `INTERPRET_TRANSLATE_MODEL` | `translate_model` | Translation model (default `gemini-2.5-flash-lite`) |
-| `INTERPRET_MAX_SESSIONS_PER_CUSTOMER` | `max_sessions_per_customer` | Concurrent active sessions per customer (default `10`, a value below 1 uses the default) |
+| `INTERPRET_TRANSLATE_MODEL` | `translate_model` | Translation model (default `gemini-3.8-flash`) |
+| `INTERPRET_MAX_SESSIONS_PER_CUSTOMER` | `max_sessions_per_customer` | Concurrent active sessions per customer (default `20`, a value below 1 uses the default). Sessions are per call and a two party connect uses two, so the default is 20 |
+
+## Database load notes
+
+- A call hangup of the platform runs `InterpretListUnboundByPeerCall` (`status = initiating AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL AND peer_call_id = ?`) because with a peer only connect no session has the hanging up call. It uses the `idx_interpret_interprets_peer_call_id` index, so every hangup event may cost one indexed query.
+- The reaper bind retry reads at most a bounded number of unbound peer rows per pass (`InterpretListUnbound`).
+- The migrations 000002 to 000008 only add nullable columns and the `call_id` index with `ALGORITHM=INPLACE, LOCK=NONE`. Their down files drop them and are marked lossy.
 
 ## Metrics
 

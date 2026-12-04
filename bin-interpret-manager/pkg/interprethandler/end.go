@@ -132,35 +132,26 @@ func (h *interpretHandler) cleanupMedia(ctx context.Context, row *interpret.Inte
 		"interpret_id": row.ID,
 	})
 
-	// 1. restore the original voice
-	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
-		if callID == uuid.Nil {
-			continue
-		}
-		if errVolume := h.reqHandler.CallV1CallVolumeSet(ctx, callID, 0); errVolume != nil && !isNotFound(errVolume) {
+	// 1. restore the original voice of the own call only (a peer row that was never bound has none)
+	if row.CallID != uuid.Nil {
+		if errVolume := h.reqHandler.CallV1CallVolumeSet(ctx, row.CallID, 0); errVolume != nil && !isNotFound(errVolume) {
 			return fmt.Errorf("could not restore the volume of the call: %w", errVolume)
 		}
 	}
 
 	// 2. stop the speech recognition. A failure here leaves an orphan that the sweep removes.
-	for _, tid := range []uuid.UUID{row.OriginTranscribeID, row.PeerTranscribeID, row.OriginPrevTranscribeID, row.PeerPrevTranscribeID} {
+	for _, tid := range []uuid.UUID{row.TranscribeID, row.PrevTranscribeID} {
 		h.stopTranscribe(ctx, tid)
 	}
 
 	// 3. stop the speech synthesis
-	for _, v := range []struct {
-		id  uuid.UUID
-		pod string
-	}{{row.OriginSpeakingID, row.OriginSpeakingPod}, {row.PeerSpeakingID, row.PeerSpeakingPod}} {
-		if v.id == uuid.Nil {
-			continue
-		}
-		if v.pod != "" {
-			if _, errStop := h.reqHandler.TTSV1SpeakingStop(ctx, v.pod, v.id); errStop != nil && !isNotFound(errStop) {
+	if row.SpeakingID != uuid.Nil {
+		if row.SpeakingPodID != "" {
+			if _, errStop := h.reqHandler.TTSV1SpeakingStop(ctx, row.SpeakingPodID, row.SpeakingID); errStop != nil && !isNotFound(errStop) {
 				log.Debugf("Could not stop the speaking. err: %v", errStop)
 			}
 		}
-		if _, errDelete := h.reqHandler.TTSV1SpeakingDelete(ctx, v.id); errDelete != nil && !isNotFound(errDelete) {
+		if _, errDelete := h.reqHandler.TTSV1SpeakingDelete(ctx, row.SpeakingID); errDelete != nil && !isNotFound(errDelete) {
 			log.Debugf("Could not delete the speaking. err: %v", errDelete)
 		}
 	}

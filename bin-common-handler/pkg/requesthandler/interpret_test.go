@@ -24,21 +24,23 @@ func Test_InterpretV1Wrappers(t *testing.T) {
 	originCallID := uuid.FromStringOrNil("2c4e6a8c-0e1f-4b32-9d5a-1b3d5f7a9c0e")
 
 	opts := interpret.Options{
-		OriginLanguage:        "en-US",
+		Language:              "en-US",
 		PeerLanguage:          "ko-KR",
 		KeepOriginalAudio:     true,
 		OriginalAttenuationDB: 12,
 		Provider:              "test-provider",
-		OriginVoiceID:         "voice-a",
 		PeerVoiceID:           "voice-b",
 	}
-	const optsJSON = `{"origin_language":"en-US","peer_language":"ko-KR","keep_original_audio":true,"original_attenuation_db":12,"provider":"test-provider","origin_voice_id":"voice-a","peer_voice_id":"voice-b"}`
+	const optsJSON = `{"language":"en-US","peer_language":"ko-KR","keep_original_audio":true,"original_attenuation_db":12,"provider":"test-provider","peer_voice_id":"voice-b"}`
 
-	const resJSON = `{"id":"3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18","customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","origin_language":"en-US","status":"progressing"}`
+	peerOpts := interpret.Options{Language: "ko-KR", PeerLanguage: "en-US", PeerVoiceID: "voice-a"}
+	const peerOptsJSON = `{"language":"ko-KR","peer_language":"en-US","peer_voice_id":"voice-a"}`
+
+	const resJSON = `{"id":"3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18","customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","language":"en-US","status":"progressing"}`
 	want := interpret.Interpret{
-		Identity:       identity.Identity{ID: id, CustomerID: customerID},
-		OriginLanguage: "en-US",
-		Status:         interpret.StatusProgressing,
+		Identity: identity.Identity{ID: id, CustomerID: customerID},
+		Language: "en-US",
+		Status:   interpret.StatusProgressing,
 	}
 
 	cases := []rpcCase{
@@ -55,12 +57,22 @@ func Test_InterpretV1Wrappers(t *testing.T) {
 		{
 			name: "create_for_confbridge", queue: interpretQueue,
 			expectURI: "/v1/interprets/confbridge", expectMethod: sock.RequestMethodPost, expectDataType: ContentTypeJSON,
-			expectData:   `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","activeflow_id":"b1d3f5a7-9c6e-4f08-9a4a-6c8e0a2c4e52","confbridge_id":"9b1d3f5a-7c8e-4a20-8c6c-8e0a2c4e6a84","origin_call_id":"2c4e6a8c-0e1f-4b32-9d5a-1b3d5f7a9c0e","options":` + optsJSON + `}`,
-			responseData: resJSON,
+			expectData:   `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","activeflow_id":"b1d3f5a7-9c6e-4f08-9a4a-6c8e0a2c4e52","confbridge_id":"9b1d3f5a-7c8e-4a20-8c6c-8e0a2c4e6a84","origin_call_id":"2c4e6a8c-0e1f-4b32-9d5a-1b3d5f7a9c0e","origin_options":` + optsJSON + `,"peer_options":` + peerOptsJSON + `}`,
+			responseData: `[` + resJSON + `]`,
 			call: func(h *requestHandler) (any, error) {
-				return h.InterpretV1InterpretCreateForConfbridge(context.Background(), customerID, activeflowID, confbridgeID, originCallID, opts)
+				return h.InterpretV1InterpretCreateForConfbridge(context.Background(), customerID, activeflowID, confbridgeID, originCallID, &opts, &peerOpts)
 			},
-			expectRes: &want,
+			expectRes: []*interpret.Interpret{&want},
+		},
+		{
+			name: "create_for_confbridge_origin_only", queue: interpretQueue,
+			expectURI: "/v1/interprets/confbridge", expectMethod: sock.RequestMethodPost, expectDataType: ContentTypeJSON,
+			expectData:   `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","activeflow_id":"b1d3f5a7-9c6e-4f08-9a4a-6c8e0a2c4e52","confbridge_id":"9b1d3f5a-7c8e-4a20-8c6c-8e0a2c4e6a84","origin_call_id":"2c4e6a8c-0e1f-4b32-9d5a-1b3d5f7a9c0e","origin_options":` + optsJSON + `,"peer_options":null}`,
+			responseData: `[` + resJSON + `]`,
+			call: func(h *requestHandler) (any, error) {
+				return h.InterpretV1InterpretCreateForConfbridge(context.Background(), customerID, activeflowID, confbridgeID, originCallID, &opts, nil)
+			},
+			expectRes: []*interpret.Interpret{&want},
 		},
 		{
 			name: "get", queue: interpretQueue,
@@ -104,11 +116,11 @@ func Test_InterpretV1Wrappers(t *testing.T) {
 			name: "stop_by_confbridge", queue: interpretQueue,
 			expectURI: "/v1/interprets/stop", expectMethod: sock.RequestMethodPost, expectDataType: ContentTypeJSON,
 			expectData:   `{"confbridge_id":"9b1d3f5a-7c8e-4a20-8c6c-8e0a2c4e6a84"}`,
-			responseData: resJSON,
+			responseData: `[` + resJSON + `]`,
 			call: func(h *requestHandler) (any, error) {
 				return h.InterpretV1InterpretStopByConfbridge(context.Background(), confbridgeID)
 			},
-			expectRes: &want,
+			expectRes: []*interpret.Interpret{&want},
 		},
 		{
 			name: "delete", queue: interpretQueue,

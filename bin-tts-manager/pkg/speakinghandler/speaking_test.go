@@ -172,6 +172,29 @@ func Test_Create(t *testing.T) {
 			expectErr: true,
 		},
 		{
+			name: "call_join reference type passes through the duplicate check and the streaming start",
+
+			customerID:    uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
+			referenceType: streaming.ReferenceTypeCallJoin,
+			referenceID:   uuid.FromStringOrNil("b0eebc99-9c0b-4ef8-bb6d-6bb9bd380a12"),
+			language:      "en-US",
+			provider:      "elevenlabs",
+			voiceID:       "",
+			direction:     streaming.DirectionOutgoing,
+
+			responseExisting:  []*speaking.Speaking{},
+			responseStreaming: &streaming.Streaming{},
+			responseGet: &speaking.Speaking{
+				Identity: commonidentity.Identity{
+					CustomerID: uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),
+				},
+				Provider: "elevenlabs",
+				Status:   speaking.StatusActive,
+			},
+
+			expectErr: false,
+		},
+		{
 			name: "default provider to elevenlabs",
 
 			customerID:    uuid.FromStringOrNil("a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11"),

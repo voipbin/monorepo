@@ -16,30 +16,31 @@ import (
 
 	"monorepo/bin-interpret-manager/models/interpret"
 	"monorepo/bin-interpret-manager/pkg/cachehandler"
+	"monorepo/bin-interpret-manager/pkg/dbhandler"
 )
 
 // detachedTimeout bounds one detached promotion or cleanup that an event started.
 const detachedTimeout = 5 * time.Minute
 
-// promoteAsync promotes the session in its own goroutine. The promotion makes several RPC calls, so
-// it must not run on the event worker.
-func (h *interpretHandler) promoteAsync(id uuid.UUID) {
+// advanceAsync promotes or binds the session in its own goroutine. The promotion makes several RPC
+// calls, so it must not run on the event worker.
+func (h *interpretHandler) advanceAsync(id uuid.UUID) {
 	go func() {
 		ctx, cancel := context.WithTimeout(context.Background(), detachedTimeout)
 		defer cancel()
 
-		if _, err := h.tryPromote(ctx, id); err != nil {
+		if err := h.advance(ctx, id); err != nil {
 			logrus.WithFields(logrus.Fields{
-				"func":         "promoteAsync",
+				"func":         "advanceAsync",
 				"interpret_id": id,
-			}).Errorf("Could not promote the interpret. err: %v", err)
+			}).Errorf("Could not advance the interpret. err: %v", err)
 		}
 	}()
 }
 
 // endAsync ends the session and cleans it up in the background.
-func (h *interpretHandler) endAsync(ctx context.Context, id uuid.UUID, reason interpret.EndReason) error {
-	_, err := h.endAndCleanup(ctx, id, reason, "", false)
+func (h *interpretHandler) endAsync(ctx context.Context, id uuid.UUID, reason interpret.EndReason, message string) error {
+	_, err := h.endAndCleanup(ctx, id, reason, message, false)
 	return err
 }
 
@@ -56,17 +57,27 @@ func (h *interpretHandler) sessionByCall(ctx context.Context, callID uuid.UUID) 
 	return h.sessionByID(ctx, id)
 }
 
-// sessionByConfbridge returns the session row of the confbridge, or nil when it has none.
-func (h *interpretHandler) sessionByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error) {
-	id, err := h.cache.ConfbridgeSessionGet(ctx, confbridgeID)
+// sessionsByConfbridge returns the session rows of the confbridge (the set of the cache), an empty list when
+// it has none. A member whose row is gone is skipped.
+func (h *interpretHandler) sessionsByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
+	ids, err := h.cache.ConfbridgeSetMembers(ctx, confbridgeID)
 	if err != nil {
-		if errors.Is(err, cachehandler.ErrNotFound) {
-			return nil, nil
-		}
 		return nil, err
 	}
 
-	return h.sessionByID(ctx, id)
+	res := make([]*interpret.Interpret, 0, len(ids))
+	for _, id := range ids {
+		row, errGet := h.sessionByID(ctx, id)
+		if errGet != nil {
+			if errors.Is(errGet, dbhandler.ErrNotFound) {
+				continue
+			}
+			return nil, errGet
+		}
+		res = append(res, row)
+	}
+
+	return res, nil
 }
 
 func (h *interpretHandler) sessionByID(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error) {
@@ -78,68 +89,101 @@ func (h *interpretHandler) sessionByID(ctx context.Context, id uuid.UUID) (*inte
 	return res, nil
 }
 
-// EventCMCallProgressing promotes the session of the confbridge that the call is joined to.
+// advanceInitiating promotes or binds every initiating session of the confbridge.
+func (h *interpretHandler) advanceInitiating(ctx context.Context, confbridgeID uuid.UUID) error {
+	rows, err := h.sessionsByConfbridge(ctx, confbridgeID)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		if row.Status == interpret.StatusInitiating {
+			h.advanceAsync(row.ID) //nolint:contextcheck // the promotion runs detached with its own timeout
+		}
+	}
+
+	return nil
+}
+
+// EventCMCallProgressing promotes or binds the initiating sessions of the confbridge that the call is joined to.
 func (h *interpretHandler) EventCMCallProgressing(ctx context.Context, c *cmcall.Call) error {
 	if c.ConfbridgeID == uuid.Nil {
 		return nil
 	}
 
-	row, err := h.sessionByConfbridge(ctx, c.ConfbridgeID)
-	if err != nil || row == nil {
-		return err
-	}
-	if row.Status == interpret.StatusInitiating {
-		h.promoteAsync(row.ID) //nolint:contextcheck // the promotion runs detached with its own timeout
-	}
-
-	return nil
+	return h.advanceInitiating(ctx, c.ConfbridgeID)
 }
 
-// EventCMConfbridgeJoined promotes the session of the confbridge.
+// EventCMConfbridgeJoined promotes or binds the initiating sessions of the confbridge. A join is never
+// an end trigger, a third call that joins only affects the promotion, which needs exactly two calls.
 func (h *interpretHandler) EventCMConfbridgeJoined(ctx context.Context, e *cmconfbridge.EventConfbridgeJoined) error {
-	row, err := h.sessionByConfbridge(ctx, e.ID)
-	if err != nil || row == nil {
-		return err
-	}
-	if row.Status == interpret.StatusInitiating {
-		h.promoteAsync(row.ID) //nolint:contextcheck // the promotion runs detached with its own timeout
-	}
-
-	return nil
+	return h.advanceInitiating(ctx, e.ID)
 }
 
-// EventCMCallHangup ends the session of the call. A session that is waiting for the answer ends only
-// when the origin call hangs up: the other leg may be a ringing destination that comes and goes.
+// EventCMCallHangup ends the session of the call, and the peer rows that wait to be bound to a call and
+// refer to this call. The peer rows are looked up before the session of the call, because with
+// interpret_speakers = peer no session has the hung up call. A session that is waiting for the answer
+// ends only when its own call hangs up: the other leg may be a ringing destination that comes and goes.
 func (h *interpretHandler) EventCMCallHangup(ctx context.Context, c *cmcall.Call) error {
-	row, err := h.sessionByCall(ctx, c.ID)
-	if err != nil || row == nil {
-		return err
+	var firstErr error
+
+	unbound, err := h.db.InterpretListUnboundByPeerCall(ctx, c.ID)
+	if err != nil {
+		firstErr = err
 	}
-	if !row.Status.IsActive() || row.Status == interpret.StatusEnding {
-		return nil
-	}
-	if row.Status == interpret.StatusInitiating && c.ID != row.OriginCallID {
-		return nil
+	for _, row := range unbound {
+		if errEnd := h.endAsync(ctx, row.ID, interpret.EndReasonCallHangup, ""); errEnd != nil && firstErr == nil {
+			firstErr = errEnd
+		}
 	}
 
-	return h.endAsync(ctx, row.ID, interpret.EndReasonCallHangup)
+	row, err := h.sessionByCall(ctx, c.ID)
+	if err != nil {
+		if firstErr == nil {
+			firstErr = err
+		}
+		return firstErr
+	}
+	if row == nil || !row.Status.IsActive() || row.Status == interpret.StatusEnding {
+		return firstErr
+	}
+	if row.CallID != c.ID {
+		return firstErr
+	}
+
+	if errEnd := h.endAsync(ctx, row.ID, interpret.EndReasonCallHangup, ""); errEnd != nil && firstErr == nil {
+		firstErr = errEnd
+	}
+
+	return firstErr
 }
 
-// EventCMConfbridgeLeaved ends a running session when one of its calls leaves the confbridge.
+// EventCMConfbridgeLeaved applies a leave to every session of the confbridge. A running session ends when its
+// own call or its peer call leaves. An initiating session ignores the joins and leaves of the early media and
+// the ringing legs, a leave only tries to bind a peer row again.
 func (h *interpretHandler) EventCMConfbridgeLeaved(ctx context.Context, e *cmconfbridge.EventConfbridgeLeaved) error {
-	row, err := h.sessionByConfbridge(ctx, e.ID)
-	if err != nil || row == nil {
+	rows, err := h.sessionsByConfbridge(ctx, e.ID)
+	if err != nil {
 		return err
 	}
-	if row.Status != interpret.StatusStarting && row.Status != interpret.StatusProgressing {
-		// an initiating session ignores the joins and leaves of the early media and the ringing legs
-		return nil
-	}
-	if e.LeavedCallID != row.OriginCallID && e.LeavedCallID != row.PeerCallID {
-		return nil
+
+	var firstErr error
+	for _, row := range rows {
+		switch row.Status {
+		case interpret.StatusInitiating:
+			if row.CallID == uuid.Nil {
+				h.advanceAsync(row.ID) //nolint:contextcheck // the bind runs detached with its own timeout
+			}
+		case interpret.StatusStarting, interpret.StatusProgressing:
+			if e.LeavedCallID != row.CallID && e.LeavedCallID != row.PeerCallID {
+				continue
+			}
+			if errEnd := h.endAsync(ctx, row.ID, h.reasonOfLeave(ctx, e.LeavedCallID), ""); errEnd != nil && firstErr == nil {
+				firstErr = errEnd
+			}
+		}
 	}
 
-	return h.endAsync(ctx, row.ID, h.reasonOfLeave(ctx, e.LeavedCallID))
+	return firstErr
 }
 
 // reasonOfLeave returns call_hangup when the call that left is hung up, structure_changed otherwise.
@@ -152,17 +196,25 @@ func (h *interpretHandler) reasonOfLeave(ctx context.Context, callID uuid.UUID) 
 	return interpret.EndReasonStructureChanged
 }
 
-// EventCMConfbridgeTerminated ends the session of the confbridge.
+// EventCMConfbridgeTerminated ends every active session of the confbridge in any state, the initiating
+// and the unbound ones included.
 func (h *interpretHandler) EventCMConfbridgeTerminated(ctx context.Context, c *cmconfbridge.Confbridge) error {
-	row, err := h.sessionByConfbridge(ctx, c.ID)
-	if err != nil || row == nil {
+	rows, err := h.sessionsByConfbridge(ctx, c.ID)
+	if err != nil {
 		return err
 	}
-	if !row.Status.IsActive() || row.Status == interpret.StatusEnding {
-		return nil
+
+	var firstErr error
+	for _, row := range rows {
+		if !row.Status.IsActive() || row.Status == interpret.StatusEnding {
+			continue
+		}
+		if errEnd := h.endAsync(ctx, row.ID, interpret.EndReasonStructureChanged, ""); errEnd != nil && firstErr == nil {
+			firstErr = errEnd
+		}
 	}
 
-	return h.endAsync(ctx, row.ID, interpret.EndReasonStructureChanged)
+	return firstErr
 }
 
 // sessionByTranscribe returns the session of the transcribe and its key value, or nil when the
@@ -233,18 +285,16 @@ func (h *interpretHandler) transcribeLost(ctx context.Context, transcribeID uuid
 		return nil
 	}
 	// a retired predecessor that is still marked active (its mark was lost) is not the stream of the session
-	if transcribeID != row.OriginTranscribeID && transcribeID != row.PeerTranscribeID {
+	if transcribeID != row.TranscribeID {
 		return nil
 	}
 
 	reason := interpret.EndReasonFailure
-	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
-		if c, errGet := h.reqHandler.CallV1CallGet(ctx, callID); errGet == nil && c.Status == cmcall.StatusHangup {
-			reason = interpret.EndReasonCallHangup
-		}
+	if c, errGet := h.reqHandler.CallV1CallGet(ctx, row.CallID); errGet == nil && c.Status == cmcall.StatusHangup {
+		reason = interpret.EndReasonCallHangup
 	}
 
-	return h.endAsync(ctx, row.ID, reason)
+	return h.endAsync(ctx, row.ID, reason, "")
 }
 
 // EventCUCustomerDeleted ends and deletes the sessions of the customer.

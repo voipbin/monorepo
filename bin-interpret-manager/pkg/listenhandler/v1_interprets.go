@@ -64,9 +64,12 @@ func (h *listenHandler) processV1InterpretsConfbridgePost(ctx context.Context, m
 		return simpleResponse(400), nil //nolint:nilerr // a malformed request is reported as a 400 response
 	}
 
-	res, err := h.interpretHandler.CreateForConfbridge(ctx, req.CustomerID, req.ActiveflowID, req.ConfbridgeID, req.OriginCallID, req.Options)
+	res, err := h.interpretHandler.CreateForConfbridge(ctx, req.CustomerID, req.ActiveflowID, req.ConfbridgeID, req.OriginCallID, req.OriginOptions, req.PeerOptions)
 	if err != nil {
 		return errorResponse(err), nil
+	}
+	if res == nil {
+		res = []*interpret.Interpret{} // an empty result is a JSON array, never null
 	}
 
 	return jsonResponse(res), nil
@@ -79,21 +82,29 @@ func (h *listenHandler) processV1InterpretsStopPost(ctx context.Context, m *sock
 		return simpleResponse(400), nil //nolint:nilerr // a malformed request is reported as a 400 response
 	}
 
-	var res *interpret.Interpret
-	var err error
 	switch {
 	case req.CallID != nil && req.ConfbridgeID == nil:
-		res, err = h.interpretHandler.StopByCall(ctx, *req.CallID)
+		res, err := h.interpretHandler.StopByCall(ctx, *req.CallID)
+		if err != nil {
+			return errorResponse(err), nil
+		}
+
+		return jsonResponse(res), nil
+
 	case req.ConfbridgeID != nil && req.CallID == nil:
-		res, err = h.interpretHandler.StopByConfbridge(ctx, *req.ConfbridgeID)
+		res, err := h.interpretHandler.StopByConfbridge(ctx, *req.ConfbridgeID)
+		if err != nil {
+			return errorResponse(err), nil
+		}
+		if res == nil {
+			res = []*interpret.Interpret{} // an empty result is a JSON array, never null
+		}
+
+		return jsonResponse(res), nil
+
 	default:
 		return simpleResponse(400), nil
 	}
-	if err != nil {
-		return errorResponse(err), nil
-	}
-
-	return jsonResponse(res), nil
 }
 
 // processV1InterpretsGet handles GET /v1/interprets.

@@ -65,18 +65,18 @@ func (mr *MockInterpretHandlerMockRecorder) Create(ctx, customerID, activeflowID
 }
 
 // CreateForConfbridge mocks base method.
-func (m *MockInterpretHandler) CreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
+func (m *MockInterpretHandler) CreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, originOpts, peerOpts *interpret.Options) ([]*interpret.Interpret, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateForConfbridge", ctx, customerID, activeflowID, confbridgeID, originCallID, opts)
-	ret0, _ := ret[0].(*interpret.Interpret)
+	ret := m.ctrl.Call(m, "CreateForConfbridge", ctx, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts)
+	ret0, _ := ret[0].([]*interpret.Interpret)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CreateForConfbridge indicates an expected call of CreateForConfbridge.
-func (mr *MockInterpretHandlerMockRecorder) CreateForConfbridge(ctx, customerID, activeflowID, confbridgeID, originCallID, opts any) *gomock.Call {
+func (mr *MockInterpretHandlerMockRecorder) CreateForConfbridge(ctx, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateForConfbridge", reflect.TypeOf((*MockInterpretHandler)(nil).CreateForConfbridge), ctx, customerID, activeflowID, confbridgeID, originCallID, opts)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateForConfbridge", reflect.TypeOf((*MockInterpretHandler)(nil).CreateForConfbridge), ctx, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts)
 }
 
 // Delete mocks base method.
@@ -321,10 +321,10 @@ func (mr *MockInterpretHandlerMockRecorder) StopByCall(ctx, callID any) *gomock.
 }
 
 // StopByConfbridge mocks base method.
-func (m *MockInterpretHandler) StopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error) {
+func (m *MockInterpretHandler) StopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "StopByConfbridge", ctx, confbridgeID)
-	ret0, _ := ret[0].(*interpret.Interpret)
+	ret0, _ := ret[0].([]*interpret.Interpret)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }

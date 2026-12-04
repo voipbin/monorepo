@@ -308,6 +308,7 @@
 <li class="toctree-l2"><a class="reference internal" href="interpret_tutorial.html">Tutorial</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Interpret</a></li>
 <li class="toctree-l2"><a class="reference internal" href="#utterance">Utterance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#utterance-failed">Utterance failed</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="speaking.html">Speaking</a><input aria-label="Toggle navigation of Speaking" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -665,14 +666,13 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;activeflow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;confbridge_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;origin_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="s2">&quot;original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;end_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
@@ -693,15 +693,14 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns the interpretation. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">activeflow_id</span></code> (UUID): The activeflow that started the interpretation. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/activeflows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> when started by the API.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">confbridge_id</span></code> (UUID): The two party connect that the calls are joined to.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">origin_call_id</span></code> (UUID): The call that started the interpretation. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">peer_call_id</span></code> (UUID): The connected call. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">origin_language</span></code> (String, BCP47): Language spoken on the origin call. See <a class="reference internal" href="interpret_overview.html#interpret-overview-supported-languages"><span class="std std-ref">Supported Languages</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">peer_language</span></code> (String, BCP47): Language spoken on the peer call.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">call_id</span></code> (UUID): The call of this interpretation. Only this call is interpreted and controlled. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>. Empty while the interpretation of a connected call waits for that call to answer.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">peer_call_id</span></code> (UUID): The other call of the connect. A reference only: its media is never touched. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">language</span></code> (String, BCP47): Language spoken on the call <code class="docutils literal notranslate"><span class="pre">call_id</span></code>. See <a class="reference internal" href="interpret_overview.html#interpret-overview-supported-languages"><span class="std std-ref">Supported Languages</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">peer_language</span></code> (String, BCP47): Language that the other party hears.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keep_original_audio</span></code> (Boolean): <code class="docutils literal notranslate"><span class="pre">true</span></code> when the original voice stays audible but attenuated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">original_attenuation_db</span></code> (Integer): Attenuation of the original voice in dB.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String): Text-to-speech provider. Empty is the platform default.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">origin_voice_id</span></code> (String): Voice that the origin call hears.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> (String): Voice that the peer call hears.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> (String): Voice that the other party hears.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): See <a class="reference internal" href="#interpret-struct-interpret-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">end_reason</span></code> (enum string): See <a class="reference internal" href="#interpret-struct-interpret-end-reason"><span class="std std-ref">End reason</span></a>. Empty while the interpretation is active.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">utterance_count</span></code> (Integer): Number of interpreted utterances.</p></li>
@@ -721,14 +720,13 @@
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;activeflow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;confbridge_id&quot;</span><span class="p">:</span> <span class="s2">&quot;0d1e2f3a-4b5c-6789-2345-678901abcdef&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;origin_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;es-ES&quot;</span><span class="p">,</span>
     <span class="s2">&quot;keep_original_audio&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
     <span class="s2">&quot;original_attenuation_db&quot;</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span>
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;21m00Tcm4TlvDq8ikWAM&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;AZnzlk1XvdvUeBnXmlld&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;end_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
@@ -755,7 +753,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>initiating</p></td>
-<td><p>Waiting for both calls to be answered.</p></td>
+<td><p>Waiting to be started, or for the connected call to answer.</p></td>
 </tr>
 <tr class="row-odd"><td><p>starting</p></td>
 <td><p>The media is being prepared.</p></td>
@@ -764,7 +762,7 @@
 <td><p>Interpreting.</p></td>
 </tr>
 <tr class="row-odd"><td><p>ending</p></td>
-<td><p>Being stopped. The original voices are restored.</p></td>
+<td><p>Being stopped. The original voice of the call is restored.</p></td>
 </tr>
 <tr class="row-even"><td><p>ended</p></td>
 <td><p>Finished.</p></td>
@@ -793,7 +791,7 @@
 <td><p>Stopped by the <code class="docutils literal notranslate"><span class="pre">interpret_stop</span></code> action or by a failed connect.</p></td>
 </tr>
 <tr class="row-even"><td><p>call_hangup</p></td>
-<td><p>One of the calls hung up.</p></td>
+<td><p>The call or the other call of the connect hung up.</p></td>
 </tr>
 <tr class="row-odd"><td><p>structure_changed</p></td>
 <td><p>The call is no longer a two party connect.</p></td>
@@ -844,6 +842,30 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_play_start_est</span></code> (string, ISO 8601): Estimated time that the translation started to play.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">latency_ms</span></code> (Integer): Milliseconds from the final recognition result to the moment the translation was handed to the text-to-speech.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the utterance was created.</p></li>
+</ul>
+</section>
+<section id="utterance-failed">
+<span id="interpret-struct-utterance-failed"></span><h1>Utterance failed<a class="headerlink" href="#utterance-failed" title="Link to this heading">¶</a></h1>
+<p>The payload of the <code class="docutils literal notranslate"><span class="pre">interpret_utterance_failed</span></code> event. It carries no customer content.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;speaker_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;listener_call_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;stage&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;error&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The interpretation that the failed utterance belongs to.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns the interpretation.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">speaker_call_id</span></code> (UUID): The call that the words came from.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">listener_call_id</span></code> (UUID): The call that would have heard the translation.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stage</span></code> (String): The stage that failed: <code class="docutils literal notranslate"><span class="pre">stt</span></code>, <code class="docutils literal notranslate"><span class="pre">translate</span></code>, <code class="docutils literal notranslate"><span class="pre">tts</span></code> or <code class="docutils literal notranslate"><span class="pre">queue</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">error</span></code> (String, Optional): The class of a translation failure. It is set only when <code class="docutils literal notranslate"><span class="pre">stage</span></code> is <code class="docutils literal notranslate"><span class="pre">translate</span></code>. The value is <code class="docutils literal notranslate"><span class="pre">http_&lt;status&gt;</span></code> or <code class="docutils literal notranslate"><span class="pre">http_&lt;status&gt;_&lt;ENUM&gt;</span></code> when the translation provider answered with an error (for example <code class="docutils literal notranslate"><span class="pre">http_404</span></code> or <code class="docutils literal notranslate"><span class="pre">http_404_NOT_FOUND</span></code>, where <code class="docutils literal notranslate"><span class="pre">&lt;status&gt;</span></code> is the HTTP status and <code class="docutils literal notranslate"><span class="pre">&lt;ENUM&gt;</span></code> is the status name of the provider), or one of <code class="docutils literal notranslate"><span class="pre">timeout</span></code>, <code class="docutils literal notranslate"><span class="pre">parse_error</span></code>, <code class="docutils literal notranslate"><span class="pre">empty_response</span></code>, <code class="docutils literal notranslate"><span class="pre">key_not_configured</span></code> and <code class="docutils literal notranslate"><span class="pre">request_failed</span></code>. It never contains the provider message or the text.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when the failure was recorded.</p></li>
 </ul>
 </section>
 
@@ -915,6 +937,7 @@
 </ul>
 </li>
 <li><a class="reference internal" href="#utterance">Utterance</a></li>
+<li><a class="reference internal" href="#utterance-failed">Utterance failed</a></li>
 </ul>
 
           </div>

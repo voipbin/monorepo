@@ -42,7 +42,9 @@ Format: `wav`. Filenames tracked in the `filenames` slice for multi-segment reco
 
 A WebRTC or RTP stream injected into a call or confbridge. Carries transport/encapsulation configuration and tracks the Asterisk `channel_id` and `bridge_id` used to splice it in.
 
-Reference types: `call`, `confbridge`.
+Reference types: `call`, `confbridge`, `call_join`.
+
+`call_join` is internal (RPC from tts-manager for the interpretation feature only; no public API creates it). `reference_id` is the call id. The call must be `progressing`, have a bridge and a confbridge, and own exactly one non-deleted join channel (type `join`) in its call bridge; otherwise the start fails. A whisper-only snoop (`whisper=out`, no spy) is created on that join channel in its own mixing bridge and the external media is started there (listen `none`, speak `out`). Nothing belonging to any other call is read or changed. The `call.ExternalMediaIDs` list is not used for `call_join`; stop and cleanup go through the external media id and the existing snoop cleanup.
 
 ### GroupCall
 

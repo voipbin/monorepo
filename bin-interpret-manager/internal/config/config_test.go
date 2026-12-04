@@ -44,6 +44,9 @@ func Test_Bootstrap_defaults(t *testing.T) {
 	}
 
 	res := newConfigFromViper()
+	if DefaultTranslateModel != "gemini-3.8-flash" || DefaultMaxSessionsPerCustomer != 20 {
+		t.Errorf("Wrong defaults. model: %s, max: %d", DefaultTranslateModel, DefaultMaxSessionsPerCustomer)
+	}
 	if res.TranslateModel != DefaultTranslateModel {
 		t.Errorf("Wrong match. expect: %s, got: %s", DefaultTranslateModel, res.TranslateModel)
 	}

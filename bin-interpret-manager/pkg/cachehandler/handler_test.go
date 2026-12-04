@@ -9,8 +9,6 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/go-redis/redis/v8"
 	"github.com/gofrs/uuid"
-
-	"monorepo/bin-interpret-manager/models/interpret"
 )
 
 // newTestHandler returns a handler backed by an isolated in-memory redis server.
@@ -56,7 +54,7 @@ func Test_Connect(t *testing.T) {
 	}
 }
 
-// Test_sessionKeys runs the call and the confbridge key pairs, which share the semantics.
+// Test_sessionKeys runs the call key (reserve first, holder equal to the session id is allowed).
 func Test_sessionKeys(t *testing.T) {
 	tests := []struct {
 		name      string
@@ -77,19 +75,6 @@ func Test_sessionKeys(t *testing.T) {
 			},
 			release: func(h *handler, ctx context.Context, owner uuid.UUID, session uuid.UUID) error {
 				return h.CallSessionRelease(ctx, owner, session)
-			},
-		},
-		{
-			name:      "confbridge",
-			keyFormat: "interpret:confbridge:" + idA.String(),
-			acquire: func(h *handler, ctx context.Context, owner uuid.UUID, session uuid.UUID) (bool, error) {
-				return h.ConfbridgeSessionAcquire(ctx, owner, session)
-			},
-			get: func(h *handler, ctx context.Context, owner uuid.UUID) (uuid.UUID, error) {
-				return h.ConfbridgeSessionGet(ctx, owner)
-			},
-			release: func(h *handler, ctx context.Context, owner uuid.UUID, session uuid.UUID) error {
-				return h.ConfbridgeSessionRelease(ctx, owner, session)
 			},
 		},
 	}
@@ -166,6 +151,100 @@ func Test_sessionKeys(t *testing.T) {
 	}
 }
 
+// Test_ConfbridgeSet runs the confbridge session set (add, remove, expiry refresh).
+func Test_ConfbridgeSet(t *testing.T) {
+	h, mr := newTestHandler(t)
+	ctx := testCtx(t)
+	key := "interpret:confbridge_set:" + idA.String()
+
+	// a missing key is an empty list
+	res, err := h.ConfbridgeSetMembers(ctx, idA)
+	if err != nil || len(res) != 0 {
+		t.Fatalf("Wrong match. expect: empty, got: %v, err: %v", res, err)
+	}
+
+	// two sessions of one confbridge, a repeated add does not duplicate
+	for _, id := range []uuid.UUID{idB, idC, idB} {
+		if err := h.ConfbridgeSetAdd(ctx, idA, id); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+	}
+	res, err = h.ConfbridgeSetMembers(ctx, idA)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	got := map[uuid.UUID]bool{}
+	for _, id := range res {
+		got[id] = true
+	}
+	if len(res) != 2 || !got[idB] || !got[idC] {
+		t.Errorf("Wrong match. expect: %s and %s, got: %v", idB, idC, res)
+	}
+	if ttl := mr.TTL(key); ttl != TTLSession {
+		t.Errorf("Wrong match. expect ttl: %v, got: %v", TTLSession, ttl)
+	}
+
+	// the add renews the lifetime of the whole set
+	mr.FastForward(TTLSession - time.Hour)
+	if ttl := mr.TTL(key); ttl != time.Hour {
+		t.Errorf("Wrong match. expect ttl: %v, got: %v", time.Hour, ttl)
+	}
+	if err := h.ConfbridgeSetAdd(ctx, idA, idB); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if ttl := mr.TTL(key); ttl != TTLSession {
+		t.Errorf("Wrong match. expect ttl: %v, got: %v", TTLSession, ttl)
+	}
+
+	// members are removed one by one, the others stay
+	if err := h.ConfbridgeSetRemove(ctx, idA, idB); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	res, err = h.ConfbridgeSetMembers(ctx, idA)
+	if err != nil || len(res) != 1 || res[0] != idC {
+		t.Errorf("Wrong match. expect: [%s], got: %v, err: %v", idC, res, err)
+	}
+
+	// removing a missing member or a missing key is not an error
+	if err := h.ConfbridgeSetRemove(ctx, idA, idB); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+	if err := h.ConfbridgeSetRemove(ctx, idB, idB); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	// the last member removed leaves no key
+	if err := h.ConfbridgeSetRemove(ctx, idA, idC); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if mr.Exists(key) {
+		t.Errorf("Wrong match. an empty set must not leave a key")
+	}
+
+	// the old string key is not touched
+	if mr.Exists("interpret:confbridge:" + idA.String()) {
+		t.Errorf("Wrong match. the old string key must not be written")
+	}
+
+	// a stored value that is not an id is an error
+	mr.SAdd(key, "not-an-id")
+	if _, err := h.ConfbridgeSetMembers(ctx, idA); err == nil {
+		t.Errorf("Wrong match. expect: error, got: nil")
+	}
+
+	// a closed server is an error
+	mr.Close()
+	if err := h.ConfbridgeSetAdd(ctx, idA, idB); err == nil {
+		t.Errorf("Wrong match. expect: error, got: nil")
+	}
+	if err := h.ConfbridgeSetRemove(ctx, idA, idB); err == nil {
+		t.Errorf("Wrong match. expect: error, got: nil")
+	}
+	if _, err := h.ConfbridgeSetMembers(ctx, idA); err == nil {
+		t.Errorf("Wrong match. expect: error, got: nil")
+	}
+}
+
 func Test_Transcribe(t *testing.T) {
 	h, mr := newTestHandler(t)
 	ctx := testCtx(t)
@@ -174,7 +253,7 @@ func Test_Transcribe(t *testing.T) {
 		t.Errorf("Wrong match. expect: %v, got: %v", ErrNotFound, err)
 	}
 
-	active := &TranscribeValue{Session: idB, Side: interpret.SideOrigin, State: TranscribeStateActive}
+	active := &TranscribeValue{Session: idB, State: TranscribeStateActive}
 	if err := h.TranscribeSet(ctx, idA, active); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -184,7 +263,7 @@ func Test_Transcribe(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	expectRaw := `{"session":"a0000000-0000-4000-8000-000000000002","side":"origin","state":"active"}`
+	expectRaw := `{"session":"a0000000-0000-4000-8000-000000000002","state":"active"}`
 	if raw != expectRaw {
 		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expectRaw, raw)
 	}
@@ -198,7 +277,7 @@ func Test_Transcribe(t *testing.T) {
 	}
 
 	// a rotation switches the old id to retiring
-	retiring := &TranscribeValue{Session: idB, Side: interpret.SideOrigin, State: TranscribeStateRetiring}
+	retiring := &TranscribeValue{Session: idB, State: TranscribeStateRetiring}
 	if err := h.TranscribeSet(ctx, idA, retiring); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}

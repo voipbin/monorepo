@@ -8,48 +8,44 @@ import (
 	"github.com/gofrs/uuid"
 )
 
-// Interpret is one real-time voice interpretation session of a two party (connect) call.
+// Interpret is one real-time voice interpretation session of one call.
 //
-// origin_* and peer_* are raw facts: the origin side is the call that was given (or executed)
-// the connect, the peer side is its connected counterpart. They are not source/destination, so
-// they cannot be mistaken for the source address of a connect.
+// A session touches only its own call (CallID). PeerCallID is the other call of the connect: a
+// read-only reference and the key of the echo cache, never a target of a media operation.
+// The origin_* and peer_* columns of the previous pair model are not part of the struct: they
+// stay in the table for the contract step and are neither read nor written.
 type Interpret struct {
 	commonidentity.Identity
 
 	ActiveflowID uuid.UUID `json:"activeflow_id,omitempty" db:"activeflow_id,uuid"`
 	ConfbridgeID uuid.UUID `json:"confbridge_id,omitempty" db:"confbridge_id,uuid"`
-	OriginCallID uuid.UUID `json:"origin_call_id,omitempty" db:"origin_call_id,uuid"`
-	PeerCallID   uuid.UUID `json:"peer_call_id,omitempty" db:"peer_call_id,uuid"`
+	CallID       uuid.UUID `json:"call_id,omitempty" db:"call_id,uuid"`           // the session call. uuid.Nil (NULL) while a peer session waits to be bound
+	PeerCallID   uuid.UUID `json:"peer_call_id,omitempty" db:"peer_call_id,uuid"` // the other call of the connect
 
-	OriginLanguage string `json:"origin_language,omitempty" db:"origin_language"` // language spoken on the origin call (BCP-47)
-	PeerLanguage   string `json:"peer_language,omitempty" db:"peer_language"`     // language spoken on the peer call (BCP-47)
+	Language     string `json:"language,omitempty" db:"language"`           // language spoken on the session call (BCP-47)
+	PeerLanguage string `json:"peer_language,omitempty" db:"peer_language"` // language the peer hears (BCP-47)
 
 	KeepOriginalAudio     bool `json:"keep_original_audio" db:"keep_original_audio"`          // keep the original voice audible, attenuated, instead of silencing it
 	OriginalAttenuationDB int  `json:"original_attenuation_db,omitempty" db:"attenuation_db"` // attenuation of the original voice in dB, used when KeepOriginalAudio is true
 
-	Provider      string `json:"provider,omitempty" db:"provider"`               // TTS provider. empty is the tts-manager default
-	OriginVoiceID string `json:"origin_voice_id,omitempty" db:"origin_voice_id"` // voice the origin side hears (spoken in the origin language)
-	PeerVoiceID   string `json:"peer_voice_id,omitempty" db:"peer_voice_id"`     // voice the peer side hears (spoken in the peer language)
+	Provider    string `json:"provider,omitempty" db:"provider"`           // TTS provider. empty is the tts-manager default
+	PeerVoiceID string `json:"peer_voice_id,omitempty" db:"peer_voice_id"` // voice the peer hears (spoken in the peer language)
 
 	Status       Status    `json:"status,omitempty" db:"status"`
 	EndReason    EndReason `json:"end_reason,omitempty" db:"end_reason"`
 	ErrorMessage string    `json:"error_message,omitempty" db:"error_message"`
 
-	// internal media sessions. The transcribe and speaking ids are saved before the media is
+	// internal media session. The transcribe and speaking ids are saved before the media is
 	// started so that every cleanup path can find them.
-	OriginTranscribeID uuid.UUID `json:"origin_transcribe_id,omitempty" db:"origin_transcribe_id,uuid"`
-	PeerTranscribeID   uuid.UUID `json:"peer_transcribe_id,omitempty" db:"peer_transcribe_id,uuid"`
-	OriginSpeakingID   uuid.UUID `json:"origin_speaking_id,omitempty" db:"origin_speaking_id,uuid"`
-	PeerSpeakingID     uuid.UUID `json:"peer_speaking_id,omitempty" db:"peer_speaking_id,uuid"`
-	OriginSpeakingPod  string    `json:"origin_speaking_pod_id,omitempty" db:"origin_speaking_pod_id"` // speak requests are pod addressed
-	PeerSpeakingPod    string    `json:"peer_speaking_pod_id,omitempty" db:"peer_speaking_pod_id"`
+	TranscribeID  uuid.UUID `json:"transcribe_id,omitempty" db:"transcribe_id,uuid"`
+	SpeakingID    uuid.UUID `json:"speaking_id,omitempty" db:"speaking_id,uuid"`
+	SpeakingPodID string    `json:"speaking_pod_id,omitempty" db:"speaking_pod_id"` // speak requests are pod addressed
 
-	// transcribe rotation (make-before-break). The owner of the transcribes alternates by the
+	// transcribe rotation (make-before-break). The owner of the transcribe alternates by the
 	// parity of TranscribeGeneration, and the rotation is claimed by a lease in TMRotate.
-	TranscribeGeneration   int        `json:"transcribe_generation,omitempty" db:"transcribe_generation"`
-	TMRotate               *time.Time `json:"tm_rotate,omitempty" db:"tm_rotate"`
-	OriginPrevTranscribeID uuid.UUID  `json:"origin_prev_transcribe_id,omitempty" db:"origin_prev_transcribe_id,uuid"`
-	PeerPrevTranscribeID   uuid.UUID  `json:"peer_prev_transcribe_id,omitempty" db:"peer_prev_transcribe_id,uuid"`
+	TranscribeGeneration int        `json:"transcribe_generation,omitempty" db:"transcribe_generation"`
+	TMRotate             *time.Time `json:"tm_rotate,omitempty" db:"tm_rotate"`
+	PrevTranscribeID     uuid.UUID  `json:"prev_transcribe_id,omitempty" db:"prev_transcribe_id,uuid"`
 
 	// usage counters
 	UtteranceCount    int `json:"utterance_count,omitempty" db:"utterance_count"`
@@ -64,16 +60,16 @@ type Interpret struct {
 	TMDelete *time.Time `json:"tm_delete,omitempty" db:"tm_delete"`
 }
 
-// Options are the interpretation settings given by the API, the connect option and the
-// interpret_start action. It is the contract shared with bin-flow-manager and bin-api-manager.
+// Options are the interpretation settings of one session given by the API, the connect option
+// and the interpret_start action. It is the contract shared with bin-flow-manager and
+// bin-api-manager.
 type Options struct {
-	OriginLanguage        string `json:"origin_language,omitempty"`
-	PeerLanguage          string `json:"peer_language,omitempty"`
+	Language              string `json:"language,omitempty"`      // language spoken on the session call
+	PeerLanguage          string `json:"peer_language,omitempty"` // language the peer hears
 	KeepOriginalAudio     bool   `json:"keep_original_audio,omitempty"`
 	OriginalAttenuationDB int    `json:"original_attenuation_db,omitempty"`
 	Provider              string `json:"provider,omitempty"`
-	OriginVoiceID         string `json:"origin_voice_id,omitempty"`
-	PeerVoiceID           string `json:"peer_voice_id,omitempty"`
+	PeerVoiceID           string `json:"peer_voice_id,omitempty"` // voice the peer hears
 }
 
 // Status defines the state of an interpretation session.
@@ -86,7 +82,7 @@ type Status string
 // ended and failed are terminal: failed when the end reason is failure or start_failed,
 // ended otherwise.
 const (
-	StatusInitiating  Status = "initiating"  // the row exists, waiting for both calls to be answered
+	StatusInitiating  Status = "initiating"  // the row exists, waiting to be promoted (a peer session also waits to be bound to its call)
 	StatusStarting    Status = "starting"    // one replica owns the start: media is being created
 	StatusProgressing Status = "progressing" // interpreting
 	StatusEnding      Status = "ending"      // one replica owns the cleanup

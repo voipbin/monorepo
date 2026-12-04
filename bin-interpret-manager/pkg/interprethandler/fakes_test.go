@@ -3,6 +3,7 @@ package interprethandler
 import (
 	"context"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+	"sort"
 	"sync"
 
 	cmcall "monorepo/bin-call-manager/models/call"
@@ -80,7 +81,7 @@ func (fx *fixture) stubPair(origin *cmcall.Call, peer *cmcall.Call, cb *cmconfbr
 type fakeCache struct {
 	mu          sync.Mutex
 	calls       map[uuid.UUID]uuid.UUID
-	confbridges map[uuid.UUID]uuid.UUID
+	confbridges map[uuid.UUID]map[uuid.UUID]bool
 	transcribes map[uuid.UUID]*cachehandler.TranscribeValue
 	failResets  int
 	setErr      func(n int) error
@@ -90,7 +91,7 @@ type fakeCache struct {
 func (fx *fixture) useFakeCache() *fakeCache {
 	f := &fakeCache{
 		calls:       map[uuid.UUID]uuid.UUID{},
-		confbridges: map[uuid.UUID]uuid.UUID{},
+		confbridges: map[uuid.UUID]map[uuid.UUID]bool{},
 		transcribes: map[uuid.UUID]*cachehandler.TranscribeValue{},
 	}
 	c := fx.cache
@@ -125,34 +126,33 @@ func (fx *fixture) useFakeCache() *fakeCache {
 		return nil
 	}).AnyTimes()
 
-	c.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, sid uuid.UUID) (bool, error) {
+	c.EXPECT().ConfbridgeSetAdd(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, sid uuid.UUID) error {
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		if _, ok := f.confbridges[id]; ok {
-			return false, nil
+		if f.confbridges[id] == nil {
+			f.confbridges[id] = map[uuid.UUID]bool{}
 		}
-		f.confbridges[id] = sid
-
-		return true, nil
-	}).AnyTimes()
-	c.EXPECT().ConfbridgeSessionGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (uuid.UUID, error) {
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		sid, ok := f.confbridges[id]
-		if !ok {
-			return uuid.Nil, cachehandler.ErrNotFound
-		}
-
-		return sid, nil
-	}).AnyTimes()
-	c.EXPECT().ConfbridgeSessionRelease(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, sid uuid.UUID) error {
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		if f.confbridges[id] == sid {
-			delete(f.confbridges, id)
-		}
+		f.confbridges[id][sid] = true
 
 		return nil
+	}).AnyTimes()
+	c.EXPECT().ConfbridgeSetRemove(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, sid uuid.UUID) error {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		delete(f.confbridges[id], sid)
+
+		return nil
+	}).AnyTimes()
+	c.EXPECT().ConfbridgeSetMembers(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) ([]uuid.UUID, error) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		res := []uuid.UUID{}
+		for sid := range f.confbridges[id] {
+			res = append(res, sid)
+		}
+		sort.Slice(res, func(a, b int) bool { return res[a].String() < res[b].String() })
+
+		return res, nil
 	}).AnyTimes()
 
 	c.EXPECT().TranscribeSet(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, v *cachehandler.TranscribeValue) error {
@@ -208,12 +208,12 @@ func (f *fakeCache) callHolder(id uuid.UUID) (uuid.UUID, bool) {
 	return v, ok
 }
 
-func (f *fakeCache) confbridgeHolder(id uuid.UUID) (uuid.UUID, bool) {
+// confbridgeHas tells whether the session is in the set of the confbridge.
+func (f *fakeCache) confbridgeHas(id uuid.UUID, sid uuid.UUID) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	v, ok := f.confbridges[id]
 
-	return v, ok
+	return f.confbridges[id][sid]
 }
 
 func (f *fakeCache) transcribe(id uuid.UUID) (*cachehandler.TranscribeValue, bool) {
@@ -233,7 +233,10 @@ func (f *fakeCache) preload(callID uuid.UUID, sid uuid.UUID) {
 func (f *fakeCache) preloadConfbridge(id uuid.UUID, sid uuid.UUID) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	f.confbridges[id] = sid
+	if f.confbridges[id] == nil {
+		f.confbridges[id] = map[uuid.UUID]bool{}
+	}
+	f.confbridges[id][sid] = true
 }
 
 // ---------------------------------------------------------------------------
@@ -248,11 +251,13 @@ type startRecord struct {
 }
 
 type speakingRecord struct {
-	callID   uuid.UUID
-	language string
-	provider string
-	voice    string
-	id       uuid.UUID
+	refType   any
+	callID    uuid.UUID
+	language  string
+	direction any
+	provider  string
+	voice     string
+	id        uuid.UUID
 }
 
 type fakeMedia struct {
@@ -296,23 +301,23 @@ func (fx *fixture) useFakeMedia() *fakeMedia {
 		}).AnyTimes()
 
 	r.EXPECT().TTSV1SpeakingCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, _ uuid.UUID, _ any, refID uuid.UUID, lang string, provider string, voice string, _ any) (*tmspeaking.Speaking, error) {
+		func(_ context.Context, _ uuid.UUID, refType any, refID uuid.UUID, lang string, provider string, voice string, dir any) (*tmspeaking.Speaking, error) {
 			m.mu.Lock()
 			defer m.mu.Unlock()
 			n := len(m.speakings)
 			if m.speakingErr != nil {
 				if err := m.speakingErr(n); err != nil {
-					m.speakings = append(m.speakings, speakingRecord{callID: refID})
+					m.speakings = append(m.speakings, speakingRecord{refType: refType, callID: refID})
 					return nil, err
 				}
 			}
 			id := idOriginSpk
 			pod := "pod-a"
-			if n == 1 {
+			if refID == idPeerCall {
 				id = idPeerSpk
 				pod = "pod-b"
 			}
-			m.speakings = append(m.speakings, speakingRecord{callID: refID, language: lang, provider: provider, voice: voice, id: id})
+			m.speakings = append(m.speakings, speakingRecord{refType: refType, callID: refID, language: lang, provider: provider, voice: voice, id: id, direction: dir})
 
 			return &tmspeaking.Speaking{Identity: commonidentity.Identity{ID: id}, PodID: pod}, nil
 		}).AnyTimes()
@@ -418,5 +423,35 @@ func (fx *fixture) sequenceUUIDs(ids ...uuid.UUID) {
 		i++
 
 		return id
+	}).AnyTimes()
+}
+
+// testSpeaking returns the answer of a speaking create.
+func testSpeaking(id uuid.UUID, pod string) *tmspeaking.Speaking {
+	return &tmspeaking.Speaking{Identity: commonidentity.Identity{ID: id}, PodID: pod}
+}
+
+// stubCalls answers the call and confbridge reads of call-manager with the given calls.
+func (fx *fixture) stubCalls(cb *cmconfbridge.Confbridge, calls ...*cmcall.Call) {
+	byID := map[uuid.UUID]*cmcall.Call{}
+	for _, c := range calls {
+		byID[c.ID] = c
+	}
+
+	fx.req.EXPECT().CallV1CallGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*cmcall.Call, error) {
+		c, ok := byID[id]
+		if !ok {
+			return nil, requesthandler.ErrNotFound
+		}
+		cp := *c
+
+		return &cp, nil
+	}).AnyTimes()
+	fx.req.EXPECT().CallV1ConfbridgeGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, _ uuid.UUID) (*cmconfbridge.Confbridge, error) {
+		if cb == nil {
+			return nil, requesthandler.ErrNotFound
+		}
+
+		return cb, nil
 	}).AnyTimes()
 }

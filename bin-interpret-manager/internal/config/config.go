@@ -16,8 +16,8 @@ var (
 
 // defaults of the interpretation settings
 const (
-	DefaultTranslateModel         = "gemini-2.5-flash-lite"
-	DefaultMaxSessionsPerCustomer = 10
+	DefaultTranslateModel         = "gemini-3.8-flash"
+	DefaultMaxSessionsPerCustomer = 20
 )
 
 // Config holds all configuration for the interpret-manager service

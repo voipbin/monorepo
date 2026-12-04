@@ -78,22 +78,32 @@ func (h *interpretHandler) StopByCall(ctx context.Context, callID uuid.UUID) (*i
 	return h.stop(ctx, row, interpret.EndReasonFlowStop)
 }
 
-// StopByConfbridge ends the session of the confbridge.
-func (h *interpretHandler) StopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error) {
-	id, err := h.cache.ConfbridgeSessionGet(ctx, confbridgeID)
+// StopByConfbridge ends every active session of the confbridge and returns them. A confbridge without
+// a session returns an empty list. A failure of one session does not keep the others from ending.
+func (h *interpretHandler) StopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
+	rows, err := h.sessionsByConfbridge(ctx, confbridgeID)
 	if err != nil {
-		if errors.Is(err, cachehandler.ErrNotFound) {
-			return nil, errNotFound("INTERPRET_NOT_FOUND", "the confbridge has no interpretation")
+		return nil, fmt.Errorf("could not get the sessions of the confbridge: %w", err)
+	}
+
+	res := make([]*interpret.Interpret, 0, len(rows))
+	var firstErr error
+	for _, row := range rows {
+		if !row.Status.IsActive() {
+			continue
 		}
-		return nil, fmt.Errorf("could not get the session of the confbridge: %w", err)
+
+		stopped, errStop := h.stop(ctx, row, interpret.EndReasonFlowStop)
+		if errStop != nil {
+			if firstErr == nil {
+				firstErr = errStop
+			}
+			continue
+		}
+		res = append(res, stopped)
 	}
 
-	row, err := h.Get(ctx, id)
-	if err != nil {
-		return nil, err
-	}
-
-	return h.stop(ctx, row, interpret.EndReasonFlowStop)
+	return res, firstErr
 }
 
 // Delete soft deletes the ended session. A session that is still active must be stopped first.

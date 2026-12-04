@@ -42,7 +42,7 @@ func (h *serviceHandler) interpretGetOwned(ctx context.Context, a *auth.AuthIden
 	return tmp, nil
 }
 
-// InterpretCreate starts the interpretation of the call.
+// InterpretCreate starts the interpretation of the call. Only that call is interpreted.
 // The ownership of the call is validated here, the interpret-manager trusts the customer id.
 func (h *serviceHandler) InterpretCreate(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, opts interpret.Options) (*interpret.WebhookMessage, error) {
 	if a.IsDirect() {

@@ -47,35 +47,30 @@ func testInterpret(seed string, customerID uuid.UUID, status interpret.Status) *
 			ID:         id("0001"),
 			CustomerID: customerID,
 		},
-		ActiveflowID:           id("0002"),
-		ConfbridgeID:           id("0003"),
-		OriginCallID:           id("0004"),
-		PeerCallID:             id("0005"),
-		OriginLanguage:         "en-US",
-		PeerLanguage:           "es-ES",
-		KeepOriginalAudio:      true,
-		OriginalAttenuationDB:  12,
-		Provider:               "elevenlabs",
-		OriginVoiceID:          "voice-origin",
-		PeerVoiceID:            "voice-peer",
-		Status:                 status,
-		EndReason:              interpret.EndReasonNone,
-		ErrorMessage:           "",
-		OriginTranscribeID:     id("0006"),
-		PeerTranscribeID:       id("0007"),
-		OriginSpeakingID:       id("0008"),
-		PeerSpeakingID:         id("0009"),
-		OriginSpeakingPod:      "pod-a",
-		PeerSpeakingPod:        "pod-b",
-		TranscribeGeneration:   2,
-		TMRotate:               timePtr(time.Date(2023, time.February, 15, 4, 0, 0, 0, time.UTC)),
-		OriginPrevTranscribeID: id("0010"),
-		PeerPrevTranscribeID:   id("0011"),
-		UtteranceCount:         3,
-		TranslateInChars:       40,
-		TranslateOutChars:      50,
-		TTSChars:               60,
-		TMStart:                timePtr(time.Date(2023, time.February, 15, 3, 30, 0, 0, time.UTC)),
+		ActiveflowID:          id("0002"),
+		ConfbridgeID:          id("0003"),
+		CallID:                id("0004"),
+		PeerCallID:            id("0005"),
+		Language:              "en-US",
+		PeerLanguage:          "es-ES",
+		KeepOriginalAudio:     true,
+		OriginalAttenuationDB: 12,
+		Provider:              "elevenlabs",
+		PeerVoiceID:           "voice-peer",
+		Status:                status,
+		EndReason:             interpret.EndReasonNone,
+		ErrorMessage:          "",
+		TranscribeID:          id("0006"),
+		SpeakingID:            id("0008"),
+		SpeakingPodID:         "pod-a",
+		TranscribeGeneration:  2,
+		TMRotate:              timePtr(time.Date(2023, time.February, 15, 4, 0, 0, 0, time.UTC)),
+		PrevTranscribeID:      id("0010"),
+		UtteranceCount:        3,
+		TranslateInChars:      40,
+		TranslateOutChars:     50,
+		TTSChars:              60,
+		TMStart:               timePtr(time.Date(2023, time.February, 15, 3, 30, 0, 0, time.UTC)),
 	}
 }
 
@@ -187,7 +182,7 @@ func Test_InterpretList(t *testing.T) {
 		{"customer, not deleted, newest first", 10, "", map[interpret.Field]any{interpret.FieldCustomerID: customerID, interpret.FieldDeleted: false}, []uuid.UUID{b.ID, a.ID}},
 		{"customer, deleted included", 10, "", map[interpret.Field]any{interpret.FieldCustomerID: customerID}, []uuid.UUID{c.ID, b.ID, a.ID}},
 		{"status filter", 10, "", map[interpret.Field]any{interpret.FieldCustomerID: customerID, interpret.FieldStatus: interpret.StatusEnded}, []uuid.UUID{b.ID}},
-		{"origin call filter", 10, "", map[interpret.Field]any{interpret.FieldOriginCallID: a.OriginCallID}, []uuid.UUID{a.ID}},
+		{"call filter", 10, "", map[interpret.Field]any{interpret.FieldCallID: a.CallID}, []uuid.UUID{a.ID}},
 		{"size", 1, "", map[interpret.Field]any{interpret.FieldCustomerID: customerID}, []uuid.UUID{c.ID}},
 		{"token", 10, "2023-02-12", map[interpret.Field]any{interpret.FieldCustomerID: customerID}, []uuid.UUID{b.ID, a.ID}},
 	}
@@ -226,10 +221,10 @@ func Test_InterpretUpdate(t *testing.T) {
 
 	newSpeaking := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000003aa")
 	fields := map[interpret.Field]any{
-		interpret.FieldOriginSpeakingID:    newSpeaking,
-		interpret.FieldOriginSpeakingPodID: "pod-z",
-		interpret.FieldErrorMessage:        "volume failed",
-		interpret.FieldKeepOriginalAudio:   false,
+		interpret.FieldSpeakingID:        newSpeaking,
+		interpret.FieldSpeakingPodID:     "pod-z",
+		interpret.FieldErrorMessage:      "volume failed",
+		interpret.FieldKeepOriginalAudio: false,
 	}
 
 	updateTime := time.Date(2023, time.February, 15, 3, 5, 0, 0, time.UTC)
@@ -245,14 +240,14 @@ func Test_InterpretUpdate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	if res.OriginSpeakingID != newSpeaking || res.OriginSpeakingPod != "pod-z" || res.ErrorMessage != "volume failed" || res.KeepOriginalAudio {
+	if res.SpeakingID != newSpeaking || res.SpeakingPodID != "pod-z" || res.ErrorMessage != "volume failed" || res.KeepOriginalAudio {
 		t.Errorf("Wrong match. got: %+v", res)
 	}
 	if res.TMUpdate == nil || !res.TMUpdate.Equal(updateTime) {
 		t.Errorf("Wrong match. expect tm_update: %v, got: %v", updateTime, res.TMUpdate)
 	}
 	// untouched fields stay
-	if res.PeerSpeakingID != data.PeerSpeakingID || res.Status != interpret.StatusStarting {
+	if res.TranscribeID != data.TranscribeID || res.Status != interpret.StatusStarting {
 		t.Errorf("Wrong match. got: %+v", res)
 	}
 
@@ -347,7 +342,7 @@ func Test_InterpretStatusCAS(t *testing.T) {
 			name: "progressing sets tm_start and the extra fields",
 			seed: "000000000503", status: interpret.StatusStarting,
 			from: []interpret.Status{interpret.StatusStarting}, to: interpret.StatusProgressing,
-			fields:    map[interpret.Field]any{interpret.FieldOriginSpeakingPodID: "pod-new"},
+			fields:    map[interpret.Field]any{interpret.FieldSpeakingPodID: "pod-new"},
 			expectWon: true, expectStatus: interpret.StatusProgressing, expectStart: true,
 		},
 		{
@@ -399,8 +394,8 @@ func Test_InterpretStatusCAS(t *testing.T) {
 				t.Errorf("Wrong match. expect tm_update: %v, got: %v", expectUpdate, res.TMUpdate)
 			}
 			if tt.expectWon && tt.fields != nil {
-				if v, ok := tt.fields[interpret.FieldOriginSpeakingPodID]; ok && res.OriginSpeakingPod != v {
-					t.Errorf("Wrong match. expect pod: %v, got: %s", v, res.OriginSpeakingPod)
+				if v, ok := tt.fields[interpret.FieldSpeakingPodID]; ok && res.SpeakingPodID != v {
+					t.Errorf("Wrong match. expect pod: %v, got: %s", v, res.SpeakingPodID)
 				}
 				if v, ok := tt.fields[interpret.FieldErrorMessage]; ok && res.ErrorMessage != v {
 					t.Errorf("Wrong match. expect message: %v, got: %s", v, res.ErrorMessage)
@@ -498,16 +493,12 @@ func Test_InterpretRotateCommit(t *testing.T) {
 
 		status     interpret.Status
 		generation int
-		side       interpret.Side
 
 		expectWon bool
-		expectErr bool
 	}{
-		{"origin side", "000000000700", interpret.StatusProgressing, 2, interpret.SideOrigin, true, false},
-		{"peer side", "000000000701", interpret.StatusProgressing, 2, interpret.SidePeer, true, false},
-		{"another rotation won the generation", "000000000702", interpret.StatusProgressing, 1, interpret.SideOrigin, false, false},
-		{"the session started ending", "000000000703", interpret.StatusEnding, 2, interpret.SideOrigin, false, false},
-		{"unknown side", "000000000704", interpret.StatusProgressing, 2, interpret.Side("other"), false, true},
+		{"commit", "000000000700", interpret.StatusProgressing, 2, true},
+		{"another rotation won the generation", "000000000702", interpret.StatusProgressing, 1, false},
+		{"the session started ending", "000000000703", interpret.StatusEnding, 2, false},
 	}
 
 	for _, tt := range tests {
@@ -515,14 +506,9 @@ func Test_InterpretRotateCommit(t *testing.T) {
 			data := testInterpret(tt.seed, seedCustomer(tt.seed), tt.status) // generation 2
 			mustCreate(t, h, mockUtil, data, created)
 
-			prevID := data.OriginTranscribeID
-			if tt.side == interpret.SidePeer {
-				prevID = data.PeerTranscribeID
-			}
-
-			won, err := h.InterpretRotateCommit(ctx, data.ID, tt.generation, tt.side, newID, prevID, next)
-			if (err != nil) != tt.expectErr {
-				t.Fatalf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
+			won, err := h.InterpretRotateCommit(ctx, data.ID, tt.generation, newID, data.TranscribeID, next)
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
 			if won != tt.expectWon {
 				t.Errorf("Wrong match. expect won: %v, got: %v", tt.expectWon, won)
@@ -534,7 +520,7 @@ func Test_InterpretRotateCommit(t *testing.T) {
 			}
 
 			if !tt.expectWon {
-				if res.TranscribeGeneration != 2 || res.OriginTranscribeID != data.OriginTranscribeID || res.PeerTranscribeID != data.PeerTranscribeID {
+				if res.TranscribeGeneration != 2 || res.TranscribeID != data.TranscribeID || res.PrevTranscribeID != data.PrevTranscribeID {
 					t.Errorf("Wrong match. a lost commit must not change the row. got: %+v", res)
 				}
 				return
@@ -543,18 +529,331 @@ func Test_InterpretRotateCommit(t *testing.T) {
 			if res.TranscribeGeneration != 3 || res.TMRotate == nil || !res.TMRotate.Equal(next) {
 				t.Errorf("Wrong match. got generation: %d, tm_rotate: %v", res.TranscribeGeneration, res.TMRotate)
 			}
-			switch tt.side {
-			case interpret.SideOrigin:
-				if res.OriginTranscribeID != newID || res.OriginPrevTranscribeID != prevID || res.PeerTranscribeID != data.PeerTranscribeID || res.PeerPrevTranscribeID != data.PeerPrevTranscribeID {
-					t.Errorf("Wrong match. got: %+v", res)
-				}
-			case interpret.SidePeer:
-				if res.PeerTranscribeID != newID || res.PeerPrevTranscribeID != prevID || res.OriginTranscribeID != data.OriginTranscribeID || res.OriginPrevTranscribeID != data.OriginPrevTranscribeID {
-					t.Errorf("Wrong match. got: %+v", res)
-				}
+			if res.TranscribeID != newID || res.PrevTranscribeID != data.TranscribeID {
+				t.Errorf("Wrong match. got: %+v", res)
 			}
 		})
 	}
+}
+
+// newUnboundRow returns a peer row of a connect that is waiting to be bound.
+func newUnboundRow(seed string, customerID uuid.UUID, peerCallID uuid.UUID) *interpret.Interpret {
+	data := testInterpret(seed, customerID, interpret.StatusInitiating)
+	data.CallID = uuid.Nil
+	data.PeerCallID = peerCallID
+
+	return data
+}
+
+// mustInsertLegacyPairRow inserts a row in the shape of the old pair model: call_id NULL,
+// origin_call_id and peer_call_id filled, language NULL, initiating.
+func mustInsertLegacyPairRow(t *testing.T, seed string, customerID uuid.UUID, peerCallID uuid.UUID, created time.Time) uuid.UUID {
+	t.Helper()
+
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-" + seed[4:] + "0001")
+	origin := uuid.FromStringOrNil("b0000000-0000-4000-8000-" + seed[4:] + "0002")
+	_, err := dbTest.Exec(
+		"INSERT INTO interpret_interprets (id, customer_id, origin_call_id, peer_call_id, origin_language, peer_language, status, tm_create, tm_update) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+		id.Bytes(), customerID.Bytes(), origin.Bytes(), peerCallID.Bytes(), "en-US", "es-ES", string(interpret.StatusInitiating), created, created,
+	)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	return id
+}
+
+// mustSoftDelete sets tm_delete of the row.
+func mustSoftDelete(t *testing.T, id uuid.UUID, at time.Time) {
+	t.Helper()
+
+	if _, err := dbTest.Exec("UPDATE interpret_interprets SET tm_delete = ? WHERE id = ?", at, id.Bytes()); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+func Test_InterpretCreate_unboundIsNull(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	peerCall := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008a1")
+	data := newUnboundRow("000000000810", seedCustomer("000000000810"), peerCall)
+	noPeer := newUnboundRow("000000000811", seedCustomer("000000000810"), uuid.Nil)
+	mustCreate(t, h, mockUtil, data, time.Date(2023, time.February, 15, 3, 0, 0, 0, time.UTC))
+	mustCreate(t, h, mockUtil, noPeer, time.Date(2023, time.February, 15, 3, 0, 0, 0, time.UTC))
+
+	for _, c := range []struct {
+		id     uuid.UUID
+		column string
+		isNull bool
+	}{
+		{data.ID, "call_id", true},
+		{data.ID, "peer_call_id", false},
+		{noPeer.ID, "call_id", true},
+		{noPeer.ID, "peer_call_id", true},
+	} {
+		var n int
+		q := "SELECT COUNT(*) FROM interpret_interprets WHERE id = ? AND " + c.column + " IS NULL"
+		if err := dbTest.QueryRowContext(ctx, q, c.id.Bytes()).Scan(&n); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		if (n == 1) != c.isNull {
+			t.Errorf("Wrong match. column: %s, expect null: %v, got count: %d", c.column, c.isNull, n)
+		}
+	}
+}
+
+func Test_InterpretListActiveByConfbridge(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	customerID := seedCustomer("000000000820")
+	confbridgeID := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008b0")
+	otherConfbridgeID := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008b1")
+
+	mk := func(seed string, status interpret.Status, confbridge uuid.UUID, day int) *interpret.Interpret {
+		data := testInterpret(seed, customerID, status)
+		data.ConfbridgeID = confbridge
+		mustCreate(t, h, mockUtil, data, time.Date(2023, time.February, day, 0, 0, 0, 0, time.UTC))
+
+		return data
+	}
+
+	initiating := mk("000000000821", interpret.StatusInitiating, confbridgeID, 11)
+	progressing := mk("000000000822", interpret.StatusProgressing, confbridgeID, 10)
+	ending := mk("000000000823", interpret.StatusEnding, confbridgeID, 12)
+	_ = mk("000000000824", interpret.StatusEnded, confbridgeID, 13)
+	_ = mk("000000000825", interpret.StatusFailed, confbridgeID, 13)
+	_ = mk("000000000826", interpret.StatusProgressing, otherConfbridgeID, 13)
+
+	res, err := h.InterpretListActiveByConfbridge(ctx, confbridgeID)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := []uuid.UUID{progressing.ID, initiating.ID, ending.ID} // oldest first
+	if len(res) != len(expect) {
+		t.Fatalf("Wrong match. expect: %v, got: %d rows", expect, len(res))
+	}
+	for i := range expect {
+		if res[i].ID != expect[i] {
+			t.Errorf("Wrong match. index: %d, expect: %s, got: %s", i, expect[i], res[i].ID)
+		}
+	}
+
+	res, err = h.InterpretListActiveByConfbridge(ctx, uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008b9"))
+	if err != nil || len(res) != 0 {
+		t.Errorf("Wrong match. expect: empty, got: %d rows, err: %v", len(res), err)
+	}
+}
+
+func Test_InterpretListUnbound(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	customerID := seedCustomer("000000000830")
+	peerCall := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008c1")
+	otherPeerCall := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008c2")
+
+	// the rows that match
+	older := newUnboundRow("000000000831", customerID, peerCall)
+	newer := newUnboundRow("000000000832", customerID, peerCall)
+	other := newUnboundRow("000000000833", customerID, otherPeerCall)
+	mustCreate(t, h, mockUtil, older, time.Date(2023, time.February, 10, 0, 0, 0, 0, time.UTC))
+	mustCreate(t, h, mockUtil, newer, time.Date(2023, time.February, 11, 0, 0, 0, 0, time.UTC))
+	mustCreate(t, h, mockUtil, other, time.Date(2023, time.February, 12, 0, 0, 0, 0, time.UTC))
+
+	// the rows that must not match
+	bound := newUnboundRow("000000000834", customerID, peerCall)
+	bound.CallID = uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008d1")
+	starting := newUnboundRow("000000000835", customerID, peerCall)
+	starting.Status = interpret.StatusStarting
+	ended := newUnboundRow("000000000836", customerID, peerCall)
+	ended.Status = interpret.StatusEnded
+	// a row of the old pair model: no call_id, and no peer call
+	legacy := newUnboundRow("000000000837", customerID, uuid.Nil)
+	// a soft deleted unbound row
+	deleted := newUnboundRow("000000000838", customerID, peerCall)
+	for _, r := range []*interpret.Interpret{bound, starting, ended, legacy, deleted} {
+		mustCreate(t, h, mockUtil, r, time.Date(2023, time.February, 13, 0, 0, 0, 0, time.UTC))
+	}
+	mustSoftDelete(t, deleted.ID, time.Date(2023, time.February, 13, 1, 0, 0, 0, time.UTC))
+	// a row of the old pair model with its real shape: origin_call_id and peer_call_id filled,
+	// call_id and language NULL, initiating
+	legacyPairID := mustInsertLegacyPairRow(t, "000000000839", customerID, peerCall, time.Date(2023, time.February, 13, 0, 0, 0, 0, time.UTC))
+
+	ids := func(rows []*interpret.Interpret) []uuid.UUID {
+		res := []uuid.UUID{}
+		for _, r := range rows {
+			res = append(res, r.ID)
+		}
+		return res
+	}
+
+	t.Run("by peer call", func(t *testing.T) {
+		res, err := h.InterpretListUnboundByPeerCall(ctx, peerCall)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		got := ids(res)
+		if len(got) != 2 || got[0] != older.ID || got[1] != newer.ID {
+			t.Errorf("Wrong match. expect: [%s %s], got: %v", older.ID, newer.ID, got)
+		}
+	})
+
+	t.Run("by peer call, neither the old pair row nor the deleted row", func(t *testing.T) {
+		res, err := h.InterpretListUnboundByPeerCall(ctx, peerCall)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		for _, r := range res {
+			if r.ID == legacyPairID || r.ID == deleted.ID {
+				t.Errorf("Wrong match. %s must not be listed", r.ID)
+			}
+		}
+	})
+
+	t.Run("by peer call, another call", func(t *testing.T) {
+		res, err := h.InterpretListUnboundByPeerCall(ctx, otherPeerCall)
+		if err != nil || len(res) != 1 || res[0].ID != other.ID {
+			t.Errorf("Wrong match. expect: [%s], got: %v, err: %v", other.ID, ids(res), err)
+		}
+	})
+
+	t.Run("by peer call, the nil call matches nothing", func(t *testing.T) {
+		res, err := h.InterpretListUnboundByPeerCall(ctx, uuid.Nil)
+		if err != nil || len(res) != 0 {
+			t.Errorf("Wrong match. expect: empty, got: %v, err: %v", ids(res), err)
+		}
+	})
+
+	t.Run("all unbound, oldest first and limited", func(t *testing.T) {
+		res, err := h.InterpretListUnbound(ctx, 1000)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		// the shared test database holds the rows of the other tests, so only the order of ours is pinned
+		pos := map[uuid.UUID]int{}
+		for i, r := range res {
+			pos[r.ID] = i
+			if r.CallID != uuid.Nil || r.Status != interpret.StatusInitiating || r.PeerCallID == uuid.Nil {
+				t.Errorf("Wrong match. not an unbound row: %+v", r)
+			}
+		}
+		for _, id := range []uuid.UUID{older.ID, newer.ID, other.ID} {
+			if _, ok := pos[id]; !ok {
+				t.Fatalf("Wrong match. %s must be listed", id)
+			}
+		}
+		if pos[older.ID] >= pos[newer.ID] || pos[newer.ID] >= pos[other.ID] {
+			t.Errorf("Wrong match. oldest first expected, got positions: %v", pos)
+		}
+		for _, id := range []uuid.UUID{bound.ID, starting.ID, ended.ID, legacy.ID, deleted.ID, legacyPairID} {
+			if _, ok := pos[id]; ok {
+				t.Errorf("Wrong match. %s must not be listed", id)
+			}
+		}
+
+		res, err = h.InterpretListUnbound(ctx, 1)
+		if err != nil || len(res) != 1 {
+			t.Errorf("Wrong match. expect: 1 row, got: %d, err: %v", len(res), err)
+		}
+	})
+}
+
+func Test_InterpretBindCall(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	created := time.Date(2023, time.February, 15, 3, 0, 0, 0, time.UTC)
+	bindTime := time.Date(2023, time.February, 15, 3, 1, 0, 0, time.UTC)
+	callA := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008e1")
+	callB := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008e2")
+	peerCall := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000008e3")
+
+	tests := []struct {
+		name string
+		seed string
+
+		status     interpret.Status
+		boundCall  uuid.UUID
+		expectWon  bool
+		expectCall uuid.UUID
+	}{
+		{"unbound initiating row", "000000000840", interpret.StatusInitiating, uuid.Nil, true, callA},
+		{"already bound by another event", "000000000841", interpret.StatusInitiating, callB, false, callB},
+		{"the row ended meanwhile", "000000000842", interpret.StatusEnding, uuid.Nil, false, uuid.Nil},
+		{"the row is progressing", "000000000843", interpret.StatusProgressing, uuid.Nil, false, uuid.Nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			data := newUnboundRow(tt.seed, seedCustomer(tt.seed), peerCall)
+			data.Status = tt.status
+			data.CallID = tt.boundCall
+			mustCreate(t, h, mockUtil, data, created)
+
+			mockUtil.EXPECT().TimeNow().Return(timePtr(bindTime))
+			won, err := h.InterpretBindCall(ctx, data.ID, callA)
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if won != tt.expectWon {
+				t.Errorf("Wrong match. expect won: %v, got: %v", tt.expectWon, won)
+			}
+
+			res, err := h.InterpretGet(ctx, data.ID)
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if res.CallID != tt.expectCall {
+				t.Errorf("Wrong match. expect call: %s, got: %s", tt.expectCall, res.CallID)
+			}
+			if res.PeerCallID != peerCall {
+				t.Errorf("Wrong match. the peer call must not be recomputed. got: %s", res.PeerCallID)
+			}
+			if tt.expectWon && (res.TMUpdate == nil || !res.TMUpdate.Equal(bindTime)) {
+				t.Errorf("Wrong match. expect tm_update: %v, got: %v", bindTime, res.TMUpdate)
+			}
+			if !tt.expectWon && !res.TMUpdate.Equal(created) {
+				t.Errorf("Wrong match. a lost bind must not touch the row. got tm_update: %v", res.TMUpdate)
+			}
+		})
+	}
+
+	t.Run("a soft deleted initiating row is not bound", func(t *testing.T) {
+		data := newUnboundRow("000000000845", seedCustomer("000000000845"), peerCall)
+		mustCreate(t, h, mockUtil, data, created)
+		mustSoftDelete(t, data.ID, created.Add(time.Second))
+
+		mockUtil.EXPECT().TimeNow().Return(timePtr(bindTime))
+		won, err := h.InterpretBindCall(ctx, data.ID, callA)
+		if err != nil || won {
+			t.Errorf("Wrong match. expect: false, got: %v, err: %v", won, err)
+		}
+
+		res, err := h.InterpretGet(ctx, data.ID)
+		if err != nil || res.CallID != uuid.Nil {
+			t.Errorf("Wrong match. the deleted row must stay unbound. got: %+v, err: %v", res, err)
+		}
+	})
+
+	t.Run("two binds race, one wins", func(t *testing.T) {
+		data := newUnboundRow("000000000844", seedCustomer("000000000844"), peerCall)
+		mustCreate(t, h, mockUtil, data, created)
+
+		mockUtil.EXPECT().TimeNow().Return(timePtr(bindTime)).Times(2)
+		first, err1 := h.InterpretBindCall(ctx, data.ID, callA)
+		second, err2 := h.InterpretBindCall(ctx, data.ID, callB)
+		if err1 != nil || err2 != nil || !first || second {
+			t.Errorf("Wrong match. expect: true, false, got: %v, %v, err: %v %v", first, second, err1, err2)
+		}
+
+		res, err := h.InterpretGet(ctx, data.ID)
+		if err != nil || res.CallID != callA {
+			t.Errorf("Wrong match. expect call: %s, got: %+v, err: %v", callA, res, err)
+		}
+	})
 }
 
 func Test_InterpretReapCandidatesAndClaimStuck(t *testing.T) {

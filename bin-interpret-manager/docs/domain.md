@@ -3,24 +3,30 @@
 ## Domain Entities
 
 ### Interpret
-One interpretation session of one connect confbridge. Table `interpret_interprets`.
+One interpretation session of one call. A two party connect has up to two sessions, one per speaking call. Table `interpret_interprets`.
 
 Fields:
 - `id`, `customer_id` - identity
-- `activeflow_id`, `confbridge_id`, `origin_call_id`, `peer_call_id` - the flow, the confbridge and the two calls. `origin` is the call that was given (or executed) the connect, `peer` its connected counterpart (raw facts, not source and destination)
-- `origin_language`, `peer_language` - BCP-47 language spoken on each call
+- `activeflow_id`, `confbridge_id`, `call_id`, `peer_call_id` - the flow, the confbridge, the session call and the other call of the connect. `call_id` is the only call the session touches (media, volume). It is NULL while a peer session of a connect waits to be bound to the call that answers. `peer_call_id` is a read-only reference and the key of the echo cache, never the target of a media operation
+- `language`, `peer_language` - BCP-47 language spoken on the session call, and the language the peer hears
 - `keep_original_audio`, `attenuation_db` (JSON `original_attenuation_db`) - keep the original voice audible, attenuated by this many dB, instead of silencing it
-- `provider`, `origin_voice_id`, `peer_voice_id` - TTS provider and the voice each side hears
+- `provider`, `peer_voice_id` - TTS provider and the voice the peer hears (spoken in `peer_language`)
 - `status` - `initiating`, `starting`, `progressing`, `ending`, `ended`, `failed`
 - `end_reason` - `api_stop`, `flow_stop`, `call_hangup`, `structure_changed`, `failure`, `start_failed`
 - `error_message` - internal detail, never part of the webhook message
-- `origin_transcribe_id`, `peer_transcribe_id`, `origin_speaking_id`, `peer_speaking_id`, `origin_speaking_pod_id`, `peer_speaking_pod_id` - the internal media sessions (speak requests are pod addressed). Internal, not part of the webhook message
-- `transcribe_generation`, `tm_rotate`, `origin_prev_transcribe_id`, `peer_prev_transcribe_id` - transcribe rotation (make-before-break). Internal
+- `transcribe_id`, `speaking_id`, `speaking_pod_id` - the internal media session of the call (speak requests are pod addressed). Internal, not part of the webhook message
+- `transcribe_generation`, `tm_rotate`, `prev_transcribe_id` - transcribe rotation (make-before-break). Internal
 - `utterance_count`, `translate_in_chars`, `translate_out_chars`, `tts_chars` - usage counters
 - `tm_start`, `tm_end`, `tm_create`, `tm_update`, `tm_delete` - lifecycle. `tm_delete` is NULL while active. `tm_update` is also the heartbeat that the reaper looks at
 
+The webhook message exposes `call_id`, `peer_call_id`, `language`, `peer_language` and `peer_voice_id` (no media ids, pod ids, rotation fields or error message).
+
+Legacy columns: `origin_call_id`, `origin_language`, `origin_voice_id`, `origin_transcribe_id`, `peer_transcribe_id`, `origin_speaking_id`, `peer_speaking_id`, `origin_speaking_pod_id`, `peer_speaking_pod_id`, `origin_prev_transcribe_id`, `peer_prev_transcribe_id` still exist in the table from the pair model. They are neither read nor written and are dropped in a later change. A row of the pair model has `call_id` NULL, a filled `origin_call_id` and `peer_call_id`, and a NULL `language`, so the `language IS NOT NULL` condition keeps it from being matched as an unbound peer row.
+
+Unbound peer row: `status = initiating AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL` (soft deleted rows are excluded). The hangup lookup (`InterpretListUnboundByPeerCall`), the bind retry (`InterpretListUnbound`) and the tests use this one condition. `InterpretBindCall` sets `call_id` with a compare-and-set (`WHERE id = ? AND call_id IS NULL AND status = 'initiating' AND tm_delete IS NULL`) and reports whether the caller won.
+
 ### Utterance
-One translated sentence. Table `interpret_utterances`.
+One translated sentence. Table `interpret_utterances`. `speaker_call_id` is the session call and `listener_call_id` is `peer_call_id`.
 
 Fields:
 - `id`, `customer_id`, `interpret_id`
@@ -32,13 +38,18 @@ Fields:
 - `latency_ms` - from the final transcript to the say response
 - `tm_create`, `tm_delete`
 
+The `interpret_utterance_failed` event carries the stage and an `error` class (a provider status enum such as `NOT_FOUND`, never the provider message, the text or a key).
+
 ### Options
-The settings given by the API, the connect option and the `interpret_start` action: `origin_language`, `peer_language`, `keep_original_audio`, `original_attenuation_db`, `provider`, `origin_voice_id`, `peer_voice_id`. This is a contract with `bin-flow-manager` and `bin-api-manager`.
+The settings given by the API, the connect option and the `interpret_start` action: `language`, `peer_language`, `keep_original_audio`, `original_attenuation_db`, `provider`, `peer_voice_id`. The options describe one session. This is a contract with `bin-flow-manager` and `bin-api-manager`.
 
 ## Key Business Rules
 
 - **Compare-and-set transitions.** A status change is one `UPDATE ... WHERE status IN (<from>)`. The caller that changed the row owns the step; the others do nothing.
 - **Soft delete cascades.** Deleting a session soft deletes its utterances in one transaction.
-- **Active session limit.** `INTERPRET_MAX_SESSIONS_PER_CUSTOMER` (default 10) counts the sessions in `initiating`, `starting`, `progressing` or `ending` that are not deleted.
+- **One call, one session.** A session touches only its own call. At most one active session exists per `call_id` (the cache key `interpret:call:<call id>` is reserved first and the holder equal to the session id is allowed).
+- **Active session limit.** `INTERPRET_MAX_SESSIONS_PER_CUSTOMER` (default 20) counts the sessions in `initiating`, `starting`, `progressing` or `ending` that are not deleted.
 - **Languages.** The two languages of a session must be supported and different (`models/language`).
-- **Rotation.** A progressing session rotates its transcribes every 240 seconds: `InterpretRotateLease` claims it, `InterpretRotateCommit` publishes the new transcribe only while the session is still `progressing` at the generation that the caller read.
+- **Rotation.** A progressing session rotates its one transcribe every 240 seconds: `InterpretRotateLease` claims it, `InterpretRotateCommit` publishes the new transcribe only while the session is still `progressing` at the generation that the caller read.
+
+Rolling deploy: a pod of the previous image reads only the string key `interpret:confbridge:<id>`, so it never receives the events of a new-model session. The events of a new session are handled by new pods only. An automatic end that was missed is handled again by the reaper.

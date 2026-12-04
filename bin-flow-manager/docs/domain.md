@@ -14,6 +14,10 @@ An atomic step within a Flow. Each action specifies a `type` (the operation to p
 
 Common action types: `answer`, `hangup`, `play`, `talk`, `gather`, `condition`, `queue`, `conference`, `connect`, `transfer`, `silence`, `ai_talk`, `record`, `transcribe`, `interpret_start`, `interpret_stop`.
 
+Interpretation options (one session is one call):
+- `interpret_start` options: `language` (spoken on the call of the activeflow), `peer_language` (what the other party hears), `keep_original_audio`, `original_attenuation_db`, `provider`, `peer_voice_id`. It acts on the call of the activeflow only; `interpret_stop` stops the session of that call only.
+- `connect` options `interpret_origin_language`, `interpret_peer_language`, `interpret_keep_original_audio`, `interpret_original_attenuation_db`, `interpret_provider`, `interpret_origin_voice_id`, `interpret_peer_voice_id` and `interpret_speakers` (`both` default, `origin`, `peer`; an unknown value is a start failure). The origin session (the call running the connect) gets `Language = interpret_origin_language`, `PeerLanguage = interpret_peer_language`, `PeerVoiceID = interpret_peer_voice_id`; the peer session (the connected call) gets the swapped languages and `PeerVoiceID = interpret_origin_voice_id`. A nil side in `InterpretV1InterpretCreateForConfbridge` has no session. Both languages empty: nothing is created.
+
 ### Activeflow
 
 A live execution instance of a Flow attached to a specific call (or other resource). Tracks the current position in the action sequence, execution stack (for nested/branching flows), and runtime variables.

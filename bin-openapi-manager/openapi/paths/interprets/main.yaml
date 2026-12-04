@@ -34,15 +34,17 @@ get:
 post:
   summary: Start an interpretation
   description: >-
-    Starts the real-time bidirectional voice interpretation of a two party call.
-    The call must be progressing and joined to a two party connect (for example
-    a call created by the connect action or connected by a queue), and the other
-    party must be progressing too. The speech of each party is recognized,
-    translated and played to the other party in the other party's language.
-    The original voice of the speaking party is silenced by default, or
-    attenuated when `keep_original_audio` is true. Recordings of the speaking
-    party's own call keep the original voice at full level. The interpreted voice
-    is not part of any recording.
+    Starts the real-time voice interpretation of one call. The call must be progressing and
+    joined to a two party connect (for example a call created by the connect action or connected
+    by a queue), and the other party must be progressing too. The speech of the call `call_id`
+    is recognized in `language`, translated and played to the other party in `peer_language`.
+    Only the call `call_id` is interpreted and controlled: to interpret the other party, start a
+    second interpretation with its own `call_id`, and use the swapped languages so that the pair
+    matches. The echo suppression works only when the two sessions are a matching pair
+    (`language` of one is `peer_language` of the other).
+    The original voice of the call is silenced by default, or attenuated when
+    `keep_original_audio` is true. Recordings of the call keep its original voice at full level.
+    The interpreted voice is played to the other party only.
 
 
     The request is rejected with 409 when the call already has an interpretation or
@@ -64,11 +66,11 @@ post:
               format: uuid
               x-go-type: string
               description: >-
-                The call whose speech is interpreted into `peer_language`. It is the origin side.
-                The connected call is found automatically. The ID returned from
+                The call whose speech is interpreted into `peer_language`. The other call
+                of the connect is found automatically. The ID returned from
                 the `POST /calls` or `GET /calls` response.
               example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
-            origin_language:
+            language:
               type: string
               description: >-
                 BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES,
@@ -77,7 +79,7 @@ post:
             peer_language:
               type: string
               description: >-
-                BCP47 language spoken on the connected call. It must differ from `origin_language`.
+                BCP47 language that the other party hears. It must differ from `language`.
               example: "es-ES"
             keep_original_audio:
               type: boolean
@@ -103,21 +105,15 @@ post:
                 Text to speech provider with realtime streaming support. If omitted, the
                 platform default is used.
               example: "elevenlabs"
-            origin_voice_id:
-              type: string
-              description: >-
-                Voice that the call `call_id` hears (spoken in `origin_language`).
-                The value depends on the provider.
-              example: "21m00Tcm4TlvDq8ikWAM"
             peer_voice_id:
               type: string
               description: >-
-                Voice that the connected call hears (spoken in `peer_language`).
+                Voice that the other party hears (spoken in `peer_language`).
                 The value depends on the provider.
               example: "AZnzlk1XvdvUeBnXmlld"
           required:
             - call_id
-            - origin_language
+            - language
             - peer_language
   responses:
     '200':

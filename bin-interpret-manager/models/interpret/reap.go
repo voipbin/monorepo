@@ -1,14 +1,5 @@
 package interpret
 
-// Side identifies one of the two parties of an interpretation session.
-type Side string
-
-// list of sides
-const (
-	SideOrigin Side = "origin" // the call that was given (or executed) the connect
-	SidePeer   Side = "peer"   // the connected counterpart
-)
-
 // ReapCandidates are the sessions that the reaper has to look at, found by one scan.
 // The scan does not skip soft deleted rows: the media of a deleted session still has to be
 // cleaned up.

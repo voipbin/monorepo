@@ -17,18 +17,17 @@ type WebhookMessage struct {
 
 	ActiveflowID uuid.UUID `json:"activeflow_id"`
 	ConfbridgeID uuid.UUID `json:"confbridge_id"`
-	OriginCallID uuid.UUID `json:"origin_call_id"`
+	CallID       uuid.UUID `json:"call_id"`
 	PeerCallID   uuid.UUID `json:"peer_call_id"`
 
-	OriginLanguage string `json:"origin_language"`
-	PeerLanguage   string `json:"peer_language"`
+	Language     string `json:"language"`
+	PeerLanguage string `json:"peer_language"`
 
 	KeepOriginalAudio     bool `json:"keep_original_audio"`
 	OriginalAttenuationDB int  `json:"original_attenuation_db"`
 
-	Provider      string `json:"provider,omitempty"`
-	OriginVoiceID string `json:"origin_voice_id,omitempty"`
-	PeerVoiceID   string `json:"peer_voice_id,omitempty"`
+	Provider    string `json:"provider,omitempty"`
+	PeerVoiceID string `json:"peer_voice_id,omitempty"`
 
 	Status    Status    `json:"status"`
 	EndReason EndReason `json:"end_reason,omitempty"`
@@ -52,18 +51,17 @@ func (h *Interpret) ConvertWebhookMessage() *WebhookMessage {
 
 		ActiveflowID: h.ActiveflowID,
 		ConfbridgeID: h.ConfbridgeID,
-		OriginCallID: h.OriginCallID,
+		CallID:       h.CallID,
 		PeerCallID:   h.PeerCallID,
 
-		OriginLanguage: h.OriginLanguage,
-		PeerLanguage:   h.PeerLanguage,
+		Language:     h.Language,
+		PeerLanguage: h.PeerLanguage,
 
 		KeepOriginalAudio:     h.KeepOriginalAudio,
 		OriginalAttenuationDB: h.OriginalAttenuationDB,
 
-		Provider:      h.Provider,
-		OriginVoiceID: h.OriginVoiceID,
-		PeerVoiceID:   h.PeerVoiceID,
+		Provider:    h.Provider,
+		PeerVoiceID: h.PeerVoiceID,
 
 		Status:    h.Status,
 		EndReason: h.EndReason,

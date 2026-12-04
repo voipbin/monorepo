@@ -87,3 +87,7 @@ Every event below is published to the per-service fanout exchange `bin-manager.t
 | Session isolation | Each streaming session owns a goroutine + ElevenLabs WebSocket + AudioSocket connection |
 | Keep-alive | 30-second pings; failure cleans up session |
 | No event subscriptions | TTS is invoked synchronously via RPC; no SubscribeHandler |
+
+## Reference types
+
+`streaming.ReferenceType` values: `call`, `confbridge`, and `call_join` (internal, used over RPC by interpret-manager only; `reference_id` is the call id and the audio is injected into the join leg of that call). Speaking de-duplication is keyed by `(customer, reference_type, reference_id)`, so a `call_join` speaking does not collide with a `call` speaking on the same call. The value is passed unchanged to call-manager `CallV1ExternalMediaStart`.

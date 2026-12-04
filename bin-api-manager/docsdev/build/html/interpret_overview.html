@@ -308,6 +308,7 @@
 <li class="toctree-l2"><a class="reference internal" href="interpret_tutorial.html">Tutorial</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interpret_struct.html">Interpret</a></li>
 <li class="toctree-l2"><a class="reference internal" href="interpret_struct.html#utterance">Utterance</a></li>
+<li class="toctree-l2"><a class="reference internal" href="interpret_struct.html#utterance-failed">Utterance failed</a></li>
 </ul>
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="speaking.html">Speaking</a><input aria-label="Toggle navigation of Speaking" class="toctree-checkbox" id="toctree-checkbox-11" name="toctree-checkbox-11" role="switch" type="checkbox"/><label for="toctree-checkbox-11"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
@@ -658,14 +659,16 @@
         <article role="main" id="furo-main-content">
           <section id="overview">
 <span id="interpret-overview"></span><h1>Overview<a class="headerlink" href="#overview" title="Link to this heading">¶</a></h1>
-<p>Interpret translates the conversation of a two party call in real time. The speech of each party is recognized
-(speech-to-text), translated, and played to the other party in the other party’s language (text-to-speech).</p>
+<p>Interpret translates the speech of a call of a two party connect in real time. An interpretation is one call: the speech
+of that call is recognized (speech-to-text), translated, and played to the other party in <code class="docutils literal notranslate"><span class="pre">peer_language</span></code>
+(text-to-speech). To interpret both parties, run one interpretation for each call.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
 <p>Interpret works only on a two party call: a call that is joined to another call by the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action or by a
-queue. A conference call is rejected. Start it with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code>, or with the <code class="docutils literal notranslate"><span class="pre">interpret_*</span></code> options of the
-<code class="docutils literal notranslate"><span class="pre">connect</span></code> action, or with the <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> action.</p>
+queue. A conference call is rejected. Start it with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> (one call per request), or with the
+<code class="docutils literal notranslate"><span class="pre">interpret_*</span></code> options of the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action (one interpretation for each side, see <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code>), or with the
+<code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> action (the call of the activeflow only).</p>
 </div>
 <section id="how-it-works">
 <h2>How it works<a class="headerlink" href="#how-it-works" title="Link to this heading">¶</a></h2>
@@ -678,35 +681,46 @@ queue. A conference call is rejected. Start it with <code class="docutils litera
 </pre></div>
 </div>
 <ul class="simple">
-<li><p>The original voice of the speaking party is silenced for the listening party by default. With <code class="docutils literal notranslate"><span class="pre">keep_original_audio</span></code>
+<li><p>One interpretation is one call. It never touches the media of the other call: <code class="docutils literal notranslate"><span class="pre">call_id</span></code> is the interpreted call and
+<code class="docutils literal notranslate"><span class="pre">peer_call_id</span></code> is only a reference to the other call.</p></li>
+<li><p>The original voice of the interpreted call is silenced for the other party by default. With <code class="docutils literal notranslate"><span class="pre">keep_original_audio</span></code>
 set to <code class="docutils literal notranslate"><span class="pre">true</span></code> it stays audible but is attenuated by <code class="docutils literal notranslate"><span class="pre">original_attenuation_db</span></code> (default 12 dB, range 6 to 40).</p></li>
-<li><p>The interpreted voice is played only to the listening party. It is not part of any call recording. The original voice
-of a party stays at full level in the recording of that party’s own call. To keep the original voice of both parties, record both calls.</p></li>
+<li><p>The interpreted voice is played only to the other party. The original voice of a call stays at full level in the
+recording of that call itself.</p></li>
 <li><p>Utterances are interpreted in order. When the translated audio of earlier utterances is still playing, a new utterance
 waits in a queue. An utterance that would delay the conversation by more than about 20 seconds is dropped and recorded as failed.</p></li>
-<li><p>A translation that repeats what the listener just heard (echo) is ignored.</p></li>
+<li><p>A translation that repeats what the listener just heard (echo) is ignored. The echo suppression works only when the two
+interpretations are a matching pair: <code class="docutils literal notranslate"><span class="pre">language</span></code> of one is <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> of the other. With a mismatched pair each
+interpretation still runs as configured, but the echo is not detected.</p></li>
 </ul>
 </section>
 <section id="ways-to-start">
 <h2>Ways to start<a class="headerlink" href="#ways-to-start" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> on a call that is already connected to another call.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">interpret_*</span></code> options of the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action: the interpretation starts when the connected call answers. A wrong option
-never fails the connect. The call is connected without the interpretation and an interpretation with status <code class="docutils literal notranslate"><span class="pre">failed</span></code> is recorded.</p></li>
-<li><p>The <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> action, for a flow that already runs on a connected call. See <a class="reference internal" href="flow_struct_action.html#flow-struct-action-interpret-start"><span class="std std-ref">interpret_start</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> on a call that is already connected to another call. It interprets only <code class="docutils literal notranslate"><span class="pre">call_id</span></code>. To interpret the
+other party too, send a second request with the other call and the swapped languages.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">interpret_*</span></code> options of the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action: the interpretations start when the connected call answers.
+<code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> selects the calls: <code class="docutils literal notranslate"><span class="pre">both</span></code> (default), <code class="docutils literal notranslate"><span class="pre">origin</span></code> (the call that runs the connect) or <code class="docutils literal notranslate"><span class="pre">peer</span></code> (the
+connected call). The languages are swapped for the connected call automatically, so the pair always matches. A wrong option,
+including an unknown <code class="docutils literal notranslate"><span class="pre">interpret_speakers</span></code> value, never fails the connect. The call is connected without the interpretation
+and an interpretation with status <code class="docutils literal notranslate"><span class="pre">failed</span></code> is recorded.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> action, for a flow that already runs on a connected call. It interprets the call of the activeflow only.
+See <a class="reference internal" href="flow_struct_action.html#flow-struct-action-interpret-start"><span class="std std-ref">interpret_start</span></a>.</p></li>
 </ul>
-<p>Interpret ends when it is stopped (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets/{id}/stop</span></code> or the <code class="docutils literal notranslate"><span class="pre">interpret_stop</span></code> action), when one of the calls
-hangs up, when the call is no longer a two party connect, or when it fails repeatedly.</p>
+<p>An interpretation ends when it is stopped (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets/{id}/stop</span></code> or the <code class="docutils literal notranslate"><span class="pre">interpret_stop</span></code> action, which stops the
+interpretation of the call of the activeflow only), when its call or the other call of the connect hangs up, when the call is
+no longer a two party connect, or when it fails repeatedly. The two interpretations of one connect are independent in start and
+in failure; a connect that is no longer a two party call ends both.</p>
 </section>
 <section id="supported-languages">
 <span id="interpret-overview-supported-languages"></span><h2>Supported languages<a class="headerlink" href="#supported-languages" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">en-GB</span></code>, <code class="docutils literal notranslate"><span class="pre">es-ES</span></code>, <code class="docutils literal notranslate"><span class="pre">fr-FR</span></code>, <code class="docutils literal notranslate"><span class="pre">de-DE</span></code>, <code class="docutils literal notranslate"><span class="pre">it-IT</span></code>, <code class="docutils literal notranslate"><span class="pre">pt-BR</span></code>, <code class="docutils literal notranslate"><span class="pre">ja-JP</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">zh-CN</span></code>.
-The two languages of a session must differ. The recognition quality of a language depends on the speech-to-text provider.</p>
+<code class="docutils literal notranslate"><span class="pre">language</span></code> and <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> of an interpretation must differ. The recognition quality of a language depends on the speech-to-text provider.</p>
 </section>
 <section id="voice-and-provider">
 <h2>Voice and provider<a class="headerlink" href="#voice-and-provider" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">provider</span></code> selects the text-to-speech provider (<code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>). <code class="docutils literal notranslate"><span class="pre">origin_voice_id</span></code> is the voice that the origin
-call hears and <code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> is the voice that the connected call hears. The voice id values depend on the provider.
+<p><code class="docutils literal notranslate"><span class="pre">provider</span></code> selects the text-to-speech provider (<code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>). <code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> is the voice that the
+other party hears, spoken in <code class="docutils literal notranslate"><span class="pre">peer_language</span></code>. The voice id values depend on the provider.
 If omitted, the platform defaults are used.</p>
 </section>
 <section id="latency">
@@ -716,7 +730,7 @@ If omitted, the platform defaults are used.</p>
 <section id="limits-and-billing">
 <h2>Limits and billing<a class="headerlink" href="#limits-and-billing" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>The number of concurrent interpretations per customer is limited. The request is rejected with <code class="docutils literal notranslate"><span class="pre">429</span></code> above the limit.</p></li>
+<li><p>The number of concurrent interpretations per customer is limited. An interpretation is one call, so a two party connect with both sides interpreted counts as two. The request is rejected with <code class="docutils literal notranslate"><span class="pre">429</span></code> above the limit.</p></li>
 <li><p>Utterances are stored as customer content (<code class="docutils literal notranslate"><span class="pre">speech_text</span></code> and <code class="docutils literal notranslate"><span class="pre">translated_text</span></code>) and removed by <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/interprets/{id}</span></code>.</p></li>
 <li><p>The session reports <code class="docutils literal notranslate"><span class="pre">translate_in_chars</span></code>, <code class="docutils literal notranslate"><span class="pre">translate_out_chars</span></code> and <code class="docutils literal notranslate"><span class="pre">tts_chars</span></code> for usage.</p></li>
 <li><p>The recognized speech and its translation are sent to external translation and text-to-speech providers.</p></li>
@@ -726,7 +740,8 @@ If omitted, the platform defaults are used.</p>
 <h2>Events<a class="headerlink" href="#events" title="Link to this heading">¶</a></h2>
 <p>The <code class="docutils literal notranslate"><span class="pre">interpret_created</span></code>, <code class="docutils literal notranslate"><span class="pre">interpret_ended</span></code> and <code class="docutils literal notranslate"><span class="pre">interpret_deleted</span></code> events carry the <a class="reference internal" href="interpret_struct.html#interpret-struct-interpret"><span class="std std-ref">Interpret</span></a>.
 The <code class="docutils literal notranslate"><span class="pre">interpret_utterance_created</span></code> event carries the <a class="reference internal" href="interpret_struct.html#interpret-struct-utterance"><span class="std std-ref">Utterance</span></a>, and <code class="docutils literal notranslate"><span class="pre">interpret_utterance_failed</span></code> is
-published when an utterance could not be interpreted.</p>
+published when an utterance could not be interpreted. It carries the failed <code class="docutils literal notranslate"><span class="pre">stage</span></code> and, for a translation failure, an <code class="docutils literal notranslate"><span class="pre">error</span></code> class
+(see <a class="reference internal" href="interpret_struct.html#interpret-struct-utterance-failed"><span class="std std-ref">Utterance failed</span></a>).</p>
 </section>
 </section>
 
