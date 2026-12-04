@@ -182,8 +182,9 @@ type fakeDB struct {
 	creates   int
 
 	// onBind runs before the compare-and-set of a bind, with the lock released, to interleave another actor
-	onBind func(id uuid.UUID)
-	binds  []uuid.UUID
+	onBind    func(id uuid.UUID)
+	binds     []uuid.UUID
+	bindTries int
 }
 
 // useFakeDB makes the database mock a compare-and-set state machine over the given rows.
@@ -246,6 +247,7 @@ func (fx *fixture) useFakeDB(rows ...*interpret.Interpret) *fakeDB {
 
 	fx.db.EXPECT().InterpretBindCall(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID, callID uuid.UUID) (bool, error) {
 		f.mu.Lock()
+		f.bindTries++
 		hook := f.onBind
 		errFn := f.bindErr
 		f.mu.Unlock()

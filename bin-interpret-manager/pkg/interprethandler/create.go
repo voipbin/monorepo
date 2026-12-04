@@ -510,8 +510,8 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 	}
 
 	// 1. reserve the call key. The same session id is allowed (a retry after a crash or a race).
-	if err := h.reserveForBind(ctx, row, target); err != nil {
-		return err
+	if reserved, errReserve := h.reserveForBind(ctx, row, target); errReserve != nil || !reserved {
+		return errReserve
 	}
 
 	// 2. compare-and-set the call
@@ -571,25 +571,26 @@ func (h *interpretHandler) bindableTarget(ctx context.Context, row *interpret.In
 	return target, true, nil
 }
 
-// reserveForBind reserves the call key for the row. A call that another session holds fails the row.
-func (h *interpretHandler) reserveForBind(ctx context.Context, row *interpret.Interpret, target uuid.UUID) error {
+// reserveForBind reserves the call key for the row. reserved is false when the row was ended instead,
+// because another session holds the call; the caller stops then.
+func (h *interpretHandler) reserveForBind(ctx context.Context, row *interpret.Interpret, target uuid.UUID) (reserved bool, err error) {
 	ok, err := h.cache.CallSessionAcquire(ctx, target, row.ID)
 	if err != nil {
-		return fmt.Errorf("could not reserve the call: %w", err)
+		return false, fmt.Errorf("could not reserve the call: %w", err)
 	}
 	if ok {
-		return nil
+		return true, nil
 	}
 
 	holder, errGet := h.cache.CallSessionGet(ctx, target)
 	if errGet != nil {
-		return fmt.Errorf("could not read the holder of the call: %w", errGet)
+		return false, fmt.Errorf("could not read the holder of the call: %w", errGet)
 	}
 	if holder != row.ID {
-		return h.failBind(ctx, row.ID, "the call already has an interpretation")
+		return false, h.failBind(ctx, row.ID, "the call already has an interpretation")
 	}
 
-	return nil
+	return true, nil
 }
 
 // releaseLostBind releases the key just reserved by a bind that was lost: another event bound the row

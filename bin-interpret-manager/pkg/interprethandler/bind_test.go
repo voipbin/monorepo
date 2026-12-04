@@ -252,6 +252,9 @@ func Test_tryBind_reservationFails(t *testing.T) {
 		if b.fc.confbridgeHas(idConfbridge, b.row.ID) {
 			t.Errorf("Wrong match. the failed row must leave the confbridge set")
 		}
+		if b.fdb.bindTries != 0 {
+			t.Errorf("Wrong match. the bind must not be tried after the row failed, tries: %d", b.fdb.bindTries)
+		}
 		// a row without a call has nothing to restore: no media request at all
 		if len(b.fm.starts) != 0 || b.fm.countVolume() != 0 {
 			t.Errorf("Wrong match. no media may be touched, volumes: %d", b.fm.countVolume())
