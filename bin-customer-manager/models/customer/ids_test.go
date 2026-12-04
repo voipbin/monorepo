@@ -29,7 +29,7 @@ func TestIsInternalSystemID(t *testing.T) {
 	}
 }
 
-func TestInterpretManagerIDs(t *testing.T) {
+func Test_InterpretManagerIDs(t *testing.T) {
 	if customer.IDInterpretManager == uuid.Nil {
 		t.Errorf("IDInterpretManager parsed to uuid.Nil, the literal is malformed")
 	}
