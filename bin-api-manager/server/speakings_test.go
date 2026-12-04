@@ -126,3 +126,36 @@ func Test_speakingsIDSayPost_InvalidJSONBody(t *testing.T) {
 
 	assertErrorResponse(t, w, cerrors.StatusInvalidArgument, "INVALID_JSON_BODY")
 }
+
+// Test_speakingsPost_InternalReferenceType verifies that the internal call_join
+// reference type cannot be created through the public API.
+func Test_speakingsPost_InternalReferenceType(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	agent := auth.NewAgentIdentity(&amagent.Agent{
+		Identity: commonidentity.Identity{
+			ID: uuid.FromStringOrNil("c96bf1c2-a2e9-11ec-a8e3-a716ee72ed9d"),
+		},
+	})
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	h := &server{serviceHandler: mockSvc}
+
+	w := httptest.NewRecorder()
+	_, r := gin.CreateTestContext(w)
+	r.Use(middleware.RequestID())
+	r.Use(func(c *gin.Context) {
+		c.Set("auth_identity", agent)
+	})
+	openapi_server.RegisterHandlers(r, h)
+
+	body := `{"reference_type":"call_join","reference_id":"4ecc56ec-8285-11ed-9958-8b0a60b665bf","language":"en-US"}`
+	req, _ := http.NewRequest(http.MethodPost, "/speakings", bytes.NewBufferString(body))
+	req.Header.Set("Content-Type", "application/json")
+	r.ServeHTTP(w, req)
+
+	assertErrorResponse(t, w, cerrors.StatusInvalidArgument, "INVALID_ARGUMENT")
+}
