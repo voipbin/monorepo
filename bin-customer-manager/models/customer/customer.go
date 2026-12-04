@@ -93,6 +93,20 @@ var (
 	// Copying their shape here would silently make this equal to IDAIManager.
 	IDAIManagerListen = uuid.FromStringOrNil("00000000-0000-0000-0001-000000000003")
 
+	// IDInterpretManager and IDInterpretManagerRotate are the customer ids that own the
+	// internal transcribes and speakings of bin-interpret-manager (real-time voice
+	// interpretation, docs/plans/2026-12-04-voip-1747-realtime-voice-interpretation-design.md
+	// section 6). The transcribe duplicate filter is scoped by (customer id, reference id,
+	// language), so the owner alternates between these two ids by rotation generation parity
+	// (even: IDInterpretManager, odd: IDInterpretManagerRotate) to start the successor
+	// transcribe before the old one is stopped. Like IDAIManagerListen they are bare sentinels
+	// with no customer_customers row behind them.
+	//
+	// Both literals are well-formed (8-4-4-4-12 hex digits). Do not copy the shape of
+	// IDCallManager or IDAIManager: their last group has 11 digits, so they parse to uuid.Nil.
+	IDInterpretManager       = uuid.FromStringOrNil("00000000-0000-0000-0001-000000000004")
+	IDInterpretManagerRotate = uuid.FromStringOrNil("00000000-0000-0000-0001-000000000005")
+
 	// IDBasicRoute is the customer ID for system-wide default routes.
 	// Used by route-manager to look up fallback routes when no customer-specific route exists.
 	IDBasicRoute = uuid.FromStringOrNil("00000000-0000-0000-0000-000000000001")

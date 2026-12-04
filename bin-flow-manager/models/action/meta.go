@@ -108,6 +108,8 @@ var MetaByType = map[Type]Meta{
 	TypeFetchFlow:           {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeGoto:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // outside the FlowKind model, see doc comment above
 	TypeHangup:              {Exposure: ExposureCore, Flow: FlowKindTerminate},
+	TypeInterpretStart:      {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT, translation and TTS cost
+	TypeInterpretStop:       {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // pairs with interpret_start
 	TypeMessageSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
 	TypeMute:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // no executor: flow-manager forwards it to call-manager, which has no handler, so it does nothing (VOIP-1573 review 8). Revisit when it is implemented
 	TypePlay:                {Exposure: ExposureCore, Flow: FlowKindContinue},

@@ -195,6 +195,16 @@ const (
 	// required media: call
 	TypeHangup Type = "hangup"
 
+	// TypeInterpretStart starts the real-time voice interpretation of the two party call of the activeflow.
+	// interpret-manager
+	// required media: call
+	TypeInterpretStart Type = "interpret_start"
+
+	// TypeInterpretStop stops the real-time voice interpretation of the call of the activeflow.
+	// interpret-manager
+	// required media: call
+	TypeInterpretStop Type = "interpret_stop"
+
 	// TypeMessageSend sends the SMS to the given destinations.
 	// message-manager
 	// required media: none
@@ -301,6 +311,8 @@ var TypeListAll []Type = []Type{
 	TypeFetchFlow,
 	TypeGoto,
 	TypeHangup,
+	TypeInterpretStart,
+	TypeInterpretStop,
 	TypeMessageSend,
 	TypeMute,
 	TypePlay,
@@ -357,6 +369,8 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeGoto:                {MediaTypeNone},
 	TypeHangup:              {MediaTypeRealTimeCommunication},
 	TypeMessageSend:         {MediaTypeNone},
+	TypeInterpretStart:      {MediaTypeRealTimeCommunication},
+	TypeInterpretStop:       {MediaTypeRealTimeCommunication},
 	TypeMute:                {MediaTypeRealTimeCommunication},
 	TypePlay:                {MediaTypeRealTimeCommunication},
 	TypeQueueJoin:           {MediaTypeRealTimeCommunication},

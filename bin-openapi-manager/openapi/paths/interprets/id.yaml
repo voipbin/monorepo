@@ -1,0 +1,67 @@
+get:
+  summary: Get detailed interpret info
+  description: Retrieves detailed information about a specific interpretation by ID.
+  tags:
+    - Interpret
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The interpret ID returned from the `POST /interprets` or `GET /interprets` response.
+      schema:
+        type: string
+        format: uuid
+        x-go-type: string
+  responses:
+    '200':
+      description: The interpretation information.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'
+
+delete:
+  summary: Delete an interpret
+  description: >-
+    Deletes an ended interpretation and its utterances. An interpretation that
+    is still active must be stopped first, otherwise the request is rejected with 409.
+  tags:
+    - Interpret
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The interpret ID returned from the `POST /interprets` or `GET /interprets` response.
+      schema:
+        type: string
+        format: uuid
+        x-go-type: string
+  responses:
+    '200':
+      description: The deleted interpretation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InterpretManagerInterpret'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'

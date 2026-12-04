@@ -2170,6 +2170,48 @@ func (e FlowManagerActionOptionConnectAnonymous) Valid() bool {
 	}
 }
 
+// Defines values for FlowManagerActionOptionConnectInterpretProvider.
+const (
+	FlowManagerActionOptionConnectInterpretProviderAws        FlowManagerActionOptionConnectInterpretProvider = "aws"
+	FlowManagerActionOptionConnectInterpretProviderElevenlabs FlowManagerActionOptionConnectInterpretProvider = "elevenlabs"
+	FlowManagerActionOptionConnectInterpretProviderGcp        FlowManagerActionOptionConnectInterpretProvider = "gcp"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionConnectInterpretProvider enum.
+func (e FlowManagerActionOptionConnectInterpretProvider) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionConnectInterpretProviderAws:
+		return true
+	case FlowManagerActionOptionConnectInterpretProviderElevenlabs:
+		return true
+	case FlowManagerActionOptionConnectInterpretProviderGcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FlowManagerActionOptionInterpretStartProvider.
+const (
+	FlowManagerActionOptionInterpretStartProviderAws        FlowManagerActionOptionInterpretStartProvider = "aws"
+	FlowManagerActionOptionInterpretStartProviderElevenlabs FlowManagerActionOptionInterpretStartProvider = "elevenlabs"
+	FlowManagerActionOptionInterpretStartProviderGcp        FlowManagerActionOptionInterpretStartProvider = "gcp"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionInterpretStartProvider enum.
+func (e FlowManagerActionOptionInterpretStartProvider) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionInterpretStartProviderAws:
+		return true
+	case FlowManagerActionOptionInterpretStartProviderElevenlabs:
+		return true
+	case FlowManagerActionOptionInterpretStartProviderGcp:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowManagerActionOptionTalkDigitsHandle.
 const (
 	FlowManagerActionOptionTalkDigitsHandleNext FlowManagerActionOptionTalkDigitsHandle = "next"
@@ -2239,6 +2281,8 @@ const (
 	FlowManagerActionTypeFetchFlow           FlowManagerActionType = "fetch_flow"
 	FlowManagerActionTypeGoto                FlowManagerActionType = "goto"
 	FlowManagerActionTypeHangup              FlowManagerActionType = "hangup"
+	FlowManagerActionTypeInterpretStart      FlowManagerActionType = "interpret_start"
+	FlowManagerActionTypeInterpretStop       FlowManagerActionType = "interpret_stop"
 	FlowManagerActionTypeMessageSend         FlowManagerActionType = "message_send"
 	FlowManagerActionTypeMute                FlowManagerActionType = "mute"
 	FlowManagerActionTypePlay                FlowManagerActionType = "play"
@@ -2308,6 +2352,10 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeGoto:
 		return true
 	case FlowManagerActionTypeHangup:
+		return true
+	case FlowManagerActionTypeInterpretStart:
+		return true
+	case FlowManagerActionTypeInterpretStop:
 		return true
 	case FlowManagerActionTypeMessageSend:
 		return true
@@ -2449,6 +2497,66 @@ func (e FlowManagerWebhookMethod) Valid() bool {
 	case FlowManagerWebhookMethodPost:
 		return true
 	case FlowManagerWebhookMethodPut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InterpretManagerInterpretEndReason.
+const (
+	InterpretManagerInterpretEndReasonAPIStop          InterpretManagerInterpretEndReason = "api_stop"
+	InterpretManagerInterpretEndReasonCallHangup       InterpretManagerInterpretEndReason = "call_hangup"
+	InterpretManagerInterpretEndReasonFailure          InterpretManagerInterpretEndReason = "failure"
+	InterpretManagerInterpretEndReasonFlowStop         InterpretManagerInterpretEndReason = "flow_stop"
+	InterpretManagerInterpretEndReasonStartFailed      InterpretManagerInterpretEndReason = "start_failed"
+	InterpretManagerInterpretEndReasonStructureChanged InterpretManagerInterpretEndReason = "structure_changed"
+)
+
+// Valid indicates whether the value is a known member of the InterpretManagerInterpretEndReason enum.
+func (e InterpretManagerInterpretEndReason) Valid() bool {
+	switch e {
+	case InterpretManagerInterpretEndReasonAPIStop:
+		return true
+	case InterpretManagerInterpretEndReasonCallHangup:
+		return true
+	case InterpretManagerInterpretEndReasonFailure:
+		return true
+	case InterpretManagerInterpretEndReasonFlowStop:
+		return true
+	case InterpretManagerInterpretEndReasonStartFailed:
+		return true
+	case InterpretManagerInterpretEndReasonStructureChanged:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InterpretManagerInterpretStatus.
+const (
+	InterpretManagerInterpretStatusEnded       InterpretManagerInterpretStatus = "ended"
+	InterpretManagerInterpretStatusEnding      InterpretManagerInterpretStatus = "ending"
+	InterpretManagerInterpretStatusFailed      InterpretManagerInterpretStatus = "failed"
+	InterpretManagerInterpretStatusInitiating  InterpretManagerInterpretStatus = "initiating"
+	InterpretManagerInterpretStatusProgressing InterpretManagerInterpretStatus = "progressing"
+	InterpretManagerInterpretStatusStarting    InterpretManagerInterpretStatus = "starting"
+)
+
+// Valid indicates whether the value is a known member of the InterpretManagerInterpretStatus enum.
+func (e InterpretManagerInterpretStatus) Valid() bool {
+	switch e {
+	case InterpretManagerInterpretStatusEnded:
+		return true
+	case InterpretManagerInterpretStatusEnding:
+		return true
+	case InterpretManagerInterpretStatusFailed:
+		return true
+	case InterpretManagerInterpretStatusInitiating:
+		return true
+	case InterpretManagerInterpretStatusProgressing:
+		return true
+	case InterpretManagerInterpretStatusStarting:
 		return true
 	default:
 		return false
@@ -3784,6 +3892,27 @@ func (e GetConversationsJSONBodyType) Valid() bool {
 	case Line:
 		return true
 	case Message:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostInterpretsJSONBodyProvider.
+const (
+	Aws        PostInterpretsJSONBodyProvider = "aws"
+	Elevenlabs PostInterpretsJSONBodyProvider = "elevenlabs"
+	Gcp        PostInterpretsJSONBodyProvider = "gcp"
+)
+
+// Valid indicates whether the value is a known member of the PostInterpretsJSONBodyProvider enum.
+func (e PostInterpretsJSONBodyProvider) Valid() bool {
+	switch e {
+	case Aws:
+		return true
+	case Elevenlabs:
+		return true
+	case Gcp:
 		return true
 	default:
 		return false
@@ -6507,6 +6636,8 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow
 	// - For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto
 	// - For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup
+	// - For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart
+	// - For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop
 	// - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
 	// - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
 	// - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
@@ -6638,6 +6769,27 @@ type FlowManagerActionOptionConnect struct {
 	// EarlyMedia If true, the call will get early media from the destination.
 	EarlyMedia *bool `json:"early_media,omitempty"`
 
+	// InterpretKeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
+	InterpretKeepOriginalAudio *bool `json:"interpret_keep_original_audio,omitempty"`
+
+	// InterpretOriginLanguage Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded.
+	InterpretOriginLanguage *string `json:"interpret_origin_language,omitempty"`
+
+	// InterpretOriginVoiceId Voice that the call that runs the connect hears.
+	InterpretOriginVoiceId *string `json:"interpret_origin_voice_id,omitempty"`
+
+	// InterpretOriginalAttenuationDb Attenuation of the original voice in dB, used with `interpret_keep_original_audio`. Default 12.
+	InterpretOriginalAttenuationDb *int `json:"interpret_original_attenuation_db,omitempty"`
+
+	// InterpretPeerLanguage BCP47 language spoken on the connected call. It must differ from `interpret_origin_language`.
+	InterpretPeerLanguage *string `json:"interpret_peer_language,omitempty"`
+
+	// InterpretPeerVoiceId Voice that the connected call hears.
+	InterpretPeerVoiceId *string `json:"interpret_peer_voice_id,omitempty"`
+
+	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
+
 	// RelayReason If true, the master call will try to hang up with the same reason as the first destination call.
 	// Valid only if the first destination call hangs up earlier than the master call.
 	RelayReason *bool `json:"relay_reason,omitempty"`
@@ -6648,6 +6800,9 @@ type FlowManagerActionOptionConnect struct {
 
 // FlowManagerActionOptionConnectAnonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
 type FlowManagerActionOptionConnectAnonymous string
+
+// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+type FlowManagerActionOptionConnectInterpretProvider string
 
 // FlowManagerActionOptionConversationSend defines model for FlowManagerActionOptionConversationSend.
 type FlowManagerActionOptionConversationSend struct {
@@ -6770,6 +6925,36 @@ type FlowManagerActionOptionHangup struct {
 	// ReferenceId If set, hangs up the call with the same reason as the referenced call ID. This will overwrite the `reason` option. Returned from the `POST /calls` or `GET /calls` response.
 	ReferenceId *string `json:"reference_id,omitempty"`
 }
+
+// FlowManagerActionOptionInterpretStart Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. The call of the activeflow is the origin side. A failure is logged and the flow continues.
+type FlowManagerActionOptionInterpretStart struct {
+	// KeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// OriginLanguage BCP47 language spoken on the call of the activeflow.
+	OriginLanguage *string `json:"origin_language,omitempty"`
+
+	// OriginVoiceId Voice that the call of the activeflow hears.
+	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB, used with `keep_original_audio`. Default 12.
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerLanguage BCP47 language spoken on the connected call. It must differ from `origin_language`.
+	PeerLanguage *string `json:"peer_language,omitempty"`
+
+	// PeerVoiceId Voice that the connected call hears.
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+	Provider *FlowManagerActionOptionInterpretStartProvider `json:"provider,omitempty"`
+}
+
+// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+type FlowManagerActionOptionInterpretStartProvider string
+
+// FlowManagerActionOptionInterpretStop No options for this action.
+type FlowManagerActionOptionInterpretStop = map[string]interface{}
 
 // FlowManagerActionOptionMessageSend defines model for FlowManagerActionOptionMessageSend.
 type FlowManagerActionOptionMessageSend struct {
@@ -7051,6 +7236,132 @@ type FlowManagerReferenceType string
 
 // FlowManagerWebhookMethod HTTP method used to deliver the per-activeflow webhook.
 type FlowManagerWebhookMethod string
+
+// InterpretManagerInterpret defines model for InterpretManagerInterpret.
+type InterpretManagerInterpret struct {
+	// ActiveflowId The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. Empty for an interpretation started by the API.
+	ActiveflowId *string `json:"activeflow_id,omitempty"`
+
+	// ConfbridgeId The unique identifier of the two party connect that the calls are joined to.
+	ConfbridgeId *string `json:"confbridge_id,omitempty"`
+
+	// CustomerId The unique identifier of the customer who owns the interpretation. Returned from the `GET /customers` response.
+	CustomerId *string `json:"customer_id,omitempty"`
+
+	// EndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
+	EndReason *InterpretManagerInterpretEndReason `json:"end_reason,omitempty"`
+
+	// Id The unique identifier of the interpretation. Returned from the `POST /interprets` or `GET /interprets` response.
+	Id *string `json:"id,omitempty"`
+
+	// KeepOriginalAudio True when the original voice stays audible but attenuated.
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// OriginCallId The call that started the interpretation (the call that ran the connect, or the call given to the API). Returned from the `GET /calls` response.
+	OriginCallId *string `json:"origin_call_id,omitempty"`
+
+	// OriginLanguage BCP47 language spoken on the origin call.
+	OriginLanguage *string `json:"origin_language,omitempty"`
+
+	// OriginVoiceId Voice that the origin call hears.
+	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB, when keep_original_audio is true.
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerCallId The connected call. Returned from the `GET /calls` response.
+	PeerCallId *string `json:"peer_call_id,omitempty"`
+
+	// PeerLanguage BCP47 language spoken on the peer call.
+	PeerLanguage *string `json:"peer_language,omitempty"`
+
+	// PeerVoiceId Voice that the peer call hears.
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider. Empty is the platform default.
+	Provider *string `json:"provider,omitempty"`
+
+	// Status Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
+	Status *InterpretManagerInterpretStatus `json:"status,omitempty"`
+
+	// TmCreate Timestamp when the interpretation was created.
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmDelete Timestamp when the interpretation was deleted. 9999-01-01 while it is not deleted.
+	TmDelete *string `json:"tm_delete,omitempty"`
+
+	// TmEnd Timestamp when the interpretation ended.
+	TmEnd *string `json:"tm_end,omitempty"`
+
+	// TmStart Timestamp when the interpretation started to interpret.
+	TmStart *string `json:"tm_start,omitempty"`
+
+	// TmUpdate Timestamp when the interpretation was last updated.
+	TmUpdate *string `json:"tm_update,omitempty"`
+
+	// TranslateInChars Number of characters sent to the translation.
+	TranslateInChars *int `json:"translate_in_chars,omitempty"`
+
+	// TranslateOutChars Number of characters received from the translation.
+	TranslateOutChars *int `json:"translate_out_chars,omitempty"`
+
+	// TtsChars Number of characters played by the text to speech.
+	TtsChars *int `json:"tts_chars,omitempty"`
+
+	// UtteranceCount Number of interpreted utterances.
+	UtteranceCount *int `json:"utterance_count,omitempty"`
+}
+
+// InterpretManagerInterpretEndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
+type InterpretManagerInterpretEndReason string
+
+// InterpretManagerInterpretStatus Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
+type InterpretManagerInterpretStatus string
+
+// InterpretManagerUtterance defines model for InterpretManagerUtterance.
+type InterpretManagerUtterance struct {
+	// CustomerId The unique identifier of the customer who owns the utterance. Returned from the `GET /customers` response.
+	CustomerId *string `json:"customer_id,omitempty"`
+
+	// Id The unique identifier of the utterance. Returned from the `GET /interprets/{id}/utterances` response.
+	Id *string `json:"id,omitempty"`
+
+	// InterpretId The interpretation that the utterance belongs to. Returned from the `GET /interprets` response.
+	InterpretId *string `json:"interpret_id,omitempty"`
+
+	// LatencyMs Milliseconds from the final recognition result to the moment the translation was handed to the text to speech.
+	LatencyMs *int `json:"latency_ms,omitempty"`
+
+	// ListenerCallId The call that heard the translation. Returned from the `GET /calls` response.
+	ListenerCallId *string `json:"listener_call_id,omitempty"`
+
+	// ListenerLanguage BCP47 language of the translation.
+	ListenerLanguage *string `json:"listener_language,omitempty"`
+
+	// SpeakerCallId The call that the words came from. Returned from the `GET /calls` response.
+	SpeakerCallId *string `json:"speaker_call_id,omitempty"`
+
+	// SpeakerLanguage BCP47 language of the recognized words.
+	SpeakerLanguage *string `json:"speaker_language,omitempty"`
+
+	// SpeechText The recognized words. Customer content.
+	SpeechText *string `json:"speech_text,omitempty"`
+
+	// TmCreate Timestamp when the utterance was created.
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmPlayStartEst Estimated time that the translation started to play. It is an estimate.
+	TmPlayStartEst *string `json:"tm_play_start_est,omitempty"`
+
+	// TmSpeechEnd Time the speech recognition reported the end of the speech. It is the receive time at the recognition service, so it is later than the real speech.
+	TmSpeechEnd *string `json:"tm_speech_end,omitempty"`
+
+	// TmSpeechStart Time the speech recognition reported the start of the speech. It is the receive time at the recognition service, so it is later than the real speech.
+	TmSpeechStart *string `json:"tm_speech_start,omitempty"`
+
+	// TranslatedText The translation. Customer content.
+	TranslatedText *string `json:"translated_text,omitempty"`
+}
 
 // MessageManagerMessage defines model for MessageManagerMessage.
 type MessageManagerMessage struct {
@@ -10133,6 +10444,54 @@ type PostGroupcallsJSONBody struct {
 	Source CommonAddress `json:"source"`
 }
 
+// GetInterpretsParams defines parameters for GetInterprets.
+type GetInterpretsParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
+// PostInterpretsJSONBody defines parameters for PostInterprets.
+type PostInterpretsJSONBody struct {
+	// CallId The call whose speech is interpreted into `peer_language`. It is the origin side. The connected call is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.
+	CallId string `json:"call_id"`
+
+	// KeepOriginalAudio If true, the original voice stays audible but attenuated by `original_attenuation_db`. Default false: the original voice is silenced.
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// OriginLanguage BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES, fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
+	OriginLanguage string `json:"origin_language"`
+
+	// OriginVoiceId Voice that the call `call_id` hears (spoken in `origin_language`). The value depends on the provider.
+	OriginVoiceId *string `json:"origin_voice_id,omitempty"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB. Used only with `keep_original_audio`. Default 12.
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerLanguage BCP47 language spoken on the connected call. It must differ from `origin_language`.
+	PeerLanguage string `json:"peer_language"`
+
+	// PeerVoiceId Voice that the connected call hears (spoken in `peer_language`). The value depends on the provider.
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used.
+	Provider *PostInterpretsJSONBodyProvider `json:"provider,omitempty"`
+}
+
+// PostInterpretsJSONBodyProvider defines parameters for PostInterprets.
+type PostInterpretsJSONBodyProvider string
+
+// GetInterpretsIdUtterancesParams defines parameters for GetInterpretsIdUtterances.
+type GetInterpretsIdUtterancesParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
 // GetMcpserversParams defines parameters for GetMcpservers.
 type GetMcpserversParams struct {
 	// PageSize Number of results to return per page.
@@ -12022,6 +12381,9 @@ type PutFlowsIdJSONRequestBody PutFlowsIdJSONBody
 // PostGroupcallsJSONRequestBody defines body for PostGroupcalls for application/json ContentType.
 type PostGroupcallsJSONRequestBody PostGroupcallsJSONBody
 
+// PostInterpretsJSONRequestBody defines body for PostInterprets for application/json ContentType.
+type PostInterpretsJSONRequestBody PostInterpretsJSONBody
+
 // PostMcpserversJSONRequestBody defines body for PostMcpservers for application/json ContentType.
 type PostMcpserversJSONRequestBody PostMcpserversJSONBody
 
@@ -12939,6 +13301,24 @@ type ServerInterface interface {
 	// Hangup the groupcall
 	// (POST /groupcalls/{id}/hangup)
 	PostGroupcallsIdHangup(c *gin.Context, id string)
+	// Get list of interprets
+	// (GET /interprets)
+	GetInterprets(c *gin.Context, params GetInterpretsParams)
+	// Start an interpretation
+	// (POST /interprets)
+	PostInterprets(c *gin.Context)
+	// Delete an interpret
+	// (DELETE /interprets/{id})
+	DeleteInterpretsId(c *gin.Context, id string)
+	// Get detailed interpret info
+	// (GET /interprets/{id})
+	GetInterpretsId(c *gin.Context, id string)
+	// Stop an interpretation
+	// (POST /interprets/{id}/stop)
+	PostInterpretsIdStop(c *gin.Context, id string)
+	// Get the utterances of an interpretation
+	// (GET /interprets/{id}/utterances)
+	GetInterpretsIdUtterances(c *gin.Context, id string, params GetInterpretsIdUtterancesParams)
 	// Gets a list of MCP servers.
 	// (GET /mcpservers)
 	GetMcpservers(c *gin.Context, params GetMcpserversParams)
@@ -19118,6 +19498,173 @@ func (siw *ServerInterfaceWrapper) PostGroupcallsIdHangup(c *gin.Context) {
 	}
 
 	siw.Handler.PostGroupcallsIdHangup(c, id)
+}
+
+// GetInterprets operation middleware
+func (siw *ServerInterfaceWrapper) GetInterprets(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetInterpretsParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", c.Request.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page_size: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "page_token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_token", c.Request.URL.Query(), &params.PageToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page_token: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetInterprets(c, params)
+}
+
+// PostInterprets operation middleware
+func (siw *ServerInterfaceWrapper) PostInterprets(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostInterprets(c)
+}
+
+// DeleteInterpretsId operation middleware
+func (siw *ServerInterfaceWrapper) DeleteInterpretsId(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeleteInterpretsId(c, id)
+}
+
+// GetInterpretsId operation middleware
+func (siw *ServerInterfaceWrapper) GetInterpretsId(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetInterpretsId(c, id)
+}
+
+// PostInterpretsIdStop operation middleware
+func (siw *ServerInterfaceWrapper) PostInterpretsIdStop(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostInterpretsIdStop(c, id)
+}
+
+// GetInterpretsIdUtterances operation middleware
+func (siw *ServerInterfaceWrapper) GetInterpretsIdUtterances(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetInterpretsIdUtterancesParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", c.Request.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page_size: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "page_token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_token", c.Request.URL.Query(), &params.PageToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page_token: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetInterpretsIdUtterances(c, id, params)
 }
 
 // GetMcpservers operation middleware
@@ -26060,6 +26607,12 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/groupcalls/:id", wrapper.DeleteGroupcallsId)
 	router.GET(options.BaseURL+"/groupcalls/:id", wrapper.GetGroupcallsId)
 	router.POST(options.BaseURL+"/groupcalls/:id/hangup", wrapper.PostGroupcallsIdHangup)
+	router.GET(options.BaseURL+"/interprets", wrapper.GetInterprets)
+	router.POST(options.BaseURL+"/interprets", wrapper.PostInterprets)
+	router.DELETE(options.BaseURL+"/interprets/:id", wrapper.DeleteInterpretsId)
+	router.GET(options.BaseURL+"/interprets/:id", wrapper.GetInterpretsId)
+	router.POST(options.BaseURL+"/interprets/:id/stop", wrapper.PostInterpretsIdStop)
+	router.GET(options.BaseURL+"/interprets/:id/utterances", wrapper.GetInterpretsIdUtterances)
 	router.GET(options.BaseURL+"/mcpservers", wrapper.GetMcpservers)
 	router.POST(options.BaseURL+"/mcpservers", wrapper.PostMcpservers)
 	router.GET(options.BaseURL+"/mcpservers/oauth/callback", wrapper.GetMcpserversOauthCallback)
@@ -43526,6 +44079,589 @@ func (response PostGroupcallsIdHangup503JSONResponse) VisitPostGroupcallsIdHangu
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsRequestObject struct {
+	Params GetInterpretsParams
+}
+
+type GetInterpretsResponseObject interface {
+	VisitGetInterpretsResponse(w http.ResponseWriter) error
+}
+
+type GetInterprets200JSONResponse struct {
+	// NextPageToken Cursor token for the next page of results. Pass this value as the page_token parameter in the next request.
+	NextPageToken *string                      `json:"next_page_token,omitempty"`
+	Result        *[]InterpretManagerInterpret `json:"result,omitempty"`
+}
+
+func (response GetInterprets200JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterprets400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetInterprets400JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterprets401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetInterprets401JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterprets403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetInterprets403JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterprets500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetInterprets500JSONResponse) VisitGetInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsRequestObject struct {
+	Body *PostInterpretsJSONRequestBody
+}
+
+type PostInterpretsResponseObject interface {
+	VisitPostInterpretsResponse(w http.ResponseWriter) error
+}
+
+type PostInterprets200JSONResponse InterpretManagerInterpret
+
+func (response PostInterprets200JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostInterprets400JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostInterprets401JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostInterprets403JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostInterprets404JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostInterprets409JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostInterprets500JSONResponse) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterprets503Response struct {
+}
+
+func (response PostInterprets503Response) VisitPostInterpretsResponse(w http.ResponseWriter) error {
+	w.WriteHeader(503)
+	return nil
+}
+
+type DeleteInterpretsIdRequestObject struct {
+	Id string `json:"id"`
+}
+
+type DeleteInterpretsIdResponseObject interface {
+	VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error
+}
+
+type DeleteInterpretsId200JSONResponse InterpretManagerInterpret
+
+func (response DeleteInterpretsId200JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeleteInterpretsId400JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response DeleteInterpretsId401JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response DeleteInterpretsId403JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeleteInterpretsId404JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId409JSONResponse struct{ ConflictJSONResponse }
+
+func (response DeleteInterpretsId409JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteInterpretsId500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeleteInterpretsId500JSONResponse) VisitDeleteInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdRequestObject struct {
+	Id string `json:"id"`
+}
+
+type GetInterpretsIdResponseObject interface {
+	VisitGetInterpretsIdResponse(w http.ResponseWriter) error
+}
+
+type GetInterpretsId200JSONResponse InterpretManagerInterpret
+
+func (response GetInterpretsId200JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsId400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetInterpretsId400JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsId401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetInterpretsId401JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsId403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetInterpretsId403JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsId404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetInterpretsId404JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsId500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetInterpretsId500JSONResponse) VisitGetInterpretsIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStopRequestObject struct {
+	Id string `json:"id"`
+}
+
+type PostInterpretsIdStopResponseObject interface {
+	VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error
+}
+
+type PostInterpretsIdStop200JSONResponse InterpretManagerInterpret
+
+func (response PostInterpretsIdStop200JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStop400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostInterpretsIdStop400JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStop401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostInterpretsIdStop401JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStop403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostInterpretsIdStop403JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStop404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostInterpretsIdStop404JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostInterpretsIdStop500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostInterpretsIdStop500JSONResponse) VisitPostInterpretsIdStopResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterancesRequestObject struct {
+	Id     string `json:"id"`
+	Params GetInterpretsIdUtterancesParams
+}
+
+type GetInterpretsIdUtterancesResponseObject interface {
+	VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error
+}
+
+type GetInterpretsIdUtterances200JSONResponse struct {
+	// NextPageToken Cursor token for the next page of results. Pass this value as the page_token parameter in the next request.
+	NextPageToken *string                      `json:"next_page_token,omitempty"`
+	Result        *[]InterpretManagerUtterance `json:"result,omitempty"`
+}
+
+func (response GetInterpretsIdUtterances200JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetInterpretsIdUtterances400JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetInterpretsIdUtterances401JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetInterpretsIdUtterances403JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetInterpretsIdUtterances404JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInterpretsIdUtterances500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetInterpretsIdUtterances500JSONResponse) VisitGetInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -65493,6 +66629,24 @@ type StrictServerInterface interface {
 	// Hangup the groupcall
 	// (POST /groupcalls/{id}/hangup)
 	PostGroupcallsIdHangup(ctx context.Context, request PostGroupcallsIdHangupRequestObject) (PostGroupcallsIdHangupResponseObject, error)
+	// Get list of interprets
+	// (GET /interprets)
+	GetInterprets(ctx context.Context, request GetInterpretsRequestObject) (GetInterpretsResponseObject, error)
+	// Start an interpretation
+	// (POST /interprets)
+	PostInterprets(ctx context.Context, request PostInterpretsRequestObject) (PostInterpretsResponseObject, error)
+	// Delete an interpret
+	// (DELETE /interprets/{id})
+	DeleteInterpretsId(ctx context.Context, request DeleteInterpretsIdRequestObject) (DeleteInterpretsIdResponseObject, error)
+	// Get detailed interpret info
+	// (GET /interprets/{id})
+	GetInterpretsId(ctx context.Context, request GetInterpretsIdRequestObject) (GetInterpretsIdResponseObject, error)
+	// Stop an interpretation
+	// (POST /interprets/{id}/stop)
+	PostInterpretsIdStop(ctx context.Context, request PostInterpretsIdStopRequestObject) (PostInterpretsIdStopResponseObject, error)
+	// Get the utterances of an interpretation
+	// (GET /interprets/{id}/utterances)
+	GetInterpretsIdUtterances(ctx context.Context, request GetInterpretsIdUtterancesRequestObject) (GetInterpretsIdUtterancesResponseObject, error)
 	// Gets a list of MCP servers.
 	// (GET /mcpservers)
 	GetMcpservers(ctx context.Context, request GetMcpserversRequestObject) (GetMcpserversResponseObject, error)
@@ -72177,6 +73331,168 @@ func (sh *strictHandler) PostGroupcallsIdHangup(ctx *gin.Context, id string) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PostGroupcallsIdHangupResponseObject); ok {
 		if err := validResponse.VisitPostGroupcallsIdHangupResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInterprets operation middleware
+func (sh *strictHandler) GetInterprets(ctx *gin.Context, params GetInterpretsParams) {
+	var request GetInterpretsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInterprets(ctx, request.(GetInterpretsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInterprets")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetInterpretsResponseObject); ok {
+		if err := validResponse.VisitGetInterpretsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostInterprets operation middleware
+func (sh *strictHandler) PostInterprets(ctx *gin.Context) {
+	var request PostInterpretsRequestObject
+
+	var body PostInterpretsJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostInterprets(ctx, request.(PostInterpretsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostInterprets")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostInterpretsResponseObject); ok {
+		if err := validResponse.VisitPostInterpretsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteInterpretsId operation middleware
+func (sh *strictHandler) DeleteInterpretsId(ctx *gin.Context, id string) {
+	var request DeleteInterpretsIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteInterpretsId(ctx, request.(DeleteInterpretsIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteInterpretsId")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeleteInterpretsIdResponseObject); ok {
+		if err := validResponse.VisitDeleteInterpretsIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInterpretsId operation middleware
+func (sh *strictHandler) GetInterpretsId(ctx *gin.Context, id string) {
+	var request GetInterpretsIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInterpretsId(ctx, request.(GetInterpretsIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInterpretsId")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetInterpretsIdResponseObject); ok {
+		if err := validResponse.VisitGetInterpretsIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostInterpretsIdStop operation middleware
+func (sh *strictHandler) PostInterpretsIdStop(ctx *gin.Context, id string) {
+	var request PostInterpretsIdStopRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostInterpretsIdStop(ctx, request.(PostInterpretsIdStopRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostInterpretsIdStop")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostInterpretsIdStopResponseObject); ok {
+		if err := validResponse.VisitPostInterpretsIdStopResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInterpretsIdUtterances operation middleware
+func (sh *strictHandler) GetInterpretsIdUtterances(ctx *gin.Context, id string, params GetInterpretsIdUtterancesParams) {
+	var request GetInterpretsIdUtterancesRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInterpretsIdUtterances(ctx, request.(GetInterpretsIdUtterancesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInterpretsIdUtterances")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetInterpretsIdUtterancesResponseObject); ok {
+		if err := validResponse.VisitGetInterpretsIdUtterancesResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

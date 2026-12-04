@@ -23,6 +23,7 @@ func Test_QueueNameRequestAll(t *testing.T) {
 		QueueNameDirectRequest,
 		QueueNameEmailRequest,
 		QueueNameFlowRequest,
+		QueueNameInterpretRequest,
 		QueueNameMessageRequest,
 		QueueNameNumberRequest,
 		QueueNameOutdialRequest,

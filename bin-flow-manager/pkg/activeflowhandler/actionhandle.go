@@ -506,6 +506,9 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 	})
 	log.WithField("confbridge", cb).Debug("Created confbridge for connect.")
 
+	// the real-time interpretation is optional and never delays or fails the connect
+	interpreting := h.connectInterpretStart(ctx, af, cb.ID, &opt)
+
 	tmpActions := []action.Action{
 		{
 			Type: action.TypeConfbridgeJoin,
@@ -522,6 +525,9 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 	f, err := h.reqHandler.FlowV1FlowCreate(ctx, af.CustomerID, flow.TypeFlow, "tmp", "tmp flow for action connect", tmpActions, uuid.Nil, false)
 	if err != nil {
 		log.Errorf("Could not create a temporary flow for connect. err: %v", err)
+		if interpreting {
+			h.connectInterpretAbort(ctx, cb.ID)
+		}
 		return fmt.Errorf("could not create a call flow. err: %v", err) //nolint:errorlint // keep the error opaque: wrapping would let a typed upstream error change the RPC response from the legacy 400
 	}
 
@@ -551,6 +557,9 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 		if !ring.pushOnlyAllowed(err) {
 			log.Errorf("Could not create a outgoing call for connect. err: %v", err)
 			h.connectPushRingClose(ctx, ring)
+			if interpreting {
+				h.connectInterpretAbort(ctx, cb.ID)
+			}
 			return err
 		}
 
@@ -568,6 +577,9 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 			"calls":      resCalls,
 			"groupcalls": resGroupcalls,
 		}).Errorf("Could not create any outgoing calls or groupcalls for connect.")
+		if interpreting {
+			h.connectInterpretAbort(ctx, cb.ID)
+		}
 		return fmt.Errorf("could not create any outgoing calls")
 	}
 

@@ -64,6 +64,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-direct-manager | direct_directs | `bin-direct-manager/migrations/` |
 | bin-email-manager | email_config_histories, email_configs, email_emails | `bin-email-manager/migrations/` |
 | bin-flow-manager | flow_activeflows, flow_flows | `bin-flow-manager/migrations/` |
+| bin-interpret-manager | interpret_interprets, interpret_utterances | `bin-interpret-manager/migrations/` |
 | bin-message-manager | message_config_histories, message_configs, message_messages | `bin-message-manager/migrations/` |
 | bin-number-manager | number_numbers, number_providers | `bin-number-manager/migrations/` |
 | bin-outdial-manager | outdial_outdials, outdial_outdialtargetcalls, outdial_outdialtargets | `bin-outdial-manager/migrations/` |
@@ -141,6 +142,8 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | email_emails | bin-email-manager | Outbound email records |
 | flow_activeflows | bin-flow-manager | Currently executing flow instances |
 | flow_flows | bin-flow-manager | Flow definitions |
+| interpret_interprets | bin-interpret-manager | Real-time voice interpretation sessions |
+| interpret_utterances | bin-interpret-manager | Translated sentences of an interpretation session |
 | message_config_histories | bin-message-manager | Change history of the stored settings (no values) |
 | message_configs | bin-message-manager | Stored settings (the SMS and MMS provider tokens, encrypted) |
 | message_messages | bin-message-manager | Outbound SMS/messaging records |

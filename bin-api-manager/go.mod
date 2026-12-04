@@ -68,6 +68,8 @@ replace monorepo/bin-webchat-manager => ../bin-webchat-manager
 
 replace monorepo/bin-customer-manager => ../bin-customer-manager
 
+replace monorepo/bin-interpret-manager => ../bin-interpret-manager
+
 require (
 	cloud.google.com/go/storage v1.61.3
 	github.com/CyCoreSystems/audiosocket v0.3.0
@@ -108,6 +110,7 @@ require (
 	monorepo/bin-direct-manager v0.0.0-00010101000000-000000000000
 	monorepo/bin-email-manager v0.0.0-00010101000000-000000000000
 	monorepo/bin-flow-manager v0.0.0-20240403034140-ce82222fe7f4
+	monorepo/bin-interpret-manager v0.0.0-00010101000000-000000000000
 	monorepo/bin-message-manager v0.0.0-20240328053936-9008e28c2268
 	monorepo/bin-number-manager v0.0.0-20240328055052-ec1c723aa183
 	monorepo/bin-outdial-manager v0.0.0-20240313064601-888fe8578646

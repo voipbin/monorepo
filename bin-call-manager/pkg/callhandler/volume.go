@@ -1,0 +1,52 @@
+package callhandler
+
+import (
+	"context"
+	"math"
+	"strconv"
+
+	"github.com/gofrs/uuid"
+	"github.com/pkg/errors"
+	"github.com/sirupsen/logrus"
+
+	"monorepo/bin-call-manager/models/call"
+)
+
+// channelVariableVolumeRX is the channel function that sets the gain of the audio the channel receives.
+// It runs after the spy audiohooks (the recording of the call and the speech recognition keep the
+// original audio), so it changes only what the other party of the call hears.
+const channelVariableVolumeRX = "VOLUME(RX)"
+
+// VolumeSet sets the receive gain of the call. 0 restores the original level, a positive value
+// multiplies and a negative value divides by its absolute value. The value is an integer ratio.
+// A call that is already hung up is a success: there is nothing left to control.
+func (h *callHandler) VolumeSet(ctx context.Context, id uuid.UUID, rxGain float64) error {
+	log := logrus.WithFields(logrus.Fields{
+		"func":    "VolumeSet",
+		"call_id": id,
+		"rx_gain": rxGain,
+	})
+
+	c, err := h.Get(ctx, id)
+	if err != nil {
+		log.Errorf("Could not get call info. err: %v", err)
+		return errors.Wrap(err, "could not get call info")
+	}
+
+	if c.Status == call.StatusHangup || c.ChannelID == "" {
+		return nil
+	}
+
+	value := strconv.FormatFloat(math.Round(rxGain), 'f', 0, 64)
+	if errSet := h.channelHandler.VariableSet(ctx, c.ChannelID, channelVariableVolumeRX, value); errSet != nil {
+		// the call may have hung up while the request was running
+		if cur, errGet := h.Get(ctx, id); errGet == nil && cur.Status == call.StatusHangup {
+			return nil
+		}
+
+		log.Errorf("Could not set the volume. err: %v", errSet)
+		return errors.Wrap(errSet, "could not set the volume")
+	}
+
+	return nil
+}

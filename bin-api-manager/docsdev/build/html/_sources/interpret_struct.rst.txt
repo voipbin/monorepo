@@ -1,0 +1,162 @@
+.. _interpret-struct-interpret:
+
+Interpret
+=========
+
+Interpret
+---------
+
+.. code::
+
+    {
+        "id": "<string>",
+        "customer_id": "<string>",
+        "activeflow_id": "<string>",
+        "confbridge_id": "<string>",
+        "origin_call_id": "<string>",
+        "peer_call_id": "<string>",
+        "origin_language": "<string>",
+        "peer_language": "<string>",
+        "keep_original_audio": <boolean>,
+        "original_attenuation_db": <integer>,
+        "provider": "<string>",
+        "origin_voice_id": "<string>",
+        "peer_voice_id": "<string>",
+        "status": "<string>",
+        "end_reason": "<string>",
+        "utterance_count": <integer>,
+        "translate_in_chars": <integer>,
+        "translate_out_chars": <integer>,
+        "tts_chars": <integer>,
+        "tm_start": "<string>",
+        "tm_end": "<string>",
+        "tm_create": "<string>",
+        "tm_update": "<string>",
+        "tm_delete": "<string>"
+    }
+
+* ``id`` (UUID): The interpretation's unique identifier. Returned when creating via ``POST /interprets`` or listing via ``GET /interprets``.
+* ``customer_id`` (UUID): The customer who owns the interpretation. Obtained from ``GET /customers``.
+* ``activeflow_id`` (UUID): The activeflow that started the interpretation. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` when started by the API.
+* ``confbridge_id`` (UUID): The two party connect that the calls are joined to.
+* ``origin_call_id`` (UUID): The call that started the interpretation. Obtained from ``GET /calls``.
+* ``peer_call_id`` (UUID): The connected call. Obtained from ``GET /calls``.
+* ``origin_language`` (String, BCP47): Language spoken on the origin call. See :ref:`Supported Languages <interpret-overview-supported_languages>`.
+* ``peer_language`` (String, BCP47): Language spoken on the peer call.
+* ``keep_original_audio`` (Boolean): ``true`` when the original voice stays audible but attenuated.
+* ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB.
+* ``provider`` (String): Text-to-speech provider. Empty is the platform default.
+* ``origin_voice_id`` (String): Voice that the origin call hears.
+* ``peer_voice_id`` (String): Voice that the peer call hears.
+* ``status`` (enum string): See :ref:`Status <interpret-struct-interpret-status>`.
+* ``end_reason`` (enum string): See :ref:`End reason <interpret-struct-interpret-end_reason>`. Empty while the interpretation is active.
+* ``utterance_count`` (Integer): Number of interpreted utterances.
+* ``translate_in_chars`` (Integer): Characters sent to the translation.
+* ``translate_out_chars`` (Integer): Characters received from the translation.
+* ``tts_chars`` (Integer): Characters played by the text-to-speech.
+* ``tm_start`` (string, ISO 8601): Timestamp when the interpretation started to interpret.
+* ``tm_end`` (string, ISO 8601): Timestamp when the interpretation ended.
+* ``tm_create`` (string, ISO 8601): Timestamp when the interpretation was created.
+* ``tm_update`` (string, ISO 8601): Timestamp of the last update.
+* ``tm_delete`` (string, ISO 8601): Timestamp when the interpretation was deleted. Set to ``9999-01-01 00:00:00.000000`` if not deleted.
+
+Example
++++++++
+
+.. code::
+
+    {
+        "id": "3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11",
+        "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+        "activeflow_id": "00000000-0000-0000-0000-000000000000",
+        "confbridge_id": "0d1e2f3a-4b5c-6789-2345-678901abcdef",
+        "origin_call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "peer_call_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "origin_language": "en-US",
+        "peer_language": "es-ES",
+        "keep_original_audio": false,
+        "original_attenuation_db": 12,
+        "provider": "elevenlabs",
+        "origin_voice_id": "21m00Tcm4TlvDq8ikWAM",
+        "peer_voice_id": "AZnzlk1XvdvUeBnXmlld",
+        "status": "progressing",
+        "end_reason": "",
+        "utterance_count": 14,
+        "translate_in_chars": 620,
+        "translate_out_chars": 690,
+        "tts_chars": 690,
+        "tm_start": "2026-12-04T10:15:30.000000Z",
+        "tm_end": "",
+        "tm_create": "2026-12-04T10:15:28.000000Z",
+        "tm_update": "2026-12-04T10:25:30.000000Z",
+        "tm_delete": "9999-01-01T00:00:00.000000Z"
+    }
+
+.. _interpret-struct-interpret-status:
+
+Status
+------
+=========== ==========================================================================
+Status      Description
+=========== ==========================================================================
+initiating  Waiting for both calls to be answered.
+starting    The media is being prepared.
+progressing Interpreting.
+ending      Being stopped. The original voices are restored.
+ended       Finished.
+failed      Finished by a failure.
+=========== ==========================================================================
+
+.. _interpret-struct-interpret-end_reason:
+
+End reason
+----------
+================== ==========================================================================
+End reason         Description
+================== ==========================================================================
+api_stop           Stopped by ``POST /interprets/{id}/stop``.
+flow_stop          Stopped by the ``interpret_stop`` action or by a failed connect.
+call_hangup        One of the calls hung up.
+structure_changed  The call is no longer a two party connect.
+failure            Failed while running.
+start_failed       Could not start.
+================== ==========================================================================
+
+.. _interpret-struct-utterance:
+
+Utterance
+=========
+
+.. code::
+
+    {
+        "id": "<string>",
+        "customer_id": "<string>",
+        "interpret_id": "<string>",
+        "speaker_call_id": "<string>",
+        "listener_call_id": "<string>",
+        "speaker_language": "<string>",
+        "listener_language": "<string>",
+        "speech_text": "<string>",
+        "translated_text": "<string>",
+        "tm_speech_start": "<string>",
+        "tm_speech_end": "<string>",
+        "tm_play_start_est": "<string>",
+        "latency_ms": <integer>,
+        "tm_create": "<string>"
+    }
+
+* ``id`` (UUID): The utterance's unique identifier. Returned from ``GET /interprets/{id}/utterances``.
+* ``customer_id`` (UUID): The customer who owns the utterance.
+* ``interpret_id`` (UUID): The interpretation that the utterance belongs to.
+* ``speaker_call_id`` (UUID): The call that the words came from.
+* ``listener_call_id`` (UUID): The call that heard the translation.
+* ``speaker_language`` (String, BCP47): Language of the recognized words.
+* ``listener_language`` (String, BCP47): Language of the translation.
+* ``speech_text`` (String): The recognized words. Customer content.
+* ``translated_text`` (String): The translation. Customer content.
+* ``tm_speech_start`` (string, ISO 8601): Time the recognition reported the start of the speech. It is the receive time at the recognition service, later than the real speech.
+* ``tm_speech_end`` (string, ISO 8601): Time the recognition reported the end of the speech.
+* ``tm_play_start_est`` (string, ISO 8601): Estimated time that the translation started to play.
+* ``latency_ms`` (Integer): Milliseconds from the final recognition result to the moment the translation was handed to the text-to-speech.
+* ``tm_create`` (string, ISO 8601): Timestamp when the utterance was created.

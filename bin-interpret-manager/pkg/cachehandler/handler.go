@@ -1,0 +1,303 @@
+package cachehandler
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/go-redis/redis/v8"
+	"github.com/gofrs/uuid"
+)
+
+// key formats
+const (
+	keyCall       = "interpret:call:%s"
+	keyConfbridge = "interpret:confbridge:%s"
+	keyTranscribe = "interpret:transcribe:%s"
+	keySeen       = "interpret:seen:%s"
+	keyLock       = "interpret:lock:%s"
+	keyPlayUntil  = "interpret:playuntil:%s"
+	keyFail       = "interpret:fail:%s"
+	keySpeech     = "interpret:speech:%s"
+	keySweep      = "interpret:sweep"
+	keyEcho       = "interpret:echo:%s"
+)
+
+// hash fields of interpret:speech:<transcribe id>
+const (
+	speechFieldStart = "start"
+	speechFieldEnd   = "end"
+)
+
+// deleteIfEqual deletes the key only while it holds the given value.
+var deleteIfEqual = redis.NewScript(`
+if redis.call("get", KEYS[1]) == ARGV[1] then
+	return redis.call("del", KEYS[1])
+end
+return 0
+`)
+
+// acquire sets the key with SETNX and the given value.
+func (h *handler) acquire(ctx context.Context, key string, value string, ttl time.Duration) (bool, error) {
+	return h.Cache.SetNX(ctx, key, value, ttl).Result()
+}
+
+// getUUID returns the uuid stored in the key.
+func (h *handler) getUUID(ctx context.Context, key string) (uuid.UUID, error) {
+	tmp, err := h.Cache.Get(ctx, key).Result()
+	if err == redis.Nil {
+		return uuid.Nil, ErrNotFound
+	}
+	if err != nil {
+		return uuid.Nil, err
+	}
+
+	res, err := uuid.FromString(tmp)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("could not parse the stored id. key: %s, err: %w", key, err)
+	}
+
+	return res, nil
+}
+
+// release deletes the key only while it holds the value.
+func (h *handler) release(ctx context.Context, key string, value string) error {
+	return deleteIfEqual.Run(ctx, h.Cache, []string{key}, value).Err()
+}
+
+// CallSessionAcquire sets the session of the call.
+func (h *handler) CallSessionAcquire(ctx context.Context, callID uuid.UUID, interpretID uuid.UUID) (bool, error) {
+	return h.acquire(ctx, fmt.Sprintf(keyCall, callID), interpretID.String(), TTLSession)
+}
+
+// CallSessionGet returns the session of the call.
+func (h *handler) CallSessionGet(ctx context.Context, callID uuid.UUID) (uuid.UUID, error) {
+	return h.getUUID(ctx, fmt.Sprintf(keyCall, callID))
+}
+
+// CallSessionRelease releases the session of the call.
+func (h *handler) CallSessionRelease(ctx context.Context, callID uuid.UUID, interpretID uuid.UUID) error {
+	return h.release(ctx, fmt.Sprintf(keyCall, callID), interpretID.String())
+}
+
+// ConfbridgeSessionAcquire sets the session of the confbridge.
+func (h *handler) ConfbridgeSessionAcquire(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) (bool, error) {
+	return h.acquire(ctx, fmt.Sprintf(keyConfbridge, confbridgeID), interpretID.String(), TTLSession)
+}
+
+// ConfbridgeSessionGet returns the session of the confbridge.
+func (h *handler) ConfbridgeSessionGet(ctx context.Context, confbridgeID uuid.UUID) (uuid.UUID, error) {
+	return h.getUUID(ctx, fmt.Sprintf(keyConfbridge, confbridgeID))
+}
+
+// ConfbridgeSessionRelease releases the session of the confbridge.
+func (h *handler) ConfbridgeSessionRelease(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error {
+	return h.release(ctx, fmt.Sprintf(keyConfbridge, confbridgeID), interpretID.String())
+}
+
+// TranscribeSet writes the value of the transcribe.
+func (h *handler) TranscribeSet(ctx context.Context, transcribeID uuid.UUID, value *TranscribeValue) error {
+	tmp, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+
+	return h.Cache.Set(ctx, fmt.Sprintf(keyTranscribe, transcribeID), tmp, TTLSession).Err()
+}
+
+// TranscribeGet returns the value of the transcribe.
+func (h *handler) TranscribeGet(ctx context.Context, transcribeID uuid.UUID) (*TranscribeValue, error) {
+	tmp, err := h.Cache.Get(ctx, fmt.Sprintf(keyTranscribe, transcribeID)).Result()
+	if err == redis.Nil {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	res := &TranscribeValue{}
+	if err := json.Unmarshal([]byte(tmp), res); err != nil {
+		return nil, fmt.Errorf("could not parse the stored value. err: %w", err)
+	}
+
+	return res, nil
+}
+
+// TranscribeDelete deletes the value of the transcribe.
+func (h *handler) TranscribeDelete(ctx context.Context, transcribeID uuid.UUID) error {
+	return h.Cache.Del(ctx, fmt.Sprintf(keyTranscribe, transcribeID)).Err()
+}
+
+// TranscriptMarkSeen marks the transcript as handled.
+func (h *handler) TranscriptMarkSeen(ctx context.Context, transcriptID uuid.UUID) (bool, error) {
+	return h.acquire(ctx, fmt.Sprintf(keySeen, transcriptID), "1", TTLSeen)
+}
+
+// LockAcquire takes the say lock of the speaking.
+func (h *handler) LockAcquire(ctx context.Context, speakingID uuid.UUID) (string, bool, error) {
+	token := uuid.Must(uuid.NewV4()).String()
+
+	ok, err := h.acquire(ctx, fmt.Sprintf(keyLock, speakingID), token, TTLLock)
+	if err != nil {
+		return "", false, err
+	}
+	if !ok {
+		return "", false, nil
+	}
+
+	return token, true, nil
+}
+
+// LockRelease releases the say lock of the speaking.
+func (h *handler) LockRelease(ctx context.Context, speakingID uuid.UUID, token string) error {
+	return h.release(ctx, fmt.Sprintf(keyLock, speakingID), token)
+}
+
+// PlayUntilGet returns the estimated end of the queued audio.
+func (h *handler) PlayUntilGet(ctx context.Context, speakingID uuid.UUID) (time.Time, error) {
+	tmp, err := h.Cache.Get(ctx, fmt.Sprintf(keyPlayUntil, speakingID)).Result()
+	if err == redis.Nil {
+		return time.Time{}, nil
+	}
+	if err != nil {
+		return time.Time{}, err
+	}
+
+	return parseUnixMilli(tmp)
+}
+
+// PlayUntilSet stores the estimated end of the queued audio.
+func (h *handler) PlayUntilSet(ctx context.Context, speakingID uuid.UUID, until time.Time) error {
+	return h.Cache.Set(ctx, fmt.Sprintf(keyPlayUntil, speakingID), formatUnixMilli(until), TTLPlayUntil).Err()
+}
+
+// FailIncr increments the consecutive failure counter.
+func (h *handler) FailIncr(ctx context.Context, interpretID uuid.UUID) (int64, error) {
+	key := fmt.Sprintf(keyFail, interpretID)
+
+	res, err := h.Cache.Incr(ctx, key).Result()
+	if err != nil {
+		return 0, err
+	}
+
+	// the counter is a helper: a failed expire only leaves the safety lifetime out
+	_ = h.Cache.Expire(ctx, key, TTLFail).Err()
+
+	return res, nil
+}
+
+// FailReset resets the consecutive failure counter.
+func (h *handler) FailReset(ctx context.Context, interpretID uuid.UUID) error {
+	return h.Cache.Del(ctx, fmt.Sprintf(keyFail, interpretID)).Err()
+}
+
+// speechSet stores one field of the speech hash.
+func (h *handler) speechSet(ctx context.Context, transcribeID uuid.UUID, field string, t time.Time) error {
+	key := fmt.Sprintf(keySpeech, transcribeID)
+
+	if err := h.Cache.HSet(ctx, key, field, formatUnixMilli(t)).Err(); err != nil {
+		return err
+	}
+
+	return h.Cache.Expire(ctx, key, TTLSpeech).Err()
+}
+
+// SpeechStartSet stores the speech start time of the transcribe.
+func (h *handler) SpeechStartSet(ctx context.Context, transcribeID uuid.UUID, t time.Time) error {
+	return h.speechSet(ctx, transcribeID, speechFieldStart, t)
+}
+
+// SpeechEndSet stores the speech end time of the transcribe.
+func (h *handler) SpeechEndSet(ctx context.Context, transcribeID uuid.UUID, t time.Time) error {
+	return h.speechSet(ctx, transcribeID, speechFieldEnd, t)
+}
+
+// SpeechGet returns the stored speech start and end time of the transcribe.
+func (h *handler) SpeechGet(ctx context.Context, transcribeID uuid.UUID) (*time.Time, *time.Time, error) {
+	tmp, err := h.Cache.HGetAll(ctx, fmt.Sprintf(keySpeech, transcribeID)).Result()
+	if err != nil {
+		return nil, nil, err
+	}
+
+	var start, end *time.Time
+	if v, ok := tmp[speechFieldStart]; ok {
+		t, err := parseUnixMilli(v)
+		if err != nil {
+			return nil, nil, err
+		}
+		start = &t
+	}
+	if v, ok := tmp[speechFieldEnd]; ok {
+		t, err := parseUnixMilli(v)
+		if err != nil {
+			return nil, nil, err
+		}
+		end = &t
+	}
+
+	return start, end, nil
+}
+
+// SweepLockAcquire takes the orphan sweep lock.
+func (h *handler) SweepLockAcquire(ctx context.Context, ttl time.Duration) (bool, error) {
+	return h.acquire(ctx, keySweep, "1", ttl)
+}
+
+// formatUnixMilli formats the time as unix milliseconds.
+func formatUnixMilli(t time.Time) string {
+	return strconv.FormatInt(t.UnixMilli(), 10)
+}
+
+// parseUnixMilli parses unix milliseconds to a UTC time.
+func parseUnixMilli(s string) (time.Time, error) {
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return time.Time{}, fmt.Errorf("could not parse the stored time. err: %w", err)
+	}
+
+	return time.UnixMilli(n).UTC(), nil
+}
+
+// EchoPush remembers the translated text played to the call. Every entry carries its own time, so
+// an entry older than TTLEcho is ignored on read even when the list key is still alive.
+func (h *handler) EchoPush(ctx context.Context, callID uuid.UUID, text string) error {
+	key := fmt.Sprintf(keyEcho, callID)
+
+	value := formatUnixMilli(time.Now()) + "|" + text
+	if err := h.Cache.LPush(ctx, key, value).Err(); err != nil {
+		return err
+	}
+	if err := h.Cache.LTrim(ctx, key, 0, EchoMax-1).Err(); err != nil {
+		return err
+	}
+
+	return h.Cache.Expire(ctx, key, TTLEcho).Err()
+}
+
+// EchoRecent returns the translated texts played to the call within TTLEcho.
+func (h *handler) EchoRecent(ctx context.Context, callID uuid.UUID) ([]string, error) {
+	tmp, err := h.Cache.LRange(ctx, fmt.Sprintf(keyEcho, callID), 0, EchoMax-1).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	limit := time.Now().Add(-TTLEcho)
+	res := make([]string, 0, len(tmp))
+	for _, v := range tmp {
+		idx := strings.Index(v, "|")
+		if idx < 0 {
+			continue
+		}
+
+		t, errParse := parseUnixMilli(v[:idx])
+		if errParse != nil || t.Before(limit) {
+			continue
+		}
+		res = append(res, v[idx+1:])
+	}
+
+	return res, nil
+}

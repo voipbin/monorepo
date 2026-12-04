@@ -214,6 +214,34 @@ type OptionConnect struct {
 	// Tri-state: "yes", "no", "auto". Controls anonymous caller ID on outbound PSTN calls.
 	// "yes" = always anonymous, "no" = never anonymous, "auto" = inherit from incoming Privacy header.
 	Anonymous string `json:"anonymous,omitempty"`
+
+	// Real-time voice interpretation of the connected call. Both languages empty: no interpretation.
+	// A wrong value never fails the connect: the call is connected without the interpretation.
+	// The origin side is the call that runs this connect, the peer side is the connected call.
+	InterpretOriginLanguage        string `json:"interpret_origin_language,omitempty"`         // BCP47 language spoken on the call that runs the connect. en-US
+	InterpretPeerLanguage          string `json:"interpret_peer_language,omitempty"`           // BCP47 language spoken on the connected call. es-ES
+	InterpretKeepOriginalAudio     bool   `json:"interpret_keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
+	InterpretOriginalAttenuationDB int    `json:"interpret_original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
+	InterpretProvider              string `json:"interpret_provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws). default: the platform default
+	InterpretOriginVoiceID         string `json:"interpret_origin_voice_id,omitempty"`         // voice the call that runs the connect hears
+	InterpretPeerVoiceID           string `json:"interpret_peer_voice_id,omitempty"`           // voice the connected call hears
+}
+
+// OptionInterpretStart defines action TypeInterpretStart's option.
+// It starts the interpretation on the call of the activeflow, which must be joined to a two party connect.
+type OptionInterpretStart struct {
+	OriginLanguage        string `json:"origin_language,omitempty"`         // BCP47 language spoken on the call of the activeflow. en-US
+	PeerLanguage          string `json:"peer_language,omitempty"`           // BCP47 language spoken on the connected call. es-ES
+	KeepOriginalAudio     bool   `json:"keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
+	OriginalAttenuationDB int    `json:"original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
+	Provider              string `json:"provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws). default: the platform default
+	OriginVoiceID         string `json:"origin_voice_id,omitempty"`         // voice the call of the activeflow hears
+	PeerVoiceID           string `json:"peer_voice_id,omitempty"`           // voice the connected call hears
+}
+
+// OptionInterpretStop defines action TypeInterpretStop's option.
+type OptionInterpretStop struct {
+	// no option
 }
 
 // OptionCaseCreate defines action case_create's option.

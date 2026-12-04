@@ -68,6 +68,8 @@ import (
 	flow "monorepo/bin-flow-manager/models/flow"
 	variable "monorepo/bin-flow-manager/models/variable"
 	hook "monorepo/bin-hook-manager/models/hook"
+	interpret "monorepo/bin-interpret-manager/models/interpret"
+	utterance "monorepo/bin-interpret-manager/models/utterance"
 	message1 "monorepo/bin-message-manager/models/message"
 	availablenumber "monorepo/bin-number-manager/models/availablenumber"
 	number "monorepo/bin-number-manager/models/number"
@@ -2602,6 +2604,20 @@ func (m *MockRequestHandler) CallV1CallUpdateConfbridgeID(ctx context.Context, c
 func (mr *MockRequestHandlerMockRecorder) CallV1CallUpdateConfbridgeID(ctx, callID, confbirdgeID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallUpdateConfbridgeID", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallUpdateConfbridgeID), ctx, callID, confbirdgeID)
+}
+
+// CallV1CallVolumeSet mocks base method.
+func (m *MockRequestHandler) CallV1CallVolumeSet(ctx context.Context, callID uuid.UUID, rxGain float64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1CallVolumeSet", ctx, callID, rxGain)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CallV1CallVolumeSet indicates an expected call of CallV1CallVolumeSet.
+func (mr *MockRequestHandlerMockRecorder) CallV1CallVolumeSet(ctx, callID, rxGain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallVolumeSet", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallVolumeSet), ctx, callID, rxGain)
 }
 
 // CallV1CallsCreate mocks base method.
@@ -5507,6 +5523,141 @@ func (m *MockRequestHandler) FlowV1VariableSubstitute(ctx context.Context, varia
 func (mr *MockRequestHandlerMockRecorder) FlowV1VariableSubstitute(ctx, variableID, dataString any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VariableSubstitute", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VariableSubstitute), ctx, variableID, dataString)
+}
+
+// InterpretV1InterpretCreate mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretCreate(ctx context.Context, customerID, activeflowID, callID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretCreate", ctx, customerID, activeflowID, callID, opts)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretCreate indicates an expected call of InterpretV1InterpretCreate.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretCreate(ctx, customerID, activeflowID, callID, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretCreate", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretCreate), ctx, customerID, activeflowID, callID, opts)
+}
+
+// InterpretV1InterpretCreateForConfbridge mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretCreateForConfbridge(ctx context.Context, customerID, activeflowID, confbridgeID, originCallID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretCreateForConfbridge", ctx, customerID, activeflowID, confbridgeID, originCallID, opts)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretCreateForConfbridge indicates an expected call of InterpretV1InterpretCreateForConfbridge.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretCreateForConfbridge(ctx, customerID, activeflowID, confbridgeID, originCallID, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretCreateForConfbridge", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretCreateForConfbridge), ctx, customerID, activeflowID, confbridgeID, originCallID, opts)
+}
+
+// InterpretV1InterpretDelete mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretDelete(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretDelete", ctx, id)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretDelete indicates an expected call of InterpretV1InterpretDelete.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretDelete(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretDelete", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretDelete), ctx, id)
+}
+
+// InterpretV1InterpretGet mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretGet(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretGet", ctx, id)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretGet indicates an expected call of InterpretV1InterpretGet.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretGet(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretGet", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretGet), ctx, id)
+}
+
+// InterpretV1InterpretList mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretList(ctx context.Context, pageToken string, pageSize uint64, filters map[interpret.Field]any) ([]interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretList", ctx, pageToken, pageSize, filters)
+	ret0, _ := ret[0].([]interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretList indicates an expected call of InterpretV1InterpretList.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretList(ctx, pageToken, pageSize, filters any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretList", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretList), ctx, pageToken, pageSize, filters)
+}
+
+// InterpretV1InterpretStop mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretStop(ctx context.Context, id uuid.UUID) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretStop", ctx, id)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretStop indicates an expected call of InterpretV1InterpretStop.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretStop(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretStop", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretStop), ctx, id)
+}
+
+// InterpretV1InterpretStopByCall mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretStopByCall(ctx context.Context, callID uuid.UUID) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretStopByCall", ctx, callID)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretStopByCall indicates an expected call of InterpretV1InterpretStopByCall.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretStopByCall(ctx, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretStopByCall", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretStopByCall), ctx, callID)
+}
+
+// InterpretV1InterpretStopByConfbridge mocks base method.
+func (m *MockRequestHandler) InterpretV1InterpretStopByConfbridge(ctx context.Context, confbridgeID uuid.UUID) (*interpret.Interpret, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1InterpretStopByConfbridge", ctx, confbridgeID)
+	ret0, _ := ret[0].(*interpret.Interpret)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1InterpretStopByConfbridge indicates an expected call of InterpretV1InterpretStopByConfbridge.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1InterpretStopByConfbridge(ctx, confbridgeID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1InterpretStopByConfbridge", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1InterpretStopByConfbridge), ctx, confbridgeID)
+}
+
+// InterpretV1UtteranceList mocks base method.
+func (m *MockRequestHandler) InterpretV1UtteranceList(ctx context.Context, interpretID uuid.UUID, pageToken string, pageSize uint64) ([]utterance.Utterance, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretV1UtteranceList", ctx, interpretID, pageToken, pageSize)
+	ret0, _ := ret[0].([]utterance.Utterance)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretV1UtteranceList indicates an expected call of InterpretV1UtteranceList.
+func (mr *MockRequestHandlerMockRecorder) InterpretV1UtteranceList(ctx, interpretID, pageToken, pageSize any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretV1UtteranceList", reflect.TypeOf((*MockRequestHandler)(nil).InterpretV1UtteranceList), ctx, interpretID, pageToken, pageSize)
 }
 
 // KamailioV1ProviderHealthCheck mocks base method.

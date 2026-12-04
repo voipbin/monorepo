@@ -68,6 +68,8 @@ replace monorepo/bin-timeline-manager => ../bin-timeline-manager
 
 replace monorepo/bin-direct-manager => ../bin-direct-manager
 
+replace monorepo/bin-interpret-manager => ../bin-interpret-manager
+
 replace monorepo/bin-sentinel-manager => ../bin-sentinel-manager
 
 require (

@@ -1,0 +1,34 @@
+post:
+  summary: Stop an interpretation
+  description: >-
+    Stops the interpretation. The original voices are restored and the
+    interpretation moves to `ending`, then to `ended`. An interpretation that is already
+    ending or ended is returned unchanged.
+  tags:
+    - Interpret
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The interpret ID returned from the `POST /interprets` or `GET /interprets` response.
+      schema:
+        type: string
+        format: uuid
+        x-go-type: string
+  responses:
+    '200':
+      description: The interpretation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'

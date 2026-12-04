@@ -168,3 +168,10 @@ type V1DataCallsIDMuteDelete struct {
 type V1DataCallsIDParticipantsPost struct {
 	Address commonaddress.Address `json:"address,omitempty"`
 }
+
+// V1DataCallsIDVolumePost is
+// v1 data type for
+// /v1/calls/<call-id>/volume POST
+type V1DataCallsIDVolumePost struct {
+	RxGain float64 `json:"rx_gain"` // 0 restores, positive multiplies, negative divides by the absolute value
+}

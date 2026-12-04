@@ -61,6 +61,7 @@ What you can build
    queue
    recording
    transcribe
+   interpret
    speaking
    mediastream
 

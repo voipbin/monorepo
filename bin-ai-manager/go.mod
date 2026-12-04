@@ -34,6 +34,8 @@ replace monorepo/bin-webchat-manager => ../bin-webchat-manager
 
 replace monorepo/bin-hook-manager => ../bin-hook-manager
 
+replace monorepo/bin-interpret-manager => ../bin-interpret-manager
+
 replace monorepo/bin-message-manager => ../bin-message-manager
 
 replace monorepo/bin-number-manager => ../bin-number-manager
@@ -171,6 +173,7 @@ require (
 	monorepo/bin-billing-manager v0.0.0-20240408051040-600f0028fbab // indirect
 	monorepo/bin-campaign-manager v0.0.0-20240313031908-f098e3fb6f12 // indirect
 	monorepo/bin-hook-manager v0.0.0-20240313052650-d3e4c79af4c0 // indirect
+	monorepo/bin-interpret-manager v0.0.0-00010101000000-000000000000 // indirect
 	monorepo/bin-number-manager v0.0.0-20240328055052-ec1c723aa183 // indirect
 	monorepo/bin-outdial-manager v0.0.0-20240313064601-888fe8578646 // indirect
 	monorepo/bin-push-manager v0.0.0-00010101000000-000000000000 // indirect

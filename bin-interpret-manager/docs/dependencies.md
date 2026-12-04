@@ -1,0 +1,32 @@
+# bin-interpret-manager Dependencies
+
+## Upstream Services (consumed via RabbitMQ RPC)
+
+None yet. The orchestration step adds `bin-call-manager` (call and confbridge reads, the channel volume), `bin-transcribe-manager` (transcribe start, stop, get, delete), `bin-tts-manager` (speaking create, say, stop, get, delete) and `bin-customer-manager` (customer data) through `requesthandler`. The request handler registers its metrics, so it is built once per process in `cmd/interpret-manager`.
+
+## Events Subscribed
+
+None yet. See `docs/architecture.md` for the planned list.
+
+## Events Published
+
+None yet. See `docs/architecture.md` for the planned list.
+
+## Infrastructure Dependencies
+
+| Dependency | Use |
+|-----------|-----|
+| RabbitMQ | RPC request queue and event intake |
+| MySQL | `interpret_interprets`, `interpret_utterances` (owned, migrated at startup) |
+| Redis | Helper keys of the session state (database 1) |
+| Translation API (Gemini through the OpenAI compatible endpoint) | Translation of the final transcripts, key `GOOGLE_API_KEY` (added with the orchestration) |
+
+## Monorepo Module Dependencies
+
+Key local imports:
+- `monorepo/bin-common-handler` - sockhandler, requesthandler, utilhandler, databasehandler, migrationhandler, identity model
+- `monorepo/bin-customer-manager` - the system customer ids `IDInterpretManager` and `IDInterpretManagerRotate` (used by the orchestration step, not imported yet)
+
+## Reverse Dependencies
+
+Added with the later steps: `bin-common-handler` `requesthandler` (`InterpretV1*`), `bin-flow-manager` (connect options, `interpret_start`, `interpret_stop`), `bin-api-manager` (`/interprets`).

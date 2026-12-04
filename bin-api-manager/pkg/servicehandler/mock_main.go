@@ -56,6 +56,8 @@ import (
 	action "monorepo/bin-flow-manager/models/action"
 	activeflow "monorepo/bin-flow-manager/models/activeflow"
 	flow "monorepo/bin-flow-manager/models/flow"
+	interpret "monorepo/bin-interpret-manager/models/interpret"
+	utterance "monorepo/bin-interpret-manager/models/utterance"
 	message1 "monorepo/bin-message-manager/models/message"
 	availablenumber "monorepo/bin-number-manager/models/availablenumber"
 	number "monorepo/bin-number-manager/models/number"
@@ -3292,6 +3294,96 @@ func (m *MockServiceHandler) InteractionList(ctx context.Context, a *auth.AuthId
 func (mr *MockServiceHandlerMockRecorder) InteractionList(ctx, a, size, token, peerType, peerTarget, contactID, addressID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InteractionList", reflect.TypeOf((*MockServiceHandler)(nil).InteractionList), ctx, a, size, token, peerType, peerTarget, contactID, addressID)
+}
+
+// InterpretCreate mocks base method.
+func (m *MockServiceHandler) InterpretCreate(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, opts interpret.Options) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretCreate", ctx, a, callID, opts)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretCreate indicates an expected call of InterpretCreate.
+func (mr *MockServiceHandlerMockRecorder) InterpretCreate(ctx, a, callID, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretCreate", reflect.TypeOf((*MockServiceHandler)(nil).InterpretCreate), ctx, a, callID, opts)
+}
+
+// InterpretDelete mocks base method.
+func (m *MockServiceHandler) InterpretDelete(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretDelete", ctx, a, interpretID)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretDelete indicates an expected call of InterpretDelete.
+func (mr *MockServiceHandlerMockRecorder) InterpretDelete(ctx, a, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretDelete", reflect.TypeOf((*MockServiceHandler)(nil).InterpretDelete), ctx, a, interpretID)
+}
+
+// InterpretGet mocks base method.
+func (m *MockServiceHandler) InterpretGet(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretGet", ctx, a, interpretID)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretGet indicates an expected call of InterpretGet.
+func (mr *MockServiceHandlerMockRecorder) InterpretGet(ctx, a, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretGet", reflect.TypeOf((*MockServiceHandler)(nil).InterpretGet), ctx, a, interpretID)
+}
+
+// InterpretList mocks base method.
+func (m *MockServiceHandler) InterpretList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretList", ctx, a, size, token)
+	ret0, _ := ret[0].([]*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretList indicates an expected call of InterpretList.
+func (mr *MockServiceHandlerMockRecorder) InterpretList(ctx, a, size, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretList", reflect.TypeOf((*MockServiceHandler)(nil).InterpretList), ctx, a, size, token)
+}
+
+// InterpretStop mocks base method.
+func (m *MockServiceHandler) InterpretStop(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretStop", ctx, a, interpretID)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretStop indicates an expected call of InterpretStop.
+func (mr *MockServiceHandlerMockRecorder) InterpretStop(ctx, a, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretStop", reflect.TypeOf((*MockServiceHandler)(nil).InterpretStop), ctx, a, interpretID)
+}
+
+// InterpretUtteranceList mocks base method.
+func (m *MockServiceHandler) InterpretUtteranceList(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, size uint64, token string) ([]*utterance.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "InterpretUtteranceList", ctx, a, interpretID, size, token)
+	ret0, _ := ret[0].([]*utterance.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// InterpretUtteranceList indicates an expected call of InterpretUtteranceList.
+func (mr *MockServiceHandlerMockRecorder) InterpretUtteranceList(ctx, a, interpretID, size, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretUtteranceList", reflect.TypeOf((*MockServiceHandler)(nil).InterpretUtteranceList), ctx, a, interpretID, size, token)
 }
 
 // McpOAuthCallback mocks base method.

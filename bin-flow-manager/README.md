@@ -224,6 +224,8 @@ $ go build ./cmd/...
 	TypeExternalMediaStop   Type = "external_media_stop"  // call-manager.
 	TypeGoto                Type = "goto"                 // flow-manager.
 	TypeHangup              Type = "hangup"               // call-manager.
+	TypeInterpretStart      Type = "interpret_start"      // interpret-manager. start the real-time voice interpretation of the connected call
+	TypeInterpretStop       Type = "interpret_stop"       // interpret-manager. stop the real-time voice interpretation
 	TypePatch               Type = "patch"                // flow-manager.
 	TypePatchFlow           Type = "patch_flow"           // flow-manager.
 	TypePlay                Type = "play"                 // call-manager.

@@ -180,6 +180,12 @@ tags:
       description: Find more about tag
       url: https://api.voipbin.net/docs/tag.html
 
+  - name: Interpret
+    description: Operations related to real-time voice interpretation
+    externalDocs:
+      description: Find more about interpret
+      url: https://api.voipbin.net/docs/interpret.html
+
   - name: Transcribe
     description: Operations related to transcribe
     externalDocs:
@@ -4019,6 +4025,243 @@ components:
 
 
 #########################################
+# Interpret Manager
+#########################################
+    InterpretManagerInterpretStatus:
+      type: string
+      description: "Status of the interpretation. initiating: waiting for both calls to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure."
+      enum:
+        - initiating
+        - starting
+        - progressing
+        - ending
+        - ended
+        - failed
+      x-enum-varnames:
+        - InterpretManagerInterpretStatusInitiating
+        - InterpretManagerInterpretStatusStarting
+        - InterpretManagerInterpretStatusProgressing
+        - InterpretManagerInterpretStatusEnding
+        - InterpretManagerInterpretStatusEnded
+        - InterpretManagerInterpretStatusFailed
+      example: "progressing"
+    InterpretManagerInterpretEndReason:
+      type: string
+      description: "Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start."
+      enum:
+        - api_stop
+        - flow_stop
+        - call_hangup
+        - structure_changed
+        - failure
+        - start_failed
+      x-enum-varnames:
+        - InterpretManagerInterpretEndReasonAPIStop
+        - InterpretManagerInterpretEndReasonFlowStop
+        - InterpretManagerInterpretEndReasonCallHangup
+        - InterpretManagerInterpretEndReasonStructureChanged
+        - InterpretManagerInterpretEndReasonFailure
+        - InterpretManagerInterpretEndReasonStartFailed
+      example: "call_hangup"
+    InterpretManagerInterpret:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the interpretation. Returned from the `POST /interprets` or `GET /interprets` response."
+          example: "3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11"
+        customer_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the customer who owns the interpretation. Returned from the `GET /customers` response."
+          example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
+        activeflow_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the activeflow that started the interpretation. Returned from the `GET /activeflows` response. Empty for an interpretation started by the API."
+          example: "d4e5f6a7-b8c9-0123-4567-890abcdef012"
+        confbridge_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the two party connect that the calls are joined to."
+          example: "0d1e2f3a-4b5c-6789-2345-678901abcdef"
+        origin_call_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The call that started the interpretation (the call that ran the connect, or the call given to the API). Returned from the `GET /calls` response."
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        peer_call_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The connected call. Returned from the `GET /calls` response."
+          example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        origin_language:
+          type: string
+          description: "BCP47 language spoken on the origin call."
+          example: "en-US"
+        peer_language:
+          type: string
+          description: "BCP47 language spoken on the peer call."
+          example: "es-ES"
+        keep_original_audio:
+          type: boolean
+          description: "True when the original voice stays audible but attenuated."
+          example: false
+        original_attenuation_db:
+          type: integer
+          description: "Attenuation of the original voice in dB, when keep_original_audio is true."
+          example: 12
+        provider:
+          type: string
+          description: "Text to speech provider. Empty is the platform default."
+          example: "elevenlabs"
+        origin_voice_id:
+          type: string
+          description: "Voice that the origin call hears."
+          example: "21m00Tcm4TlvDq8ikWAM"
+        peer_voice_id:
+          type: string
+          description: "Voice that the peer call hears."
+          example: "AZnzlk1XvdvUeBnXmlld"
+        status:
+          $ref: '#/components/schemas/InterpretManagerInterpretStatus'
+          description: "Current status of the interpretation."
+        end_reason:
+          $ref: '#/components/schemas/InterpretManagerInterpretEndReason'
+          description: "Why the interpretation ended. Empty while it is active."
+        utterance_count:
+          type: integer
+          description: "Number of interpreted utterances."
+          example: 14
+        translate_in_chars:
+          type: integer
+          description: "Number of characters sent to the translation."
+          example: 620
+        translate_out_chars:
+          type: integer
+          description: "Number of characters received from the translation."
+          example: 690
+        tts_chars:
+          type: integer
+          description: "Number of characters played by the text to speech."
+          example: 690
+        tm_start:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the interpretation started to interpret."
+          example: "2026-12-04T10:15:30.000000Z"
+        tm_end:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the interpretation ended."
+          example: "2026-12-04T10:25:30.000000Z"
+        tm_create:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the interpretation was created."
+          example: "2026-12-04T10:15:28.000000Z"
+        tm_update:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the interpretation was last updated."
+          example: "2026-12-04T10:25:30.000000Z"
+        tm_delete:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the interpretation was deleted. 9999-01-01 while it is not deleted."
+          example: "9999-01-01T00:00:00.000000Z"
+    InterpretManagerUtterance:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the utterance. Returned from the `GET /interprets/{id}/utterances` response."
+          example: "9a8b7c6d-5e4f-4321-8765-0fedcba98765"
+        customer_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the customer who owns the utterance. Returned from the `GET /customers` response."
+          example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
+        interpret_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The interpretation that the utterance belongs to. Returned from the `GET /interprets` response."
+          example: "3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11"
+        speaker_call_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The call that the words came from. Returned from the `GET /calls` response."
+          example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+        listener_call_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The call that heard the translation. Returned from the `GET /calls` response."
+          example: "b2c3d4e5-f6a7-8901-bcde-f12345678901"
+        speaker_language:
+          type: string
+          description: "BCP47 language of the recognized words."
+          example: "en-US"
+        listener_language:
+          type: string
+          description: "BCP47 language of the translation."
+          example: "es-ES"
+        speech_text:
+          type: string
+          description: "The recognized words. Customer content."
+          example: "Hello, how can I help you?"
+        translated_text:
+          type: string
+          description: "The translation. Customer content."
+          example: "Hola, en que puedo ayudarle?"
+        tm_speech_start:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Time the speech recognition reported the start of the speech. It is the receive time at the recognition service, so it is later than the real speech."
+          example: "2026-12-04T10:15:31.000000Z"
+        tm_speech_end:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Time the speech recognition reported the end of the speech. It is the receive time at the recognition service, so it is later than the real speech."
+          example: "2026-12-04T10:15:33.000000Z"
+        tm_play_start_est:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Estimated time that the translation started to play. It is an estimate."
+          example: "2026-12-04T10:15:35.400000Z"
+        latency_ms:
+          type: integer
+          description: "Milliseconds from the final recognition result to the moment the translation was handed to the text to speech."
+          example: 1500
+        tm_create:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the utterance was created."
+          example: "2026-12-04T10:15:35.000000Z"
+
+
+#########################################
 # Conference Manager
 #########################################
     ConferenceManagerConferenceStatus:
@@ -5424,6 +5667,8 @@ components:
         - fetch_flow
         - goto
         - hangup
+        - interpret_start
+        - interpret_stop
         - message_send
         - mute
         - play
@@ -5465,6 +5710,8 @@ components:
         - FlowManagerActionTypeFetchFlow
         - FlowManagerActionTypeGoto
         - FlowManagerActionTypeHangup
+        - FlowManagerActionTypeInterpretStart
+        - FlowManagerActionTypeInterpretStop
         - FlowManagerActionTypeMessageSend
         - FlowManagerActionTypeMute
         - FlowManagerActionTypePlay
@@ -5674,6 +5921,44 @@ components:
             "no" — never anonymize, always show real caller ID.
             "auto" — inherit from incoming call's Privacy header (default).
             Only affects PSTN destinations (type "tel").
+        interpret_origin_language:
+          type: string
+          description: >-
+            Real-time voice interpretation. BCP47 language spoken on the call that runs this connect.
+            If both `interpret_origin_language` and `interpret_peer_language` are empty, no
+            interpretation is started. A wrong value never fails the connect: the call is
+            connected without the interpretation and a failed interpretation is recorded.
+          example: "en-US"
+        interpret_peer_language:
+          type: string
+          description: BCP47 language spoken on the connected call. It must differ from `interpret_origin_language`.
+          example: "es-ES"
+        interpret_keep_original_audio:
+          type: boolean
+          description: If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
+          example: false
+        interpret_original_attenuation_db:
+          type: integer
+          minimum: 6
+          maximum: 40
+          description: Attenuation of the original voice in dB, used with `interpret_keep_original_audio`. Default 12.
+          example: 12
+        interpret_provider:
+          type: string
+          enum:
+            - elevenlabs
+            - gcp
+            - aws
+          description: Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+          example: "elevenlabs"
+        interpret_origin_voice_id:
+          type: string
+          description: Voice that the call that runs the connect hears.
+          example: "21m00Tcm4TlvDq8ikWAM"
+        interpret_peer_voice_id:
+          type: string
+          description: Voice that the connected call hears.
+          example: "AZnzlk1XvdvUeBnXmlld"
 
     FlowManagerActionOptionConversationSend:
       type: object
@@ -5856,6 +6141,52 @@ components:
           x-go-type: string
           description: "If set, hangs up the call with the same reason as the referenced call ID. This will overwrite the `reason` option. Returned from the `POST /calls` or `GET /calls` response."
           example: "f6a7b8c9-d0e1-2345-6789-0abcdef01234"
+
+    FlowManagerActionOptionInterpretStart:
+      type: object
+      description: >-
+        Starts the real-time voice interpretation of the call of the activeflow, which must be joined
+        to a two party connect. The call of the activeflow is the origin side. A failure is logged and the
+        flow continues.
+      properties:
+        origin_language:
+          type: string
+          description: BCP47 language spoken on the call of the activeflow.
+          example: "en-US"
+        peer_language:
+          type: string
+          description: BCP47 language spoken on the connected call. It must differ from `origin_language`.
+          example: "es-ES"
+        keep_original_audio:
+          type: boolean
+          description: If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
+          example: false
+        original_attenuation_db:
+          type: integer
+          minimum: 6
+          maximum: 40
+          description: Attenuation of the original voice in dB, used with `keep_original_audio`. Default 12.
+          example: 12
+        provider:
+          type: string
+          enum:
+            - elevenlabs
+            - gcp
+            - aws
+          description: Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+          example: "elevenlabs"
+        origin_voice_id:
+          type: string
+          description: Voice that the call of the activeflow hears.
+          example: "21m00Tcm4TlvDq8ikWAM"
+        peer_voice_id:
+          type: string
+          description: Voice that the connected call hears.
+          example: "AZnzlk1XvdvUeBnXmlld"
+
+    FlowManagerActionOptionInterpretStop:
+      type: object
+      description: No options for this action.
 
     FlowManagerActionOptionMessageSend:
       type: object
@@ -6139,6 +6470,8 @@ components:
             - For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow
             - For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto
             - For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup
+            - For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart
+            - For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop
             - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
             - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
             - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
@@ -9734,6 +10067,15 @@ paths:
     $ref: './paths/groupcalls/id.yaml'
   /groupcalls:
     $ref: './paths/groupcalls/main.yaml'
+
+  /interprets/{id}/stop:
+    $ref: './paths/interprets/id_stop.yaml'
+  /interprets/{id}/utterances:
+    $ref: './paths/interprets/id_utterances.yaml'
+  /interprets/{id}:
+    $ref: './paths/interprets/id.yaml'
+  /interprets:
+    $ref: './paths/interprets/main.yaml'
 
   /me:
     $ref: './paths/me/main.yaml'

@@ -1,0 +1,142 @@
+get:
+  summary: Get list of interprets
+  description: >-
+    Retrieves a paginated list of real-time voice interpretation sessions of the
+    authenticated customer, newest first.
+  tags:
+    - Interpret
+  parameters:
+    - $ref: '#/components/parameters/PageSize'
+    - $ref: '#/components/parameters/PageToken'
+  responses:
+    '200':
+      description: A list of interpretation sessions.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CommonPagination'
+              - type: object
+                properties:
+                  result:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '500':
+      $ref: '#/components/responses/InternalError'
+
+post:
+  summary: Start an interpretation
+  description: >-
+    Starts the real-time bidirectional voice interpretation of a two party call.
+    The call must be progressing and joined to a two party connect (for example
+    a call created by the connect action or connected by a queue), and the other
+    party must be progressing too. The speech of each party is recognized,
+    translated and played to the other party in the other party's language.
+    The original voice of the speaking party is silenced by default, or
+    attenuated when `keep_original_audio` is true. Recordings of the speaking
+    party's own call keep the original voice at full level. The interpreted voice
+    is not part of any recording.
+
+
+    The request is rejected with 409 when the call already has an interpretation or
+    is not a progressing two party call, with 400 when a language is not supported or both
+    languages are equal, with 429 when the concurrent interpretation limit of the customer
+    is reached, and with 503 when the translation provider is not configured. A conference
+    call is rejected.
+  tags:
+    - Interpret
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            call_id:
+              type: string
+              format: uuid
+              x-go-type: string
+              description: >-
+                The call whose speech is interpreted into `peer_language`. It is the origin side.
+                The connected call is found automatically. The ID returned from
+                the `POST /calls` or `GET /calls` response.
+              example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            origin_language:
+              type: string
+              description: >-
+                BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES,
+                fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
+              example: "en-US"
+            peer_language:
+              type: string
+              description: >-
+                BCP47 language spoken on the connected call. It must differ from `origin_language`.
+              example: "es-ES"
+            keep_original_audio:
+              type: boolean
+              description: >-
+                If true, the original voice stays audible but attenuated by
+                `original_attenuation_db`. Default false: the original voice is silenced.
+              example: false
+            original_attenuation_db:
+              type: integer
+              minimum: 6
+              maximum: 40
+              description: >-
+                Attenuation of the original voice in dB. Used only with `keep_original_audio`.
+                Default 12.
+              example: 12
+            provider:
+              type: string
+              enum:
+                - elevenlabs
+                - gcp
+                - aws
+              description: >-
+                Text to speech provider with realtime streaming support. If omitted, the
+                platform default is used.
+              example: "elevenlabs"
+            origin_voice_id:
+              type: string
+              description: >-
+                Voice that the call `call_id` hears (spoken in `origin_language`).
+                The value depends on the provider.
+              example: "21m00Tcm4TlvDq8ikWAM"
+            peer_voice_id:
+              type: string
+              description: >-
+                Voice that the connected call hears (spoken in `peer_language`).
+                The value depends on the provider.
+              example: "AZnzlk1XvdvUeBnXmlld"
+          required:
+            - call_id
+            - origin_language
+            - peer_language
+  responses:
+    '200':
+      description: The started interpretation. Its status is `progressing`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '503':
+      description: The translation provider is not configured.
+    '500':
+      $ref: '#/components/responses/InternalError'

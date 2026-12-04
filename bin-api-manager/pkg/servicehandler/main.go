@@ -100,6 +100,8 @@ import (
 
 	rmrag "monorepo/bin-rag-manager/models/rag"
 
+	"monorepo/bin-interpret-manager/models/interpret"
+	"monorepo/bin-interpret-manager/models/utterance"
 	tmtranscribe "monorepo/bin-transcribe-manager/models/transcribe"
 	tmtranscript "monorepo/bin-transcribe-manager/models/transcript"
 	tmspeaking "monorepo/bin-tts-manager/models/speaking"
@@ -1257,6 +1259,13 @@ type ServiceHandler interface {
 	TagUpdate(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, name, detail string) (*tmtag.WebhookMessage, error)
 
 	// transcribe handlers
+	InterpretCreate(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, opts interpret.Options) (*interpret.WebhookMessage, error)
+	InterpretGet(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
+	InterpretList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*interpret.WebhookMessage, error)
+	InterpretStop(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
+	InterpretDelete(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
+	InterpretUtteranceList(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, size uint64, token string) ([]*utterance.WebhookMessage, error)
+
 	TranscribeGet(ctx context.Context, a *auth.AuthIdentity, routeID uuid.UUID) (*tmtranscribe.WebhookMessage, error)
 	TranscribeList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string, referenceType string, referenceID uuid.UUID) ([]*tmtranscribe.WebhookMessage, error)
 	TranscribeStart(

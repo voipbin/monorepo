@@ -245,6 +245,8 @@ var actionDispatchTarget = map[action.Type]string{
 	action.TypeConnect:             "call-manager",
 	action.TypeConversationSend:    "conversation-manager",
 	action.TypeEmailSend:           "email-manager",
+	action.TypeInterpretStart:      "interpret-manager",
+	action.TypeInterpretStop:       "interpret-manager",
 	action.TypeMessageSend:         "message-manager",
 	action.TypeQueueJoin:           "queue-manager",
 	action.TypeTranscribeRecording: "transcribe-manager",

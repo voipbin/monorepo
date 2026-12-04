@@ -1039,6 +1039,37 @@ func (h *listenHandler) processV1CallsIDMuteDelete(ctx context.Context, m *sock.
 	return res, nil
 }
 
+// processV1CallsIDVolumePost handles /v1/calls/<call-id>/volume POST request
+func (h *listenHandler) processV1CallsIDVolumePost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":    "processV1CallsIDVolumePost",
+		"request": m,
+	})
+
+	uriItems := strings.Split(m.URI, "/")
+	if len(uriItems) < 4 {
+		return simpleResponse(400), nil
+	}
+
+	id := uuid.FromStringOrNil(uriItems[3])
+
+	var req request.V1DataCallsIDVolumePost
+	if err := json.Unmarshal([]byte(m.Data), &req); err != nil {
+		return nil, err
+	}
+
+	if errVolume := h.callHandler.VolumeSet(ctx, id, req.RxGain); errVolume != nil {
+		log.Errorf("Could not set the volume of the call. err: %v", errVolume)
+		return nil, errors.Wrap(errVolume, "could not set the volume of the call")
+	}
+
+	res := &sock.Response{
+		StatusCode: 200,
+	}
+
+	return res, nil
+}
+
 // processV1CallsIDMOHPost handles /v1/calls/<call-id>/moh POST request
 func (h *listenHandler) processV1CallsIDMOHPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{

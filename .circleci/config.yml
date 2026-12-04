@@ -30,6 +30,7 @@ workflows:
             bin-email-manager/.*        run-bin-email-manager true
             bin-flow-manager/.*         run-bin-flow-manager true
             bin-hook-manager/.*         run-bin-hook-manager true
+            bin-interpret-manager/.*    run-bin-interpret-manager true
             bin-message-manager/.*      run-bin-message-manager true
             bin-number-manager/.*       run-bin-number-manager true
             bin-outdial-manager/.*      run-bin-outdial-manager true
