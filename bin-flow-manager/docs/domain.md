@@ -12,7 +12,7 @@ Key fields: `customer_id`, `name`, `actions` (ordered list), `direct_hash` (for 
 
 An atomic step within a Flow. Each action specifies a `type` (the operation to perform) and a `param` map (type-specific configuration). Actions are executed in sequence during activeflow execution; branching is handled by setting the next action ID or by pushing a new action stack.
 
-Common action types: `answer`, `hangup`, `play`, `talk`, `gather`, `condition`, `queue`, `conference`, `connect`, `transfer`, `silence`, `ai_talk`, `record`, `transcribe`.
+Common action types: `answer`, `hangup`, `play`, `talk`, `gather`, `condition`, `queue`, `conference`, `connect`, `transfer`, `silence`, `ai_talk`, `record`, `transcribe`, `interpret_start`, `interpret_stop`.
 
 ### Activeflow
 
