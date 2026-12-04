@@ -721,3 +721,24 @@ func Test_tryBind_lostBindUnreadableRow_keepsTheKey(t *testing.T) {
 		t.Errorf("Wrong match. the key must be kept when the row cannot be read, got: %s, %v", h, ok)
 	}
 }
+
+// A late loser whose row was bound to the call and has already ended must not keep the key it reserved:
+// the ended row released its own key before, so a kept key would block the call until the expiry.
+func Test_tryBind_lostBindEndedRowBoundToTheCall_releasesTheKey(t *testing.T) {
+	b := newBindFixture(t, map[string]uuid.UUID{"o": idOriginCall, "a": idAnswer}, answered(idOriginCall), answered(idAnswer))
+	tm := testNow
+	b.util.EXPECT().TimeNow().Return(&tm).AnyTimes()
+	b.fdb.onBind = func(id uuid.UUID) {
+		b.fdb.mutate(id, func(r *interpret.Interpret) {
+			r.Status = interpret.StatusEnded
+			r.CallID = idAnswer
+		})
+	}
+
+	if err := b.bind(t); err != nil {
+		t.Fatalf("Wrong match. a lost compare and set is no error, got: %v", err)
+	}
+	if h, ok := b.fc.callHolder(idAnswer); ok {
+		t.Errorf("Wrong match. the key must be released for an ended row, got: %s", h)
+	}
+}

@@ -17,7 +17,7 @@
 
 ## Database load notes
 
-- A call hangup of the platform runs `InterpretListUnboundByPeerCall` (`status = initiating AND call_id IS NULL AND peer_call_id IS NOT NULL AND peer_call_id = ?`) because with a peer only connect no session has the hanging up call. It uses the `idx_interpret_interprets_peer_call_id` index, so every hangup event may cost one indexed query.
+- A call hangup of the platform runs `InterpretListUnboundByPeerCall` (`status = initiating AND call_id IS NULL AND peer_call_id IS NOT NULL AND language IS NOT NULL AND tm_delete IS NULL AND peer_call_id = ?`) because with a peer only connect no session has the hanging up call. It uses the `idx_interpret_interprets_peer_call_id` index, so every hangup event may cost one indexed query.
 - The reaper bind retry reads at most a bounded number of unbound peer rows per pass (`InterpretListUnbound`).
 - The migrations 000002 to 000008 only add nullable columns and the `call_id` index with `ALGORITHM=INPLACE, LOCK=NONE`. Their down files drop them and are marked lossy.
 

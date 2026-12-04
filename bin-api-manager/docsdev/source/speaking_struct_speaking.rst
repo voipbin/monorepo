@@ -72,7 +72,7 @@ Type        Description
 =========== ============
 call        Attach TTS to a live call. The ``reference_id`` is a call ID from ``GET /calls``.
 confbridge  Attach TTS to a live conference. The ``reference_id`` is a conference ID from ``GET /conferences``.
-call_join   Internal value used by :ref:`Interpret <interpret-overview>`. It can appear in the list and the events of speakings as a read-only entry; it cannot be created through the API. The ``reference_id`` is a call ID.
+call_join   Internal value used by :ref:`Interpret <interpret-overview>`. It is created by the platform only; it cannot be created through the API. The ``reference_id`` is a call ID.
 =========== ============
 
 .. _speaking-struct-speaking-provider:

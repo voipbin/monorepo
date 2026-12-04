@@ -558,11 +558,12 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 	}
 	if !bound {
 		// another event bound it first or the row has ended: no-op. The key just reserved is released,
-		// unless the row is bound to this very call.
+		// unless a live row is bound to this very call (an ended row no longer holds the key, so a late loser
+		// must not keep the key it just reserved).
 		// When the row cannot be read the key is kept: it may be the key of the winner, and it
 		// expires by its TTL.
 		cur, errGet := h.db.InterpretGet(ctx, row.ID)
-		if errGet == nil && cur.CallID != target {
+		if errGet == nil && (cur.CallID != target || !cur.Status.IsActive()) {
 			_ = h.cache.CallSessionRelease(ctx, target, row.ID)
 		}
 		log.Debugf("The bind was lost. call_id: %s", target)

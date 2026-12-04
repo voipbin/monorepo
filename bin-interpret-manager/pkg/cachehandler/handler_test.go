@@ -151,6 +151,7 @@ func Test_sessionKeys(t *testing.T) {
 	}
 }
 
+// Test_ConfbridgeSet runs the confbridge session set (add, remove, expiry refresh).
 func Test_ConfbridgeSet(t *testing.T) {
 	h, mr := newTestHandler(t)
 	ctx := testCtx(t)
