@@ -124,6 +124,21 @@ func Test_sessionKeys(t *testing.T) {
 				t.Errorf("Wrong match. expect ttl: %v, got: %v", TTLSession, ttl)
 			}
 
+			// the owner that takes the key again renews the lifetime, another session does not
+			mr.FastForward(TTLSession - time.Hour)
+			if ok, err := tt.acquire(h, ctx, idA, idC); err != nil || ok {
+				t.Errorf("Wrong match. expect: false, got: %v, err: %v", ok, err)
+			}
+			if ttl := mr.TTL(tt.keyFormat); ttl != time.Hour {
+				t.Errorf("Wrong match. a loser must not renew the lifetime. expect ttl: %v, got: %v", time.Hour, ttl)
+			}
+			if ok, err := tt.acquire(h, ctx, idA, idB); err != nil || !ok {
+				t.Errorf("Wrong match. expect: true, got: %v, err: %v", ok, err)
+			}
+			if ttl := mr.TTL(tt.keyFormat); ttl != TTLSession {
+				t.Errorf("Wrong match. the owner renews the lifetime. expect ttl: %v, got: %v", TTLSession, ttl)
+			}
+
 			// a loser must not release the key of the winner
 			if err := tt.release(h, ctx, idA, idC); err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)

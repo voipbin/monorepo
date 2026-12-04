@@ -232,6 +232,10 @@ func (h *interpretHandler) transcribeLost(ctx context.Context, transcribeID uuid
 	if row.Status != interpret.StatusProgressing || value.State != cachehandler.TranscribeStateActive {
 		return nil
 	}
+	// a retired predecessor that is still marked active (its mark was lost) is not the stream of the session
+	if transcribeID != row.OriginTranscribeID && transcribeID != row.PeerTranscribeID {
+		return nil
+	}
 
 	reason := interpret.EndReasonFailure
 	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {

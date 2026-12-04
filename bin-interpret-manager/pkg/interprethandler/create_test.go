@@ -585,6 +585,21 @@ func Test_Create_endedDuringStart(t *testing.T) {
 			},
 			expectAttenuation: true,
 		},
+		{
+			// the end finished completely (and restored the volume) before the start set the attenuation
+			name: "ended completely after the volume",
+			hook: func(fdb *fakeDB, fm *fakeMedia) {
+				fm.onVolume = func(_ uuid.UUID, gain float64) {
+					if gain != 0 {
+						fdb.mutate(idSession, func(r *interpret.Interpret) {
+							r.Status = interpret.StatusEnded
+							r.EndReason = interpret.EndReasonAPIStop
+						})
+					}
+				}
+			},
+			expectAttenuation: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -1058,5 +1073,16 @@ func Test_failStart_endError(t *testing.T) {
 	res, err := fx.h.failStart(context.Background(), idSession, "x", errors.New("cause"))
 	if res != nil || !errors.Is(err, boom) {
 		t.Errorf("Wrong match. got: %v, %v", res, err)
+	}
+}
+
+// A failed lookup of the calls is a transient failure of the call-manager, not a call that is gone.
+func Test_resolvePair_transientLookupFailure(t *testing.T) {
+	fx := newFixture(t)
+	fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(nil, errors.New("rpc timeout"))
+
+	_, _, err := fx.h.resolvePair(context.Background(), idCustomer, idOriginCall)
+	if err == nil || isNotFound(err) {
+		t.Errorf("Wrong match. expect: an error that is not a not found, got: %v", err)
 	}
 }

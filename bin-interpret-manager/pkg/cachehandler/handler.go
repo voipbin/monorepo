@@ -40,9 +40,34 @@ end
 return 0
 `)
 
+// acquireOrRefresh sets the key when it is free, and renews the lifetime when it already holds the value.
+var acquireOrRefresh = redis.NewScript(`
+local cur = redis.call("get", KEYS[1])
+if not cur then
+	redis.call("set", KEYS[1], ARGV[1], "px", ARGV[2])
+	return 1
+end
+if cur == ARGV[1] then
+	redis.call("pexpire", KEYS[1], ARGV[2])
+	return 1
+end
+return 0
+`)
+
 // acquire sets the key with SETNX and the given value.
 func (h *handler) acquire(ctx context.Context, key string, value string, ttl time.Duration) (bool, error) {
 	return h.Cache.SetNX(ctx, key, value, ttl).Result()
+}
+
+// acquireSession sets the key of a session. The owner that takes it again renews the lifetime, so a
+// long running session keeps its keys while the reconcile of the reaper runs.
+func (h *handler) acquireSession(ctx context.Context, key string, value string, ttl time.Duration) (bool, error) {
+	res, err := acquireOrRefresh.Run(ctx, h.Cache, []string{key}, value, ttl.Milliseconds()).Int()
+	if err != nil {
+		return false, err
+	}
+
+	return res == 1, nil
 }
 
 // getUUID returns the uuid stored in the key.
@@ -70,7 +95,7 @@ func (h *handler) release(ctx context.Context, key string, value string) error {
 
 // CallSessionAcquire sets the session of the call.
 func (h *handler) CallSessionAcquire(ctx context.Context, callID uuid.UUID, interpretID uuid.UUID) (bool, error) {
-	return h.acquire(ctx, fmt.Sprintf(keyCall, callID), interpretID.String(), TTLSession)
+	return h.acquireSession(ctx, fmt.Sprintf(keyCall, callID), interpretID.String(), TTLSession)
 }
 
 // CallSessionGet returns the session of the call.
@@ -85,7 +110,7 @@ func (h *handler) CallSessionRelease(ctx context.Context, callID uuid.UUID, inte
 
 // ConfbridgeSessionAcquire sets the session of the confbridge.
 func (h *handler) ConfbridgeSessionAcquire(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) (bool, error) {
-	return h.acquire(ctx, fmt.Sprintf(keyConfbridge, confbridgeID), interpretID.String(), TTLSession)
+	return h.acquireSession(ctx, fmt.Sprintf(keyConfbridge, confbridgeID), interpretID.String(), TTLSession)
 }
 
 // ConfbridgeSessionGet returns the session of the confbridge.

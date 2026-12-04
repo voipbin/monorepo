@@ -309,7 +309,7 @@ func Test_transcribeLost(t *testing.T) {
 			t.Run(evName+" "+tt.name, func(t *testing.T) {
 				fx := newFixture(t)
 				fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(tt.value, nil)
-				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(tt.status), nil)
+				fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(tt.status), nil)
 
 				if tt.expect != "" {
 					fx.stubPair(tt.originCall, tt.peerCall, nil)
@@ -322,6 +322,17 @@ func Test_transcribeLost(t *testing.T) {
 			})
 		}
 	}
+
+	t.Run("a retired predecessor that is still marked active is ignored", func(t *testing.T) {
+		fx := newFixture(t)
+		row := testRowMedia(interpret.StatusProgressing)
+		row.OriginTranscribeID = tid(70) // the successor
+		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(active, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
+		if err := fx.h.EventTMTranscribeDone(context.Background(), &tmtranscribe.Transcribe{Identity: commonidentity.Identity{ID: idOriginTr}}); err != nil {
+			t.Errorf("Wrong match. got: %v", err)
+		}
+	})
 
 	t.Run("unknown transcribe is ignored", func(t *testing.T) {
 		fx := newFixture(t)

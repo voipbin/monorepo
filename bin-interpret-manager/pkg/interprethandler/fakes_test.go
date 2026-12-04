@@ -2,7 +2,7 @@ package interprethandler
 
 import (
 	"context"
-	"errors"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	"sync"
 
 	cmcall "monorepo/bin-call-manager/models/call"
@@ -57,7 +57,7 @@ func (fx *fixture) stubPair(origin *cmcall.Call, peer *cmcall.Call, cb *cmconfbr
 		defer mu.Unlock()
 		c, ok := calls[id]
 		if !ok {
-			return nil, errors.New("call not found")
+			return nil, requesthandler.ErrNotFound
 		}
 		cp := *c
 
@@ -66,7 +66,7 @@ func (fx *fixture) stubPair(origin *cmcall.Call, peer *cmcall.Call, cb *cmconfbr
 
 	fx.req.EXPECT().CallV1ConfbridgeGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, _ uuid.UUID) (*cmconfbridge.Confbridge, error) {
 		if cb == nil {
-			return nil, errors.New("confbridge not found")
+			return nil, requesthandler.ErrNotFound
 		}
 
 		return cb, nil

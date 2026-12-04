@@ -23,10 +23,18 @@ import (
 // that a crashed replica left, expires the sessions that were never answered, renews the speech
 // recognition streams and removes the orphans.
 func (h *interpretHandler) Run(ctx context.Context) {
-	ticker := time.NewTicker(reapInterval)
+	// the reconcile and the sweep make many RPC calls: a slow one must not delay the renewal of the streams
+	go h.runEvery(ctx, reapInterval*reconcileEvery, h.reconcile)
+	go h.runEvery(ctx, sweepInterval, h.sweep)
+
+	h.runEvery(ctx, reapInterval, h.reapOnce)
+}
+
+// runEvery runs the function every interval until the context is done. A run never overlaps the next one.
+func (h *interpretHandler) runEvery(ctx context.Context, interval time.Duration, fn func(context.Context)) {
+	ticker := time.NewTicker(interval)
 	defer ticker.Stop()
 
-	tick := 0
 	for {
 		select {
 		case <-ctx.Done():
@@ -34,14 +42,7 @@ func (h *interpretHandler) Run(ctx context.Context) {
 		case <-ticker.C:
 		}
 
-		tick++
-		h.reapOnce(ctx)
-		if tick%reconcileEvery == 0 {
-			h.reconcile(ctx)
-		}
-		if tick%int(sweepInterval/reapInterval) == 0 {
-			h.sweep(ctx)
-		}
+		fn(ctx)
 	}
 }
 
@@ -180,10 +181,12 @@ func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interp
 	}
 
 	newID := h.utilHandler.UUIDCreate()
-	switchAt := now.Add(rotationOverlap)
+
+	// until the start returns, the boundary is the latest it can be: nothing of the new stream is used before it
+	pending := now.Add(time.Duration(transcribeStartTimeout)*time.Millisecond + rotationOverlap)
 	if errSet := h.cache.TranscribeSet(ctx, newID, &cachehandler.TranscribeValue{
 		Session: row.ID, Side: side, State: cachehandler.TranscribeStateActive,
-		SinceMilli: now.UnixMilli(), SwitchAtMilli: switchAt.UnixMilli(),
+		SinceMilli: now.UnixMilli(), SwitchAtMilli: pending.UnixMilli(),
 	}); errSet != nil {
 		return errSet
 	}
@@ -191,6 +194,16 @@ func (h *interpretHandler) rotateSide(ctx context.Context, row *interpret.Interp
 	if _, errStart := h.reqHandler.TranscribeV1TranscribeStart(ctx, newID, owner, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, callID, lang, tmtranscribe.DirectionIn, tmtranscribe.ProviderEmpty, transcribeStartTimeout); errStart != nil {
 		_ = h.cache.TranscribeDelete(ctx, newID)
 		return fmt.Errorf("could not start the new transcribe: %w", errStart)
+	}
+
+	// the boundary follows the moment the new stream is live, so that no utterance falls between the streams
+	switchAt := h.now().Add(rotationOverlap)
+	if errSet := h.cache.TranscribeSet(ctx, newID, &cachehandler.TranscribeValue{
+		Session: row.ID, Side: side, State: cachehandler.TranscribeStateActive,
+		SinceMilli: now.UnixMilli(), SwitchAtMilli: switchAt.UnixMilli(),
+	}); errSet != nil {
+		h.stopTranscribe(ctx, newID)
+		return errSet
 	}
 
 	ok, errCommit := h.db.InterpretRotateCommit(ctx, row.ID, row.TranscribeGeneration, side, newID, oldID, nextRotate)

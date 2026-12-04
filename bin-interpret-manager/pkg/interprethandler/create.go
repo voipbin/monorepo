@@ -100,12 +100,22 @@ func joinedCallIDs(cb *cmconfbridge.Confbridge) []uuid.UUID {
 	return res
 }
 
+// lookupError maps a failed lookup of a call or a confbridge. Only a missing resource is a not found: any other
+// failure is a transient error of the call-manager and must not be taken as a gone call.
+func lookupError(err error, reason string, message string) error {
+	if isNotFound(err) {
+		return errNotFound(reason, message)
+	}
+
+	return fmt.Errorf("could not look up the call: %w", err)
+}
+
 // resolvePair resolves the two party call of the origin call. ready is false when the calls
 // are not yet in the state to be interpreted, with the reason in notReady.
 func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID, originCallID uuid.UUID) (res *pair, notReady string, err error) {
 	origin, err := h.reqHandler.CallV1CallGet(ctx, originCallID)
 	if err != nil {
-		return nil, "", errNotFound("CALL_NOT_FOUND", "the call does not exist")
+		return nil, "", lookupError(err, "CALL_NOT_FOUND", "the call does not exist")
 	}
 	if origin.CustomerID != customerID {
 		return nil, "", errNotFound("CALL_NOT_FOUND", "the call does not exist")
@@ -119,7 +129,7 @@ func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID
 
 	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, origin.ConfbridgeID)
 	if err != nil {
-		return nil, "", errNotFound("CONFBRIDGE_NOT_FOUND", "the confbridge of the call does not exist")
+		return nil, "", lookupError(err, "CONFBRIDGE_NOT_FOUND", "the confbridge of the call does not exist")
 	}
 	if cb.Type != cmconfbridge.TypeConnect {
 		return nil, "", errPrecondition("NOT_TWO_PARTY", "only a two party connect call can be interpreted")
@@ -145,7 +155,7 @@ func (h *interpretHandler) resolvePair(ctx context.Context, customerID uuid.UUID
 
 	peer, err := h.reqHandler.CallV1CallGet(ctx, peerID)
 	if err != nil {
-		return nil, "", errNotFound("CALL_NOT_FOUND", "the connected call does not exist")
+		return nil, "", lookupError(err, "CALL_NOT_FOUND", "the connected call does not exist")
 	}
 	if peer.CustomerID != customerID {
 		return nil, "", errPrecondition("NOT_TWO_PARTY", "the connected call belongs to another customer")
@@ -393,6 +403,11 @@ func (h *interpretHandler) tryPromote(ctx context.Context, id uuid.UUID) (*inter
 
 	p, notReady, err := h.resolvePair(ctx, row.CustomerID, row.OriginCallID)
 	if err != nil {
+		if !isNotFound(err) {
+			// the lookup failed: the session stays initiating, a later event or the expiry decides
+			return nil, err
+		}
+
 		// a not found call at this point is a call that is gone
 		log.Infof("Could not resolve the pair. err: %v", err)
 		if _, errEnd := h.endAndCleanup(ctx, id, interpret.EndReasonStartFailed, "the calls are not available", true); errEnd != nil {
@@ -513,8 +528,10 @@ func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) 
 	}
 	if cur.Status != interpret.StatusStarting {
 		log.Infof("The interpret left the starting status. status: %s", cur.Status)
-		if errCleanup := h.cleanup(ctx, row.ID); errCleanup != nil {
+		if ran, errCleanup := h.cleanupRun(ctx, row.ID); errCleanup != nil {
 			log.Errorf("Could not clean up. err: %v", errCleanup)
+		} else if !ran {
+			h.cleanupLate(ctx, row.ID)
 		}
 		return h.db.InterpretGet(ctx, row.ID)
 	}
@@ -535,9 +552,11 @@ func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) 
 		return h.failStart(ctx, row.ID, "could not move the interpret to progressing", err)
 	}
 	if !won {
-		// ended while the volume was being set
-		if errCleanup := h.cleanup(ctx, row.ID); errCleanup != nil {
+		// ended while the volume was being set: the end may have restored the volume before it was set
+		if ran, errCleanup := h.cleanupRun(ctx, row.ID); errCleanup != nil {
 			log.Errorf("Could not clean up. err: %v", errCleanup)
+		} else if !ran {
+			h.cleanupLate(ctx, row.ID)
 		}
 		return h.db.InterpretGet(ctx, row.ID)
 	}
@@ -560,8 +579,13 @@ func (h *interpretHandler) failStart(ctx context.Context, id uuid.UUID, message 
 		"interpret_id": id,
 	}).Errorf("The start failed. message: %s, err: %v", message, cause)
 
-	if _, err := h.endAndCleanup(ctx, id, interpret.EndReasonStartFailed, message, true); err != nil {
+	won, err := h.endAndCleanup(ctx, id, interpret.EndReasonStartFailed, message, true)
+	if err != nil {
 		return nil, err
+	}
+	if !won {
+		// the end owns the session, what this start created after the end read the row is still ours
+		h.cleanupLate(ctx, id)
 	}
 
 	return h.db.InterpretGet(ctx, id)

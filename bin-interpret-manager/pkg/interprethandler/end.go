@@ -77,18 +77,60 @@ func (h *interpretHandler) endAndCleanup(ctx context.Context, id uuid.UUID, reas
 // volume restore stops it before the end, so that the reaper retries it: the original audio must not
 // stay attenuated.
 func (h *interpretHandler) cleanup(ctx context.Context, id uuid.UUID) error {
-	log := logrus.WithFields(logrus.Fields{
-		"func":         "cleanup",
-		"interpret_id": id,
-	})
+	_, err := h.cleanupRun(ctx, id)
+	return err
+}
 
+// cleanupRun is cleanup that tells whether it ran the media cleanup. It does not run for a session that is
+// already finished.
+func (h *interpretHandler) cleanupRun(ctx context.Context, id uuid.UUID) (bool, error) {
 	row, err := h.db.InterpretGet(ctx, id)
 	if err != nil {
-		return fmt.Errorf("could not get the interpret: %w", err)
+		return false, fmt.Errorf("could not get the interpret: %w", err)
 	}
 	if row.Status.IsTerminal() {
-		return nil
+		return false, nil
 	}
+
+	if errMedia := h.cleanupMedia(ctx, row); errMedia != nil {
+		return false, errMedia
+	}
+
+	// 5. finish
+	to := interpret.StatusEnded
+	if row.EndReason == interpret.EndReasonFailure || row.EndReason == interpret.EndReasonStartFailed {
+		to = interpret.StatusFailed
+	}
+	won, err := h.db.InterpretStatusCAS(ctx, id, []interpret.Status{interpret.StatusEnding}, to, interpret.EndReasonNone, nil)
+	if err != nil {
+		return false, fmt.Errorf("could not finish the interpret: %w", err)
+	}
+	if !won {
+		return true, nil
+	}
+
+	res, err := h.db.InterpretGet(ctx, id)
+	if err != nil {
+		return true, err
+	}
+	if row.TMStart != nil {
+		promSessionActive.Dec()
+	}
+	promSessionTotal.WithLabelValues(string(to)).Inc()
+	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, interpret.EventTypeInterpretEnded, res)
+
+	return true, nil
+}
+
+// cleanupMedia undoes everything a start may have done to the calls and the media services: it restores
+// the original voice, stops the speech recognition and synthesis and releases the keys. It is idempotent
+// and does not look at the status, so a start that lost a race with the end can run it for what it created
+// after the end read the row.
+func (h *interpretHandler) cleanupMedia(ctx context.Context, row *interpret.Interpret) error {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "cleanupMedia",
+		"interpret_id": row.ID,
+	})
 
 	// 1. restore the original voice
 	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
@@ -126,30 +168,21 @@ func (h *interpretHandler) cleanup(ctx context.Context, id uuid.UUID) error {
 	// 4. release the keys
 	h.release(ctx, row)
 
-	// 5. finish
-	to := interpret.StatusEnded
-	if row.EndReason == interpret.EndReasonFailure || row.EndReason == interpret.EndReasonStartFailed {
-		to = interpret.StatusFailed
-	}
-	won, err := h.db.InterpretStatusCAS(ctx, id, []interpret.Status{interpret.StatusEnding}, to, interpret.EndReasonNone, nil)
-	if err != nil {
-		return fmt.Errorf("could not finish the interpret: %w", err)
-	}
-	if !won {
-		return nil
-	}
-
-	res, err := h.db.InterpretGet(ctx, id)
-	if err != nil {
-		return err
-	}
-	if row.TMStart != nil {
-		promSessionActive.Dec()
-	}
-	promSessionTotal.WithLabelValues(string(to)).Inc()
-	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, interpret.EventTypeInterpretEnded, res)
-
 	return nil
+}
+
+// cleanupLate runs the media cleanup of a start that lost the race with the end. The row is read again,
+// because the ids that the start saved after the end read it are only there.
+func (h *interpretHandler) cleanupLate(ctx context.Context, id uuid.UUID) {
+	row, err := h.db.InterpretGet(ctx, id)
+	if err != nil {
+		logrus.WithField("interpret_id", id).Errorf("Could not get the interpret for the late cleanup. err: %v", err)
+		return
+	}
+
+	if errMedia := h.cleanupMedia(ctx, row); errMedia != nil {
+		logrus.WithField("interpret_id", id).Errorf("Could not clean up late. err: %v", errMedia)
+	}
 }
 
 // stopTranscribe stops and deletes one transcribe of the session. It never fails.
