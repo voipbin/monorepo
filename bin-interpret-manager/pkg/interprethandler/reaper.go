@@ -282,9 +282,11 @@ func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Inte
 	}
 
 	// the session may have ended while the calls were read, an ended session must not get its keys back
-	if cur, err := h.db.InterpretGet(ctx, row.ID); err != nil || cur.Status != interpret.StatusProgressing {
+	cur, err := h.db.InterpretGet(ctx, row.ID)
+	if err != nil || cur.Status != interpret.StatusProgressing {
 		return
 	}
+	row = cur // the transcribes may have been rotated since the list was read
 
 	// the keys are helpers. A flushed cache is rebuilt from the row.
 	for _, callID := range []uuid.UUID{row.OriginCallID, row.PeerCallID} {
@@ -307,6 +309,16 @@ func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Inte
 			_ = h.cache.TranscribeSet(ctx, v.id, &cachehandler.TranscribeValue{
 				Session: row.ID, Side: v.side, State: v.state, SinceMilli: h.now().UnixMilli(),
 			})
+		}
+	}
+
+	// the end may have released the keys after the check above: what was restored is taken back
+	if after, errAfter := h.db.InterpretGet(ctx, row.ID); errAfter == nil && after.Status != interpret.StatusProgressing {
+		h.release(ctx, row)
+		for _, id := range []uuid.UUID{row.OriginTranscribeID, row.PeerTranscribeID} {
+			if id != uuid.Nil {
+				_ = h.cache.TranscribeDelete(ctx, id)
+			}
 		}
 	}
 }

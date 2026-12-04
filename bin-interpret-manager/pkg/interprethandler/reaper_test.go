@@ -440,7 +440,7 @@ func Test_reconcileOne(t *testing.T) {
 	t.Run("a flushed cache is rebuilt from the row", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), nil)
-		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil).Times(2)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(true, nil)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idPeerCall, idSession).Return(false, nil) // held already: fine
 		fx.cache.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), idConfbridge, idSession).Return(true, nil)
@@ -456,7 +456,7 @@ func Test_reconcileOne(t *testing.T) {
 	t.Run("a row without transcribe ids rebuilds no transcribe key", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), nil)
-		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil).Times(2)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), gomock.Any(), idSession).Return(true, nil).Times(2)
 		fx.cache.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), idConfbridge, idSession).Return(true, nil)
 
@@ -479,6 +479,27 @@ func Test_reconcileOne_endedInBetween(t *testing.T) {
 			fx.h.reconcileOne(context.Background(), testRowMedia(interpret.StatusProgressing))
 		})
 	}
+}
+
+func Test_reconcileOne_endedAfterRestore(t *testing.T) {
+	// the end released the keys between the check and the restore: the restored keys are taken back
+	fx := newFixture(t)
+	fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), nil)
+	gomock.InOrder(
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil),
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusEnded), nil),
+	)
+	fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), gomock.Any(), idSession).Return(true, nil).Times(2)
+	fx.cache.EXPECT().ConfbridgeSessionAcquire(gomock.Any(), idConfbridge, idSession).Return(true, nil)
+	fx.cache.EXPECT().TranscribeGet(gomock.Any(), gomock.Any()).Return(&cachehandler.TranscribeValue{}, nil).Times(2)
+
+	fx.cache.EXPECT().CallSessionRelease(gomock.Any(), gomock.Any(), idSession).Return(nil).Times(2)
+	fx.cache.EXPECT().ConfbridgeSessionRelease(gomock.Any(), idConfbridge, idSession).Return(nil)
+	fx.cache.EXPECT().FailReset(gomock.Any(), idSession).Return(nil)
+	fx.cache.EXPECT().TranscribeDelete(gomock.Any(), idOriginTr).Return(nil)
+	fx.cache.EXPECT().TranscribeDelete(gomock.Any(), idPeerTr).Return(nil)
+
+	fx.h.reconcileOne(context.Background(), testRowMedia(interpret.StatusProgressing))
 }
 
 func Test_reconcile(t *testing.T) {
