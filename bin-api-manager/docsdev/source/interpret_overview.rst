@@ -66,6 +66,29 @@ Voice and provider
 other party hears, spoken in ``peer_language``. The voice id values depend on the provider.
 If omitted, the platform defaults are used.
 
+An interpretation has exactly one voice. It reads the translation of the speech of its own call to the other party. The voice
+that you hear when the other party talks belongs to the interpretation of the other call. The voice fields are named after
+the listener, not the speaker:
+
++---------------------------------------+-------------------------------+-------------------------------------------------------------+
+| Field                                 | Who hears it                  | What it reads                                               |
++=======================================+===============================+=============================================================+
+| ``peer_voice_id``                     | The other party               | The translation of the speech of ``call_id`` (the call of   |
+| (``POST /interprets``,                |                               | the activeflow for ``interpret_start``), in                 |
+| ``interpret_start``)                  |                               | ``peer_language``                                           |
++---------------------------------------+-------------------------------+-------------------------------------------------------------+
+| ``interpret_peer_voice_id``           | The connected call            | The translation of the speech of the call that runs the     |
+| (``connect``)                         |                               | connect, in ``interpret_peer_language``                     |
++---------------------------------------+-------------------------------+-------------------------------------------------------------+
+| ``interpret_origin_voice_id``         | The call that runs the        | The translation of the speech of the connected call, in     |
+| (``connect``)                         | connect                       | ``interpret_origin_language``                               |
++---------------------------------------+-------------------------------+-------------------------------------------------------------+
+
+The two voices of a connect are spoken in different languages, so they are usually different voices. When ``provider`` is
+``gcp``, the voice id must start with the language that the listener hears followed by a hyphen (for example ``es-ES-...``
+when the listener hears ``es-ES``). Otherwise ``POST /interprets`` is rejected with ``INVALID_VOICE``, ``interpret_start`` fails and the flow
+continues, and a ``connect`` is connected without that interpretation and records it with status ``failed``.
+
 Latency
 -------
 The interpreted voice starts about 2 to 4 seconds after the speaker stops talking. The time grows with the length of the utterance.

@@ -722,6 +722,46 @@ in failure; a connect that is no longer a two party call ends both.</p>
 <p><code class="docutils literal notranslate"><span class="pre">provider</span></code> selects the text-to-speech provider (<code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>). <code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> is the voice that the
 other party hears, spoken in <code class="docutils literal notranslate"><span class="pre">peer_language</span></code>. The voice id values depend on the provider.
 If omitted, the platform defaults are used.</p>
+<p>An interpretation has exactly one voice. It reads the translation of the speech of its own call to the other party. The voice
+that you hear when the other party talks belongs to the interpretation of the other call. The voice fields are named after
+the listener, not the speaker:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Field</p></th>
+<th class="head"><p>Who hears it</p></th>
+<th class="head"><p>What it reads</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code>
+(<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code>,
+<code class="docutils literal notranslate"><span class="pre">interpret_start</span></code>)</p></td>
+<td><p>The other party</p></td>
+<td><p>The translation of the speech of <code class="docutils literal notranslate"><span class="pre">call_id</span></code> (the call of
+the activeflow for <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code>), in
+<code class="docutils literal notranslate"><span class="pre">peer_language</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">interpret_peer_voice_id</span></code>
+(<code class="docutils literal notranslate"><span class="pre">connect</span></code>)</p></td>
+<td><p>The connected call</p></td>
+<td><p>The translation of the speech of the call that runs the
+connect, in <code class="docutils literal notranslate"><span class="pre">interpret_peer_language</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">interpret_origin_voice_id</span></code>
+(<code class="docutils literal notranslate"><span class="pre">connect</span></code>)</p></td>
+<td><p>The call that runs the
+connect</p></td>
+<td><p>The translation of the speech of the connected call, in
+<code class="docutils literal notranslate"><span class="pre">interpret_origin_language</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>The two voices of a connect are spoken in different languages, so they are usually different voices. When <code class="docutils literal notranslate"><span class="pre">provider</span></code> is
+<code class="docutils literal notranslate"><span class="pre">gcp</span></code>, the voice id must start with the language that the listener hears followed by a hyphen (for example <code class="docutils literal notranslate"><span class="pre">es-ES-...</span></code>
+when the listener hears <code class="docutils literal notranslate"><span class="pre">es-ES</span></code>). Otherwise <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> is rejected with <code class="docutils literal notranslate"><span class="pre">INVALID_VOICE</span></code>, <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> fails and the flow
+continues, and a <code class="docutils literal notranslate"><span class="pre">connect</span></code> is connected without that interpretation and records it with status <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p>
 </section>
 <section id="latency">
 <h2>Latency<a class="headerlink" href="#latency" title="Link to this heading">¶</a></h2>
