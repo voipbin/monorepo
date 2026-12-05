@@ -9,8 +9,8 @@
 - 유효: call_join 시작이 2초 이상 걸려 호출자 3초 데드라인(`requestTimeoutDefault`, bin-common-handler)에 걸린다. 같은 로그에서 STT 용 일반 snoop(`startReferenceTypeCall`) 은 0.15초이다.
 - 가장 유력한 원인(메커니즘은 재현으로 확인, 운영 크기와 단계별 비중은 미확인): `startReferenceTypeCallJoin` 은 `channelHandler.List(type=join, bridge_id, deleted=false, 크기 2, tm_create DESC)` 로 join 채널을 찾는다(`start.go:285-301`). 통화당 join 채널은 정확히 1개이므로 `LIMIT 2` 가 끝내 차지 않는다. 이 쿼리는 `asterisk_id` 조건이 없어 `(asterisk_id, type, tm_create)` 인덱스를 못 쓰고 `tm_create` 인덱스를 역방향으로 끝까지 읽는다(baseline 에 `bridge_id` 인덱스 없음).
   - 재현: scratch MariaDB 12.3, 운영과 같은 baseline 테이블 정의, 147,002행(컬럼이 몇 개뿐인 좁은 행, 일치 행은 가장 최근 행), 일치 1건: `ANALYZE FORMAT=JSON` 의 `r_rows` 147,002 로 전체를 읽고 145 ms. 같은 조건 `LIMIT 1` 은 일치 행이 최신이라 0.23 ms(데이터 배치에 의존하는 대비이며 실제 join 채널도 최근 행이다). 실행 계획은 운영 EXPLAIN 과 같은 `range idx_call_channels_create`.
-  - 운영 2.1~2.4초는 실검증 카드의 일치 0건 조회 측정(`db_readonly_query.txt`)이며, 일치 1건 `LIMIT 2` 의 운영 실측은 없다. scratch 145 ms 와 운영 2.1초의 차이(약 15배)는 행 폭, 캐시, IO 때문일 수 있으나 이번에 검증하지 않았다. 성공 2.02~2.68초와 실패 3.11~3.40초(call get, 조회, bridge 생성, snoop 생성의 합) 중 조회가 차지하는 비중은 단계별 로그가 없어 단정하지 않는다.
-- 관측과 가설의 차이: 실패는 모두 통화당 첫 세션에서만 났고 같은 통화의 두번째 세션은 실패하지 않았다(`final_comment.md`). 전체 스캔 가설에서는 첫 스캔이 버퍼 캐시를 데워 두번째가 빨라질 수 있으나(미확인), 첫 연결 비용 같은 다른 원인일 수도 있다. 이 PR 의 단계별 로그가 이를 가린다.
+  - 운영 2.1~2.4초는 읽기 전용으로 잰 일치 0건 조회 측정이며, 일치 1건 `LIMIT 2` 의 운영 실측은 없다. scratch 145 ms 와 운영 2.1초의 차이(약 15배)는 행 폭, 캐시, IO 때문일 수 있으나 이번에 검증하지 않았다. 성공 2.02~2.68초와 실패 3.11~3.40초(call get, 조회, bridge 생성, snoop 생성의 합) 중 조회가 차지하는 비중은 단계별 로그가 없어 단정하지 않는다.
+- 관측과 가설의 차이: 실패는 모두 통화당 첫 세션에서만 났고 같은 통화의 두번째 세션은 실패하지 않았다(운영 검증 관측). 전체 스캔 가설에서는 첫 스캔이 버퍼 캐시를 데워 두번째가 빨라질 수 있으나(미확인), 첫 연결 비용 같은 다른 원인일 수도 있다. 이 PR 의 단계별 로그가 이를 가린다.
 - 지연 후보로 남는 것(미확인): join 채널을 대상으로 한 `StartSnoop` ARI 호출(STT 용 snoop 의 0.15초는 일반 call 채널 대상이라 join 채널에는 근거가 되지 못한다), interpret 에서 tts, tts 의 `createWithID` 와 `websocketConnect`(바깥 3초 타임아웃에 합산). 이 PR 은 조회를 고치고 단계별 소요 로그를 넣어 운영에서 나머지를 가린다. 조회 수정 뒤에도 실패가 남으면 로그로 단계를 특정해 후속으로 올린다.
 - 호출처: `channelHandler.List` 는 이 한 곳에서만 쓰인다(`grep ChannelList`). call_join 의 호출처는 tts 스트리밍 한 곳이다(interpret 경로).
 - 부작용 확인: `sock.Request` 에 만료 정보가 없고(`message.go:6-19`) call-manager 외부 미디어 POST 핸들러가 받는 `ctx` 에 데드라인을 거는 코드를 찾지 못했다(리스너 전체는 읽지 않았음). 호출자가 포기해도 call-manager 는 끝까지 진행해 snoop 과 외부 미디어를 만들 수 있다.
@@ -26,7 +26,7 @@
 | A. `call_channels` 에 (bridge_id, type) 인덱스 추가 | 버림. 인덱스가 있으면 일치 행만 읽으므로 기술적으로는 해결된다. 버린 이유는 서비스 소유 migration 의 영향도 분석, 베이스라인 비교, 운영 DDL 적용 부담과 이 호출 하나를 위한 쓰기 비용이다. |
 | B. 이미 아는 bridge 로 조회: `bridgeHandler.Get(c.BridgeID).ChannelIDs` 를 `channelHandler.Get` 으로 읽어 type=join, 미삭제만 고름 | 채택. 모두 PK 조회이고 call 의 bridge 는 이미 알고 있다. 마이그레이션 없음. |
 | C. `LIMIT 1` 로 변경 | 버림. 모호한 상태(join 2개)를 못 잡고, 일치 0건이면 여전히 전체를 읽는다. |
-| D. 타임아웃 증가 | 원인을 없애지 못하므로 단독 해결로 쓰지 않는다(요구 4). 채택하지 않는다. |
+| D. 타임아웃 증가 | 원인을 없애지 못하므로 단독 해결로 쓰지 않는다. 채택하지 않는다. |
 
 B 의 동등성 근거: `EventHandlerChannelEnteredBridge`(ari_channel.go:111-134)가 한 이벤트에서 `channelHandler.UpdateBridgeID` 다음 `bridgeHandler.AddChannelID` 를 호출하고, LeftBridge(141-160)도 `UpdateBridgeID("")` 다음 `RemoveChannelID` 이다. 채널 생성 시 bridge_id 는 빈 값이고 갱신은 이 이벤트뿐이다. 두 호출은 비원자적이고 `UpdateBridgeID` 는 성공했는데 `AddChannelID` 가 실패하면 채널 행에만 bridge_id 가 남지만 그 경우 핸들러가 채널을 hangup 한다(ari_channel.go:122-126). ms 단위 구간에서는 현행 조회와 결과가 다를 수 있으나, 이 시작은 call 이 progressing 이고 join 이 오래전에 bridge 에 들어간 뒤에만 가능하다. bridge.channel_ids 에 오래 남은 ID 가 있어도 채널을 읽어 `TMDelete`, `Type`, `BridgeID` 를 다시 확인한다.
 
@@ -57,11 +57,11 @@ B 의 동등성 근거: `EventHandlerChannelEnteredBridge`(ari_channel.go:111-13
 
 1. 단위(`start_calljoin_test.go` 수정과 추가): 기존 `lookupErrors`, `success`, `failureCleanup` 은 `List` 기대를 `bridge.Get` 1회와 `channel.Get` ID 수만큼으로 바꾼다. 정상(`bridge.Get`, 채널 Get, snoop, 외부 미디어), join 0개, join 2개, 삭제된 join 무시, 다른 type 무시, 다른 bridge 의 채널 무시, bridge Get 실패, 채널 Get 실패, bridge.channel_ids 의 중복 ID(join 1개로 처리), 예산 초과 시 정리 호출(4개 호출과 순서는 `gomock.InOrder`, 한 단계 실패해도 다음 단계 시도). 예산 초과 테스트는 `callJoinBudget = time.Nanosecond`. 정리 ctx 는 파생 ctx 라 정리 호출 기대의 ctx 는 `gomock.Any()` 를 쓴다. 기존 join 채널 fixture 에는 `Type`, `BridgeID` 를 넣고 `bridge.ChannelIDs` 를 채운다.
 2. RED: 신규 테스트가 현행 코드에서 실패함을 scratch 복사본에서 확인한다. 현행 코드는 `channelHandler.List` 를 호출하는데 새 테스트는 `List` 를 기대하지 않고 `bridge.Get` 을 기대하므로 gomock 이 예기치 않은 호출로 실패한다(조회 테스트). 예산 초과 테스트는 `callJoinBudget` 필드가 없어 현행 코드에서는 컴파일 실패로 RED 가 되며, 필드만 추가한 상태의 현행 로직에서도 정리 호출이 없어 실패함을 확인한다.
-3. 실행 증거: scratch DB 의 `r_rows` 재현(1.1)을 PR 본문에 첨부하고, 새 경로가 PK 조회뿐임은 코드 경로로 보인다. 운영 실측 감소는 재검증 카드가 새 로그로 확인한다.
+3. 실행 증거: scratch DB 의 `r_rows` 재현(1.1)을 PR 본문에 적고, 새 경로가 PK 조회뿐임은 코드 경로로 보인다. 운영 실측 감소는 배포 후 새 단계 로그로 확인한다.
 4. 전체 검증 워크플로(`go mod tidy`, `vendor`, `generate`, `test`, `golangci-lint`)와 `scripts/check-*.sh`. 서비스 docs 에 해당 서술이 있으면 갱신.
 
 ## 5. 영향과 롤백
 
-- DB 스키마 변경 없음(하드룰 17 해당 없음). `channelHandler.List` 인터페이스는 유지한다(이번에 삭제하지 않음).
+- DB 스키마 변경 없음(서비스 소유 migrations 의 영향도 분석 대상 아님). `channelHandler.List` 인터페이스는 유지한다(이번에 삭제하지 않음).
 - 롤백: 되돌림 커밋. 외부에서 보이는 변화는 join 채널을 찾는 방법과 늦은 시작 정리, 로그 한 줄이다.
-- 확인하지 못한 것: 운영 실측 지연 감소와 단계별 비중. 재검증 카드가 새 단계 로그로 확인한다.
+- 확인하지 못한 것: 운영 실측 지연 감소와 단계별 비중. 배포 후 새 단계 로그로 확인한다.
