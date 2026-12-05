@@ -759,8 +759,8 @@ connect</p></td>
 </table>
 </div>
 <p>The two voices of a connect are spoken in different languages, so they are usually different voices. When <code class="docutils literal notranslate"><span class="pre">provider</span></code> is
-<code class="docutils literal notranslate"><span class="pre">gcp</span></code>, the voice id must start with the language that the listener hears (for example <code class="docutils literal notranslate"><span class="pre">es-ES-...</span></code> when the listener hears
-<code class="docutils literal notranslate"><span class="pre">es-ES</span></code>). Otherwise <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> is rejected with <code class="docutils literal notranslate"><span class="pre">INVALID_VOICE</span></code>, <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> fails and the flow
+<code class="docutils literal notranslate"><span class="pre">gcp</span></code>, the voice id must start with the language that the listener hears followed by a hyphen (for example <code class="docutils literal notranslate"><span class="pre">es-ES-...</span></code>
+when the listener hears <code class="docutils literal notranslate"><span class="pre">es-ES</span></code>). Otherwise <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/interprets</span></code> is rejected with <code class="docutils literal notranslate"><span class="pre">INVALID_VOICE</span></code>, <code class="docutils literal notranslate"><span class="pre">interpret_start</span></code> fails and the flow
 continues, and a <code class="docutils literal notranslate"><span class="pre">connect</span></code> is connected without that interpretation and records it with status <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p>
 </section>
 <section id="latency">

@@ -85,8 +85,8 @@ the listener, not the speaker:
 +---------------------------------------+-------------------------------+-------------------------------------------------------------+
 
 The two voices of a connect are spoken in different languages, so they are usually different voices. When ``provider`` is
-``gcp``, the voice id must start with the language that the listener hears (for example ``es-ES-...`` when the listener hears
-``es-ES``). Otherwise ``POST /interprets`` is rejected with ``INVALID_VOICE``, ``interpret_start`` fails and the flow
+``gcp``, the voice id must start with the language that the listener hears followed by a hyphen (for example ``es-ES-...``
+when the listener hears ``es-ES``). Otherwise ``POST /interprets`` is rejected with ``INVALID_VOICE``, ``interpret_start`` fails and the flow
 continues, and a ``connect`` is connected without that interpretation and records it with status ``failed``.
 
 Latency
