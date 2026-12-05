@@ -62,10 +62,6 @@ func TestBootstrap(t *testing.T) {
 		})
 	}
 
-	// The AudioSocket listener now always binds to all interfaces and the
-	// advertise address is resolved via internal/nethandler.AdvertiseIP(),
-	// so the old listen_ip_audiosock flag (bound to POD_IP)
-	// must not be registered anymore.
 	if flag := flags.Lookup("listen_ip_audiosock"); flag != nil {
 		t.Errorf("Flag listen_ip_audiosock should no longer be registered, got: %v", flag)
 	}

@@ -31,7 +31,12 @@ var blockedNetworks = []net.IPNet{
 	{IP: net.IPv4(255, 255, 255, 255), Mask: net.CIDRMask(32, 32)}, // broadcast
 
 	// IPv6
-	{IP: net.ParseIP("::"), Mask: net.CIDRMask(128, 128)},         // unspecified
+	{IP: net.ParseIP("::"), Mask: net.CIDRMask(96, 128)},          // unspecified and IPv4-compatible (::/96)
+	{IP: net.ParseIP("100::"), Mask: net.CIDRMask(64, 128)},       // discard-only (RFC 6666)
+	{IP: net.ParseIP("fec0::"), Mask: net.CIDRMask(10, 128)},      // site-local (deprecated)
+	{IP: net.ParseIP("2001:2::"), Mask: net.CIDRMask(48, 128)},    // benchmarking (RFC 5180)
+	{IP: net.ParseIP("2001:10::"), Mask: net.CIDRMask(28, 128)},   // ORCHID (deprecated)
+	{IP: net.ParseIP("2001:20::"), Mask: net.CIDRMask(28, 128)},   // ORCHIDv2
 	{IP: net.ParseIP("::1"), Mask: net.CIDRMask(128, 128)},        // loopback
 	{IP: net.ParseIP("64:ff9b::"), Mask: net.CIDRMask(96, 128)},   // NAT64 (RFC 6052)
 	{IP: net.ParseIP("64:ff9b:1::"), Mask: net.CIDRMask(48, 128)}, // NAT64 local use (RFC 8215)
@@ -42,6 +47,11 @@ var blockedNetworks = []net.IPNet{
 	{IP: net.ParseIP("fe80::"), Mask: net.CIDRMask(10, 128)},      // link-local
 	{IP: net.ParseIP("ff00::"), Mask: net.CIDRMask(8, 128)},       // multicast
 }
+
+var (
+	_, net6to4, _  = net.ParseCIDR("2002::/16")
+	_, netNat64, _ = net.ParseCIDR("64:ff9b::/96")
+)
 
 const (
 	customerURLMaxLength = 2048
@@ -134,10 +144,10 @@ func embeddedIPv4(ip net.IP) net.IP {
 		return nil
 	}
 
-	if _, net6to4, _ := net.ParseCIDR("2002::/16"); net6to4.Contains(ip16) {
+	if net6to4.Contains(ip16) {
 		return net.IPv4(ip16[2], ip16[3], ip16[4], ip16[5])
 	}
-	if _, netNat64, _ := net.ParseCIDR("64:ff9b::/96"); netNat64.Contains(ip16) {
+	if netNat64.Contains(ip16) {
 		return net.IPv4(ip16[12], ip16[13], ip16[14], ip16[15])
 	}
 

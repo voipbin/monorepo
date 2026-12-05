@@ -28,6 +28,7 @@ type fakeAsterisk struct {
 	mu       sync.Mutex
 	textCmds []string
 	binCount int
+	events   []string // ordered: "BIN" for a binary frame, "TXT:<text>" for a text command
 }
 
 func newFakeAsterisk(t *testing.T) *fakeAsterisk {
@@ -58,10 +59,12 @@ func newFakeAsterisk(t *testing.T) *fakeAsterisk {
 			case websocket.TextMessage:
 				fa.mu.Lock()
 				fa.textCmds = append(fa.textCmds, string(data))
+				fa.events = append(fa.events, "TXT:"+string(data))
 				fa.mu.Unlock()
 			case websocket.BinaryMessage:
 				fa.mu.Lock()
 				fa.binCount++
+				fa.events = append(fa.events, "BIN")
 				fa.mu.Unlock()
 			}
 		}
@@ -386,4 +389,10 @@ func Test_Relay_ListenNone_NoAudioToCustomer(t *testing.T) {
 	case <-time.After(2 * time.Second):
 		t.Fatal("relay.Run did not return after Close")
 	}
+}
+
+func (fa *fakeAsterisk) eventLog() []string {
+	fa.mu.Lock()
+	defer fa.mu.Unlock()
+	return append([]string{}, fa.events...)
 }

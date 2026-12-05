@@ -21,6 +21,11 @@ const mediaStreamSetupBudget = 15 * time.Second
 // mediaStreamCustomerDialBudget bounds only the customer dial step.
 const mediaStreamCustomerDialBudget = streamrelay.CustomerHandshakeTimeout
 
+// mediaStreamCleanupBudget bounds the best-effort external media stop that follows a
+// failed setup or the end of a stream. It runs on its own context so an exhausted setup
+// budget or a cancelled caller cannot make the cleanup fail.
+const mediaStreamCleanupBudget = 5 * time.Second
+
 // mediaStreamExternalMediaFormat is the fixed wire format of every media_stream_start
 // stream (section 3.6): linear PCM, 8 kHz, mono.
 const mediaStreamExternalMediaFormat = "slin"
@@ -149,6 +154,20 @@ func (h *callHandler) runMediaStreamPush(ctx context.Context, callID uuid.UUID, 
 		return
 	}
 
+	// the per-call limit is checked again here, right before the external media is created
+	// (the check in the action covers only the moment the action ran).
+	if current, errGet := h.Get(ctx, callID); errGet != nil {
+		log.Errorf("Could not get the call. step: limit_check, err: %v", errGet)
+		promMediaStreamPushTotal.WithLabelValues("external_media_start_failed").Inc()
+		_ = custConn.Close()
+		return
+	} else if len(current.ExternalMediaIDs) >= defaultMaxExternalMediaPerCall {
+		log.Errorf("The call has reached the maximum number of external medias. step: limit_check, count: %d", len(current.ExternalMediaIDs))
+		promMediaStreamPushTotal.WithLabelValues("limit_reached").Inc()
+		_ = custConn.Close()
+		return
+	}
+
 	streamID := h.utilHandler.UUIDCreate()
 	em, err := h.externalMediaHandler.Start(
 		ctx,
@@ -174,7 +193,7 @@ func (h *callHandler) runMediaStreamPush(ctx context.Context, callID uuid.UUID, 
 	if _, errAdd := h.AddExternalMediaID(ctx, callID, em.ID); errAdd != nil {
 		log.Errorf("Could not register the external media on the call. step: register, err: %v", errAdd)
 		promMediaStreamPushTotal.WithLabelValues("register_failed").Inc()
-		_, _ = h.externalMediaHandler.Stop(ctx, em.ID)
+		h.stopMediaStreamExternalMedia(ctx, em.ID)
 		_ = custConn.Close()
 		return
 	}
@@ -183,7 +202,7 @@ func (h *callHandler) runMediaStreamPush(ctx context.Context, callID uuid.UUID, 
 	if err != nil {
 		log.Errorf("Could not dial asterisk. step: asterisk_dial, external_media_id: %s, err: %v", em.ID, err)
 		promMediaStreamPushTotal.WithLabelValues("asterisk_dial_failed").Inc()
-		_, _ = h.externalMediaHandler.Stop(ctx, em.ID)
+		h.stopMediaStreamExternalMedia(ctx, em.ID)
 		_ = custConn.Close()
 		return
 	}
@@ -207,4 +226,23 @@ func (h *callHandler) runMediaStreamPush(ctx context.Context, callID uuid.UUID, 
 	// (external_media_stop or the call ending), which closes the Asterisk websocket and
 	// makes the relay's own reader return.
 	relay.Run(context.WithoutCancel(ctx))
+
+	// the stream ended (customer closed, error, or the channel ended): remove the external
+	// media record so it no longer counts toward the per-call limit. If the channel was
+	// already stopped (external_media_stop, call end) this finds nothing and only logs.
+	h.stopMediaStreamExternalMedia(ctx, em.ID)
+}
+
+// stopMediaStreamExternalMedia stops the external media of a push stream, best effort, on a
+// context detached from ctx with its own short budget.
+func (h *callHandler) stopMediaStreamExternalMedia(ctx context.Context, externalMediaID uuid.UUID) {
+	stopCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), mediaStreamCleanupBudget)
+	defer cancel()
+
+	if _, err := h.externalMediaHandler.Stop(stopCtx, externalMediaID); err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":              "stopMediaStreamExternalMedia",
+			"external_media_id": externalMediaID,
+		}).Debugf("Could not stop the external media (it may have already ended). err: %v", err)
+	}
 }

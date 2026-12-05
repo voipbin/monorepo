@@ -41,10 +41,12 @@ const (
 	astEvtError         = "ERROR"
 )
 
-// Config carries everything the Relay needs for one stream. referenceID/customValue are
-// echoed in the "start" message. onEnd (optional) is called once, after both sockets are
-// closed and every goroutine of the stream has exited, so the caller can run its own
-// cleanup (e.g. external_media stop, metrics).
+// stopWriteDeadline bounds the final "stop" write to the customer (and the close frame).
+const stopWriteDeadline = 2 * time.Second
+
+// Config carries everything the Relay needs for one stream. ReferenceID and Custom are
+// echoed in the "start" message. Run returns after both sockets are closed and every
+// goroutine of the stream has exited, so the caller runs its own cleanup after Run.
 type Config struct {
 	StreamID        string
 	ReferenceType   ReferenceType
@@ -53,6 +55,13 @@ type Config struct {
 	DirectionListen Direction
 	DirectionSpeak  Direction
 	Custom          string
+}
+
+// queueItem is one entry of the playback queue: a whole frame of FrameBytes, or a mark
+// (markID set) that is written to Asterisk only after every frame queued before it.
+type queueItem struct {
+	frame  []byte
+	markID string
 }
 
 // Relay moves audio and control messages between one Asterisk chan_websocket connection
@@ -70,7 +79,8 @@ type Relay struct {
 	custMu sync.Mutex // guards writes to cust
 	markMu sync.Mutex // guards the mark id<->name map
 
-	queue      [][]byte // frames of exactly FrameBytes, oldest first
+	queue      []queueItem // whole frames and marks, oldest first
+	wake       chan struct{}
 	queueBytes int
 	carry      []byte // partial frame waiting for more audio or a mark
 	clock      time.Time
@@ -97,6 +107,7 @@ func New(ast, cust *websocket.Conn, cfg Config) *Relay {
 		cust:     cust,
 		markName: make(map[string]string),
 		closed:   make(chan struct{}),
+		wake:     make(chan struct{}, 1),
 	}
 }
 
@@ -104,7 +115,7 @@ func New(ast, cust *websocket.Conn, cfg Config) *Relay {
 // occurs, or ctx is done. It blocks until every goroutine of the stream has exited and
 // both sockets are closed, then returns. It is safe to call Run exactly once.
 func (r *Relay) Run(ctx context.Context) {
-	defer r.shutdown(StopReasonEnded)
+	defer r.shutdown(StopReasonEnded, false)
 
 	start := StartMessage{
 		Event:         EventStart,
@@ -121,14 +132,17 @@ func (r *Relay) Run(ctx context.Context) {
 		return
 	}
 
-	r.wg.Add(3)
+	r.wg.Add(4)
 	go r.runAsteriskReader()
 	go r.runCustomerReader()
 	go r.runWriter()
-
 	go func() {
-		<-ctx.Done()
-		r.shutdown(StopReasonEnded)
+		defer r.wg.Done()
+		select {
+		case <-ctx.Done():
+			r.shutdown(StopReasonEnded, true)
+		case <-r.closed:
+		}
 	}()
 
 	r.wg.Wait()
@@ -136,24 +150,37 @@ func (r *Relay) Run(ctx context.Context) {
 
 // Close ends the stream from the caller's side (e.g. external_media_stop, call hangup).
 func (r *Relay) Close() {
-	r.shutdown(StopReasonEnded)
+	r.shutdown(StopReasonEnded, true)
 }
 
-func (r *Relay) shutdown(reason StopReason) {
+// shutdown ends the stream once; the first caller wins. When sendStop is true the customer
+// is told why (a "stop" message and a close frame, each with a short deadline); it is false
+// when the customer closed first or a write to the customer already failed.
+func (r *Relay) shutdown(reason StopReason, sendStop bool) {
 	r.closeOnce.Do(func() {
-		// best effort: tell the customer why, with a short deadline, then close both sockets.
-		_ = r.writeCustomerRaw(websocket.TextMessage, mustMarshal(StopMessage{Event: EventStop, Reason: reason}), custWriteDeadline)
-		_ = r.ast.Close()
-		_ = r.cust.Close()
 		close(r.closed)
+		_ = r.ast.Close()
+		if sendStop {
+			_ = r.writeCustomerRaw(websocket.TextMessage, mustMarshal(StopMessage{Event: EventStop, Reason: reason}), stopWriteDeadline)
+			_ = r.cust.WriteControl(websocket.CloseMessage, websocket.FormatCloseMessage(websocket.CloseNormalClosure, ""), time.Now().Add(stopWriteDeadline))
+		}
+		_ = r.cust.Close()
 	})
+}
+
+// signalWriter wakes the writer after something was queued.
+func (r *Relay) signalWriter() {
+	select {
+	case r.wake <- struct{}{}:
+	default:
+	}
 }
 
 // -- Asterisk -> customer (no buffering; backpressure is the customer's write deadline) --
 
 func (r *Relay) runAsteriskReader() {
 	defer r.wg.Done()
-	defer r.shutdown(StopReasonEnded)
+	defer r.shutdown(StopReasonEnded, true)
 
 	_ = r.ast.SetReadDeadline(time.Now().Add(readDeadline))
 	r.ast.SetPongHandler(func(string) error {
@@ -183,6 +210,7 @@ func (r *Relay) runAsteriskReader() {
 			}
 			if err := r.sendAudioToCustomer(data); err != nil {
 				r.log.Debugf("Could not write audio to the customer. err: %v", err)
+				r.shutdown(StopReasonError, false)
 				return
 			}
 
@@ -229,7 +257,7 @@ func hasPrefix(s, p string) bool {
 
 func (r *Relay) runCustomerReader() {
 	defer r.wg.Done()
-	defer r.shutdown(StopReasonEnded)
+	defer r.shutdown(StopReasonEnded, false) // the customer closed (or failed) first: nothing is sent
 
 	r.cust.SetReadLimit(customerMessageMaxBytes)
 	_ = r.cust.SetReadDeadline(time.Now().Add(readDeadline))
@@ -325,15 +353,17 @@ func (r *Relay) handleCustomerAudio(pcm []byte) {
 			frame := make([]byte, FrameBytes)
 			copy(frame, r.carry[:FrameBytes])
 			r.carry = r.carry[FrameBytes:]
-			r.queue = append(r.queue, frame)
+			r.queue = append(r.queue, queueItem{frame: frame})
 			r.queueBytes += FrameBytes
 		}
 	}
 	r.astMu.Unlock()
 
 	if overflow {
-		r.shutdown(StopReasonError)
+		r.shutdown(StopReasonError, true)
+		return
 	}
+	r.signalWriter()
 }
 
 // handleClear discards the queue and the carry, resets the play clock, flushes Asterisk's
@@ -379,21 +409,30 @@ func (r *Relay) handleMarkRequest(name string) {
 
 	r.astMu.Lock()
 	// pad the carry to a whole frame so the tail of an utterance plays before the mark.
+	overflow := false
 	if len(r.carry) > 0 && len(r.carry) < FrameBytes {
-		pad := make([]byte, FrameBytes-len(r.carry))
-		r.carry = append(r.carry, pad...)
-		frame := r.carry
-		r.carry = nil
-		r.queue = append(r.queue, frame)
-		r.queueBytes += FrameBytes
+		if r.queueBytes+FrameBytes > playbackQueueMaxBytes {
+			overflow = true
+		} else {
+			frame := make([]byte, FrameBytes) // zero bytes are silence
+			copy(frame, r.carry)
+			r.carry = nil
+			r.queue = append(r.queue, queueItem{frame: frame})
+			r.queueBytes += FrameBytes
+		}
 	}
-	err := r.writeAsteriskText(fmt.Sprintf("%s %s", astCmdMarkMedia, id))
+	if !overflow {
+		// the mark is queued behind every frame sent before it and is written to Asterisk
+		// by the writer in that order.
+		r.queue = append(r.queue, queueItem{markID: id})
+	}
 	r.astMu.Unlock()
 
-	if err != nil {
-		r.log.Debugf("Could not send MARK_MEDIA. err: %v", err)
-		r.answerMark(id) // Asterisk will never answer it; answer locally so the customer is not stuck.
+	if overflow {
+		r.shutdown(StopReasonError, true)
+		return
 	}
+	r.signalWriter()
 }
 
 // answerMark answers one mark by its Asterisk-facing id, if it is still outstanding.
@@ -426,6 +465,9 @@ func (r *Relay) answerMark(id string) {
 // not yet answered. Asterisk drops its own pending MARK_MEDIA option frames on flush,
 // so those answers will never arrive on their own.
 func (r *Relay) answerAllOutstandingMarks() {
+	r.custMu.Lock()
+	defer r.custMu.Unlock()
+
 	r.markMu.Lock()
 	ids := r.markOrder
 	r.markOrder = nil
@@ -436,8 +478,6 @@ func (r *Relay) answerAllOutstandingMarks() {
 	}
 	r.markMu.Unlock()
 
-	r.custMu.Lock()
-	defer r.custMu.Unlock()
 	for _, name := range names {
 		_ = r.writeCustomerRawLocked(websocket.TextMessage, mustMarshal(MarkMessage{Event: EventMark, Name: name}), custWriteDeadline)
 	}
@@ -447,39 +487,63 @@ func (r *Relay) answerAllOutstandingMarks() {
 
 func (r *Relay) runWriter() {
 	defer r.wg.Done()
-	defer r.shutdown(StopReasonEnded)
-
-	ticker := time.NewTicker(FrameDuration)
-	defer ticker.Stop()
+	defer r.shutdown(StopReasonEnded, true)
 
 	for {
-		select {
-		case <-r.closed:
-			return
-		case <-ticker.C:
-		}
-
 		r.astMu.Lock()
-		now := time.Now()
-		if !r.clockSet || r.clock.Before(now) {
-			r.clock = now
-			r.clockSet = true
-		}
-		lead := r.clock.Sub(now)
-		if lead > playbackLeadDuration || len(r.queue) == 0 {
+		if len(r.queue) == 0 {
 			r.astMu.Unlock()
+			select {
+			case <-r.closed:
+				return
+			case <-r.wake:
+			}
 			continue
 		}
 
-		frame := r.queue[0]
+		head := r.queue[0]
+		if head.markID != "" {
+			r.queue = r.queue[1:]
+			err := r.writeAsteriskText(fmt.Sprintf("%s %s", astCmdMarkMedia, head.markID))
+			r.astMu.Unlock()
+			if err != nil {
+				r.log.Debugf("Could not send MARK_MEDIA. err: %v", err)
+				r.answerMark(head.markID) // Asterisk will never answer it; answer locally.
+				r.shutdown(StopReasonError, true)
+				return
+			}
+			continue
+		}
+
+		now := time.Now()
+		if r.clockSet && r.clock.Sub(now) > playbackLeadDuration {
+			// ahead of real time: sleep outside the lock. The head is not taken out before
+			// the sleep, so a clear that runs meanwhile leaves nothing to write.
+			wait := r.clock.Sub(now) - playbackLeadDuration
+			r.astMu.Unlock()
+			timer := time.NewTimer(wait)
+			select {
+			case <-r.closed:
+				timer.Stop()
+				return
+			case <-timer.C:
+			}
+			continue
+		}
+
+		if !r.clockSet || r.clock.Before(now) {
+			r.clock = now // new utterance, pause or underrun: restart at now
+			r.clockSet = true
+		}
 		r.queue = r.queue[1:]
 		r.queueBytes -= FrameBytes
-		err := r.writeAsteriskBinary(frame)
+		err := r.writeAsteriskBinary(head.frame)
 		r.clock = r.clock.Add(FrameDuration)
 		r.astMu.Unlock()
 
 		if err != nil {
 			r.log.Debugf("Could not write audio to asterisk. err: %v", err)
+			r.shutdown(StopReasonError, true)
 			return
 		}
 	}

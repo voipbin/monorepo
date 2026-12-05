@@ -7,6 +7,7 @@ import (
 
 	cmexternalmedia "monorepo/bin-call-manager/models/externalmedia"
 
+	"monorepo/bin-api-manager/pkg/serviceerrors"
 	"monorepo/bin-call-manager/pkg/streamrelay"
 
 	"github.com/gofrs/uuid"
@@ -37,8 +38,9 @@ func (h *websockHandler) mediaStreamRun(
 
 	resolvedMediaMode, resolvedListen, resolvedSpeak, err := validateMediaStreamPullOption(referenceType, mediaMode, directionListen, directionSpeak)
 	if err != nil {
+		// not written here: the caller maps the invalid-argument error to the standard
+		// 400 envelope exactly once (no response has been started before the upgrade).
 		log.Infof("Invalid media stream option. err: %v", err)
-		http.Error(w, err.Error(), http.StatusBadRequest)
 		return err
 	}
 
@@ -75,7 +77,7 @@ func validateMediaStreamPullOption(referenceType cmexternalmedia.ReferenceType, 
 		mode = streamrelay.MediaModeJSON
 	}
 	if !mode.IsValid() {
-		return "", "", "", fmt.Errorf("invalid media_mode: %q", mediaMode)
+		return "", "", "", fmt.Errorf("%w: invalid media_mode: %q", serviceerrors.ErrInvalidArgument, mediaMode)
 	}
 
 	if referenceType == cmexternalmedia.ReferenceTypeConfbridge {
@@ -91,10 +93,10 @@ func validateMediaStreamPullOption(referenceType cmexternalmedia.ReferenceType, 
 		speak = streamrelay.DirectionOut
 	}
 	if !listen.IsValid() || !speak.IsValid() {
-		return "", "", "", fmt.Errorf("invalid direction. direction_listen: %q, direction_speak: %q", directionListen, directionSpeak)
+		return "", "", "", fmt.Errorf("%w: invalid direction. direction_listen: %q, direction_speak: %q", serviceerrors.ErrInvalidArgument, directionListen, directionSpeak)
 	}
 	if listen == streamrelay.DirectionNone && speak == streamrelay.DirectionNone {
-		return "", "", "", fmt.Errorf("direction_listen and direction_speak cannot both be none")
+		return "", "", "", fmt.Errorf("%w: direction_listen and direction_speak cannot both be none", serviceerrors.ErrInvalidArgument)
 	}
 
 	return mode, listen, speak, nil
