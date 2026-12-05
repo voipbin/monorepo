@@ -4,6 +4,7 @@ package externalmediahandler
 
 import (
 	"context"
+	"time"
 
 	"monorepo/bin-call-manager/models/common"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -104,6 +105,9 @@ type externalMediaHandler struct {
 	bridgeHandler  bridgehandler.BridgeHandler
 	cache          cachehandler.CacheHandler
 	asteriskWSPort int
+
+	// callJoinBudget is the call_join start budget. Zero means callJoinStartBudget. Tests lower it.
+	callJoinBudget time.Duration
 }
 
 // NewExternalMediaHandler returns new service handler

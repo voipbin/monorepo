@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -158,9 +159,17 @@ func (h *externalMediaHandler) startReferenceTypeCall(
 	return res, nil
 }
 
-// joinChannelListSize is the page size of the join channel lookup. It is above one so that
-// several matches are detected instead of silently picking the first.
-const joinChannelListSize = 2
+// callJoinStartBudget is the time the call_join start may take before its result is discarded.
+// The callers (tts-manager, interpret-manager) give up after the requestTimeoutDefault of bin-common-handler
+// (3 seconds, a private constant that is copied here, so the two can drift apart). 200 ms is left for the
+// transport and the response. The budget counts from the entry of startReferenceTypeCallJoin, which is later
+// than the moment the caller sent the request, so a result that finishes close to the budget can still
+// reach a caller that has given up, and the in flight request of a single step is never cancelled
+// (cancelling it would leave a channel in Asterisk that the database does not know).
+const callJoinStartBudget = 2800 * time.Millisecond
+
+// callJoinCleanupTimeout bounds each step of the cleanup of a start that finished after its budget.
+const callJoinCleanupTimeout = 3 * time.Second
 
 // externalHostIncoming is the external host literal used by the platform services (pipecat, tts, transcribe)
 // for the websocket server mode.
@@ -238,8 +247,9 @@ func (h *externalMediaHandler) startReferenceTypeCallBridge(
 }
 
 // startReferenceTypeCallJoin starts the external media on the join channel of the call.
-// It reads only the given call and its own join channel. The snoop channel (whisper only) and its
-// private mixing bridge are created for this external media and are the only objects touched.
+// It reads only the given call, its bridge and the channels of that bridge. The snoop channel (whisper only)
+// and its private mixing bridge are created for this external media and are the only objects touched.
+// The duration of every step is logged in one line when the start ends.
 func (h *externalMediaHandler) startReferenceTypeCallJoin(
 	ctx context.Context,
 	id uuid.UUID,
@@ -260,18 +270,42 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 	})
 	log.Debug("Creating the external media for call_join type.")
 
+	began := time.Now()
+	budget := h.callJoinBudget
+	if budget <= 0 {
+		budget = callJoinStartBudget
+	}
+
+	// the step durations and the result are logged when the function ends, for every return path.
+	result := "rejected"
+	var tCallGet, tLookup, tBridge, tSnoop, tExternalMedia time.Duration
+	lapStart := began
+	lap := func() time.Duration {
+		now := time.Now()
+		d := now.Sub(lapStart)
+		lapStart = now
+		return d
+	}
+	defer func() {
+		log.Infof("The call_join start finished. result: %s, total_ms: %d, call_get_ms: %d, join_lookup_ms: %d, bridge_start_ms: %d, snoop_start_ms: %d, external_media_start_ms: %d",
+			result, time.Since(began).Milliseconds(), tCallGet.Milliseconds(), tLookup.Milliseconds(), tBridge.Milliseconds(), tSnoop.Milliseconds(), tExternalMedia.Milliseconds())
+	}()
+
 	// the snoop of the call_join path is always spy none and whisper out, so any other direction
 	// would make the stored record differ from the real media. Reject it before anything is created.
 	if directionListen != externalmedia.DirectionNone || directionSpeak != externalmedia.DirectionOut {
 		return nil, fmt.Errorf("the call_join type supports only listen none and speak out. call_id: %s, direction_listen: %q, direction_speak: %q", callID, directionListen, directionSpeak)
 	}
 
+	result = "failed_call_get"
 	c, err := h.reqHandler.CallV1CallGet(ctx, callID)
 	if err != nil {
 		log.Errorf("Could not get a call info. err: %v", err)
 		return nil, errors.Wrapf(err, "could not get call info for call_id: %s", callID)
 	}
+	tCallGet = lap()
 
+	result = "rejected"
 	if c.Status != call.StatusProgressing {
 		return nil, fmt.Errorf("the call is not progressing. call_id: %s, status: %s", c.ID, c.Status)
 	}
@@ -282,26 +316,17 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 		return nil, fmt.Errorf("the call is not in a confbridge. call_id: %s", c.ID)
 	}
 
-	// find the join channel of the call. Asking for more than one result detects an ambiguous state.
-	filters := map[channel.Field]any{
-		channel.FieldType:     channel.TypeJoin,
-		channel.FieldBridgeID: c.BridgeID,
-		channel.FieldDeleted:  false,
-	}
-	joins, err := h.channelHandler.List(ctx, joinChannelListSize, "", filters)
+	// find the join channel of the call from the bridge the call already knows.
+	result = "failed_join_lookup"
+	joinCh, err := h.findJoinChannel(ctx, c)
 	if err != nil {
-		log.Errorf("Could not list the join channels. err: %v", err)
-		return nil, errors.Wrapf(err, "could not list the join channels. call_id: %s", c.ID)
+		log.Errorf("Could not find the join channel. err: %v", err)
+		return nil, err
 	}
-	if len(joins) == 0 {
-		return nil, fmt.Errorf("the call has no join channel. call_id: %s", c.ID)
-	}
-	if len(joins) > 1 {
-		return nil, fmt.Errorf("the call has more than one join channel. call_id: %s, count: %d", c.ID, len(joins))
-	}
-	joinCh := joins[0]
+	tLookup = lap()
 
 	// create a private bridge for the snoop channel and the external media
+	result = "failed_bridge_start"
 	bridgeID := h.utilHandler.UUIDCreate().String()
 	bridgeName := fmt.Sprintf("reference_type=%s,reference_id=%s", bridge.ReferenceTypeCallSnoop, c.ID)
 	br, err := h.bridgeHandler.Start(ctx, joinCh.AsteriskID, bridgeID, bridgeName, []bridge.Type{bridge.TypeMixing, bridge.TypeProxyMedia})
@@ -309,6 +334,7 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 		log.Errorf("Could not create a bridge for external media. error: %v", err)
 		return nil, err
 	}
+	tBridge = lap()
 
 	appArgs := fmt.Sprintf("%s=%s,%s=%s,%s=%s,%s=%s",
 		channel.StasisDataTypeContextType, channel.ContextTypeCall,
@@ -318,6 +344,7 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 	)
 
 	// whisper only snoop: the injected audio goes into the join channel, nothing is spied
+	result = "failed_snoop_start"
 	snoopID := h.utilHandler.UUIDCreate().String()
 	tmp, err := h.channelHandler.StartSnoop(ctx, joinCh.ID, snoopID, appArgs, channel.SnoopDirectionNone, channel.SnoopDirectionOut)
 	if err != nil {
@@ -326,7 +353,9 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 		return nil, err
 	}
 	log.WithField("snoop_channel", tmp).Debugf("Created a new snoop channel. channel_id: %s", tmp.ID)
+	tSnoop = lap()
 
+	result = "failed_external_media_start"
 	res, err := h.startExternalMedia(
 		ctx,
 		id,
@@ -350,8 +379,95 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 		_ = h.bridgeHandler.Destroy(ctx, br.ID)
 		return nil, err
 	}
+	tExternalMedia = lap()
 
+	// the caller gives up after its own timeout and nothing tells this handler. A start that finished after the
+	// budget would leave a snoop channel and an external media nobody uses, so drop what was created.
+	if time.Since(began) > budget {
+		result = "budget_exceeded"
+		log.Errorf("The call_join start took longer than the budget. Dropping the created resources. budget_ms: %d", budget.Milliseconds())
+		h.cleanupLateCallJoin(ctx, res, joinCh.AsteriskID, tmp.ID, br.ID)
+		return nil, fmt.Errorf("the call_join start exceeded the budget. call_id: %s, budget: %s", c.ID, budget)
+	}
+
+	result = "ok"
 	return res, nil
+}
+
+// cleanupLateCallJoin removes what a call_join start created after its caller had given up.
+// Every step is tried whatever happened to the steps before it, each with its own timeout and a context
+// that outlives the request. The external media is never added to call.ExternalMediaIDs, so there is no parent to update.
+// The channel-left-bridge handler may clean the snoop channel and its bridge too. HangingUpWithAsteriskID treats
+// an already gone channel as done, and a failed Destroy is only logged.
+func (h *externalMediaHandler) cleanupLateCallJoin(ctx context.Context, em *externalmedia.ExternalMedia, snoopAsteriskID string, snoopChannelID string, snoopBridgeID string) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":              "cleanupLateCallJoin",
+		"external_media_id": em.ID,
+	})
+	base := context.WithoutCancel(ctx)
+
+	step := func(name string, fn func(ctx context.Context) error) {
+		cctx, cancel := context.WithTimeout(base, callJoinCleanupTimeout)
+		defer cancel()
+		if err := fn(cctx); err != nil {
+			log.Errorf("Could not clean up the late call_join start. step: %s, err: %v", name, err)
+		}
+	}
+
+	step("external_media_channel", func(c context.Context) error {
+		return h.channelHandler.HangingUpWithAsteriskID(c, em.AsteriskID, em.ChannelID, ari.ChannelCauseNormalClearing)
+	})
+	step("external_media_record", func(c context.Context) error {
+		return h.db.ExternalMediaDelete(c, em.ID)
+	})
+	step("snoop_channel", func(c context.Context) error {
+		return h.channelHandler.HangingUpWithAsteriskID(c, snoopAsteriskID, snoopChannelID, ari.ChannelCauseNormalClearing)
+	})
+	step("snoop_bridge", func(c context.Context) error {
+		return h.bridgeHandler.Destroy(c, snoopBridgeID)
+	})
+}
+
+// findJoinChannel returns the join channel of the call.
+// The channels of the call bridge are read by id (the bridge knows them), because a list query by type and bridge
+// cannot end early when exactly one channel matches and reads the whole channel table instead.
+// An ambiguous state (several join channels) and a missing join channel are errors.
+func (h *externalMediaHandler) findJoinChannel(ctx context.Context, c *call.Call) (*channel.Channel, error) {
+	br, err := h.bridgeHandler.Get(ctx, c.BridgeID)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not get the call bridge. call_id: %s, bridge_id: %s", c.ID, c.BridgeID)
+	}
+
+	// the bridge can list a channel id twice when an entered-bridge event is handled twice.
+	// A channel that cannot be read stops the lookup: the join channel state is not known then.
+	// Get waits up to its own timeout for a row that does not exist, which only happens for an inconsistent
+	// record, because a channel row is soft deleted and stays.
+	seen := map[string]bool{}
+	joins := []*channel.Channel{}
+	for _, channelID := range br.ChannelIDs {
+		if seen[channelID] {
+			continue
+		}
+		seen[channelID] = true
+
+		ch, errGet := h.channelHandler.Get(ctx, channelID)
+		if errGet != nil {
+			return nil, errors.Wrapf(errGet, "could not get the channel of the call bridge. call_id: %s, channel_id: %s", c.ID, channelID)
+		}
+
+		if ch.Type == channel.TypeJoin && ch.TMDelete == nil && ch.BridgeID == c.BridgeID {
+			joins = append(joins, ch)
+		}
+	}
+
+	if len(joins) == 0 {
+		return nil, fmt.Errorf("the call has no join channel. call_id: %s", c.ID)
+	}
+	if len(joins) > 1 {
+		return nil, fmt.Errorf("the call has more than one join channel. call_id: %s, count: %d", c.ID, len(joins))
+	}
+
+	return joins[0], nil
 }
 
 // startReferenceTypeConfbridge starts the external media processing reference type
