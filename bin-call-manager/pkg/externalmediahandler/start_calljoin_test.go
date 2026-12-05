@@ -12,6 +12,8 @@ import (
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
+	logtest "github.com/sirupsen/logrus/hooks/test"
 	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-call-manager/models/ari"
@@ -194,7 +196,9 @@ func Test_startReferenceTypeCallJoin_lookupErrors(t *testing.T) {
 
 // expectCallJoinCreate expects the creation steps after the lookup: the private bridge, the whisper only snoop
 // on the join channel and the external media. It returns the external media the start returns.
-func expectCallJoinCreate(ctx context.Context, m *covMocks, emSetErr error) *externalmedia.ExternalMedia {
+// resultAsteriskID, when it is not empty, is the asterisk id of the external media record the start reads back,
+// which lets a test tell the external media asterisk from the snoop asterisk.
+func expectCallJoinCreate(ctx context.Context, m *covMocks, emSetErr error, resultAsteriskID string) *externalmedia.ExternalMedia {
 	callID := uuid.FromStringOrNil(testCallJoinCallID)
 	emID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000e1")
 	bridgeUUID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000b1")
@@ -242,6 +246,12 @@ func expectCallJoinCreate(ctx context.Context, m *covMocks, emSetErr error) *ext
 		gomock.Any(),
 	).Return(&channel.Channel{}, nil)
 	m.db.EXPECT().ExternalMediaSet(ctx, gomock.Any()).Return(nil)
+	if resultAsteriskID != "" {
+		other := *em
+		other.AsteriskID = resultAsteriskID
+		m.db.EXPECT().ExternalMediaGet(ctx, emID).Return(&other, nil)
+		return &other
+	}
 	m.db.EXPECT().ExternalMediaGet(ctx, emID).Return(em, nil)
 
 	return em
@@ -270,7 +280,10 @@ func Test_startReferenceTypeCallJoin_success(t *testing.T) {
 				"join-channel-1": testCallJoinChannel("join-channel-1", channel.TypeJoin),
 				"peer-1":         testCallJoinChannel("peer-1", channel.TypeConfbridge),
 			})
-			expectCallJoinCreate(ctx, m, nil)
+			expectCallJoinCreate(ctx, m, nil, "")
+
+			hook := logtest.NewGlobal()
+			t.Cleanup(func() { logrus.StandardLogger().ReplaceHooks(make(logrus.LevelHooks)) })
 
 			res, err := h.Start(ctx, emID, externalmedia.ReferenceTypeCallJoin, callID, "INCOMING", "", "", "", "", "", externalmedia.DirectionNone, externalmedia.DirectionOut)
 			if err != nil {
@@ -278,6 +291,9 @@ func Test_startReferenceTypeCallJoin_success(t *testing.T) {
 			}
 			if res.ReferenceType != externalmedia.ReferenceTypeCallJoin || res.ReferenceID != callID {
 				t.Errorf("wrong reference. got: %s %s", res.ReferenceType, res.ReferenceID)
+			}
+			if !hasTimingLog(hook, "result: ok") {
+				t.Errorf("expected the step timing log with result ok")
 			}
 		})
 	}
@@ -363,15 +379,18 @@ func Test_startReferenceTypeCallJoin_budgetExceededCleanup(t *testing.T) {
 
 			m.req.EXPECT().CallV1CallGet(ctx, callID).Return(testCallJoinCall(), nil)
 			expectJoinLookup(ctx, m, []string{"join-channel-1"}, map[string]*channel.Channel{"join-channel-1": testCallJoinChannel("join-channel-1", channel.TypeJoin)})
-			em := expectCallJoinCreate(ctx, m, nil)
+			em := expectCallJoinCreate(ctx, m, nil, "42:ext:other")
 
 			// the cleanup context is derived (it outlives the request), so it is matched by type only.
 			gomock.InOrder(
-				m.channel.EXPECT().HangingUpWithAsteriskID(gomock.Any(), testCallJoinAsterisk, em.ChannelID, ari.ChannelCauseNormalClearing).Return(tt.hangupExtErr),
+				m.channel.EXPECT().HangingUpWithAsteriskID(gomock.Any(), "42:ext:other", em.ChannelID, ari.ChannelCauseNormalClearing).Return(tt.hangupExtErr),
 				m.db.EXPECT().ExternalMediaDelete(gomock.Any(), em.ID).Return(tt.deleteErr),
 				m.channel.EXPECT().HangingUpWithAsteriskID(gomock.Any(), testCallJoinAsterisk, snoopUUID.String(), ari.ChannelCauseNormalClearing).Return(tt.hangupErr),
 				m.bridge.EXPECT().Destroy(gomock.Any(), bridgeUUID.String()).Return(tt.destroyErr),
 			)
+
+			hook := logtest.NewGlobal()
+			t.Cleanup(func() { logrus.StandardLogger().ReplaceHooks(make(logrus.LevelHooks)) })
 
 			res, err := h.Start(ctx, em.ID, externalmedia.ReferenceTypeCallJoin, callID, "INCOMING", "", "", "", "", "", externalmedia.DirectionNone, externalmedia.DirectionOut)
 			if err == nil || !strings.Contains(err.Error(), "exceeded the budget") {
@@ -380,8 +399,21 @@ func Test_startReferenceTypeCallJoin_budgetExceededCleanup(t *testing.T) {
 			if res != nil {
 				t.Errorf("expected nil result, got: %v", res)
 			}
+			if !hasTimingLog(hook, "result: budget_exceeded") {
+				t.Errorf("expected the step timing log with result budget_exceeded")
+			}
 		})
 	}
+}
+
+// hasTimingLog reports whether the step timing line of the call_join start was logged with the given result.
+func hasTimingLog(hook *logtest.Hook, want string) bool {
+	for _, e := range hook.AllEntries() {
+		if strings.Contains(e.Message, "The call_join start finished") && strings.Contains(e.Message, want) && strings.Contains(e.Message, "join_lookup_ms:") {
+			return true
+		}
+	}
+	return false
 }
 
 // The cleanup still runs when the request context is already done.
@@ -394,7 +426,8 @@ func Test_cleanupLateCallJoin_requestContextDone(t *testing.T) {
 
 	notDone := gomock.Cond(func(x any) bool {
 		c, ok := x.(context.Context)
-		return ok && c.Err() == nil
+		_, hasDeadline := c.Deadline() // every step has its own timeout
+		return ok && c.Err() == nil && hasDeadline
 	})
 	m.channel.EXPECT().HangingUpWithAsteriskID(notDone, testCallJoinAsterisk, "ext-1", ari.ChannelCauseNormalClearing).Return(nil)
 	m.db.EXPECT().ExternalMediaDelete(notDone, em.ID).Return(nil)

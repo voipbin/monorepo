@@ -44,14 +44,14 @@ B 의 동등성 근거: `EventHandlerChannelEnteredBridge`(ari_channel.go:111-13
 
 - 상수 `callJoinStartBudget = 2800 * time.Millisecond`. 호출자 요청 타임아웃 3초(`requestTimeoutDefault`, bin-common-handler 의 비공개 상수를 call-manager 가 복제하므로 어긋날 수 있다는 점을 코드 주석에 적는다)에서 전송과 응답 여유 0.2초를 뺀 값이며 타임아웃 증가가 아니다. 예산은 `startReferenceTypeCallJoin` 진입 시점부터 센다(요청이 호출자를 떠난 시점보다 늦다). 호출자에 도착할 수 있는 성공과 없는 성공이 이 방식으로 정확히 구분되지는 않으므로(2.8초 안팎의 경계) 예산을 3초보다 약간 작게 두고 이 한계를 코드 주석에 적는다.
 - 핸들러 필드 `callJoinBudget`. 0 은 기본값(`callJoinStartBudget`)을 뜻한다. 기존 테스트의 `&externalMediaHandler{...}` 리터럴을 바꾸지 않기 위함이다. 테스트는 `time.Nanosecond` 를 넣어 초과 경로를 결정적으로 만든다(경과는 `time.Since`).
-- 검사 지점은 한 곳이다: `startExternalMedia` 가 성공해 결과가 나온 직후. 경과가 예산을 넘었으면 호출자가 이미 포기했으므로 만든 것을 모두 정리하고 "start budget exceeded" 오류로 끝낸다. 진행 중인 RPC 는 취소하지 않으며(취소하면 Asterisk 에는 만들어졌는데 DB 에는 없는 채널이 생긴다), 한 단계 도중에 걸리는 한계는 코드 주석에 적는다. 그 이전 단계가 실패하는 경로는 기존 정리 그대로이다.
+- 검사 지점은 한 곳이다: `startExternalMedia` 가 성공해 결과가 나온 직후. 경과가 예산을 넘었으면 호출자가 이미 포기했으므로 만든 것을 모두 정리하고 "exceeded the budget" 오류로 끝낸다. 진행 중인 RPC 는 취소하지 않으며(취소하면 Asterisk 에는 만들어졌는데 DB 에는 없는 채널이 생긴다), 한 단계 도중에 걸리는 한계는 코드 주석에 적는다. 그 이전 단계가 실패하는 경로는 기존 정리 그대로이다.
 - 정리는 서로 독립으로 모두 시도하고 각 오류는 로그만 남긴다(앞 단계 실패가 뒤 단계를 막지 않음). 순서: (1) 외부 미디어 채널 `HangingUpWithAsteriskID(em.AsteriskID, em.ChannelID)`, (2) `db.ExternalMediaDelete(em.ID)`, (3) snoop 채널 `HangingUpWithAsteriskID(joinCh.AsteriskID, tmp.ID)`(`tmp` 는 `StartSnoop` 결과, 코드 변수명), (4) `bridgeHandler.Destroy(br.ID)`. (1)과 (2)는 `startExternalMedia` 의 `cleanupOnError`, (4)는 기존 실패 경로(`start.go:350`)와 같고 (3)은 기존의 `HangingUp`(내부 Get 과 3초 재시도 포함) 대신 DB 조회가 없는 `HangingUpWithAsteriskID` 를 쓴다. 새 정리 메커니즘이 아니라 기존 호출의 조합이다. 외부 미디어 채널이 bridge 를 떠나면 channel-left-bridge 이벤트 경로(`callhandler/bridge.go`)도 snoop 과 bridge 를 정리하므로 겹칠 수 있다. `HangingUpWithAsteriskID` 는 404 를 성공으로 처리하고 `Destroy` 는 실패를 로그만 남겨 무해하나 Error 로그가 하나 더 남을 수 있다. `Stop` 은 쓰지 않는다(첫 실패에서 반환해 DB 삭제를 건너뛸 수 있음). call_join 외부 미디어는 call.ExternalMediaIDs 에 추가되지 않으므로 부모 ID 제거는 없다(기존 `Test_Stop_callJoin` 주석, `start.go` 에 `CallAddExternalMediaID` 호출 없음).
 - 외부 미디어 ID 는 tts 가 speaking 시작마다 새로 만들므로(`streaminghandler/streaming.go:28`, `UUIDCreate`) 호출자 재시도가 같은 ID 를 쓰지 않고, 늦은 정리의 `ExternalMediaDelete(em.ID)` 가 재시도의 기록을 지우지 않는다.
 - 정리 ctx 는 `context.WithoutCancel(ctx)` 를 바탕으로 단계마다 따로 3초 타임아웃을 건다(요청 ctx 가 이미 끝났을 수 있고, 한 단계의 지연이 뒤 단계를 굶기지 않게 함). `bridgeHandler.Destroy` 는 내부에서 Get 을 하므로 대상이 없으면 최대 3초 걸릴 수 있어 마지막 순서에 둔다.
 
 ### 3.3 단계별 소요 로그
 
-- 단계: `call_get`, `join_lookup`, `bridge_start`, `snoop_start`, `external_media_start`, 합계. 각 단계 끝에 경과 ms 를 기록하고, 종료 시(성공과 모든 실패 경로) 한 줄 `Infof("call_join start timings. result: ..., total_ms: ...")` 를 defer 로 남긴다(result 를 읽을 수 있게 이름 있는 반환값이나 클로저 변수를 쓴다). 단계별 ms 는 최종 한 줄에 함께 담는다(단계에 못 간 값은 0). result 는 고정 문자열(`ok`, `rejected`(방향, 상태, bridge, confbridge 검증 실패), `failed_<단계>`, `budget_exceeded`)이며 오류 전문이나 객체를 넣지 않는다. 값은 시간과 결과 문자열뿐이라 개인정보와 비밀값이 없다. 기존 로그 필드는 바꾸지 않는다.
+- 단계: `call_get`, `join_lookup`, `bridge_start`, `snoop_start`, `external_media_start`, 합계. 각 단계 끝에 경과 ms 를 기록하고, 종료 시(성공과 모든 실패 경로) 한 줄 `Infof("The call_join start finished. result: ..., total_ms: ...")` 를 defer 로 남긴다(result 를 읽을 수 있게 이름 있는 반환값이나 클로저 변수를 쓴다). 단계별 ms 는 최종 한 줄에 함께 담는다(단계에 못 간 값은 0). result 는 고정 문자열(`ok`, `rejected`(방향, 상태, bridge, confbridge 검증 실패), `failed_<단계>`, `budget_exceeded`)이며 오류 전문이나 객체를 넣지 않는다. 값은 시간과 결과 문자열뿐이라 개인정보와 비밀값이 없다. 기존 로그 필드는 바꾸지 않는다.
 
 ## 4. 검증 기준
 
