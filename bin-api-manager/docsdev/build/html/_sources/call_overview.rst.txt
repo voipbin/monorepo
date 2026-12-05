@@ -974,7 +974,7 @@ Access raw call audio via WebSocket for AI, analysis, or custom processing.
     |            |   (audio stream)  |  Processing   |
     +------------+                    +---------------+
 
-See :ref:`Media Stream Overview <mediastream-overview>` for encapsulation types and integration patterns.
+See :ref:`Media Stream Overview <mediastream-overview>` for message format, media modes and the push connection.
 
 **Queuing a Call**
 

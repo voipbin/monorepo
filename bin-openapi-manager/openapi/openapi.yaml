@@ -5665,6 +5665,7 @@ components:
         - hangup
         - interpret_start
         - interpret_stop
+        - media_stream_start
         - message_send
         - mute
         - play
@@ -5708,6 +5709,7 @@ components:
         - FlowManagerActionTypeHangup
         - FlowManagerActionTypeInterpretStart
         - FlowManagerActionTypeInterpretStop
+        - FlowManagerActionTypeMediaStreamStart
         - FlowManagerActionTypeMessageSend
         - FlowManagerActionTypeMute
         - FlowManagerActionTypePlay
@@ -6100,6 +6102,38 @@ components:
       type: object
       description: No options required.
 
+    FlowManagerActionOptionMediaStreamStart:
+      type: object
+      description: "Dials a customer-provided wss:// URL and relays the call's audio with it (push media stream, call only). Non-blocking: the flow continues immediately while the connection is set up in the background."
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          format: uri
+          description: "Customer websocket endpoint to push the call's audio to. wss:// only."
+          example: "wss://example.com/voipbin-stream"
+        media_mode:
+          type: string
+          enum: [json, binary]
+          description: "json (default) - voice is a JSON \"media\" message (base64 payload); binary - voice is a binary WebSocket frame (raw linear PCM), control stays JSON text."
+          example: "json"
+        direction_listen:
+          type: string
+          enum: [none, in, out, both]
+          description: "Audio sent to the customer. Default value is in (the remote party)."
+          example: "in"
+        direction_speak:
+          type: string
+          enum: [none, in, out, both]
+          description: "Audio accepted from the customer and injected into the call. Default value is out."
+          example: "out"
+        custom:
+          type: string
+          description: "Opaque value echoed back to the customer in the stream's start message."
+          example: "order-42"
+
+
     FlowManagerActionOptionFetch:
       type: object
       properties:
@@ -6476,6 +6510,7 @@ components:
             - For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup
             - For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart
             - For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop
+            - For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart
             - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
             - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
             - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin

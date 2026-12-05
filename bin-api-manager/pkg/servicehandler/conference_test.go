@@ -728,11 +728,11 @@ func Test_ConferenceMediaStreamStart(t *testing.T) {
 	tests := []struct {
 		name string
 
-		agent         *auth.AuthIdentity
-		conferenceID  uuid.UUID
-		encapsulation string
-		writer        http.ResponseWriter
-		request       *http.Request
+		agent        *auth.AuthIdentity
+		conferenceID uuid.UUID
+		mediaMode    string
+		writer       http.ResponseWriter
+		request      *http.Request
 
 		responseConference *cfconference.Conference
 
@@ -749,7 +749,7 @@ func Test_ConferenceMediaStreamStart(t *testing.T) {
 				Permission: amagent.PermissionCustomerAdmin,
 			}),
 			uuid.FromStringOrNil("9543aae2-eb4a-11ee-987e-e725fbe471f2"),
-			"rtp",
+			"binary",
 			&mockResponseWriter{},
 			&http.Request{},
 
@@ -787,9 +787,9 @@ func Test_ConferenceMediaStreamStart(t *testing.T) {
 			ctx := context.Background()
 
 			mockReq.EXPECT().ConferenceV1ConferenceGet(ctx, tt.conferenceID).Return(tt.responseConference, nil)
-			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeConfbridge, tt.responseConference.ConfbridgeID, tt.encapsulation).Return(nil)
+			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeConfbridge, tt.responseConference.ConfbridgeID, tt.mediaMode, "", "").Return(nil)
 
-			if err := h.ConferenceMediaStreamStart(ctx, tt.agent, tt.conferenceID, tt.encapsulation, tt.writer, tt.request); err != nil {
+			if err := h.ConferenceMediaStreamStart(ctx, tt.agent, tt.conferenceID, tt.mediaMode, tt.writer, tt.request); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

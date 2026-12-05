@@ -94,7 +94,7 @@ Client (HTTPS) → bin-api-manager → RabbitMQ RPC → ~30 backend managers
                       ↓
                WebSocket clients  (pkg/websockhandler)
                bin-webhook-manager (event forwarding)
-               Audiosocket port 9000 (AI audio streaming)
+               Media stream relay (Asterisk websocket channel <-> customer WebSocket)
 ```
 
 Packages: `server/` (HTTP handlers) → `pkg/servicehandler/` (auth+RPC delegation) → `bin-common-handler/pkg/requesthandler` (RabbitMQ RPC).

@@ -420,7 +420,12 @@ func (h *server) GetConferencesIdMediaStream(c *gin.Context, id string, params o
 		return
 	}
 
-	if errMedia := h.serviceHandler.ConferenceMediaStreamStart(c.Request.Context(), a, target, params.Encapsulation, c.Writer, c.Request); errMedia != nil {
+	mediaMode := ""
+	if params.MediaMode != nil {
+		mediaMode = string(*params.MediaMode)
+	}
+
+	if errMedia := h.serviceHandler.ConferenceMediaStreamStart(c.Request.Context(), a, target, mediaMode, c.Writer, c.Request); errMedia != nil {
 		log.Errorf("Could not start the conference media streaming. err: %v", errMedia)
 		abortWithServiceError(c, errMedia)
 		return

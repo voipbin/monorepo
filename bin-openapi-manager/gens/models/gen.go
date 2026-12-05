@@ -2185,19 +2185,19 @@ func (e FlowManagerActionOptionConnectInterpretProvider) Valid() bool {
 
 // Defines values for FlowManagerActionOptionConnectInterpretSpeakers.
 const (
-	Both   FlowManagerActionOptionConnectInterpretSpeakers = "both"
-	Origin FlowManagerActionOptionConnectInterpretSpeakers = "origin"
-	Peer   FlowManagerActionOptionConnectInterpretSpeakers = "peer"
+	FlowManagerActionOptionConnectInterpretSpeakersBoth   FlowManagerActionOptionConnectInterpretSpeakers = "both"
+	FlowManagerActionOptionConnectInterpretSpeakersOrigin FlowManagerActionOptionConnectInterpretSpeakers = "origin"
+	FlowManagerActionOptionConnectInterpretSpeakersPeer   FlowManagerActionOptionConnectInterpretSpeakers = "peer"
 )
 
 // Valid indicates whether the value is a known member of the FlowManagerActionOptionConnectInterpretSpeakers enum.
 func (e FlowManagerActionOptionConnectInterpretSpeakers) Valid() bool {
 	switch e {
-	case Both:
+	case FlowManagerActionOptionConnectInterpretSpeakersBoth:
 		return true
-	case Origin:
+	case FlowManagerActionOptionConnectInterpretSpeakersOrigin:
 		return true
-	case Peer:
+	case FlowManagerActionOptionConnectInterpretSpeakersPeer:
 		return true
 	default:
 		return false
@@ -2219,6 +2219,72 @@ func (e FlowManagerActionOptionInterpretStartProvider) Valid() bool {
 	case FlowManagerActionOptionInterpretStartProviderElevenlabs:
 		return true
 	case FlowManagerActionOptionInterpretStartProviderGcp:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FlowManagerActionOptionMediaStreamStartDirectionListen.
+const (
+	FlowManagerActionOptionMediaStreamStartDirectionListenBoth FlowManagerActionOptionMediaStreamStartDirectionListen = "both"
+	FlowManagerActionOptionMediaStreamStartDirectionListenIn   FlowManagerActionOptionMediaStreamStartDirectionListen = "in"
+	FlowManagerActionOptionMediaStreamStartDirectionListenNone FlowManagerActionOptionMediaStreamStartDirectionListen = "none"
+	FlowManagerActionOptionMediaStreamStartDirectionListenOut  FlowManagerActionOptionMediaStreamStartDirectionListen = "out"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionMediaStreamStartDirectionListen enum.
+func (e FlowManagerActionOptionMediaStreamStartDirectionListen) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionMediaStreamStartDirectionListenBoth:
+		return true
+	case FlowManagerActionOptionMediaStreamStartDirectionListenIn:
+		return true
+	case FlowManagerActionOptionMediaStreamStartDirectionListenNone:
+		return true
+	case FlowManagerActionOptionMediaStreamStartDirectionListenOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FlowManagerActionOptionMediaStreamStartDirectionSpeak.
+const (
+	FlowManagerActionOptionMediaStreamStartDirectionSpeakBoth FlowManagerActionOptionMediaStreamStartDirectionSpeak = "both"
+	FlowManagerActionOptionMediaStreamStartDirectionSpeakIn   FlowManagerActionOptionMediaStreamStartDirectionSpeak = "in"
+	FlowManagerActionOptionMediaStreamStartDirectionSpeakNone FlowManagerActionOptionMediaStreamStartDirectionSpeak = "none"
+	FlowManagerActionOptionMediaStreamStartDirectionSpeakOut  FlowManagerActionOptionMediaStreamStartDirectionSpeak = "out"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionMediaStreamStartDirectionSpeak enum.
+func (e FlowManagerActionOptionMediaStreamStartDirectionSpeak) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionMediaStreamStartDirectionSpeakBoth:
+		return true
+	case FlowManagerActionOptionMediaStreamStartDirectionSpeakIn:
+		return true
+	case FlowManagerActionOptionMediaStreamStartDirectionSpeakNone:
+		return true
+	case FlowManagerActionOptionMediaStreamStartDirectionSpeakOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FlowManagerActionOptionMediaStreamStartMediaMode.
+const (
+	FlowManagerActionOptionMediaStreamStartMediaModeBinary FlowManagerActionOptionMediaStreamStartMediaMode = "binary"
+	FlowManagerActionOptionMediaStreamStartMediaModeJson   FlowManagerActionOptionMediaStreamStartMediaMode = "json"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionMediaStreamStartMediaMode enum.
+func (e FlowManagerActionOptionMediaStreamStartMediaMode) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionMediaStreamStartMediaModeBinary:
+		return true
+	case FlowManagerActionOptionMediaStreamStartMediaModeJson:
 		return true
 	default:
 		return false
@@ -2296,6 +2362,7 @@ const (
 	FlowManagerActionTypeHangup              FlowManagerActionType = "hangup"
 	FlowManagerActionTypeInterpretStart      FlowManagerActionType = "interpret_start"
 	FlowManagerActionTypeInterpretStop       FlowManagerActionType = "interpret_stop"
+	FlowManagerActionTypeMediaStreamStart    FlowManagerActionType = "media_stream_start"
 	FlowManagerActionTypeMessageSend         FlowManagerActionType = "message_send"
 	FlowManagerActionTypeMute                FlowManagerActionType = "mute"
 	FlowManagerActionTypePlay                FlowManagerActionType = "play"
@@ -2369,6 +2436,8 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeInterpretStart:
 		return true
 	case FlowManagerActionTypeInterpretStop:
+		return true
+	case FlowManagerActionTypeMediaStreamStart:
 		return true
 	case FlowManagerActionTypeMessageSend:
 		return true
@@ -3704,6 +3773,72 @@ func (e PostCallsJSONBodyAnonymous) Valid() bool {
 	}
 }
 
+// Defines values for GetCallsIdMediaStreamParamsMediaMode.
+const (
+	GetCallsIdMediaStreamParamsMediaModeBinary GetCallsIdMediaStreamParamsMediaMode = "binary"
+	GetCallsIdMediaStreamParamsMediaModeJson   GetCallsIdMediaStreamParamsMediaMode = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetCallsIdMediaStreamParamsMediaMode enum.
+func (e GetCallsIdMediaStreamParamsMediaMode) Valid() bool {
+	switch e {
+	case GetCallsIdMediaStreamParamsMediaModeBinary:
+		return true
+	case GetCallsIdMediaStreamParamsMediaModeJson:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetCallsIdMediaStreamParamsDirectionListen.
+const (
+	GetCallsIdMediaStreamParamsDirectionListenBoth GetCallsIdMediaStreamParamsDirectionListen = "both"
+	GetCallsIdMediaStreamParamsDirectionListenIn   GetCallsIdMediaStreamParamsDirectionListen = "in"
+	GetCallsIdMediaStreamParamsDirectionListenNone GetCallsIdMediaStreamParamsDirectionListen = "none"
+	GetCallsIdMediaStreamParamsDirectionListenOut  GetCallsIdMediaStreamParamsDirectionListen = "out"
+)
+
+// Valid indicates whether the value is a known member of the GetCallsIdMediaStreamParamsDirectionListen enum.
+func (e GetCallsIdMediaStreamParamsDirectionListen) Valid() bool {
+	switch e {
+	case GetCallsIdMediaStreamParamsDirectionListenBoth:
+		return true
+	case GetCallsIdMediaStreamParamsDirectionListenIn:
+		return true
+	case GetCallsIdMediaStreamParamsDirectionListenNone:
+		return true
+	case GetCallsIdMediaStreamParamsDirectionListenOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetCallsIdMediaStreamParamsDirectionSpeak.
+const (
+	GetCallsIdMediaStreamParamsDirectionSpeakBoth GetCallsIdMediaStreamParamsDirectionSpeak = "both"
+	GetCallsIdMediaStreamParamsDirectionSpeakIn   GetCallsIdMediaStreamParamsDirectionSpeak = "in"
+	GetCallsIdMediaStreamParamsDirectionSpeakNone GetCallsIdMediaStreamParamsDirectionSpeak = "none"
+	GetCallsIdMediaStreamParamsDirectionSpeakOut  GetCallsIdMediaStreamParamsDirectionSpeak = "out"
+)
+
+// Valid indicates whether the value is a known member of the GetCallsIdMediaStreamParamsDirectionSpeak enum.
+func (e GetCallsIdMediaStreamParamsDirectionSpeak) Valid() bool {
+	switch e {
+	case GetCallsIdMediaStreamParamsDirectionSpeakBoth:
+		return true
+	case GetCallsIdMediaStreamParamsDirectionSpeakIn:
+		return true
+	case GetCallsIdMediaStreamParamsDirectionSpeakNone:
+		return true
+	case GetCallsIdMediaStreamParamsDirectionSpeakOut:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostCallsIdRecordingStartJSONBodyFormat.
 const (
 	PostCallsIdRecordingStartJSONBodyFormatWav PostCallsIdRecordingStartJSONBodyFormat = "wav"
@@ -3713,6 +3848,24 @@ const (
 func (e PostCallsIdRecordingStartJSONBodyFormat) Valid() bool {
 	switch e {
 	case PostCallsIdRecordingStartJSONBodyFormatWav:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for GetConferencesIdMediaStreamParamsMediaMode.
+const (
+	GetConferencesIdMediaStreamParamsMediaModeBinary GetConferencesIdMediaStreamParamsMediaMode = "binary"
+	GetConferencesIdMediaStreamParamsMediaModeJson   GetConferencesIdMediaStreamParamsMediaMode = "json"
+)
+
+// Valid indicates whether the value is a known member of the GetConferencesIdMediaStreamParamsMediaMode enum.
+func (e GetConferencesIdMediaStreamParamsMediaMode) Valid() bool {
+	switch e {
+	case GetConferencesIdMediaStreamParamsMediaModeBinary:
+		return true
+	case GetConferencesIdMediaStreamParamsMediaModeJson:
 		return true
 	default:
 		return false
@@ -8005,6 +8158,7 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup
 	// - For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart
 	// - For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop
+	// - For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart
 	// - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
 	// - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
 	// - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
@@ -8470,6 +8624,49 @@ type FlowManagerActionOptionInterpretStartProvider string
 
 // FlowManagerActionOptionInterpretStop No options for this action.
 type FlowManagerActionOptionInterpretStop = map[string]interface{}
+
+// FlowManagerActionOptionMediaStreamStart Dials a customer-provided wss:// URL and relays the call's audio with it (push media stream, call only). Non-blocking: the flow continues immediately while the connection is set up in the background.
+type FlowManagerActionOptionMediaStreamStart struct {
+	// Custom Opaque value echoed back to the customer in the stream's start message.
+	//
+	// Example: order-42
+	Custom *string `json:"custom,omitempty"`
+
+	// DirectionListen Audio sent to the customer. Default value is in (the remote party).
+	//
+	// Example: in
+	DirectionListen *FlowManagerActionOptionMediaStreamStartDirectionListen `json:"direction_listen,omitempty"`
+
+	// DirectionSpeak Audio accepted from the customer and injected into the call. Default value is out.
+	//
+	// Example: out
+	DirectionSpeak *FlowManagerActionOptionMediaStreamStartDirectionSpeak `json:"direction_speak,omitempty"`
+
+	// MediaMode json (default) - voice is a JSON "media" message (base64 payload); binary - voice is a binary WebSocket frame (raw linear PCM), control stays JSON text.
+	//
+	// Example: json
+	MediaMode *FlowManagerActionOptionMediaStreamStartMediaMode `json:"media_mode,omitempty"`
+
+	// Url Customer websocket endpoint to push the call's audio to. wss:// only.
+	//
+	// Example: wss://example.com/voipbin-stream
+	Url string `json:"url"`
+}
+
+// FlowManagerActionOptionMediaStreamStartDirectionListen Audio sent to the customer. Default value is in (the remote party).
+//
+// Example: in
+type FlowManagerActionOptionMediaStreamStartDirectionListen string
+
+// FlowManagerActionOptionMediaStreamStartDirectionSpeak Audio accepted from the customer and injected into the call. Default value is out.
+//
+// Example: out
+type FlowManagerActionOptionMediaStreamStartDirectionSpeak string
+
+// FlowManagerActionOptionMediaStreamStartMediaMode json (default) - voice is a JSON "media" message (base64 payload); binary - voice is a binary WebSocket frame (raw linear PCM), control stays JSON text.
+//
+// Example: json
+type FlowManagerActionOptionMediaStreamStartMediaMode string
 
 // FlowManagerActionOptionMessageSend defines model for FlowManagerActionOptionMessageSend.
 type FlowManagerActionOptionMessageSend struct {
@@ -12319,8 +12516,24 @@ type PostCallsJSONBodyAnonymous string
 
 // GetCallsIdMediaStreamParams defines parameters for GetCallsIdMediaStream.
 type GetCallsIdMediaStreamParams struct {
-	Encapsulation *string `form:"encapsulation,omitempty" json:"encapsulation,omitempty"`
+	// MediaMode How voice is carried. json (default): voice is a JSON "media" message (base64-encoded payload). binary: voice is a binary WebSocket frame (raw linear PCM); control stays JSON text.
+	MediaMode *GetCallsIdMediaStreamParamsMediaMode `form:"media_mode,omitempty" json:"media_mode,omitempty"`
+
+	// DirectionListen Audio sent to the client: the direction the client listens to. Default: in (the remote party of the call).
+	DirectionListen *GetCallsIdMediaStreamParamsDirectionListen `form:"direction_listen,omitempty" json:"direction_listen,omitempty"`
+
+	// DirectionSpeak Audio accepted from the client and injected into the call. Default: out.
+	DirectionSpeak *GetCallsIdMediaStreamParamsDirectionSpeak `form:"direction_speak,omitempty" json:"direction_speak,omitempty"`
 }
+
+// GetCallsIdMediaStreamParamsMediaMode defines parameters for GetCallsIdMediaStream.
+type GetCallsIdMediaStreamParamsMediaMode string
+
+// GetCallsIdMediaStreamParamsDirectionListen defines parameters for GetCallsIdMediaStream.
+type GetCallsIdMediaStreamParamsDirectionListen string
+
+// GetCallsIdMediaStreamParamsDirectionSpeak defines parameters for GetCallsIdMediaStream.
+type GetCallsIdMediaStreamParamsDirectionSpeak string
 
 // DeleteCallsIdMuteJSONBody defines parameters for DeleteCallsIdMute.
 type DeleteCallsIdMuteJSONBody struct {
@@ -12551,9 +12764,12 @@ type PutConferencesIdJSONBody struct {
 
 // GetConferencesIdMediaStreamParams defines parameters for GetConferencesIdMediaStream.
 type GetConferencesIdMediaStreamParams struct {
-	// Encapsulation The encapsulation for media stream.
-	Encapsulation string `form:"encapsulation" json:"encapsulation"`
+	// MediaMode How voice is carried. json (default): voice is a JSON "media" message (base64-encoded payload). binary: voice is a binary WebSocket frame (raw linear PCM); control stays JSON text.
+	MediaMode *GetConferencesIdMediaStreamParamsMediaMode `form:"media_mode,omitempty" json:"media_mode,omitempty"`
 }
+
+// GetConferencesIdMediaStreamParamsMediaMode defines parameters for GetConferencesIdMediaStream.
+type GetConferencesIdMediaStreamParamsMediaMode string
 
 // PostConferencesIdRecordingStartJSONBody defines parameters for PostConferencesIdRecordingStart.
 type PostConferencesIdRecordingStartJSONBody struct {

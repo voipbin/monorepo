@@ -6814,7 +6814,7 @@
     "/calls/{id}/media_stream": {
       "get": {
         "summary": "Get media stream for the call",
-        "description": "Retrieve the media stream information for a specific call. WebSocket endpoint — only handshake-time errors are reported via HTTP status. Errors after the connection upgrades to WebSocket are signaled via close frames and are not in HTTP scope.",
+        "description": "Pull media stream of the call. WebSocket endpoint. Media (encoding slin, 8 kHz, mono) and control (start, stop, clear, mark) follow the media_mode selected by the media_mode query option. Only handshake-time errors are reported via HTTP status (400 for an invalid option, before the WebSocket upgrade); errors after the connection upgrades are signaled with a \"stop\" control message and are not in HTTP scope.\n",
         "tags": [
           "Call"
         ],
@@ -6829,18 +6829,61 @@
             }
           },
           {
-            "encapsulation": null,
-            "name": "encapsulation",
+            "name": "media_mode",
             "in": "query",
             "required": false,
+            "description": "How voice is carried. json (default): voice is a JSON \"media\" message (base64-encoded payload). binary: voice is a binary WebSocket frame (raw linear PCM); control stays JSON text.\n",
             "schema": {
-              "type": "string"
-            }
+              "type": "string",
+              "enum": [
+                "json",
+                "binary"
+              ],
+              "default": "json"
+            },
+            "example": "json"
+          },
+          {
+            "name": "direction_listen",
+            "in": "query",
+            "required": false,
+            "description": "Audio sent to the client: the direction the client listens to. Default: in (the remote party of the call).\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none",
+                "in",
+                "out",
+                "both"
+              ],
+              "default": "in"
+            },
+            "example": "in"
+          },
+          {
+            "name": "direction_speak",
+            "in": "query",
+            "required": false,
+            "description": "Audio accepted from the client and injected into the call. Default: out.\n",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "none",
+                "in",
+                "out",
+                "both"
+              ],
+              "default": "out"
+            },
+            "example": "out"
           }
         ],
         "responses": {
           "200": {
             "description": "Media stream information retrieved successfully"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
@@ -8489,8 +8532,8 @@
     },
     "/conferences/{id}/media_stream": {
       "get": {
-        "summary": "Start media streaming for a conference",
-        "description": "Start the in/out media streaming of the specified conference.",
+        "summary": "Get media stream for the conference",
+        "description": "Pull media stream of the conference, both direction (every participant's mixed audio both ways; direction is not selectable for a conference). WebSocket endpoint. Media and control follow the same message protocol as the call media stream (see GET /calls/{id}/media_stream), selected by media_mode. Only handshake-time errors are reported via HTTP status (400 for an invalid option, before the WebSocket upgrade); errors after the connection upgrades are signaled with a \"stop\" control message and are not in HTTP scope.\n",
         "tags": [
           "Conference"
         ],
@@ -8505,14 +8548,19 @@
             "description": "The ID of the conference"
           },
           {
-            "name": "encapsulation",
+            "name": "media_mode",
             "in": "query",
-            "required": true,
+            "required": false,
+            "description": "How voice is carried. json (default): voice is a JSON \"media\" message (base64-encoded payload). binary: voice is a binary WebSocket frame (raw linear PCM); control stays JSON text.\n",
             "schema": {
-              "type": "string"
+              "type": "string",
+              "enum": [
+                "json",
+                "binary"
+              ],
+              "default": "json"
             },
-            "description": "The encapsulation for media stream.",
-            "example": "mediasocket"
+            "example": "json"
           }
         ],
         "responses": {
@@ -33591,6 +33639,7 @@
           "hangup",
           "interpret_start",
           "interpret_stop",
+          "media_stream_start",
           "message_send",
           "mute",
           "play",
@@ -33635,6 +33684,7 @@
           "FlowManagerActionTypeHangup",
           "FlowManagerActionTypeInterpretStart",
           "FlowManagerActionTypeInterpretStop",
+          "FlowManagerActionTypeMediaStreamStart",
           "FlowManagerActionTypeMessageSend",
           "FlowManagerActionTypeMute",
           "FlowManagerActionTypePlay",
@@ -34083,6 +34133,57 @@
         "type": "object",
         "description": "No options required."
       },
+      "FlowManagerActionOptionMediaStreamStart": {
+        "type": "object",
+        "description": "Dials a customer-provided wss:// URL and relays the call's audio with it (push media stream, call only). Non-blocking: the flow continues immediately while the connection is set up in the background.",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Customer websocket endpoint to push the call's audio to. wss:// only.",
+            "example": "wss://example.com/voipbin-stream"
+          },
+          "media_mode": {
+            "type": "string",
+            "enum": [
+              "json",
+              "binary"
+            ],
+            "description": "json (default) - voice is a JSON \"media\" message (base64 payload); binary - voice is a binary WebSocket frame (raw linear PCM), control stays JSON text.",
+            "example": "json"
+          },
+          "direction_listen": {
+            "type": "string",
+            "enum": [
+              "none",
+              "in",
+              "out",
+              "both"
+            ],
+            "description": "Audio sent to the customer. Default value is in (the remote party).",
+            "example": "in"
+          },
+          "direction_speak": {
+            "type": "string",
+            "enum": [
+              "none",
+              "in",
+              "out",
+              "both"
+            ],
+            "description": "Audio accepted from the customer and injected into the call. Default value is out.",
+            "example": "out"
+          },
+          "custom": {
+            "type": "string",
+            "description": "Opaque value echoed back to the customer in the stream's start message.",
+            "example": "order-42"
+          }
+        }
+      },
       "FlowManagerActionOptionFetch": {
         "type": "object",
         "properties": {
@@ -34492,7 +34593,7 @@
           "option": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Additional options based on the `type` field.\n- For `FlowManagerActionTypeAISummary`: see `FlowManagerActionOptionAISummary`\n- For `FlowManagerActionTypeAITalk`: see `FlowManagerActionOptionAITalk`\n- For `FlowManagerActionTypeAMD`: see `FlowManagerActionOptionAMD`\n- For `FlowManagerActionTypeAnswer`: see FlowManagerActionOptionAnswer\n- For `FlowManagerActionTypeBeep`: see FlowManagerActionOptionBeep\n- For `FlowManagerActionTypeBranch`: see FlowManagerActionOptionBranch\n- For `FlowManagerActionTypeCall`: see FlowManagerActionOptionCall\n- For `FlowManagerActionTypeConfbridgeJoin`: see FlowManagerActionOptionConfbridgeJoin\n- For `FlowManagerActionTypeConferenceJoin`: see FlowManagerActionOptionConferenceJoin\n- For `FlowManagerActionTypeConnect`: see FlowManagerActionOptionConnect\n- For `FlowManagerActionTypeConversationSend`: see FlowManagerActionOptionConversationSend\n- For `FlowManagerActionTypeDigitsReceive`: see FlowManagerActionOptionDigitsReceive\n- For `FlowManagerActionTypeDigitsSend`: see FlowManagerActionOptionDigitsSend\n- For `FlowManagerActionTypeEcho`: see FlowManagerActionOptionEcho\n- For `FlowManagerActionTypeEmailSend`: see FlowManagerActionOptionEmailSend\n- For `FlowManagerActionTypeExternalMediaStart`: see FlowManagerActionOptionExternalMediaStart\n- For `FlowManagerActionTypeExternalMediaStop`: see FlowManagerActionOptionExternalMediaStop\n- For `FlowManagerActionTypeFetch`: see FlowManagerActionOptionFetch\n- For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow\n- For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto\n- For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup\n- For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart\n- For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop\n- For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend\n- For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay\n- For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin\n- For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart\n- For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop\n- For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep\n- For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho\n- For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk\n- For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart\n- For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop\n- For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording\n- For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet\n- For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend\n- ...\n"
+            "description": "Additional options based on the `type` field.\n- For `FlowManagerActionTypeAISummary`: see `FlowManagerActionOptionAISummary`\n- For `FlowManagerActionTypeAITalk`: see `FlowManagerActionOptionAITalk`\n- For `FlowManagerActionTypeAMD`: see `FlowManagerActionOptionAMD`\n- For `FlowManagerActionTypeAnswer`: see FlowManagerActionOptionAnswer\n- For `FlowManagerActionTypeBeep`: see FlowManagerActionOptionBeep\n- For `FlowManagerActionTypeBranch`: see FlowManagerActionOptionBranch\n- For `FlowManagerActionTypeCall`: see FlowManagerActionOptionCall\n- For `FlowManagerActionTypeConfbridgeJoin`: see FlowManagerActionOptionConfbridgeJoin\n- For `FlowManagerActionTypeConferenceJoin`: see FlowManagerActionOptionConferenceJoin\n- For `FlowManagerActionTypeConnect`: see FlowManagerActionOptionConnect\n- For `FlowManagerActionTypeConversationSend`: see FlowManagerActionOptionConversationSend\n- For `FlowManagerActionTypeDigitsReceive`: see FlowManagerActionOptionDigitsReceive\n- For `FlowManagerActionTypeDigitsSend`: see FlowManagerActionOptionDigitsSend\n- For `FlowManagerActionTypeEcho`: see FlowManagerActionOptionEcho\n- For `FlowManagerActionTypeEmailSend`: see FlowManagerActionOptionEmailSend\n- For `FlowManagerActionTypeExternalMediaStart`: see FlowManagerActionOptionExternalMediaStart\n- For `FlowManagerActionTypeExternalMediaStop`: see FlowManagerActionOptionExternalMediaStop\n- For `FlowManagerActionTypeFetch`: see FlowManagerActionOptionFetch\n- For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow\n- For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto\n- For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup\n- For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart\n- For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop\n- For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart\n- For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend\n- For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay\n- For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin\n- For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart\n- For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop\n- For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep\n- For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho\n- For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk\n- For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart\n- For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop\n- For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording\n- For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet\n- For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend\n- ...\n"
           },
           "tm_execute": {
             "type": "string",

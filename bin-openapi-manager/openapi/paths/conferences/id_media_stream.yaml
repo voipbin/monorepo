@@ -1,6 +1,13 @@
 get:
-  summary: Start media streaming for a conference
-  description: Start the in/out media streaming of the specified conference.
+  summary: Get media stream for the conference
+  description: >
+    Pull media stream of the conference, both direction (every participant's mixed audio
+    both ways; direction is not selectable for a conference). WebSocket endpoint. Media and
+    control follow the same message protocol as the call media stream (see
+    GET /calls/{id}/media_stream), selected by media_mode. Only handshake-time errors are
+    reported via HTTP status (400 for an invalid option, before the WebSocket upgrade);
+    errors after the connection upgrades are signaled with a "stop" control message and are
+    not in HTTP scope.
   tags:
     - Conference
   parameters:
@@ -10,13 +17,18 @@ get:
       schema:
         type: string
       description: The ID of the conference
-    - name: encapsulation
+    - name: media_mode
       in: query
-      required: true
+      required: false
+      description: >
+        How voice is carried. json (default): voice is a JSON "media" message
+        (base64-encoded payload). binary: voice is a binary WebSocket frame (raw linear
+        PCM); control stays JSON text.
       schema:
         type: string
-      description: The encapsulation for media stream.
-      example: mediasocket
+        enum: [json, binary]
+        default: json
+      example: json
   responses:
     '200':
       description: Media streaming started successfully.

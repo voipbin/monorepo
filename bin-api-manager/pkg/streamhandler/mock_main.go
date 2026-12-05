@@ -13,7 +13,7 @@ import (
 	context "context"
 	stream "monorepo/bin-api-manager/models/stream"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
-	net "net"
+	streamrelay "monorepo/bin-call-manager/pkg/streamrelay"
 	reflect "reflect"
 
 	uuid "github.com/gofrs/uuid"
@@ -45,29 +45,17 @@ func (m *MockStreamHandler) EXPECT() *MockStreamHandlerMockRecorder {
 	return m.recorder
 }
 
-// Process mocks base method.
-func (m *MockStreamHandler) Process(conn net.Conn) {
-	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "Process", conn)
-}
-
-// Process indicates an expected call of Process.
-func (mr *MockStreamHandlerMockRecorder) Process(conn any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Process", reflect.TypeOf((*MockStreamHandler)(nil).Process), conn)
-}
-
 // Start mocks base method.
-func (m *MockStreamHandler) Start(ctx context.Context, ws *websocket.Conn, referenceType externalmedia.ReferenceType, referenceID uuid.UUID, encapsulation stream.Encapsulation) (*stream.Stream, error) {
+func (m *MockStreamHandler) Start(ctx context.Context, ws *websocket.Conn, referenceType externalmedia.ReferenceType, referenceID uuid.UUID, mediaMode streamrelay.MediaMode, directionListen, directionSpeak streamrelay.Direction) (*stream.Stream, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Start", ctx, ws, referenceType, referenceID, encapsulation)
+	ret := m.ctrl.Call(m, "Start", ctx, ws, referenceType, referenceID, mediaMode, directionListen, directionSpeak)
 	ret0, _ := ret[0].(*stream.Stream)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Start indicates an expected call of Start.
-func (mr *MockStreamHandlerMockRecorder) Start(ctx, ws, referenceType, referenceID, encapsulation any) *gomock.Call {
+func (mr *MockStreamHandlerMockRecorder) Start(ctx, ws, referenceType, referenceID, mediaMode, directionListen, directionSpeak any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockStreamHandler)(nil).Start), ctx, ws, referenceType, referenceID, encapsulation)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockStreamHandler)(nil).Start), ctx, ws, referenceType, referenceID, mediaMode, directionListen, directionSpeak)
 }

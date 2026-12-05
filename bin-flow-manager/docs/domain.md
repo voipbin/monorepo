@@ -12,7 +12,7 @@ Key fields: `customer_id`, `name`, `actions` (ordered list), `direct_hash` (for 
 
 An atomic step within a Flow. Each action specifies a `type` (the operation to perform) and a `param` map (type-specific configuration). Actions are executed in sequence during activeflow execution; branching is handled by setting the next action ID or by pushing a new action stack.
 
-Common action types: `answer`, `hangup`, `play`, `talk`, `gather`, `condition`, `queue`, `conference`, `connect`, `transfer`, `silence`, `ai_talk`, `record`, `transcribe`, `interpret_start`, `interpret_stop`.
+Common action types: `answer`, `hangup`, `play`, `talk`, `gather`, `condition`, `queue`, `conference`, `connect`, `transfer`, `silence`, `ai_talk`, `record`, `transcribe`, `interpret_start`, `interpret_stop`, `media_stream_start` (push media stream to a customer `wss://` URL, non-blocking; options `url`, `media_mode`, `direction_listen`, `direction_speak`, `custom`).
 
 Interpretation options (one session is one call):
 - `interpret_start` options: `language` (spoken on the call of the activeflow), `peer_language` (what the other party hears), `keep_original_audio`, `original_attenuation_db`, `provider`, `peer_voice_id`. It acts on the call of the activeflow only; `interpret_stop` stops the session of that call only.

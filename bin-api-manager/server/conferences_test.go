@@ -713,8 +713,8 @@ func Test_conferencesIDMediaStreamGET(t *testing.T) {
 
 		reqQuery string
 
-		expectConferenceID  uuid.UUID
-		expectEncapsulation string
+		expectConferenceID uuid.UUID
+		expectMediaMode    string
 	}
 
 	tests := []test{
@@ -726,10 +726,10 @@ func Test_conferencesIDMediaStreamGET(t *testing.T) {
 				},
 			}),
 
-			"/conferences/fb250b7c-eb49-11ee-a795-1386bac55428/media_stream?encapsulation=rtp",
+			"/conferences/fb250b7c-eb49-11ee-a795-1386bac55428/media_stream?media_mode=binary",
 
 			uuid.FromStringOrNil("fb250b7c-eb49-11ee-a795-1386bac55428"),
-			"rtp",
+			"binary",
 		},
 	}
 
@@ -755,7 +755,7 @@ func Test_conferencesIDMediaStreamGET(t *testing.T) {
 			req, _ := http.NewRequest("GET", tt.reqQuery, nil)
 			req.Header.Set("Content-Type", "application/json")
 
-			mockSvc.EXPECT().ConferenceMediaStreamStart(req.Context(), tt.agent, tt.expectConferenceID, tt.expectEncapsulation, c.Writer, req).Return(nil)
+			mockSvc.EXPECT().ConferenceMediaStreamStart(req.Context(), tt.agent, tt.expectConferenceID, tt.expectMediaMode, c.Writer, req).Return(nil)
 
 			r.ServeHTTP(w, req)
 			if w.Code != http.StatusOK {

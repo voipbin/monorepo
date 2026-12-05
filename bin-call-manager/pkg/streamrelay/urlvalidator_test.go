@@ -2,7 +2,7 @@ package streamrelay
 
 import "testing"
 
-func TestValidateCustomerURLSyntax(t *testing.T) {
+func Test_ValidateCustomerURLSyntax(t *testing.T) {
 	tests := []struct {
 		name    string
 		raw     string
@@ -54,7 +54,7 @@ func makeLongPath(n int) string {
 	return string(b)
 }
 
-func TestDialControlCheck(t *testing.T) {
+func Test_DialControlCheck(t *testing.T) {
 	tests := []struct {
 		name    string
 		address string

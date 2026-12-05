@@ -691,12 +691,14 @@ func (h *serviceHandler) CallSilenceOff(ctx context.Context, a *auth.AuthIdentit
 
 // CallMediaStreamStart starts a media streaming of the call
 // it returns error if it failed.
-func (h *serviceHandler) CallMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, encapsulation string, w http.ResponseWriter, r *http.Request) error {
+func (h *serviceHandler) CallMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, mediaMode string, directionListen string, directionSpeak string, w http.ResponseWriter, r *http.Request) error {
 	log := logrus.WithFields(logrus.Fields{
-		"func":          "CallMediaStreamStart",
-		"agent":         a,
-		"call_id":       callID,
-		"encapsulation": encapsulation,
+		"func":             "CallMediaStreamStart",
+		"agent":            a,
+		"call_id":          callID,
+		"media_mode":       mediaMode,
+		"direction_listen": directionListen,
+		"direction_speak":  directionSpeak,
 	})
 
 	if a.IsDirect() {
@@ -715,7 +717,7 @@ func (h *serviceHandler) CallMediaStreamStart(ctx context.Context, a *auth.AuthI
 		return serviceerrors.ErrPermissionDenied
 	}
 
-	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeCall, callID, encapsulation); errRun != nil {
+	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeCall, callID, mediaMode, directionListen, directionSpeak); errRun != nil {
 		log.Errorf("Could not run the meida stream handler correctly. err: %v", errRun)
 		return errRun
 	}

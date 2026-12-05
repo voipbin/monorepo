@@ -228,7 +228,7 @@ type ServiceHandler interface {
 	CallTalk(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, text string, language string, provider string, voiceID string) error
 	CallHoldOn(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) error
 	CallHoldOff(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) error
-	CallMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, encapsulation string, w http.ResponseWriter, r *http.Request) error
+	CallMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, mediaMode string, directionListen string, directionSpeak string, w http.ResponseWriter, r *http.Request) error
 	CallMuteOn(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, direction cmcall.MuteDirection) error
 	CallMuteOff(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, direction cmcall.MuteDirection) error
 	CallMOHOn(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) error
@@ -468,7 +468,7 @@ type ServiceHandler interface {
 	ConferenceDelete(ctx context.Context, a *auth.AuthIdentity, confID uuid.UUID) (*cfconference.WebhookMessage, error)
 	ConferenceGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID) (*cfconference.WebhookMessage, error)
 	ConferenceList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*cfconference.WebhookMessage, error)
-	ConferenceMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, conferenceID uuid.UUID, encapsulation string, w http.ResponseWriter, r *http.Request) error
+	ConferenceMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, conferenceID uuid.UUID, mediaMode string, w http.ResponseWriter, r *http.Request) error
 	ConferenceRecordingStart(
 		ctx context.Context,
 		a *auth.AuthIdentity,

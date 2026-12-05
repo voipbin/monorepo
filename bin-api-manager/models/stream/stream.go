@@ -1,28 +1,13 @@
 package stream
 
 import (
-	"net"
-
-	cmexternalmedia "monorepo/bin-call-manager/models/externalmedia"
-
 	"github.com/gofrs/uuid"
-	"github.com/gorilla/websocket"
 )
 
+// Stream is the result of streamhandler.Start: the identifiers of one pull media stream
+// (VOIP-1750). The caller only needs these for logging; the stream itself runs and is torn
+// down entirely inside Start.
 type Stream struct {
-	ID            uuid.UUID
-	ConnWebsocket *websocket.Conn
-	ConnAsterisk  net.Conn
-
-	Encapsulation Encapsulation
-	ExternalMedia *cmexternalmedia.ExternalMedia
+	ID              uuid.UUID
+	ExternalMediaID uuid.UUID
 }
-
-type Encapsulation string
-
-const (
-	EncapsulationNone        Encapsulation = ""
-	EncapsulationAudiosocket Encapsulation = "audiosocket"
-	EncapsulationRTP         Encapsulation = "rtp"
-	EncapsulationSLN         Encapsulation = "sln"
-)

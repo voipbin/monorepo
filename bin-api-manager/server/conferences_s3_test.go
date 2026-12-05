@@ -113,8 +113,8 @@ func Test_PostConferencesIdTranscribeStop_S3(t *testing.T) {
 
 func Test_GetConferencesIdMediaStream_S3(t *testing.T) {
 	s3Run(t, []s3Case{
-		{name: "unauthenticated", method: "GET", path: "/conferences/00000000-0000-4000-8000-0000000000a1/media_stream?encapsulation=audiosocket", noAuth: true, wantStatus: cerrors.StatusUnauthenticated, wantReason: "AUTHENTICATION_REQUIRED"},
-		{name: "invalid_id", method: "GET", path: "/conferences/00000000-0000-0000-0000-000000000000/media_stream?encapsulation=audiosocket", wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_ID"},
+		{name: "unauthenticated", method: "GET", path: "/conferences/00000000-0000-4000-8000-0000000000a1/media_stream?media_mode=json", noAuth: true, wantStatus: cerrors.StatusUnauthenticated, wantReason: "AUTHENTICATION_REQUIRED"},
+		{name: "invalid_id", method: "GET", path: "/conferences/00000000-0000-0000-0000-000000000000/media_stream?media_mode=json", wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_ID"},
 	})
 }
 

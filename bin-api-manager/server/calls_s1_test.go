@@ -215,8 +215,8 @@ func Test_GetCallsIdMediaStream_Errors(t *testing.T) {
 	s1Run(t, []s1Case{
 		s1Unauth("GET", path, ""),
 		s1BadID("GET", "/calls/not-a-uuid/media_stream", ""),
-		s1PermDenied("GET", path+"?encapsulation=rtp", "", func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
-			m.EXPECT().CallMediaStreamStart(gomock.Any(), a, s1ID(s1CallID), "rtp", isWriter, isStreamReq).Return(err)
+		s1PermDenied("GET", path+"?media_mode=binary&direction_listen=in&direction_speak=out", "", func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
+			m.EXPECT().CallMediaStreamStart(gomock.Any(), a, s1ID(s1CallID), "binary", "in", "out", isWriter, isStreamReq).Return(err)
 		}),
 	})
 }

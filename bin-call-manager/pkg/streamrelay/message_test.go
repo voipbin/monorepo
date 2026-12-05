@@ -2,7 +2,7 @@ package streamrelay
 
 import "testing"
 
-func TestIsValidMarkName(t *testing.T) {
+func Test_IsValidMarkName(t *testing.T) {
 	tests := []struct {
 		name string
 		in   string
@@ -26,7 +26,7 @@ func TestIsValidMarkName(t *testing.T) {
 	}
 }
 
-func TestMediaModeIsValid(t *testing.T) {
+func Test_MediaModeIsValid(t *testing.T) {
 	if !MediaModeJSON.IsValid() {
 		t.Error("json should be valid")
 	}
@@ -38,7 +38,7 @@ func TestMediaModeIsValid(t *testing.T) {
 	}
 }
 
-func TestDirectionIsValid(t *testing.T) {
+func Test_DirectionIsValid(t *testing.T) {
 	for _, d := range []Direction{DirectionNone, DirectionIn, DirectionOut, DirectionBoth} {
 		if !d.IsValid() {
 			t.Errorf("%s should be valid", d)
@@ -49,7 +49,7 @@ func TestDirectionIsValid(t *testing.T) {
 	}
 }
 
-func TestParseCustomerEvent(t *testing.T) {
+func Test_ParseCustomerEvent(t *testing.T) {
 	tests := []struct {
 		name    string
 		data    string

@@ -165,7 +165,7 @@ func readJSONTimeout(t *testing.T, conn *websocket.Conn, timeout time.Duration, 
 	}
 }
 
-func TestRelay_JSONMode_StartMarkClearStop(t *testing.T) {
+func Test_Relay_JSONMode_StartMarkClearStop(t *testing.T) {
 	ast := newFakeAsterisk(t)
 	cust := newFakeCustomer(t)
 
@@ -278,7 +278,7 @@ func TestRelay_JSONMode_StartMarkClearStop(t *testing.T) {
 	}
 }
 
-func TestRelay_BinaryMode_AudioPassthrough(t *testing.T) {
+func Test_Relay_BinaryMode_AudioPassthrough(t *testing.T) {
 	ast := newFakeAsterisk(t)
 	cust := newFakeCustomer(t)
 
@@ -346,7 +346,7 @@ func TestRelay_BinaryMode_AudioPassthrough(t *testing.T) {
 	}
 }
 
-func TestRelay_ListenNone_NoAudioToCustomer(t *testing.T) {
+func Test_Relay_ListenNone_NoAudioToCustomer(t *testing.T) {
 	ast := newFakeAsterisk(t)
 	cust := newFakeCustomer(t)
 
