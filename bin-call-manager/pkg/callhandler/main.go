@@ -18,6 +18,7 @@ import (
 	smcontainer "monorepo/bin-sentinel-manager/models/container"
 
 	"github.com/gofrs/uuid"
+	"github.com/gorilla/websocket"
 	"github.com/prometheus/client_golang/prometheus"
 
 	"monorepo/bin-call-manager/models/ari"
@@ -40,6 +41,7 @@ import (
 	"monorepo/bin-call-manager/pkg/outboundconfighandler"
 	"monorepo/bin-call-manager/pkg/pushringhandler"
 	"monorepo/bin-call-manager/pkg/recordinghandler"
+	"monorepo/bin-call-manager/pkg/streamrelay"
 )
 
 // CallHandler is interface for service handle
@@ -170,6 +172,13 @@ type callHandler struct {
 	recoveryHandler       RecoveryHandler
 	outboundConfigHandler outboundconfighandler.OutboundConfigHandler
 	pushRingHandler       pushringhandler.PushRingHandler
+
+	// mediaStreamDialCustomer and mediaStreamDialAsterisk are the media_stream_start (push,
+	// VOIP-1750) dial steps, factored out as fields so tests can substitute a fast, hermetic
+	// fake instead of a real network dial. Production code always gets streamrelay.DialCustomer
+	// / streamrelay.DialAsterisk from NewCallHandler.
+	mediaStreamDialCustomer func(ctx context.Context, rawURL string) (*websocket.Conn, error)
+	mediaStreamDialAsterisk func(ctx context.Context, mediaURI string) (*websocket.Conn, error)
 }
 
 // contextType
@@ -298,6 +307,18 @@ var (
 		},
 		[]string{"destination_country"},
 	)
+
+	// promMediaStreamPushTotal counts the outcome of a media_stream_start (push) setup
+	// (VOIP-1750). It is an aggregate metric; the per-call reason lives in the call-manager
+	// log only, because a customer must never see why their own push target failed.
+	promMediaStreamPushTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: metricsNamespace,
+			Name:      "media_stream_push_total",
+			Help:      "Total number of media_stream_start (push) setups by result.",
+		},
+		[]string{"result"},
+	)
 )
 
 func init() {
@@ -309,6 +330,7 @@ func init() {
 		promConferenceLeaveTotal,
 		promCallDurationSeconds,
 		promCallOutboundWhitelistRejectedTotal,
+		promMediaStreamPushTotal,
 	)
 }
 
@@ -342,6 +364,9 @@ func NewCallHandler(
 		recoveryHandler:       recoveryHandler,
 		outboundConfigHandler: outboundConfigHandler,
 		pushRingHandler:       pushRingHandler,
+
+		mediaStreamDialCustomer: streamrelay.DialCustomer,
+		mediaStreamDialAsterisk: streamrelay.DialAsterisk,
 	}
 
 	return h

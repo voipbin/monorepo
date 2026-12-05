@@ -205,6 +205,13 @@ const (
 	// required media: call
 	TypeInterpretStop Type = "interpret_stop"
 
+	// TypeMediaStreamStart dials a customer wss:// URL and relays the call's audio with it
+	// (VOIP-1750 push media stream). Non-blocking: the Flow continues immediately while the
+	// connection is set up in the background.
+	// call-manager
+	// required media: call
+	TypeMediaStreamStart Type = "media_stream_start"
+
 	// TypeMessageSend sends the SMS to the given destinations.
 	// message-manager
 	// required media: none
@@ -313,6 +320,7 @@ var TypeListAll []Type = []Type{
 	TypeHangup,
 	TypeInterpretStart,
 	TypeInterpretStop,
+	TypeMediaStreamStart,
 	TypeMessageSend,
 	TypeMute,
 	TypePlay,
@@ -371,6 +379,7 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeMessageSend:         {MediaTypeNone},
 	TypeInterpretStart:      {MediaTypeRealTimeCommunication},
 	TypeInterpretStop:       {MediaTypeRealTimeCommunication},
+	TypeMediaStreamStart:    {MediaTypeRealTimeCommunication},
 	TypeMute:                {MediaTypeRealTimeCommunication},
 	TypePlay:                {MediaTypeRealTimeCommunication},
 	TypeQueueJoin:           {MediaTypeRealTimeCommunication},

@@ -114,6 +114,9 @@ func (h *callHandler) actionExecute(ctx context.Context, c *call.Call) error {
 	case fmaction.TypeExternalMediaStop:
 		err = h.actionExecuteExternalMediaStop(ctx, c)
 
+	case fmaction.TypeMediaStreamStart:
+		err = h.actionExecuteMediaStreamStart(ctx, c)
+
 	case fmaction.TypeHangup:
 		err = h.actionExecuteHangup(ctx, c)
 

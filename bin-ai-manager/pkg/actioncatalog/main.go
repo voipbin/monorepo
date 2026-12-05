@@ -209,6 +209,13 @@ var actionCatalog = []actionCatalogEntry{
 		{Name: "peer_voice_id", Type: "string", Required: false, Description: "Voice that the connected call hears."},
 	}},
 	{Type: fmaction.TypeInterpretStop, Summary: "Stop the real-time voice interpretation of the current call. Nothing happens when there is none.", Options: []actionOptionField{}},
+	{Type: fmaction.TypeMediaStreamStart, Summary: "Dial a customer-provided wss:// URL and relay the current call's audio with it (push media stream). Non-blocking: the flow continues immediately while the connection is set up in the background. Call only.", Options: []actionOptionField{
+		{Name: "url", Type: "string (wss:// URL)", Required: true, Description: "Customer websocket endpoint to push the call's audio to. Must use wss://. Use only a URL the user gave; never invent one."},
+		{Name: "media_mode", Type: "string (json|binary)", Required: false, Description: "json: audio is a JSON \"media\" text message (base64). binary: audio is a raw binary frame; control stays JSON text. Default: json."},
+		{Name: "direction_listen", Type: "string (none|in|out|both)", Required: false, Description: "Audio sent to the customer. Default: in (the remote party)."},
+		{Name: "direction_speak", Type: "string (none|in|out|both)", Required: false, Description: "Audio accepted from the customer and injected into the call. Default: out."},
+		{Name: "custom", Type: "string", Required: false, Description: "Opaque value echoed back to the customer in the stream's start message."},
+	}},
 	{Type: fmaction.TypeMessageSend, Summary: "Send an SMS text message, or an MMS when medias are given.", Options: []actionOptionField{
 		{Name: "source", Type: "address object {type,target,target_name}", Required: true, Description: "Source phone number the message is sent from. type is tel. Required: the sender cannot work without it."},
 		{Name: "destinations", Type: "array of address objects {type,target,target_name}", Required: true, Description: "Destination phone numbers. type is tel."},
