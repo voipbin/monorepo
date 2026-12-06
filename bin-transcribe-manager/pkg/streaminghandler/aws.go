@@ -10,7 +10,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/transcribestreaming"
 	"github.com/aws/aws-sdk-go-v2/service/transcribestreaming/types"
-	"github.com/gorilla/websocket"
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-transcribe-manager/models/streaming"
@@ -36,19 +35,22 @@ func awsNewClient(accessKey string, secretKey string) (*transcribestreaming.Clie
 	return res, nil
 }
 
-// awsRun runs the STT process using AWS Transcribe Streaming
-func (h *streamingHandler) awsRun(st *streaming.Streaming, awsClient *transcribestreaming.Client) error {
+// awsRun runs one STT stream using AWS Transcribe Streaming. It returns an error only when the
+// stream could not be started; otherwise it returns after the stream and its goroutines have
+// finished.
+func (h *streamingHandler) awsRun(ctx context.Context, sess *sttSession, awsClient *transcribestreaming.Client) error {
 	if awsClient == nil {
 		return fmt.Errorf("AWS provider not initialized")
 	}
 
+	st := sess.st
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "awsRun",
 		"streaming_id":  st.ID,
 		"transcribe_id": st.TranscribeID,
 	})
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	streamClient, err := h.awsInit(ctx, st, awsClient)
@@ -57,10 +59,10 @@ func (h *streamingHandler) awsRun(st *streaming.Streaming, awsClient *transcribe
 		return err
 	}
 
-	go h.awsProcessResult(ctx, cancel, st, streamClient)
-	go h.awsProcessMedia(ctx, cancel, st, streamClient)
-
-	<-ctx.Done()
+	runStreamLoops(ctx,
+		func() { h.awsProcessResult(ctx, cancel, sess, streamClient) },
+		func() { h.awsProcessMedia(ctx, cancel, sess, streamClient) },
+	)
 	log.Debugf("Finished the AWS process. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
 
 	return nil
@@ -90,13 +92,14 @@ func (h *streamingHandler) awsInit(ctx context.Context, st *streaming.Streaming,
 }
 
 // awsProcessResult handles transcript results from AWS Transcribe
-func (h *streamingHandler) awsProcessResult(ctx context.Context, cancel context.CancelFunc, st *streaming.Streaming, streamClient *transcribestreaming.StartStreamTranscriptionOutput) {
+func (h *streamingHandler) awsProcessResult(ctx context.Context, cancel context.CancelFunc, sess *sttSession, streamClient *transcribestreaming.StartStreamTranscriptionOutput) {
 	stream := streamClient.GetStream()
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, sess, stream)
 }
 
 // awsProcessEvents processes events from an AWS event stream.
-func (h *streamingHandler) awsProcessEvents(ctx context.Context, cancel context.CancelFunc, st *streaming.Streaming, stream awsEventStream) {
+func (h *streamingHandler) awsProcessEvents(ctx context.Context, cancel context.CancelFunc, sess *sttSession, stream awsEventStream) {
+	st := sess.st
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "awsProcessEvents",
 		"streaming_id":  st.ID,
@@ -110,7 +113,7 @@ func (h *streamingHandler) awsProcessEvents(ctx context.Context, cancel context.
 		cancel()
 	}()
 
-	rp := newResultProcessor(st, h.notifyHandler, h.transcriptHandler)
+	rp := sess.rp
 	for {
 		select {
 		case <-ctx.Done():
@@ -119,7 +122,11 @@ func (h *streamingHandler) awsProcessEvents(ctx context.Context, cancel context.
 
 		case event, ok := <-stream.Events():
 			if !ok {
-				log.Debug("TranscriptResultStream closed.")
+				if ctx.Err() != nil || sess.isMediaClosed() {
+					log.Debug("TranscriptResultStream closed.")
+				} else {
+					log.Warn("The AWS result stream ended unexpectedly.")
+				}
 				return
 			}
 
@@ -139,8 +146,9 @@ func (h *streamingHandler) awsProcessEvents(ctx context.Context, cancel context.
 	}
 }
 
-// awsProcessMedia receives media from Asterisk via WebSocket and sends it to AWS Transcribe
-func (h *streamingHandler) awsProcessMedia(ctx context.Context, cancel context.CancelFunc, st *streaming.Streaming, streamClient *transcribestreaming.StartStreamTranscriptionOutput) {
+// awsProcessMedia sends the media frames of the session to AWS Transcribe
+func (h *streamingHandler) awsProcessMedia(ctx context.Context, cancel context.CancelFunc, sess *sttSession, streamClient *transcribestreaming.StartStreamTranscriptionOutput) {
+	st := sess.st
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "awsProcessMedia",
 		"streaming_id":  st.ID,
@@ -163,18 +171,18 @@ func (h *streamingHandler) awsProcessMedia(ctx context.Context, cancel context.C
 			return
 		}
 
-		msgType, data, err := st.ConnAst.ReadMessage()
-		if err != nil {
-			log.Infof("WebSocket connection has closed. err: %v", err)
+		var data []byte
+		var ok bool
+		select {
+		case <-ctx.Done():
+			log.Debugf("Context has finished. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
 			return
-		}
 
-		if msgType != websocket.BinaryMessage {
-			continue
-		}
-
-		if len(data) == 0 {
-			continue
+		case data, ok = <-sess.frames:
+			if !ok {
+				log.Infof("The media has ended. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
+				return
+			}
 		}
 
 		if errSend := stream.Send(ctx, &types.AudioStreamMemberAudioEvent{
@@ -182,8 +190,14 @@ func (h *streamingHandler) awsProcessMedia(ctx context.Context, cancel context.C
 				AudioChunk: data,
 			},
 		}); errSend != nil {
-			if errSend != io.EOF {
-				log.Errorf("Could not send audio data correctly. err: %v", errSend)
+			if ctx.Err() == nil {
+				// logged here: the end of this loop cancels the stream, so the result side can no
+				// longer tell that the service ended it
+				if errSend == io.EOF {
+					log.Warn("The AWS service has closed the stream. Stopping the audio.")
+				} else {
+					log.Errorf("Could not send audio data correctly. err: %v", errSend)
+				}
 			}
 			return
 		}

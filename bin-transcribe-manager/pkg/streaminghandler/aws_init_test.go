@@ -61,7 +61,7 @@ func Test_awsRun(t *testing.T) {
 	t.Run("client not initialized", func(t *testing.T) {
 		h := &streamingHandler{}
 
-		err := h.awsRun(st, nil)
+		err := h.awsRun(context.Background(), h.newSTTSession(st), nil)
 		if err == nil || !strings.Contains(err.Error(), "not initialized") {
 			t.Errorf("awsRun() expected the not-initialized error. got: %v", err)
 		}
@@ -70,7 +70,7 @@ func Test_awsRun(t *testing.T) {
 	t.Run("stream start failure is returned", func(t *testing.T) {
 		h := &streamingHandler{}
 
-		if err := h.awsRun(st, newUnreachableAWSClient(t)); err == nil {
+		if err := h.awsRun(context.Background(), h.newSTTSession(st), newUnreachableAWSClient(t)); err == nil {
 			t.Errorf("awsRun() expected the stream start error")
 		}
 	})

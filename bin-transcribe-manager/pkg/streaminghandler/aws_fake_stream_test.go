@@ -186,7 +186,8 @@ func waitAWSMediaReaderGone(t *testing.T) {
 	for time.Now().Before(deadline) {
 		buf := make([]byte, 1<<20)
 		n := runtime.Stack(buf, true)
-		if !strings.Contains(string(buf[:n]), "(*streamingHandler).awsProcessMedia") {
+		stack := string(buf[:n])
+		if !strings.Contains(stack, "(*streamingHandler).awsProcessMedia") && !strings.Contains(stack, "(*sttSession).readMedia") {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -380,6 +381,10 @@ func Test_awsProcessMedia_afterTheResponseEnded(t *testing.T) {
 			}
 
 			close(released)
+			// the media reader of the session runs until the connection ends: let the late message
+			// arrive, then end the connection
+			time.Sleep(50 * time.Millisecond)
+			_ = st.ConnAst.Close()
 			waitAWSMediaReaderGone(t)
 
 			if tt.opcode == websocket.BinaryMessage && fake.hasReceived(tt.payload) {

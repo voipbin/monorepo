@@ -6,25 +6,28 @@ import (
 	"io"
 
 	"cloud.google.com/go/speech/apiv1/speechpb"
-	"github.com/gorilla/websocket"
 	"github.com/sirupsen/logrus"
+	"google.golang.org/grpc/status"
 
 	"monorepo/bin-transcribe-manager/models/streaming"
 )
 
-// gcpRun runs the stt process using the gcp
-func (h *streamingHandler) gcpRun(st *streaming.Streaming) error {
+// gcpRun runs one stt stream using the gcp. It returns an error only when the stream could not be
+// started; otherwise it returns after the stream and its goroutines have finished, which is when
+// ctx is cancelled, the service ended the stream or the media ended.
+func (h *streamingHandler) gcpRun(ctx context.Context, sess *sttSession) error {
 	if h.gcpClient == nil {
 		return fmt.Errorf("GCP provider not initialized")
 	}
 
+	st := sess.st
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "gcpRun",
 		"streaming_id":  st.ID,
 		"transcribe_id": st.TranscribeID,
 	})
 
-	ctx, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
 	streamClient, err := h.gcpInit(ctx, st)
@@ -33,13 +36,18 @@ func (h *streamingHandler) gcpRun(st *streaming.Streaming) error {
 		return err
 	}
 
-	go h.gcpProcessResult(ctx, cancel, st, streamClient)
-	go h.gcpProcessMedia(ctx, cancel, st, streamClient)
-
-	<-ctx.Done()
+	h.gcpRunStream(ctx, cancel, sess, streamClient)
 	log.Debugf("Finished the gcp process. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
 
 	return nil
+}
+
+// gcpRunStream runs the result and media goroutines of a started stream until both have finished.
+func (h *streamingHandler) gcpRunStream(ctx context.Context, cancel context.CancelFunc, sess *sttSession, streamClient speechpb.Speech_StreamingRecognizeClient) {
+	runStreamLoops(ctx,
+		func() { h.gcpProcessResult(ctx, cancel, sess, streamClient) },
+		func() { h.gcpProcessMedia(ctx, cancel, sess, streamClient) },
+	)
 }
 
 // gcpInit inits the gcp process
@@ -84,7 +92,8 @@ func (h *streamingHandler) gcpInit(ctx context.Context, st *streaming.Streaming)
 }
 
 // gcpProcessResult handles transcript result from the google stt
-func (h *streamingHandler) gcpProcessResult(ctx context.Context, cancel context.CancelFunc, st *streaming.Streaming, streamClient speechpb.Speech_StreamingRecognizeClient) {
+func (h *streamingHandler) gcpProcessResult(ctx context.Context, cancel context.CancelFunc, sess *sttSession, streamClient speechpb.Speech_StreamingRecognizeClient) {
+	st := sess.st
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "gcpProcessResult",
 		"streaming_id":  st.ID,
@@ -97,7 +106,7 @@ func (h *streamingHandler) gcpProcessResult(ctx context.Context, cancel context.
 		cancel()
 	}()
 
-	rp := newResultProcessor(st, h.notifyHandler, h.transcriptHandler)
+	rp := sess.rp
 	for {
 		if ctx.Err() != nil {
 			log.Debugf("Context has finished. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
@@ -106,7 +115,14 @@ func (h *streamingHandler) gcpProcessResult(ctx context.Context, cancel context.
 
 		resp, err := streamClient.Recv()
 		if err != nil {
-			log.Debugf("Could not received the result. Consider this hangup. err: %v", err)
+			if ctx.Err() != nil || sess.isMediaClosed() {
+				// the stream was closed on our side: the call ended, stop, or the stream was replaced
+				log.Debugf("The result stream has finished. err: %v", err)
+				return
+			}
+
+			// the service ended the stream or the connection failed while the media is still running
+			log.Warnf("The GCP result stream ended unexpectedly. code: %s, err: %v", status.Code(err), err)
 			return
 		}
 
@@ -120,8 +136,9 @@ func (h *streamingHandler) gcpProcessResult(ctx context.Context, cancel context.
 	}
 }
 
-// gcpProcessMedia receives the media from Asterisk via WebSocket then sends it to the google stt
-func (h *streamingHandler) gcpProcessMedia(ctx context.Context, cancel context.CancelFunc, st *streaming.Streaming, streamClient speechpb.Speech_StreamingRecognizeClient) {
+// gcpProcessMedia sends the media frames of the session to the google stt
+func (h *streamingHandler) gcpProcessMedia(ctx context.Context, cancel context.CancelFunc, sess *sttSession, streamClient speechpb.Speech_StreamingRecognizeClient) {
+	st := sess.st
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "gcpProcessMedia",
 		"streaming_id":  st.ID,
@@ -135,22 +152,22 @@ func (h *streamingHandler) gcpProcessMedia(ctx context.Context, cancel context.C
 
 	for {
 		if ctx.Err() != nil {
-			log.Debugf("Context has finsished. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
+			log.Debugf("Context has finished. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
 			return
 		}
 
-		msgType, data, err := st.ConnAst.ReadMessage()
-		if err != nil {
-			log.Infof("WebSocket connection has closed. err: %v", err)
+		var data []byte
+		var ok bool
+		select {
+		case <-ctx.Done():
+			log.Debugf("Context has finished. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
 			return
-		}
 
-		if msgType != websocket.BinaryMessage {
-			continue
-		}
-
-		if len(data) == 0 {
-			continue
+		case data, ok = <-sess.frames:
+			if !ok {
+				log.Infof("The media has ended. transcribe_id: %s, streaming_id: %s", st.TranscribeID, st.ID)
+				return
+			}
 		}
 
 		if errSend := streamClient.Send(&speechpb.StreamingRecognizeRequest{
@@ -158,8 +175,14 @@ func (h *streamingHandler) gcpProcessMedia(ctx context.Context, cancel context.C
 				AudioContent: data,
 			},
 		}); errSend != nil {
-			if errSend != io.EOF {
-				log.Errorf("Could not send audio data correctly. err: %v", errSend)
+			if ctx.Err() == nil {
+				// logged here: the end of this loop cancels the stream, so the result side can no
+				// longer tell that the service ended it
+				if errSend == io.EOF {
+					log.Warn("The GCP service has closed the stream. Stopping the audio.")
+				} else {
+					log.Errorf("Could not send audio data correctly. err: %v", errSend)
+				}
 			}
 			return
 		}

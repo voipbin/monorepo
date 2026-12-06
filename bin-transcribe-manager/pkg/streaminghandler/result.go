@@ -23,6 +23,9 @@ type resultProcessor struct {
 	notifyHandler     notifyhandler.NotifyHandler
 	transcriptHandler transcripthandler.TranscriptHandler
 
+	// det is told about the results. It is nil when nothing watches the stream.
+	det *stallDetector
+
 	speaking bool
 	t1       time.Time
 }
@@ -46,6 +49,10 @@ func (rp *resultProcessor) process(ctx context.Context, r sttResult) {
 	})
 
 	if !r.isFinal {
+		if rp.det != nil {
+			rp.det.observeInterim(time.Now())
+		}
+
 		// interim result — publish VAD events
 		if !rp.speaking {
 			rp.speaking = true
@@ -60,6 +67,10 @@ func (rp *resultProcessor) process(ctx context.Context, r sttResult) {
 		rp.notifyHandler.PublishWebhookEvent(ctx, rp.st.CustomerID, streaming.EventTypeSpeechInterim, evt)
 		log.Debugf("Published speech_interim. transcribe_id: %s, direction: %s, message: %s", rp.st.TranscribeID, rp.st.Direction, r.message)
 		return
+	}
+
+	if rp.det != nil {
+		rp.det.observeFinal(time.Now(), len(r.message) > 0)
 	}
 
 	// final result — publish speech_ended if was speaking
@@ -85,4 +96,18 @@ func (rp *resultProcessor) process(ctx context.Context, r sttResult) {
 		return
 	}
 	log.WithField("transcript", ts).Debugf("Created transcript. transcribe_id: %s, direction: %s", ts.TranscribeID, ts.Direction)
+}
+
+// closeSpeech publishes the speech_ended of a speech that is still open. It is called when the
+// stream that carried the speech is replaced, so every speech_started has its speech_ended. The
+// result processor must not be in use by a stream at that time.
+func (rp *resultProcessor) closeSpeech(ctx context.Context) {
+	if !rp.speaking {
+		return
+	}
+
+	rp.speaking = false
+	now := time.Now()
+	evt := rp.st.NewSpeech("", &now)
+	rp.notifyHandler.PublishWebhookEvent(ctx, rp.st.CustomerID, streaming.EventTypeSpeechEnded, evt)
 }

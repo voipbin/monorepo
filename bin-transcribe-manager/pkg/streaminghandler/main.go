@@ -88,6 +88,10 @@ type streamingHandler struct {
 	awsAccess    string
 	awsSecret    string
 
+	// stall holds the thresholds of the stall detection. The zero value means the defaults; only
+	// tests set it.
+	stall stallConfig
+
 	mapStreaming map[uuid.UUID]*streaming.Streaming
 	muSteaming   sync.Mutex
 }

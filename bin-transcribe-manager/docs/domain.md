@@ -42,6 +42,7 @@ At startup, all providers with valid credentials are initialized. At session cre
 - Default order: `gcp` → `aws`
 - Callers may pass a `provider` field (`"gcp"` or `"aws"`) to prefer a specific provider
 - Fallback to the next available provider if preferred is unavailable
+- A stalled stream (speech evidence, no text final for 8 s) is replaced inside the same streaming by the next provider, or by the same provider when no other can start; see [operations](operations.md)
 
 Both providers use 8 kHz, 16-bit mono signed linear PCM (slin) audio:
 - **GCP**: `speech.Client`, LINEAR16 encoding

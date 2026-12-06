@@ -138,7 +138,12 @@ func Test_Start_success(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	defer func() { _ = res.ConnAst.Close() }()
+	defer func() {
+		_ = res.ConnAst.Close()
+		// the media reader of the spawned runSTT logs when the connection ends; it must be gone
+		// before the test ends, so it does not log into a later test
+		waitMediaReaderGone(t)
+	}()
 
 	if res.ConnAst == nil {
 		t.Fatalf("Wrong match. expect the websocket connection to be stored on the streaming")

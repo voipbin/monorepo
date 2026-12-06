@@ -41,7 +41,7 @@ func Test_Delete_unknownID(t *testing.T) {
 func Test_gcpRun_notInitialized(t *testing.T) {
 	h := &streamingHandler{}
 
-	err := h.gcpRun(&streaming.Streaming{})
+	err := h.gcpRun(context.Background(), h.newSTTSession(&streaming.Streaming{}))
 	if err == nil || err.Error() != "GCP provider not initialized" {
 		t.Errorf("Wrong match. expect: GCP provider not initialized, got: %v", err)
 	}
