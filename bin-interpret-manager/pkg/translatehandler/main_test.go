@@ -85,6 +85,49 @@ func Test_Translate_reasoningEffortOnTheWire(t *testing.T) {
 	}
 }
 
+func Test_Translate_reasoningEffortByModel(t *testing.T) {
+	tests := []struct {
+		model string
+
+		expectField  bool
+		expectEffort string
+	}{
+		{"gemini-3.8-flash", true, "none"},
+		{"gemini-3.1-flash-lite", true, "none"},
+		{"gemini-3.5-flash-lite", false, ""},
+		{"gemini-3.5-flash", true, "none"},
+		{"gemini-3.5-flash-lite-preview", true, "none"},
+		{"Gemini-3.5-Flash-Lite", true, "none"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.model, func(t *testing.T) {
+			var raw map[string]any
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				_ = json.NewDecoder(r.Body).Decode(&raw)
+				_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+			}))
+			defer srv.Close()
+
+			h := NewTranslateHandler(srv.URL, tt.model, func() string { return "k" })
+			if _, err := h.Translate(context.Background(), "Hello", "en-US", "es-ES"); err != nil {
+				t.Fatal(err)
+			}
+
+			got, ok := raw["reasoning_effort"]
+			if ok != tt.expectField {
+				t.Fatalf("Wrong match. the field present: %v, expect: %v", ok, tt.expectField)
+			}
+			if ok && got != tt.expectEffort {
+				t.Errorf("Wrong match. expect: %s, got: %v", tt.expectEffort, got)
+			}
+			if raw["model"] != tt.model {
+				t.Errorf("Wrong match. model: %v", raw["model"])
+			}
+		})
+	}
+}
+
 func Test_Translate_errorClass(t *testing.T) {
 	const secretText = "my secret sentence 123-456"
 	const secretKey = "sk-very-secret-key"

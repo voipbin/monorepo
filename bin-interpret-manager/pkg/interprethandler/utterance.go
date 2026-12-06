@@ -203,13 +203,19 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 	}
 
 	// translate
+	translateStart := h.now()
 	translated, err := h.translateHandler.Translate(ctx, text, d.speakerLang, d.listenerLang)
+	translateElapsed := h.now().Sub(translateStart)
 	if err != nil {
-		// only the class is logged and recorded: the message of the provider may quote the input
+		// only the class is logged and recorded: the message of the provider may quote the input.
+		// A failed call is not observed in the histogram, its elapsed time is in the debug log only.
+		log.Debugf("The translation call failed. elapsed_ms: %d, class: %s", translateElapsed.Milliseconds(), translatehandler.ErrorClass(err))
 		log.Errorf("Could not translate. class: %s", translatehandler.ErrorClass(err))
 		h.utteranceFailed(ctx, row, d, utterance.StageTranslate, err)
 		return nil
 	}
+	promLatency.WithLabelValues("translate").Observe(translateElapsed.Seconds())
+	log.Debugf("The translation call succeeded. elapsed_ms: %d", translateElapsed.Milliseconds())
 	u.TranslatedText = translated
 	if len([]rune(translated)) > maxTTSChars {
 		h.utteranceFailed(ctx, row, d, utterance.StageQueue, nil)
