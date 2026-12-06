@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 
@@ -298,9 +299,8 @@ func Test_processEventWebhookManagerWebhookPublished(t *testing.T) {
 				}
 			}
 
-			for _, topic := range tt.expectTopics {
-				mockPub.EXPECT().Publish(topic, tt.expectEvent)
-			}
+			// the topic set of the event is published once.
+			mockPub.EXPECT().Publish(tt.expectTopics, tt.expectEvent, "").Return(nil).Times(1)
 
 			ctx := context.Background()
 
@@ -727,11 +727,15 @@ func Test_processEventWebhookManagerRoutingKeyedEvent(t *testing.T) {
 		customerID, callID, ownerID,
 	)
 
-	mockPub.EXPECT().Publish(expectedOldFormatCustomerTopic, wantData).Return(nil)
-	mockPub.EXPECT().Publish(expectedOldFormatOwnerTopic, wantData).Return(nil)
-	// NEW format topics also get published (createTopics always emits both) -- accept any
-	// remaining Publish calls for those, this test's focus is the OLD-FORMAT compatibility.
-	mockPub.EXPECT().Publish(gomock.Any(), wantData).Return(nil).AnyTimes()
+	// the old and the new format topics of the event are published together, once.
+	mockPub.EXPECT().Publish(gomock.Any(), wantData, "").DoAndReturn(func(topics []string, _ string, _ string) error {
+		for _, want := range []string{expectedOldFormatCustomerTopic, expectedOldFormatOwnerTopic} {
+			if !slices.Contains(topics, want) {
+				t.Errorf("Missing the old format topic. topic: %s, got: %v", want, topics)
+			}
+		}
+		return nil
+	}).Times(1)
 
 	err := h.processEventWebhookManagerRoutingKeyedEvent(context.Background(), event)
 	if err != nil {
@@ -774,9 +778,7 @@ func Test_processEventWebhookManagerRoutingKeyedEvent_conversationMessage(t *tes
 		fmt.Sprintf("customer_id:%s:conversation:conversation_message_created:%s", customerID, messageID),
 		fmt.Sprintf("agent_id:%s:conversation:conversation_message_created:%s", ownerID, messageID),
 	}
-	for _, topic := range wantTopics {
-		mockPub.EXPECT().Publish(topic, wantData).Return(nil).Times(1)
-	}
+	mockPub.EXPECT().Publish(wantTopics, wantData, "").Return(nil).Times(1)
 
 	if err := h.processEventWebhookManagerRoutingKeyedEvent(context.Background(), event); err != nil {
 		t.Errorf("Expected no error, got %v", err)
@@ -889,7 +891,7 @@ func Test_processEvent_DoesNotLogEventPayload(t *testing.T) {
 			defer mc.Finish()
 
 			mockPub := pubsubhandler.NewMockPubHandler(mc)
-			mockPub.EXPECT().Publish(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+			mockPub.EXPECT().Publish(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 			h := &subscribeHandler{pubHandler: mockPub}
 
 			h.processEvent(tt.event)

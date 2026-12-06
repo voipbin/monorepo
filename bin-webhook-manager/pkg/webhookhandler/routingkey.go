@@ -269,7 +269,21 @@ func (h *webhookHandler) publishRoutingKeyedEvent(ctx context.Context, _ string,
 		keys = createRoutingKeys(d, resource, eventType)
 	}
 
+	// One logical event published under several routing keys is one message per key with the
+	// same payload. Give them one event id so that a consumer that receives several of them
+	// (api-manager does, for the keys bound to its pod queue) can tell they are the same event.
+	// A single key needs none. When the id cannot be generated the messages carry no id and the
+	// consumer delivers every one of them.
+	eventID := ""
+	if len(keys) >= 2 {
+		if id, errUUID := uuid.NewV4(); errUUID != nil {
+			log.Errorf("Could not generate the event id, publishing without it. err: %v", errUUID)
+		} else {
+			eventID = id.String()
+		}
+	}
+
 	for _, key := range keys {
-		h.topicNotifyHandler.PublishEventWithRoutingKey(ctx, eventType, key, payload)
+		h.topicNotifyHandler.PublishEventWithRoutingKeyAndEventID(ctx, eventType, key, eventID, payload)
 	}
 }

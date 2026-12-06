@@ -2,6 +2,7 @@ package pubsubhandler
 
 import (
 	"sync"
+	"time"
 )
 
 type broker struct {
@@ -17,14 +18,21 @@ func NewBrokerHandler() BrokerHandler {
 }
 
 // Publish delivers the message to every registered subscriber whose
-// subscription matches the topic. It is safe for concurrent use and never
-// blocks on a slow subscriber.
-func (b *broker) Publish(topic string, msg string) error {
+// subscription matches any of the topics, once per subscriber. A message with
+// a non-empty eventID is not delivered again to a subscriber that already
+// received that eventID (see subHandler.deliver). It is safe for concurrent use
+// and never blocks on a slow subscriber.
+func (b *broker) Publish(topics []string, msg string, eventID string) error {
+	if len(eventID) > eventIDMaxLen {
+		// not an id this service understands: treat it as no id, so the message is delivered.
+		eventID = ""
+	}
+
 	b.mu.RLock()
 	defer b.mu.RUnlock()
 
 	for s := range b.subs {
-		s.deliver(topic, msg)
+		s.deliver(topics, eventID, msg)
 	}
 
 	return nil
@@ -33,9 +41,12 @@ func (b *broker) Publish(topic string, msg string) error {
 // NewSubHandler creates a new subscriber and registers it to the broker.
 func (b *broker) NewSubHandler() SubHandler {
 	s := &subHandler{
-		broker: b,
-		ch:     make(chan message, subscriberBufferSize),
-		done:   make(chan struct{}),
+		broker:  b,
+		ch:      make(chan message, subscriberBufferSize),
+		done:    make(chan struct{}),
+		seenCap: seenCapDefault,
+		seenTTL: seenTTLDefault,
+		now:     time.Now,
 	}
 
 	b.mu.Lock()

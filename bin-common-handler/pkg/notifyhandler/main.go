@@ -143,6 +143,7 @@ type NotifyHandler interface {
 	PublishEvent(ctx context.Context, eventType string, data eventtopic.SubscriptionIdentifier)
 	PublishEventRaw(ctx context.Context, eventType string, dataType string, data []byte)
 	PublishEventWithRoutingKey(ctx context.Context, eventType string, routingKey string, data interface{})
+	PublishEventWithRoutingKeyAndEventID(ctx context.Context, eventType string, routingKey string, eventID string, data interface{})
 
 	PublishWebhook(ctx context.Context, customerID uuid.UUID, eventType string, data WebhookMessage)
 	PublishWebhookEvent(ctx context.Context, customerID uuid.UUID, eventType string, data WebhookEventMessage)

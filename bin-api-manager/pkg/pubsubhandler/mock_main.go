@@ -43,17 +43,17 @@ func (m *MockPubHandler) EXPECT() *MockPubHandlerMockRecorder {
 }
 
 // Publish mocks base method.
-func (m *MockPubHandler) Publish(topic, message string) error {
+func (m *MockPubHandler) Publish(topics []string, message, eventID string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Publish", topic, message)
+	ret := m.ctrl.Call(m, "Publish", topics, message, eventID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Publish indicates an expected call of Publish.
-func (mr *MockPubHandlerMockRecorder) Publish(topic, message any) *gomock.Call {
+func (mr *MockPubHandlerMockRecorder) Publish(topics, message, eventID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Publish", reflect.TypeOf((*MockPubHandler)(nil).Publish), topic, message)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Publish", reflect.TypeOf((*MockPubHandler)(nil).Publish), topics, message, eventID)
 }
 
 // MockSubHandler is a mock of SubHandler interface.
@@ -187,15 +187,15 @@ func (mr *MockBrokerHandlerMockRecorder) NewSubHandler() *gomock.Call {
 }
 
 // Publish mocks base method.
-func (m *MockBrokerHandler) Publish(topic, message string) error {
+func (m *MockBrokerHandler) Publish(topics []string, message, eventID string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Publish", topic, message)
+	ret := m.ctrl.Call(m, "Publish", topics, message, eventID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // Publish indicates an expected call of Publish.
-func (mr *MockBrokerHandlerMockRecorder) Publish(topic, message any) *gomock.Call {
+func (mr *MockBrokerHandlerMockRecorder) Publish(topics, message, eventID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Publish", reflect.TypeOf((*MockBrokerHandler)(nil).Publish), topic, message)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Publish", reflect.TypeOf((*MockBrokerHandler)(nil).Publish), topics, message, eventID)
 }

@@ -170,6 +170,18 @@ func (mr *MockNotifyHandlerMockRecorder) PublishEventWithRoutingKey(ctx, eventTy
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublishEventWithRoutingKey", reflect.TypeOf((*MockNotifyHandler)(nil).PublishEventWithRoutingKey), ctx, eventType, routingKey, data)
 }
 
+// PublishEventWithRoutingKeyAndEventID mocks base method.
+func (m *MockNotifyHandler) PublishEventWithRoutingKeyAndEventID(ctx context.Context, eventType, routingKey, eventID string, data any) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "PublishEventWithRoutingKeyAndEventID", ctx, eventType, routingKey, eventID, data)
+}
+
+// PublishEventWithRoutingKeyAndEventID indicates an expected call of PublishEventWithRoutingKeyAndEventID.
+func (mr *MockNotifyHandlerMockRecorder) PublishEventWithRoutingKeyAndEventID(ctx, eventType, routingKey, eventID, data any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublishEventWithRoutingKeyAndEventID", reflect.TypeOf((*MockNotifyHandler)(nil).PublishEventWithRoutingKeyAndEventID), ctx, eventType, routingKey, eventID, data)
+}
+
 // PublishWebhook mocks base method.
 func (m *MockNotifyHandler) PublishWebhook(ctx context.Context, customerID uuid.UUID, eventType string, data WebhookMessage) {
 	m.ctrl.T.Helper()

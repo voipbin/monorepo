@@ -72,7 +72,7 @@ func Test_Subscribe_prefix_matching(t *testing.T) {
 				}
 			}
 
-			if errPub := b.Publish(tt.topic, "test message"); errPub != nil {
+			if errPub := b.Publish([]string{tt.topic}, "test message", ""); errPub != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 			}
 
@@ -98,7 +98,7 @@ func Test_deliver_once_on_overlapping_prefixes(t *testing.T) {
 		t.Errorf("Wrong match. expect: ok, got: %v", errSub)
 	}
 
-	if errPub := b.Publish("customer_id:x:call_created", "test message"); errPub != nil {
+	if errPub := b.Publish([]string{"customer_id:x:call_created"}, "test message", ""); errPub != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 	}
 
@@ -142,7 +142,7 @@ func Test_Unsubscribe(t *testing.T) {
 		t.Errorf("Wrong match. expect: ok, got: %v", errUnsub)
 	}
 
-	if errPub := b.Publish("topic", "test message"); errPub != nil {
+	if errPub := b.Publish([]string{"topic"}, "test message", ""); errPub != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 	}
 
@@ -167,7 +167,7 @@ func Test_deliver_drop_on_full_buffer(t *testing.T) {
 	go func() {
 		defer close(chDone)
 		for i := 0; i < subscriberBufferSize+100; i++ {
-			if errPub := b.Publish("topic", fmt.Sprintf("message %d", i)); errPub != nil {
+			if errPub := b.Publish([]string{"topic"}, fmt.Sprintf("message %d", i), ""); errPub != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 			}
 		}
@@ -204,7 +204,7 @@ func Test_Publish_after_Terminate_no_delivery(t *testing.T) {
 
 	sub.Terminate()
 
-	if errPub := b.Publish("topic", "test message"); errPub != nil {
+	if errPub := b.Publish([]string{"topic"}, "test message", ""); errPub != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 	}
 
@@ -233,7 +233,7 @@ func Test_concurrent_publish_subscribe_terminate(t *testing.T) {
 				case <-stopPub:
 					return
 				default:
-					_ = b.Publish("topic", fmt.Sprintf("message from publisher %d", n))
+					_ = b.Publish([]string{"topic"}, fmt.Sprintf("message from publisher %d", n), "")
 				}
 			}
 		}(i)
