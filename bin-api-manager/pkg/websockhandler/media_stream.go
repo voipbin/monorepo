@@ -23,6 +23,7 @@ func (h *websockHandler) mediaStreamRun(
 	r *http.Request,
 	referenceType cmexternalmedia.ReferenceType,
 	referenceID uuid.UUID,
+	streamReferenceID uuid.UUID,
 	mediaMode string,
 	directionListen string,
 	directionSpeak string,
@@ -55,7 +56,7 @@ func (h *websockHandler) mediaStreamRun(
 	}()
 	log.Debugf("Created a new websocket correctly.")
 
-	st, err := h.streamHandler.Start(ctx, ws, referenceType, referenceID, resolvedMediaMode, resolvedListen, resolvedSpeak)
+	st, err := h.streamHandler.Start(ctx, ws, referenceType, referenceID, streamReferenceID, resolvedMediaMode, resolvedListen, resolvedSpeak)
 	if err != nil {
 		log.Errorf("Could not start the stream handler. err: %v", err)
 		return err

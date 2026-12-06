@@ -23,7 +23,7 @@ import (
 // WebsockHandler defines
 type WebsockHandler interface {
 	RunSubscription(ctx context.Context, w http.ResponseWriter, r *http.Request, a *auth.AuthIdentity) error
-	RunMediaStream(ctx context.Context, w http.ResponseWriter, r *http.Request, referenceType cmexternalmedia.ReferenceType, referenceID uuid.UUID, mediaMode string, directionListen string, directionSpeak string) error
+	RunMediaStream(ctx context.Context, w http.ResponseWriter, r *http.Request, referenceType cmexternalmedia.ReferenceType, referenceID uuid.UUID, streamReferenceID uuid.UUID, mediaMode string, directionListen string, directionSpeak string) error
 }
 
 var upgrader = websocket.Upgrader{

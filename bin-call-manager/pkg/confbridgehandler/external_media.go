@@ -66,10 +66,30 @@ func (h *confbridgeHandler) ExternalMediaStart(
 	res, err := h.AddExternalMediaID(ctx, id, tmp.ID)
 	if err != nil {
 		log.Errorf("Could not update the external media id. err: %v", err)
+		h.stopStartedExternalMedia(ctx, tmp.ID)
 		return nil, err
 	}
 
+	// the confbridge may have started terminating before the id was registered. Terminating
+	// stops only the registered ids, so this external media would be left running.
+	if res.Status == confbridge.StatusTerminating || res.Status == confbridge.StatusTerminated || res.TMDelete != nil {
+		log.Infof("The confbridge is terminating. Stop the started external media. status: %s", res.Status)
+		h.stopStartedExternalMedia(ctx, tmp.ID)
+		return nil, fmt.Errorf("the confbridge is terminating")
+	}
+
 	return res, nil
+}
+
+// stopStartedExternalMedia stops the external media that was just started, best effort,
+// on a context detached from the request.
+func (h *confbridgeHandler) stopStartedExternalMedia(ctx context.Context, externalMediaID uuid.UUID) {
+	if _, err := h.externalMediaHandler.Stop(context.WithoutCancel(ctx), externalMediaID); err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":              "stopStartedExternalMedia",
+			"external_media_id": externalMediaID,
+		}).Infof("Could not stop the external media (it may have already ended). err: %v", err)
+	}
 }
 
 // ExternalMediaStop stops a specific external media on the confbridge

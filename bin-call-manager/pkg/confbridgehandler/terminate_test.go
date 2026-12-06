@@ -2,14 +2,17 @@ package confbridgehandler
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 
 	"monorepo/bin-call-manager/models/confbridge"
+	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/pkg/bridgehandler"
 	"monorepo/bin-call-manager/pkg/cachehandler"
 	"monorepo/bin-call-manager/pkg/channelhandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
+	"monorepo/bin-call-manager/pkg/externalmediahandler"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -177,6 +180,81 @@ func Test_Terminate(t *testing.T) {
 			mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminated, tt.responseConfbridge)
 
 			if err := h.Terminate(ctx, tt.id); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
+	}
+}
+
+func Test_Terminating_stopsExternalMedias(t *testing.T) {
+	id := uuid.FromStringOrNil("3f0b8d1a-7c11-4a33-9d3e-0a5b6c7d8e91")
+	em1 := uuid.FromStringOrNil("3f0b8d1a-7c11-4a33-9d3e-0a5b6c7d8e92")
+	em2 := uuid.FromStringOrNil("3f0b8d1a-7c11-4a33-9d3e-0a5b6c7d8e93")
+
+	tests := []struct {
+		name string
+
+		bridgeID string
+		stopErr  error
+	}{
+		{name: "stops every external media before the bridge is destroyed", bridgeID: "bridge-1"},
+		{name: "a failing stop does not block the bridge destroy", bridgeID: "bridge-1", stopErr: errors.New("channel not found")},
+		{name: "stops the external medias when no bridge is allocated", bridgeID: ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockDB := dbhandler.NewMockDBHandler(mc)
+			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+			mockBridge := bridgehandler.NewMockBridgeHandler(mc)
+			mockExternal := externalmediahandler.NewMockExternalMediaHandler(mc)
+
+			h := &confbridgeHandler{
+				db:                   mockDB,
+				notifyHandler:        mockNotify,
+				bridgeHandler:        mockBridge,
+				externalMediaHandler: mockExternal,
+			}
+			ctx := context.Background()
+
+			before := &confbridge.Confbridge{
+				Identity: commonidentity.Identity{ID: id},
+				Type:     confbridge.TypeConference,
+				Status:   confbridge.StatusProgressing,
+				BridgeID: tt.bridgeID,
+			}
+			terminating := &confbridge.Confbridge{
+				Identity:         commonidentity.Identity{ID: id},
+				Type:             confbridge.TypeConference,
+				Status:           confbridge.StatusTerminating,
+				BridgeID:         tt.bridgeID,
+				ExternalMediaIDs: []uuid.UUID{em1, em2},
+			}
+
+			mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
+			mockDB.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminating).Return(nil)
+			mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+			mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
+
+			calls := []any{
+				mockExternal.EXPECT().Stop(ctx, em1).Return(&externalmedia.ExternalMedia{}, tt.stopErr),
+				mockExternal.EXPECT().Stop(ctx, em2).Return(&externalmedia.ExternalMedia{}, tt.stopErr),
+			}
+			if tt.bridgeID != "" {
+				calls = append(calls, mockBridge.EXPECT().Destroy(ctx, tt.bridgeID).Return(nil))
+			} else {
+				// no bridge: Terminate runs right away.
+				mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+				mockDB.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminated).Return(nil)
+				mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+				mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminated, terminating)
+			}
+			gomock.InOrder(calls...)
+
+			if _, err := h.Terminating(ctx, id); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

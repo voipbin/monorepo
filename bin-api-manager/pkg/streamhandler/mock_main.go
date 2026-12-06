@@ -46,16 +46,16 @@ func (m *MockStreamHandler) EXPECT() *MockStreamHandlerMockRecorder {
 }
 
 // Start mocks base method.
-func (m *MockStreamHandler) Start(ctx context.Context, ws *websocket.Conn, referenceType externalmedia.ReferenceType, referenceID uuid.UUID, mediaMode streamrelay.MediaMode, directionListen, directionSpeak streamrelay.Direction) (*stream.Stream, error) {
+func (m *MockStreamHandler) Start(ctx context.Context, ws *websocket.Conn, referenceType externalmedia.ReferenceType, referenceID, streamReferenceID uuid.UUID, mediaMode streamrelay.MediaMode, directionListen, directionSpeak streamrelay.Direction) (*stream.Stream, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Start", ctx, ws, referenceType, referenceID, mediaMode, directionListen, directionSpeak)
+	ret := m.ctrl.Call(m, "Start", ctx, ws, referenceType, referenceID, streamReferenceID, mediaMode, directionListen, directionSpeak)
 	ret0, _ := ret[0].(*stream.Stream)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Start indicates an expected call of Start.
-func (mr *MockStreamHandlerMockRecorder) Start(ctx, ws, referenceType, referenceID, mediaMode, directionListen, directionSpeak any) *gomock.Call {
+func (mr *MockStreamHandlerMockRecorder) Start(ctx, ws, referenceType, referenceID, streamReferenceID, mediaMode, directionListen, directionSpeak any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockStreamHandler)(nil).Start), ctx, ws, referenceType, referenceID, mediaMode, directionListen, directionSpeak)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockStreamHandler)(nil).Start), ctx, ws, referenceType, referenceID, streamReferenceID, mediaMode, directionListen, directionSpeak)
 }

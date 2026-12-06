@@ -45,17 +45,17 @@ func (m *MockWebsockHandler) EXPECT() *MockWebsockHandlerMockRecorder {
 }
 
 // RunMediaStream mocks base method.
-func (m *MockWebsockHandler) RunMediaStream(ctx context.Context, w http.ResponseWriter, r *http.Request, referenceType externalmedia.ReferenceType, referenceID uuid.UUID, mediaMode, directionListen, directionSpeak string) error {
+func (m *MockWebsockHandler) RunMediaStream(ctx context.Context, w http.ResponseWriter, r *http.Request, referenceType externalmedia.ReferenceType, referenceID, streamReferenceID uuid.UUID, mediaMode, directionListen, directionSpeak string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "RunMediaStream", ctx, w, r, referenceType, referenceID, mediaMode, directionListen, directionSpeak)
+	ret := m.ctrl.Call(m, "RunMediaStream", ctx, w, r, referenceType, referenceID, streamReferenceID, mediaMode, directionListen, directionSpeak)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // RunMediaStream indicates an expected call of RunMediaStream.
-func (mr *MockWebsockHandlerMockRecorder) RunMediaStream(ctx, w, r, referenceType, referenceID, mediaMode, directionListen, directionSpeak any) *gomock.Call {
+func (mr *MockWebsockHandlerMockRecorder) RunMediaStream(ctx, w, r, referenceType, referenceID, streamReferenceID, mediaMode, directionListen, directionSpeak any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunMediaStream", reflect.TypeOf((*MockWebsockHandler)(nil).RunMediaStream), ctx, w, r, referenceType, referenceID, mediaMode, directionListen, directionSpeak)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunMediaStream", reflect.TypeOf((*MockWebsockHandler)(nil).RunMediaStream), ctx, w, r, referenceType, referenceID, streamReferenceID, mediaMode, directionListen, directionSpeak)
 }
 
 // RunSubscription mocks base method.

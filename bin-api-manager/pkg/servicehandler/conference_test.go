@@ -758,7 +758,8 @@ func Test_ConferenceMediaStreamStart(t *testing.T) {
 					ID:         uuid.FromStringOrNil("9543aae2-eb4a-11ee-987e-e725fbe471f2"),
 					CustomerID: uuid.FromStringOrNil("5f621078-8e5f-11ee-97b2-cfe7337b701c"),
 				},
-				TMDelete: nil,
+				ConfbridgeID: uuid.FromStringOrNil("2f1a0c3e-7b8d-4e6f-9a10-b2c3d4e5f607"),
+				TMDelete:     nil,
 			},
 			[]*cfconference.WebhookMessage{
 				{
@@ -787,7 +788,7 @@ func Test_ConferenceMediaStreamStart(t *testing.T) {
 			ctx := context.Background()
 
 			mockReq.EXPECT().ConferenceV1ConferenceGet(ctx, tt.conferenceID).Return(tt.responseConference, nil)
-			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeConfbridge, tt.responseConference.ConfbridgeID, tt.mediaMode, "", "").Return(nil)
+			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeConfbridge, tt.responseConference.ConfbridgeID, tt.responseConference.ID, tt.mediaMode, "", "").Return(nil)
 
 			if err := h.ConferenceMediaStreamStart(ctx, tt.agent, tt.conferenceID, tt.mediaMode, tt.writer, tt.request); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)

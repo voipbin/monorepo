@@ -452,7 +452,7 @@ func (h *serviceHandler) ConferenceMediaStreamStart(ctx context.Context, a *auth
 		return serviceerrors.ErrPermissionDenied
 	}
 
-	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeConfbridge, c.ConfbridgeID, mediaMode, "", ""); errRun != nil {
+	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeConfbridge, c.ConfbridgeID, c.ID, mediaMode, "", ""); errRun != nil {
 		log.Errorf("Could not run the meida stream handler correctly. err: %v", errRun)
 		return errRun
 	}

@@ -23,6 +23,7 @@ func (h *streamHandler) Start(
 	ws *websocket.Conn,
 	referenceType cmexternalmedia.ReferenceType,
 	referenceID uuid.UUID,
+	streamReferenceID uuid.UUID,
 	mediaMode streamrelay.MediaMode,
 	directionListen streamrelay.Direction,
 	directionSpeak streamrelay.Direction,
@@ -39,20 +40,7 @@ func (h *streamHandler) Start(
 	id := h.utilHandler.UUIDCreate()
 	log = log.WithField("id", id)
 
-	em, err := h.reqHandler.CallV1ExternalMediaStart(
-		ctx,
-		id,
-		referenceType,
-		referenceID,
-		mediaStreamExternalHost,
-		string(cmexternalmedia.EncapsulationNone),
-		string(cmexternalmedia.TransportWebsocket),
-		"", // transportData
-		mediaStreamConnectionType,
-		mediaStreamExternalMediaFormat,
-		directionListen.ExternalMediaDirection(),
-		directionSpeak.ExternalMediaDirection(),
-	)
+	em, err := h.startExternalMedia(ctx, id, referenceType, referenceID, directionListen, directionSpeak)
 	if err != nil {
 		log.Errorf("Could not start the external media. err: %v", err)
 		return nil, fmt.Errorf("could not start the external media. err: %w", err)
@@ -71,7 +59,7 @@ func (h *streamHandler) Start(
 	relay := streamrelay.New(astConn, ws, streamrelay.Config{
 		StreamID:        id.String(),
 		ReferenceType:   pullReferenceType(referenceType),
-		ReferenceID:     referenceID.String(),
+		ReferenceID:     streamReferenceID.String(),
 		MediaMode:       mediaMode,
 		DirectionListen: directionListen,
 		DirectionSpeak:  directionSpeak,
@@ -96,4 +84,71 @@ func pullReferenceType(referenceType cmexternalmedia.ReferenceType) streamrelay.
 		return streamrelay.ReferenceTypeConference
 	}
 	return streamrelay.ReferenceTypeCall
+}
+
+// startExternalMedia starts the external media of the pull target and returns it with its media URI.
+//
+// A conference pull is started through the confbridge, which registers the external media on
+// the confbridge. The confbridge termination stops the registered external medias, which is what
+// ends the stream of the customer when the conference ends. The generic start does not register.
+func (h *streamHandler) startExternalMedia(
+	ctx context.Context,
+	id uuid.UUID,
+	referenceType cmexternalmedia.ReferenceType,
+	referenceID uuid.UUID,
+	directionListen streamrelay.Direction,
+	directionSpeak streamrelay.Direction,
+) (*cmexternalmedia.ExternalMedia, error) {
+	if referenceType != cmexternalmedia.ReferenceTypeConfbridge {
+		return h.reqHandler.CallV1ExternalMediaStart(
+			ctx,
+			id,
+			referenceType,
+			referenceID,
+			mediaStreamExternalHost,
+			string(cmexternalmedia.EncapsulationNone),
+			string(cmexternalmedia.TransportWebsocket),
+			"", // transportData
+			mediaStreamConnectionType,
+			mediaStreamExternalMediaFormat,
+			directionListen.ExternalMediaDirection(),
+			directionSpeak.ExternalMediaDirection(),
+		)
+	}
+
+	// a confbridge is always both direction, so the request carries no direction.
+	if _, err := h.reqHandler.CallV1ConfbridgeExternalMediaStart(
+		ctx,
+		referenceID,
+		id,
+		mediaStreamExternalHost,
+		string(cmexternalmedia.EncapsulationNone),
+		string(cmexternalmedia.TransportWebsocket),
+		"", // transportData
+		mediaStreamConnectionType,
+		mediaStreamExternalMediaFormat,
+	); err != nil {
+		// the request may have succeeded in call-manager even though it failed here.
+		h.stopExternalMedia(ctx, id)
+		return nil, err
+	}
+
+	em, err := h.reqHandler.CallV1ExternalMediaGet(ctx, id)
+	if err != nil {
+		h.stopExternalMedia(ctx, id)
+		return nil, fmt.Errorf("could not get the external media. err: %w", err)
+	}
+
+	return em, nil
+}
+
+// stopExternalMedia stops the external media, best effort, on a context detached from ctx
+// (ctx may already be done).
+func (h *streamHandler) stopExternalMedia(ctx context.Context, id uuid.UUID) {
+	if _, err := h.reqHandler.CallV1ExternalMediaStop(context.WithoutCancel(ctx), id); err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":              "stopExternalMedia",
+			"external_media_id": id,
+		}).Debugf("Could not stop the external media (it may have already ended). err: %v", err)
+	}
 }

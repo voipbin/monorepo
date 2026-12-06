@@ -81,7 +81,7 @@ Messages
       "custom": "order-42"
     }
 
-``reference_type`` is ``call`` or ``conference``. ``direction`` is ``both`` and ``both`` for a conference stream. ``custom`` is the value you set on a push stream and is omitted otherwise.
+``reference_type`` is ``call`` or ``conference``. ``reference_id`` is the id you connected with: the call id for ``call`` and the conference id for ``conference``. ``direction`` is ``both`` and ``both`` for a conference stream. ``custom`` is the value you set on a push stream and is omitted otherwise.
 
 **media** (both directions, ``json`` mode only)
 
@@ -147,7 +147,7 @@ Pull: Options
      - ``none``, ``in``, ``out``, ``both``
      - ``out``
 
-An invalid value is answered with HTTP 400 before the upgrade. ``direction_listen`` and ``direction_speak`` cannot both be ``none``. The call or conference must be ``progressing``. Permissions are the same as for the other call and conference endpoints.
+An invalid value is answered with HTTP 400 before the upgrade. ``direction_listen`` and ``direction_speak`` cannot both be ``none``. The call or conference must be ``progressing``. Permissions are the same as for the other call and conference endpoints. A conference accepts a limited number of simultaneous pull streams.
 
 .. note:: **Breaking change**
 
