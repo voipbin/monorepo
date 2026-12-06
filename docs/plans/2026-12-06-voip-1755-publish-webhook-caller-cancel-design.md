@@ -19,5 +19,6 @@
 `bin-common-handler` alone builds no service. The path filter (`.circleci/config.yml`) maps `bin-<svc>/.*` to `run-bin-<svc>`, and interpret-manager and transcribe-manager are auto-deploy services. The PR also adds one accurate doc sentence (a new `Webhook Delivery` section at the end of each file) to `bin-interpret-manager/docs/dependencies.md` and `bin-transcribe-manager/docs/dependencies.md` (webhook publish is detached from the caller ctx, by `notifyhandler`). The sentence is written as an accurate fact about the call path, and its second purpose is to change a file under each service directory (the docs sync table of CLAUDE.md has no entry for it, so the PR body states the reason). Both services then build and deploy on main with the fixed common handler. Other services pick it up on their next build.
 
 ## 5. Verification
-- RED/GREEN: the new test (value kept, ctx live) on main and after the fix. Full `bin-common-handler` verification workflow; `go build ./...` of interpret-manager and transcribe-manager.
-- Not verified here: production log check (done after deploy).
+- RED/GREEN: the new test (ctx live, no deadline, value kept; the caller ctx is already canceled and expired) on main and after the fix. In `bin-common-handler`: `go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run -v --timeout 5m` (check that `contextcheck` is clean). In interpret-manager and transcribe-manager: `go mod vendor && go build ./...`.
+- Mutation check: replacing `context.WithoutCancel(ctx)` with `ctx` or `context.Background()` must fail the test.
+- Not verified here: production log check (done after deploy), the real rebuild and deploy of both services (depends on CI after merge), the number of errors the fix removes.
