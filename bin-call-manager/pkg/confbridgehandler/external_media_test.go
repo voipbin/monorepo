@@ -2,6 +2,7 @@ package confbridgehandler
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 
@@ -173,6 +174,104 @@ func Test_ExternalMediaStop(t *testing.T) {
 
 			if !reflect.DeepEqual(tt.responseConfbridge, res) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.responseConfbridge, res)
+			}
+		})
+	}
+}
+
+func Test_ExternalMediaStart_cleanup(t *testing.T) {
+	id := uuid.FromStringOrNil("6a1f0c52-0d4e-4f8a-9b1c-2d3e4f5a6b71")
+	externalMediaID := uuid.FromStringOrNil("6a1f0c52-0d4e-4f8a-9b1c-2d3e4f5a6b72")
+
+	tests := []struct {
+		name string
+
+		addErr     error
+		afterAdd   *confbridge.Confbridge
+		stopErr    error
+		expectFail bool
+	}{
+		{
+			name:       "add fails, the started external media is stopped",
+			addErr:     errors.New("db error"),
+			expectFail: true,
+		},
+		{
+			name: "add succeeds but the confbridge is terminating, the external media is stopped",
+			afterAdd: &confbridge.Confbridge{
+				Identity:         commonidentity.Identity{ID: id},
+				Status:           confbridge.StatusTerminating,
+				ExternalMediaIDs: []uuid.UUID{externalMediaID},
+			},
+			expectFail: true,
+		},
+		{
+			name: "add succeeds but the confbridge is terminated, a failing stop still returns the error",
+			afterAdd: &confbridge.Confbridge{
+				Identity:         commonidentity.Identity{ID: id},
+				Status:           confbridge.StatusTerminated,
+				ExternalMediaIDs: []uuid.UUID{externalMediaID},
+			},
+			stopErr:    errors.New("channel not found"),
+			expectFail: true,
+		},
+		{
+			name: "add succeeds on a progressing confbridge, nothing is stopped",
+			afterAdd: &confbridge.Confbridge{
+				Identity:         commonidentity.Identity{ID: id},
+				Status:           confbridge.StatusProgressing,
+				ExternalMediaIDs: []uuid.UUID{externalMediaID},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockDB := dbhandler.NewMockDBHandler(mc)
+			mockExternal := externalmediahandler.NewMockExternalMediaHandler(mc)
+
+			h := &confbridgeHandler{
+				db:                   mockDB,
+				externalMediaHandler: mockExternal,
+			}
+			ctx := context.Background()
+
+			before := &confbridge.Confbridge{
+				Identity: commonidentity.Identity{ID: id},
+				Status:   confbridge.StatusProgressing,
+			}
+			started := &externalmedia.ExternalMedia{ID: externalMediaID}
+
+			mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
+			mockExternal.EXPECT().Start(
+				ctx, externalMediaID, externalmedia.ReferenceTypeConfbridge, id, "INCOMING",
+				externalmedia.EncapsulationNone, externalmedia.TransportWebsocket, "", "server", "slin",
+				externalmedia.DirectionBoth, externalmedia.DirectionBoth,
+			).Return(started, nil)
+			mockDB.EXPECT().ConfbridgeAddExternalMediaID(ctx, id, externalMediaID).Return(tt.addErr)
+			if tt.addErr == nil {
+				mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(tt.afterAdd, nil)
+			}
+			if tt.expectFail {
+				// the cleanup runs on a context detached from the caller, so match any context.
+				mockExternal.EXPECT().Stop(gomock.Any(), externalMediaID).Return(&externalmedia.ExternalMedia{}, tt.stopErr)
+			}
+
+			res, err := h.ExternalMediaStart(
+				ctx, id, externalMediaID, "INCOMING",
+				externalmedia.EncapsulationNone, externalmedia.TransportWebsocket, "", "server", "slin",
+			)
+			if tt.expectFail {
+				if err == nil || res != nil {
+					t.Errorf("Wrong match. expect: error, got res: %v, err: %v", res, err)
+				}
+				return
+			}
+			if err != nil || res == nil {
+				t.Errorf("Wrong match. expect: ok, got res: %v, err: %v", res, err)
 			}
 		})
 	}

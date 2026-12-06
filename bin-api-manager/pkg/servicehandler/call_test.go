@@ -1079,7 +1079,7 @@ func Test_CallMediaStreamStart(t *testing.T) {
 			ctx := context.Background()
 
 			mockReq.EXPECT().CallV1CallGet(ctx, tt.callID).Return(tt.responseCall, nil)
-			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeCall, tt.callID, tt.mediaMode, tt.dirListen, tt.dirSpeak).Return(nil)
+			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeCall, tt.callID, tt.callID, tt.mediaMode, tt.dirListen, tt.dirSpeak).Return(nil)
 
 			if err := h.CallMediaStreamStart(ctx, tt.agent, tt.callID, tt.mediaMode, tt.dirListen, tt.dirSpeak, tt.writer, tt.request); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)

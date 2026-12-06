@@ -38,6 +38,11 @@ func (h *confbridgeHandler) Terminating(ctx context.Context, id uuid.UUID) (*con
 	}
 	log.WithField("confbridge", res).Debugf("Updated confbridge status to terminating. confbridge_id: %s", res.ID)
 
+	// stop the external medias (e.g. the media stream pull) before the bridge goes away. each stop
+	// hangs up the external media channel, which closes its websocket and lets the stream owner
+	// finish the stream. a failure here must not block the termination.
+	h.stopExternalMedias(ctx, res)
+
 	if res.BridgeID == "" {
 		// no bridge allocated yet. just terminate the confbridge
 		if errTerminate := h.Terminate(ctx, res.ID); errTerminate != nil {
@@ -85,4 +90,19 @@ func (h *confbridgeHandler) Terminate(ctx context.Context, id uuid.UUID) error {
 	log.WithField("confbridge", cb).Debugf("Updated confbridge status to terminating. confbridge_id: %s", cb.ID)
 
 	return nil
+}
+
+// stopExternalMedias stops every external media registered on the confbridge.
+// Failures are logged only: the external media may already be stopped by its owner.
+func (h *confbridgeHandler) stopExternalMedias(ctx context.Context, cb *confbridge.Confbridge) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":          "stopExternalMedias",
+		"confbridge_id": cb.ID,
+	})
+
+	for _, emID := range cb.ExternalMediaIDs {
+		if _, err := h.externalMediaHandler.Stop(ctx, emID); err != nil {
+			log.Infof("Could not stop the external media (it may have already ended). external_media_id: %s, err: %v", emID, err)
+		}
+	}
 }

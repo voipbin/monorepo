@@ -717,7 +717,7 @@ func (h *serviceHandler) CallMediaStreamStart(ctx context.Context, a *auth.AuthI
 		return serviceerrors.ErrPermissionDenied
 	}
 
-	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeCall, callID, mediaMode, directionListen, directionSpeak); errRun != nil {
+	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeCall, callID, callID, mediaMode, directionListen, directionSpeak); errRun != nil {
 		log.Errorf("Could not run the meida stream handler correctly. err: %v", errRun)
 		return errRun
 	}

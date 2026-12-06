@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/gofrs/uuid"
+	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-call-manager/models/confbridge"
 	"monorepo/bin-call-manager/models/externalmedia"
@@ -60,6 +61,7 @@ func Test_ExternalMediaStart_cov2_errors(t *testing.T) {
 					externalmedia.EncapsulationRTP, externalmedia.TransportUDP, "", "client", "ulaw",
 					externalmedia.DirectionBoth, externalmedia.DirectionBoth).Return(&externalmedia.ExternalMedia{ID: cov2ExtID}, nil)
 				m.db.EXPECT().ConfbridgeAddExternalMediaID(ctx, cov2CBID, cov2ExtID).Return(errCov2)
+				m.ext.EXPECT().Stop(gomock.Any(), cov2ExtID).Return(&externalmedia.ExternalMedia{}, nil)
 			},
 			expectIs: errCov2,
 		},

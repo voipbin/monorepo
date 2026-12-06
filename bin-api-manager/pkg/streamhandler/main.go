@@ -37,6 +37,7 @@ type StreamHandler interface {
 		ws *websocket.Conn,
 		referenceType cmexternalmedia.ReferenceType,
 		referenceID uuid.UUID,
+		streamReferenceID uuid.UUID,
 		mediaMode streamrelay.MediaMode,
 		directionListen streamrelay.Direction,
 		directionSpeak streamrelay.Direction,
