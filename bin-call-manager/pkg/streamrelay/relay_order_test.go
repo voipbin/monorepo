@@ -176,7 +176,7 @@ func Test_Relay_PacingStartsWithALeadThenRealTime(t *testing.T) {
 	start := time.Now()
 	h.sendAudio(t, 30) // 600 ms
 	waitFor(t, "lead frames", func() bool { return h.ast.binaryCount() >= 5 })
-	if time.Since(start) > 150*time.Millisecond {
+	if time.Since(start) > 50*time.Millisecond { // 5 frames at one per 20 ms would take 80 ms without the lead
 		t.Fatalf("the first frames were not sent at once: %v", time.Since(start))
 	}
 	time.Sleep(100 * time.Millisecond)

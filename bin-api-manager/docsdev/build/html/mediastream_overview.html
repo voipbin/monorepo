@@ -745,7 +745,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">conference</span></code>. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is present for calls. <code class="docutils literal notranslate"><span class="pre">custom</span></code> is the value you set on a push stream and is omitted otherwise.</p>
+<p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">conference</span></code>. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> and <code class="docutils literal notranslate"><span class="pre">both</span></code> for a conference stream. <code class="docutils literal notranslate"><span class="pre">custom</span></code> is the value you set on a push stream and is omitted otherwise.</p>
 <p><strong>media</strong> (both directions, <code class="docutils literal notranslate"><span class="pre">json</span></code> mode only)</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;media&quot;</span><span class="p">,</span> <span class="s2">&quot;payload&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;base64 of 16-bit PCM&gt;&quot;</span><span class="p">}</span>
 </pre></div>
@@ -924,8 +924,8 @@ GET https://api.voipbin.net/v1.0/conferences/&lt;conference-id&gt;/media_stream?
 <tr class="row-even"><td><p>HTTP 400 on connect</p></td>
 <td><p>Check <code class="docutils literal notranslate"><span class="pre">media_mode</span></code> and the direction values</p></td>
 </tr>
-<tr class="row-odd"><td><p>Connection refused or not found</p></td>
-<td><p>Verify the call or conference is active and <code class="docutils literal notranslate"><span class="pre">progressing</span></code></p></td>
+<tr class="row-odd"><td><p>HTTP 404 on connect, or the connection opens and closes at once</p></td>
+<td><p>Verify the call or conference exists and is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. If the media channel cannot be created after the upgrade, the connection is closed without a <code class="docutils literal notranslate"><span class="pre">stop</span></code> message</p></td>
 </tr>
 <tr class="row-even"><td><p>401 Unauthorized</p></td>
 <td><p>Check the token and the permissions</p></td>

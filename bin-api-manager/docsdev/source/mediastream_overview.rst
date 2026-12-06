@@ -81,7 +81,7 @@ Messages
       "custom": "order-42"
     }
 
-``reference_type`` is ``call`` or ``conference``. ``direction`` is present for calls. ``custom`` is the value you set on a push stream and is omitted otherwise.
+``reference_type`` is ``call`` or ``conference``. ``direction`` is ``both`` and ``both`` for a conference stream. ``custom`` is the value you set on a push stream and is omitted otherwise.
 
 **media** (both directions, ``json`` mode only)
 
@@ -262,8 +262,8 @@ Troubleshooting
      - Solution
    * - HTTP 400 on connect
      - Check ``media_mode`` and the direction values
-   * - Connection refused or not found
-     - Verify the call or conference is active and ``progressing``
+   * - HTTP 404 on connect, or the connection opens and closes at once
+     - Verify the call or conference exists and is ``progressing``. If the media channel cannot be created after the upgrade, the connection is closed without a ``stop`` message
    * - 401 Unauthorized
      - Check the token and the permissions
    * - Push stream never connects
