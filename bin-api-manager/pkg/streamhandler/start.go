@@ -50,8 +50,8 @@ func (h *streamHandler) Start(
 		"", // transportData
 		mediaStreamConnectionType,
 		mediaStreamExternalMediaFormat,
-		cmexternalmedia.Direction(directionListen),
-		cmexternalmedia.Direction(directionSpeak),
+		directionListen.ExternalMediaDirection(),
+		directionSpeak.ExternalMediaDirection(),
 	)
 	if err != nil {
 		log.Errorf("Could not start the external media. err: %v", err)

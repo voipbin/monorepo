@@ -20,6 +20,7 @@ import (
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/pkg/dbhandler"
 	"monorepo/bin-call-manager/pkg/externalmediahandler"
+	"monorepo/bin-call-manager/pkg/streamrelay"
 )
 
 // wsPair returns a websocket connection dialed by the code under test (client) and the
@@ -185,5 +186,31 @@ func Test_runMediaStreamPush_stopsExternalMediaWhenStreamEnds(t *testing.T) {
 	case <-done:
 	case <-time.After(3 * time.Second):
 		t.Fatal("runMediaStreamPush did not return")
+	}
+}
+
+func Test_runMediaStreamPush_noneDirectionsReachExternalMediaStart(t *testing.T) {
+	tests := []struct {
+		name       string
+		listen     streamrelay.Direction
+		speak      streamrelay.Direction
+		wantListen externalmedia.Direction
+		wantSpeak  externalmedia.Direction
+	}{
+		{"listen none", streamrelay.DirectionNone, streamrelay.DirectionOut, externalmedia.DirectionNone, externalmedia.DirectionOut},
+		{"speak none", streamrelay.DirectionIn, streamrelay.DirectionNone, externalmedia.DirectionIn, externalmedia.DirectionNone},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newPushFixture(t)
+			custClient, _ := wsPair(t, "")
+			f.h.mediaStreamDialCustomer = func(context.Context, string) (*websocket.Conn, error) { return custClient, nil }
+			f.mockExtMed.EXPECT().Start(gomock.Any(), f.emID, externalmedia.ReferenceTypeCall, f.callID, "INCOMING", externalmedia.EncapsulationNone, externalmedia.TransportWebsocket, "", "server", "slin", tt.wantListen, tt.wantSpeak).Return(nil, fmt.Errorf("stop here"))
+
+			cfg := pushTestConfig
+			cfg.directionListen = tt.listen
+			cfg.directionSpeak = tt.speak
+			f.h.runMediaStreamPush(context.Background(), f.callID, cfg)
+		})
 	}
 }

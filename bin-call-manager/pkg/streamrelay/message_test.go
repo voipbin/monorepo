@@ -1,6 +1,10 @@
 package streamrelay
 
-import "testing"
+import (
+	"testing"
+
+	"monorepo/bin-call-manager/models/externalmedia"
+)
 
 func Test_IsValidMarkName(t *testing.T) {
 	tests := []struct {
@@ -79,5 +83,22 @@ func Test_ParseCustomerEvent(t *testing.T) {
 				t.Errorf("got %q, want %q", got, tt.want)
 			}
 		})
+	}
+}
+
+func Test_Direction_ExternalMediaDirection(t *testing.T) {
+	tests := []struct {
+		in   Direction
+		want externalmedia.Direction
+	}{
+		{DirectionNone, externalmedia.DirectionNone},
+		{DirectionIn, externalmedia.DirectionIn},
+		{DirectionOut, externalmedia.DirectionOut},
+		{DirectionBoth, externalmedia.DirectionBoth},
+	}
+	for _, tt := range tests {
+		if got := tt.in.ExternalMediaDirection(); got != tt.want {
+			t.Errorf("ExternalMediaDirection(%q) = %q, want %q", tt.in, got, tt.want)
+		}
 	}
 }

@@ -180,8 +180,8 @@ func (h *callHandler) runMediaStreamPush(ctx context.Context, callID uuid.UUID, 
 		"", // transportData
 		mediaStreamConnectionType,
 		mediaStreamExternalMediaFormat,
-		externalmedia.Direction(cfg.directionListen),
-		externalmedia.Direction(cfg.directionSpeak),
+		cfg.directionListen.ExternalMediaDirection(),
+		cfg.directionSpeak.ExternalMediaDirection(),
 	)
 	if err != nil {
 		log.Errorf("Could not start the external media. step: external_media_start, err: %v", err)

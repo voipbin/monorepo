@@ -74,3 +74,33 @@ func Test_pullReferenceType(t *testing.T) {
 		t.Errorf("call must map to call")
 	}
 }
+
+func Test_Start_noneDirectionsReachExternalMediaStart(t *testing.T) {
+	tests := []struct {
+		name       string
+		listen     streamrelay.Direction
+		speak      streamrelay.Direction
+		wantListen cmexternalmedia.Direction
+		wantSpeak  cmexternalmedia.Direction
+	}{
+		{"listen none", streamrelay.DirectionNone, streamrelay.DirectionOut, cmexternalmedia.DirectionNone, cmexternalmedia.DirectionOut},
+		{"speak none", streamrelay.DirectionIn, streamrelay.DirectionNone, cmexternalmedia.DirectionIn, cmexternalmedia.DirectionNone},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+			mockReq := requesthandler.NewMockRequestHandler(mc)
+			mockUtil := utilhandler.NewMockUtilHandler(mc)
+			h := &streamHandler{reqHandler: mockReq, utilHandler: mockUtil}
+			id := uuid.FromStringOrNil("5ca1ab1e-02f8-11ec-863a-abd78c8246c7")
+			refID := uuid.FromStringOrNil("3ba00ae0-02f8-11ec-863a-abd78c8246c7")
+			mockUtil.EXPECT().UUIDCreate().Return(id)
+			mockReq.EXPECT().CallV1ExternalMediaStart(gomock.Any(), id, cmexternalmedia.ReferenceTypeCall, refID, "INCOMING", string(cmexternalmedia.EncapsulationNone), string(cmexternalmedia.TransportWebsocket), "", "server", "slin", tt.wantListen, tt.wantSpeak).Return(nil, errors.New("stop here"))
+
+			if _, err := h.Start(context.Background(), nil, cmexternalmedia.ReferenceTypeCall, refID, streamrelay.MediaModeJSON, tt.listen, tt.speak); err == nil {
+				t.Error("expected the stub error")
+			}
+		})
+	}
+}

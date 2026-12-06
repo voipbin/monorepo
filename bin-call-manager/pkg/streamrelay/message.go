@@ -10,6 +10,8 @@ package streamrelay
 import (
 	"encoding/json"
 	"fmt"
+
+	"monorepo/bin-call-manager/models/externalmedia"
 )
 
 // MediaMode selects how voice is carried on the customer side of the stream.
@@ -51,6 +53,25 @@ func (d Direction) IsValid() bool {
 		return true
 	default:
 		return false
+	}
+}
+
+// ExternalMediaDirection converts the wire direction to the external media direction.
+// The two types spell "none" differently (the wire uses "none", the external media model
+// uses the empty string), so a plain type conversion would make "none" an unknown value
+// that the external media start logic does not treat as "no direction".
+func (d Direction) ExternalMediaDirection() externalmedia.Direction {
+	switch d {
+	case DirectionNone:
+		return externalmedia.DirectionNone
+	case DirectionIn:
+		return externalmedia.DirectionIn
+	case DirectionOut:
+		return externalmedia.DirectionOut
+	case DirectionBoth:
+		return externalmedia.DirectionBoth
+	default:
+		return externalmedia.Direction(d)
 	}
 }
 
