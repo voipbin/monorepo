@@ -289,6 +289,60 @@ func TestPublishEventWithRoutingKey(t *testing.T) {
 	// PublishEventWithRoutingKey is fire-and-forget like PublishEvent; assert via mock call above.
 }
 
+// Test_PublishEventWithRoutingKeyAndEventID verifies that the event id is put on the envelope
+// only by the id-carrying method; the original method publishes an envelope without it.
+func Test_PublishEventWithRoutingKeyAndEventID(t *testing.T) {
+	tests := []struct {
+		name string
+
+		publish func(h *notifyHandler)
+
+		expectEventID string
+	}{
+		{
+			name: "with event id",
+			publish: func(h *notifyHandler) {
+				h.PublishEventWithRoutingKeyAndEventID(context.Background(), "call_updated", "customer_id.abc123.#", "event-1", map[string]string{"foo": "bar"})
+			},
+			expectEventID: "event-1",
+		},
+		{
+			name: "original method has no event id",
+			publish: func(h *notifyHandler) {
+				h.PublishEventWithRoutingKey(context.Background(), "call_updated", "customer_id.abc123.#", map[string]string{"foo": "bar"})
+			},
+			expectEventID: "",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			h := &notifyHandler{
+				sockHandler: mockSock,
+				queueNotify: "test.queue",
+				publisher:   "test-service",
+			}
+
+			mockSock.EXPECT().EventPublish("test.queue", "customer_id.abc123.#", gomock.Any()).DoAndReturn(
+				func(_, _ string, evt *sock.Event) error {
+					if evt.EventID != tt.expectEventID {
+						t.Errorf("Wrong event id. expect: %q, got: %q", tt.expectEventID, evt.EventID)
+					}
+					if string(evt.Data) != `{"foo":"bar"}` {
+						t.Errorf("Wrong data. got: %s", evt.Data)
+					}
+					return nil
+				})
+
+			tt.publish(h)
+		})
+	}
+}
+
 // TestPublishEventWithRoutingKey_MarshalError verifies the marshal-error path returns early
 // without ever calling EventPublish (no mock expectation set -- gomock's strict-by-default
 // behavior fails the test if EventPublish is called unexpectedly).

@@ -219,12 +219,21 @@ func (h *notifyHandler) publishTopicEventOrErr(ctx context.Context, evt *sock.Ev
 // PublishEventWithRoutingKey publishes event to the event queue with an explicit AMQP routing
 // key, for topic-kind exchanges. Unlike PublishEvent (which always publishes with an empty
 // routing key, correct for fanout exchanges), this lets the caller target scope-based topic
-// bindings. See VOIP-1258 design doc §6.
+// bindings. See VOIP-1258 design doc §6. The event carries no event id.
 func (h *notifyHandler) PublishEventWithRoutingKey(ctx context.Context, eventType string, routingKey string, data interface{}) {
+	h.PublishEventWithRoutingKeyAndEventID(ctx, eventType, routingKey, "", data)
+}
+
+// PublishEventWithRoutingKeyAndEventID is PublishEventWithRoutingKey with an event id on the
+// envelope. A caller that publishes one logical event under several routing keys passes the
+// same eventID for every key, so a consumer can recognize the messages as one event. An empty
+// eventID is the same as PublishEventWithRoutingKey.
+func (h *notifyHandler) PublishEventWithRoutingKeyAndEventID(ctx context.Context, eventType string, routingKey string, eventID string, data interface{}) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":        "PublishEventWithRoutingKey",
+		"func":        "PublishEventWithRoutingKeyAndEventID",
 		"event_type":  eventType,
 		"routing_key": routingKey,
+		"event_id":    eventID,
 	})
 
 	m, err := json.Marshal(data)
@@ -238,6 +247,7 @@ func (h *notifyHandler) PublishEventWithRoutingKey(ctx context.Context, eventTyp
 		Publisher: string(h.publisher),
 		DataType:  string(wmwebhook.DataTypeJSON),
 		Data:      m,
+		EventID:   eventID,
 	}
 
 	// Note: Using context.Background() intentionally, matching publishEvent's existing

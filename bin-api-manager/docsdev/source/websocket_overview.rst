@@ -242,7 +242,7 @@ A server-pushed event is the resource payload itself -- the same fields as the c
 
 .. note:: **AI Implementation Hint**
 
-   Branch on ``event_type`` to tell events of the same resource apart (for example ``chatmessage_created`` vs ``chatmessage_deleted``, or ``chatparticipant_added`` vs ``chatparticipant_removed``). Frames carry no ``topic`` field, so correlate an event to the subscription that produced it using the resource fields in the payload itself (``id``, ``customer_id``, ``owner_id``). Subscribing with overlapping prefixes (for example ``customer_id:<id>:chat`` and ``agent_id:<id>:chat``) can deliver the same event more than once; make handlers idempotent by resource ``id``.
+   Branch on ``event_type`` to tell events of the same resource apart (for example ``chatmessage_created`` vs ``chatmessage_deleted``, or ``chatparticipant_added`` vs ``chatparticipant_removed``). Frames carry no ``topic`` field, so correlate an event to the subscription that produced it using the resource fields in the payload itself (``id``, ``customer_id``, ``owner_id``). A connection receives each event once, even when its subscriptions overlap (for example ``customer_id:<id>:chat`` and ``agent_id:<id>:chat``). The platform keeps a short, bounded memory of the events it already delivered on a connection, so under unusual load or during a service upgrade the same event can still arrive again. Keep handlers idempotent by resource ``id`` and ``event_type``.
 
 **Common Event Types**
 

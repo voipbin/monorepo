@@ -250,7 +250,7 @@ Events are pushed from the server when subscribed resources change. The pushed t
 
 .. note:: **AI Implementation Hint**
 
-   Branch on ``event_type``, not on the shape of the payload. Frames do not carry a ``topic`` or ``timestamp`` field -- use the resource's own ``tm_create``/``tm_update`` fields for timing, and its own ``id``/``customer_id``/``owner_id`` fields to correlate the event. A client that subscribes with an overlapping prefix (for example both ``customer_id:<id>:chat`` and ``agent_id:<id>:chat``) can receive the same event more than once, so make event handlers idempotent by resource ``id``.
+   Branch on ``event_type``, not on the shape of the payload. Frames do not carry a ``topic`` or ``timestamp`` field -- use the resource's own ``tm_create``/``tm_update`` fields for timing, and its own ``id``/``customer_id``/``owner_id`` fields to correlate the event. A connection receives each event once even when its subscriptions overlap (for example both ``customer_id:<id>:chat`` and ``agent_id:<id>:chat``), but a repeat can still arrive under unusual load or during a service upgrade, so keep event handlers idempotent by resource ``id`` and ``event_type``.
 
 
 Event Type Reference

@@ -94,11 +94,9 @@ func (h *subscribeHandler) processEventWebhookManagerWebhookPublished(ctx contex
 	}
 	log.Debugf("Created topics. topics: %s", topics)
 
-	for _, topic := range topics {
-		if errPub := h.pubHandler.Publish(topic, string(data)); errPub != nil {
-			log.Errorf("Could not publish the webhook. err: %v", errPub)
-			return errPub
-		}
+	if errPub := h.pubHandler.Publish(topics, string(data), ""); errPub != nil {
+		log.Errorf("Could not publish the webhook. err: %v", errPub)
+		return errPub
 	}
 
 	return nil
@@ -151,11 +149,9 @@ func (h *subscribeHandler) processEventWebhookManagerRoutingKeyedEvent(ctx conte
 	// to every topic of the event.
 	data := string(injectEventType(m.Data, m.Type))
 
-	for _, topic := range topics {
-		if errPub := h.pubHandler.Publish(topic, data); errPub != nil {
-			log.Errorf("Could not publish the event. err: %v", errPub)
-			return errPub
-		}
+	if errPub := h.pubHandler.Publish(topics, data, m.EventID); errPub != nil {
+		log.Errorf("Could not publish the event. err: %v", errPub)
+		return errPub
 	}
 
 	return nil

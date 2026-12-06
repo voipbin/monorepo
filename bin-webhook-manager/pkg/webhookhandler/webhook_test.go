@@ -463,7 +463,7 @@ func Test_SendWebhookToCustomer_PublishesWithRoutingKey(t *testing.T) {
 	ctx := context.Background()
 
 	mockMessageTargethandler.EXPECT().Get(ctx, customerID).Return(responseAccount, nil)
-	mockTopicNotify.EXPECT().PublishEventWithRoutingKey(ctx, "call_updated", expectRoutingKey, innerData)
+	mockTopicNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "call_updated", expectRoutingKey, "", innerData)
 
 	err := h.SendWebhookToCustomer(ctx, customerID, "application/json", data)
 	if err != nil {
@@ -503,7 +503,7 @@ func Test_SendWebhookToURI_PublishesWithRoutingKey(t *testing.T) {
 	ctx := context.Background()
 
 	mockMessageTargethandler.EXPECT().Get(ctx, customerID).Return(&account.Account{ID: customerID, WebhookSecret: "test-secret"}, nil)
-	mockTopicNotify.EXPECT().PublishEventWithRoutingKey(ctx, "call_updated", expectRoutingKey, innerData)
+	mockTopicNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "call_updated", expectRoutingKey, "", innerData)
 
 	err := h.SendWebhookToURI(ctx, customerID, "test.com", webhook.MethodTypePOST, "application/json", data)
 	if err != nil {

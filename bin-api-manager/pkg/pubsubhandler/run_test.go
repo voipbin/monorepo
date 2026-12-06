@@ -76,7 +76,7 @@ func Test_Run_delivers_to_websocket(t *testing.T) {
 	}()
 
 	for i := 0; i < 5; i++ {
-		if errPub := b.Publish("topic", fmt.Sprintf("message %d", i)); errPub != nil {
+		if errPub := b.Publish([]string{"topic"}, fmt.Sprintf("message %d", i), ""); errPub != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 		}
 	}
@@ -126,7 +126,7 @@ func Test_RunWithMutex_delivers_to_websocket(t *testing.T) {
 		chRun <- sub.RunWithMutex(ctx, ws, &writeMu)
 	}()
 
-	if errPub := b.Publish("topic", "test message"); errPub != nil {
+	if errPub := b.Publish([]string{"topic"}, "test message", ""); errPub != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", errPub)
 	}
 

@@ -331,11 +331,86 @@ func Test_publishRoutingKeyedEvent_cases(t *testing.T) {
 		}, nil).Times(1)
 
 		payload := json.RawMessage(inner)
+		ids := []string{}
+		record := func(_ context.Context, _ string, _ string, id string, _ interface{}) { ids = append(ids, id) }
 		gomock.InOrder(
-			mockNotify.EXPECT().PublishEventWithRoutingKey(ctx, "chatmessage_created", "customer_id."+customerID+".talk.chatmessage_created."+chatID, payload).Times(1),
-			mockNotify.EXPECT().PublishEventWithRoutingKey(ctx, "chatmessage_created", "agent_id."+ownerID+".talk.chatmessage_created."+chatID, payload).Times(1),
-			mockNotify.EXPECT().PublishEventWithRoutingKey(ctx, "chatmessage_created", "agent_id."+otherID+".talk.chatmessage_created."+chatID, payload).Times(1),
+			mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "chatmessage_created", "customer_id."+customerID+".talk.chatmessage_created."+chatID, gomock.Any(), payload).Do(record).Times(1),
+			mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "chatmessage_created", "agent_id."+ownerID+".talk.chatmessage_created."+chatID, gomock.Any(), payload).Do(record).Times(1),
+			mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "chatmessage_created", "agent_id."+otherID+".talk.chatmessage_created."+chatID, gomock.Any(), payload).Do(record).Times(1),
 		)
+
+		h.publishRoutingKeyedEvent(ctx, "", data)
+
+		// every message of the one logical event carries the same non-empty event id.
+		if len(ids) != 3 || ids[0] == "" || ids[0] != ids[1] || ids[1] != ids[2] {
+			t.Errorf("Wrong event ids. got: %v", ids)
+		}
+	})
+
+	t.Run("duplicated participant keys still share one event id", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+
+		mockReq := requesthandler.NewMockRequestHandler(mc)
+		mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+		h := &webhookHandler{reqHandler: mockReq, topicNotifyHandler: mockNotify}
+
+		ctx := context.Background()
+		inner := `{"id":"` + chatID + `","customer_id":"` + customerID + `","chat_id":"` + chatID + `"}`
+		data := json.RawMessage(`{"type":"chat_updated","data":` + inner + `}`)
+
+		mockReq.EXPECT().TalkV1ParticipantList(ctx, uuid.FromStringOrNil(chatID)).Return([]*tkparticipant.Participant{
+			{Owner: commonidentity.Owner{OwnerID: uuid.FromStringOrNil(otherID)}},
+			{Owner: commonidentity.Owner{OwnerID: uuid.FromStringOrNil(otherID)}},
+		}, nil).Times(1)
+
+		ids := []string{}
+		mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "chat_updated", gomock.Any(), gomock.Any(), json.RawMessage(inner)).
+			Do(func(_ context.Context, _ string, _ string, id string, _ interface{}) { ids = append(ids, id) }).Times(3)
+
+		h.publishRoutingKeyedEvent(ctx, "", data)
+
+		if len(ids) != 3 || ids[0] == "" || ids[0] != ids[1] || ids[1] != ids[2] {
+			t.Errorf("Wrong event ids. got: %v", ids)
+		}
+	})
+
+	t.Run("separately published events get different event ids", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+
+		mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+		h := &webhookHandler{reqHandler: requesthandler.NewMockRequestHandler(mc), topicNotifyHandler: mockNotify}
+
+		ctx := context.Background()
+		inner := `{"id":"` + chatID + `","customer_id":"` + customerID + `","owner_id":"` + ownerID + `"}`
+		data := json.RawMessage(`{"type":"call_updated","data":` + inner + `}`)
+
+		ids := []string{}
+		mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "call_updated", gomock.Any(), gomock.Any(), json.RawMessage(inner)).
+			Do(func(_ context.Context, _ string, _ string, id string, _ interface{}) { ids = append(ids, id) }).Times(4)
+
+		// the same content published twice is two logical events.
+		h.publishRoutingKeyedEvent(ctx, "", data)
+		h.publishRoutingKeyedEvent(ctx, "", data)
+
+		if len(ids) != 4 || ids[0] == "" || ids[0] != ids[1] || ids[2] != ids[3] || ids[0] == ids[2] {
+			t.Errorf("Wrong event ids. got: %v", ids)
+		}
+	})
+
+	t.Run("single key event has no event id", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+
+		mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+		h := &webhookHandler{reqHandler: requesthandler.NewMockRequestHandler(mc), topicNotifyHandler: mockNotify}
+
+		ctx := context.Background()
+		inner := `{"id":"` + chatID + `","customer_id":"` + customerID + `"}`
+		data := json.RawMessage(`{"type":"call_updated","data":` + inner + `}`)
+
+		mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, "call_updated", "customer_id."+customerID+".call.call_updated."+chatID, "", json.RawMessage(inner)).Times(1)
 
 		h.publishRoutingKeyedEvent(ctx, "", data)
 	})
@@ -529,9 +604,11 @@ func Test_publishRoutingKeyedEvent_conversationMessage(t *testing.T) {
 
 			var gotKeys []string
 			var gotPayloads []string
-			mockNotify.EXPECT().PublishEventWithRoutingKey(ctx, tt.eventType, gomock.Any(), gomock.Any()).
-				DoAndReturn(func(_ context.Context, _ string, key string, payload interface{}) {
+			var gotIDs []string
+			mockNotify.EXPECT().PublishEventWithRoutingKeyAndEventID(ctx, tt.eventType, gomock.Any(), gomock.Any(), gomock.Any()).
+				DoAndReturn(func(_ context.Context, _ string, key string, id string, payload interface{}) {
 					gotKeys = append(gotKeys, key)
+					gotIDs = append(gotIDs, id)
 					raw, ok := payload.(json.RawMessage)
 					if !ok {
 						t.Errorf("Wrong payload type: %T", payload)
@@ -547,6 +624,16 @@ func Test_publishRoutingKeyedEvent_conversationMessage(t *testing.T) {
 			for _, p := range gotPayloads {
 				if p != tt.expectPayload {
 					t.Errorf("Wrong payload.\nexpect: %s\ngot: %s", tt.expectPayload, p)
+				}
+			}
+
+			// one event id for the whole logical event when it is split over several keys.
+			for _, id := range gotIDs {
+				if len(gotIDs) >= 2 && (id == "" || id != gotIDs[0]) {
+					t.Errorf("Wrong event ids. got: %v", gotIDs)
+				}
+				if len(gotIDs) == 1 && id != "" {
+					t.Errorf("A single key event must have no event id. got: %v", gotIDs)
 				}
 			}
 
