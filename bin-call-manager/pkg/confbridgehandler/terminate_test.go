@@ -6,6 +6,9 @@ import (
 	"reflect"
 	"testing"
 
+	"monorepo/bin-call-manager/models/ari"
+	"monorepo/bin-call-manager/models/bridge"
+	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/confbridge"
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/pkg/bridgehandler"
@@ -210,12 +213,14 @@ func Test_Terminating_stopsExternalMedias(t *testing.T) {
 			mockDB := dbhandler.NewMockDBHandler(mc)
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 			mockBridge := bridgehandler.NewMockBridgeHandler(mc)
+			mockChannel := channelhandler.NewMockChannelHandler(mc)
 			mockExternal := externalmediahandler.NewMockExternalMediaHandler(mc)
 
 			h := &confbridgeHandler{
 				db:                   mockDB,
 				notifyHandler:        mockNotify,
 				bridgeHandler:        mockBridge,
+				channelHandler:       mockChannel,
 				externalMediaHandler: mockExternal,
 			}
 			ctx := context.Background()
@@ -239,10 +244,23 @@ func Test_Terminating_stopsExternalMedias(t *testing.T) {
 			mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
 			mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
 
-			calls := []any{
+			calls := []any{}
+			if tt.bridgeID != "" {
+				// the external media channel of em1 is hung up with its own channel id before the stops.
+				calls = append(calls,
+					mockBridge.EXPECT().Get(ctx, tt.bridgeID).Return(&bridge.Bridge{ChannelIDs: []string{"ch-ext-1"}}, nil),
+					mockChannel.EXPECT().Get(ctx, "ch-ext-1").Return(&channel.Channel{
+						ID:         "ch-ext-1",
+						Type:       channel.TypeExternal,
+						StasisData: map[channel.StasisDataType]string{channel.StasisDataTypeExternalMediaID: em1.String()},
+					}, nil),
+					mockChannel.EXPECT().HangingUp(ctx, "ch-ext-1", ari.ChannelCauseNormalClearing).Return(&channel.Channel{}, nil),
+				)
+			}
+			calls = append(calls,
 				mockExternal.EXPECT().Stop(ctx, em1).Return(&externalmedia.ExternalMedia{}, tt.stopErr),
 				mockExternal.EXPECT().Stop(ctx, em2).Return(&externalmedia.ExternalMedia{}, tt.stopErr),
-			}
+			)
 			if tt.bridgeID != "" {
 				calls = append(calls, mockBridge.EXPECT().Destroy(ctx, tt.bridgeID).Return(nil))
 			} else {
@@ -258,5 +276,190 @@ func Test_Terminating_stopsExternalMedias(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
+	}
+}
+
+func Test_Terminating_hangupsExternalMediaChannels(t *testing.T) {
+	id := uuid.FromStringOrNil("4a1c9e2b-8d33-4b71-a6c4-1f2e3d4c5b01")
+	em1 := uuid.FromStringOrNil("4a1c9e2b-8d33-4b71-a6c4-1f2e3d4c5b02")
+	em2 := uuid.FromStringOrNil("4a1c9e2b-8d33-4b71-a6c4-1f2e3d4c5b03")
+	other := uuid.FromStringOrNil("4a1c9e2b-8d33-4b71-a6c4-1f2e3d4c5b04")
+
+	extChannel := func(chID string, chType channel.Type, emID string) *channel.Channel {
+		return &channel.Channel{
+			ID:         chID,
+			Type:       chType,
+			StasisData: map[channel.StasisDataType]string{channel.StasisDataTypeExternalMediaID: emID},
+		}
+	}
+
+	type chGet struct {
+		id  string
+		res *channel.Channel
+		err error
+	}
+
+	tests := []struct {
+		name string
+
+		externalMediaIDs []uuid.UUID
+		bridgeGetErr     error
+		bridgeChannelIDs []string
+		channelGets      []chGet // in call order
+		hangups          []string
+		hangupErr        error // returned for every hangup
+	}{
+		{
+			name:             "hangs up only the external channels of the registered external medias",
+			externalMediaIDs: []uuid.UUID{em1, em2},
+			bridgeChannelIDs: []string{"leg", "ext-1", "ext-2"},
+			channelGets: []chGet{
+				{id: "leg", res: &channel.Channel{ID: "leg", Type: channel.TypeConfbridge}},
+				{id: "ext-1", res: extChannel("ext-1", channel.TypeExternal, em1.String())},
+				{id: "ext-2", res: extChannel("ext-2", channel.TypeExternal, em2.String())},
+			},
+			hangups: []string{"ext-1", "ext-2"},
+		},
+		{
+			name:             "does not hang up an external channel of an external media that is not registered",
+			externalMediaIDs: []uuid.UUID{em1},
+			bridgeChannelIDs: []string{"ext-other", "ext-1"},
+			channelGets: []chGet{
+				{id: "ext-other", res: extChannel("ext-other", channel.TypeExternal, other.String())},
+				{id: "ext-1", res: extChannel("ext-1", channel.TypeExternal, em1.String())},
+			},
+			hangups: []string{"ext-1"},
+		},
+		{
+			name:             "does not hang up a channel that is not an external type",
+			externalMediaIDs: []uuid.UUID{em1},
+			bridgeChannelIDs: []string{"not-ext"},
+			channelGets: []chGet{
+				{id: "not-ext", res: extChannel("not-ext", channel.TypeCall, em1.String())},
+			},
+		},
+		{
+			name:             "ignores a channel without a valid external media id",
+			externalMediaIDs: []uuid.UUID{em1},
+			bridgeChannelIDs: []string{"ext-bad", "ext-empty"},
+			channelGets: []chGet{
+				{id: "ext-bad", res: extChannel("ext-bad", channel.TypeExternal, "not-a-uuid")},
+				{id: "ext-empty", res: &channel.Channel{ID: "ext-empty", Type: channel.TypeExternal}},
+			},
+		},
+		{
+			name:             "no external channel in the bridge",
+			externalMediaIDs: []uuid.UUID{em1},
+			bridgeChannelIDs: []string{},
+		},
+		{
+			name:             "a failing channel get does not stop the next channel",
+			externalMediaIDs: []uuid.UUID{em1, em2},
+			bridgeChannelIDs: []string{"gone", "ext-2"},
+			channelGets: []chGet{
+				{id: "gone", err: errors.New("not found")},
+				{id: "ext-2", res: extChannel("ext-2", channel.TypeExternal, em2.String())},
+			},
+			hangups: []string{"ext-2"},
+		},
+		{
+			name:             "a failing hangup does not stop the next channel",
+			externalMediaIDs: []uuid.UUID{em1, em2},
+			bridgeChannelIDs: []string{"ext-1", "ext-2"},
+			channelGets: []chGet{
+				{id: "ext-1", res: extChannel("ext-1", channel.TypeExternal, em1.String())},
+				{id: "ext-2", res: extChannel("ext-2", channel.TypeExternal, em2.String())},
+			},
+			hangups:   []string{"ext-1", "ext-2"},
+			hangupErr: errors.New("hangup failed"),
+		},
+		{
+			name:             "a failing bridge get skips the channel hangups",
+			externalMediaIDs: []uuid.UUID{em1},
+			bridgeGetErr:     errors.New("bridge not found"),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, m := newCov2Handler(t)
+			ctx := context.Background()
+
+			before := &confbridge.Confbridge{
+				Identity: commonidentity.Identity{ID: id},
+				Type:     confbridge.TypeConference,
+				Status:   confbridge.StatusProgressing,
+				BridgeID: "bridge-1",
+			}
+			terminating := &confbridge.Confbridge{
+				Identity:         commonidentity.Identity{ID: id},
+				Type:             confbridge.TypeConference,
+				Status:           confbridge.StatusTerminating,
+				BridgeID:         "bridge-1",
+				ExternalMediaIDs: tt.externalMediaIDs,
+			}
+
+			m.db.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
+			m.db.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminating).Return(nil)
+			m.db.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+			m.notify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
+
+			// the hangups come first, then every stop, then the bridge destroy.
+			calls := []any{}
+			if tt.bridgeGetErr != nil {
+				calls = append(calls, m.bridge.EXPECT().Get(ctx, "bridge-1").Return(nil, tt.bridgeGetErr))
+			} else {
+				calls = append(calls, m.bridge.EXPECT().Get(ctx, "bridge-1").Return(&bridge.Bridge{ChannelIDs: tt.bridgeChannelIDs}, nil))
+				hangupIdx := 0
+				for _, g := range tt.channelGets {
+					calls = append(calls, m.channel.EXPECT().Get(ctx, g.id).Return(g.res, g.err))
+					if g.res != nil && hangupIdx < len(tt.hangups) && tt.hangups[hangupIdx] == g.id {
+						calls = append(calls, m.channel.EXPECT().HangingUp(ctx, g.id, ari.ChannelCauseNormalClearing).Return(&channel.Channel{}, tt.hangupErr))
+						hangupIdx++
+					}
+				}
+			}
+			for _, emID := range tt.externalMediaIDs {
+				calls = append(calls, m.ext.EXPECT().Stop(ctx, emID).Return(&externalmedia.ExternalMedia{}, nil))
+			}
+			calls = append(calls, m.bridge.EXPECT().Destroy(ctx, "bridge-1").Return(nil))
+			gomock.InOrder(calls...)
+
+			if _, err := h.Terminating(ctx, id); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
+	}
+}
+
+func Test_Terminating_noExternalMediaSkipsBridgeLookup(t *testing.T) {
+	id := uuid.FromStringOrNil("4a1c9e2b-8d33-4b71-a6c4-1f2e3d4c5b11")
+
+	h, m := newCov2Handler(t)
+	ctx := context.Background()
+
+	before := &confbridge.Confbridge{
+		Identity: commonidentity.Identity{ID: id},
+		Type:     confbridge.TypeConference,
+		Status:   confbridge.StatusProgressing,
+		BridgeID: "bridge-1",
+	}
+	terminating := &confbridge.Confbridge{
+		Identity: commonidentity.Identity{ID: id},
+		Type:     confbridge.TypeConference,
+		Status:   confbridge.StatusTerminating,
+		BridgeID: "bridge-1",
+	}
+
+	m.db.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
+	m.db.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminating).Return(nil)
+	m.db.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+	m.notify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
+
+	// no bridge Get, channel Get or hangup is expected: the mocks fail the test on any such call.
+	m.bridge.EXPECT().Destroy(ctx, "bridge-1").Return(nil)
+
+	if _, err := h.Terminating(ctx, id); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
