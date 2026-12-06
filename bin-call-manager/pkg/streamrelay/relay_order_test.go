@@ -208,8 +208,12 @@ func Test_Relay_StopReasons(t *testing.T) {
 	t.Run("queue overflow: stop error", func(t *testing.T) {
 		h := startRelayHarness(t, baseCfg())
 		// each message stays below the 64 KiB read limit; 20 x 40 KiB is above the 480 KiB queue.
+		// the relay closes the connection once the queue overflows, so a later send may fail.
+		payload, _ := json.Marshal(MediaMessage{Event: EventMedia, Payload: base64.StdEncoding.EncodeToString(make([]byte, 128*FrameBytes))})
 		for i := 0; i < 20; i++ {
-			h.sendAudio(t, 128)
+			if err := h.cust.relaySide.WriteMessage(websocket.TextMessage, payload); err != nil {
+				break
+			}
 		}
 		var stop StopMessage
 		deadline := time.Now().Add(3 * time.Second)
