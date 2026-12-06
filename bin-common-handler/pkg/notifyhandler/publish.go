@@ -18,9 +18,9 @@ import (
 )
 
 // PublishWebhookEvent publishs the given event type of notification to the webhook and event queue.
-// Note: These goroutines are intentionally fire-and-forget. The passed context is used for
-// request handlers but cancellation is not propagated since notifications should complete
-// independently of the caller's lifecycle.
+// Note: These goroutines are intentionally fire-and-forget. Notifications complete independently
+// of the caller's lifecycle: PublishWebhook keeps the values of the passed context but drops its
+// cancellation and deadline (PublishEvent does not use the context).
 func (h *notifyHandler) PublishWebhookEvent(ctx context.Context, customerID uuid.UUID, eventType string, data WebhookEventMessage) {
 	go h.PublishEvent(ctx, eventType, data)
 	go h.PublishWebhook(ctx, customerID, eventType, data)
@@ -46,7 +46,11 @@ func (h *notifyHandler) PublishWebhook(ctx context.Context, customerID uuid.UUID
 		return
 	}
 
-	if err := h.reqHandler.WebhookV1WebhookSend(ctx, customerID, wmwebhook.DataTypeJSON, eventType, m); err != nil {
+	// VOIP-1755: the webhook is published even when the caller cancels right after starting this
+	// goroutine. Only the wait for the response used the caller's ctx, so a cancel produced a
+	// false "context canceled" error that the request handler counted as a circuit breaker
+	// failure. Detach from the caller; sendRequest still bounds the wait with its own timeout.
+	if err := h.reqHandler.WebhookV1WebhookSend(context.WithoutCancel(ctx), customerID, wmwebhook.DataTypeJSON, eventType, m); err != nil {
 		log.Errorf("Could not publish the webhook. err: %v", err)
 		return
 	}
