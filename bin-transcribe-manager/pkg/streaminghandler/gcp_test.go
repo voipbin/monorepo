@@ -141,7 +141,7 @@ func Test_gcpProcessResult_InterimThenFinal(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "hello world", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_FinalOnly(t *testing.T) {
@@ -182,7 +182,7 @@ func Test_gcpProcessResult_FinalOnly(t *testing.T) {
 	// Only transcript creation
 	mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionOut, "hello", gomock.Any()).Return(&transcript.Transcript{}, nil)
 
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_MultipleUtterances(t *testing.T) {
@@ -235,7 +235,7 @@ func Test_gcpProcessResult_MultipleUtterances(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "bye now", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_EmptyResults(t *testing.T) {
@@ -274,7 +274,7 @@ func Test_gcpProcessResult_EmptyResults(t *testing.T) {
 	_, cancel := context.WithCancel(ctx)
 
 	// No mock expectations — no events should be published
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_FinalWithEmptyTranscript(t *testing.T) {
@@ -320,7 +320,7 @@ func Test_gcpProcessResult_FinalWithEmptyTranscript(t *testing.T) {
 		mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, streaming.EventTypeSpeechEnded, gomock.Any()),
 	)
 
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_MultipleResultsInSingleResponse(t *testing.T) {
@@ -382,7 +382,7 @@ func Test_gcpProcessResult_MultipleResultsInSingleResponse(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "hello world", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_ResultWithNoAlternatives(t *testing.T) {
@@ -427,7 +427,7 @@ func Test_gcpProcessResult_ResultWithNoAlternatives(t *testing.T) {
 	_, cancel := context.WithCancel(ctx)
 
 	// No mock expectations — empty message final with no speaking state → nothing happens
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_TranscriptCreateError_Continues(t *testing.T) {
@@ -480,7 +480,7 @@ func Test_gcpProcessResult_TranscriptCreateError_Continues(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "second message", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_TranscriptCreateError(t *testing.T) {
@@ -526,7 +526,7 @@ func Test_gcpProcessResult_TranscriptCreateError(t *testing.T) {
 	)
 
 	// Should not panic, just break out of loop
-	h.gcpProcessResult(ctx, cancel, st, streamClient)
+	h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 }
 
 func Test_gcpProcessResult_ContextCanceled(t *testing.T) {
@@ -568,7 +568,7 @@ func Test_gcpProcessResult_ContextCanceled(t *testing.T) {
 	// The function should return quickly. Give it a timeout to confirm.
 	done := make(chan struct{})
 	go func() {
-		h.gcpProcessResult(ctx, cancel, st, streamClient)
+		h.gcpProcessResult(ctx, cancel, h.newSTTSession(st), streamClient)
 		close(done)
 	}()
 

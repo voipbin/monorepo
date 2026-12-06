@@ -40,6 +40,9 @@ type fakeStreamingSpeech struct {
 
 	responses []*speechpb.StreamingRecognizeResponse
 	configs   chan *speechpb.StreamingRecognizeRequest
+
+	// hold keeps the stream open, silent, after the responses until the client ends it.
+	hold bool
 }
 
 func (f *fakeStreamingSpeech) StreamingRecognize(stream speechpb.Speech_StreamingRecognizeServer) error {
@@ -53,6 +56,10 @@ func (f *fakeStreamingSpeech) StreamingRecognize(stream speechpb.Speech_Streamin
 		if errSend := stream.Send(resp); errSend != nil {
 			return errSend
 		}
+	}
+
+	if f.hold {
+		<-stream.Context().Done()
 	}
 
 	return nil
@@ -147,7 +154,8 @@ func connectTestMedia(t *testing.T, scenario func(conn net.Conn)) *websocket.Con
 	return conn
 }
 
-// waitMediaReaderGone waits until no goroutine is left in gcpProcessMedia.
+// waitMediaReaderGone waits until no goroutine is left in gcpProcessMedia or in the media reader of
+// the session (which logs when the connection ends, so it must not outlive the test).
 func waitMediaReaderGone(t *testing.T) {
 	t.Helper()
 
@@ -155,12 +163,21 @@ func waitMediaReaderGone(t *testing.T) {
 	for time.Now().Before(deadline) {
 		buf := make([]byte, 1<<20)
 		n := runtime.Stack(buf, true)
-		if !strings.Contains(string(buf[:n]), "(*streamingHandler).gcpProcessMedia") {
+		stack := string(buf[:n])
+		if !strings.Contains(stack, "(*streamingHandler).gcpProcessMedia") && !strings.Contains(stack, "(*sttSession).readMedia") {
 			return
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
 	t.Fatalf("Wrong match. gcpProcessMedia is still running")
+}
+
+// newMediaSession returns the session of the streaming with its media reader started.
+func newMediaSession(h *streamingHandler, st *streaming.Streaming) *sttSession {
+	sess := h.newSTTSession(st)
+	go sess.readMedia()
+
+	return sess
 }
 
 func newFakeSTTStreaming(language string, direction transcript.Direction) *streaming.Streaming {
@@ -248,7 +265,7 @@ func Test_gcpProcessMedia_forwardsOnlyAudio(t *testing.T) {
 	streamClient := &recordingStreamClient{}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	h.gcpProcessMedia(ctx, cancel, st, streamClient)
+	h.gcpProcessMedia(ctx, cancel, newMediaSession(h, st), streamClient)
 
 	sent := streamClient.sent()
 	if len(sent) != 2 || string(sent[0]) != "\x01\x02\x03" || string(sent[1]) != "\x04\x05" {
@@ -286,7 +303,7 @@ func Test_gcpProcessMedia_sendFailureStops(t *testing.T) {
 			done := make(chan struct{})
 			go func() {
 				defer close(done)
-				h.gcpProcessMedia(ctx, cancel, st, streamClient)
+				h.gcpProcessMedia(ctx, cancel, newMediaSession(h, st), streamClient)
 			}()
 
 			select {
@@ -316,7 +333,7 @@ func Test_gcpProcessMedia_cancelledContextReadsNothing(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	h.gcpProcessMedia(ctx, cancel, st, streamClient)
+	h.gcpProcessMedia(ctx, cancel, newMediaSession(h, st), streamClient)
 
 	if len(streamClient.sent()) != 0 {
 		t.Errorf("Wrong match. expect: no audio after the context is cancelled, got: %v", streamClient.sent())
@@ -338,7 +355,7 @@ func Test_gcpRun_deliversFinalResult(t *testing.T) {
 
 	mockTranscript.EXPECT().Create(gomock.Any(), st.CustomerID, st.TranscribeID, transcript.DirectionOut, "hello world", gomock.Any()).Return(&transcript.Transcript{}, nil)
 
-	if err := h.gcpRun(st); err != nil {
+	if err := h.gcpRun(context.Background(), newMediaSession(h, st)); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 
@@ -362,7 +379,7 @@ func Test_gcpRun_initFailure(t *testing.T) {
 
 	st := newFakeSTTStreaming("en-US", transcript.DirectionBoth)
 
-	if err := h.gcpRun(st); err == nil {
+	if err := h.gcpRun(context.Background(), newMediaSession(h, st)); err == nil {
 		t.Fatalf("Wrong match. expect: err, got: ok")
 	}
 	if streamCalls.Load() != 1 {

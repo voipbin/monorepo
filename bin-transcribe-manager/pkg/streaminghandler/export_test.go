@@ -1,6 +1,8 @@
 package streaminghandler
 
 import (
+	"context"
+
 	"github.com/aws/aws-sdk-go-v2/service/transcribestreaming"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -22,5 +24,8 @@ func AWSRunForTest(
 		transcriptHandler: transcriptHandler,
 	}
 
-	return h.awsRun(st, client)
+	sess := h.newSTTSession(st)
+	go sess.readMedia()
+
+	return h.awsRun(context.Background(), sess, client)
 }

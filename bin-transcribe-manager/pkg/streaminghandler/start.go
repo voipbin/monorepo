@@ -19,7 +19,7 @@ var defaultProviderOrder = []STTProvider{STTProviderGCP, STTProviderAWS}
 
 // getProviderFunc returns the handler function for the given provider,
 // or nil if the provider is not initialized.
-func (h *streamingHandler) getProviderFunc(p STTProvider, awsClient *transcribestreaming.Client) func(*streaming.Streaming) error {
+func (h *streamingHandler) getProviderFunc(p STTProvider, awsClient *transcribestreaming.Client) func(context.Context, *sttSession) error {
 	switch p {
 	case STTProviderGCP:
 		if h.gcpClient != nil {
@@ -27,8 +27,8 @@ func (h *streamingHandler) getProviderFunc(p STTProvider, awsClient *transcribes
 		}
 	case STTProviderAWS:
 		if awsClient != nil {
-			return func(st *streaming.Streaming) error {
-				return h.awsRun(st, awsClient)
+			return func(ctx context.Context, sess *sttSession) error {
+				return h.awsRun(ctx, sess, awsClient)
 			}
 		}
 	}
@@ -126,14 +126,14 @@ func (h *streamingHandler) runSTT(st *streaming.Streaming, provider transcribe.P
 		"provider":     provider,
 	})
 
-	handlers := []func(*streaming.Streaming) error{}
+	handlers := []sttHandler{}
 
 	// If customer requested a specific provider, try it first
 	if provider != "" {
 		sttProvider, err := validateProvider(string(provider))
 		if err == nil {
 			if fn := h.getProviderFunc(sttProvider, awsClient); fn != nil {
-				handlers = append(handlers, fn)
+				handlers = append(handlers, sttHandler{provider: sttProvider, run: fn})
 			} else {
 				log.Warnf("Requested provider %q not initialized, falling back to default order", provider)
 			}
@@ -154,7 +154,7 @@ func (h *streamingHandler) runSTT(st *streaming.Streaming, provider transcribe.P
 				continue
 			}
 		}
-		handlers = append(handlers, fn)
+		handlers = append(handlers, sttHandler{provider: p, run: fn})
 	}
 
 	if len(handlers) == 0 {
@@ -162,13 +162,10 @@ func (h *streamingHandler) runSTT(st *streaming.Streaming, provider transcribe.P
 		return
 	}
 
-	for _, handler := range handlers {
-		if errRun := handler(st); errRun != nil {
-			log.Errorf("Handler execution failed: %v", errRun)
-			continue
-		}
-		return
-	}
+	// The websocket has one reader for the whole streaming. The stream of a provider may be
+	// replaced while the streaming goes on (see superviseSTT).
+	sess := h.newSTTSession(st)
+	go sess.readMedia()
 
-	log.Warn("No handler executed successfully")
+	h.superviseSTT(sess, handlers)
 }

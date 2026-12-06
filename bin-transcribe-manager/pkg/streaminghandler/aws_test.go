@@ -8,6 +8,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/service/transcribestreaming/types"
 	"github.com/gofrs/uuid"
+	logrustest "github.com/sirupsen/logrus/hooks/test"
 	gomock "go.uber.org/mock/gomock"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
@@ -125,7 +126,7 @@ func Test_awsProcessEvents_PartialThenFinal(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "hello world", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_FinalOnly(t *testing.T) {
@@ -164,7 +165,7 @@ func Test_awsProcessEvents_FinalOnly(t *testing.T) {
 	// No speech_started or speech_ended expected (never entered speaking state)
 	mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionOut, "hello", gomock.Any()).Return(&transcript.Transcript{}, nil)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_MultipleUtterances(t *testing.T) {
@@ -216,7 +217,7 @@ func Test_awsProcessEvents_MultipleUtterances(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "bye now", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_EmptyStream(t *testing.T) {
@@ -252,7 +253,7 @@ func Test_awsProcessEvents_EmptyStream(t *testing.T) {
 	_, cancel := context.WithCancel(ctx)
 
 	// No mock expectations — no events should be published
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_FinalWithEmptyTranscript(t *testing.T) {
@@ -297,7 +298,7 @@ func Test_awsProcessEvents_FinalWithEmptyTranscript(t *testing.T) {
 		mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, streaming.EventTypeSpeechEnded, gomock.Any()),
 	)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_MultipleResultsInSingleEvent(t *testing.T) {
@@ -363,7 +364,7 @@ func Test_awsProcessEvents_MultipleResultsInSingleEvent(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "hello world", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_ResultWithNilTranscript(t *testing.T) {
@@ -414,7 +415,7 @@ func Test_awsProcessEvents_ResultWithNilTranscript(t *testing.T) {
 	_, cancel := context.WithCancel(ctx)
 
 	// No mock expectations — nil transcript pointer → empty message → nothing happens
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_TranscriptCreateError_Continues(t *testing.T) {
@@ -467,7 +468,7 @@ func Test_awsProcessEvents_TranscriptCreateError_Continues(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "second message", gomock.Any()).Return(&transcript.Transcript{}, nil),
 	)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_NonTranscriptEvent(t *testing.T) {
@@ -509,7 +510,7 @@ func Test_awsProcessEvents_NonTranscriptEvent(t *testing.T) {
 	// Only the final event is processed
 	mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "hello", gomock.Any()).Return(&transcript.Transcript{}, nil)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_TranscriptCreateError(t *testing.T) {
@@ -553,7 +554,7 @@ func Test_awsProcessEvents_TranscriptCreateError(t *testing.T) {
 		mockTranscript.EXPECT().Create(gomock.Any(), customerID, transcribeID, transcript.DirectionIn, "test message", gomock.Any()).Return(nil, fmt.Errorf("db error")),
 	)
 
-	h.awsProcessEvents(ctx, cancel, st, stream)
+	h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 }
 
 func Test_awsProcessEvents_ContextCanceled(t *testing.T) {
@@ -590,7 +591,7 @@ func Test_awsProcessEvents_ContextCanceled(t *testing.T) {
 
 	done := make(chan struct{})
 	go func() {
-		h.awsProcessEvents(ctx, cancel, st, stream)
+		h.awsProcessEvents(ctx, cancel, h.newSTTSession(st), stream)
 		close(done)
 	}()
 
@@ -599,5 +600,46 @@ func Test_awsProcessEvents_ContextCanceled(t *testing.T) {
 		// good, exited promptly
 	case <-time.After(2 * time.Second):
 		t.Fatal("awsProcessEvents did not exit after context cancellation")
+	}
+}
+
+func Test_awsProcessEvents_endLogLevel(t *testing.T) {
+	tests := []struct {
+		name string
+
+		cancelFirst bool
+		mediaClosed bool
+
+		expectWarn int
+	}{
+		{"the service ended the stream while the media runs", false, false, 1},
+		{"the stream is closed on our side", true, false, 0},
+		{"the media ended", false, true, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h := &streamingHandler{}
+			sess := h.newSTTSession(&streaming.Streaming{})
+			if tt.mediaClosed {
+				sess.mediaClosed.Store(true)
+			}
+
+			ctx, cancel := context.WithCancel(context.Background())
+			defer cancel()
+			stream := newMockAWSEventStream(nil) // closed at once
+			if tt.cancelFirst {
+				cancel()
+			}
+
+			hook := logrustest.NewGlobal()
+			defer hook.Reset()
+
+			h.awsProcessEvents(ctx, cancel, sess, stream)
+
+			if got := countWarnings(hook, "ended unexpectedly"); got != tt.expectWarn {
+				t.Errorf("Wrong match. expect warnings: %d, got: %d", tt.expectWarn, got)
+			}
+		})
 	}
 }
