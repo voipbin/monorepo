@@ -30,3 +30,7 @@ Key local imports:
 ## Reverse Dependencies
 
 Added with the later steps: `bin-common-handler` `requesthandler` (`InterpretV1*`), `bin-flow-manager` (connect options, `interpret_start`, `interpret_stop`), `bin-api-manager` (`/interprets`).
+
+## Webhook Delivery
+
+Webhooks are published through `notifyhandler.PublishWebhookEvent` of `bin-common-handler`. The webhook request does not follow the cancellation or deadline of the caller's context (its values are kept), so a handler may cancel its context right after publishing; the request is bounded by its own timeout (VOIP-1755).

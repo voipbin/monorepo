@@ -1103,3 +1103,48 @@ func Test_publishTopicEventOrErr_observesProcessTime(t *testing.T) {
 		})
 	}
 }
+
+type testCtxKey struct{}
+
+// Test_PublishWebhook_callerContextCanceled checks that the webhook request does not wait on the
+// caller's cancellation or deadline (VOIP-1755): the caller's context is already canceled and
+// expired when PublishWebhook runs, so the context handed to the request handler must stay live,
+// carry no deadline and keep its values.
+func Test_PublishWebhook_callerContextCanceled(t *testing.T) {
+	customerID := uuid.FromStringOrNil("8225c952-825d-11ec-a03a-afa5f50337e1")
+	event := &testEvent{Name: "test name", Detail: "test detail"}
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &notifyHandler{
+		reqHandler: mockReq,
+		publisher:  testPublisher,
+	}
+
+	ctx, cancel := context.WithDeadline(context.WithValue(context.Background(), testCtxKey{}, "value"), time.Now().Add(-time.Second))
+	cancel()
+
+	called := false
+	mockReq.EXPECT().WebhookV1WebhookSend(gomock.Any(), customerID, wmwebhook.DataTypeJSON, "test_created", []byte(`{"name":"test name","detail":"test detail"}`)).
+		DoAndReturn(func(ctx context.Context, _ uuid.UUID, _ wmwebhook.DataType, _ string, _ []byte) error {
+			called = true
+			if err := ctx.Err(); err != nil {
+				t.Errorf("the request context must not be canceled by the caller. err: %v", err)
+			}
+			if _, ok := ctx.Deadline(); ok {
+				t.Errorf("the request context must not inherit the caller's deadline")
+			}
+			if ctx.Value(testCtxKey{}) != "value" {
+				t.Errorf("the request context must keep the caller's values")
+			}
+			return nil
+		})
+
+	h.PublishWebhook(ctx, customerID, "test_created", event)
+
+	if !called {
+		t.Errorf("WebhookV1WebhookSend was not called")
+	}
+}
