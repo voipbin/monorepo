@@ -16,7 +16,7 @@ var (
 
 // defaults of the interpretation settings
 const (
-	DefaultTranslateModel         = "gemini-3.8-flash"
+	DefaultTranslateModel         = "gemini-3.5-flash-lite"
 	DefaultMaxSessionsPerCustomer = 20
 )
 

@@ -32,6 +32,20 @@ const maxResponseBytes = 1 << 20
 // (the same value that bin-ai-manager sends to the same endpoint).
 const reasoningEffort = "none"
 
+// modelWithoutReasoningEffort is the model that rejects the reasoning_effort field (HTTP 400). The match
+// is exact on purpose: the request of any other model name is not changed.
+const modelWithoutReasoningEffort = "gemini-3.5-flash-lite"
+
+// reasoningEffortFor returns the reasoning_effort value of the request of the model. An empty value
+// omits the field.
+func reasoningEffortFor(model string) string {
+	if model == modelWithoutReasoningEffort {
+		return ""
+	}
+
+	return reasoningEffort
+}
+
 // list of the error classes that ErrorClass returns for a failure that has no HTTP status.
 const (
 	errorClassTimeout          = "timeout"
@@ -194,7 +208,7 @@ func (h *translateHandler) Translate(ctx context.Context, text string, from stri
 			{Role: "user", Content: text},
 		},
 		Temperature:     0,
-		ReasoningEffort: reasoningEffort,
+		ReasoningEffort: reasoningEffortFor(h.model),
 	})
 	if err != nil {
 		return "", fmt.Errorf("could not marshal the request: %w", err)
