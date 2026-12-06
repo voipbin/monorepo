@@ -727,7 +727,7 @@ Access raw conference audio via WebSocket for AI or custom processing.
     |             |   (audio stream)  |  Processing   |
     +-------------+                   +---------------+
 
-See :ref:`Media Stream Overview <mediastream-overview>` for encapsulation types and integration patterns.
+See :ref:`Media Stream Overview <mediastream-overview>` for message format and media modes.
 
 **Joining a Call to Conference**
 

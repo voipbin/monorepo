@@ -201,7 +201,7 @@ func Test_ConferenceCreate_h3(t *testing.T) {
 
 func Test_ConferenceMediaStreamStart_guards_h3(t *testing.T) {
 	op := func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) error {
-		return h.ConferenceMediaStreamStart(ctx, a, h3ResourceID, "audiosocket", nil, nil)
+		return h.ConferenceMediaStreamStart(ctx, a, h3ResourceID, "json", nil, nil)
 	}
 	h3Run(t, []h3Row{
 		{name: "direct", a: h3Direct(), call: op, wantErr: h3ErrDirect},

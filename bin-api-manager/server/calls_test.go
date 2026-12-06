@@ -1028,8 +1028,10 @@ func Test_callsIDMediaStreamGET(t *testing.T) {
 
 		reqQuery string
 
-		expectCallID        uuid.UUID
-		expectEncapsulation string
+		expectCallID    uuid.UUID
+		expectMediaMode string
+		expectListen    string
+		expectSpeak     string
 	}
 
 	tests := []test{
@@ -1041,10 +1043,12 @@ func Test_callsIDMediaStreamGET(t *testing.T) {
 				},
 			}),
 
-			reqQuery: "/calls/906c71fe-e922-11ee-808c-a721a8e44e90/media_stream?encapsulation=rtp",
+			reqQuery: "/calls/906c71fe-e922-11ee-808c-a721a8e44e90/media_stream?media_mode=binary&direction_listen=in&direction_speak=none",
 
-			expectCallID:        uuid.FromStringOrNil("906c71fe-e922-11ee-808c-a721a8e44e90"),
-			expectEncapsulation: "rtp",
+			expectCallID:    uuid.FromStringOrNil("906c71fe-e922-11ee-808c-a721a8e44e90"),
+			expectMediaMode: "binary",
+			expectListen:    "in",
+			expectSpeak:     "none",
 		},
 	}
 
@@ -1070,7 +1074,7 @@ func Test_callsIDMediaStreamGET(t *testing.T) {
 			req, _ := http.NewRequest("GET", tt.reqQuery, nil)
 			req.Header.Set("Content-Type", "application/json")
 
-			mockSvc.EXPECT().CallMediaStreamStart(req.Context(), tt.agent, tt.expectCallID, tt.expectEncapsulation, c.Writer, req).Return(nil)
+			mockSvc.EXPECT().CallMediaStreamStart(req.Context(), tt.agent, tt.expectCallID, tt.expectMediaMode, tt.expectListen, tt.expectSpeak, c.Writer, req).Return(nil)
 
 			r.ServeHTTP(w, req)
 			if w.Code != http.StatusOK {

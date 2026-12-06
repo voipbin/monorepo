@@ -406,7 +406,7 @@ func Test_CallDeleteHangup_h3(t *testing.T) {
 func Test_CallMediaStreamStart_guards_h3(t *testing.T) {
 	owned := &cmcall.Call{Identity: commonidentity.Identity{ID: h3ResourceID, CustomerID: h3CustomerID}}
 	op := func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) error {
-		return h.CallMediaStreamStart(ctx, a, h3ResourceID, "audiosocket", nil, nil)
+		return h.CallMediaStreamStart(ctx, a, h3ResourceID, "json", "", "", nil, nil)
 	}
 	h3Run(t, []h3Row{
 		{name: "direct", a: h3Direct(), call: op, wantErr: h3ErrDirect},

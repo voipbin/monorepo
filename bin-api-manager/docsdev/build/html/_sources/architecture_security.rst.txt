@@ -548,7 +548,6 @@ VPC and firewall protection:
             cidr: 10.0.0.0/16    # Internal VPC only
         ports:
         - port: 443
-        - port: 9000
         - port: 2112
       egress:
       - to:

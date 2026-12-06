@@ -135,7 +135,6 @@ manifests today only declare the metrics container port and do not define
     bin-api-manager:
     +------------------------------------------+
     | Port 443   - HTTPS REST API (external)   |
-    | Port 9000  - Audiosocket (media stream)  |
     | Port 2112  - Prometheus metrics          |
     +------------------------------------------+
 

@@ -110,6 +110,7 @@ var MetaByType = map[Type]Meta{
 	TypeHangup:              {Exposure: ExposureCore, Flow: FlowKindTerminate},
 	TypeInterpretStart:      {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT, translation and TTS cost
 	TypeInterpretStop:       {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // pairs with interpret_start
+	TypeMediaStreamStart:    {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends the call's audio to a customer-supplied wss:// URL
 	TypeMessageSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
 	TypeMute:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // no executor: flow-manager forwards it to call-manager, which has no handler, so it does nothing (VOIP-1573 review 8). Revisit when it is implemented
 	TypePlay:                {Exposure: ExposureCore, Flow: FlowKindContinue},

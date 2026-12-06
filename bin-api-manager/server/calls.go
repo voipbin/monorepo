@@ -732,12 +732,20 @@ func (h *server) GetCallsIdMediaStream(c *gin.Context, id string, params openapi
 		return
 	}
 
-	encapsulation := ""
-	if params.Encapsulation != nil {
-		encapsulation = *params.Encapsulation
+	mediaMode := ""
+	if params.MediaMode != nil {
+		mediaMode = string(*params.MediaMode)
+	}
+	directionListen := ""
+	if params.DirectionListen != nil {
+		directionListen = string(*params.DirectionListen)
+	}
+	directionSpeak := ""
+	if params.DirectionSpeak != nil {
+		directionSpeak = string(*params.DirectionSpeak)
 	}
 
-	if err := h.serviceHandler.CallMediaStreamStart(c.Request.Context(), a, target, encapsulation, c.Writer, c.Request); err != nil {
+	if err := h.serviceHandler.CallMediaStreamStart(c.Request.Context(), a, target, mediaMode, directionListen, directionSpeak, c.Writer, c.Request); err != nil {
 		log.Errorf("Could not start the call media streaming. err: %v", err)
 		abortWithServiceError(c, err)
 		return

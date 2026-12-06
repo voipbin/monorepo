@@ -1016,11 +1016,13 @@ func Test_CallMediaStreamStart(t *testing.T) {
 	tests := []struct {
 		name string
 
-		agent         *auth.AuthIdentity
-		callID        uuid.UUID
-		encapsulation string
-		writer        http.ResponseWriter
-		request       *http.Request
+		agent     *auth.AuthIdentity
+		callID    uuid.UUID
+		mediaMode string
+		dirListen string
+		dirSpeak  string
+		writer    http.ResponseWriter
+		request   *http.Request
 
 		responseCall *cmcall.Call
 
@@ -1037,7 +1039,9 @@ func Test_CallMediaStreamStart(t *testing.T) {
 				Permission: amagent.PermissionCustomerAdmin,
 			}),
 			uuid.FromStringOrNil("1299b152-e921-11ee-889f-7b65e5d7a225"),
-			"rtp",
+			"binary",
+			"in",
+			"out",
 			&mockResponseWriter{},
 			&http.Request{},
 
@@ -1075,9 +1079,9 @@ func Test_CallMediaStreamStart(t *testing.T) {
 			ctx := context.Background()
 
 			mockReq.EXPECT().CallV1CallGet(ctx, tt.callID).Return(tt.responseCall, nil)
-			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeCall, tt.callID, tt.encapsulation).Return(nil)
+			mockWebsock.EXPECT().RunMediaStream(ctx, tt.writer, tt.request, cmexternalmedia.ReferenceTypeCall, tt.callID, tt.mediaMode, tt.dirListen, tt.dirSpeak).Return(nil)
 
-			if err := h.CallMediaStreamStart(ctx, tt.agent, tt.callID, tt.encapsulation, tt.writer, tt.request); err != nil {
+			if err := h.CallMediaStreamStart(ctx, tt.agent, tt.callID, tt.mediaMode, tt.dirListen, tt.dirSpeak, tt.writer, tt.request); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

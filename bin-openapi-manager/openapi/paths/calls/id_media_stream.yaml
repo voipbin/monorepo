@@ -1,6 +1,11 @@
 get:
   summary: Get media stream for the call
-  description: Retrieve the media stream information for a specific call. WebSocket endpoint — only handshake-time errors are reported via HTTP status. Errors after the connection upgrades to WebSocket are signaled via close frames and are not in HTTP scope.
+  description: >
+    Pull media stream of the call. WebSocket endpoint. Media (encoding slin, 8 kHz, mono)
+    and control (start, stop, clear, mark) follow the media_mode selected by the media_mode
+    query option. Only handshake-time errors are reported via HTTP status (400 for an
+    invalid option, before the WebSocket upgrade); errors after the connection upgrades are
+    signaled with a "stop" control message and are not in HTTP scope.
   tags:
     - Call
   parameters:
@@ -10,15 +15,44 @@ get:
       description: The ID of the call
       schema:
         type: string
-    - encapsulation:
-      name: encapsulation
+    - name: media_mode
       in: query
       required: false
+      description: >
+        How voice is carried. json (default): voice is a JSON "media" message
+        (base64-encoded payload). binary: voice is a binary WebSocket frame (raw linear
+        PCM); control stays JSON text.
       schema:
         type: string
+        enum: [json, binary]
+        default: json
+      example: json
+    - name: direction_listen
+      in: query
+      required: false
+      description: >
+        Audio sent to the client: the direction the client listens to. Default: in (the
+        remote party of the call).
+      schema:
+        type: string
+        enum: [none, in, out, both]
+        default: in
+      example: in
+    - name: direction_speak
+      in: query
+      required: false
+      description: >
+        Audio accepted from the client and injected into the call. Default: out.
+      schema:
+        type: string
+        enum: [none, in, out, both]
+        default: out
+      example: out
   responses:
     '200':
       description: Media stream information retrieved successfully
+    '400':
+      $ref: '#/components/responses/BadRequest'
     '401':
       $ref: '#/components/responses/Unauthenticated'
     '500':

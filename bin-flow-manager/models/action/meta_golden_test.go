@@ -43,6 +43,7 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("hangup"), ExposureCore, FlowKindTerminate},
 		{Type("interpret_start"), ExposureSensitive, FlowKindContinue},
 		{Type("interpret_stop"), ExposureSensitive, FlowKindContinue},
+		{Type("media_stream_start"), ExposureSensitive, FlowKindContinue},
 		{Type("message_send"), ExposureSensitive, FlowKindContinue},
 		{Type("mute"), ExposureInternal, FlowKindContinue},
 		{Type("play"), ExposureCore, FlowKindContinue},

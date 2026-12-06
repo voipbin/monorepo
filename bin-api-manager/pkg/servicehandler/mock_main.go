@@ -1488,17 +1488,17 @@ func (mr *MockServiceHandlerMockRecorder) CallMOHOn(ctx, a, callID any) *gomock.
 }
 
 // CallMediaStreamStart mocks base method.
-func (m *MockServiceHandler) CallMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, encapsulation string, w http.ResponseWriter, r *http.Request) error {
+func (m *MockServiceHandler) CallMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, mediaMode, directionListen, directionSpeak string, w http.ResponseWriter, r *http.Request) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CallMediaStreamStart", ctx, a, callID, encapsulation, w, r)
+	ret := m.ctrl.Call(m, "CallMediaStreamStart", ctx, a, callID, mediaMode, directionListen, directionSpeak, w, r)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // CallMediaStreamStart indicates an expected call of CallMediaStreamStart.
-func (mr *MockServiceHandlerMockRecorder) CallMediaStreamStart(ctx, a, callID, encapsulation, w, r any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) CallMediaStreamStart(ctx, a, callID, mediaMode, directionListen, directionSpeak, w, r any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallMediaStreamStart", reflect.TypeOf((*MockServiceHandler)(nil).CallMediaStreamStart), ctx, a, callID, encapsulation, w, r)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallMediaStreamStart", reflect.TypeOf((*MockServiceHandler)(nil).CallMediaStreamStart), ctx, a, callID, mediaMode, directionListen, directionSpeak, w, r)
 }
 
 // CallMuteOff mocks base method.
@@ -2068,17 +2068,17 @@ func (mr *MockServiceHandlerMockRecorder) ConferenceList(ctx, a, size, token any
 }
 
 // ConferenceMediaStreamStart mocks base method.
-func (m *MockServiceHandler) ConferenceMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, conferenceID uuid.UUID, encapsulation string, w http.ResponseWriter, r *http.Request) error {
+func (m *MockServiceHandler) ConferenceMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, conferenceID uuid.UUID, mediaMode string, w http.ResponseWriter, r *http.Request) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ConferenceMediaStreamStart", ctx, a, conferenceID, encapsulation, w, r)
+	ret := m.ctrl.Call(m, "ConferenceMediaStreamStart", ctx, a, conferenceID, mediaMode, w, r)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // ConferenceMediaStreamStart indicates an expected call of ConferenceMediaStreamStart.
-func (mr *MockServiceHandlerMockRecorder) ConferenceMediaStreamStart(ctx, a, conferenceID, encapsulation, w, r any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) ConferenceMediaStreamStart(ctx, a, conferenceID, mediaMode, w, r any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConferenceMediaStreamStart", reflect.TypeOf((*MockServiceHandler)(nil).ConferenceMediaStreamStart), ctx, a, conferenceID, encapsulation, w, r)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConferenceMediaStreamStart", reflect.TypeOf((*MockServiceHandler)(nil).ConferenceMediaStreamStart), ctx, a, conferenceID, mediaMode, w, r)
 }
 
 // ConferenceRecordingStart mocks base method.

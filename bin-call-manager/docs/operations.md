@@ -172,6 +172,7 @@ All metric names are prefixed with `call_manager_` at runtime.
 | `conference_leave_total` | Counter | Total calls leaving confbridges |
 | `external_media_start_total` | Counter | Total external media streams started |
 | `external_media_stop_total` | Counter | Total external media streams stopped |
+| `media_stream_push_total` | Counter | Push media stream (`media_stream_start`) setups by `result` |
 | `groupcall_create_total` | Counter | Total group calls created |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `recording_end_total` | Counter | Total recordings ended |

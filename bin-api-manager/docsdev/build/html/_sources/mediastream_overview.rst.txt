@@ -7,350 +7,218 @@ Overview
 
    * **Complexity:** High
    * **Cost:** Free (no additional charge beyond the underlying call/conference costs)
-   * **Async:** Yes. ``GET https://api.voipbin.net/v1.0/calls/{id}/media_stream`` upgrades to a WebSocket connection for real-time bi-directional audio streaming. The connection remains open for the duration of the call. Uni-directional streaming via the ``external_media_start`` flow action is initiated by VoIPBin connecting to your server.
+   * **Async:** Yes. ``GET https://api.voipbin.net/v1.0/calls/{id}/media_stream`` upgrades to a WebSocket connection (pull). The ``media_stream_start`` flow action makes VoIPBin connect to a ``wss://`` URL of yours (push). Both carry the same messages.
 
-VoIPBin's Media Stream API provides direct access to call and conference audio via WebSocket connections. Instead of relying on SIP signaling for media control, you can stream audio bidirectionally with your applications for real-time processing, AI integration, custom IVR, and more.
+VoIPBin's Media Stream gives your application direct access to call audio over a WebSocket. You can receive the audio of a call, send audio into it, or both, for real-time processing, AI voice assistants, custom IVR and monitoring.
 
-With the Media Stream API you can:
-
-- Stream live call audio to your application in real-time
-- Inject audio into calls and conferences
-- Build AI voice assistants with direct audio access
-- Create custom speech recognition pipelines
-- Implement real-time audio analysis and monitoring
-
-
-How Media Streaming Works
--------------------------
-When you connect to a media stream, VoIPBin establishes a WebSocket connection that carries audio data directly between the call/conference and your application.
-
-**Media Stream Architecture**
-
-::
-
-    Traditional VoIP:                   VoIPBin Media Stream:
-    +-------+   SIP   +-------+         +-------+   WebSocket  +----------+
-    | Phone |<------->|VoIPBin|         | Call  |<============>| Your App |
-    +-------+         +-------+         +-------+              +----------+
-         (signaling only)                    (direct audio access)
-
-**Key Differences from Traditional VoIP**
+Media Stream has two ways to open a connection:
 
 .. list-table::
    :header-rows: 1
 
    * - Aspect
-     - Traditional SIP
-     - Media Streaming
-   * - Audio Access
-     - Via RTP to SIP endpoints
-     - Direct WebSocket to your app
-   * - Control
-     - SIP signaling
-     - API and WebSocket
-   * - Integration
-     - Requires SIP stack
-     - Simple WebSocket client
-   * - Use Cases
-     - Phone-to-phone calls
-     - AI, custom IVR, analysis
+     - Pull
+     - Push
+   * - Who connects
+     - Your app connects to VoIPBin
+     - VoIPBin connects to your ``wss://`` URL
+   * - Started by
+     - ``GET /calls/{id}/media_stream`` or ``GET /conferences/{id}/media_stream``
+     - Flow action ``media_stream_start`` (calls only)
+   * - Options
+     - Query parameters
+     - Action options
+   * - Ends when
+     - Either side closes, or the call or conference ends
+     - Either side closes, ``external_media_stop`` runs, or the call ends
+
+Both use the same message format, described below.
 
 
-**System Components**
+Audio Format
+------------
 
-::
-
-    +--------+                                              +-----------+
-    |  Call  |<------- RTP ------->+                        |           |
-    +--------+                     |                        |  Your     |
-                              +----+-----+                  |  App      |
-                              | VoIPBin  |<== WebSocket ===>|           |
-                              | Media    |                  | - AI/ML   |
-                              | Bridge   |                  | - STT/TTS |
-    +------------+            +----+-----+                  | - IVR     |
-    | Conference |<-- RTP --->+                             |           |
-    +------------+                                          +-----------+
-
-The Media Bridge handles protocol conversion between RTP (VoIP standard) and WebSocket (web standard), enabling any WebSocket-capable application to process call audio.
+Audio is always linear PCM, signed 16-bit little endian, 8 kHz, mono. A 20 ms frame is 320 bytes. The ``start`` message repeats these values in its ``format`` field.
 
 
-Streaming Modes
----------------
-VoIPBin supports two streaming modes based on your application's needs.
+Media Modes
+-----------
+
+``media_mode`` chooses how voice is carried. Control messages are always JSON text frames.
+
+.. list-table::
+   :header-rows: 1
+
+   * - ``media_mode``
+     - Voice in both directions
+   * - ``json`` (default)
+     - JSON text messages ``{"event":"media","payload":"<base64 PCM>"}``. Binary frames from you are ignored.
+   * - ``binary``
+     - Raw PCM in binary WebSocket frames. A ``media`` text message from you is ignored.
+
+Use ``json`` when your platform can only exchange text messages. Use ``binary`` to avoid the base64 overhead.
+
+
+Messages
+--------
 
 .. note:: **AI Implementation Hint**
 
-   Media streaming requires the call or conference to be in ``progressing`` status (answered). The ``GET https://api.voipbin.net/v1.0/calls/{id}/media_stream`` endpoint is a WebSocket upgrade, not a regular HTTP GET. Use a WebSocket client library, not a standard HTTP client. Audio must be sent as binary WebSocket frames in consistent 20ms chunks matching the selected encapsulation format. Although the ``encapsulation`` query parameter is technically optional in the API schema, it must be set to one of ``rtp``, ``sln``, or ``audiosocket`` -- omitting it (or passing an unrecognized value) causes the connection to fail with an "unsupported encapsulation" error as soon as the first audio frame needs conversion, so treat it as required.
+   The endpoint is a WebSocket upgrade, not a regular HTTP GET. Use a WebSocket client library. Read the ``start`` message first; your audio before it is queued but is not played until the stream is up. Send audio in whole 20 ms frames (320 bytes) when you can. Unknown or invalid messages are ignored.
 
-**Bi-Directional Streaming**
-
-Your application both receives and sends audio through the same WebSocket connection.
-
-::
-
-    +----------+                              +----------+
-    |          |======= audio IN ============>|          |
-    | VoIPBin  |                              | Your App |
-    |          |<====== audio OUT ============|          |
-    +----------+                              +----------+
-
-**Initiate via API:**
-
-.. code::
-
-    GET https://api.voipbin.net/v1.0/calls/<call-id>/media_stream?encapsulation=rtp&token=<token>
-
-**Use cases:**
-- AI voice assistants (listen and respond)
-- Interactive IVR systems
-- Real-time audio processing with feedback
-- Call bridging to custom systems
-
-**Uni-Directional Streaming**
-
-VoIPBin receives audio from your server and plays it to the call. Your app sends audio but doesn't receive call audio.
-
-::
-
-    +----------+                              +----------+
-    |          |                              |          |
-    | VoIPBin  |<====== audio only ===========| Your App |
-    |          |                              |          |
-    +----------+                              +----------+
-
-**Initiate via Flow Action:**
+**start** (VoIPBin to you, once, first)
 
 .. code::
 
     {
-        "type": "external_media_start",
+      "event": "start",
+      "stream_id": "7b5a2f0e-6c1d-4d0e-9a54-3b0c8a1e2f10",
+      "reference_type": "call",
+      "reference_id": "652af662-eb45-11ee-b1a5-6fde165f9226",
+      "media_mode": "json",
+      "format": {"encoding": "slin", "sample_rate": 8000, "channels": 1},
+      "direction": {"listen": "in", "speak": "out"},
+      "custom": "order-42"
+    }
+
+``reference_type`` is ``call`` or ``conference``. ``direction`` is ``both`` and ``both`` for a conference stream. ``custom`` is the value you set on a push stream and is omitted otherwise.
+
+**media** (both directions, ``json`` mode only)
+
+.. code::
+
+    {"event": "media", "payload": "<base64 of 16-bit PCM>"}
+
+In ``binary`` mode the same audio is a binary frame.
+
+**clear** (you to VoIPBin)
+
+.. code::
+
+    {"event": "clear"}
+
+Discards the audio that you sent and that has not been played yet. Audio you send after ``clear`` is played. Use it to stop a prompt when the remote party starts speaking (barge-in). Up to about 20 ms of audio that is already being played may still be heard.
+
+**mark** (you to VoIPBin, answered by VoIPBin)
+
+.. code::
+
+    {"event": "mark", "name": "greeting-1"}
+
+VoIPBin answers with the same message when the audio you sent before the mark has been handed to the telephony core. This is slightly earlier than the moment the far end hears it. ``name`` is 1 to 64 characters of ``A-Z a-z 0-9 _ . : -``. If you send ``clear``, the marks that were not answered yet are answered right after the clear. At most 64 marks can be unanswered at once.
+
+**stop** (VoIPBin to you, once, last)
+
+.. code::
+
+    {"event": "stop", "reason": "ended"}
+
+``reason`` is ``ended`` when the call, conference or external media ended, or ``error`` when the stream failed or your queued audio exceeded the limit. The connection is closed after it. If you close first, nothing is sent.
+
+**Limits**
+
+- A message from you can be at most 64 KiB. A longer message closes the connection.
+- VoIPBin queues at most 30 seconds of audio you send faster than real time. Send long prompts in pieces. An overflow ends the stream with ``stop`` reason ``error``.
+- VoIPBin sends WebSocket pings every 20 seconds and closes a connection that is silent for 60 seconds. Answer pings (most libraries do this automatically).
+- Audio is delivered in real time. A customer that does not read its connection ends the stream.
+
+
+Pull: Options
+-------------
+
+.. code::
+
+    GET https://api.voipbin.net/v1.0/calls/<call-id>/media_stream?media_mode=<mode>&direction_listen=<d>&direction_speak=<d>&token=<token>
+    GET https://api.voipbin.net/v1.0/conferences/<conference-id>/media_stream?media_mode=<mode>&token=<token>
+
+.. list-table::
+   :header-rows: 1
+
+   * - Parameter
+     - Values
+     - Default
+   * - ``media_mode``
+     - ``json``, ``binary``
+     - ``json``
+   * - ``direction_listen`` (calls only)
+     - ``none``, ``in``, ``out``, ``both``
+     - ``in``
+   * - ``direction_speak`` (calls only)
+     - ``none``, ``in``, ``out``, ``both``
+     - ``out``
+
+An invalid value is answered with HTTP 400 before the upgrade. ``direction_listen`` and ``direction_speak`` cannot both be ``none``. The call or conference must be ``progressing``. Permissions are the same as for the other call and conference endpoints.
+
+.. note:: **Breaking change**
+
+   The ``encapsulation`` query parameter (``rtp``, ``sln``, ``audiosocket``) and the AudioSocket-based media stream are removed. The ``external_media_start`` flow action with ``external_host`` is unchanged.
+
+
+Push: Flow Action
+-----------------
+
+Add the :ref:`media_stream_start <flow-struct-action-media_stream_start>` action to a flow. VoIPBin connects to your ``wss://`` URL in the background, so the flow continues with the next action without waiting for the stream to end.
+
+.. code::
+
+    {
+        "type": "media_stream_start",
         "option": {
-            "url": "wss://your-server.com/audio",
-            "encapsulation": "audiosocket"
+            "url": "wss://example.com/voipbin-stream",
+            "media_mode": "json",
+            "direction_listen": "in",
+            "direction_speak": "out",
+            "custom": "order-42"
         }
     }
 
-See detail :ref:`here <flow-struct-action-external_media_start>`.
-
-**Use cases:**
-- Custom music on hold
-- Pre-recorded message playback
-- Text-to-speech from external service
-- Audio announcements
-
-**Mode Comparison**
-
-.. list-table::
-   :header-rows: 1
-
-   * - Aspect
-     - Bi-Directional
-     - Uni-Directional
-   * - Audio Direction
-     - Both send and receive
-     - Send only (to call)
-   * - Initiation
-     - API call (GET /media_stream)
-     - Flow action (external_media_start
-   * - Connection
-     - Your app connects to VoIPBin
-     - VoIPBin connects to your server
-   * - Best for
-     - Interactive applications
-     - Playback applications
+- Only ``wss://`` URLs are accepted, at most 2048 bytes. Addresses inside private or internal networks are refused.
+- The connection must be established within about 15 seconds. If it is not, no stream is created and the flow is not affected. The reason is not returned to you; check your server's log and certificate.
+- Stop it with the ``external_media_stop`` action, by closing the connection, or by ending the call. ``external_media_stop`` stops every external media of the call.
+- A call can have at most 5 external media at the same time, including the ones started by AI and interpretation features.
+- There is no automatic reconnect.
 
 
+Directions
+----------
 
-Encapsulation Types
--------------------
-VoIPBin supports three encapsulation types for different integration scenarios.
-
-**Decision Guide**
-
-::
-
-                    What's your use case?
-                           |
-          +----------------+----------------+
-          |                                 |
-    Standard VoIP                      Simple audio
-    integration?                       processing?
-          |                                 |
-    +-----+-----+                     +-----+-----+
-    |           |                     |           |
-   Yes         No                    Yes         No
-    |           |                     |           |
-    v           |                     v           |
-  [RTP]         |                   [SLN]         |
-                |                                 |
-           Asterisk                               |
-           integration?                           |
-                |                                 |
-          +-----+-----+                           |
-          |           |                           |
-         Yes         No                           |
-          |           |                           |
-          v           +---------------------------+
-    [AudioSocket]                 |
-                                  v
-                                [SLN]
-
-**RTP (Real-time Transport Protocol)**
-
-The standard protocol for audio/video over IP networks.
-
-::
-
-    +-------------------------+------------------------------+
-    | RTP Header (12 bytes)   | Audio Payload (160 bytes)    |
-    +-------------------------+------------------------------+
-
+For calls, ``direction_listen`` is the audio VoIPBin sends to you and ``direction_speak`` is the audio you inject.
 
 .. list-table::
    :header-rows: 1
 
-   * - Specification
-     - Value
-   * - Protocol
-     - RTP over WebSocket
-   * - Payload Type
-     - 96 (dynamic payload type per RFC 3551, conventionally L16/8000/1 --
-       raw 16-bit signed linear PCM, 8 kHz, mono). There is no SDP/rtpmap
-       negotiation for this WebSocket media-stream feature, so 96 is a
-       fixed convention rather than a negotiated value.
-   * - Sample Rate
-     - 8 kHz
-   * - Bit Depth
-     - 16-bit
-   * - Channels
-     - Mono
-   * - Packet Size
-     - 332 bytes (12-byte RTP header + 320-byte payload = 160 samples x 2 bytes/sample, 20ms)
+   * - Value
+     - Meaning
+   * - ``in``
+     - Audio coming in from the remote party
+   * - ``out``
+     - Audio going out to the remote party
+   * - ``both``
+     - Both, mixed
+   * - ``none``
+     - Nothing (listen ``none`` sends you no audio; speak ``none`` ignores your audio)
+
+The defaults (listen ``in``, speak ``out``) are what you need for a voice assistant: you hear the remote party and your audio is played to them.
+
+Conference streams are fixed to ``both``: you hear the mixed conference and your audio is heard by all participants.
 
 
-**Best for:** Standard VoIP tools, industry compatibility, existing RTP processing pipelines.
+.. _mediastream-recording:
 
-.. note:: **AI Implementation Hint**
+Recording of Injected Audio
+---------------------------
 
-   Every packet's payload is raw 16-bit signed linear PCM (little-endian, matching AudioSocket's "Slin" format), advertised with payload type 96 (L16/8000/1). There is no SDP negotiation for this value -- treat it as a fixed convention of this stream, not a negotiated codec.
+Audio that you inject is included in the ``out`` side of the call's recording when all of the following hold:
 
-**SLN (Signed Linear)**
+- ``direction_speak`` is ``out``, and ``direction_listen`` is ``none`` or ``in``
+- the call is a single call (not a conference leg, not a connect leg, not a group call leg)
+- the call is ``progressing`` and has a bridge when the stream starts (a push stream started before the call is answered is not recorded)
 
-Raw audio without protocol overhead.
-
-::
-
-    +----------------------------------+
-    |   Raw PCM Audio Data             |
-    |   (no headers, no padding)       |
-    +----------------------------------+
-
-.. list-table::
-   :header-rows: 1
-
-   * - Specification
-     - Value
-   * - Format
-     - Raw PCM, signed linear
-   * - Sample Rate
-     - 8 kHz
-   * - Bit Depth
-     - 16-bit signed
-   * - Channels
-     - Mono
-   * - Byte Order
-     - Native
-
-
-**Best for:** Minimal overhead, simple audio processing, direct PCM access without parsing.
-
-**AudioSocket**
-
-Asterisk-specific protocol designed for simple audio streaming.
-
-::
-
-    +----------------------+---------------------------------+
-    | AudioSocket Header   | PCM Audio Payload                |
-    +----------------------+---------------------------------+
-
-
-.. list-table::
-   :header-rows: 1
-
-   * - Specification
-     - Value
-   * - Protocol
-     - Asterisk AudioSocket
-   * - Format
-     - PCM little-endian
-   * - Sample Rate
-     - 8 kHz
-   * - Bit Depth
-     - 16-bit
-   * - Channels
-     - Mono
-   * - Chunk Size
-     - 320 bytes (20ms of audio)
-
-
-**Best for:** Asterisk integration, simple streaming with minimal overhead.
-
-See `Asterisk AudioSocket Documentation <https://docs.asterisk.org/Configuration/Channel-Drivers/AudioSocket/>`_ for protocol details.
-
-**Encapsulation Comparison**
-
-.. list-table::
-   :header-rows: 1
-
-   * - Aspect
-     - RTP
-     - SLN
-     - AudioSocket
-   * - Headers
-     - 12 bytes
-     - None
-     - Protocol header
-   * - Compatibility
-     - Industry standard
-     - Simple
-     - Asterisk
-   * - Overhead
-     - Low
-     - Minimal
-     - Low
-   * - Parsing Required
-     - Yes (RTP)
-     - No
-     - Yes (AudioSocket)
-
+Otherwise the stream works, but the injected audio is not part of the recording. Conference streams are not part of conference recordings. If two streams, or a stream and another audio feature of the same call, speak ``out`` at the same time, they can hear each other.
 
 
 Supported Resources
 -------------------
-Media streaming is available for both calls and conferences.
-
-**Call Media Streaming**
-
-Stream audio from a single call.
-
-.. code::
-
-    GET https://api.voipbin.net/v1.0/calls/<call-id>/media_stream?encapsulation=<type>&token=<token>
-
-**Audio contains:** Both parties' audio mixed together.
-
-**Conference Media Streaming**
-
-Stream audio from a conference with multiple participants.
-
-.. code::
-
-    GET https://api.voipbin.net/v1.0/conferences/<conference-id>/media_stream?encapsulation=<type>&token=<token>
-
-**Audio contains:** All participants' audio mixed together.
-
-**Resource Comparison**
 
 .. list-table::
    :header-rows: 1
@@ -358,222 +226,62 @@ Stream audio from a conference with multiple participants.
    * - Aspect
      - Call
      - Conference
-   * - Audio Source
-     - Two-party conversation
-     - Multi-party conversation
-   * - Audio Mix
-     - Caller + callee
-     - All participants
-   * - Audio Injection
-     - Heard by both parties
+   * - Pull
+     - Yes
+     - Yes
+   * - Push
+     - Yes
+     - No
+   * - Audio you receive
+     - Selected by ``direction_listen``
+     - All participants, mixed
+   * - Audio you send
+     - Selected by ``direction_speak``
      - Heard by all participants
-   * - Use Case
-     - 1:1 AI assistant
-     - Conference monitoring/recording
-
-
-
-Connection Lifecycle
---------------------
-Understanding the WebSocket connection lifecycle helps build robust streaming applications.
-
-**Connection Flow**
-
-::
-
-    Your App                         VoIPBin
-        |                               |
-        | GET /calls/{id}/media_stream  |
-        +------------------------------>|
-        |                               |
-        | 101 Switching Protocols       |
-        |<------------------------------+
-        |                               |
-        |<======= audio frames ========>|  (bi-directional)
-        |<======= audio frames ========>|
-        |<======= audio frames ========>|
-        |                               |
-        | close() or call ends          |
-        +------------------------------>|
-        |                               |
-
-**Connection States**
-
-::
-
-    connecting ---> open ---> streaming ---> closing ---> closed
-                                   |
-                                   v
-                              (call ends)
-                                   |
-                                   v
-                                closed
-
-**State Descriptions**
-
-.. list-table::
-   :header-rows: 1
-
-   * - State
-     - What's happening
-   * - connecting
-     - WebSocket handshake in progress
-   * - open
-     - Connection established, ready for audio
-   * - streaming
-     - Audio frames being sent/received
-   * - closing
-     - Graceful shutdown initiated
-   * - closed
-     - Connection terminated
-
-
-**Connection Termination**
-
-The WebSocket connection closes when:
-
-- Your application closes the connection
-- The call or conference ends
-- Network failure occurs
-- Authentication token expires
 
 
 Integration Patterns
 --------------------
-Common patterns for integrating media streaming with your applications.
 
-**Pattern 1: AI Voice Assistant**
+**AI voice assistant.** Open a stream with the defaults. Forward the received audio to your speech-to-text, play the generated speech back as ``media`` messages, and send ``clear`` when the remote party starts speaking while a prompt plays.
 
-::
+**Real-time monitoring.** Open a stream with ``direction_listen`` ``in`` or ``both`` and ``direction_speak`` ``none``. Analyze the audio and do not send anything back.
 
-    Call Audio         Your App           AI Service
-        |                  |                   |
-        |====audio====>    |                   |
-        |                  | STT               |
-        |                  +------------------>|
-        |                  |                   |
-        |                  | AI response       |
-        |                  |<------------------+
-        |                  |                   |
-        |                  | TTS               |
-        |    <====audio====+                   |
-        |                  |                   |
+**Audio playback.** Open a stream with ``direction_listen`` ``none`` and send prompts as ``media`` messages. Use ``mark`` to know when a prompt has been played.
 
-**Pattern 2: Real-Time Monitoring**
-
-::
-
-    Call Audio         Your App           Dashboard
-        |                  |                   |
-        |====audio====>    |                   |
-        |                  | analyze           |
-        |                  +------------------>|
-        |                  |    sentiment,     |
-        |                  |    keywords,      |
-        |                  |    quality        |
-        |                  |                   |
-
-**Pattern 3: Custom IVR**
-
-::
-
-    Call Audio         Your App           Logic Engine
-        |                  |                   |
-        |====audio====>    |                   |
-        |                  | detect DTMF/speech|
-        |                  +------------------>|
-        |                  |                   |
-        |                  | next action       |
-        |                  |<------------------+
-        |                  |                   |
-        |    <====prompt===+                   |
-        |                  |                   |
-
-**Pattern 4: Recording with Processing**
-
-::
-
-    Call Audio         Your App           Storage
-        |                  |                   |
-        |====audio====>    |                   |
-        |                  | process           |
-        |                  | (filter, enhance) |
-        |                  |                   |
-        |                  | store             |
-        |                  +------------------>|
-        |                  |                   |
-
-For working code examples of these patterns, see the :ref:`Media Stream Tutorial <mediastream-tutorial>`.
-
-
-Best Practices
---------------
-
-**1. Audio Timing**
-
-- Send audio in consistent 20ms chunks
-- Maintain proper timing to avoid audio gaps or overlaps
-- Buffer incoming audio to handle network jitter
-
-**2. Connection Management**
-
-- Implement automatic reconnection for dropped connections
-- Handle the ``onclose`` event gracefully
-- Close connections when no longer needed
-
-**3. Resource Efficiency**
-
-- Process audio asynchronously to avoid blocking
-- Use appropriate buffer sizes (typically 320 bytes for 20ms)
-- Monitor memory usage for long-running streams
-
-**4. Error Handling**
-
-- Log connection errors for debugging
-- Implement exponential backoff for reconnection attempts
-- Handle authentication failures gracefully
+For code examples, see the :ref:`Media Stream Tutorial <mediastream-tutorial>`.
 
 
 Troubleshooting
 ---------------
 
-**Connection Issues**
-
 .. list-table::
    :header-rows: 1
 
    * - Symptom
      - Solution
-   * - Connection refused
-     - Verify call/conference is active and in "progressing" status
+   * - HTTP 400 on connect
+     - Check ``media_mode`` and the direction values
+   * - HTTP 404 on connect, or the connection opens and closes at once
+     - Verify the call or conference exists and is ``progressing``. If the media channel cannot be created after the upgrade, the connection is closed without a ``stop`` message
    * - 401 Unauthorized
-     - Check API token is valid and has permissions
-   * - Connection drops
-     - Implement reconnection logic; check network stability
-
-
-**Audio Issues**
-
-.. list-table::
-   :header-rows: 1
-
-   * - Symptom
-     - Solution
+     - Check the token and the permissions
+   * - Push stream never connects
+     - Verify the URL is ``wss://``, publicly reachable, with a valid certificate chain and host name, and answers the WebSocket upgrade within 5 seconds
    * - No audio received
-     - Verify call is answered and audio is flowing; check encapsulation type
-   * - Audio quality poor
-     - Check network latency; verify correct audio format; monitor packet loss
-   * - Audio choppy
-     - Implement jitter buffer; send in consistent 20ms chunks; check CPU usage
-   * - Can't send audio
-     - Use binary WebSocket frames; verify audio format matches encapsulation type
-
+     - Check ``direction_listen`` and that the remote party is speaking
+   * - Your audio is not heard
+     - Check ``direction_speak``, ``media_mode`` (binary frames are ignored in ``json`` mode and the opposite), and the audio format
+   * - Injected audio is missing in the recording
+     - See "Recording of Injected Audio"
+   * - Stream ends with ``stop`` reason ``error``
+     - You sent more than 30 seconds of audio faster than real time, or the connection stalled
 
 
 Related Documentation
 ---------------------
 
-- :ref:`Media Stream Tutorial <mediastream-tutorial>` - Code examples and use cases
+- :ref:`Media Stream Tutorial <mediastream-tutorial>` - Code examples
 - :ref:`Call Overview <call-overview>` - Call lifecycle and states
 - :ref:`Conference Overview <conference-overview>` - Conference management
-- :ref:`Flow Actions <flow-struct-action-external_media_start>` - External media flow action
+- :ref:`Flow Action media_stream_start <flow-struct-action-media_stream_start>`

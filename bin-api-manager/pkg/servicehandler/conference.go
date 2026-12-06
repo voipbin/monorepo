@@ -428,12 +428,12 @@ func (h *serviceHandler) ConferenceDirectHashRegenerate(ctx context.Context, a *
 
 // ConferenceMediaStreamStart starts a media streaming of the conference
 // it returns error if it failed.
-func (h *serviceHandler) ConferenceMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, conferenceID uuid.UUID, encapsulation string, w http.ResponseWriter, r *http.Request) error {
+func (h *serviceHandler) ConferenceMediaStreamStart(ctx context.Context, a *auth.AuthIdentity, conferenceID uuid.UUID, mediaMode string, w http.ResponseWriter, r *http.Request) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "ConferenceMediaStreamStart",
 		"agent":         a,
 		"conference_id": conferenceID,
-		"encapsulation": encapsulation,
+		"media_mode":    mediaMode,
 	})
 
 	if a.IsDirect() {
@@ -452,7 +452,7 @@ func (h *serviceHandler) ConferenceMediaStreamStart(ctx context.Context, a *auth
 		return serviceerrors.ErrPermissionDenied
 	}
 
-	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeConfbridge, c.ConfbridgeID, encapsulation); errRun != nil {
+	if errRun := h.websockHandler.RunMediaStream(ctx, w, r, cmexternalmedia.ReferenceTypeConfbridge, c.ConfbridgeID, mediaMode, "", ""); errRun != nil {
 		log.Errorf("Could not run the meida stream handler correctly. err: %v", errRun)
 		return errRun
 	}

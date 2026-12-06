@@ -665,354 +665,216 @@
 <ul class="simple">
 <li><p><strong>Complexity:</strong> High</p></li>
 <li><p><strong>Cost:</strong> Free (no additional charge beyond the underlying call/conference costs)</p></li>
-<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}/media_stream</span></code> upgrades to a WebSocket connection for real-time bi-directional audio streaming. The connection remains open for the duration of the call. Uni-directional streaming via the <code class="docutils literal notranslate"><span class="pre">external_media_start</span></code> flow action is initiated by VoIPBin connecting to your server.</p></li>
+<li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}/media_stream</span></code> upgrades to a WebSocket connection (pull). The <code class="docutils literal notranslate"><span class="pre">media_stream_start</span></code> flow action makes VoIPBin connect to a <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL of yours (push). Both carry the same messages.</p></li>
 </ul>
 </div>
-<p>VoIPBin’s Media Stream API provides direct access to call and conference audio via WebSocket connections. Instead of relying on SIP signaling for media control, you can stream audio bidirectionally with your applications for real-time processing, AI integration, custom IVR, and more.</p>
-<p>With the Media Stream API you can:</p>
-<ul class="simple">
-<li><p>Stream live call audio to your application in real-time</p></li>
-<li><p>Inject audio into calls and conferences</p></li>
-<li><p>Build AI voice assistants with direct audio access</p></li>
-<li><p>Create custom speech recognition pipelines</p></li>
-<li><p>Implement real-time audio analysis and monitoring</p></li>
-</ul>
-<section id="how-media-streaming-works">
-<h2>How Media Streaming Works<a class="headerlink" href="#how-media-streaming-works" title="Link to this heading">¶</a></h2>
-<p>When you connect to a media stream, VoIPBin establishes a WebSocket connection that carries audio data directly between the call/conference and your application.</p>
-<p><strong>Media Stream Architecture</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Traditional</span> <span class="n">VoIP</span><span class="p">:</span>                   <span class="n">VoIPBin</span> <span class="n">Media</span> <span class="n">Stream</span><span class="p">:</span>
-<span class="o">+-------+</span>   <span class="n">SIP</span>   <span class="o">+-------+</span>         <span class="o">+-------+</span>   <span class="n">WebSocket</span>  <span class="o">+----------+</span>
-<span class="o">|</span> <span class="n">Phone</span> <span class="o">|&lt;-------&gt;|</span><span class="n">VoIPBin</span><span class="o">|</span>         <span class="o">|</span> <span class="n">Call</span>  <span class="o">|&lt;============&gt;|</span> <span class="n">Your</span> <span class="n">App</span> <span class="o">|</span>
-<span class="o">+-------+</span>         <span class="o">+-------+</span>         <span class="o">+-------+</span>              <span class="o">+----------+</span>
-     <span class="p">(</span><span class="n">signaling</span> <span class="n">only</span><span class="p">)</span>                    <span class="p">(</span><span class="n">direct</span> <span class="n">audio</span> <span class="n">access</span><span class="p">)</span>
-</pre></div>
-</div>
-<p><strong>Key Differences from Traditional VoIP</strong></p>
+<p>VoIPBin’s Media Stream gives your application direct access to call audio over a WebSocket. You can receive the audio of a call, send audio into it, or both, for real-time processing, AI voice assistants, custom IVR and monitoring.</p>
+<p>Media Stream has two ways to open a connection:</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Aspect</p></th>
-<th class="head"><p>Traditional SIP</p></th>
-<th class="head"><p>Media Streaming</p></th>
+<th class="head"><p>Pull</p></th>
+<th class="head"><p>Push</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Audio Access</p></td>
-<td><p>Via RTP to SIP endpoints</p></td>
-<td><p>Direct WebSocket to your app</p></td>
+<tr class="row-even"><td><p>Who connects</p></td>
+<td><p>Your app connects to VoIPBin</p></td>
+<td><p>VoIPBin connects to your <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL</p></td>
 </tr>
-<tr class="row-odd"><td><p>Control</p></td>
-<td><p>SIP signaling</p></td>
-<td><p>API and WebSocket</p></td>
+<tr class="row-odd"><td><p>Started by</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}/media_stream</span></code> or <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences/{id}/media_stream</span></code></p></td>
+<td><p>Flow action <code class="docutils literal notranslate"><span class="pre">media_stream_start</span></code> (calls only)</p></td>
 </tr>
-<tr class="row-even"><td><p>Integration</p></td>
-<td><p>Requires SIP stack</p></td>
-<td><p>Simple WebSocket client</p></td>
+<tr class="row-even"><td><p>Options</p></td>
+<td><p>Query parameters</p></td>
+<td><p>Action options</p></td>
 </tr>
-<tr class="row-odd"><td><p>Use Cases</p></td>
-<td><p>Phone-to-phone calls</p></td>
-<td><p>AI, custom IVR, analysis</p></td>
+<tr class="row-odd"><td><p>Ends when</p></td>
+<td><p>Either side closes, or the call or conference ends</p></td>
+<td><p>Either side closes, <code class="docutils literal notranslate"><span class="pre">external_media_stop</span></code> runs, or the call ends</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>System Components</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------+</span>                                              <span class="o">+-----------+</span>
-<span class="o">|</span>  <span class="n">Call</span>  <span class="o">|&lt;-------</span> <span class="n">RTP</span> <span class="o">-------&gt;+</span>                        <span class="o">|</span>           <span class="o">|</span>
-<span class="o">+--------+</span>                     <span class="o">|</span>                        <span class="o">|</span>  <span class="n">Your</span>     <span class="o">|</span>
-                          <span class="o">+----+-----+</span>                  <span class="o">|</span>  <span class="n">App</span>      <span class="o">|</span>
-                          <span class="o">|</span> <span class="n">VoIPBin</span>  <span class="o">|&lt;==</span> <span class="n">WebSocket</span> <span class="o">===&gt;|</span>           <span class="o">|</span>
-                          <span class="o">|</span> <span class="n">Media</span>    <span class="o">|</span>                  <span class="o">|</span> <span class="o">-</span> <span class="n">AI</span><span class="o">/</span><span class="n">ML</span>   <span class="o">|</span>
-                          <span class="o">|</span> <span class="n">Bridge</span>   <span class="o">|</span>                  <span class="o">|</span> <span class="o">-</span> <span class="n">STT</span><span class="o">/</span><span class="n">TTS</span> <span class="o">|</span>
-<span class="o">+------------+</span>            <span class="o">+----+-----+</span>                  <span class="o">|</span> <span class="o">-</span> <span class="n">IVR</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Conference</span> <span class="o">|&lt;--</span> <span class="n">RTP</span> <span class="o">---&gt;+</span>                             <span class="o">|</span>           <span class="o">|</span>
-<span class="o">+------------+</span>                                          <span class="o">+-----------+</span>
-</pre></div>
-</div>
-<p>The Media Bridge handles protocol conversion between RTP (VoIP standard) and WebSocket (web standard), enabling any WebSocket-capable application to process call audio.</p>
+<p>Both use the same message format, described below.</p>
+<section id="audio-format">
+<h2>Audio Format<a class="headerlink" href="#audio-format" title="Link to this heading">¶</a></h2>
+<p>Audio is always linear PCM, signed 16-bit little endian, 8 kHz, mono. A 20 ms frame is 320 bytes. The <code class="docutils literal notranslate"><span class="pre">start</span></code> message repeats these values in its <code class="docutils literal notranslate"><span class="pre">format</span></code> field.</p>
 </section>
-<section id="streaming-modes">
-<h2>Streaming Modes<a class="headerlink" href="#streaming-modes" title="Link to this heading">¶</a></h2>
-<p>VoIPBin supports two streaming modes based on your application’s needs.</p>
+<section id="media-modes">
+<h2>Media Modes<a class="headerlink" href="#media-modes" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">media_mode</span></code> chooses how voice is carried. Control messages are always JSON text frames.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">media_mode</span></code></p></th>
+<th class="head"><p>Voice in both directions</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">json</span></code> (default)</p></td>
+<td><p>JSON text messages <code class="docutils literal notranslate"><span class="pre">{&quot;event&quot;:&quot;media&quot;,&quot;payload&quot;:&quot;&lt;base64</span> <span class="pre">PCM&gt;&quot;}</span></code>. Binary frames from you are ignored.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">binary</span></code></p></td>
+<td><p>Raw PCM in binary WebSocket frames. A <code class="docutils literal notranslate"><span class="pre">media</span></code> text message from you is ignored.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>Use <code class="docutils literal notranslate"><span class="pre">json</span></code> when your platform can only exchange text messages. Use <code class="docutils literal notranslate"><span class="pre">binary</span></code> to avoid the base64 overhead.</p>
+</section>
+<section id="messages">
+<h2>Messages<a class="headerlink" href="#messages" title="Link to this heading">¶</a></h2>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Media streaming requires the call or conference to be in <code class="docutils literal notranslate"><span class="pre">progressing</span></code> status (answered). The <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}/media_stream</span></code> endpoint is a WebSocket upgrade, not a regular HTTP GET. Use a WebSocket client library, not a standard HTTP client. Audio must be sent as binary WebSocket frames in consistent 20ms chunks matching the selected encapsulation format. Although the <code class="docutils literal notranslate"><span class="pre">encapsulation</span></code> query parameter is technically optional in the API schema, it must be set to one of <code class="docutils literal notranslate"><span class="pre">rtp</span></code>, <code class="docutils literal notranslate"><span class="pre">sln</span></code>, or <code class="docutils literal notranslate"><span class="pre">audiosocket</span></code> – omitting it (or passing an unrecognized value) causes the connection to fail with an “unsupported encapsulation” error as soon as the first audio frame needs conversion, so treat it as required.</p>
+<p>The endpoint is a WebSocket upgrade, not a regular HTTP GET. Use a WebSocket client library. Read the <code class="docutils literal notranslate"><span class="pre">start</span></code> message first; your audio before it is queued but is not played until the stream is up. Send audio in whole 20 ms frames (320 bytes) when you can. Unknown or invalid messages are ignored.</p>
 </div>
-<p><strong>Bi-Directional Streaming</strong></p>
-<p>Your application both receives and sends audio through the same WebSocket connection.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------+</span>                              <span class="o">+----------+</span>
-<span class="o">|</span>          <span class="o">|=======</span> <span class="n">audio</span> <span class="n">IN</span> <span class="o">============&gt;|</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">VoIPBin</span>  <span class="o">|</span>                              <span class="o">|</span> <span class="n">Your</span> <span class="n">App</span> <span class="o">|</span>
-<span class="o">|</span>          <span class="o">|&lt;======</span> <span class="n">audio</span> <span class="n">OUT</span> <span class="o">============|</span>          <span class="o">|</span>
-<span class="o">+----------+</span>                              <span class="o">+----------+</span>
-</pre></div>
-</div>
-<p><strong>Initiate via API:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream?encapsulation=rtp&amp;token=&lt;token&gt;
-</pre></div>
-</div>
-<p><strong>Use cases:</strong>
-- AI voice assistants (listen and respond)
-- Interactive IVR systems
-- Real-time audio processing with feedback
-- Call bridging to custom systems</p>
-<p><strong>Uni-Directional Streaming</strong></p>
-<p>VoIPBin receives audio from your server and plays it to the call. Your app sends audio but doesn’t receive call audio.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------+</span>                              <span class="o">+----------+</span>
-<span class="o">|</span>          <span class="o">|</span>                              <span class="o">|</span>          <span class="o">|</span>
-<span class="o">|</span> <span class="n">VoIPBin</span>  <span class="o">|&lt;======</span> <span class="n">audio</span> <span class="n">only</span> <span class="o">===========|</span> <span class="n">Your</span> <span class="n">App</span> <span class="o">|</span>
-<span class="o">|</span>          <span class="o">|</span>                              <span class="o">|</span>          <span class="o">|</span>
-<span class="o">+----------+</span>                              <span class="o">+----------+</span>
-</pre></div>
-</div>
-<p><strong>Initiate via Flow Action:</strong></p>
+<p><strong>start</strong> (VoIPBin to you, once, first)</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_start&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;start&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;stream_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7b5a2f0e-6c1d-4d0e-9a54-3b0c8a1e2f10&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;652af662-eb45-11ee-b1a5-6fde165f9226&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;media_mode&quot;</span><span class="p">:</span> <span class="s2">&quot;json&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;encoding&quot;</span><span class="p">:</span> <span class="s2">&quot;slin&quot;</span><span class="p">,</span> <span class="s2">&quot;sample_rate&quot;</span><span class="p">:</span> <span class="mi">8000</span><span class="p">,</span> <span class="s2">&quot;channels&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+  <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;listen&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="s2">&quot;speak&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">},</span>
+  <span class="s2">&quot;custom&quot;</span><span class="p">:</span> <span class="s2">&quot;order-42&quot;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">conference</span></code>. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> and <code class="docutils literal notranslate"><span class="pre">both</span></code> for a conference stream. <code class="docutils literal notranslate"><span class="pre">custom</span></code> is the value you set on a push stream and is omitted otherwise.</p>
+<p><strong>media</strong> (both directions, <code class="docutils literal notranslate"><span class="pre">json</span></code> mode only)</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;media&quot;</span><span class="p">,</span> <span class="s2">&quot;payload&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;base64 of 16-bit PCM&gt;&quot;</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>In <code class="docutils literal notranslate"><span class="pre">binary</span></code> mode the same audio is a binary frame.</p>
+<p><strong>clear</strong> (you to VoIPBin)</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;clear&quot;</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>Discards the audio that you sent and that has not been played yet. Audio you send after <code class="docutils literal notranslate"><span class="pre">clear</span></code> is played. Use it to stop a prompt when the remote party starts speaking (barge-in). Up to about 20 ms of audio that is already being played may still be heard.</p>
+<p><strong>mark</strong> (you to VoIPBin, answered by VoIPBin)</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;mark&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;greeting-1&quot;</span><span class="p">}</span>
+</pre></div>
+</div>
+<p>VoIPBin answers with the same message when the audio you sent before the mark has been handed to the telephony core. This is slightly earlier than the moment the far end hears it. <code class="docutils literal notranslate"><span class="pre">name</span></code> is 1 to 64 characters of <code class="docutils literal notranslate"><span class="pre">A-Z</span> <span class="pre">a-z</span> <span class="pre">0-9</span> <span class="pre">_</span> <span class="pre">.</span> <span class="pre">:</span> <span class="pre">-</span></code>. If you send <code class="docutils literal notranslate"><span class="pre">clear</span></code>, the marks that were not answered yet are answered right after the clear. At most 64 marks can be unanswered at once.</p>
+<p><strong>stop</strong> (VoIPBin to you, once, last)</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;ended&quot;</span><span class="p">}</span>
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">reason</span></code> is <code class="docutils literal notranslate"><span class="pre">ended</span></code> when the call, conference or external media ended, or <code class="docutils literal notranslate"><span class="pre">error</span></code> when the stream failed or your queued audio exceeded the limit. The connection is closed after it. If you close first, nothing is sent.</p>
+<p><strong>Limits</strong></p>
+<ul class="simple">
+<li><p>A message from you can be at most 64 KiB. A longer message closes the connection.</p></li>
+<li><p>VoIPBin queues at most 30 seconds of audio you send faster than real time. Send long prompts in pieces. An overflow ends the stream with <code class="docutils literal notranslate"><span class="pre">stop</span></code> reason <code class="docutils literal notranslate"><span class="pre">error</span></code>.</p></li>
+<li><p>VoIPBin sends WebSocket pings every 20 seconds and closes a connection that is silent for 60 seconds. Answer pings (most libraries do this automatically).</p></li>
+<li><p>Audio is delivered in real time. A customer that does not read its connection ends the stream.</p></li>
+</ul>
+</section>
+<section id="pull-options">
+<h2>Pull: Options<a class="headerlink" href="#pull-options" title="Link to this heading">¶</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream?media_mode=&lt;mode&gt;&amp;direction_listen=&lt;d&gt;&amp;direction_speak=&lt;d&gt;&amp;token=&lt;token&gt;
+GET https://api.voipbin.net/v1.0/conferences/&lt;conference-id&gt;/media_stream?media_mode=&lt;mode&gt;&amp;token=&lt;token&gt;
+</pre></div>
+</div>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Parameter</p></th>
+<th class="head"><p>Values</p></th>
+<th class="head"><p>Default</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">media_mode</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">json</span></code>, <code class="docutils literal notranslate"><span class="pre">binary</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">json</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> (calls only)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>, <code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">in</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> (calls only)</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">in</span></code>, <code class="docutils literal notranslate"><span class="pre">out</span></code>, <code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">out</span></code></p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>An invalid value is answered with HTTP 400 before the upgrade. <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> and <code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> cannot both be <code class="docutils literal notranslate"><span class="pre">none</span></code>. The call or conference must be <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. Permissions are the same as for the other call and conference endpoints.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Breaking change</strong></p>
+<p>The <code class="docutils literal notranslate"><span class="pre">encapsulation</span></code> query parameter (<code class="docutils literal notranslate"><span class="pre">rtp</span></code>, <code class="docutils literal notranslate"><span class="pre">sln</span></code>, <code class="docutils literal notranslate"><span class="pre">audiosocket</span></code>) and the AudioSocket-based media stream are removed. The <code class="docutils literal notranslate"><span class="pre">external_media_start</span></code> flow action with <code class="docutils literal notranslate"><span class="pre">external_host</span></code> is unchanged.</p>
+</div>
+</section>
+<section id="push-flow-action">
+<h2>Push: Flow Action<a class="headerlink" href="#push-flow-action" title="Link to this heading">¶</a></h2>
+<p>Add the <a class="reference internal" href="flow_struct_action.html#flow-struct-action-media-stream-start"><span class="std std-ref">media_stream_start</span></a> action to a flow. VoIPBin connects to your <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL in the background, so the flow continues with the next action without waiting for the stream to end.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;media_stream_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;wss://your-server.com/audio&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;encapsulation&quot;</span><span class="p">:</span> <span class="s2">&quot;audiosocket&quot;</span>
+        <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;wss://example.com/voipbin-stream&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;media_mode&quot;</span><span class="p">:</span> <span class="s2">&quot;json&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;direction_listen&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;direction_speak&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;custom&quot;</span><span class="p">:</span> <span class="s2">&quot;order-42&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>See detail <a class="reference internal" href="flow_struct_action.html#flow-struct-action-external-media-start"><span class="std std-ref">here</span></a>.</p>
-<p><strong>Use cases:</strong>
-- Custom music on hold
-- Pre-recorded message playback
-- Text-to-speech from external service
-- Audio announcements</p>
-<p><strong>Mode Comparison</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Aspect</p></th>
-<th class="head"><p>Bi-Directional</p></th>
-<th class="head"><p>Uni-Directional</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Audio Direction</p></td>
-<td><p>Both send and receive</p></td>
-<td><p>Send only (to call)</p></td>
-</tr>
-<tr class="row-odd"><td><p>Initiation</p></td>
-<td><p>API call (GET /media_stream)</p></td>
-<td><p>Flow action (external_media_start</p></td>
-</tr>
-<tr class="row-even"><td><p>Connection</p></td>
-<td><p>Your app connects to VoIPBin</p></td>
-<td><p>VoIPBin connects to your server</p></td>
-</tr>
-<tr class="row-odd"><td><p>Best for</p></td>
-<td><p>Interactive applications</p></td>
-<td><p>Playback applications</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<ul class="simple">
+<li><p>Only <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URLs are accepted, at most 2048 bytes. Addresses inside private or internal networks are refused.</p></li>
+<li><p>The connection must be established within about 15 seconds. If it is not, no stream is created and the flow is not affected. The reason is not returned to you; check your server’s log and certificate.</p></li>
+<li><p>Stop it with the <code class="docutils literal notranslate"><span class="pre">external_media_stop</span></code> action, by closing the connection, or by ending the call. <code class="docutils literal notranslate"><span class="pre">external_media_stop</span></code> stops every external media of the call.</p></li>
+<li><p>A call can have at most 5 external media at the same time, including the ones started by AI and interpretation features.</p></li>
+<li><p>There is no automatic reconnect.</p></li>
+</ul>
 </section>
-<section id="encapsulation-types">
-<h2>Encapsulation Types<a class="headerlink" href="#encapsulation-types" title="Link to this heading">¶</a></h2>
-<p>VoIPBin supports three encapsulation types for different integration scenarios.</p>
-<p><strong>Decision Guide</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>                  What&#39;s your use case?
-                         |
-        +----------------+----------------+
-        |                                 |
-  Standard VoIP                      Simple audio
-  integration?                       processing?
-        |                                 |
-  +-----+-----+                     +-----+-----+
-  |           |                     |           |
- Yes         No                    Yes         No
-  |           |                     |           |
-  v           |                     v           |
-[RTP]         |                   [SLN]         |
-              |                                 |
-         Asterisk                               |
-         integration?                           |
-              |                                 |
-        +-----+-----+                           |
-        |           |                           |
-       Yes         No                           |
-        |           |                           |
-        v           +---------------------------+
-  [AudioSocket]                 |
-                                v
-                              [SLN]
-</pre></div>
-</div>
-<p><strong>RTP (Real-time Transport Protocol)</strong></p>
-<p>The standard protocol for audio/video over IP networks.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------------------+------------------------------+</span>
-<span class="o">|</span> <span class="n">RTP</span> <span class="n">Header</span> <span class="p">(</span><span class="mi">12</span> <span class="nb">bytes</span><span class="p">)</span>   <span class="o">|</span> <span class="n">Audio</span> <span class="n">Payload</span> <span class="p">(</span><span class="mi">160</span> <span class="nb">bytes</span><span class="p">)</span>    <span class="o">|</span>
-<span class="o">+-------------------------+------------------------------+</span>
-</pre></div>
-</div>
+<section id="directions">
+<h2>Directions<a class="headerlink" href="#directions" title="Link to this heading">¶</a></h2>
+<p>For calls, <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> is the audio VoIPBin sends to you and <code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> is the audio you inject.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Specification</p></th>
-<th class="head"><p>Value</p></th>
+<tr class="row-odd"><th class="head"><p>Value</p></th>
+<th class="head"><p>Meaning</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Protocol</p></td>
-<td><p>RTP over WebSocket</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">in</span></code></p></td>
+<td><p>Audio coming in from the remote party</p></td>
 </tr>
-<tr class="row-odd"><td><p>Payload Type</p></td>
-<td><p>96 (dynamic payload type per RFC 3551, conventionally L16/8000/1 –
-raw 16-bit signed linear PCM, 8 kHz, mono). There is no SDP/rtpmap
-negotiation for this WebSocket media-stream feature, so 96 is a
-fixed convention rather than a negotiated value.</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">out</span></code></p></td>
+<td><p>Audio going out to the remote party</p></td>
 </tr>
-<tr class="row-even"><td><p>Sample Rate</p></td>
-<td><p>8 kHz</p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">both</span></code></p></td>
+<td><p>Both, mixed</p></td>
 </tr>
-<tr class="row-odd"><td><p>Bit Depth</p></td>
-<td><p>16-bit</p></td>
-</tr>
-<tr class="row-even"><td><p>Channels</p></td>
-<td><p>Mono</p></td>
-</tr>
-<tr class="row-odd"><td><p>Packet Size</p></td>
-<td><p>332 bytes (12-byte RTP header + 320-byte payload = 160 samples x 2 bytes/sample, 20ms)</p></td>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">none</span></code></p></td>
+<td><p>Nothing (listen <code class="docutils literal notranslate"><span class="pre">none</span></code> sends you no audio; speak <code class="docutils literal notranslate"><span class="pre">none</span></code> ignores your audio)</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>Best for:</strong> Standard VoIP tools, industry compatibility, existing RTP processing pipelines.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>Every packet’s payload is raw 16-bit signed linear PCM (little-endian, matching AudioSocket’s “Slin” format), advertised with payload type 96 (L16/8000/1). There is no SDP negotiation for this value – treat it as a fixed convention of this stream, not a negotiated codec.</p>
-</div>
-<p><strong>SLN (Signed Linear)</strong></p>
-<p>Raw audio without protocol overhead.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------------------------------+</span>
-<span class="o">|</span>   <span class="n">Raw</span> <span class="n">PCM</span> <span class="n">Audio</span> <span class="n">Data</span>             <span class="o">|</span>
-<span class="o">|</span>   <span class="p">(</span><span class="n">no</span> <span class="n">headers</span><span class="p">,</span> <span class="n">no</span> <span class="n">padding</span><span class="p">)</span>       <span class="o">|</span>
-<span class="o">+----------------------------------+</span>
-</pre></div>
-</div>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Specification</p></th>
-<th class="head"><p>Value</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Format</p></td>
-<td><p>Raw PCM, signed linear</p></td>
-</tr>
-<tr class="row-odd"><td><p>Sample Rate</p></td>
-<td><p>8 kHz</p></td>
-</tr>
-<tr class="row-even"><td><p>Bit Depth</p></td>
-<td><p>16-bit signed</p></td>
-</tr>
-<tr class="row-odd"><td><p>Channels</p></td>
-<td><p>Mono</p></td>
-</tr>
-<tr class="row-even"><td><p>Byte Order</p></td>
-<td><p>Native</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Best for:</strong> Minimal overhead, simple audio processing, direct PCM access without parsing.</p>
-<p><strong>AudioSocket</strong></p>
-<p>Asterisk-specific protocol designed for simple audio streaming.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+----------------------+---------------------------------+</span>
-<span class="o">|</span> <span class="n">AudioSocket</span> <span class="n">Header</span>   <span class="o">|</span> <span class="n">PCM</span> <span class="n">Audio</span> <span class="n">Payload</span>                <span class="o">|</span>
-<span class="o">+----------------------+---------------------------------+</span>
-</pre></div>
-</div>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Specification</p></th>
-<th class="head"><p>Value</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Protocol</p></td>
-<td><p>Asterisk AudioSocket</p></td>
-</tr>
-<tr class="row-odd"><td><p>Format</p></td>
-<td><p>PCM little-endian</p></td>
-</tr>
-<tr class="row-even"><td><p>Sample Rate</p></td>
-<td><p>8 kHz</p></td>
-</tr>
-<tr class="row-odd"><td><p>Bit Depth</p></td>
-<td><p>16-bit</p></td>
-</tr>
-<tr class="row-even"><td><p>Channels</p></td>
-<td><p>Mono</p></td>
-</tr>
-<tr class="row-odd"><td><p>Chunk Size</p></td>
-<td><p>320 bytes (20ms of audio)</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Best for:</strong> Asterisk integration, simple streaming with minimal overhead.</p>
-<p>See <a class="reference external" href="https://docs.asterisk.org/Configuration/Channel-Drivers/AudioSocket/">Asterisk AudioSocket Documentation</a> for protocol details.</p>
-<p><strong>Encapsulation Comparison</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Aspect</p></th>
-<th class="head"><p>RTP</p></th>
-<th class="head"><p>SLN</p></th>
-<th class="head"><p>AudioSocket</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Headers</p></td>
-<td><p>12 bytes</p></td>
-<td><p>None</p></td>
-<td><p>Protocol header</p></td>
-</tr>
-<tr class="row-odd"><td><p>Compatibility</p></td>
-<td><p>Industry standard</p></td>
-<td><p>Simple</p></td>
-<td><p>Asterisk</p></td>
-</tr>
-<tr class="row-even"><td><p>Overhead</p></td>
-<td><p>Low</p></td>
-<td><p>Minimal</p></td>
-<td><p>Low</p></td>
-</tr>
-<tr class="row-odd"><td><p>Parsing Required</p></td>
-<td><p>Yes (RTP)</p></td>
-<td><p>No</p></td>
-<td><p>Yes (AudioSocket)</p></td>
-</tr>
-</tbody>
-</table>
-</div>
+<p>The defaults (listen <code class="docutils literal notranslate"><span class="pre">in</span></code>, speak <code class="docutils literal notranslate"><span class="pre">out</span></code>) are what you need for a voice assistant: you hear the remote party and your audio is played to them.</p>
+<p>Conference streams are fixed to <code class="docutils literal notranslate"><span class="pre">both</span></code>: you hear the mixed conference and your audio is heard by all participants.</p>
+</section>
+<section id="recording-of-injected-audio">
+<span id="mediastream-recording"></span><h2>Recording of Injected Audio<a class="headerlink" href="#recording-of-injected-audio" title="Link to this heading">¶</a></h2>
+<p>Audio that you inject is included in the <code class="docutils literal notranslate"><span class="pre">out</span></code> side of the call’s recording when all of the following hold:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> is <code class="docutils literal notranslate"><span class="pre">out</span></code>, and <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> is <code class="docutils literal notranslate"><span class="pre">none</span></code> or <code class="docutils literal notranslate"><span class="pre">in</span></code></p></li>
+<li><p>the call is a single call (not a conference leg, not a connect leg, not a group call leg)</p></li>
+<li><p>the call is <code class="docutils literal notranslate"><span class="pre">progressing</span></code> and has a bridge when the stream starts (a push stream started before the call is answered is not recorded)</p></li>
+</ul>
+<p>Otherwise the stream works, but the injected audio is not part of the recording. Conference streams are not part of conference recordings. If two streams, or a stream and another audio feature of the same call, speak <code class="docutils literal notranslate"><span class="pre">out</span></code> at the same time, they can hear each other.</p>
 </section>
 <section id="supported-resources">
 <h2>Supported Resources<a class="headerlink" href="#supported-resources" title="Link to this heading">¶</a></h2>
-<p>Media streaming is available for both calls and conferences.</p>
-<p><strong>Call Media Streaming</strong></p>
-<p>Stream audio from a single call.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream?encapsulation=&lt;type&gt;&amp;token=&lt;token&gt;
-</pre></div>
-</div>
-<p><strong>Audio contains:</strong> Both parties’ audio mixed together.</p>
-<p><strong>Conference Media Streaming</strong></p>
-<p>Stream audio from a conference with multiple participants.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/conferences/&lt;conference-id&gt;/media_stream?encapsulation=&lt;type&gt;&amp;token=&lt;token&gt;
-</pre></div>
-</div>
-<p><strong>Audio contains:</strong> All participants’ audio mixed together.</p>
-<p><strong>Resource Comparison</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1022,181 +884,35 @@ fixed convention rather than a negotiated value.</p></td>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Audio Source</p></td>
-<td><p>Two-party conversation</p></td>
-<td><p>Multi-party conversation</p></td>
+<tr class="row-even"><td><p>Pull</p></td>
+<td><p>Yes</p></td>
+<td><p>Yes</p></td>
 </tr>
-<tr class="row-odd"><td><p>Audio Mix</p></td>
-<td><p>Caller + callee</p></td>
-<td><p>All participants</p></td>
+<tr class="row-odd"><td><p>Push</p></td>
+<td><p>Yes</p></td>
+<td><p>No</p></td>
 </tr>
-<tr class="row-even"><td><p>Audio Injection</p></td>
-<td><p>Heard by both parties</p></td>
+<tr class="row-even"><td><p>Audio you receive</p></td>
+<td><p>Selected by <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code></p></td>
+<td><p>All participants, mixed</p></td>
+</tr>
+<tr class="row-odd"><td><p>Audio you send</p></td>
+<td><p>Selected by <code class="docutils literal notranslate"><span class="pre">direction_speak</span></code></p></td>
 <td><p>Heard by all participants</p></td>
 </tr>
-<tr class="row-odd"><td><p>Use Case</p></td>
-<td><p>1:1 AI assistant</p></td>
-<td><p>Conference monitoring/recording</p></td>
-</tr>
 </tbody>
 </table>
 </div>
-</section>
-<section id="connection-lifecycle">
-<h2>Connection Lifecycle<a class="headerlink" href="#connection-lifecycle" title="Link to this heading">¶</a></h2>
-<p>Understanding the WebSocket connection lifecycle helps build robust streaming applications.</p>
-<p><strong>Connection Flow</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Your</span> <span class="n">App</span>                         <span class="n">VoIPBin</span>
-    <span class="o">|</span>                               <span class="o">|</span>
-    <span class="o">|</span> <span class="n">GET</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">media_stream</span>  <span class="o">|</span>
-    <span class="o">+------------------------------&gt;|</span>
-    <span class="o">|</span>                               <span class="o">|</span>
-    <span class="o">|</span> <span class="mi">101</span> <span class="n">Switching</span> <span class="n">Protocols</span>       <span class="o">|</span>
-    <span class="o">|&lt;------------------------------+</span>
-    <span class="o">|</span>                               <span class="o">|</span>
-    <span class="o">|&lt;=======</span> <span class="n">audio</span> <span class="n">frames</span> <span class="o">========&gt;|</span>  <span class="p">(</span><span class="n">bi</span><span class="o">-</span><span class="n">directional</span><span class="p">)</span>
-    <span class="o">|&lt;=======</span> <span class="n">audio</span> <span class="n">frames</span> <span class="o">========&gt;|</span>
-    <span class="o">|&lt;=======</span> <span class="n">audio</span> <span class="n">frames</span> <span class="o">========&gt;|</span>
-    <span class="o">|</span>                               <span class="o">|</span>
-    <span class="o">|</span> <span class="n">close</span><span class="p">()</span> <span class="ow">or</span> <span class="n">call</span> <span class="n">ends</span>          <span class="o">|</span>
-    <span class="o">+------------------------------&gt;|</span>
-    <span class="o">|</span>                               <span class="o">|</span>
-</pre></div>
-</div>
-<p><strong>Connection States</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">connecting</span> <span class="o">---&gt;</span> <span class="nb">open</span> <span class="o">---&gt;</span> <span class="n">streaming</span> <span class="o">---&gt;</span> <span class="n">closing</span> <span class="o">---&gt;</span> <span class="n">closed</span>
-                               <span class="o">|</span>
-                               <span class="n">v</span>
-                          <span class="p">(</span><span class="n">call</span> <span class="n">ends</span><span class="p">)</span>
-                               <span class="o">|</span>
-                               <span class="n">v</span>
-                            <span class="n">closed</span>
-</pre></div>
-</div>
-<p><strong>State Descriptions</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>State</p></th>
-<th class="head"><p>What’s happening</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>connecting</p></td>
-<td><p>WebSocket handshake in progress</p></td>
-</tr>
-<tr class="row-odd"><td><p>open</p></td>
-<td><p>Connection established, ready for audio</p></td>
-</tr>
-<tr class="row-even"><td><p>streaming</p></td>
-<td><p>Audio frames being sent/received</p></td>
-</tr>
-<tr class="row-odd"><td><p>closing</p></td>
-<td><p>Graceful shutdown initiated</p></td>
-</tr>
-<tr class="row-even"><td><p>closed</p></td>
-<td><p>Connection terminated</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Connection Termination</strong></p>
-<p>The WebSocket connection closes when:</p>
-<ul class="simple">
-<li><p>Your application closes the connection</p></li>
-<li><p>The call or conference ends</p></li>
-<li><p>Network failure occurs</p></li>
-<li><p>Authentication token expires</p></li>
-</ul>
 </section>
 <section id="integration-patterns">
 <h2>Integration Patterns<a class="headerlink" href="#integration-patterns" title="Link to this heading">¶</a></h2>
-<p>Common patterns for integrating media streaming with your applications.</p>
-<p><strong>Pattern 1: AI Voice Assistant</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span> <span class="n">Audio</span>         <span class="n">Your</span> <span class="n">App</span>           <span class="n">AI</span> <span class="n">Service</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|====</span><span class="n">audio</span><span class="o">====&gt;</span>    <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">STT</span>               <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">+------------------&gt;|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">AI</span> <span class="n">response</span>       <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|&lt;------------------+</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">TTS</span>               <span class="o">|</span>
-    <span class="o">|</span>    <span class="o">&lt;====</span><span class="n">audio</span><span class="o">====+</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-</pre></div>
-</div>
-<p><strong>Pattern 2: Real-Time Monitoring</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span> <span class="n">Audio</span>         <span class="n">Your</span> <span class="n">App</span>           <span class="n">Dashboard</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|====</span><span class="n">audio</span><span class="o">====&gt;</span>    <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">analyze</span>           <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">+------------------&gt;|</span>
-    <span class="o">|</span>                  <span class="o">|</span>    <span class="n">sentiment</span><span class="p">,</span>     <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span>    <span class="n">keywords</span><span class="p">,</span>      <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span>    <span class="n">quality</span>        <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-</pre></div>
-</div>
-<p><strong>Pattern 3: Custom IVR</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span> <span class="n">Audio</span>         <span class="n">Your</span> <span class="n">App</span>           <span class="n">Logic</span> <span class="n">Engine</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|====</span><span class="n">audio</span><span class="o">====&gt;</span>    <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">detect</span> <span class="n">DTMF</span><span class="o">/</span><span class="n">speech</span><span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">+------------------&gt;|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="nb">next</span> <span class="n">action</span>       <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|&lt;------------------+</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>    <span class="o">&lt;====</span><span class="n">prompt</span><span class="o">===+</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-</pre></div>
-</div>
-<p><strong>Pattern 4: Recording with Processing</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Call</span> <span class="n">Audio</span>         <span class="n">Your</span> <span class="n">App</span>           <span class="n">Storage</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|====</span><span class="n">audio</span><span class="o">====&gt;</span>    <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">process</span>           <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="p">(</span><span class="nb">filter</span><span class="p">,</span> <span class="n">enhance</span><span class="p">)</span> <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">|</span> <span class="n">store</span>             <span class="o">|</span>
-    <span class="o">|</span>                  <span class="o">+------------------&gt;|</span>
-    <span class="o">|</span>                  <span class="o">|</span>                   <span class="o">|</span>
-</pre></div>
-</div>
-<p>For working code examples of these patterns, see the <a class="reference internal" href="mediastream_tutorial.html#mediastream-tutorial"><span class="std std-ref">Media Stream Tutorial</span></a>.</p>
-</section>
-<section id="best-practices">
-<h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">¶</a></h2>
-<p><strong>1. Audio Timing</strong></p>
-<ul class="simple">
-<li><p>Send audio in consistent 20ms chunks</p></li>
-<li><p>Maintain proper timing to avoid audio gaps or overlaps</p></li>
-<li><p>Buffer incoming audio to handle network jitter</p></li>
-</ul>
-<p><strong>2. Connection Management</strong></p>
-<ul class="simple">
-<li><p>Implement automatic reconnection for dropped connections</p></li>
-<li><p>Handle the <code class="docutils literal notranslate"><span class="pre">onclose</span></code> event gracefully</p></li>
-<li><p>Close connections when no longer needed</p></li>
-</ul>
-<p><strong>3. Resource Efficiency</strong></p>
-<ul class="simple">
-<li><p>Process audio asynchronously to avoid blocking</p></li>
-<li><p>Use appropriate buffer sizes (typically 320 bytes for 20ms)</p></li>
-<li><p>Monitor memory usage for long-running streams</p></li>
-</ul>
-<p><strong>4. Error Handling</strong></p>
-<ul class="simple">
-<li><p>Log connection errors for debugging</p></li>
-<li><p>Implement exponential backoff for reconnection attempts</p></li>
-<li><p>Handle authentication failures gracefully</p></li>
-</ul>
+<p><strong>AI voice assistant.</strong> Open a stream with the defaults. Forward the received audio to your speech-to-text, play the generated speech back as <code class="docutils literal notranslate"><span class="pre">media</span></code> messages, and send <code class="docutils literal notranslate"><span class="pre">clear</span></code> when the remote party starts speaking while a prompt plays.</p>
+<p><strong>Real-time monitoring.</strong> Open a stream with <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> <code class="docutils literal notranslate"><span class="pre">in</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code> and <code class="docutils literal notranslate"><span class="pre">direction_speak</span></code> <code class="docutils literal notranslate"><span class="pre">none</span></code>. Analyze the audio and do not send anything back.</p>
+<p><strong>Audio playback.</strong> Open a stream with <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> <code class="docutils literal notranslate"><span class="pre">none</span></code> and send prompts as <code class="docutils literal notranslate"><span class="pre">media</span></code> messages. Use <code class="docutils literal notranslate"><span class="pre">mark</span></code> to know when a prompt has been played.</p>
+<p>For code examples, see the <a class="reference internal" href="mediastream_tutorial.html#mediastream-tutorial"><span class="std std-ref">Media Stream Tutorial</span></a>.</p>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
-<p><strong>Connection Issues</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1205,38 +921,29 @@ fixed convention rather than a negotiated value.</p></td>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Connection refused</p></td>
-<td><p>Verify call/conference is active and in “progressing” status</p></td>
+<tr class="row-even"><td><p>HTTP 400 on connect</p></td>
+<td><p>Check <code class="docutils literal notranslate"><span class="pre">media_mode</span></code> and the direction values</p></td>
 </tr>
-<tr class="row-odd"><td><p>401 Unauthorized</p></td>
-<td><p>Check API token is valid and has permissions</p></td>
+<tr class="row-odd"><td><p>HTTP 404 on connect, or the connection opens and closes at once</p></td>
+<td><p>Verify the call or conference exists and is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. If the media channel cannot be created after the upgrade, the connection is closed without a <code class="docutils literal notranslate"><span class="pre">stop</span></code> message</p></td>
 </tr>
-<tr class="row-even"><td><p>Connection drops</p></td>
-<td><p>Implement reconnection logic; check network stability</p></td>
+<tr class="row-even"><td><p>401 Unauthorized</p></td>
+<td><p>Check the token and the permissions</p></td>
 </tr>
-</tbody>
-</table>
-</div>
-<p><strong>Audio Issues</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Symptom</p></th>
-<th class="head"><p>Solution</p></th>
+<tr class="row-odd"><td><p>Push stream never connects</p></td>
+<td><p>Verify the URL is <code class="docutils literal notranslate"><span class="pre">wss://</span></code>, publicly reachable, with a valid certificate chain and host name, and answers the WebSocket upgrade within 5 seconds</p></td>
 </tr>
-</thead>
-<tbody>
 <tr class="row-even"><td><p>No audio received</p></td>
-<td><p>Verify call is answered and audio is flowing; check encapsulation type</p></td>
+<td><p>Check <code class="docutils literal notranslate"><span class="pre">direction_listen</span></code> and that the remote party is speaking</p></td>
 </tr>
-<tr class="row-odd"><td><p>Audio quality poor</p></td>
-<td><p>Check network latency; verify correct audio format; monitor packet loss</p></td>
+<tr class="row-odd"><td><p>Your audio is not heard</p></td>
+<td><p>Check <code class="docutils literal notranslate"><span class="pre">direction_speak</span></code>, <code class="docutils literal notranslate"><span class="pre">media_mode</span></code> (binary frames are ignored in <code class="docutils literal notranslate"><span class="pre">json</span></code> mode and the opposite), and the audio format</p></td>
 </tr>
-<tr class="row-even"><td><p>Audio choppy</p></td>
-<td><p>Implement jitter buffer; send in consistent 20ms chunks; check CPU usage</p></td>
+<tr class="row-even"><td><p>Injected audio is missing in the recording</p></td>
+<td><p>See “Recording of Injected Audio”</p></td>
 </tr>
-<tr class="row-odd"><td><p>Can’t send audio</p></td>
-<td><p>Use binary WebSocket frames; verify audio format matches encapsulation type</p></td>
+<tr class="row-odd"><td><p>Stream ends with <code class="docutils literal notranslate"><span class="pre">stop</span></code> reason <code class="docutils literal notranslate"><span class="pre">error</span></code></p></td>
+<td><p>You sent more than 30 seconds of audio faster than real time, or the connection stalled</p></td>
 </tr>
 </tbody>
 </table>
@@ -1245,10 +952,10 @@ fixed convention rather than a negotiated value.</p></td>
 <section id="related-documentation">
 <h2>Related Documentation<a class="headerlink" href="#related-documentation" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p><a class="reference internal" href="mediastream_tutorial.html#mediastream-tutorial"><span class="std std-ref">Media Stream Tutorial</span></a> - Code examples and use cases</p></li>
+<li><p><a class="reference internal" href="mediastream_tutorial.html#mediastream-tutorial"><span class="std std-ref">Media Stream Tutorial</span></a> - Code examples</p></li>
 <li><p><a class="reference internal" href="call_overview.html#call-overview"><span class="std std-ref">Call Overview</span></a> - Call lifecycle and states</p></li>
 <li><p><a class="reference internal" href="conference_overview.html#conference-overview"><span class="std std-ref">Conference Overview</span></a> - Conference management</p></li>
-<li><p><a class="reference internal" href="flow_struct_action.html#flow-struct-action-external-media-start"><span class="std std-ref">Flow Actions</span></a> - External media flow action</p></li>
+<li><p><a class="reference internal" href="flow_struct_action.html#flow-struct-action-media-stream-start"><span class="std std-ref">Flow Action media_stream_start</span></a></p></li>
 </ul>
 </section>
 </section>
@@ -1312,13 +1019,15 @@ fixed convention rather than a negotiated value.</p></td>
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Overview</a><ul>
-<li><a class="reference internal" href="#how-media-streaming-works">How Media Streaming Works</a></li>
-<li><a class="reference internal" href="#streaming-modes">Streaming Modes</a></li>
-<li><a class="reference internal" href="#encapsulation-types">Encapsulation Types</a></li>
+<li><a class="reference internal" href="#audio-format">Audio Format</a></li>
+<li><a class="reference internal" href="#media-modes">Media Modes</a></li>
+<li><a class="reference internal" href="#messages">Messages</a></li>
+<li><a class="reference internal" href="#pull-options">Pull: Options</a></li>
+<li><a class="reference internal" href="#push-flow-action">Push: Flow Action</a></li>
+<li><a class="reference internal" href="#directions">Directions</a></li>
+<li><a class="reference internal" href="#recording-of-injected-audio">Recording of Injected Audio</a></li>
 <li><a class="reference internal" href="#supported-resources">Supported Resources</a></li>
-<li><a class="reference internal" href="#connection-lifecycle">Connection Lifecycle</a></li>
 <li><a class="reference internal" href="#integration-patterns">Integration Patterns</a></li>
-<li><a class="reference internal" href="#best-practices">Best Practices</a></li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
 <li><a class="reference internal" href="#related-documentation">Related Documentation</a></li>
 </ul>

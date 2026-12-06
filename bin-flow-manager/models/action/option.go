@@ -323,6 +323,17 @@ type OptionExternalMediaStop struct {
 	// no option
 }
 
+// OptionMediaStreamStart defines action media_stream_start's option (VOIP-1750 push).
+// Non-blocking: call-manager validates this option synchronously and returns to the Flow
+// at once; the customer dial and the Asterisk external media setup run in the background.
+type OptionMediaStreamStart struct {
+	URL             string `json:"url"`                        // customer push target, wss:// only
+	MediaMode       string `json:"media_mode,omitempty"`       // json (default) or binary
+	DirectionListen string `json:"direction_listen,omitempty"` // none, in, out, both. default: in
+	DirectionSpeak  string `json:"direction_speak,omitempty"`  // none, in, out, both. default: out
+	Custom          string `json:"custom,omitempty"`           // echoed back in the "start" message, at most 256 bytes
+}
+
 // OptionFetch defines action fetch's option.
 type OptionFetch struct {
 	EventURL    string `json:"event_url,omitempty"`

@@ -2,99 +2,105 @@ package streamhandler
 
 import (
 	"context"
-	"monorepo/bin-api-manager/models/stream"
-	cmexternalmedia "monorepo/bin-call-manager/models/externalmedia"
-	"monorepo/bin-common-handler/pkg/requesthandler"
-	"monorepo/bin-common-handler/pkg/utilhandler"
-	"reflect"
+	"errors"
 	"testing"
 
 	"github.com/gofrs/uuid"
 	"github.com/gorilla/websocket"
 	"go.uber.org/mock/gomock"
+
+	cmexternalmedia "monorepo/bin-call-manager/models/externalmedia"
+	"monorepo/bin-call-manager/pkg/streamrelay"
+	"monorepo/bin-common-handler/pkg/requesthandler"
+	"monorepo/bin-common-handler/pkg/utilhandler"
 )
 
-func Test_Start(t *testing.T) {
-	type test struct {
-		name string
+func Test_Start_externalMediaStartFails(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
 
-		ws            *websocket.Conn
-		referenceType cmexternalmedia.ReferenceType
-		referenceID   uuid.UUID
-		encapsulation stream.Encapsulation
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	mockUtil := utilhandler.NewMockUtilHandler(mc)
+	h := &streamHandler{utilHandler: mockUtil, reqHandler: mockReq}
 
-		responseUUID          uuid.UUID
-		responseExternalMedia *cmexternalmedia.ExternalMedia
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("a1b2c3d4-0000-4000-8000-000000000001")
+	refID := uuid.FromStringOrNil("a1b2c3d4-0000-4000-8000-000000000002")
 
-		expectedRes *stream.Stream
+	mockUtil.EXPECT().UUIDCreate().Return(id)
+	mockReq.EXPECT().CallV1ExternalMediaStart(ctx, id, cmexternalmedia.ReferenceTypeCall, refID, "INCOMING", string(cmexternalmedia.EncapsulationNone), string(cmexternalmedia.TransportWebsocket), "", "server", "slin", cmexternalmedia.DirectionIn, cmexternalmedia.DirectionOut).Return(nil, errors.New("boom"))
+
+	res, err := h.Start(ctx, nil, cmexternalmedia.ReferenceTypeCall, refID, streamrelay.MediaModeJSON, streamrelay.DirectionIn, streamrelay.DirectionOut)
+	if err == nil || res != nil {
+		t.Errorf("expected error and nil result, got res: %v, err: %v", res, err)
 	}
+}
 
-	tests := []test{
-		{
-			name: "normal",
+func Test_Start_dialFailsStopsExternalMedia(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
 
-			ws:            nil,
-			referenceType: cmexternalmedia.ReferenceTypeCall,
-			referenceID:   uuid.FromStringOrNil("718466c8-b7d2-11ef-868e-9fb64395f0d3"),
-			encapsulation: stream.EncapsulationAudiosocket,
-
-			responseUUID: uuid.FromStringOrNil("720c7bb2-b7d2-11ef-abc2-23c5599e4029"),
-			responseExternalMedia: &cmexternalmedia.ExternalMedia{
-				ID: uuid.FromStringOrNil("7232599a-b7d2-11ef-af1b-8384c0b4170b"),
-			},
-
-			expectedRes: &stream.Stream{
-				ID:            uuid.FromStringOrNil("720c7bb2-b7d2-11ef-abc2-23c5599e4029"),
-				ConnWebsocket: nil,
-				Encapsulation: stream.EncapsulationAudiosocket,
-				ExternalMedia: &cmexternalmedia.ExternalMedia{
-					ID: uuid.FromStringOrNil("7232599a-b7d2-11ef-af1b-8384c0b4170b"),
-				},
-			},
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	mockUtil := utilhandler.NewMockUtilHandler(mc)
+	h := &streamHandler{
+		utilHandler: mockUtil,
+		reqHandler:  mockReq,
+		dialAsterisk: func(ctx context.Context, mediaURI string) (*websocket.Conn, error) {
+			return nil, errors.New("dial failed")
 		},
 	}
 
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("a1b2c3d4-0000-4000-8000-000000000001")
+	refID := uuid.FromStringOrNil("a1b2c3d4-0000-4000-8000-000000000002")
+	emID := uuid.FromStringOrNil("a1b2c3d4-0000-4000-8000-000000000003")
+
+	mockUtil.EXPECT().UUIDCreate().Return(id)
+	mockReq.EXPECT().CallV1ExternalMediaStart(ctx, id, cmexternalmedia.ReferenceTypeConfbridge, refID, "INCOMING", gomock.Any(), gomock.Any(), "", "server", "slin", cmexternalmedia.DirectionBoth, cmexternalmedia.DirectionBoth).
+		Return(&cmexternalmedia.ExternalMedia{ID: emID, MediaURI: "ws://203.0.113.1:8088/media/x"}, nil)
+	mockReq.EXPECT().CallV1ExternalMediaStop(gomock.Any(), emID).Return(nil, nil)
+
+	res, err := h.Start(ctx, nil, cmexternalmedia.ReferenceTypeConfbridge, refID, streamrelay.MediaModeBinary, streamrelay.DirectionBoth, streamrelay.DirectionBoth)
+	if err == nil || res != nil {
+		t.Errorf("expected error and nil result, got res: %v, err: %v", res, err)
+	}
+}
+
+func Test_pullReferenceType(t *testing.T) {
+	if pullReferenceType(cmexternalmedia.ReferenceTypeConfbridge) != streamrelay.ReferenceTypeConference {
+		t.Errorf("confbridge must map to conference")
+	}
+	if pullReferenceType(cmexternalmedia.ReferenceTypeCall) != streamrelay.ReferenceTypeCall {
+		t.Errorf("call must map to call")
+	}
+}
+
+func Test_Start_noneDirectionsReachExternalMediaStart(t *testing.T) {
+	tests := []struct {
+		name       string
+		listen     streamrelay.Direction
+		speak      streamrelay.Direction
+		wantListen cmexternalmedia.Direction
+		wantSpeak  cmexternalmedia.Direction
+	}{
+		{"listen none", streamrelay.DirectionNone, streamrelay.DirectionOut, cmexternalmedia.DirectionNone, cmexternalmedia.DirectionOut},
+		{"speak none", streamrelay.DirectionIn, streamrelay.DirectionNone, cmexternalmedia.DirectionIn, cmexternalmedia.DirectionNone},
+	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
-
 			mockReq := requesthandler.NewMockRequestHandler(mc)
 			mockUtil := utilhandler.NewMockUtilHandler(mc)
-			localhost := "127.0.0.1:9000"
+			h := &streamHandler{reqHandler: mockReq, utilHandler: mockUtil}
+			id := uuid.FromStringOrNil("5ca1ab1e-02f8-11ec-863a-abd78c8246c7")
+			refID := uuid.FromStringOrNil("3ba00ae0-02f8-11ec-863a-abd78c8246c7")
+			mockUtil.EXPECT().UUIDCreate().Return(id)
+			mockReq.EXPECT().CallV1ExternalMediaStart(gomock.Any(), id, cmexternalmedia.ReferenceTypeCall, refID, "INCOMING", string(cmexternalmedia.EncapsulationNone), string(cmexternalmedia.TransportWebsocket), "", "server", "slin", tt.wantListen, tt.wantSpeak).Return(nil, errors.New("stop here"))
 
-			h := &streamHandler{
-				reqHandler:       mockReq,
-				utilHandler:      mockUtil,
-				advertiseAddress: localhost,
-				streamData:       make(map[string]*stream.Stream),
+			if _, err := h.Start(context.Background(), nil, cmexternalmedia.ReferenceTypeCall, refID, streamrelay.MediaModeJSON, tt.listen, tt.speak); err == nil {
+				t.Error("expected the stub error")
 			}
-			ctx := context.Background()
-
-			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
-			mockReq.EXPECT().CallV1ExternalMediaStart(
-				ctx,
-				tt.responseUUID,
-				tt.referenceType,
-				tt.referenceID,
-				localhost,
-				defaultExternalMediaEncapsulation,
-				defaultExternalMediaTransport,
-				"", // transportData
-				defaultExternalMediaConnectionType,
-				defaultExternalMediaFormat,
-				defaultExternalMediaDirectionListen,
-				defaultExternalMediaDirectionSpeak,
-			).Return(tt.responseExternalMedia, nil)
-
-			res, err := h.Start(ctx, tt.ws, tt.referenceType, tt.referenceID, tt.encapsulation)
-			if err != nil {
-				t.Errorf("Wrong match. expected: ok, got: %v", err)
-			}
-			if !reflect.DeepEqual(res, tt.expectedRes) {
-				t.Errorf("Wrong match. expected: %v, got: %v", tt.expectedRes, res)
-			}
-
 		})
 	}
 }

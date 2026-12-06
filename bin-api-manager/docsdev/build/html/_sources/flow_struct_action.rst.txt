@@ -68,6 +68,7 @@ goto                    Jump to another action by ID. Use ``loop_count`` to prev
 hangup                  Hang up the current call.
 interpret_start         Start real-time voice interpretation of the current call.
 interpret_stop          Stop the real-time voice interpretation of the current call.
+media_stream_start      Push the call audio to a customer ``wss://`` URL and accept audio from it. Non-blocking.
 message_send            Send an SMS/message to one or more destinations. Fire-and-forget.
 mute                    Mute the call.
 play                    Play audio file(s) from the given URL(s). Waits for playback to complete.
@@ -926,6 +927,12 @@ Parameters
 
 * ``external_host`` (String): External media target host address (e.g., ``192.168.1.100:8000``).
 * ``encapsulation`` (String): Media encapsulation protocol. Default: ``rtp``.
+
+.. note::
+
+   This action sends raw media to a host address and is unchanged. To exchange audio with a ``wss://`` endpoint use :ref:`media_stream_start <flow-struct-action-media_stream_start>`.
+
+
 * ``transport`` (String): Network transport protocol. Default: ``udp``.
 * ``transport_data`` (String): Transport-specific data.
 * ``connection_type`` (String): Connection type. Default: ``client``.
@@ -1128,6 +1135,35 @@ Parameters
     {
         "type": "interpret_stop"
     }
+
+.. _flow-struct-action-media_stream_start:
+
+Media Stream Start
+------------------
+Open a push media stream: VoIPBin connects to your ``wss://`` URL and exchanges the call audio with it. The action does not wait for the stream to end. Call only. See :ref:`Media Stream Overview <mediastream-overview>` for the message format.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "media_stream_start",
+        "option": {
+            "url": "<string>",
+            "media_mode": "<string>",
+            "direction_listen": "<string>",
+            "direction_speak": "<string>",
+            "custom": "<string>"
+        }
+    }
+
+* ``url`` (String, Required): Customer endpoint. ``wss://`` only, at most 2048 bytes. Internal network addresses are refused.
+* ``media_mode`` (String, Optional): ``json`` (default) or ``binary``.
+* ``direction_listen`` (String, Optional): Audio sent to you. ``none``, ``in``, ``out`` or ``both``. Default ``in``.
+* ``direction_speak`` (String, Optional): Audio accepted from you. ``none``, ``in``, ``out`` or ``both``. Default ``out``.
+* ``custom`` (String, Optional): At most 256 bytes. Returned in the ``start`` message.
+
+An invalid option makes the action fail and the flow moves to the next action. A connection that cannot be established within about 15 seconds creates no stream and does not affect the flow. At most 5 external media can run on one call. Stop the stream with ``external_media_stop``.
 
 .. _flow-struct-action-message_send:
 
