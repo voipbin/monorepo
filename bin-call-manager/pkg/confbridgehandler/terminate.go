@@ -7,6 +7,8 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
+	"monorepo/bin-call-manager/models/ari"
+	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/confbridge"
 )
 
@@ -100,9 +102,59 @@ func (h *confbridgeHandler) stopExternalMedias(ctx context.Context, cb *confbrid
 		"confbridge_id": cb.ID,
 	})
 
+	if len(cb.ExternalMediaIDs) == 0 {
+		return
+	}
+
+	// the stop of an external media hangs up the channel id saved in its record, which is not
+	// the channel id Asterisk gave to the websocket channel. so the channel would stay up and the
+	// stream owner would never see the end of the stream. hang up the real channels here.
+	h.hangupExternalMediaChannels(ctx, cb)
+
 	for _, emID := range cb.ExternalMediaIDs {
 		if _, err := h.externalMediaHandler.Stop(ctx, emID); err != nil {
 			log.Infof("Could not stop the external media (it may have already ended). external_media_id: %s, err: %v", emID, err)
+		}
+	}
+}
+
+// hangupExternalMediaChannels hangs up the external channels in the confbridge's bridge that belong to
+// the external medias registered on the confbridge. Failures are logged only.
+func (h *confbridgeHandler) hangupExternalMediaChannels(ctx context.Context, cb *confbridge.Confbridge) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":          "hangupExternalMediaChannels",
+		"confbridge_id": cb.ID,
+		"bridge_id":     cb.BridgeID,
+	})
+
+	if cb.BridgeID == "" {
+		return
+	}
+
+	br, err := h.bridgeHandler.Get(ctx, cb.BridgeID)
+	if err != nil {
+		log.Warnf("Could not get the confbridge bridge. err: %v", err)
+		return
+	}
+
+	registered := make(map[string]bool, len(cb.ExternalMediaIDs))
+	for _, emID := range cb.ExternalMediaIDs {
+		registered[emID.String()] = true
+	}
+
+	for _, channelID := range br.ChannelIDs {
+		member, errGet := h.channelHandler.Get(ctx, channelID)
+		if errGet != nil {
+			log.Debugf("Could not get the member channel. channel_id: %s, err: %v", channelID, errGet)
+			continue
+		}
+		if member.Type != channel.TypeExternal || !registered[member.StasisData[channel.StasisDataTypeExternalMediaID]] {
+			continue
+		}
+
+		log.Infof("Hanging up the external media channel of the confbridge. channel_id: %s", member.ID)
+		if _, errHangup := h.channelHandler.HangingUp(ctx, member.ID, ari.ChannelCauseNormalClearing); errHangup != nil {
+			log.Warnf("Could not hangup the external media channel. channel_id: %s, err: %v", member.ID, errHangup)
 		}
 	}
 }
