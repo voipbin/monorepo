@@ -281,10 +281,11 @@ func newTestEnv(t *testing.T) *testEnv {
 // stubResolver answers like the Go resolver: the ip4 lookup returns only IPv4 addresses of ips and a "not found" DNS error when
 // there is none, the ip6 lookup returns ips6.
 type stubResolver struct {
-	ips  []string
-	ips6 []string
-	err  error // the ip4 lookup fails with this error
-	err6 error // the ip6 lookup fails with this error
+	ips     []string
+	ips6    []string
+	err     error // the ip4 lookup fails with this error
+	err6    error // the ip6 lookup fails with this error
+	emptyOK bool  // the ip4 lookup answers with an empty list and no error
 
 	networks []string // the networks that were asked, in order
 }
@@ -300,7 +301,7 @@ func (s *stubResolver) LookupIP(_ context.Context, network, host string) ([]net.
 		}
 		res := []net.IP{}
 		for _, ip := range s.ips6 {
-			res = append(res, net.ParseIP(ip))
+			res = append(res, net.ParseIP(ip)) // an IPv4 text stays an IPv4 address: the code under test must drop it
 		}
 		if len(res) == 0 {
 			return nil, notFound
@@ -310,6 +311,9 @@ func (s *stubResolver) LookupIP(_ context.Context, network, host string) ([]net.
 
 	if s.err != nil {
 		return nil, s.err
+	}
+	if s.emptyOK {
+		return []net.IP{}, nil
 	}
 	res := []net.IP{}
 	for _, ip := range s.ips {

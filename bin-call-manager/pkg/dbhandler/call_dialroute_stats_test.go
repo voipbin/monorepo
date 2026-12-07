@@ -47,3 +47,12 @@ func Test_CallDialrouteStats_empty(t *testing.T) {
 		t.Errorf("Wrong match. got: %+v", res)
 	}
 }
+
+func Test_CallDialrouteStats_nilIDsOnly(t *testing.T) {
+	// no database is set: a query would panic on the nil handle, so the nil id must not reach it
+	h := &handler{}
+	res, err := h.CallDialrouteStats(context.Background(), []uuid.UUID{uuid.Nil}, time.Now().Add(-time.Hour), time.Now())
+	if err != nil || res.Total != 0 {
+		t.Errorf("Wrong match. got: %+v, %v", res, err)
+	}
+}

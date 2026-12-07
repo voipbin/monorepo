@@ -64,6 +64,19 @@ Evidence keys that name the SIP packets of a step (admin only, never in `helperE
 
 A step is appended as `running` when it starts and replaced when it ends. A report that is `running` and has no update for 8 minutes is shown as `failed` with a `runner` step (`runner_lost`) when read; the stored value is not changed. A run that panics ends `failed` with a `runner` step (`runner_panic`); a run that is stopped because the service stops ends `failed` (hint `shutdown`). Step verdicts come from the pure functions in `pkg/diagnosishandler/rules.go`: the same input gives the same result, with no clock or randomness. `Diagnosis.HelperSteps()` reduces the steps to the allowlisted evidence keys (codes, counts, milliseconds, booleans, header names) for the interpretation helper.
 
+Steps and hint codes added with VOIP-1763 (all thresholds are named constants in `rules.go`, none has a measured basis yet):
+
+| Step | Verdicts (hint code) | Evidence keys |
+|------|----------------------|---------------|
+| `static.tech` | fail `tech_header_control_chars`; warn `tech_dial_chars`; pass | `tech_prefix_bad_chars`, `tech_postfix_bad_chars`, `tech_header_count`, `tech_header_control_count` (no value, no header name) |
+| `static.health` | warn `provider_unhealthy`, `health_check_stale`; skipped `health_unknown`; pass | `health_status`, `health_result_code`, `health_age_sec`, `health_stale`; admin only `health_checked_at` |
+| `signal.options` | warn `high_latency` when every answer is ok and the slowest is over 400 ms | adds `rtt_ms_threshold` |
+| `inbound.allowlist` | warn `ipv6_only` when the hostname has AAAA and no A record (was fail `dns_failure`) | adds `ipv6_count` |
+| `history.calls` | warn `history_high_failure` (failed hangups 20 percent or more, from 20 calls); skipped `history_insufficient_sample`, `probe_busy`, `check_unavailable`; pass | `history_window_hours`, `history_routes`, `calls_total`, `calls_answered`, `calls_failed`, `calls_failed_pct`, `calls_answered_pct`; admin only `hangup_reasons` |
+| `real_call.media` | warn `media_quality_poor` (MOS under 3.6, loss over 1 percent, jitter over 30; unit of jitter unverified), `codec_not_offered` | `mos_low`, `loss_high`, `jitter_high`, `quality_skipped`, `codec_not_offered`, `codec_skipped`, `provider_codecs` |
+
+The helper gets every key above except the two marked admin only. `history` is not in the default scenarios.
+
 #### Limits
 
 | Rule | Value |

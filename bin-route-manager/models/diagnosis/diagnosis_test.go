@@ -180,7 +180,7 @@ func Test_HelperSteps_dropsCallIDs(t *testing.T) {
 }
 
 func Test_helperEvidenceKeys_noAdminOnlyKey(t *testing.T) {
-	adminOnly := []string{EvRequestURI, EvHeaders, EvIPs, EvSignalingAddress, EvNotAllowedIPs, EvSourceIP, EvCallID, EvSIPCallIDs}
+	adminOnly := []string{EvRequestURI, EvHeaders, EvIPs, EvSignalingAddress, EvNotAllowedIPs, EvSourceIP, EvCallID, EvSIPCallIDs, EvHealthCheckedAt, EvHangupReasons}
 	for step, keys := range helperEvidenceKeys {
 		for _, k := range keys {
 			for _, a := range adminOnly {

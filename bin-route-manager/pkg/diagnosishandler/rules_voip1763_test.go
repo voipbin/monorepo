@@ -370,3 +370,77 @@ func Test_judgeQuality_sampleBoundary(t *testing.T) {
 		t.Errorf("Wrong match. 250 packets must be judged: %+v", q)
 	}
 }
+
+func Test_judgeQuality_rangeBoundaries(t *testing.T) {
+	base := func() tmsipmessage.RTCPStats {
+		return tmsipmessage.RTCPStats{MOS: 4.2, Jitter: 5, PacketLossPct: 0.1, RTPPackets: 1500}
+	}
+
+	tests := []struct {
+		name   string
+		mutate func(r *tmsipmessage.RTCPStats)
+
+		skipped string
+	}{
+		{"mos 1 is in range", func(r *tmsipmessage.RTCPStats) { r.MOS = 1 }, ""},
+		{"mos 5 is in range", func(r *tmsipmessage.RTCPStats) { r.MOS = 5 }, ""},
+		{"mos under 1 is out of range", func(r *tmsipmessage.RTCPStats) { r.MOS = 0.99 }, "out_of_range"},
+		{"mos 0.4 is out of range, not missing", func(r *tmsipmessage.RTCPStats) { r.MOS = 0.4 }, "out_of_range"},
+		{"mos over 5 is out of range", func(r *tmsipmessage.RTCPStats) { r.MOS = 5.01 }, "out_of_range"},
+		{"mos 0 is missing", func(r *tmsipmessage.RTCPStats) { r.MOS = 0 }, "no_mos"},
+		{"loss 0 is in range", func(r *tmsipmessage.RTCPStats) { r.PacketLossPct = 0 }, ""},
+		{"loss 100 is in range", func(r *tmsipmessage.RTCPStats) { r.PacketLossPct = 100 }, ""},
+		{"loss under 0 is out of range", func(r *tmsipmessage.RTCPStats) { r.PacketLossPct = -0.01 }, "out_of_range"},
+		{"loss over 100 is out of range", func(r *tmsipmessage.RTCPStats) { r.PacketLossPct = 100.01 }, "out_of_range"},
+		{"jitter 0 is in range", func(r *tmsipmessage.RTCPStats) { r.Jitter = 0 }, ""},
+		{"jitter 10000 is in range", func(r *tmsipmessage.RTCPStats) { r.Jitter = 10000 }, ""},
+		{"jitter over 10000 is out of range", func(r *tmsipmessage.RTCPStats) { r.Jitter = 10001 }, "out_of_range"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			r := base()
+			tt.mutate(&r)
+			q := judgeQuality(&r)
+			if q.skipped != tt.skipped {
+				t.Errorf("Wrong match. expect: %q, got: %q", tt.skipped, q.skipped)
+			}
+			// the value that is in range is judged: it is not left out because of its place on the border
+			if tt.skipped == "" && (!q.mosJudged || !q.lossJudged || !q.jitterJudged) {
+				t.Errorf("Wrong match. a value in range was not judged: %+v", q)
+			}
+		})
+	}
+}
+
+func Test_ruleHistory_numbers(t *testing.T) {
+	res := ruleHistory(&cmdialroutestat.Stats{Total: 30, Answered: 20, HangupReasons: map[string]int{"failed": 1, "normal": 29}}, 1)
+	if res.Evidence[diagnosis.EvCallsFailedPct] != 3.3 || res.Evidence[diagnosis.EvCallsAnsweredPct] != 66.7 {
+		t.Errorf("Wrong match. the share has one decimal: %v", res.Evidence)
+	}
+
+	empty := ruleHistory(&cmdialroutestat.Stats{HangupReasons: map[string]int{}}, 1)
+	for _, k := range []string{diagnosis.EvCallsFailedPct, diagnosis.EvCallsAnsweredPct, diagnosis.EvHangupReasons} {
+		if _, ok := empty.Evidence[k]; ok {
+			t.Errorf("Wrong match. %s is in the evidence of an empty window: %v", k, empty.Evidence)
+		}
+	}
+}
+
+func Test_healthConstantsAndCodes(t *testing.T) {
+	if healthStaleMin != 10*time.Minute || healthStaleCycles != 20 {
+		t.Errorf("Wrong match. the stale limits changed: %s, %d", healthStaleMin, healthStaleCycles)
+	}
+	for in, expect := range map[string]string{"20": "other", "2000": "other", "200": "200", "no-response": "no-response", "": ""} {
+		if got := healthResultCodeShown(in); got != expect {
+			t.Errorf("Wrong match. in: %q, expect: %q, got: %q", in, expect, got)
+		}
+	}
+
+	now := time.Date(2026, 12, 8, 3, 0, 0, 0, time.UTC)
+	future := now.Add(time.Hour)
+	res := ruleStaticHealth(&provider.Provider{HealthStatus: "healthy", HealthCheckedAt: &future}, now, time.Minute)
+	if res.Evidence[diagnosis.EvHealthAgeSec] != 0 {
+		t.Errorf("Wrong match. a time in the future is age 0: %v", res.Evidence)
+	}
+}

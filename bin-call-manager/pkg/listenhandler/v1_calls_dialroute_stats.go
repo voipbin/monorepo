@@ -15,6 +15,7 @@ import (
 // processV1CallsDialrouteStatsPost handles POST /v1/calls/dialroute-stats request.
 // It is read only: it counts the outgoing calls that ended on the given dial routes in a time window.
 // The request is not attached to the logger fields: it carries up to 500 ids.
+// The times are RFC 3339 with microseconds in UTC, as the requesthandler client sends them.
 func (h *listenHandler) processV1CallsDialrouteStatsPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithField("func", "processV1CallsDialrouteStatsPost")
 

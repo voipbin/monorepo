@@ -86,7 +86,7 @@ A request with only ``inbound`` and ``observe_inbound`` starts the observation a
 Report and hint codes
 ---------------------
 
-Each step has a ``status``, a one line English ``summary``, ``evidence`` with measured values and an optional ``hint_code``. See :ref:`Diagnosis structure <provider-diagnosis-struct>` for the fields. A ``hint_code`` is a stable machine readable name for a finding. Treat an unknown code as an opaque label, because new codes can be added.
+Each step has a ``status``, a one line English ``summary``, ``evidence`` with measured values and an optional ``hint_code``. See :ref:`Diagnosis structure <provider-diagnosis-struct>` for the fields. A ``hint_code`` is a stable machine readable name for a finding. Treat an unknown code as an opaque label, because new codes can be added. The limits named in the codes below (400 ms, 20 percent, 20 calls, MOS 3.6, 1 percent loss) are defaults of the platform and can change.
 
 ============================= ==============================================================================
 hint_code                     Meaning

@@ -104,6 +104,21 @@ The answer holds a plain English ``message`` and ``suggestions``. Nothing is app
         --header 'Content-Type: application/json' \
         --data-raw '{"codecs": "PCMU"}'
 
+Check the call history of a provider
+------------------------------------
+
+The ``history`` scenario counts the calls that ended on the routes of the provider in the last 24 hours. It sends nothing and is free, but it is not part of the default scenarios:
+
+.. code::
+
+    $ curl --location --request POST 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses?token=<YOUR_AUTH_TOKEN>' \
+        --header 'Content-Type: application/json' \
+        --data-raw '{
+            "scenarios": ["history"]
+        }'
+
+Read ``history.calls`` in the report: ``calls_total``, ``calls_answered_pct`` and ``calls_failed_pct`` show how the calls ended. A warning (``history_high_failure``) means a large share ended with the hangup reason ``failed``. That reason also covers numbers that cannot be routed, so look at the calls themselves before you blame the provider. With fewer than 20 calls the step is skipped (``history_insufficient_sample``).
+
 Download the packets of a step
 ------------------------------
 

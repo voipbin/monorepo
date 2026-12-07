@@ -52,9 +52,17 @@ func dialrouteStatsBuilder(ids []uuid.UUID, start, end time.Time) squirrel.Selec
 // CallDialrouteStats counts the hung up outgoing calls of [start, end) whose dialroute_id is one of the ids,
 // by hangup reason. Calls cancelled by the originator and the calls of a provider diagnosis are not counted.
 func (h *handler) CallDialrouteStats(ctx context.Context, ids []uuid.UUID, start, end time.Time) (*dialroutestat.Stats, error) {
-	if len(ids) == 0 {
+	// the nil id is the default of dialroute_id: a call that took no route would match it
+	valid := make([]uuid.UUID, 0, len(ids))
+	for _, id := range ids {
+		if id != uuid.Nil {
+			valid = append(valid, id)
+		}
+	}
+	if len(valid) == 0 {
 		return &dialroutestat.Stats{HangupReasons: map[string]int{}}, nil
 	}
+	ids = valid
 
 	query, args, err := dialrouteStatsBuilder(ids, start, end).ToSql()
 	if err != nil {

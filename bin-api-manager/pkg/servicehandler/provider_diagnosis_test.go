@@ -559,3 +559,21 @@ func Test_ProviderHelperStatus(t *testing.T) {
 		})
 	}
 }
+
+func Test_ProviderDiagnosisCreate_historyScenario(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &serviceHandler{reqHandler: mockReq}
+	ctx := context.Background()
+	agent := diagAgent(amagent.PermissionProjectSuperAdmin)
+
+	scenarios := []rmdiagnosis.Scenario{rmdiagnosis.ScenarioHistory}
+	mockReq.EXPECT().RouteV1ProviderGet(ctx, testDiagProviderID).Return(&rmprovider.Provider{}, nil)
+	mockReq.EXPECT().RouteV1ProviderDiagnosisCreate(ctx, testDiagProviderID, testDiagCustomerID, scenarios, "", "", uuid.Nil, false).
+		Return(&rmdiagnosis.Diagnosis{ID: testDiagDiagnosisID, ProviderID: testDiagProviderID, Status: rmdiagnosis.StatusRunning}, nil)
+
+	if _, err := h.ProviderDiagnosisCreate(ctx, agent, testDiagProviderID, scenarios, "", "", uuid.Nil, false); err != nil {
+		t.Errorf("Wrong match. history must be accepted, got: %v", err)
+	}
+}
