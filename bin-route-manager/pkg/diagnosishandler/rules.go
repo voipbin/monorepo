@@ -959,6 +959,50 @@ func judgeQuality(rtcp *tmsipmessage.RTCPStats) mediaQuality {
 	return q
 }
 
+// addEvidence puts the flags of the values that were judged, and the reason for the one that was not, in the evidence.
+func (q mediaQuality) addEvidence(ev map[string]any) {
+	if q.mosJudged {
+		ev[diagnosis.EvMOSLow] = q.mosLow
+	}
+	if q.lossJudged {
+		ev[diagnosis.EvLossHigh] = q.lossHigh
+	}
+	if q.jitterJudged {
+		ev[diagnosis.EvJitterHigh] = q.jitterHigh
+	}
+	if q.skipped != "" {
+		ev[diagnosis.EvQualitySkipped] = q.skipped
+	}
+}
+
+// judgeCodec compares the negotiated codec with the codec list of the provider and puts the result in the evidence. It returns
+// true only when both are known and the codec is not in the list.
+func judgeCodec(ev map[string]any, negotiatedCodec, providerCodecs string) bool {
+	offered := providerCodecNames(providerCodecs)
+	negotiated := normalizeCodec(negotiatedCodec)
+
+	switch {
+	case len(offered) == 0:
+		ev[diagnosis.EvCodecSkipped] = "no_codec_list"
+		return false
+	case negotiated == "":
+		ev[diagnosis.EvCodecSkipped] = "no_negotiated_codec"
+		return false
+	}
+
+	ev[diagnosis.EvProviderCodecs] = offered
+	notOffered := true
+	for _, c := range offered {
+		if c == negotiated {
+			notOffered = false
+			break
+		}
+	}
+	ev[diagnosis.EvCodecNotOffered] = notOffered
+
+	return notOffered
+}
+
 // ruleRealMedia judges the RTP counters, then the call quality and the codec. rtcp is the quality of the call when the
 // timeline had it. providerCodecs is the codec list of the provider.
 func ruleRealMedia(answered bool, stats *cmrtpstat.Stats, rtcp *tmsipmessage.RTCPStats, providerCodecs string) stepResult {
@@ -995,38 +1039,9 @@ func ruleRealMedia(answered bool, stats *cmrtpstat.Stats, rtcp *tmsipmessage.RTC
 	}
 
 	q := judgeQuality(rtcp)
-	if q.mosJudged {
-		ev[diagnosis.EvMOSLow] = q.mosLow
-	}
-	if q.lossJudged {
-		ev[diagnosis.EvLossHigh] = q.lossHigh
-	}
-	if q.jitterJudged {
-		ev[diagnosis.EvJitterHigh] = q.jitterHigh
-	}
-	if q.skipped != "" {
-		ev[diagnosis.EvQualitySkipped] = q.skipped
-	}
+	q.addEvidence(ev)
 
-	offered := providerCodecNames(providerCodecs)
-	negotiated := normalizeCodec(stats.Codec)
-	codecNotOffered := false
-	switch {
-	case len(offered) == 0:
-		ev[diagnosis.EvCodecSkipped] = "no_codec_list"
-	case negotiated == "":
-		ev[diagnosis.EvCodecSkipped] = "no_negotiated_codec"
-	default:
-		ev[diagnosis.EvProviderCodecs] = offered
-		codecNotOffered = true
-		for _, c := range offered {
-			if c == negotiated {
-				codecNotOffered = false
-				break
-			}
-		}
-		ev[diagnosis.EvCodecNotOffered] = codecNotOffered
-	}
+	codecNotOffered := judgeCodec(ev, stats.Codec, providerCodecs)
 
 	switch {
 	case q.mosLow || q.lossHigh || q.jitterHigh:
