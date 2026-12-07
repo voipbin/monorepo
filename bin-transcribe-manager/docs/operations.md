@@ -96,6 +96,7 @@ Service uses Cobra and Viper (`internal/config/main.go`). Configuration loaded o
 | `redis_database` / `REDIS_DATABASE` | Redis DB index | optional |
 | (no flag) / `AWS_ACCESS_KEY` | AWS Transcribe access key. Environment only, never a flag; read at the time of use. Not set, empty or an unresolved `[[...]]` placeholder means not configured | optional |
 | (no flag) / `AWS_SECRET_KEY` | AWS Transcribe secret key. Same rules as `AWS_ACCESS_KEY`; the two are used only together | optional |
+| (no flag) / `LOCAL_STT_ENDPOINT` | Base address of the local STT sidecar, for example `http://localstt:8080`. Empty or not set: the `moonshine` provider is not available. Pre-flight `GET /healthz` is used only when no cloud provider exists | optional |
 | `transcribe_config_encryption_keys` / `TRANSCRIBE_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it; a later change removes the line | optional |
 | `pod_ip` / `POD_IP` | Pod IP (Kubernetes Downward API); config field is intended for the AudioSocket streaming listener bind address — **not** the per-pod queue `host_id`, which is a random UUID generated at process startup independent of `POD_IP` | required |
 | `streaming_listen_port` / `STREAMING_LISTEN_PORT` | Port for WebSocket streaming connections | required |
@@ -138,6 +139,7 @@ Metrics registered in handler `init()` functions, exposed at `PROMETHEUS_LISTEN_
 | `transcribe_manager_ari_event_listen_total` | Counter | — | Total ARI events received |
 | `transcribe_manager_transcribe_create_total` | Counter | `type` | Transcription sessions created (by provider) |
 | `transcribe_manager_transcript_transcript_create_total` | Counter | — | Transcript segments created |
+| `transcribe_manager_stt_stream_run_total` | Counter | `provider`, `switch`, `result` | Provider streams by the provider that ran, whether it replaced a stalled stream, and the result (`ended`, `start_failed`, `stalled`): shows which vendor a session really used |
 
 ## Deployment (Komodo)
 

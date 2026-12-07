@@ -1,0 +1,4 @@
+sherpa-onnx==1.13.8
+sherpa-onnx-core==1.13.8
+numpy==2.5.5
+scipy==1.18.1

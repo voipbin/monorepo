@@ -212,7 +212,7 @@ func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.
 		return errSet
 	}
 
-	if _, errStart := h.reqHandler.TranscribeV1TranscribeStart(ctx, newID, owner, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, callID, lang, tmtranscribe.DirectionIn, tmtranscribe.ProviderEmpty, transcribeStartTimeout); errStart != nil {
+	if _, errStart := h.reqHandler.TranscribeV1TranscribeStart(ctx, newID, owner, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, callID, lang, tmtranscribe.DirectionIn, tmtranscribe.Provider(row.STTProvider), transcribeStartTimeout); errStart != nil {
 		_ = h.cache.TranscribeDelete(ctx, newID)
 		return fmt.Errorf("could not start the new transcribe: %w", errStart)
 	}

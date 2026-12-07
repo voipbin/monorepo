@@ -10,7 +10,8 @@ Fields:
 - `activeflow_id`, `confbridge_id`, `call_id`, `peer_call_id` - the flow, the confbridge, the session call and the other call of the connect. `call_id` is the only call the session touches (media, volume). It is NULL while a peer session of a connect waits to be bound to the call that answers. `peer_call_id` is a read-only reference and the key of the echo cache, never the target of a media operation
 - `language`, `peer_language` - BCP-47 language spoken on the session call, and the language the peer hears
 - `keep_original_audio`, `attenuation_db` (JSON `original_attenuation_db`) - keep the original voice audible, attenuated by this many dB, instead of silencing it
-- `provider`, `peer_voice_id` - TTS provider and the voice the peer hears (spoken in `peer_language`)
+- `provider`, `peer_voice_id` - TTS provider (`elevenlabs`, `gcp`, `aws`, `piper`) and the voice the peer hears (spoken in `peer_language`)
+- `stt_provider` - STT provider of the transcribe (`gcp`, `aws`, `moonshine`; empty is the transcribe-manager default order). It is passed to every transcribe start of the session, including the rotation start (`reaper.go`), so it is kept after a rotation
 - `status` - `initiating`, `starting`, `progressing`, `ending`, `ended`, `failed`
 - `end_reason` - `api_stop`, `flow_stop`, `call_hangup`, `structure_changed`, `failure`, `start_failed`
 - `error_message` - internal detail, never part of the webhook message
@@ -41,7 +42,7 @@ Fields:
 The `interpret_utterance_failed` event carries the stage and an `error` class (a provider status enum such as `NOT_FOUND`, never the provider message, the text or a key).
 
 ### Options
-The settings given by the API, the connect option and the `interpret_start` action: `language`, `peer_language`, `keep_original_audio`, `original_attenuation_db`, `provider`, `peer_voice_id`. The options describe one session. This is a contract with `bin-flow-manager` and `bin-api-manager`.
+The settings given by the API, the connect option and the `interpret_start` action: `language`, `peer_language`, `keep_original_audio`, `original_attenuation_db`, `provider`, `stt_provider`, `peer_voice_id`. The options describe one session. This is a contract with `bin-flow-manager` and `bin-api-manager`.
 
 ## Key Business Rules
 

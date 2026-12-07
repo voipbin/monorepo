@@ -1,0 +1,54 @@
+Third party notices: localtts (local TTS sidecar of bin-tts-manager)
+
+This is not legal advice or a legal opinion. The facts below were read from the
+cited files and pages. The treatment of the sidecar program (last section) is a
+statement of the packaging, not a legal conclusion.
+
+1. Components
+
+| Component | Version | License | Evidence |
+|---|---|---|---|
+| sherpa-onnx (Python package and sherpa-onnx-core native libraries) | 1.13.8 | Apache-2.0 | sherpa-onnx LICENSE in /usr/share/doc/localtts/source/sherpa-onnx-v1.13.8.tar.gz |
+| espeak-ng (fork by csukuangfj), linked statically into libsherpa-onnx-c-api.so | commit ed530aa113046142eb5115cf2fc9157854d0ffe1 | GPL-3.0-or-later | COPYING and README.md ("released under the GPL version 3 or later license") in /usr/share/doc/localtts/source/espeak-ng-ed530aa113046142eb5115cf2fc9157854d0ffe1.zip |
+| piper-phonemize (fork by csukuangfj), linked statically together with espeak-ng | commit f3ff95afc03640bc1399e113e83361192a2fafb4 | MIT by its own LICENSE.md (Copyright 2023 Michael Hansen); part of a combination with GPL-3.0 espeak-ng | LICENSE.md in /usr/share/doc/localtts/source/piper-phonemize-f3ff95afc03640bc1399e113e83361192a2fafb4.zip |
+| espeak-ng-data (in each voice directory, shared copy at /opt/voices/espeak-ng-data) | from the voice archives below | GPL-3.0-or-later (espeak-ng data) | same espeak-ng source archive |
+| ONNX Runtime (shipped in sherpa-onnx-core) | as bundled | MIT | https://github.com/microsoft/onnxruntime/blob/main/LICENSE |
+| numpy, scipy | 2.5.5, 1.18.1 | BSD-3-Clause | package metadata |
+| Voice en_US-ljspeech-medium | sherpa-onnx tts-models release archive vits-piper-en_US-ljspeech-medium.tar.bz2, sha256 3dfb4b759d8be032a4903a9538d128b0fda2a06ab1de6cbc2d93a97e2dd83dba | public domain (dataset LJ Speech) | MODEL_CARD in the archive: "License: public domain", dataset https://keithito.com/LJ-Speech-Dataset/ ; archive https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-ljspeech-medium.tar.bz2 |
+| Voice es_MX-claude-high | sherpa-onnx tts-models release archive vits-piper-es_MX-claude-high.tar.bz2, sha256 ec33fb689c248fe64810aab564cba97babf0f506672cfd404928d46e751a4721 | Apache-2.0 | MODEL_CARD in the archive: "License: apache-2.0", source https://huggingface.co/spaces/HirCoir/Piper-TTS-Spanish ; archive https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-es_MX-claude-high.tar.bz2. The MODEL_CARD names a Hugging Face space as the dataset source and says "See URL above" for the training. The license of the original training data was not checked. |
+
+Not used: es_ES-davefx-medium (license not confirmed), sherpa-onnx 2.0.x (no Piper
+lexicon support, returns empty audio).
+
+2. Where the GPL code is
+
+The shared library libsherpa-onnx-c-api.so of sherpa-onnx 1.13.8 contains espeak-ng
+and piper-phonemize built in (cmake/espeak-ng-for-piper.cmake and
+cmake/piper-phonemize.cmake of the tag v1.13.8 fetch the two commits above, and
+CMakeLists.txt includes them for TTS). The sidecar python process loads this library.
+GPL-3.0 components are only in this image. They are not in any Go service image and
+not in the STT sidecar.
+
+3. Source and license texts in this image
+
+- /usr/share/doc/localtts/LICENSE-GPL-3.0 : full text of the GNU General Public License version 3.
+- /usr/share/doc/localtts/source/ : the sherpa-onnx v1.13.8 source tarball, and the exact
+  espeak-ng and piper-phonemize commit archives that its build files fetch (sha256 pinned in
+  sources.sha256 of the repository and checked at image build time).
+- /usr/share/doc/localtts/SOURCE_OFFER : written offer of the corresponding source.
+- The glue code of the sidecar (server.py, tests, Dockerfile) is the repository
+  bin-tts-manager/scripts/localtts/ of https://github.com/voipbin/monorepo .
+
+4. Treatment of the sidecar program
+
+The sidecar program loads libraries that contain GPL-3.0 code. It is therefore treated as
+a combined work: its own glue code is published in the public repository named above under
+the repository license (MIT), which is compatible with the GPL-3.0 terms of the combination,
+and the source above is provided with the image. The Go services (MIT) talk to the sidecar
+only over HTTP in a separate container and do not link any GPL code.
+
+5. Not covered
+
+Licenses of the training data and base-model lineage of the voices beyond the MODEL_CARD
+text, licenses of bundled components of sherpa-onnx-core other than those named above, and
+any legal assessment.

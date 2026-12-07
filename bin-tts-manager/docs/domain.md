@@ -41,6 +41,10 @@ The `audiohandler` attempts TTS providers in sequence:
 
 If the primary provider fails, the fallback is tried automatically. The `speech_fallback_total` metric counts fallback invocations.
 
+### Local streaming provider (piper)
+
+`piper` is an opt-in streaming provider (never the default). The streaming handler calls the local sidecar (`scripts/localtts`, GPL components isolated in that separate image) with `POST /v1/synthesize` and plays the returned 16 kHz PCM as slin16 frames. `ResolveProvider(provider, language)` runs when the record is created (`speakinghandler.Create` and `createWithID`): `piper` for a language other than en and es, or with no `LOCAL_TTS_ENDPOINT`, becomes the explicit value `elevenlabs` with the voice id cleared (log `piper_fallback`, metric `tts_manager_provider_fallback_total{from,reason}`), so the Asterisk format always matches the vendor.
+
 ### Streaming Session Lifecycle
 
 1. **Create**: Client calls `POST /v1/streamings` (on shared queue) — returns session ID and `host_id`.

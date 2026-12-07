@@ -108,6 +108,7 @@ instead of the older SSH + `versions.lock` (`ssh-deploy.sh`) path.
 | (no flag) / `AWS_ACCESS_KEY` | AWS access key id of Amazon Polly. Environment only, never a flag; read at the time of use. Not set, empty or an unresolved `[[...]]` placeholder means not configured; see [Provider keys](#provider-keys) | optional |
 | (no flag) / `AWS_SECRET_KEY` | AWS secret access key of Amazon Polly. Same rules; the two AWS variables are used only together | optional |
 | (no flag) / `ELEVENLABS_API_KEY` | ElevenLabs API key of the streaming handshake. Same rules; the same variable and value as in `bin-pipecat-manager` | optional |
+| (no flag) / `LOCAL_TTS_ENDPOINT` | Base address of the local TTS sidecar (Piper, `scripts/localtts`), for example `http://localtts:8080`. Empty or not set: the `piper` provider is not available and a request for it is served by elevenlabs | optional |
 | (no flag) / `TTS_CONFIG_ENCRYPTION_KEYS` | Not read by the code. The deployment definition still passes it; a later change removes the line |
 | `gcp_tts_endpoint` / `GCP_TTS_ENDPOINT` | GCP TTS regional endpoint | `eu-texttospeech.googleapis.com:443` |
 | `database_dsn` / `DATABASE_DSN` | MySQL connection string | required |

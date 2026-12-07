@@ -38,6 +38,7 @@ func Test_interpretOptions(t *testing.T) {
 		InterpretKeepOriginalAudio:     true,
 		InterpretOriginalAttenuationDB: 18,
 		InterpretProvider:              "elevenlabs",
+		InterpretSTTProvider:           "moonshine",
 		InterpretOriginVoiceID:         "voice-a",
 		InterpretPeerVoiceID:           "voice-b",
 	}
@@ -50,12 +51,12 @@ func Test_interpretOptions(t *testing.T) {
 	// the origin session speaks the origin language and the peer hears the peer voice
 	wantOrigin := &interpret.Options{
 		Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 18,
-		Provider: "elevenlabs", PeerVoiceID: "voice-b",
+		Provider: "elevenlabs", STTProvider: "moonshine", PeerVoiceID: "voice-b",
 	}
 	// the peer session speaks the peer language and the origin hears the origin voice
 	wantPeer := &interpret.Options{
 		Language: "es-ES", PeerLanguage: "en-US", KeepOriginalAudio: true, OriginalAttenuationDB: 18,
-		Provider: "elevenlabs", PeerVoiceID: "voice-a",
+		Provider: "elevenlabs", STTProvider: "moonshine", PeerVoiceID: "voice-a",
 	}
 
 	tests := []struct {

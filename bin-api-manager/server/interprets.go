@@ -55,6 +55,9 @@ func (h *server) PostInterprets(c *gin.Context) {
 	if req.Provider != nil {
 		opts.Provider = string(*req.Provider)
 	}
+	if req.SttProvider != nil {
+		opts.STTProvider = string(*req.SttProvider)
+	}
 	if req.PeerVoiceId != nil {
 		opts.PeerVoiceID = *req.PeerVoiceId
 	}

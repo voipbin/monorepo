@@ -31,6 +31,9 @@ type STTProvider string
 const (
 	STTProviderGCP STTProvider = "GCP"
 	STTProviderAWS STTProvider = "AWS"
+
+	// STTProviderMoonshine is the local provider. It is not in defaultProviderOrder.
+	STTProviderMoonshine STTProvider = "MOONSHINE"
 )
 
 // StreamingHandler define
@@ -88,6 +91,10 @@ type streamingHandler struct {
 	awsAccess    string
 	awsSecret    string
 
+	// localSTTEndpoint is the base address of the local STT sidecar (LOCAL_STT_ENDPOINT). Empty
+	// means there is no local provider.
+	localSTTEndpoint string
+
 	// stall holds the thresholds of the stall detection. The zero value means the defaults; only
 	// tests set it.
 	stall stallConfig
@@ -128,6 +135,8 @@ func NewStreamingHandler(
 		awsKeys:      awsKeys,
 		newAWSClient: awsNewClient,
 
+		localSTTEndpoint: localSTTEndpointFromEnv(),
+
 		mapStreaming: make(map[uuid.UUID]*streaming.Streaming),
 		muSteaming:   sync.Mutex{},
 	}
@@ -145,8 +154,11 @@ func NewStreamingHandler(
 	if awsClient != nil {
 		log.Info("AWS STT provider initialized")
 	}
-	if gcpClient == nil && awsClient == nil {
-		log.Error("No STT provider is available now. Streaming transcribe is refused until GCP or AWS credentials are configured.")
+	if res.localSTTEndpoint != "" {
+		log.Info("Local STT provider endpoint is configured")
+	}
+	if gcpClient == nil && awsClient == nil && res.localSTTEndpoint == "" {
+		log.Error("No STT provider is available now. Streaming transcribe is refused until GCP or AWS credentials, or the local STT endpoint, are configured.")
 	}
 
 	return res

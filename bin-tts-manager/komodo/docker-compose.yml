@@ -68,6 +68,9 @@ services:
       - TTS_CONFIG_ENCRYPTION_KEYS=[[BIN_MANAGER__TTS_MANAGER_CONFIG_ENCRYPTION_KEYS]]
       - GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/google_service_account.json
       - POD_IP=tts-manager-http
+      # Local TTS sidecar (separate stack, bin-tts-manager/komodo/localtts). Empty: no local
+      # provider. Set to http://localtts:8080 after the sidecar stack is running.
+      - LOCAL_TTS_ENDPOINT=
     command: ./tts-manager
     networks:
       default: {}

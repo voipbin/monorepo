@@ -2175,6 +2175,7 @@ const (
 	FlowManagerActionOptionConnectInterpretProviderAws        FlowManagerActionOptionConnectInterpretProvider = "aws"
 	FlowManagerActionOptionConnectInterpretProviderElevenlabs FlowManagerActionOptionConnectInterpretProvider = "elevenlabs"
 	FlowManagerActionOptionConnectInterpretProviderGcp        FlowManagerActionOptionConnectInterpretProvider = "gcp"
+	FlowManagerActionOptionConnectInterpretProviderPiper      FlowManagerActionOptionConnectInterpretProvider = "piper"
 )
 
 // Valid indicates whether the value is a known member of the FlowManagerActionOptionConnectInterpretProvider enum.
@@ -2185,6 +2186,8 @@ func (e FlowManagerActionOptionConnectInterpretProvider) Valid() bool {
 	case FlowManagerActionOptionConnectInterpretProviderElevenlabs:
 		return true
 	case FlowManagerActionOptionConnectInterpretProviderGcp:
+		return true
+	case FlowManagerActionOptionConnectInterpretProviderPiper:
 		return true
 	default:
 		return false
@@ -2212,11 +2215,33 @@ func (e FlowManagerActionOptionConnectInterpretSpeakers) Valid() bool {
 	}
 }
 
+// Defines values for FlowManagerActionOptionConnectInterpretSttProvider.
+const (
+	FlowManagerActionOptionConnectInterpretSttProviderAws       FlowManagerActionOptionConnectInterpretSttProvider = "aws"
+	FlowManagerActionOptionConnectInterpretSttProviderGcp       FlowManagerActionOptionConnectInterpretSttProvider = "gcp"
+	FlowManagerActionOptionConnectInterpretSttProviderMoonshine FlowManagerActionOptionConnectInterpretSttProvider = "moonshine"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionConnectInterpretSttProvider enum.
+func (e FlowManagerActionOptionConnectInterpretSttProvider) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionConnectInterpretSttProviderAws:
+		return true
+	case FlowManagerActionOptionConnectInterpretSttProviderGcp:
+		return true
+	case FlowManagerActionOptionConnectInterpretSttProviderMoonshine:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowManagerActionOptionInterpretStartProvider.
 const (
 	FlowManagerActionOptionInterpretStartProviderAws        FlowManagerActionOptionInterpretStartProvider = "aws"
 	FlowManagerActionOptionInterpretStartProviderElevenlabs FlowManagerActionOptionInterpretStartProvider = "elevenlabs"
 	FlowManagerActionOptionInterpretStartProviderGcp        FlowManagerActionOptionInterpretStartProvider = "gcp"
+	FlowManagerActionOptionInterpretStartProviderPiper      FlowManagerActionOptionInterpretStartProvider = "piper"
 )
 
 // Valid indicates whether the value is a known member of the FlowManagerActionOptionInterpretStartProvider enum.
@@ -2227,6 +2252,29 @@ func (e FlowManagerActionOptionInterpretStartProvider) Valid() bool {
 	case FlowManagerActionOptionInterpretStartProviderElevenlabs:
 		return true
 	case FlowManagerActionOptionInterpretStartProviderGcp:
+		return true
+	case FlowManagerActionOptionInterpretStartProviderPiper:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for FlowManagerActionOptionInterpretStartSttProvider.
+const (
+	FlowManagerActionOptionInterpretStartSttProviderAws       FlowManagerActionOptionInterpretStartSttProvider = "aws"
+	FlowManagerActionOptionInterpretStartSttProviderGcp       FlowManagerActionOptionInterpretStartSttProvider = "gcp"
+	FlowManagerActionOptionInterpretStartSttProviderMoonshine FlowManagerActionOptionInterpretStartSttProvider = "moonshine"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionInterpretStartSttProvider enum.
+func (e FlowManagerActionOptionInterpretStartSttProvider) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionInterpretStartSttProviderAws:
+		return true
+	case FlowManagerActionOptionInterpretStartSttProviderGcp:
+		return true
+	case FlowManagerActionOptionInterpretStartSttProviderMoonshine:
 		return true
 	default:
 		return false
@@ -3402,9 +3450,10 @@ func (e TranscribeManagerTranscribeDirection) Valid() bool {
 
 // Defines values for TranscribeManagerTranscribeProvider.
 const (
-	TranscribeManagerTranscribeProviderAws   TranscribeManagerTranscribeProvider = "aws"
-	TranscribeManagerTranscribeProviderEmpty TranscribeManagerTranscribeProvider = ""
-	TranscribeManagerTranscribeProviderGcp   TranscribeManagerTranscribeProvider = "gcp"
+	TranscribeManagerTranscribeProviderAws       TranscribeManagerTranscribeProvider = "aws"
+	TranscribeManagerTranscribeProviderEmpty     TranscribeManagerTranscribeProvider = ""
+	TranscribeManagerTranscribeProviderGcp       TranscribeManagerTranscribeProvider = "gcp"
+	TranscribeManagerTranscribeProviderMoonshine TranscribeManagerTranscribeProvider = "moonshine"
 )
 
 // Valid indicates whether the value is a known member of the TranscribeManagerTranscribeProvider enum.
@@ -3415,6 +3464,8 @@ func (e TranscribeManagerTranscribeProvider) Valid() bool {
 	case TranscribeManagerTranscribeProviderEmpty:
 		return true
 	case TranscribeManagerTranscribeProviderGcp:
+		return true
+	case TranscribeManagerTranscribeProviderMoonshine:
 		return true
 	default:
 		return false
@@ -4074,19 +4125,43 @@ func (e GetConversationsJSONBodyType) Valid() bool {
 
 // Defines values for PostInterpretsJSONBodyProvider.
 const (
-	Aws        PostInterpretsJSONBodyProvider = "aws"
-	Elevenlabs PostInterpretsJSONBodyProvider = "elevenlabs"
-	Gcp        PostInterpretsJSONBodyProvider = "gcp"
+	PostInterpretsJSONBodyProviderAws        PostInterpretsJSONBodyProvider = "aws"
+	PostInterpretsJSONBodyProviderElevenlabs PostInterpretsJSONBodyProvider = "elevenlabs"
+	PostInterpretsJSONBodyProviderGcp        PostInterpretsJSONBodyProvider = "gcp"
+	PostInterpretsJSONBodyProviderPiper      PostInterpretsJSONBodyProvider = "piper"
 )
 
 // Valid indicates whether the value is a known member of the PostInterpretsJSONBodyProvider enum.
 func (e PostInterpretsJSONBodyProvider) Valid() bool {
 	switch e {
-	case Aws:
+	case PostInterpretsJSONBodyProviderAws:
 		return true
-	case Elevenlabs:
+	case PostInterpretsJSONBodyProviderElevenlabs:
 		return true
-	case Gcp:
+	case PostInterpretsJSONBodyProviderGcp:
+		return true
+	case PostInterpretsJSONBodyProviderPiper:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostInterpretsJSONBodySttProvider.
+const (
+	PostInterpretsJSONBodySttProviderAws       PostInterpretsJSONBodySttProvider = "aws"
+	PostInterpretsJSONBodySttProviderGcp       PostInterpretsJSONBodySttProvider = "gcp"
+	PostInterpretsJSONBodySttProviderMoonshine PostInterpretsJSONBodySttProvider = "moonshine"
+)
+
+// Valid indicates whether the value is a known member of the PostInterpretsJSONBodySttProvider enum.
+func (e PostInterpretsJSONBodySttProvider) Valid() bool {
+	switch e {
+	case PostInterpretsJSONBodySttProviderAws:
+		return true
+	case PostInterpretsJSONBodySttProviderGcp:
+		return true
+	case PostInterpretsJSONBodySttProviderMoonshine:
 		return true
 	default:
 		return false
@@ -6962,11 +7037,14 @@ type FlowManagerActionOptionConnect struct {
 	// InterpretPeerVoiceId Voice that the connected call hears.
 	InterpretPeerVoiceId *string `json:"interpret_peer_voice_id,omitempty"`
 
-	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
 	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
 
 	// InterpretSpeakers Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
 	InterpretSpeakers *FlowManagerActionOptionConnectInterpretSpeakers `json:"interpret_speakers,omitempty"`
+
+	// InterpretSttProvider Speech to text provider of the interpreted calls. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
+	InterpretSttProvider *FlowManagerActionOptionConnectInterpretSttProvider `json:"interpret_stt_provider,omitempty"`
 
 	// RelayReason If true, the master call will try to hang up with the same reason as the first destination call.
 	// Valid only if the first destination call hangs up earlier than the master call.
@@ -6979,11 +7057,14 @@ type FlowManagerActionOptionConnect struct {
 // FlowManagerActionOptionConnectAnonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
 type FlowManagerActionOptionConnectAnonymous string
 
-// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
 type FlowManagerActionOptionConnectInterpretProvider string
 
 // FlowManagerActionOptionConnectInterpretSpeakers Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
 type FlowManagerActionOptionConnectInterpretSpeakers string
+
+// FlowManagerActionOptionConnectInterpretSttProvider Speech to text provider of the interpreted calls. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
+type FlowManagerActionOptionConnectInterpretSttProvider string
 
 // FlowManagerActionOptionConversationSend defines model for FlowManagerActionOptionConversationSend.
 type FlowManagerActionOptionConversationSend struct {
@@ -7124,12 +7205,18 @@ type FlowManagerActionOptionInterpretStart struct {
 	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`).
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
 	Provider *FlowManagerActionOptionInterpretStartProvider `json:"provider,omitempty"`
+
+	// SttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
+	SttProvider *FlowManagerActionOptionInterpretStartSttProvider `json:"stt_provider,omitempty"`
 }
 
-// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used.
+// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
 type FlowManagerActionOptionInterpretStartProvider string
+
+// FlowManagerActionOptionInterpretStartSttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
+type FlowManagerActionOptionInterpretStartSttProvider string
 
 // FlowManagerActionOptionInterpretStop No options for this action.
 type FlowManagerActionOptionInterpretStop = map[string]interface{}
@@ -7485,6 +7572,9 @@ type InterpretManagerInterpret struct {
 
 	// Status Status of the interpretation. initiating: waiting to be started, or for the call to be answered. starting: media is being prepared. progressing: interpreting. ending: being stopped. ended: finished. failed: finished by a failure.
 	Status *InterpretManagerInterpretStatus `json:"status,omitempty"`
+
+	// SttProvider Speech to text provider of the interpreted call. Empty is the platform default order. The value is the requested one; when a local provider cannot serve the language, the platform uses its default provider.
+	SttProvider *string `json:"stt_provider,omitempty"`
 
 	// TmCreate Timestamp when the interpretation was created.
 	TmCreate *string `json:"tm_create,omitempty"`
@@ -10694,12 +10784,18 @@ type PostInterpretsJSONBody struct {
 	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). The value depends on the provider.
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used.
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.
 	Provider *PostInterpretsJSONBodyProvider `json:"provider,omitempty"`
+
+	// SttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only; for another `language` the platform default order is used.
+	SttProvider *PostInterpretsJSONBodySttProvider `json:"stt_provider,omitempty"`
 }
 
 // PostInterpretsJSONBodyProvider defines parameters for PostInterprets.
 type PostInterpretsJSONBodyProvider string
+
+// PostInterpretsJSONBodySttProvider defines parameters for PostInterprets.
+type PostInterpretsJSONBodySttProvider string
 
 // GetInterpretsIdUtterancesParams defines parameters for GetInterpretsIdUtterances.
 type GetInterpretsIdUtterancesParams struct {
@@ -12017,7 +12113,7 @@ type PostSpeakingsJSONBody struct {
 	// Language TTS language (e.g. en-US)
 	Language *string `json:"language,omitempty"`
 
-	// Provider TTS provider. Defaults to elevenlabs.
+	// Provider TTS provider. Defaults to elevenlabs. `piper` is a local provider that serves English and Spanish only; for another language elevenlabs is used.
 	Provider *string `json:"provider,omitempty"`
 
 	// ReferenceId ID of the referenced entity

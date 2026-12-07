@@ -33,6 +33,7 @@ func newTestMocks(mc *gomock.Controller) *testMocks {
 		streaming: streaminghandler.NewMockStreamingHandler(mc),
 		notify:    notifyhandler.NewMockNotifyHandler(mc),
 	}
+	passthroughResolve(m.streaming)
 	m.handler = &speakingHandler{
 		db:               m.db,
 		streamingHandler: m.streaming,
@@ -317,4 +318,73 @@ func Test_Delete_failures(t *testing.T) {
 			t.Errorf("Wrong result. res: %v, err: %v", res, err)
 		}
 	})
+}
+
+// passthroughResolve makes the streaming handler mock answer ResolveProvider as the real one does
+// for a provider that is not the local one: the provider is returned unchanged.
+func passthroughResolve(m *streaminghandler.MockStreamingHandler) {
+	m.EXPECT().ResolveProvider(gomock.Any(), gomock.Any()).DoAndReturn(
+		func(provider, _ string) (string, bool) { return provider, false }).AnyTimes()
+}
+
+// A request for the local provider that the streaming handler replaces is stored and started with
+// the effective provider, and the voice id of the local provider is dropped.
+func Test_Create_localProviderFallbackIsStoredAsEffective(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	m := newTestMocks(mc)
+	m.streaming = streaminghandler.NewMockStreamingHandler(mc)
+	m.handler.streamingHandler = m.streaming
+
+	ctx := context.Background()
+	customerID := uuid.Must(uuid.NewV4())
+	referenceID := uuid.Must(uuid.NewV4())
+
+	m.streaming.EXPECT().ResolveProvider("piper", "ko-KR").Return("elevenlabs", true)
+	m.db.EXPECT().SpeakingGets(gomock.Any(), "", uint64(100), gomock.Any()).Return([]*speaking.Speaking{}, nil).Times(2)
+	m.db.EXPECT().SpeakingCreate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, s *speaking.Speaking) error {
+		if s.Provider != "elevenlabs" || s.VoiceID != "" {
+			t.Errorf("Wrong record. expect: elevenlabs and no voice, got: %s %q", s.Provider, s.VoiceID)
+		}
+		return nil
+	})
+	m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), customerID, streaming.ReferenceTypeCall, referenceID, "ko-KR", "elevenlabs", "", streaming.DirectionIncoming).Return(&streaming.Streaming{}, nil)
+	stored := &speaking.Speaking{Status: speaking.StatusActive}
+	m.db.EXPECT().SpeakingUpdate(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+	m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
+	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, stored)
+
+	if _, err := m.handler.Create(ctx, customerID, streaming.ReferenceTypeCall, referenceID, "ko-KR", "piper", "en_US-ljspeech-medium", streaming.DirectionIncoming); err != nil {
+		t.Errorf("Wrong result. err: %v", err)
+	}
+}
+
+// piper that stays piper is passed through with its voice.
+func Test_Create_localProviderKept(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	m := newTestMocks(mc)
+	m.streaming = streaminghandler.NewMockStreamingHandler(mc)
+	m.handler.streamingHandler = m.streaming
+
+	customerID := uuid.Must(uuid.NewV4())
+	referenceID := uuid.Must(uuid.NewV4())
+
+	m.streaming.EXPECT().ResolveProvider("piper", "en-US").Return("piper", false)
+	m.db.EXPECT().SpeakingGets(gomock.Any(), "", uint64(100), gomock.Any()).Return([]*speaking.Speaking{}, nil).Times(2)
+	m.db.EXPECT().SpeakingCreate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, s *speaking.Speaking) error {
+		if s.Provider != "piper" || s.VoiceID != "en_US-ljspeech-medium" {
+			t.Errorf("Wrong record. got: %s %q", s.Provider, s.VoiceID)
+		}
+		return nil
+	})
+	m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", "piper", "en_US-ljspeech-medium", streaming.DirectionIncoming).Return(&streaming.Streaming{}, nil)
+	stored := &speaking.Speaking{Status: speaking.StatusActive}
+	m.db.EXPECT().SpeakingUpdate(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+	m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
+	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, stored)
+
+	if _, err := m.handler.Create(context.Background(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", "piper", "en_US-ljspeech-medium", streaming.DirectionIncoming); err != nil {
+		t.Errorf("Wrong result. err: %v", err)
+	}
 }

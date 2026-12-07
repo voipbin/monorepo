@@ -123,7 +123,7 @@ func Test_dbFields(t *testing.T) {
 		"id", "customer_id",
 		"activeflow_id", "confbridge_id", "call_id", "peer_call_id",
 		"language", "peer_language", "keep_original_audio", "attenuation_db",
-		"provider", "peer_voice_id",
+		"provider", "stt_provider", "peer_voice_id",
 		"status", "end_reason", "error_message",
 		"transcribe_id", "speaking_id", "speaking_pod_id",
 		"transcribe_generation", "tm_rotate", "prev_transcribe_id",
@@ -140,7 +140,7 @@ func Test_dbFields(t *testing.T) {
 	fields := map[Field]bool{
 		FieldID: true, FieldCustomerID: true, FieldActiveflowID: true, FieldConfbridgeID: true,
 		FieldCallID: true, FieldPeerCallID: true, FieldLanguage: true, FieldPeerLanguage: true,
-		FieldKeepOriginalAudio: true, FieldAttenuationDB: true, FieldProvider: true,
+		FieldKeepOriginalAudio: true, FieldAttenuationDB: true, FieldProvider: true, FieldSTTProvider: true,
 		FieldPeerVoiceID: true, FieldStatus: true, FieldEndReason: true,
 		FieldErrorMessage: true, FieldTranscribeID: true, FieldSpeakingID: true, FieldSpeakingPodID: true,
 		FieldTranscribeGeneration: true, FieldTMRotate: true, FieldPrevTranscribeID: true,

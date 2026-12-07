@@ -48,9 +48,11 @@ workflows:
             bin-talk-manager/.*         run-bin-talk-manager true
             bin-timeline-manager/.*     run-bin-timeline-manager true
             bin-transcribe-manager/.*   run-bin-transcribe-manager true
+            bin-transcribe-manager/scripts/localstt/.* run-bin-transcribe-localstt true
             bin-transfer-manager/.*     run-bin-transfer-manager true
             bin-trigger-sender/.*       run-bin-trigger-sender true
             bin-tts-manager/.*          run-bin-tts-manager true
+            bin-tts-manager/scripts/localtts/.* run-bin-tts-localtts true
             bin-webchat-manager/.*      run-bin-webchat-manager true
             bin-webhook-manager/.*      run-bin-webhook-manager true
 

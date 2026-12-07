@@ -51,7 +51,7 @@ post:
               description: TTS language (e.g. en-US)
             provider:
               type: string
-              description: TTS provider. Defaults to elevenlabs.
+              description: TTS provider. Defaults to elevenlabs. `piper` is a local provider that serves English and Spanish only; for another language elevenlabs is used.
             voice_id:
               type: string
               description: Provider-specific voice ID. If empty, uses default for language.

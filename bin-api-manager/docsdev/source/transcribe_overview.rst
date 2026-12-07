@@ -209,7 +209,7 @@ Start transcription on an active call or conference programmatically.
    * - direction
      - (Optional) Which audio to transcribe: ``in``, ``out``, or ``both``. Defaults to ``both`` when omitted or empty. An invalid or unrecognized value also falls back to ``both`` rather than being rejected. The value is case-sensitive (use lowercase).
    * - provider
-     - (Optional) STT provider: ``gcp`` or ``aws``. If omitted, VoIPBin selects the best available provider automatically.
+     - (Optional) STT provider: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). If omitted, VoIPBin selects the best available provider automatically.
 
 
 **When to Use Each Method**

@@ -40,6 +40,7 @@ func interpretOptions(opt *action.OptionConnect) (originOpts *interpret.Options,
 		KeepOriginalAudio:     opt.InterpretKeepOriginalAudio,
 		OriginalAttenuationDB: opt.InterpretOriginalAttenuationDB,
 		Provider:              opt.InterpretProvider,
+		STTProvider:           opt.InterpretSTTProvider,
 		PeerVoiceID:           opt.InterpretPeerVoiceID,
 	}
 
@@ -50,6 +51,7 @@ func interpretOptions(opt *action.OptionConnect) (originOpts *interpret.Options,
 		KeepOriginalAudio:     opt.InterpretKeepOriginalAudio,
 		OriginalAttenuationDB: opt.InterpretOriginalAttenuationDB,
 		Provider:              opt.InterpretProvider,
+		STTProvider:           opt.InterpretSTTProvider,
 		PeerVoiceID:           opt.InterpretOriginVoiceID,
 	}
 
@@ -143,6 +145,7 @@ func (h *activeflowHandler) actionHandleInterpretStart(ctx context.Context, af *
 		KeepOriginalAudio:     opt.KeepOriginalAudio,
 		OriginalAttenuationDB: opt.OriginalAttenuationDB,
 		Provider:              opt.Provider,
+		STTProvider:           opt.STTProvider,
 		PeerVoiceID:           opt.PeerVoiceID,
 	})
 	if err != nil {

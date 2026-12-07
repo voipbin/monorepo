@@ -6,9 +6,9 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Speaking" href="speaking.html"><link rel="prev" title="Tutorial" href="interpret_tutorial.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>Interpret - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -673,6 +673,7 @@
     <span class="s2">&quot;keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="s2">&quot;original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;stt_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;end_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
@@ -699,7 +700,8 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">peer_language</span></code> (String, BCP47): Language that the other party hears.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">keep_original_audio</span></code> (Boolean): <code class="docutils literal notranslate"><span class="pre">true</span></code> when the original voice stays audible but attenuated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">original_attenuation_db</span></code> (Integer): Attenuation of the original voice in dB.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String): Text-to-speech provider. Empty is the platform default.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider</span></code> (String): Text-to-speech provider as requested: <code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">piper</span></code>. Empty is the platform default.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stt_provider</span></code> (String): Speech-to-text provider as requested: <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code>. Empty is the platform default order. The stored value is the requested one: when a local provider cannot serve the language or is not available, the platform uses its default provider instead.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> (String): Voice that the other party hears.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): See <a class="reference internal" href="#interpret-struct-interpret-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">end_reason</span></code> (enum string): See <a class="reference internal" href="#interpret-struct-interpret-end-reason"><span class="std std-ref">End reason</span></a>. Empty while the interpretation is active.</p></li>
@@ -727,6 +729,7 @@
     <span class="s2">&quot;keep_original_audio&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
     <span class="s2">&quot;original_attenuation_db&quot;</span><span class="p">:</span> <span class="mi">12</span><span class="p">,</span>
     <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;elevenlabs&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;stt_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;gcp&quot;</span><span class="p">,</span>
     <span class="s2">&quot;peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;AZnzlk1XvdvUeBnXmlld&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
     <span class="s2">&quot;end_reason&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>

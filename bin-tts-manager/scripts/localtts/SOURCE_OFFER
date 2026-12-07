@@ -1,0 +1,22 @@
+Written offer of source code (localtts image)
+
+This image contains software that is licensed under the GNU General Public License
+version 3 (see LICENSE-GPL-3.0 in this directory): espeak-ng and its data, as built into
+sherpa-onnx 1.13.8, combined with piper-phonemize.
+
+The complete corresponding source of these components at the versions in this image is
+already included in this image, in /usr/share/doc/localtts/source/ :
+
+  sherpa-onnx-v1.13.8.tar.gz
+  espeak-ng-ed530aa113046142eb5115cf2fc9157854d0ffe1.zip
+  piper-phonemize-f3ff95afc03640bc1399e113e83361192a2fafb4.zip
+
+The glue code of the sidecar and the files used to build this image (Dockerfile,
+requirements.txt, voices.sha256, sources.sha256, server.py) are in the public repository
+
+  https://github.com/voipbin/monorepo   (directory bin-tts-manager/scripts/localtts/)
+
+If you received this image and want the source on another medium, or cannot reach the
+repository, write to support@voipbin.net and ask for the source of the "localtts" image
+at the version tag you received. The source is provided for at least three years after the
+date you received the image, at no more than the cost of the medium.

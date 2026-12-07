@@ -11,6 +11,7 @@ func Test_formatForProvider(t *testing.T) {
 		{"gcp", "gcp", formatUlaw},
 		{"aws", "aws", formatSlin},
 		{"elevenlabs", "elevenlabs", formatSlin16},
+		{"piper (16 kHz from the sidecar)", "piper", formatSlin16},
 		{"empty defaults to slin16", "", formatSlin16},
 		{"unknown defaults to slin16", "unknown_vendor", formatSlin16},
 	}

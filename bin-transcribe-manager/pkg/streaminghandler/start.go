@@ -2,6 +2,7 @@ package streaminghandler
 
 import (
 	"context"
+	"strings"
 
 	"monorepo/bin-call-manager/models/externalmedia"
 
@@ -31,6 +32,10 @@ func (h *streamingHandler) getProviderFunc(p STTProvider, awsClient *transcribes
 				return h.awsRun(ctx, sess, awsClient)
 			}
 		}
+	case STTProviderMoonshine:
+		if h.localSTTEndpoint != "" {
+			return h.moonshineRun
+		}
 	}
 	return nil
 }
@@ -51,7 +56,7 @@ func (h *streamingHandler) Start(ctx context.Context, customerID uuid.UUID, tran
 	// no provider nothing is created. The AWS client is passed on to runSTT, which runs in its own
 	// goroutine and must not read a client that another Start replaces.
 	awsClient, errAWS := h.awsClientFor(ctx)
-	if h.gcpClient == nil && awsClient == nil {
+	if h.gcpClient == nil && awsClient == nil && !h.localOnlyUsable(ctx, provider, language) {
 		if errAWS != nil {
 			log.Errorf("Could not start the streaming. The AWS credential could not be read and no other STT provider is available. err: %v", errAWS)
 			return nil, newErrSTTKeyUnavailable()
@@ -114,6 +119,17 @@ func (h *streamingHandler) Start(ctx context.Context, customerID uuid.UUID, tran
 	go h.runSTT(res, provider, awsClient) //nolint:contextcheck // the stream outlives the request and owns its context (awsRun creates it), as before
 
 	return res, nil
+}
+
+// localOnlyUsable tells whether a deployment without a cloud provider can serve this request: the
+// request names the local provider, the endpoint is set, the language is served and the sidecar
+// has a free stream slot now (a pre-flight, so that nothing is created for a dead sidecar).
+func (h *streamingHandler) localOnlyUsable(ctx context.Context, provider transcribe.Provider, language string) bool {
+	if !strings.EqualFold(strings.TrimSpace(string(provider)), string(transcribe.ProviderMoonshine)) {
+		return false
+	}
+
+	return h.localSTTAvailable(ctx, language)
 }
 
 // runSTT selects the STT provider and runs the handler.

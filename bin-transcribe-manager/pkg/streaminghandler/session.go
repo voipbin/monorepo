@@ -2,11 +2,13 @@ package streaminghandler
 
 import (
 	"context"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
 
 	"github.com/gorilla/websocket"
+	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-transcribe-manager/models/streaming"
@@ -19,6 +21,21 @@ const mediaFrameBuffer = 50
 // resumeMaxRounds is how many rounds of candidates are tried to replace a stalled stream. The pause
 // between the rounds starts at stallConfig.resumeBackoff and doubles.
 const resumeMaxRounds = 5
+
+// promSTTStreamRunTotal counts the provider streams by provider, whether the stream replaced a
+// stalled one, and how the run ended (ended, start_failed, stalled).
+var promSTTStreamRunTotal = prometheus.NewCounterVec(
+	prometheus.CounterOpts{
+		Namespace: "transcribe_manager",
+		Name:      "stt_stream_run_total",
+		Help:      "Total number of STT provider streams by provider, switch and result.",
+	},
+	[]string{"provider", "switch", "result"},
+)
+
+func init() {
+	prometheus.MustRegister(promSTTStreamRunTotal)
+}
 
 // sttHandler is one provider that can run a stream of a streaming.
 type sttHandler struct {
@@ -167,6 +184,15 @@ func (h *streamingHandler) runProvider(sess *sttSession, hd sttHandler, isSwitch
 	started := time.Now()
 	sess.det.reset(started, isSwitch)
 
+	log.Infof("Starting the STT stream. switch: %t", isSwitch)
+
+	// the outcome is counted with the provider that ran, so that a fallback or a replacement
+	// shows which vendor a streaming really used
+	result := "ended"
+	defer func() {
+		promSTTStreamRunTotal.WithLabelValues(string(hd.provider), strconv.FormatBool(isSwitch), result).Inc()
+	}()
+
 	done := make(chan error, 1)
 	go func() { done <- hd.run(ctx, sess) }()
 
@@ -177,6 +203,7 @@ func (h *streamingHandler) runProvider(sess *sttSession, hd sttHandler, isSwitch
 		select {
 		case err := <-done:
 			if err != nil {
+				result = "start_failed"
 				return runStartFailed, "", err
 			}
 			return runEnded, "", nil
@@ -193,6 +220,7 @@ func (h *streamingHandler) runProvider(sess *sttSession, hd sttHandler, isSwitch
 			cancel()
 			<-done
 
+			result = "stalled"
 			return runStalled, kind, nil
 		}
 	}

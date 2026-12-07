@@ -434,6 +434,13 @@ func Test_validateOptions(t *testing.T) {
 		{name: "provider unsupported", opts: with(func(o *interpret.Options) { o.Provider = "openai" }), expectReason: "INVALID_PROVIDER"},
 		{name: "provider elevenlabs", opts: with(func(o *interpret.Options) { o.Provider = "elevenlabs" })},
 		{name: "provider aws", opts: with(func(o *interpret.Options) { o.Provider = "aws" })},
+		{name: "provider piper (local)", opts: with(func(o *interpret.Options) { o.Provider = "piper" })},
+		{name: "stt provider gcp", opts: with(func(o *interpret.Options) { o.STTProvider = "gcp" })},
+		{name: "stt provider aws", opts: with(func(o *interpret.Options) { o.STTProvider = "aws" })},
+		{name: "stt provider moonshine (local)", opts: with(func(o *interpret.Options) { o.STTProvider = "moonshine" })},
+		{name: "stt provider unsupported", opts: with(func(o *interpret.Options) { o.STTProvider = "openai" }), expectReason: "INVALID_STT_PROVIDER"},
+		{name: "stt provider is not a tts provider", opts: with(func(o *interpret.Options) { o.STTProvider = "piper" }), expectReason: "INVALID_STT_PROVIDER"},
+		{name: "tts provider is not an stt provider", opts: with(func(o *interpret.Options) { o.Provider = "moonshine" }), expectReason: "INVALID_PROVIDER"},
 		{name: "voice invalid characters", opts: with(func(o *interpret.Options) { o.PeerVoiceID = "bad voice!" }), expectReason: "INVALID_VOICE"},
 		{name: "voice too long", opts: with(func(o *interpret.Options) {
 			o.PeerVoiceID = fmt.Sprintf("%0129d", 1)

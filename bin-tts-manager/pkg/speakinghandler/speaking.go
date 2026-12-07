@@ -57,6 +57,14 @@ func (h *speakingHandler) Create(
 		provider = string(streaming.VendorNameElevenlabs)
 	}
 
+	// The record shows the provider that is really used: a local provider that cannot serve the
+	// language (or has no endpoint) is replaced here, and its voice id with it.
+	if effective, fellBack := h.streamingHandler.ResolveProvider(provider, language); fellBack {
+		log.Infof("The requested provider is replaced. requested: %s, effective: %s", provider, effective)
+		provider = effective
+		voiceID = ""
+	}
+
 	id := uuid.Must(uuid.NewV4())
 
 	spk := &speaking.Speaking{

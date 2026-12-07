@@ -14132,10 +14132,21 @@
                     "enum": [
                       "elevenlabs",
                       "gcp",
-                      "aws"
+                      "aws",
+                      "piper"
                     ],
-                    "description": "Text to speech provider with realtime streaming support. If omitted, the platform default is used.",
+                    "description": "Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.",
                     "example": "elevenlabs"
+                  },
+                  "stt_provider": {
+                    "type": "string",
+                    "enum": [
+                      "gcp",
+                      "aws",
+                      "moonshine"
+                    ],
+                    "description": "Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only; for another `language` the platform default order is used.",
+                    "example": "gcp"
                   },
                   "peer_voice_id": {
                     "type": "string",
@@ -24989,7 +25000,7 @@
                   },
                   "provider": {
                     "type": "string",
-                    "description": "TTS provider. Defaults to elevenlabs."
+                    "description": "TTS provider. Defaults to elevenlabs. `piper` is a local provider that serves English and Spanish only; for another language elevenlabs is used."
                   },
                   "voice_id": {
                     "type": "string",
@@ -31899,6 +31910,11 @@
             "description": "Text to speech provider. Empty is the platform default.",
             "example": "elevenlabs"
           },
+          "stt_provider": {
+            "type": "string",
+            "description": "Speech to text provider of the interpreted call. Empty is the platform default order. The value is the requested one; when a local provider cannot serve the language, the platform uses its default provider.",
+            "example": "gcp"
+          },
           "peer_voice_id": {
             "type": "string",
             "description": "Voice that the other party hears (spoken in `peer_language`).",
@@ -34025,10 +34041,21 @@
             "enum": [
               "elevenlabs",
               "gcp",
-              "aws"
+              "aws",
+              "piper"
             ],
-            "description": "Text to speech provider of the interpreted voice. If omitted, the platform default is used.",
+            "description": "Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.",
             "example": "elevenlabs"
+          },
+          "interpret_stt_provider": {
+            "type": "string",
+            "enum": [
+              "gcp",
+              "aws",
+              "moonshine"
+            ],
+            "description": "Speech to text provider of the interpreted calls. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.",
+            "example": "gcp"
           },
           "interpret_origin_voice_id": {
             "type": "string",
@@ -34352,10 +34379,21 @@
             "enum": [
               "elevenlabs",
               "gcp",
-              "aws"
+              "aws",
+              "piper"
             ],
-            "description": "Text to speech provider of the interpreted voice. If omitted, the platform default is used.",
+            "description": "Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.",
             "example": "elevenlabs"
+          },
+          "stt_provider": {
+            "type": "string",
+            "enum": [
+              "gcp",
+              "aws",
+              "moonshine"
+            ],
+            "description": "Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.",
+            "example": "gcp"
           },
           "peer_voice_id": {
             "type": "string",
@@ -37817,12 +37855,14 @@
         "enum": [
           "",
           "gcp",
-          "aws"
+          "aws",
+          "moonshine"
         ],
         "x-enum-varnames": [
           "TranscribeManagerTranscribeProviderEmpty",
           "TranscribeManagerTranscribeProviderGcp",
-          "TranscribeManagerTranscribeProviderAws"
+          "TranscribeManagerTranscribeProviderAws",
+          "TranscribeManagerTranscribeProviderMoonshine"
         ],
         "example": "gcp"
       },

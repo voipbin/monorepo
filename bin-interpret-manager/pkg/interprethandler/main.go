@@ -128,7 +128,13 @@ const (
 var reVoice = regexp.MustCompile(`^[A-Za-z0-9_.:-]{1,128}$`)
 
 // supportedProviders are the realtime streaming TTS providers. The empty provider is the default of tts-manager.
-var supportedProviders = map[string]bool{"": true, "elevenlabs": true, "gcp": true, "aws": true}
+// piper is the local provider (en and es only); tts-manager replaces it for another language.
+var supportedProviders = map[string]bool{"": true, "elevenlabs": true, "gcp": true, "aws": true, "piper": true}
+
+// supportedSTTProviders are the realtime streaming STT providers. The empty provider is the default
+// order of transcribe-manager. moonshine is the local provider (en and es only); transcribe-manager
+// goes on to its default order for another language.
+var supportedSTTProviders = map[string]bool{"": true, "gcp": true, "aws": true, "moonshine": true}
 
 var (
 	metricsNamespace = commonoutline.GetMetricNameSpace(commonoutline.ServiceNameInterpretManager)
