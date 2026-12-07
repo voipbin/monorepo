@@ -74,6 +74,11 @@ type CacheHandler interface {
 	ListenStartLockAcquire(ctx context.Context, aicallID uuid.UUID, token string, ttl time.Duration) (bool, error)
 	ListenStartLockRelease(ctx context.Context, aicallID uuid.UUID, token string) error
 
+	// Termination claim of an AIcall (see terminate.go): exactly-once effects of ProcessTerminate.
+	TerminateClaimAcquire(ctx context.Context, aicallID uuid.UUID, token string, lease time.Duration) (bool, error)
+	TerminateClaimExtend(ctx context.Context, aicallID uuid.UUID, token string, ttl time.Duration) error
+	TerminateClaimRelease(ctx context.Context, aicallID uuid.UUID, token string) error
+
 	ListenStateClear(ctx context.Context, aicallID uuid.UUID) error
 
 	// Assistant Builder daily turn counter (see builder.go).

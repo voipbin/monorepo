@@ -570,3 +570,46 @@ func (mr *MockCacheHandlerMockRecorder) TeamSet(ctx, data any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TeamSet", reflect.TypeOf((*MockCacheHandler)(nil).TeamSet), ctx, data)
 }
+
+// TerminateClaimAcquire mocks base method.
+func (m *MockCacheHandler) TerminateClaimAcquire(ctx context.Context, aicallID uuid.UUID, token string, lease time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TerminateClaimAcquire", ctx, aicallID, token, lease)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TerminateClaimAcquire indicates an expected call of TerminateClaimAcquire.
+func (mr *MockCacheHandlerMockRecorder) TerminateClaimAcquire(ctx, aicallID, token, lease any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TerminateClaimAcquire", reflect.TypeOf((*MockCacheHandler)(nil).TerminateClaimAcquire), ctx, aicallID, token, lease)
+}
+
+// TerminateClaimExtend mocks base method.
+func (m *MockCacheHandler) TerminateClaimExtend(ctx context.Context, aicallID uuid.UUID, token string, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TerminateClaimExtend", ctx, aicallID, token, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// TerminateClaimExtend indicates an expected call of TerminateClaimExtend.
+func (mr *MockCacheHandlerMockRecorder) TerminateClaimExtend(ctx, aicallID, token, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TerminateClaimExtend", reflect.TypeOf((*MockCacheHandler)(nil).TerminateClaimExtend), ctx, aicallID, token, ttl)
+}
+
+// TerminateClaimRelease mocks base method.
+func (m *MockCacheHandler) TerminateClaimRelease(ctx context.Context, aicallID uuid.UUID, token string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TerminateClaimRelease", ctx, aicallID, token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// TerminateClaimRelease indicates an expected call of TerminateClaimRelease.
+func (mr *MockCacheHandlerMockRecorder) TerminateClaimRelease(ctx, aicallID, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TerminateClaimRelease", reflect.TypeOf((*MockCacheHandler)(nil).TerminateClaimRelease), ctx, aicallID, token)
+}

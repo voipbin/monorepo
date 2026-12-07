@@ -49,5 +49,9 @@ func (h *subscribeHandler) processEventPMPipecatcallTerminated(ctx context.Conte
 		return errors.Wrap(err, "could not unmarshal pipecatcall_terminated payload")
 	}
 
+	// A voice aicall whose pipecatcall ended on its own is terminated here. The call runs detached
+	// and its outcome never changes what the broker sees from the chat backstop below.
+	go h.aicallHandler.EventPMPipecatcallTerminated(ctx, &evt)
+
 	return h.messageHandler.EventPMPipecatcallTerminated(ctx, &evt)
 }

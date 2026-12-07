@@ -153,6 +153,18 @@ func (mr *MockAIcallHandlerMockRecorder) EventPMPipecatcallInitialized(ctx, evt 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventPMPipecatcallInitialized", reflect.TypeOf((*MockAIcallHandler)(nil).EventPMPipecatcallInitialized), ctx, evt)
 }
 
+// EventPMPipecatcallTerminated mocks base method.
+func (m *MockAIcallHandler) EventPMPipecatcallTerminated(ctx context.Context, evt *pipecatcall.Pipecatcall) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "EventPMPipecatcallTerminated", ctx, evt)
+}
+
+// EventPMPipecatcallTerminated indicates an expected call of EventPMPipecatcallTerminated.
+func (mr *MockAIcallHandlerMockRecorder) EventPMPipecatcallTerminated(ctx, evt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventPMPipecatcallTerminated", reflect.TypeOf((*MockAIcallHandler)(nil).EventPMPipecatcallTerminated), ctx, evt)
+}
+
 // EventTMTranscriptCreated mocks base method.
 func (m *MockAIcallHandler) EventTMTranscriptCreated(ctx context.Context, evt *transcript.Transcript) {
 	m.ctrl.T.Helper()
@@ -328,18 +340,18 @@ func (mr *MockAIcallHandlerMockRecorder) Send(ctx, id, role, messageText, runImm
 }
 
 // ServiceStart mocks base method.
-func (m *MockAIcallHandler) ServiceStart(ctx context.Context, assistanceType aicall.AssistanceType, assistanceID, activeflowID uuid.UUID, referenceType aicall.ReferenceType, referenceID uuid.UUID) (*service.Service, error) {
+func (m *MockAIcallHandler) ServiceStart(ctx context.Context, assistanceType aicall.AssistanceType, assistanceID, activeflowID uuid.UUID, referenceType aicall.ReferenceType, referenceID uuid.UUID, durationSec int) (*service.Service, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ServiceStart", ctx, assistanceType, assistanceID, activeflowID, referenceType, referenceID)
+	ret := m.ctrl.Call(m, "ServiceStart", ctx, assistanceType, assistanceID, activeflowID, referenceType, referenceID, durationSec)
 	ret0, _ := ret[0].(*service.Service)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ServiceStart indicates an expected call of ServiceStart.
-func (mr *MockAIcallHandlerMockRecorder) ServiceStart(ctx, assistanceType, assistanceID, activeflowID, referenceType, referenceID any) *gomock.Call {
+func (mr *MockAIcallHandlerMockRecorder) ServiceStart(ctx, assistanceType, assistanceID, activeflowID, referenceType, referenceID, durationSec any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceStart", reflect.TypeOf((*MockAIcallHandler)(nil).ServiceStart), ctx, assistanceType, assistanceID, activeflowID, referenceType, referenceID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceStart", reflect.TypeOf((*MockAIcallHandler)(nil).ServiceStart), ctx, assistanceType, assistanceID, activeflowID, referenceType, referenceID, durationSec)
 }
 
 // ServiceStartTypeTask mocks base method.

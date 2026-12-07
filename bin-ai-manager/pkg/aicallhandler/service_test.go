@@ -35,6 +35,8 @@ func Test_ServiceStart_serviceStartReferenceTypeCall(t *testing.T) {
 		activeflowID   uuid.UUID
 		referenceType  aicall.ReferenceType
 		referenceID    uuid.UUID
+		durationSec    int
+		expectDelay    int
 
 		responseAI                *ai.AI
 		responseConfbridge        *cmconfbridge.Confbridge
@@ -59,6 +61,8 @@ func Test_ServiceStart_serviceStartReferenceTypeCall(t *testing.T) {
 			activeflowID:   uuid.FromStringOrNil("45357f3e-fba5-11ed-aec8-f3762a730824"),
 			referenceType:  aicall.ReferenceTypeCall,
 			referenceID:    uuid.FromStringOrNil("3b86f912-a459-4fd8-80ec-e6b632a2150a"),
+			durationSec:    3600,
+			expectDelay:    3600 * 1000,
 
 			responseAI: &ai.AI{
 				Identity: commonidentity.Identity{
@@ -239,7 +243,10 @@ func Test_ServiceStart_serviceStartReferenceTypeCall(t *testing.T) {
 
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDAction)
 
-			res, err := h.ServiceStart(ctx, tt.assistanceType, tt.assistanceID, tt.activeflowID, tt.referenceType, tt.referenceID)
+			// the voice aicall gets the delayed time limit of its ai_talk duration, in milliseconds
+			mockReq.EXPECT().AIV1AIcallTerminateWithDelay(ctx, tt.expectAIcall.ID, tt.expectDelay).Return(nil)
+
+			res, err := h.ServiceStart(ctx, tt.assistanceType, tt.assistanceID, tt.activeflowID, tt.referenceType, tt.referenceID, tt.durationSec)
 			if err != nil {
 				t.Fatalf("Unexpected error: %v", err)
 			}
@@ -437,7 +444,8 @@ func Test_ServiceStart_serviceStartReferenceTypeConversation(t *testing.T) {
 			).Return(tt.responsePipecatcall, nil)
 			mockReq.EXPECT().PipecatV1PipecatcallTerminateWithDelay(ctx, tt.responsePipecatcall.HostID, tt.responsePipecatcall.ID, defaultAITaskTimeout).Return(nil)
 
-			res, err := h.ServiceStart(ctx, tt.assistanceType, tt.assistanceID, tt.activeflowID, tt.referenceType, tt.referenceID)
+			// a conversation never schedules the time limit: no AIV1AIcallTerminateWithDelay expectation, even with a duration
+			res, err := h.ServiceStart(ctx, tt.assistanceType, tt.assistanceID, tt.activeflowID, tt.referenceType, tt.referenceID, 3600)
 			if err != nil {
 				t.Fatalf("Unexpected error: %v", err)
 			}

@@ -96,16 +96,26 @@ func Test_processEventPMPipecatcallTerminated(t *testing.T) {
 
 			mockSock := sockhandler.NewMockSockHandler(mc)
 			mockMessage := messagehandler.NewMockMessageHandler(mc)
+			mockAIcall := aicallhandler.NewMockAIcallHandler(mc)
 
 			h := subscribeHandler{
 				sockHandler:    mockSock,
 				messageHandler: mockMessage,
+				aicallHandler:  mockAIcall,
 			}
 
+			// the voice aicall handler runs detached, so wait for it before the controller finishes.
+			done := make(chan struct{})
+			mockAIcall.EXPECT().EventPMPipecatcallTerminated(gomock.Any(), tt.expectedEvent).Do(func(_ context.Context, _ *pmpipecatcall.Pipecatcall) { close(done) })
 			mockMessage.EXPECT().EventPMPipecatcallTerminated(gomock.Any(), tt.expectedEvent).Return(nil)
 
 			if err := h.processEventPMPipecatcallTerminated(context.Background(), tt.event); err != nil {
 				t.Errorf("Wrong match. expected: ok, got: %v", err)
+			}
+			select {
+			case <-done:
+			case <-time.After(5 * time.Second):
+				t.Fatalf("the voice aicall handler was not called")
 			}
 		})
 	}

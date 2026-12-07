@@ -719,7 +719,7 @@ func Test_FlowCatalog_statesWhatMisleadingOptionsReallyDo(t *testing.T) {
 		{fmaction.TypeConditionVariable, []string{`"${name}"`, "literal text"}},                      // actionHandleConditionVariable compares the string, ${} is substituted first
 		{fmaction.TypeDigitsReceive, []string{"part of the resulting variable", "moves on at once"}}, // digit.go appends then checks the key; duration 0 sends the timeout at once
 		{fmaction.TypeBranch, []string{"stops the flow"}},                                            // an unmatched value with no default_target_id aborts the activeflow
-		{fmaction.TypeAITalk, []string{"Not applied by the executor"}},                               // OptionAITalk.Duration is never read
+		{fmaction.TypeAITalk, []string{"21600 (6 hours)", "next action"}},                            // OptionAITalk.Duration is applied to a voice AI talk: default and maximum 6 hours
 		{fmaction.TypeHangup, []string{"noanswer"}},
 	}
 	for _, tt := range tests {

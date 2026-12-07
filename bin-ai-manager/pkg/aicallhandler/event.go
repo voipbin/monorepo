@@ -142,3 +142,46 @@ func (h *aicallHandler) EventPMPipecatcallInitialized(ctx context.Context, evt *
 		return
 	}
 }
+
+// EventPMPipecatcallTerminated handles the pipecat-manager's pipecatcall_terminated event for a
+// voice aicall. The event also follows a normal termination and a caller hangup; the termination
+// claim of ProcessTerminate makes those cases no-ops, so only a session that ended on its own (the
+// AI runner ended, its websocket closed or the Asterisk websocket closed) terminates the aicall
+// here and moves the flow on.
+//
+// Chat references (conversation, contact_case) are handled by messagehandler and are not touched.
+func (h *aicallHandler) EventPMPipecatcallTerminated(ctx context.Context, evt *pmpipecatcall.Pipecatcall) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":           "EventPMPipecatcallTerminated",
+		"pipecatcall_id": evt.ID,
+	})
+
+	if evt.ReferenceType != pmpipecatcall.ReferenceTypeAICall {
+		return
+	}
+
+	cc, err := h.Get(ctx, evt.ReferenceID)
+	if err != nil {
+		log.Errorf("Could not get the aicall. err: %v", err)
+		return
+	}
+
+	if cc.ReferenceType != aicall.ReferenceTypeCall {
+		return
+	}
+
+	// an event of an older pipecatcall of this aicall does not end the current one
+	if cc.PipecatcallID != evt.ID {
+		log.Debugf("The event is not of the current pipecatcall. aicall_id: %s, current_pipecatcall_id: %s", cc.ID, cc.PipecatcallID)
+		return
+	}
+
+	if cc.Status == aicall.StatusTerminated || cc.Status == aicall.StatusTerminating {
+		return
+	}
+
+	log.Infof("The pipecatcall of the voice aicall has terminated. Terminating the aicall. aicall_id: %s", cc.ID)
+	if _, errTerminate := h.ProcessTerminate(ctx, cc.ID); errTerminate != nil {
+		log.Warnf("Could not terminate the aicall after its pipecatcall terminated. aicall_id: %s, err: %v", cc.ID, errTerminate)
+	}
+}
