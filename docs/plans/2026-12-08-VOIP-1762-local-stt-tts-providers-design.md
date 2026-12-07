@@ -1,6 +1,6 @@
 # VOIP-1762 Local STT (Moonshine) and TTS (Piper) providers for en/es interpretation (PoC)
 
-Status: design. Base: origin/main a2c057b73.
+Status: implemented (see section 7 for the differences from the first design). Base: origin/main a2c057b73.
 
 ## 1. Ticket review (re-checked against main)
 
@@ -30,10 +30,10 @@ Alternatives rejected: in-process (needs cgo, glibc base and a Go binding that w
 
 | Sidecar | Runtime | Engine license | Models |
 |---|---|---|---|
-| STT `bin-transcribe-manager/scripts/localstt` | python 3.12-slim, `moonshine-voice==0.1.6`, numpy, websockets | MIT | `small-streaming-en` quantized_26_11_02 (MIT); `small-streaming-es` quantized_26_08_24 (MIT according to the upstream LICENSE, but the package prints a non-commercial notice for it, so its use is unconfirmed, see section 4 and `LOCAL_STT_LANGUAGES`) |
-| TTS `bin-tts-manager/scripts/localtts` | python 3.12-slim, `sherpa-onnx==1.13.8`, numpy, scipy, websockets | Apache-2.0 plus statically linked espeak-ng and piper-phonemize forks, GPL-3.0 | Piper `en_US-ljspeech-medium` (public domain), `es_ES-davefx-medium` (CC0) |
+| STT `bin-transcribe-manager/scripts/localstt` | python 3.12-slim, `moonshine-voice==0.1.6`, numpy, websockets | MIT | `small-streaming-en` quantized_26_11_02 (MIT); `small-streaming-es` quantized_26_08_24 (MIT according to the upstream LICENSE; the package prints a blanket non-commercial notice for every non-English download, see section 4) |
+| TTS `bin-tts-manager/scripts/localtts` | python 3.12-slim, `sherpa-onnx==1.13.8`, numpy, scipy, websockets | Apache-2.0 plus statically linked espeak-ng and piper-phonemize forks, GPL-3.0 | Piper `en_US-ljspeech-medium` (public domain), `es_MX-claude-high` (Apache-2.0) |
 
-sherpa-onnx 2.0.x is not used: it removed the GPL code and returns empty audio for Piper without a lexicon. Moonshine models that are not the MIT streaming models (for example the sherpa `base-es` legacy set) are not used. The Piper voice is a setting (`LOCAL_TTS_VOICE_EN`, `LOCAL_TTS_VOICE_ES`; a request `voice_id` can name any voice directory installed in the image).
+sherpa-onnx 2.0.x is not used: it removed the GPL code and returns empty audio for Piper without a lexicon. `es_ES-davefx-medium` is not used (its license could not be confirmed). Moonshine models that are not the MIT streaming models (for example the sherpa `base-es` legacy set) are not used. The Piper voice is a setting (`LOCAL_TTS_VOICE_EN`, `LOCAL_TTS_VOICE_ES`; a request `voice_id` can name any voice directory installed in the image).
 
 ### 2.3 Provider names
 
@@ -104,7 +104,7 @@ Measured on the spike images (compressed = `docker save | gzip -1`; the STT mode
 | deploy unit | every Go change rebuilds and redeploys the 330 to 560 MB image; the Go services auto-deploy on merge, so a sidecar defect would ride on every Go deploy | the sidecars are deployed by hand as their own stacks, only when their image version changes; the Go services keep their rollout and rollback |
 | GPL notice location | in the `bin-tts-manager` image next to the MIT Go binary (separate process, one image) | only in the TTS sidecar image; the Go images and the STT image contain no GPL file |
 
-Recommendation: B. It keeps the GPL files out of the Go images, keeps distroless and `CGO_ENABLED=0`, does not couple the sidecar versions to the auto-deployed Go services, and the PoC is removed by deleting the two sidecar stacks. Cost: a CI build job for two images. This PR contains the Dockerfiles, the sidecar stack definitions and the Go changes, and no `.circleci` change: the build and push of the two images (by a CI job proposed separately for approval, or by hand with the pinned version tag) is a prerequisite of enabling the endpoints. A is the fallback with the numbers above if a CI job is not wanted.
+Recommendation: B. It keeps the GPL files out of the Go images, keeps distroless and `CGO_ENABLED=0`, does not couple the sidecar versions to the auto-deployed Go services, and the PoC is removed by deleting the two sidecar stacks. Cost: a CI build job for two images. This PR contains the Dockerfiles, the sidecar stack definitions, the Go changes and two CI workflows (`bin-transcribe-localstt`, `bin-tts-localtts`: a Python test job and a build and push job, no deploy job, not in `auto-deploy-services.txt`). The build pushes the commit sha tag, and on main the tag of the `VERSION` file of the sidecar directory, never overwriting an existing version tag. The stacks pin that version tag. The build and push of the two images is a prerequisite of enabling the endpoints. A is the fallback with the numbers above if a CI job is not wanted.
 
 ### 2.10 Rollout, failure paths and exposure
 
@@ -142,8 +142,8 @@ Concurrency: the sidecar creates one Moonshine stream per WebSocket on the share
 
 - The Go services (MIT) never link GPL code. The GPL-3.0 components (espeak-ng and piper-phonemize forks inside `libsherpa-onnx-c-api.so` of sherpa-onnx 1.13.8) are only in the TTS sidecar image, a separate container and process that communicates over HTTP, and are not in any Go image or in the STT sidecar.
 - The TTS sidecar image carries `/usr/share/doc/localtts/THIRD_PARTY_NOTICES` (components, versions, licenses and the voice licenses), the GPL-3.0 text, and the corresponding source of the GPL components at the pinned versions as archives under `/usr/share/doc/localtts/source/` (the sherpa-onnx source tarball of the pinned tag, and the exact espeak-ng and piper-phonemize forks and commits that the pinned tag's build files fetch, read from those files at implementation and archived; the sidecar process loads these libraries, so the sidecar program as distributed is treated as a combined work under the GPL and its own glue code is published in the repository under the repository license), with a written offer of the source via the repository. This is not a legal opinion.
-- Moonshine: the installed `moonshine_voice` 0.1.6 prints a non-commercial notice when downloading any non-English model (checked for `small-streaming-es`), while the upstream LICENSE states that the streaming models are MIT. The two disagree, so the Spanish model is shipped in the image but is served only when `LOCAL_STT_LANGUAGES` lists `es` (default `en`); requesting es otherwise gets HTTP 400 at the upgrade, which is a start failure and falls back to the cloud order. The Spanish local STT path is therefore disabled by default in this PoC (the acceptance item for es applies once `es` is listed), and the image registry is the project registry, so the redistribution question for the model files in the image is part of the same legal confirmation. The setting is a language list, not a feature switch, and exists so that the Spanish model is not used before the license question is settled.
-- Voices: ljspeech public domain, davefx CC0 (MODEL_CARD of the pinned archives).
+- Moonshine: the installed `moonshine_voice` 0.1.6 prints a non-commercial notice when downloading any non-English model (checked for `small-streaming-es`), while the upstream LICENSE states that the streaming models are MIT. The two disagree, the package notice is printed for every non-English download regardless of the model, and the MIT streaming model of the upstream LICENSE is used (evidence URLs are in the sidecar `THIRD_PARTY_NOTICES.md`). `LOCAL_STT_LANGUAGES` defaults to `en,es`; a language that is not listed gets HTTP 400 at the upgrade, which is a start failure and falls back to the cloud order. The legacy `base-es` model is never used. The setting is a language list, not a feature switch.
+- Voices: ljspeech public domain, es_MX-claude-high Apache-2.0 (MODEL_CARD of the pinned archives; the license of the original training data of the Spanish voice was not checked).
 
 ## 5. Out of scope
 
@@ -162,3 +162,13 @@ Korean localisation, batch (recording) transcribe, the TTS file path (Talk), `vo
 7. Compose: a new parser test for the sidecar stacks that pins `cpus`, `mem_limit`, the endpoint variables of the two Go stacks (the existing `komodo_compose_test.go` pattern reads `environment` only) and the new keys in `internal/configkeys`; plus `LOCAL_STT_LANGUAGES` default `en`.
 8. Pre-flight: local-only `Start` with a dead sidecar is refused before anything is created.
 9. Mixed versions are covered by the rollout order of section 2.10 (checked by reading `validateProvider` and `getStreamerByProvider` behaviour in tests: an unknown provider falls to the default).
+
+## 7. Implementation notes (differences from the first design)
+
+- `LOCAL_STT_LANGUAGES` defaults to `en,es` and the Spanish voice is `es_MX-claude-high` (sections 2.2 and 4).
+- Sidecar wire contract addition: the client sends the text message `{"type":"end"}` when the media has ended; the sidecar processes the rest of the audio, sends the last finals and closes. The Go side waits up to 2 s for them. A plain close flushes inside the sidecar but cannot deliver a final.
+- Metric of the STT side: `transcribe_manager_stt_stream_run_total{provider,switch,result}` is counted when a provider stream ends (result `ended`, `start_failed` or `stalled`), so a fallback or a replacement shows which vendor a session used; each start also logs the provider.
+- TTS `SayFinish` of the local handler closes the audio queue without cancelling the session, so the queued audio is played out before the session ends.
+- `ResolveProvider` is part of the `StreamingHandler` interface and the effective provider and voice are stored in the speaking record and the streaming record.
+- Compose: `LOCAL_STT_ENDPOINT` and `LOCAL_TTS_ENDPOINT` are present and empty in the two Go stacks; the sidecar stacks are `bin-transcribe-manager/komodo/localstt` and `bin-tts-manager/komodo/localtts`. The compose tests pin the limits and the empty endpoints.
+- The Go stack of transcribe-manager is also triggered by changes under `scripts/localstt` (the path filter of the service directory), which is harmless.

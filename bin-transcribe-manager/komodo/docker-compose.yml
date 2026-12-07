@@ -51,6 +51,9 @@ services:
       - AWS_SECRET_KEY=[[BIN_MANAGER__AWS_SECRET_KEY]]
       - TRANSCRIBE_CONFIG_ENCRYPTION_KEYS=[[BIN_MANAGER__TRANSCRIBE_MANAGER_CONFIG_ENCRYPTION_KEYS]]
       - POD_IP=127.0.0.1
+      # Local STT sidecar (separate stack, bin-transcribe-manager/komodo/localstt). Empty: no local
+      # provider. Set to http://localstt:8080 after the sidecar stack is running.
+      - LOCAL_STT_ENDPOINT=
       - GOOGLE_APPLICATION_CREDENTIALS=/run/secrets/google_service_account.json
     command: ./transcribe-manager
     networks:

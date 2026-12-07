@@ -160,6 +160,42 @@ func Test_rotate(t *testing.T) {
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
 	})
 
+	t.Run("the STT provider of the session is kept by the new stream", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.sequenceUUIDs(tid(601))
+		row := testRowMedia(interpret.StatusProgressing)
+		row.STTProvider = "moonshine"
+		since := testNow.Add(-rotationAge).UnixMilli()
+
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
+		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{Session: idSession, SinceMilli: since}, nil)
+		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
+		fx.cache.EXPECT().TranscribeSet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(3)
+		fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), cucustomer.IDInterpretManagerRotate, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), tmtranscribe.ProviderMoonshine, gomock.Any()).Return(nil, nil)
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, gomock.Any(), tid(601), idOriginTr, gomock.Any()).Return(true, nil)
+		allowRetire(fx)
+
+		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
+	})
+
+	t.Run("a session with no STT provider rotates with the default order", func(t *testing.T) {
+		fx := newFixture(t)
+		fx.sequenceUUIDs(tid(601))
+		since := testNow.Add(-rotationAge).UnixMilli()
+
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil)
+		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{Session: idSession, SinceMilli: since}, nil)
+		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
+		fx.cache.EXPECT().TranscribeSet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(3)
+		fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), cucustomer.IDInterpretManagerRotate, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), tmtranscribe.ProviderEmpty, gomock.Any()).Return(nil, nil)
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, gomock.Any(), tid(601), idOriginTr, gomock.Any()).Return(true, nil)
+		allowRetire(fx)
+
+		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
+	})
+
 	t.Run("a failed start of the new stream keeps the old one", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.sequenceUUIDs(tid(601))

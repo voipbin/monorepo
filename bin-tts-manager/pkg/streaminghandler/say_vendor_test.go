@@ -334,7 +334,8 @@ func Test_getStreamerByProvider(t *testing.T) {
 	eleven := NewMockstreamer(mc)
 	gcp := NewMockstreamer(mc)
 	aws := NewMockstreamer(mc)
-	h := &streamingHandler{elevenlabsHandler: eleven, gcpHandler: gcp, awsHandler: aws}
+	piper := NewMockstreamer(mc)
+	h := &streamingHandler{elevenlabsHandler: eleven, gcpHandler: gcp, awsHandler: aws, piperHandler: piper}
 
 	tests := []struct {
 		provider   string
@@ -344,6 +345,7 @@ func Test_getStreamerByProvider(t *testing.T) {
 		{"elevenlabs", eleven, streaming.VendorNameElevenlabs},
 		{"gcp", gcp, streaming.VendorNameGCP},
 		{"aws", aws, streaming.VendorNameAWS},
+		{"piper", piper, streaming.VendorNamePiper},
 		{"", eleven, streaming.VendorNameElevenlabs},
 		{"unknown-provider", eleven, streaming.VendorNameElevenlabs},
 	}

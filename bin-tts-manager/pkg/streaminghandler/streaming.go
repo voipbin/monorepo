@@ -43,6 +43,13 @@ func (h *streamingHandler) createWithID(
 	voiceID string,
 	direction streaming.Direction,
 ) (*streaming.Streaming, error) {
+	// The effective provider decides the Asterisk format (startExternalMedia), so it is resolved
+	// before the record is created. A caller that resolved it already gets the same value back.
+	if effective, fellBack := h.ResolveProvider(provider, language); fellBack {
+		provider = effective
+		voiceID = "" // a Piper voice id is not valid for the fallback vendor
+	}
+
 	h.muStreaming.Lock()
 	defer h.muStreaming.Unlock()
 

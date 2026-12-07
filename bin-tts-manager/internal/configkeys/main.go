@@ -17,3 +17,7 @@ const (
 	// EnvElevenlabsAPIKey is the variable that holds the ElevenLabs API key.
 	EnvElevenlabsAPIKey = "ELEVENLABS_API_KEY"
 )
+
+// EnvLocalTTSEndpoint is the variable that holds the base address of the local TTS sidecar, for
+// example http://localtts:8080. Empty or not set means that the local provider is not available.
+const EnvLocalTTSEndpoint = "LOCAL_TTS_ENDPOINT"

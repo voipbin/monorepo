@@ -368,6 +368,7 @@ Parameters
             "interpret_keep_original_audio": <boolean>,
             "interpret_original_attenuation_db": <integer>,
             "interpret_provider": "<string>",
+            "interpret_stt_provider": "<string>",
             "interpret_origin_voice_id": "<string>",
             "interpret_peer_voice_id": "<string>",
             "interpret_speakers": "<string>"
@@ -385,7 +386,8 @@ Parameters
 * ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. Each interpreted call has its own interpretation; the languages are swapped for the connected call, so the pair matches.
 * ``interpret_keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: the original voice is silenced.
 * ``interpret_original_attenuation_db`` (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.
-* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp`` or ``aws``. Default: the platform default.
+* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). Default: the platform default.
+* ``interpret_stt_provider`` (String, Optional): Speech-to-text provider of the interpreted calls: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
 * ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect hears. It reads the translation of the speech of the connected call, in ``interpret_origin_language``.
 * ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in ``interpret_peer_language``.
 * ``interpret_speakers`` (String, Optional): Which calls are interpreted: ``both`` (default), ``origin`` (the call that runs the connect) or ``peer`` (the connected call). An unknown value is a start failure: the connect proceeds and an interpretation with status ``failed`` is recorded.
@@ -1099,6 +1101,7 @@ Parameters
             "keep_original_audio": <boolean>,
             "original_attenuation_db": <integer>,
             "provider": "<string>",
+            "stt_provider": "<string>",
             "peer_voice_id": "<string>"
         }
     }
@@ -1107,7 +1110,8 @@ Parameters
 * ``peer_language`` (String, BCP47): Language that the other party hears. It must differ from ``language``.
 * ``keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: silenced.
 * ``original_attenuation_db`` (Integer, Optional): Attenuation in dB, 6 to 40. Default: 12.
-* ``provider`` (String, Optional): ``elevenlabs``, ``gcp`` or ``aws``.
+* ``provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only).
+* ``stt_provider`` (String, Optional): Speech-to-text provider: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
 * ``peer_voice_id`` (String, Optional): Voice that the other party hears. It reads the translation of the speech of the call of the activeflow, in ``peer_language``. The voice that this call hears belongs to the interpretation of the other call.
 
 Example

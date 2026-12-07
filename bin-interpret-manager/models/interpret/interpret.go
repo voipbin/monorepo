@@ -29,6 +29,7 @@ type Interpret struct {
 	OriginalAttenuationDB int  `json:"original_attenuation_db,omitempty" db:"attenuation_db"` // attenuation of the original voice in dB, used when KeepOriginalAudio is true
 
 	Provider    string `json:"provider,omitempty" db:"provider"`           // TTS provider. empty is the tts-manager default
+	STTProvider string `json:"stt_provider,omitempty" db:"stt_provider"`   // STT provider of the transcribe. empty is the transcribe-manager default order
 	PeerVoiceID string `json:"peer_voice_id,omitempty" db:"peer_voice_id"` // voice the peer hears (spoken in the peer language)
 
 	Status       Status    `json:"status,omitempty" db:"status"`
@@ -69,6 +70,7 @@ type Options struct {
 	KeepOriginalAudio     bool   `json:"keep_original_audio,omitempty"`
 	OriginalAttenuationDB int    `json:"original_attenuation_db,omitempty"`
 	Provider              string `json:"provider,omitempty"`
+	STTProvider           string `json:"stt_provider,omitempty"`  // STT provider of the transcribe
 	PeerVoiceID           string `json:"peer_voice_id,omitempty"` // voice the peer hears
 }
 

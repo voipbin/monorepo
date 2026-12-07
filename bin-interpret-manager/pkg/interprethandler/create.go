@@ -37,7 +37,10 @@ func validateOptions(opts interpret.Options) (interpret.Options, error) {
 	}
 
 	if !supportedProviders[opts.Provider] {
-		return opts, errInvalid("INVALID_PROVIDER", "provider does not support realtime streaming. supported: elevenlabs, gcp, aws")
+		return opts, errInvalid("INVALID_PROVIDER", "provider does not support realtime streaming. supported: elevenlabs, gcp, aws, piper")
+	}
+	if !supportedSTTProviders[opts.STTProvider] {
+		return opts, errInvalid("INVALID_STT_PROVIDER", "stt_provider does not support realtime streaming. supported: gcp, aws, moonshine")
 	}
 
 	// the voice is spoken in the peer language
@@ -351,6 +354,7 @@ func (h *interpretHandler) createFailed(ctx context.Context, row *interpret.Inte
 	row.KeepOriginalAudio = original.KeepOriginalAudio
 	row.OriginalAttenuationDB = original.OriginalAttenuationDB
 	row.Provider = original.Provider
+	row.STTProvider = original.STTProvider
 	row.PeerVoiceID = original.PeerVoiceID
 
 	now := h.utilHandler.TimeNow()
@@ -399,6 +403,7 @@ func (h *interpretHandler) newRow(customerID uuid.UUID, activeflowID uuid.UUID, 
 		KeepOriginalAudio:     opts.KeepOriginalAudio,
 		OriginalAttenuationDB: opts.OriginalAttenuationDB,
 		Provider:              opts.Provider,
+		STTProvider:           opts.STTProvider,
 		PeerVoiceID:           opts.PeerVoiceID,
 
 		Status: interpret.StatusInitiating,
@@ -718,7 +723,7 @@ func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) 
 	}
 
 	// speech to text on the audio the call sends (its own call only)
-	if _, err := h.reqHandler.TranscribeV1TranscribeStart(ctx, transcribeID, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, row.CallID, row.Language, tmtranscribe.DirectionIn, tmtranscribe.ProviderEmpty, transcribeStartTimeout); err != nil {
+	if _, err := h.reqHandler.TranscribeV1TranscribeStart(ctx, transcribeID, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, row.CallID, row.Language, tmtranscribe.DirectionIn, tmtranscribe.Provider(row.STTProvider), transcribeStartTimeout); err != nil {
 		return h.failStart(ctx, row.ID, "could not start the speech recognition", err)
 	}
 

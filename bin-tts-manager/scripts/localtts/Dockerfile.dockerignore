@@ -1,0 +1,10 @@
+# The build context is the monorepo root; send only what the Dockerfile copies.
+*
+!bin-tts-manager/scripts/localtts/Dockerfile
+!bin-tts-manager/scripts/localtts/voices.sha256
+!bin-tts-manager/scripts/localtts/sources.sha256
+!bin-tts-manager/scripts/localtts/requirements.txt
+!bin-tts-manager/scripts/localtts/server.py
+!bin-tts-manager/scripts/localtts/THIRD_PARTY_NOTICES
+!bin-tts-manager/scripts/localtts/LICENSE-GPL-3.0
+!bin-tts-manager/scripts/localtts/SOURCE_OFFER

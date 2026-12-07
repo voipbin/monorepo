@@ -12,10 +12,10 @@ func validateProvider(raw string) (STTProvider, error) {
 	provider := STTProvider(strings.ToUpper(normalized))
 
 	switch provider {
-	case STTProviderGCP, STTProviderAWS:
+	case STTProviderGCP, STTProviderAWS, STTProviderMoonshine:
 		return provider, nil
 	default:
-		return "", fmt.Errorf("unknown STT provider: %s. Valid providers: %s, %s (case-insensitive)",
-			raw, STTProviderGCP, STTProviderAWS)
+		return "", fmt.Errorf("unknown STT provider: %s. Valid providers: %s, %s, %s (case-insensitive)",
+			raw, STTProviderGCP, STTProviderAWS, STTProviderMoonshine)
 	}
 }

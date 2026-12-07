@@ -10,6 +10,7 @@ import (
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	cucustomer "monorepo/bin-customer-manager/models/customer"
+	tmtranscribe "monorepo/bin-transcribe-manager/models/transcribe"
 	ttsstreaming "monorepo/bin-tts-manager/models/streaming"
 
 	"github.com/gofrs/uuid"
@@ -522,6 +523,51 @@ func Test_Create_mediaIsolationStrict(t *testing.T) {
 	res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
 	if err != nil || res == nil || res.Status != interpret.StatusProgressing {
 		t.Fatalf("Wrong match. got: %v, %v", res, err)
+	}
+}
+
+// The STT provider of the options is the provider of the transcribe start and is stored on the row;
+// the TTS provider goes to the speaking. With no STT provider the start is as it was (empty).
+func Test_Create_localProviders(t *testing.T) {
+	tests := []struct {
+		name string
+
+		sttProvider string
+		ttsProvider string
+
+		expectSTT tmtranscribe.Provider
+	}{
+		{"local on both sides", "moonshine", "piper", tmtranscribe.ProviderMoonshine},
+		{"local stt only", "moonshine", "", tmtranscribe.ProviderMoonshine},
+		{"cloud stt provider", "aws", "", tmtranscribe.ProviderAWS},
+		{"nothing set is unchanged", "", "", tmtranscribe.ProviderEmpty},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			fx := newFixture(t)
+			fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), mkCall(idPeerCall, cmcall.StatusProgressing), cbPair())
+			fx.sequenceUUIDs(idSession, idOriginTr)
+			fx.db.EXPECT().InterpretCountActiveByCustomer(gomock.Any(), idCustomer).Return(0, nil)
+			fx.useFakeDB()
+			fx.useFakeCache()
+			fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, interpret.EventTypeInterpretCreated, gomock.Any())
+
+			fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), idOriginTr, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), tt.expectSTT, gomock.Any()).Return(nil, nil)
+			fx.req.EXPECT().TTSV1SpeakingCreate(gomock.Any(), cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, idOriginCall, "es-ES", tt.ttsProvider, "", ttsstreaming.DirectionOutgoing).Return(testSpeaking(idOriginSpk, "pod-a"), nil)
+			fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, -10000.0).Return(nil)
+
+			opts := testOpts
+			opts.STTProvider = tt.sttProvider
+			opts.Provider = tt.ttsProvider
+
+			res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, opts)
+			if err != nil || res == nil || res.Status != interpret.StatusProgressing {
+				t.Fatalf("Wrong match. got: %v, %v", res, err)
+			}
+			if res.STTProvider != tt.sttProvider || res.Provider != tt.ttsProvider {
+				t.Errorf("Wrong match. expect the row to keep the providers: %q %q, got: %q %q", tt.sttProvider, tt.ttsProvider, res.STTProvider, res.Provider)
+			}
+		})
 	}
 }
 

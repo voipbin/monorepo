@@ -226,6 +226,7 @@ func Test_Create(t *testing.T) {
 
 			mockDB := dbhandler.NewMockDBHandler(mc)
 			mockStreaming := streaminghandler.NewMockStreamingHandler(mc)
+			passthroughResolve(mockStreaming)
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &speakingHandler{

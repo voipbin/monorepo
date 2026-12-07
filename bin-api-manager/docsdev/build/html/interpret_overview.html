@@ -6,9 +6,9 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Tutorial" href="interpret_tutorial.html"><link rel="prev" title="Interpret" href="interpret.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>Overview - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -719,8 +719,12 @@ in failure; a connect that is no longer a two party call ends both.</p>
 </section>
 <section id="voice-and-provider">
 <h2>Voice and provider<a class="headerlink" href="#voice-and-provider" title="Link to this heading">¶</a></h2>
-<p><code class="docutils literal notranslate"><span class="pre">provider</span></code> selects the text-to-speech provider (<code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code> or <code class="docutils literal notranslate"><span class="pre">aws</span></code>). <code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> is the voice that the
-other party hears, spoken in <code class="docutils literal notranslate"><span class="pre">peer_language</span></code>. The voice id values depend on the provider.
+<p><code class="docutils literal notranslate"><span class="pre">provider</span></code> selects the text-to-speech provider (<code class="docutils literal notranslate"><span class="pre">elevenlabs</span></code>, <code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">piper</span></code>). <code class="docutils literal notranslate"><span class="pre">stt_provider</span></code> selects the
+speech-to-text provider (<code class="docutils literal notranslate"><span class="pre">gcp</span></code>, <code class="docutils literal notranslate"><span class="pre">aws</span></code> or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code>) and is kept for the whole interpretation. <code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code> is the voice that the
+other party hears, spoken in <code class="docutils literal notranslate"><span class="pre">peer_language</span></code>. The voice id values depend on the provider.</p>
+<p><code class="docutils literal notranslate"><span class="pre">piper</span></code> and <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> are local providers that serve English and Spanish only. They are used only when requested, and only on a
+deployment that runs the local speech services. For another language, or when the local service is not available, the platform default
+provider is used instead; the <code class="docutils literal notranslate"><span class="pre">provider</span></code> and <code class="docutils literal notranslate"><span class="pre">stt_provider</span></code> of the interpretation keep the requested value.
 If omitted, the platform defaults are used.</p>
 <p>An interpretation has exactly one voice. It reads the translation of the speech of its own call to the other party. The voice
 that you hear when the other party talks belongs to the interpretation of the other call. The voice fields are named after

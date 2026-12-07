@@ -42,6 +42,21 @@ func (m *MockStreamingHandler) EXPECT() *MockStreamingHandlerMockRecorder {
 	return m.recorder
 }
 
+// ResolveProvider mocks base method.
+func (m *MockStreamingHandler) ResolveProvider(provider, language string) (string, bool) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ResolveProvider", provider, language)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(bool)
+	return ret0, ret1
+}
+
+// ResolveProvider indicates an expected call of ResolveProvider.
+func (mr *MockStreamingHandlerMockRecorder) ResolveProvider(provider, language any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResolveProvider", reflect.TypeOf((*MockStreamingHandler)(nil).ResolveProvider), provider, language)
+}
+
 // Run mocks base method.
 func (m *MockStreamingHandler) Run() error {
 	m.ctrl.T.Helper()

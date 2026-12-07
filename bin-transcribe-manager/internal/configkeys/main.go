@@ -15,3 +15,7 @@ const (
 	// EnvAWSSecretKey is the variable that holds the AWS secret access key.
 	EnvAWSSecretKey = "AWS_SECRET_KEY"
 )
+
+// EnvLocalSTTEndpoint is the variable that holds the base address of the local STT sidecar, for
+// example http://localstt:8080. Empty or not set means that the local provider is not available.
+const EnvLocalSTTEndpoint = "LOCAL_STT_ENDPOINT"

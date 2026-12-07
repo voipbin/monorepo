@@ -88,6 +88,7 @@ Provider    Description
 elevenlabs  ElevenLabs TTS. High-quality neural voices. Default provider if omitted.
 gcp         Google Cloud Text-to-Speech. Wide language support with WaveNet and Neural2 voices.
 aws         Amazon Polly. Neural and standard voices with SSML support.
+piper       Local text-to-speech for English and Spanish only. Used only when requested, on a deployment that runs the local speech service; for another language elevenlabs is used instead, and the session shows the provider that is used.
 =========== ============
 
 When creating a speaking session, the ``provider`` field is optional. If omitted, VoIPBin defaults to ``elevenlabs``.

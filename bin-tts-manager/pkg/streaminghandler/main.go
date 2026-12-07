@@ -46,6 +46,12 @@ type StreamingHandler interface {
 	) (*streaming.Streaming, error)
 	Stop(ctx context.Context, id uuid.UUID) (*streaming.Streaming, error)
 
+	// ResolveProvider returns the provider that is really used for the request and whether the
+	// request was changed (a fallback). The local provider piper is used only for en and es and
+	// only when the local endpoint is configured; otherwise it is replaced by elevenlabs, what an
+	// empty provider means. Any other provider is returned unchanged.
+	ResolveProvider(provider string, language string) (effective string, fellBack bool)
+
 	SayInit(ctx context.Context, id uuid.UUID, messageID uuid.UUID) (*streaming.Streaming, error)
 	SayAdd(ctx context.Context, id uuid.UUID, messageID uuid.UUID, text string) error
 	SayFlush(ctx context.Context, id uuid.UUID) error
@@ -65,7 +71,7 @@ const (
 const (
 	formatUlaw   = "ulaw"   // 8kHz 8-bit µ-law (GCP native output)
 	formatSlin   = "slin"   // 8kHz 16-bit signed linear PCM (AWS Polly native output)
-	formatSlin16 = "slin16" // 16kHz 16-bit signed linear PCM (ElevenLabs native output)
+	formatSlin16 = "slin16" // 16kHz 16-bit signed linear PCM (ElevenLabs native output, and the 16 kHz output of the local Piper sidecar)
 
 	frameSizeUlaw   = 160 // 8000 * 1 * 0.020
 	frameSizeSlin   = 320 // 8000 * 2 * 0.020
@@ -80,7 +86,7 @@ func formatForProvider(provider string) string {
 		return formatUlaw
 	case streaming.VendorNameAWS:
 		return formatSlin
-	case streaming.VendorNameElevenlabs:
+	case streaming.VendorNameElevenlabs, streaming.VendorNamePiper:
 		return formatSlin16
 	default:
 		// Empty provider defaults to ElevenLabs (see getStreamerByProvider).
@@ -168,6 +174,17 @@ var (
 		[]string{"vendor"},
 	)
 
+	// provider_fallback_total counts the requests of the local provider that were changed to the
+	// default provider (reason: language, no_endpoint).
+	promProviderFallbackTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: metricsNamespace,
+			Name:      "provider_fallback_total",
+			Help:      "Total number of streaming requests that fell back from a local provider to the default provider.",
+		},
+		[]string{"from", "reason"},
+	)
+
 	// streaming_language_total counts streaming sessions by language and gender.
 	promStreamingLanguageTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
@@ -188,6 +205,7 @@ func init() {
 		promStreamingMessageTotal,
 		promStreamingErrorTotal,
 		promStreamingLanguageTotal,
+		promProviderFallbackTotal,
 	)
 }
 
@@ -204,6 +222,11 @@ type streamingHandler struct {
 	elevenlabsHandler streamer
 	gcpHandler        streamer
 	awsHandler        streamer
+	piperHandler      streamer
+
+	// localEndpoint is the base address of the local TTS sidecar (LOCAL_TTS_ENDPOINT); empty means
+	// there is no local provider.
+	localEndpoint string
 }
 
 // NewStreamingHandler define
@@ -219,6 +242,8 @@ func NewStreamingHandler(
 	elevenlabsHandler := NewElevenlabsHandler(reqHandler, notifyHandler, elevenlabsKey)
 	gcpHandler := NewGCPHandler(reqHandler, notifyHandler)
 	awsHandler := NewAWSHandler(reqHandler, notifyHandler, awsCreds)
+	localEndpoint := localTTSEndpointFromEnv()
+	piperHandler := NewPiperHandler(reqHandler, notifyHandler, localEndpoint)
 
 	return &streamingHandler{
 		utilHandler:    utilhandler.NewUtilHandler(),
@@ -233,5 +258,8 @@ func NewStreamingHandler(
 		elevenlabsHandler: elevenlabsHandler,
 		gcpHandler:        gcpHandler,
 		awsHandler:        awsHandler,
+		piperHandler:      piperHandler,
+
+		localEndpoint: localEndpoint,
 	}
 }

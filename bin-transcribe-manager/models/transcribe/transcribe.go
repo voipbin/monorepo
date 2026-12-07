@@ -78,6 +78,10 @@ const (
 	ProviderEmpty Provider = ""
 	ProviderGCP   Provider = "gcp"
 	ProviderAWS   Provider = "aws"
+
+	// ProviderMoonshine is the local STT provider (a sidecar that runs Moonshine, en and es only).
+	// It is never used unless a request names it.
+	ProviderMoonshine Provider = "moonshine"
 )
 
 // Status defines

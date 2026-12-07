@@ -1,0 +1,16 @@
+moonshine-voice==0.1.6
+numpy==2.5.5
+websockets==17.4
+# transitive dependencies of moonshine-voice, pinned
+certifi==2026.11.20
+cffi==2.1.1
+charset-normalizer==3.5.3
+filelock==4.3.3
+google-crc32c==1.9.1
+idna==3.21
+platformdirs==4.14.9
+pycparser==3.12
+requests==2.34.2
+sounddevice==0.5.6
+tqdm==4.70.1
+urllib3==2.8.0

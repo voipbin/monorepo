@@ -70,10 +70,10 @@ func interpretServe(t *testing.T, agent *auth.AuthIdentity, method, path string,
 
 func Test_PostInterprets(t *testing.T) {
 	t.Run("all options are passed", func(t *testing.T) {
-		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","language":"en-US","peer_language":"es-ES","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","peer_voice_id":"v2"}`)
+		body := []byte(`{"call_id":"` + testInterpretCall.String() + `","language":"en-US","peer_language":"es-ES","keep_original_audio":true,"original_attenuation_db":12,"provider":"gcp","stt_provider":"moonshine","peer_voice_id":"v2"}`)
 		expect := interpret.Options{
 			Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 12,
-			Provider: "gcp", PeerVoiceID: "v2",
+			Provider: "gcp", STTProvider: "moonshine", PeerVoiceID: "v2",
 		}
 
 		w := interpretServe(t, testInterpretAgent, http.MethodPost, "/interprets", body, func(m *servicehandler.MockServiceHandler) {

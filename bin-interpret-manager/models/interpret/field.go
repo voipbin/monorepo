@@ -19,6 +19,7 @@ const (
 	FieldAttenuationDB     Field = "attenuation_db"
 
 	FieldProvider    Field = "provider"
+	FieldSTTProvider Field = "stt_provider"
 	FieldPeerVoiceID Field = "peer_voice_id"
 
 	FieldStatus       Field = "status"

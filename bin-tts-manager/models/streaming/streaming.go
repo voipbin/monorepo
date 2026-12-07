@@ -71,4 +71,5 @@ const (
 	VendorNameElevenlabs VendorName = "elevenlabs" // elevenlabs vendor
 	VendorNameGCP        VendorName = "gcp"        // gcp vendor
 	VendorNameAWS        VendorName = "aws"        // aws vendor
+	VendorNamePiper      VendorName = "piper"      // local vendor (a sidecar that runs Piper, en and es only); never the default
 )

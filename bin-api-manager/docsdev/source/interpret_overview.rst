@@ -62,8 +62,13 @@ Supported languages
 
 Voice and provider
 ------------------
-``provider`` selects the text-to-speech provider (``elevenlabs``, ``gcp`` or ``aws``). ``peer_voice_id`` is the voice that the
+``provider`` selects the text-to-speech provider (``elevenlabs``, ``gcp``, ``aws`` or ``piper``). ``stt_provider`` selects the
+speech-to-text provider (``gcp``, ``aws`` or ``moonshine``) and is kept for the whole interpretation. ``peer_voice_id`` is the voice that the
 other party hears, spoken in ``peer_language``. The voice id values depend on the provider.
+
+``piper`` and ``moonshine`` are local providers that serve English and Spanish only. They are used only when requested, and only on a
+deployment that runs the local speech services. For another language, or when the local service is not available, the platform default
+provider is used instead; the ``provider`` and ``stt_provider`` of the interpretation keep the requested value.
 If omitted, the platform defaults are used.
 
 An interpretation has exactly one voice. It reads the translation of the speech of its own call to the other party. The voice

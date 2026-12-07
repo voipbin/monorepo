@@ -26,7 +26,7 @@ func newErrSTTNotConfigured() error {
 	return cerrors.Unavailable(
 		commonoutline.ServiceNameTranscribeManager,
 		ErrSTTNotConfiguredReason,
-		"No STT provider (GCP or AWS) is configured on this instance. Live-streaming transcribe is unavailable; all other transcribe-manager functionality is unaffected.",
+		"No STT provider (GCP, AWS, or a usable local provider for this request) is available on this instance. Live-streaming transcribe is unavailable; all other transcribe-manager functionality is unaffected.",
 	)
 }
 

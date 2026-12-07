@@ -66,6 +66,7 @@ func Test_expandMigrations(t *testing.T) {
 		{"000006_interpret_interprets_add_column_speaking_id", "ADD COLUMN speaking_id binary(16) DEFAULT NULL"},
 		{"000007_interpret_interprets_add_column_speaking_pod_id", "ADD COLUMN speaking_pod_id varchar(255) DEFAULT NULL"},
 		{"000008_interpret_interprets_add_index_call_id", "ADD INDEX idx_interpret_interprets_call_id (call_id)"},
+		{"000009_interpret_interprets_add_column_stt_provider", "ADD COLUMN stt_provider varchar(16) DEFAULT NULL"},
 	}
 
 	for _, tt := range tests {

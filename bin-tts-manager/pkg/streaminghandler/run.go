@@ -58,6 +58,8 @@ func (h *streamingHandler) getStreamerByProvider(provider string) (streamer, str
 		return h.gcpHandler, streaming.VendorNameGCP
 	case streaming.VendorNameAWS:
 		return h.awsHandler, streaming.VendorNameAWS
+	case streaming.VendorNamePiper:
+		return h.piperHandler, streaming.VendorNamePiper
 	default:
 		// Fallback: try elevenlabs for empty/unknown provider (backwards compat)
 		return h.elevenlabsHandler, streaming.VendorNameElevenlabs

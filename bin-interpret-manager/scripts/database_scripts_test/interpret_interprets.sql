@@ -17,6 +17,7 @@ create table interpret_interprets(
   keep_original_audio integer default 0,
   attenuation_db  integer default 0,
   provider        varchar(32),
+  stt_provider    varchar(16),
   origin_voice_id varchar(255),
   peer_voice_id   varchar(255),
 

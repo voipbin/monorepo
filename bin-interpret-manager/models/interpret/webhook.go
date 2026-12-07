@@ -27,6 +27,7 @@ type WebhookMessage struct {
 	OriginalAttenuationDB int  `json:"original_attenuation_db"`
 
 	Provider    string `json:"provider,omitempty"`
+	STTProvider string `json:"stt_provider,omitempty"`
 	PeerVoiceID string `json:"peer_voice_id,omitempty"`
 
 	Status    Status    `json:"status"`
@@ -61,6 +62,7 @@ func (h *Interpret) ConvertWebhookMessage() *WebhookMessage {
 		OriginalAttenuationDB: h.OriginalAttenuationDB,
 
 		Provider:    h.Provider,
+		STTProvider: h.STTProvider,
 		PeerVoiceID: h.PeerVoiceID,
 
 		Status:    h.Status,

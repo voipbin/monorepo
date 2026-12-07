@@ -1,0 +1,7 @@
+# The build context is the monorepo root; send only what the Dockerfile copies.
+*
+!bin-transcribe-manager/scripts/localstt/Dockerfile
+!bin-transcribe-manager/scripts/localstt/models.sha256
+!bin-transcribe-manager/scripts/localstt/requirements.txt
+!bin-transcribe-manager/scripts/localstt/server.py
+!bin-transcribe-manager/scripts/localstt/THIRD_PARTY_NOTICES.md

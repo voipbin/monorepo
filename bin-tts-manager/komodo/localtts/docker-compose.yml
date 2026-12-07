@@ -1,0 +1,42 @@
+# Komodo Stack definition of the local TTS sidecar (VOIP-1762): Piper through sherpa-onnx, English
+# and Spanish. A separate stack, deployed by hand; it is not in .circleci/auto-deploy-services.txt
+# and has no deploy job. The image tag is a version (the VERSION file of scripts/localtts), not the
+# commit sha, so .circleci/scripts/render-image-tag.sh is not used for this stack.
+#
+# The image contains GPL-3.0 components in a process of its own (see its THIRD_PARTY_NOTICES). The
+# Go service images do not.
+#
+# bin-tts-manager reaches it by the service name when LOCAL_TTS_ENDPOINT of its own stack is set to
+# http://localtts:8080 (empty means no local provider).
+services:
+  localtts:
+    image: voipbin/bin-tts-localtts:1.0.0
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    cpus: 1
+    mem_limit: 1g
+    environment:
+      - LOCAL_TTS_VOICE_EN=en_US-ljspeech-medium
+      - LOCAL_TTS_VOICE_ES=es_MX-claude-high
+      - LOCAL_TTS_THREADS=1
+      - LOCAL_TTS_MAX_CONCURRENCY=2
+    networks:
+      default: {}
+networks:
+  default:
+    name: production
+    external: true

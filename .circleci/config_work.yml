@@ -190,6 +190,10 @@ parameters:
     type: boolean
     default: false
 
+  run-bin-transcribe-localstt:
+    type: boolean
+    default: false
+
   run-bin-transfer-manager:
     type: boolean
     default: false
@@ -199,6 +203,10 @@ parameters:
     default: false
 
   run-bin-tts-manager:
+    type: boolean
+    default: false
+
+  run-bin-tts-localtts:
     type: boolean
     default: false
 
@@ -881,6 +889,27 @@ workflows:
           serial-group: << pipeline.project.slug >>/deploy-bin-transfer-manager
           requires:
             - bin-transfer-manager-build
+  # Local STT and TTS sidecar images (VOIP-1762). Build and push only: no deploy job and not in
+  # auto-deploy-services.txt. The sidecar stacks are deployed by hand with the version tag of the
+  # VERSION file of each sidecar directory.
+  bin-transcribe-localstt:
+    when: << pipeline.parameters.run-bin-transcribe-localstt >>
+    jobs:
+      - bin-transcribe-localstt-test
+      - bin-transcribe-localstt-build:
+          <<: *context_production
+          requires:
+            - bin-transcribe-localstt-test
+
+  bin-tts-localtts:
+    when: << pipeline.parameters.run-bin-tts-localtts >>
+    jobs:
+      - bin-tts-localtts-test
+      - bin-tts-localtts-build:
+          <<: *context_production
+          requires:
+            - bin-tts-localtts-test
+
   bin-trigger-sender:
     when: << pipeline.parameters.run-bin-trigger-sender >>
     jobs:
@@ -1839,6 +1868,52 @@ jobs:
             DEPLOY_REQUIRE_LATEST_FOR_PATHS="bin-outdial-manager" \
             CC_KOMODO_POLL_ATTEMPTS=60 CC_KOMODO_POLL_INTERVAL_S=3 \
               .circleci/scripts/komodo-api-deploy.sh bin-outdial-manager bin-outdial-manager/komodo/docker-compose.yml
+
+  # bin-transcribe-localstt (VOIP-1762): local STT sidecar image
+  bin-transcribe-localstt-test:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Python tests of the local STT sidecar
+          command: |
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install --quiet numpy==2.5.5 websockets==17.4 pytest
+            cd bin-transcribe-manager/scripts/localstt && /tmp/venv/bin/python -m pytest -q
+
+  bin-transcribe-localstt-build:
+    docker: *gcp_image
+    resource_class: small
+    steps:
+      - docker-build-sidecar:
+          project-id: voipbin
+          project-repository: bin-transcribe-localstt
+          source-directory: bin-transcribe-manager/scripts/localstt
+
+  # bin-tts-localtts (VOIP-1762): local TTS sidecar image (contains GPL-3.0 components, see its THIRD_PARTY_NOTICES)
+  bin-tts-localtts-test:
+    docker:
+      - image: cimg/python:3.12
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Python tests of the local TTS sidecar
+          command: |
+            python3 -m venv /tmp/venv
+            /tmp/venv/bin/pip install --quiet numpy scipy pytest
+            cd bin-tts-manager/scripts/localtts && /tmp/venv/bin/python -m pytest -q
+
+  bin-tts-localtts-build:
+    docker: *gcp_image
+    resource_class: small
+    steps:
+      - docker-build-sidecar:
+          project-id: voipbin
+          project-repository: bin-tts-localtts
+          source-directory: bin-tts-manager/scripts/localtts
 
   # bin-pipecat-manager
   bin-pipecat-manager-test:
@@ -3046,6 +3121,55 @@ commands:
             gotestsum --junitfile test-results.xml
       - store_test_results:
           path: << parameters.source-directory >>/test-results.xml
+
+  docker-build-sidecar:
+    description: "build and push a sidecar image: the commit sha tag always, the tag of the VERSION file of the source directory on main (never overwritten)"
+    parameters:
+      source-directory:
+        type: string
+        default: "none"
+      project-id:
+        type: string
+        default: "none"
+      project-repository:
+        type: string
+        default: "none"
+
+    steps:
+      - setup_remote_docker:
+          docker_layer_caching: false
+          size: small
+      - checkout
+      - run:
+          name: Building the sidecar image
+          command: |
+            image=<< parameters.project-id >>/<< parameters.project-repository >>
+            version=$(tr -d '[:space:]' < << parameters.source-directory >>/VERSION)
+            case "$version" in
+              ""|*[!A-Za-z0-9._-]*) echo "VERSION file is empty or has invalid characters"; exit 1 ;;
+            esac
+
+            docker login -u $CC_DOCKERHUB_USERNAME -p $CC_DOCKERHUB_PASSWORD
+            docker build --tag $image:$CIRCLE_SHA1 -f << parameters.source-directory >>/Dockerfile .
+            docker push $image:$CIRCLE_SHA1
+
+            if [ "$CIRCLE_BRANCH" == "main" ]; then
+              # Push only when the registry answers that the tag does not exist. Any other
+              # failure (network, authentication, rate limit) stops the job instead of
+              # risking an overwrite of an existing version tag.
+              if inspect_out=$(docker manifest inspect $image:$version 2>&1); then
+                echo "Version tag $version already exists. It is not overwritten. Change the VERSION file for a new image."
+              elif echo "$inspect_out" | grep -qiE "no such manifest|manifest unknown|manifest.*not found"; then
+                docker tag $image:$CIRCLE_SHA1 $image:$version
+                docker push $image:$version
+                echo "Image pushed to $image:$version"
+              else
+                echo "Could not tell whether the version tag $version exists. Stopping."
+                exit 1
+              fi
+            else
+              echo "Branch is $CIRCLE_BRANCH, skipping the version tag."
+            fi
 
   docker-build:
     description: "build the docker image"

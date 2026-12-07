@@ -256,6 +256,7 @@ func Test_CreateForConfbridge_failedSession(t *testing.T) {
 			tt.setup(fx, fc)
 
 			opts := tt.opts
+			opts.STTProvider = "moonshine" // kept in the failed row like the other requested options
 			rows, err := fx.h.CreateForConfbridge(context.Background(), idCustomer, idActiveflow, idConfbridge, idOriginCall, &opts, nil)
 			if err != nil || len(rows) != 1 {
 				t.Fatalf("Wrong match. a validation problem must never fail the connect, got: %v, %v", rows, err)
@@ -268,7 +269,7 @@ func Test_CreateForConfbridge_failedSession(t *testing.T) {
 				t.Errorf("Wrong match. expect message with %q, got: %q", tt.expectInMessage, res.ErrorMessage)
 			}
 			// what the caller asked for is kept for the report
-			if res.Language != tt.opts.Language || res.PeerLanguage != tt.opts.PeerLanguage || res.OriginalAttenuationDB != tt.opts.OriginalAttenuationDB || res.Provider != tt.opts.Provider {
+			if res.Language != tt.opts.Language || res.PeerLanguage != tt.opts.PeerLanguage || res.OriginalAttenuationDB != tt.opts.OriginalAttenuationDB || res.Provider != tt.opts.Provider || res.STTProvider != opts.STTProvider {
 				t.Errorf("Wrong match. the requested options are not kept: %+v", res)
 			}
 			if res.TMEnd == nil || !res.TMEnd.Equal(testNow) {

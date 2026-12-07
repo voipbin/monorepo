@@ -6,9 +6,9 @@
 <link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Transcript" href="transcript_struct_transcript.html"><link rel="prev" title="Tutorial" href="transcribe_tutorial.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
-    <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
+    <!-- Generated with Sphinx 9.1.1 and Furo 2025.12.19 -->
         <title>Transcribe - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -760,10 +760,13 @@
 <tr class="row-odd"><td><p>aws</p></td>
 <td><p>Amazon Transcribe</p></td>
 </tr>
+<tr class="row-even"><td><p>moonshine</p></td>
+<td><p>Local speech-to-text for English and Spanish only. It is never part of the default order and is used only when requested, on a deployment that runs the local speech service.</p></td>
+</tr>
 </tbody>
 </table>
 </div>
-<p>When creating a transcription, the <code class="docutils literal notranslate"><span class="pre">provider</span></code> field is optional. If omitted, VoIPBin selects the best available provider automatically (default order: GCP, then AWS). If a specific provider is requested but unavailable, the system falls back to the default order.</p>
+<p>When creating a transcription, the <code class="docutils literal notranslate"><span class="pre">provider</span></code> field is optional. If omitted, VoIPBin selects the best available provider automatically (default order: GCP, then AWS). If a specific provider is requested but unavailable, or <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> is requested for a language other than English or Spanish, the system falls back to the default order. The stored <code class="docutils literal notranslate"><span class="pre">provider</span></code> is the requested value; the provider that actually ran is not part of the resource.</p>
 </section>
 <section id="direction">
 <span id="transcribe-struct-transcribe-direction"></span><h2>direction<a class="headerlink" href="#direction" title="Link to this heading">¶</a></h2>
