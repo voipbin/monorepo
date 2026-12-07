@@ -18,6 +18,7 @@ import (
 	callapplication "monorepo/bin-call-manager/models/callapplication"
 	channel "monorepo/bin-call-manager/models/channel"
 	confbridge "monorepo/bin-call-manager/models/confbridge"
+	dialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -222,6 +223,21 @@ func (m *MockDBHandler) CallDelete(ctx context.Context, id uuid.UUID) error {
 func (mr *MockDBHandlerMockRecorder) CallDelete(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallDelete", reflect.TypeOf((*MockDBHandler)(nil).CallDelete), ctx, id)
+}
+
+// CallDialrouteStats mocks base method.
+func (m *MockDBHandler) CallDialrouteStats(ctx context.Context, ids []uuid.UUID, start, end time.Time) (*dialroutestat.Stats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallDialrouteStats", ctx, ids, start, end)
+	ret0, _ := ret[0].(*dialroutestat.Stats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallDialrouteStats indicates an expected call of CallDialrouteStats.
+func (mr *MockDBHandlerMockRecorder) CallDialrouteStats(ctx, ids, start, end any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallDialrouteStats", reflect.TypeOf((*MockDBHandler)(nil).CallDialrouteStats), ctx, ids, start, end)
 }
 
 // CallGet mocks base method.

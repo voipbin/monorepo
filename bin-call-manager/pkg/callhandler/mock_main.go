@@ -15,6 +15,7 @@ import (
 	bridge "monorepo/bin-call-manager/models/bridge"
 	call "monorepo/bin-call-manager/models/call"
 	channel "monorepo/bin-call-manager/models/channel"
+	dialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	dialspec "monorepo/bin-call-manager/models/dialspec"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
@@ -27,6 +28,7 @@ import (
 	activeflow "monorepo/bin-flow-manager/models/activeflow"
 	container "monorepo/bin-sentinel-manager/models/container"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -286,6 +288,21 @@ func (m *MockCallHandler) DialPreview(ctx context.Context, providerID uuid.UUID,
 func (mr *MockCallHandlerMockRecorder) DialPreview(ctx, providerID, destination any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DialPreview", reflect.TypeOf((*MockCallHandler)(nil).DialPreview), ctx, providerID, destination)
+}
+
+// DialrouteStats mocks base method.
+func (m *MockCallHandler) DialrouteStats(ctx context.Context, ids []uuid.UUID, start, end time.Time) (*dialroutestat.Stats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DialrouteStats", ctx, ids, start, end)
+	ret0, _ := ret[0].(*dialroutestat.Stats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DialrouteStats indicates an expected call of DialrouteStats.
+func (mr *MockCallHandlerMockRecorder) DialrouteStats(ctx, ids, start, end any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DialrouteStats", reflect.TypeOf((*MockCallHandler)(nil).DialrouteStats), ctx, ids, start, end)
 }
 
 // DigitsGet mocks base method.

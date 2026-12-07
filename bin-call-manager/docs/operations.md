@@ -89,6 +89,10 @@ Direct DB/cache tool for emergency inspection or repair (bypasses RabbitMQ):
 
 All output is JSON (stdout); logs go to stderr.
 
+## Dial route statistics
+
+`POST /v1/calls/dialroute-stats` (used by the provider diagnosis `history.calls` step) runs one aggregate query on `call_calls`. `dialroute_id` has no index, so the cost is bounded by the request limits: at most 500 route ids, a window of at most 25 hours, an end not more than 5 minutes ahead, 2 queries at once per pod (a third gets `429` reason `DIALROUTE_STATS_BUSY`) and a 10 second query timeout. A log line holds the id count, the window and the elapsed time only. The server side may keep running a query after the client timeout; watch the database slow query log if the step is used often.
+
 ## Database Migrations
 
 The service applies the migrations of its seven tables itself (`migrations/`, embedded) on every start, after the database connection and before the cache and RabbitMQ; version table `call_schema_migrations`.

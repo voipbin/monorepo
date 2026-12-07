@@ -102,7 +102,7 @@ func (r *run) stepsRealCall(ctx context.Context) {
 
 	r.end(ctx, idx, ruleRealConnect(w.answered, w.hangupReason, w.ringMs, !w.read))
 	r.record(ctx, diagnosis.StepRealCallDTMF, diagnosis.ScenarioRealCall, ruleRealDTMF(w.answered, w.digits))
-	r.record(ctx, diagnosis.StepRealCallMedia, diagnosis.ScenarioRealCall, ruleRealMedia(w.answered, w.stats, rtcp))
+	r.record(ctx, diagnosis.StepRealCallMedia, diagnosis.ScenarioRealCall, ruleRealMedia(w.answered, w.stats, rtcp, r.p.Codecs))
 }
 
 // watchCall polls the call until it ends. It hangs up 60s after the answer and in any case 90s after the creation.

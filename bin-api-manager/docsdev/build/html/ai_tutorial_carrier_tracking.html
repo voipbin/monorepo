@@ -709,14 +709,14 @@
 <section id="step-1-register-the-carrier-server">
 <h3>Step 1: Register the carrier server<a class="headerlink" href="#step-1-register-the-carrier-server" title="Link to this heading">¶</a></h3>
 <p>Register one MCP server per carrier with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/mcpservers</span></code>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/mcpservers?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data-raw &#39;{
-        &quot;name&quot;: &quot;UPS tracking&quot;,
-        &quot;url&quot;: &quot;https://carrier.invalid/ups&quot;,
-        &quot;auth_type&quot;: &quot;bearer&quot;,
-        &quot;secret&quot;: &quot;&lt;CLIENT_ID&gt;:&lt;CLIENT_SECRET&gt;&quot;
-    }&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/mcpservers?token=&lt;YOUR_AUTH_TOKEN&gt;' \
+    --header 'Content-Type: application/json' \
+    --data-raw '{
+        "name": "UPS tracking",
+        "url": "https://carrier.invalid/ups",
+        "auth_type": "bearer",
+        "secret": "&lt;CLIENT_ID&gt;:&lt;CLIENT_SECRET&gt;"
+    }'
 </pre></div>
 </div>
 <ul class="simple">
@@ -736,7 +736,7 @@
 <p>The AI does not guess the carrier from a tracking number alone. Say how to choose in the AI’s <code class="docutils literal notranslate"><span class="pre">init_prompt</span></code>, and list only the carriers you registered. Example for UPS, FedEx and DHL:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Package</span> <span class="n">tracking</span><span class="p">:</span> <span class="n">when</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">says</span> <span class="n">a</span> <span class="n">package</span> <span class="n">tracking</span> <span class="n">number</span><span class="p">,</span> <span class="n">decide</span> <span class="n">the</span> <span class="n">carrier</span> <span class="n">first</span><span class="o">.</span>
 <span class="o">-</span> <span class="n">If</span> <span class="n">the</span> <span class="n">number</span> <span class="n">starts</span> <span class="k">with</span> <span class="mi">1</span><span class="n">Z</span><span class="p">,</span> <span class="n">use</span> <span class="n">the</span> <span class="n">UPS</span> <span class="n">tool</span><span class="o">.</span>
-<span class="o">-</span> <span class="n">If</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">names</span> <span class="n">the</span> <span class="n">carrier</span> <span class="p">(</span><span class="n">UPS</span><span class="p">,</span> <span class="n">FedEx</span> <span class="ow">or</span> <span class="n">DHL</span><span class="p">),</span> <span class="n">use</span> <span class="n">that</span> <span class="n">carrier</span><span class="s1">&#39;s tool.</span>
+<span class="o">-</span> <span class="n">If</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">names</span> <span class="n">the</span> <span class="n">carrier</span> <span class="p">(</span><span class="n">UPS</span><span class="p">,</span> <span class="n">FedEx</span> <span class="ow">or</span> <span class="n">DHL</span><span class="p">),</span> <span class="n">use</span> <span class="n">that</span> <span class="n">carrier</span><span class="s1">'s tool.</span>
 <span class="o">-</span> <span class="n">Otherwise</span> <span class="n">ask</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">which</span> <span class="n">carrier</span> <span class="n">it</span> <span class="ow">is</span><span class="o">.</span> <span class="n">Do</span> <span class="ow">not</span> <span class="k">try</span> <span class="n">several</span> <span class="n">carriers</span><span class="o">.</span>
 <span class="n">Look</span> <span class="n">up</span> <span class="n">each</span> <span class="n">number</span> <span class="n">only</span> <span class="n">once</span> <span class="n">during</span> <span class="n">the</span> <span class="n">call</span><span class="o">.</span> <span class="n">After</span> <span class="n">you</span> <span class="n">have</span> <span class="n">shown</span> <span class="n">the</span> <span class="n">result</span><span class="p">,</span> <span class="n">do</span> <span class="ow">not</span> <span class="n">look</span> <span class="n">it</span> <span class="n">up</span> <span class="n">again</span> <span class="n">unless</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">asks</span><span class="o">.</span>
 <span class="n">The</span> <span class="n">number</span> <span class="n">may</span> <span class="n">have</span> <span class="n">been</span> <span class="n">misheard</span> <span class="kn">from</span><span class="w"> </span><span class="nn">speech</span><span class="p">;</span> <span class="n">say</span> <span class="n">so</span> <span class="n">when</span> <span class="n">you</span> <span class="n">report</span> <span class="n">it</span><span class="o">.</span>

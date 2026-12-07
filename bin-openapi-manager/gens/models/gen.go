@@ -3100,6 +3100,7 @@ func (e RouteManagerProviderDiagnosisStatus) Valid() bool {
 
 // Defines values for RouteManagerProviderDiagnosisScenario.
 const (
+	RouteManagerProviderDiagnosisScenarioHistory     RouteManagerProviderDiagnosisScenario = "history"
 	RouteManagerProviderDiagnosisScenarioInbound     RouteManagerProviderDiagnosisScenario = "inbound"
 	RouteManagerProviderDiagnosisScenarioInviteProbe RouteManagerProviderDiagnosisScenario = "invite_probe"
 	RouteManagerProviderDiagnosisScenarioRealCall    RouteManagerProviderDiagnosisScenario = "real_call"
@@ -3110,6 +3111,8 @@ const (
 // Valid indicates whether the value is a known member of the RouteManagerProviderDiagnosisScenario enum.
 func (e RouteManagerProviderDiagnosisScenario) Valid() bool {
 	switch e {
+	case RouteManagerProviderDiagnosisScenarioHistory:
+		return true
 	case RouteManagerProviderDiagnosisScenarioInbound:
 		return true
 	case RouteManagerProviderDiagnosisScenarioInviteProbe:
@@ -10664,14 +10667,14 @@ type RouteManagerProviderDiagnosisInterpretation struct {
 	Suggestions *[]RouteManagerProviderDiagnosisSuggestion `json:"suggestions,omitempty"`
 }
 
-// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.
+// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls of the provider that were created in the last 24 hours and have ended (free, read only, not part of the default scenarios).
 //
 // Example: signal
 type RouteManagerProviderDiagnosisScenario string
 
 // RouteManagerProviderDiagnosisStep One entry of a diagnosis report.
 type RouteManagerProviderDiagnosisStep struct {
-	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.
+	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. The step `static.tech` holds `tech_prefix_bad_chars`, `tech_postfix_bad_chars`, `tech_header_count` and `tech_header_control_count`; `signal.options` can hold `rtt_ms_threshold` and `inbound.allowlist` `ipv6_count`. The step `history.calls` can hold the counts of the calls of the last 24 hours (`calls_total`, `calls_answered`, `calls_failed`, `calls_failed_pct`, `calls_answered_pct`, `hangup_reasons`); `static.health` can hold the last health check (`health_status`, `health_stale`, `health_age_sec`); `real_call.media` can hold quality flags (`mos_low`, `loss_high`, `jitter_high`, `codec_not_offered`). `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.
 	//
 	// Example: {"attempt_codes":[200,200,200],"rtt_ms_max":48}
 	Evidence *map[string]interface{} `json:"evidence,omitempty"`
@@ -10681,12 +10684,12 @@ type RouteManagerProviderDiagnosisStep struct {
 	// Example: auth_or_ip
 	HintCode *string `json:"hint_code,omitempty"`
 
-	// Id The step id, for example `static.fields`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`.
+	// Id The step id, for example `static.fields`, `static.tech`, `static.health`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`, `history.calls`.
 	//
 	// Example: signal.options
 	Id *string `json:"id,omitempty"`
 
-	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.
+	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls of the provider that were created in the last 24 hours and have ended (free, read only, not part of the default scenarios).
 	//
 	//
 	// Example: signal

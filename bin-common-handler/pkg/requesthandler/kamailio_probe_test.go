@@ -4,11 +4,14 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
 
 	amproviderhelper "monorepo/bin-ai-manager/models/providerhelper"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 	rmdiagnosis "monorepo/bin-route-manager/models/diagnosis"
@@ -177,6 +180,53 @@ func Test_CallV1CallRTPStats(t *testing.T) {
 	if err != nil || !res.Available || res.InboundPackets != 10 || res.OutboundPackets != 12 {
 		t.Errorf("Wrong match. res: %+v, err: %v", res, err)
 	}
+}
+
+func Test_CallV1CallDialrouteStats(t *testing.T) {
+	routeID := uuid.FromStringOrNil("66666666-6666-6666-6666-666666666666")
+	start := time.Date(2026, 12, 7, 3, 4, 5, 0, time.UTC)
+	end := time.Date(2026, 12, 8, 3, 4, 5, 0, time.UTC)
+
+	t.Run("ok", func(t *testing.T) {
+		h, mockSock := newProbeTestHandler(t)
+		mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.call-manager.request", &sock.Request{
+			URI:      "/v1/calls/dialroute-stats",
+			Method:   sock.RequestMethodPost,
+			DataType: ContentTypeJSON,
+			Data:     []byte(`{"dialroute_ids":["66666666-6666-6666-6666-666666666666"],"tm_start":"2026-12-07T03:04:05.000000Z","tm_end":"2026-12-08T03:04:05.000000Z"}`),
+		}).Return(&sock.Response{StatusCode: 200, DataType: "application/json", Data: []byte(`{"total":5,"answered":3,"hangup_reasons":{"normal":3,"failed":2}}`)}, nil)
+
+		res, err := h.CallV1CallDialrouteStats(context.Background(), []uuid.UUID{routeID}, start, end)
+		if err != nil || res.Total != 5 || res.Answered != 3 || res.HangupReasons["failed"] != 2 {
+			t.Errorf("Wrong match. res: %+v, err: %v", res, err)
+		}
+	})
+
+	t.Run("typed refusal is returned as a VoipbinError", func(t *testing.T) {
+		h, mockSock := newProbeTestHandler(t)
+		ve := cerrors.ResourceExhausted(commonoutline.ServiceNameCallManager, "DIALROUTE_STATS_BUSY", "busy")
+		refusal, errConv := cerrors.ToResponse(ve)
+		if errConv != nil {
+			t.Fatalf("could not build the refusal. err: %v", errConv)
+		}
+		mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.call-manager.request", gomock.Any()).Return(refusal, nil)
+
+		_, err := h.CallV1CallDialrouteStats(context.Background(), []uuid.UUID{routeID}, start, end)
+
+		var got *cerrors.VoipbinError
+		if !errors.As(err, &got) || got.Status != cerrors.StatusResourceExhausted {
+			t.Errorf("Wrong match. expect: resource exhausted, got: %v", err)
+		}
+	})
+
+	t.Run("an older call-manager answers 404", func(t *testing.T) {
+		h, mockSock := newProbeTestHandler(t)
+		mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.call-manager.request", gomock.Any()).Return(&sock.Response{StatusCode: 404}, nil)
+
+		if _, err := h.CallV1CallDialrouteStats(context.Background(), []uuid.UUID{routeID}, start, end); !errors.Is(err, ErrNotFound) {
+			t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+		}
+	})
 }
 
 func Test_RouteV1ProviderDiagnosis(t *testing.T) {

@@ -6,7 +6,7 @@ Diagnosis Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Scenarios ``static``, ``signal`` and ``inbound`` are free. Scenario ``invite_probe`` can be billed if the destination number exists and answers. Scenario ``real_call`` places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.
+   * **Cost:** Scenarios ``static``, ``signal``, ``inbound`` and ``history`` are free. Scenario ``invite_probe`` can be billed if the destination number exists and answers. Scenario ``real_call`` places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.
    * **Async:** Yes. ``POST /providers/{id}/diagnoses`` returns ``202`` with a ``running`` report. Poll ``GET /providers/{id}/diagnoses/{diagnosis_id}`` until ``status`` is ``completed`` or ``failed``.
    * **Permission:** ProjectSuperAdmin only. Direct-access tokens are refused.
 
@@ -26,14 +26,22 @@ static          Free           The provider fields (empty hostname, hostname wit
                                not allowed in a hostname, invalid codec names, tech headers that cannot be
                                sent). If ``destination`` is given, it also shows the SIP request URI and the
                                headers that would be sent, and the position of this provider in the route
-                               order of the requesting customer for that destination.
+                               order of the requesting customer for that destination. It also checks the tech
+                               prefix, tech postfix and tech header values (``static.tech``) and shows the last
+                               health check result of the provider (``static.health``).
 signal          Free           A DNS lookup of the hostname and SIP OPTIONS requests from the platform's
                                external SIP edge. 401, 403, 407, 5xx and no response are failures. Any other
-                               response, 6xx included, passes. Mixed results are reported as intermittent.
+                               response, 6xx included, passes, but a slowest answer over 400 ms is a warning.
+                               Mixed results are reported as intermittent.
 inbound         Free           Whether the carrier addresses are on the platform's allow list for inbound
-                               traffic, and whether the inbound number (``inbound_number_id``) exists and has
+                               traffic (a hostname with IPv6 addresses only is a warning, ``ipv6_only``), and whether the inbound number (``inbound_number_id``) exists and has
                                a call flow. With ``observe_inbound`` it also waits for a real incoming call
                                (see below).
+history         Free           Counts the outgoing calls that were created in the last
+                               24 hours and have ended, and the share of failed hangups (``history.calls``). It is read only
+                               and is not part of the default scenarios. Diagnosis calls and canceled calls
+                               are not counted. A call is counted for the route it ended on, so a call that
+                               failed over to another route is counted there.
 invite_probe    Can be billed  Sends one SIP INVITE to ``destination`` and reports how the provider answered.
                                No call record, flow or media is created. If the number exists and the
                                provider answers the call, the answer can be billed by the provider.
@@ -78,41 +86,60 @@ A request with only ``inbound`` and ``observe_inbound`` starts the observation a
 Report and hint codes
 ---------------------
 
-Each step has a ``status``, a one line English ``summary``, ``evidence`` with measured values and an optional ``hint_code``. See :ref:`Diagnosis structure <provider-diagnosis-struct>` for the fields. A ``hint_code`` is a stable machine readable name for a finding. Treat an unknown code as an opaque label, because new codes can be added.
+Each step has a ``status``, a one line English ``summary``, ``evidence`` with measured values and an optional ``hint_code``. See :ref:`Diagnosis structure <provider-diagnosis-struct>` for the fields. A ``hint_code`` is a stable machine readable name for a finding. Treat an unknown code as an opaque label, because new codes can be added. The limits named in the codes below (400 ms, 20 percent, 20 calls, MOS 3.6, 1 percent loss) are defaults of the platform and can change.
 
-======================== ==============================================================================
-hint_code                Meaning
-======================== ==============================================================================
-intermittent             OPTIONS answers were mixed (some good, some failed) without a hard failure.
-check_unavailable        The signaling check could not run. The step is skipped. The evidence holds the
-                         detail.
-probe_busy               The probe component was busy. The step is skipped. Try again later.
-allow_list_unreadable    The allow list for inbound addresses could not be read. The step is skipped.
-inbound_ip_not_allowed   A carrier address is not on the allow list for inbound traffic. Ask the
-                         carrier for its signaling addresses and have them allowed.
-no_inbound_seen          No incoming call arrived during the observation window.
-source_unavailable       The SIP source address of the incoming call is not known.
-answered_billable        The INVITE probe was answered. The provider can bill this call.
-auth_or_ip               The provider rejected the INVITE with 403. Check the credentials and that the
-                         platform address is allowed by the provider.
-number_or_tech_prefix    The provider rejected the INVITE with 404 or 484. Check the number format, the
-                         ``tech_prefix`` and the ``tech_postfix``.
-codec_mismatch           The provider rejected the INVITE with 488. Check the ``codecs`` field.
-destination_unavailable  The provider answered the INVITE with 480, 486, 600 or 603. The route works, the
-                         destination is unavailable or busy. The step is a warning.
-provider_rejected        The provider rejected the INVITE with another final code.
-no_provisional_response  The provider sent no provisional response to the INVITE.
-no_progress              The INVITE got a provisional response but no final answer in time.
-probe_input_refused      The input could not be sent as a probe. No verdict on the provider.
-budget_exceeded          Not enough time was left to start the step. The step is skipped.
-no_inbound_rtp           A real call connected but no RTP arrived from the provider.
-no_outbound_rtp          The platform sent RTP but this does not prove that the provider heard it. Check
-                         the ``real_call.dtmf`` step and whether you heard the echo.
-media_stats_unavailable  RTP counters could not be read. The ``real_call.media`` step is skipped.
-runner_panic             The runner failed unexpectedly. The report is ``failed``.
-runner_lost              The report was not updated for 8 minutes and is shown as ``failed``.
-shutdown                 The platform restarted during the run. The report is ``failed``.
-======================== ==============================================================================
+============================= ==============================================================================
+hint_code                     Meaning
+============================= ==============================================================================
+intermittent                  OPTIONS answers were mixed (some good, some failed) without a hard failure.
+check_unavailable             The check could not run (signaling, call history or route list). The step is skipped. The evidence holds the
+                              detail.
+probe_busy                    The probe component or the call history query was busy. The step is skipped.
+                              Try again later.
+allow_list_unreadable         The allow list for inbound addresses could not be read. The step is skipped.
+inbound_ip_not_allowed        A carrier address is not on the allow list for inbound traffic. Ask the
+                              carrier for its signaling addresses and have them allowed.
+no_inbound_seen               No incoming call arrived during the observation window.
+source_unavailable            The SIP source address of the incoming call is not known.
+answered_billable             The INVITE probe was answered. The provider can bill this call.
+auth_or_ip                    The provider rejected the INVITE with 403. Check the credentials and that the
+                              platform address is allowed by the provider.
+number_or_tech_prefix         The provider rejected the INVITE with 404 or 484. Check the number format, the
+                              ``tech_prefix`` and the ``tech_postfix``.
+codec_mismatch                The provider rejected the INVITE with 488. Check the ``codecs`` field.
+destination_unavailable       The provider answered the INVITE with 480, 486, 600 or 603. The route works,
+                              the destination is unavailable or busy. The step is a warning.
+provider_rejected             The provider rejected the INVITE with another final code.
+no_provisional_response       The provider sent no provisional response to the INVITE.
+no_progress                   The INVITE got a provisional response but no final answer in time.
+probe_input_refused           The input could not be sent as a probe. No verdict on the provider.
+budget_exceeded               Not enough time was left to start the step. The step is skipped.
+no_inbound_rtp                A real call connected but no RTP arrived from the provider.
+no_outbound_rtp               The platform sent RTP but this does not prove that the provider heard it.
+                              Check the ``real_call.dtmf`` step and whether you heard the echo.
+media_stats_unavailable       RTP counters could not be read. The ``real_call.media`` step is skipped.
+tech_dial_chars               The tech prefix or tech postfix has a character outside the safe set of a SIP
+                              user part. The step is a warning.
+tech_header_control_chars     A tech header name or value has a control character (a tab is allowed). The step fails.
+provider_unhealthy            The last health check of the provider failed. The step is a warning.
+health_check_stale            The last health check is older than expected. The step is a warning.
+health_unknown                The provider has no health check result yet. The step is skipped.
+high_latency                  The OPTIONS answers were good but the slowest one was slow. The step is a
+                              warning.
+ipv6_only                     The hostname has IPv6 addresses only. The allow list holds IPv4 addresses, so
+                              the step could not check it. The step is a warning.
+history_high_failure          A large share (20 percent or more) of the calls of the provider created in
+                              the last 24 hours had the hangup reason ``failed``. Failed hangups also come from numbers
+                              that cannot be routed, so look at the calls. The step is a warning.
+history_insufficient_sample   Fewer than 20 calls in the window. The step is skipped.
+media_quality_poor            The call quality that was measured is poor (low MOS, high packet loss or high
+                              jitter). The step is a warning.
+codec_not_offered             The negotiated codec is not in the codec list of the provider. The step is a
+                              warning.
+runner_panic                  The runner failed unexpectedly. The report is ``failed``.
+runner_lost                   The report was not updated for 8 minutes and is shown as ``failed``.
+shutdown                      The platform restarted during the run. The report is ``failed``.
+============================= ==============================================================================
 
 The INVITE probe does not send the internal codec header that a real call uses and sends no caller id override. A provider that checks the caller id or the codec header can answer differently to a real call. ``real_call`` is the reference.
 

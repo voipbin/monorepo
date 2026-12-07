@@ -2,15 +2,22 @@ package diagnosishandler
 
 import (
 	"fmt"
+	"math"
 	"regexp"
+	"sort"
 	"strings"
+	"time"
+	"unicode"
 
+	cmcall "monorepo/bin-call-manager/models/call"
+	cmdialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	cmdialspec "monorepo/bin-call-manager/models/dialspec"
 	cmrtpstat "monorepo/bin-call-manager/models/rtpstat"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	tmsipmessage "monorepo/bin-timeline-manager/models/sipmessage"
 
 	"monorepo/bin-route-manager/models/diagnosis"
+	"monorepo/bin-route-manager/models/provider"
 )
 
 // Hint codes. The screen and the interpretation helper reason on these, so they never change meaning.
@@ -57,10 +64,38 @@ const (
 	hintNoOutboundRTP         = "no_outbound_rtp"
 	hintMediaStatsUnavailable = "media_stats_unavailable"
 
+	hintTechDialChars      = "tech_dial_chars"
+	hintTechHeaderControl  = "tech_header_control_chars"
+	hintProviderUnhealthy  = "provider_unhealthy"
+	hintHealthCheckStale   = "health_check_stale"
+	hintHealthUnknown      = "health_unknown"
+	hintHighLatency        = "high_latency"
+	hintIPv6Only           = "ipv6_only"
+	hintHistoryHighFailure = "history_high_failure"
+	hintHistoryNotEnough   = "history_insufficient_sample"
+	hintMediaQualityPoor   = "media_quality_poor"
+	hintCodecNotOffered    = "codec_not_offered"
+
 	hintRunnerPanic   = "runner_panic"
 	hintRunnerLost    = "runner_lost"
 	hintShutdown      = "shutdown"
 	hintRunnerStopped = "runner_stopped"
+)
+
+// Thresholds of the checks added by VOIP-1763. None has a measured basis yet: they are unverified proposals, kept in one
+// place so they can be tuned (the basis of each is in docs/plans/2026-12-08-VOIP-1763-provider-diagnostics-checks-design.md).
+const (
+	rttWarnMs         = 400              // signal.options: every attempt is ok but the slowest one is over this
+	historyWindow     = 24 * time.Hour   // history.calls: the window of the count
+	historyMinCalls   = 20               // history.calls: fewer calls than this are not judged
+	historyFailedPct  = 20.0             // history.calls: warn at or over this share of failed hangups
+	historyMaxRoutes  = 500              // history.calls: a provider with more routes is not evaluated
+	mediaMinPackets   = 250              // real_call.media: fewer RTP packets than this are not judged for quality
+	mosWarn           = 3.6              // real_call.media: a MOS under this is poor
+	lossWarnPct       = 1.0              // real_call.media: a packet loss over this percent is high
+	jitterWarn        = 30               // real_call.media: a jitter over this is high (the unit is unverified)
+	healthStaleMin    = 10 * time.Minute // static.health: a check older than this is stale
+	healthStaleCycles = 20               // static.health: or older than this many health check intervals, if that is longer
 )
 
 // requestURIShape is the fixed shape shown for the request URI. It holds no hostname, because it may go to the helper.
@@ -212,6 +247,105 @@ func ruleStaticFields(hostname, codecs string) stepResult {
 	return stepResult{diagnosis.StepStatusPass, "The fields of the provider look valid.", "", ev}
 }
 
+// regTechDialChars is the set the Kamailio probe accepts for the user part of a request URI. A tech prefix or postfix
+// outside it is refused by the invite probe and may be refused by a carrier.
+var regTechDialChars = regexp.MustCompile(`^[A-Za-z0-9+*#._~%-]*$`)
+
+// hasControlChar reports whether s holds a control character other than the tab.
+func hasControlChar(s string) bool {
+	for _, r := range s {
+		if r != '\t' && unicode.IsControl(r) {
+			return true
+		}
+	}
+	return false
+}
+
+// ruleStaticTech judges the tech fields of the provider (prefix, postfix and headers). It needs no network and no
+// destination. No value or header name is put in the evidence.
+func ruleStaticTech(p *provider.Provider) stepResult {
+	prefixBad := !regTechDialChars.MatchString(p.TechPrefix)
+	postfixBad := !regTechDialChars.MatchString(p.TechPostfix)
+
+	controlCount := 0
+	for k, v := range p.TechHeaders {
+		if hasControlChar(k) || hasControlChar(v) {
+			controlCount++
+		}
+	}
+
+	ev := map[string]any{
+		diagnosis.EvTechPrefixBadChars:   prefixBad,
+		diagnosis.EvTechPostfixBadChars:  postfixBad,
+		diagnosis.EvTechHeaderCount:      len(p.TechHeaders),
+		diagnosis.EvTechHeaderControlCnt: controlCount,
+	}
+
+	switch {
+	case controlCount > 0:
+		return stepResult{diagnosis.StepStatusFail, "A tech header of the provider has a control character, so it is not sent as typed or the carrier refuses it.", hintTechHeaderControl, ev}
+	case prefixBad || postfixBad:
+		return stepResult{diagnosis.StepStatusWarn, "The tech prefix or postfix of the provider has a character outside the safe set of a SIP user part. The invite probe refuses it and a carrier may too.", hintTechDialChars, ev}
+	}
+
+	return stepResult{diagnosis.StepStatusPass, "The tech fields of the provider look valid.", "", ev}
+}
+
+// healthResultCodeShown returns the result code of the health check in a form that may go to the helper: a three digit
+// SIP code or one of the three words the health check stores. The column accepts any short string, so anything else is
+// shown as "other".
+func healthResultCodeShown(code string) string {
+	switch code {
+	case "":
+		return ""
+	case provider.ResultCodeNoResponse, provider.ResultCodeDNSFailure, provider.ResultCodeCheckFailed:
+		return code
+	}
+	if len(code) == 3 && isDigits(code) {
+		return code
+	}
+	return "other"
+}
+
+// ruleStaticHealth shows the health check state of the provider as it was when the diagnosis started. staleAfter is the age
+// from which a check is old.
+func ruleStaticHealth(p *provider.Provider, now time.Time, staleAfter time.Duration) stepResult {
+	status := p.HealthStatus
+	if status != provider.HealthStatusHealthy && status != provider.HealthStatusUnhealthy {
+		status = provider.HealthStatusUnknown
+	}
+
+	ev := map[string]any{diagnosis.EvHealthStatus: status}
+	if code := healthResultCodeShown(p.ResultCode); code != "" {
+		ev[diagnosis.EvHealthResultCode] = code
+	}
+
+	if status == provider.HealthStatusUnknown {
+		return skipped(hintHealthUnknown, "The provider has no health check result yet, so there is nothing to judge.", ev)
+	}
+
+	stale := true // a result without a time can not be told to be fresh
+	if p.HealthCheckedAt != nil {
+		age := now.Sub(*p.HealthCheckedAt)
+		if age < 0 {
+			age = 0
+		}
+		ev[diagnosis.EvHealthAgeSec] = int(age.Seconds())
+		ev[diagnosis.EvHealthCheckedAt] = p.HealthCheckedAt.UTC().Format(time.RFC3339)
+		stale = age > staleAfter
+	}
+	ev[diagnosis.EvHealthStale] = stale
+
+	switch {
+	case status == provider.HealthStatusUnhealthy:
+		return stepResult{diagnosis.StepStatusWarn, "The last health check of the provider failed.", hintProviderUnhealthy, ev}
+	case stale:
+		return stepResult{diagnosis.StepStatusWarn, "The last health check of the provider is older than expected.", hintHealthCheckStale, ev}
+	}
+
+	return stepResult{diagnosis.StepStatusPass, "The provider passed its last health check.", "", ev}
+}
+
 // routeOrder is where the provider stands in the route list of the requesting customer for the destination country.
 type routeOrder struct {
 	Known    bool // false when the route list could not be read
@@ -358,6 +492,10 @@ func ruleOptions(attempts []requesthandler.KamailioOptionsAttempt, signalingAddr
 		class := classes[0]
 		switch {
 		case class == "ok":
+			if rttMax > rttWarnMs {
+				ev[diagnosis.EvRTTMsThreshold] = rttWarnMs
+				return stepResult{diagnosis.StepStatusWarn, "The provider answers OPTIONS, but the slowest answer took longer than expected.", hintHighLatency, ev}
+			}
 			return stepResult{diagnosis.StepStatusPass, "The provider answers OPTIONS.", "", ev}
 		case class == "no-response":
 			return stepResult{diagnosis.StepStatusFail, "The provider did not answer OPTIONS.", hintNetworkOrFirewall, ev}
@@ -416,6 +554,28 @@ func ruleAllowlist(in allowlistInput) stepResult {
 
 func ruleAllowlistDNSFailure() stepResult {
 	return stepResult{diagnosis.StepStatusFail, "The hostname of the provider does not resolve to an IPv4 address.", hintDNSFailure, map[string]any{diagnosis.EvIPCount: 0}}
+}
+
+// ruleAllowlistIPv6Only is the verdict for a hostname that has no A record but has AAAA records. The name resolves, but the
+// inbound allow list holds IPv4 addresses only, so it can not be checked. It is a warning: skipped would hide the finding and
+// fail would repeat a claim (the name does not resolve) that is wrong.
+func ruleAllowlistIPv6Only(ips []string) stepResult {
+	shown := make([]string, 0, len(ips))
+	for _, ip := range ips {
+		shown = append(shown, diagnosis.Truncate(ip))
+	}
+	sort.Strings(shown)
+	if len(shown) > maxIPsChecked {
+		shown = shown[:maxIPsChecked]
+	}
+
+	ev := map[string]any{
+		diagnosis.EvIPs:       shown,
+		diagnosis.EvIPCount:   0,
+		diagnosis.EvIPv6Count: len(ips),
+	}
+
+	return stepResult{diagnosis.StepStatusWarn, "The hostname of the provider resolves only to IPv6 addresses. The inbound allow list holds IPv4 addresses only, so it was not checked.", hintIPv6Only, ev}
 }
 
 // ruleInboundNumber judges the inbound number.
@@ -695,8 +855,157 @@ func ruleRealDTMF(answered bool, digits string) stepResult {
 	return stepResult{diagnosis.StepStatusWarn, "No key press was received. The destination may not have pressed a key, or audio from the destination does not reach us.", hintDTMFNotReceived, map[string]any{diagnosis.EvDigitsReceived: false}}
 }
 
-// ruleRealMedia judges the RTP counters. rtcp is the quality of the call when the timeline had it.
-func ruleRealMedia(answered bool, stats *cmrtpstat.Stats, rtcp *tmsipmessage.RTCPStats) stepResult {
+// inRange reports whether lo <= x <= hi. NaN is never in range.
+func inRange(x, lo, hi float64) bool {
+	return lo <= x && x <= hi
+}
+
+// finite reports whether x is a number that can be stored in the report (json can not hold NaN or Inf).
+func finite(x float64) bool {
+	return !math.IsNaN(x) && !math.IsInf(x, 0)
+}
+
+// normalizeCodec returns the comparable form of a codec name: the text before a "/", without dots, in upper case, with the
+// two common aliases of G.711 mapped to their names.
+func normalizeCodec(s string) string {
+	s = strings.TrimSpace(s)
+	if i := strings.Index(s, "/"); i >= 0 {
+		s = s[:i]
+	}
+	s = strings.ToUpper(strings.ReplaceAll(s, ".", ""))
+
+	switch s {
+	case "ULAW":
+		return "PCMU"
+	case "ALAW":
+		return "PCMA"
+	}
+	return s
+}
+
+// providerCodecNames returns the normalized names of the comma separated codec list, without duplicates.
+func providerCodecNames(codecs string) []string {
+	res := []string{}
+	seen := map[string]bool{}
+	for _, c := range strings.Split(codecs, ",") {
+		n := normalizeCodec(c)
+		if n == "" || seen[n] {
+			continue
+		}
+		seen[n] = true
+		res = append(res, n)
+	}
+	return res
+}
+
+// mediaQuality is the verdict of the RTCP values of the call.
+type mediaQuality struct {
+	mosJudged    bool
+	lossJudged   bool
+	jitterJudged bool
+	mosLow       bool
+	lossHigh     bool
+	jitterHigh   bool
+	skipped      string // why a value was left out: no_rtcp, short_sample, out_of_range or no_mos
+}
+
+// judgeQuality judges the MOS, the packet loss and the jitter of the X-RTP-Stat header of the call. A value that can not be
+// real is left out, and a zero loss or jitter is never high, so the only price of a missing value is a missed warning.
+func judgeQuality(rtcp *tmsipmessage.RTCPStats) mediaQuality {
+	var q mediaQuality
+	if rtcp == nil {
+		q.skipped = "no_rtcp"
+		return q
+	}
+	if rtcp.RTPPackets < mediaMinPackets {
+		q.skipped = "short_sample"
+		return q
+	}
+
+	noMOS := false
+	outOfRange := false
+
+	switch {
+	case rtcp.MOS == 0:
+		noMOS = true // the parser leaves 0 when the header has no usable MOS
+	case !inRange(rtcp.MOS, 1, 5):
+		outOfRange = true
+	default:
+		q.mosJudged = true
+		q.mosLow = rtcp.MOS < mosWarn
+	}
+
+	if inRange(rtcp.PacketLossPct, 0, 100) {
+		q.lossJudged = true
+		q.lossHigh = rtcp.PacketLossPct > lossWarnPct
+	} else {
+		outOfRange = true
+	}
+
+	if inRange(float64(rtcp.Jitter), 0, 10000) {
+		q.jitterJudged = true
+		q.jitterHigh = rtcp.Jitter > jitterWarn
+	} else {
+		outOfRange = true
+	}
+
+	switch {
+	case outOfRange:
+		q.skipped = "out_of_range"
+	case noMOS:
+		q.skipped = "no_mos"
+	}
+
+	return q
+}
+
+// addEvidence puts the flags of the values that were judged, and the reason for the one that was not, in the evidence.
+func (q mediaQuality) addEvidence(ev map[string]any) {
+	if q.mosJudged {
+		ev[diagnosis.EvMOSLow] = q.mosLow
+	}
+	if q.lossJudged {
+		ev[diagnosis.EvLossHigh] = q.lossHigh
+	}
+	if q.jitterJudged {
+		ev[diagnosis.EvJitterHigh] = q.jitterHigh
+	}
+	if q.skipped != "" {
+		ev[diagnosis.EvQualitySkipped] = q.skipped
+	}
+}
+
+// judgeCodec compares the negotiated codec with the codec list of the provider and puts the result in the evidence. It returns
+// true only when both are known and the codec is not in the list.
+func judgeCodec(ev map[string]any, negotiatedCodec, providerCodecs string) bool {
+	offered := providerCodecNames(providerCodecs)
+	negotiated := normalizeCodec(negotiatedCodec)
+
+	switch {
+	case len(offered) == 0:
+		ev[diagnosis.EvCodecSkipped] = "no_codec_list"
+		return false
+	case negotiated == "":
+		ev[diagnosis.EvCodecSkipped] = "no_negotiated_codec"
+		return false
+	}
+
+	ev[diagnosis.EvProviderCodecs] = offered
+	notOffered := true
+	for _, c := range offered {
+		if c == negotiated {
+			notOffered = false
+			break
+		}
+	}
+	ev[diagnosis.EvCodecNotOffered] = notOffered
+
+	return notOffered
+}
+
+// ruleRealMedia judges the RTP counters, then the call quality and the codec. rtcp is the quality of the call when the
+// timeline had it. providerCodecs is the codec list of the provider.
+func ruleRealMedia(answered bool, stats *cmrtpstat.Stats, rtcp *tmsipmessage.RTCPStats, providerCodecs string) stepResult {
 	if !answered {
 		return skippedBy(hintCallNotAnswered, "")
 	}
@@ -712,8 +1021,13 @@ func ruleRealMedia(answered bool, stats *cmrtpstat.Stats, rtcp *tmsipmessage.RTC
 		ev[diagnosis.EvNegotiatedCodec] = diagnosis.Truncate(stats.Codec)
 	}
 	if rtcp != nil {
-		ev[diagnosis.EvMOS] = rtcp.MOS
-		ev[diagnosis.EvPacketLossPct] = rtcp.PacketLossPct
+		// json can not hold NaN or Inf: a value like that is left out of the report
+		if finite(rtcp.MOS) {
+			ev[diagnosis.EvMOS] = rtcp.MOS
+		}
+		if finite(rtcp.PacketLossPct) {
+			ev[diagnosis.EvPacketLossPct] = rtcp.PacketLossPct
+		}
 		ev[diagnosis.EvJitter] = rtcp.Jitter
 	}
 
@@ -724,7 +1038,58 @@ func ruleRealMedia(answered bool, stats *cmrtpstat.Stats, rtcp *tmsipmessage.RTC
 		return stepResult{diagnosis.StepStatusFail, "No audio packets were sent to the provider. A packet count on our side does not prove that the destination heard it.", hintNoOutboundRTP, ev}
 	}
 
+	q := judgeQuality(rtcp)
+	q.addEvidence(ev)
+
+	codecNotOffered := judgeCodec(ev, stats.Codec, providerCodecs)
+
+	switch {
+	case q.mosLow || q.lossHigh || q.jitterHigh:
+		return stepResult{diagnosis.StepStatusWarn, "Audio packets flow in both directions, but the measured call quality is poor.", hintMediaQualityPoor, ev}
+	case codecNotOffered:
+		return stepResult{diagnosis.StepStatusWarn, "Audio packets flow in both directions, but the negotiated codec is not in the codec list of the provider.", hintCodecNotOffered, ev}
+	}
+
 	return stepResult{diagnosis.StepStatusPass, "Audio packets flow in both directions.", "", ev}
+}
+
+// ---- history ----
+
+// roundPct returns the percent of part in total with one decimal.
+func roundPct(part, total int) float64 {
+	return math.Round(float64(part)*1000/float64(total)) / 10
+}
+
+// ruleHistory judges the calls that ended on the provider in the window. routes is the number of routes of the provider.
+// A failed hangup also holds a number the carrier can not route, so the share follows what customers dial as well as
+// the provider: the verdict is a warning to look at, not a proof.
+func ruleHistory(st *cmdialroutestat.Stats, routes int) stepResult {
+	if st == nil {
+		return skippedBy(hintCheckUnavailable, "")
+	}
+
+	failed := st.HangupReasons[string(cmcall.HangupReasonFailed)]
+	ev := map[string]any{
+		diagnosis.EvHistoryWindowHours: int(historyWindow.Hours()),
+		diagnosis.EvHistoryRoutes:      routes,
+		diagnosis.EvCallsTotal:         st.Total,
+		diagnosis.EvCallsAnswered:      st.Answered,
+		diagnosis.EvCallsFailed:        failed,
+	}
+	if st.Total > 0 {
+		ev[diagnosis.EvCallsFailedPct] = roundPct(failed, st.Total)
+		ev[diagnosis.EvCallsAnsweredPct] = roundPct(st.Answered, st.Total)
+		ev[diagnosis.EvHangupReasons] = st.HangupReasons
+	}
+
+	if st.Total < historyMinCalls {
+		return skipped(hintHistoryNotEnough, "Too few calls ended on this provider in the window to judge it.", ev)
+	}
+	if float64(failed)*100 >= historyFailedPct*float64(st.Total) {
+		return stepResult{diagnosis.StepStatusWarn, "A large share of the calls that ended on this provider in the window ended with a failed hangup.", hintHistoryHighFailure, ev}
+	}
+
+	return stepResult{diagnosis.StepStatusPass, "The calls that ended on this provider in the window show no unusual share of failed hangups.", "", ev}
 }
 
 // ---- report ----

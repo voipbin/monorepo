@@ -3,6 +3,7 @@ package diagnosishandler
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -13,15 +14,19 @@ import (
 
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmchannel "monorepo/bin-call-manager/models/channel"
+	cmdialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	cmdialspec "monorepo/bin-call-manager/models/dialspec"
 	cmrtpstat "monorepo/bin-call-manager/models/rtpstat"
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	fmaction "monorepo/bin-flow-manager/models/action"
 	fmflow "monorepo/bin-flow-manager/models/flow"
 	tmsipmessage "monorepo/bin-timeline-manager/models/sipmessage"
 
 	"monorepo/bin-route-manager/models/diagnosis"
+	"monorepo/bin-route-manager/models/provider"
 	"monorepo/bin-route-manager/models/providercall"
 	"monorepo/bin-route-manager/models/route"
 )
@@ -66,7 +71,7 @@ func Test_run_defaultScenarios_AC1(t *testing.T) {
 	if got.Status != diagnosis.StatusCompleted {
 		t.Errorf("wrong status: %s", got.Status)
 	}
-	expect := []string{diagnosis.StepStaticFields, diagnosis.StepSignalDNS, diagnosis.StepSignalOptions, diagnosis.StepInboundAllowlist}
+	expect := []string{diagnosis.StepStaticFields, diagnosis.StepStaticTech, diagnosis.StepStaticHealth, diagnosis.StepSignalDNS, diagnosis.StepSignalOptions, diagnosis.StepInboundAllowlist}
 	if ids := stepIDs(got); strings.Join(ids, ",") != strings.Join(expect, ",") {
 		t.Errorf("wrong steps: %v", ids)
 	}
@@ -122,7 +127,7 @@ func Test_run_allScenariosWithoutCost(t *testing.T) {
 	if got.Status != diagnosis.StatusCompleted {
 		t.Fatalf("wrong status: %s", got.Status)
 	}
-	expect := "static.fields,static.preview,signal.dns,signal.options,inbound.allowlist,inbound.number,inbound.observe"
+	expect := "static.fields,static.tech,static.health,static.preview,signal.dns,signal.options,inbound.allowlist,inbound.number,inbound.observe"
 	if strings.Join(stepIDs(got), ",") != expect {
 		t.Fatalf("wrong steps: %v", stepIDs(got))
 	}
@@ -263,7 +268,7 @@ func Test_run_allowlist(t *testing.T) {
 		}
 	})
 
-	t.Run("only ipv6 is a dns failure", func(t *testing.T) {
+	t.Run("an address that is not IPv4 and no AAAA answer is a dns failure", func(t *testing.T) {
 		e := newTestEnv(t)
 		e.h.resolver = &stubResolver{ips: []string{"2001:db8::1"}}
 		s := run(t, e)
@@ -966,7 +971,7 @@ func Test_run_reportIsStoredStepByStep(t *testing.T) {
 
 func Test_NewDiagnosisHandler(t *testing.T) {
 	e := newTestEnv(t)
-	h := NewDiagnosisHandler(context.Background(), e.db, e.cache, e.req, e.pc, e.route, "203.0.113.5:5060")
+	h := NewDiagnosisHandler(context.Background(), e.db, e.cache, e.req, e.pc, e.route, "203.0.113.5:5060", time.Minute)
 	dh, ok := h.(*diagnosisHandler)
 	if !ok {
 		t.Fatalf("wrong type")
@@ -1054,4 +1059,258 @@ func Test_run_realCall_stoppedAtCreate_keepsCallID(t *testing.T) {
 	if conn.Evidence[diagnosis.EvCallID] != callID.String() {
 		t.Errorf("the id of the call must be in the stored report: %v", conn.Evidence)
 	}
+}
+
+func Test_run_history(t *testing.T) {
+	routeA := uuid.FromStringOrNil("5d1c8a3e-0000-4000-8000-0000000000a1")
+	routeB := uuid.FromStringOrNil("5d1c8a3e-0000-4000-8000-0000000000b2")
+
+	run := func(t *testing.T, e *testEnv) *diagnosis.Step {
+		e.expectProvider()
+		d, err := e.h.Start(context.Background(), testCustomerID, testProviderID, []diagnosis.Scenario{diagnosis.ScenarioHistory}, "", "", uuid.Nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := e.waitDone(t, d.ID)
+		if len(got.Steps) != 1 {
+			t.Fatalf("wrong steps: %v", stepIDs(got))
+		}
+		return stepByID(got, diagnosis.StepHistoryCalls)
+	}
+
+	t.Run("pass: the routes of the provider are asked once", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", uint64(historyMaxRoutes+1), gomock.Any()).Return([]*route.Route{{ID: routeA}, {ID: routeB}}, nil)
+		e.req.EXPECT().CallV1CallDialrouteStats(gomock.Any(), []uuid.UUID{routeA, routeB}, gomock.Any(), gomock.Any()).DoAndReturn(
+			func(_ context.Context, _ []uuid.UUID, start, end time.Time) (*cmdialroutestat.Stats, error) {
+				if end.Sub(start) != historyWindow {
+					t.Errorf("wrong window: %s", end.Sub(start))
+				}
+				return &cmdialroutestat.Stats{Total: 40, Answered: 30, HangupReasons: map[string]int{"normal": 30, "failed": 2, "busy": 8}}, nil
+			})
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusPass || s.Scenario != diagnosis.ScenarioHistory {
+			t.Errorf("wrong: %s %s %s", s.Scenario, s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("warn: many failed hangups", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return([]*route.Route{{ID: routeA}}, nil)
+		e.req.EXPECT().CallV1CallDialrouteStats(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(&cmdialroutestat.Stats{Total: 50, Answered: 10, HangupReasons: map[string]int{"failed": 40, "normal": 10}}, nil)
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusWarn || s.HintCode != hintHistoryHighFailure {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("no route: not enough calls, and no call to call-manager", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return([]*route.Route{}, nil)
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintHistoryNotEnough {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("more routes than the limit is not evaluated", func(t *testing.T) {
+		e := newTestEnv(t)
+		many := make([]*route.Route, historyMaxRoutes+1)
+		for i := range many {
+			many[i] = &route.Route{ID: uuid.Must(uuid.NewV4())}
+		}
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return(many, nil)
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintCheckUnavailable {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("the database fails", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return(nil, errors.New("db"))
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintCheckUnavailable {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("call-manager is busy", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return([]*route.Route{{ID: routeA}}, nil)
+		e.req.EXPECT().CallV1CallDialrouteStats(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, cerrors.ResourceExhausted(commonoutline.ServiceNameCallManager, "DIALROUTE_STATS_BUSY", "busy"))
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintProbeBusy {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("an older call-manager (404)", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return([]*route.Route{{ID: routeA}}, nil)
+		e.req.EXPECT().CallV1CallDialrouteStats(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, requesthandler.ErrNotFound)
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintCheckUnavailable {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+}
+
+func Test_run_allowlist_ipv6(t *testing.T) {
+	run := func(t *testing.T, e *testEnv) *diagnosis.Step {
+		e.expectProvider()
+		d, err := e.h.Start(context.Background(), testCustomerID, testProviderID, []diagnosis.Scenario{diagnosis.ScenarioInbound}, "", "", uuid.Nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stepByID(e.waitDone(t, d.ID), diagnosis.StepInboundAllowlist)
+	}
+
+	t.Run("only AAAA records is a warning", func(t *testing.T) {
+		e := newTestEnv(t)
+		r := &stubResolver{ips6: []string{"2001:db8::1", "2001:db8::2"}}
+		e.h.resolver = r
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusWarn || s.HintCode != hintIPv6Only {
+			t.Fatalf("wrong: %s %s", s.Status, s.HintCode)
+		}
+		if strings.Join(r.networks, ",") != "ip4,ip6" {
+			t.Errorf("wrong lookups: %v", r.networks)
+		}
+		if s.Evidence[diagnosis.EvIPv6Count] != 2 {
+			t.Errorf("wrong evidence: %v", s.Evidence)
+		}
+	})
+
+	t.Run("an IPv4 answer never asks for IPv6", func(t *testing.T) {
+		e := newTestEnv(t)
+		r := &stubResolver{ips: []string{"192.0.2.10"}, ips6: []string{"2001:db8::1"}}
+		e.h.resolver = r
+		e.req.EXPECT().KamailioV1ProviderPSTNAllowed(gomock.Any(), "192.0.2.10").Return(true, nil)
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusPass || strings.Join(r.networks, ",") != "ip4" {
+			t.Errorf("wrong: %s %s %v", s.Status, s.HintCode, r.networks)
+		}
+	})
+
+	t.Run("no A and no AAAA stays a dns failure", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.h.resolver = &stubResolver{}
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusFail || s.HintCode != hintDNSFailure {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("a timeout of the first lookup is not read as IPv6 only", func(t *testing.T) {
+		e := newTestEnv(t)
+		r := &stubResolver{ips6: []string{"2001:db8::1"}, err: &net.DNSError{Err: "i/o timeout", IsTimeout: true}}
+		e.h.resolver = r
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusFail || s.HintCode != hintDNSFailure || strings.Join(r.networks, ",") != "ip4" {
+			t.Errorf("wrong: %s %s %v", s.Status, s.HintCode, r.networks)
+		}
+	})
+
+	t.Run("AAAA lookup fails: dns failure", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.h.resolver = &stubResolver{err6: errors.New("servfail")}
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusFail || s.HintCode != hintDNSFailure {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+}
+
+func Test_run_staticTechAndHealth(t *testing.T) {
+	e := newTestEnv(t)
+	old := time.Now().Add(-time.Hour)
+	e.prov.TechPrefix = "90 11"
+	e.prov.HealthStatus = provider.HealthStatusHealthy
+	e.prov.HealthCheckedAt = &old
+	e.expectProvider()
+
+	d, err := e.h.Start(context.Background(), testCustomerID, testProviderID, []diagnosis.Scenario{diagnosis.ScenarioStatic}, "", "", uuid.Nil, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := e.waitDone(t, d.ID)
+
+	if s := stepByID(got, diagnosis.StepStaticTech); s == nil || s.Status != diagnosis.StepStatusWarn || s.HintCode != hintTechDialChars {
+		t.Errorf("wrong tech step: %+v", s)
+	}
+	if s := stepByID(got, diagnosis.StepStaticHealth); s == nil || s.Status != diagnosis.StepStatusWarn || s.HintCode != hintHealthCheckStale {
+		t.Errorf("wrong health step: %+v", s)
+	}
+}
+
+func Test_run_history_boundaries(t *testing.T) {
+	run := func(t *testing.T, e *testEnv) *diagnosis.Step {
+		e.expectProvider()
+		d, err := e.h.Start(context.Background(), testCustomerID, testProviderID, []diagnosis.Scenario{diagnosis.ScenarioHistory}, "", "", uuid.Nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stepByID(e.waitDone(t, d.ID), diagnosis.StepHistoryCalls)
+	}
+
+	t.Run("exactly the route limit is evaluated", func(t *testing.T) {
+		e := newTestEnv(t)
+		routes := make([]*route.Route, historyMaxRoutes)
+		for i := range routes {
+			routes[i] = &route.Route{ID: uuid.Must(uuid.NewV4())}
+		}
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return(routes, nil)
+		e.req.EXPECT().CallV1CallDialrouteStats(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(&cmdialroutestat.Stats{Total: 30, Answered: 30, HangupReasons: map[string]int{"normal": 30}}, nil)
+		if s := run(t, e); s.Status != diagnosis.StepStatusPass {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+
+	t.Run("a spent budget skips the step and asks nothing", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.h.t.budgetHistory = time.Hour // more than the deadline
+		s := run(t, e)
+		if s == nil || s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintBudgetExceeded {
+			t.Errorf("wrong: %+v", s)
+		}
+	})
+
+	t.Run("a route list that fails because the context ended is unavailable", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.db.EXPECT().RouteList(gomock.Any(), "", gomock.Any(), gomock.Any()).Return(nil, context.Canceled)
+		if s := run(t, e); s.Status != diagnosis.StepStatusSkipped || s.HintCode != hintCheckUnavailable {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
+}
+
+func Test_run_allowlist_ipv6_edges(t *testing.T) {
+	run := func(t *testing.T, e *testEnv) *diagnosis.Step {
+		e.expectProvider()
+		d, err := e.h.Start(context.Background(), testCustomerID, testProviderID, []diagnosis.Scenario{diagnosis.ScenarioInbound}, "", "", uuid.Nil, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return stepByID(e.waitDone(t, d.ID), diagnosis.StepInboundAllowlist)
+	}
+
+	t.Run("an empty answer without an error still asks for AAAA", func(t *testing.T) {
+		e := newTestEnv(t)
+		r := &stubResolver{emptyOK: true, ips6: []string{"2001:db8::1"}}
+		e.h.resolver = r
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusWarn || s.HintCode != hintIPv6Only || strings.Join(r.networks, ",") != "ip4,ip6" {
+			t.Errorf("wrong: %s %s %v", s.Status, s.HintCode, r.networks)
+		}
+	})
+
+	t.Run("an IPv4 address in the AAAA answer is not an IPv6 address", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.h.resolver = &stubResolver{ips6: []string{"192.0.2.1"}}
+		s := run(t, e)
+		if s.Status != diagnosis.StepStatusFail || s.HintCode != hintDNSFailure {
+			t.Errorf("wrong: %s %s", s.Status, s.HintCode)
+		}
+	})
 }

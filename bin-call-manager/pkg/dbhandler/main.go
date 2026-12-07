@@ -20,6 +20,7 @@ import (
 	callapplication "monorepo/bin-call-manager/models/callapplication"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/confbridge"
+	"monorepo/bin-call-manager/models/dialroutestat"
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -46,6 +47,7 @@ type DBHandler interface {
 	CallGet(ctx context.Context, id uuid.UUID) (*call.Call, error)
 	CallGetByChannelID(ctx context.Context, channelID string) (*call.Call, error)
 	CallList(ctx context.Context, size uint64, token string, filters map[call.Field]any) ([]*call.Call, error)
+	CallDialrouteStats(ctx context.Context, ids []uuid.UUID, start, end time.Time) (*dialroutestat.Stats, error)
 	CallUpdate(ctx context.Context, id uuid.UUID, fields map[call.Field]any) error
 	CallRemoveChainedCallID(ctx context.Context, id, chainedCallID uuid.UUID) error
 	CallSetActionAndActionNextHold(ctx context.Context, id uuid.UUID, action *fmaction.Action, hold bool) error

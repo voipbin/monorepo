@@ -692,23 +692,23 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span><span class="o">,</span><span class="w"> </span><span class="nn">base64</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">websockets</span>
 
-<span class="n">URL</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;wss://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream&quot;</span>
-       <span class="s2">&quot;?media_mode=json&amp;token=&lt;YOUR_AUTH_TOKEN&gt;&quot;</span><span class="p">)</span>
+<span class="n">URL</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"wss://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream"</span>
+       <span class="s2">"?media_mode=json&amp;token=&lt;YOUR_AUTH_TOKEN&gt;"</span><span class="p">)</span>
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
     <span class="k">async</span> <span class="k">with</span> <span class="n">websockets</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">URL</span><span class="p">)</span> <span class="k">as</span> <span class="n">ws</span><span class="p">:</span>
         <span class="k">async</span> <span class="k">for</span> <span class="n">raw</span> <span class="ow">in</span> <span class="n">ws</span><span class="p">:</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;start&quot;</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;stream&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;stream_id&quot;</span><span class="p">],</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;format&quot;</span><span class="p">])</span>
-            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;media&quot;</span><span class="p">:</span>
-                <span class="n">pcm</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">msg</span><span class="p">[</span><span class="s2">&quot;payload&quot;</span><span class="p">])</span>
+            <span class="k">if</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"start"</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">"stream"</span><span class="p">,</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"stream_id"</span><span class="p">],</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"format"</span><span class="p">])</span>
+            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"media"</span><span class="p">:</span>
+                <span class="n">pcm</span> <span class="o">=</span> <span class="n">base64</span><span class="o">.</span><span class="n">b64decode</span><span class="p">(</span><span class="n">msg</span><span class="p">[</span><span class="s2">"payload"</span><span class="p">])</span>
                 <span class="c1"># run speech recognition, analysis, ...</span>
-                <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;media&quot;</span><span class="p">,</span> <span class="s2">&quot;payload&quot;</span><span class="p">:</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;payload&quot;</span><span class="p">]}))</span>  <span class="c1"># echo</span>
-            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;mark&quot;</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;played:&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;name&quot;</span><span class="p">])</span>
-            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;stop&quot;</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;stopped:&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;reason&quot;</span><span class="p">])</span>
+                <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"media"</span><span class="p">,</span> <span class="s2">"payload"</span><span class="p">:</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"payload"</span><span class="p">]}))</span>  <span class="c1"># echo</span>
+            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"mark"</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">"played:"</span><span class="p">,</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"name"</span><span class="p">])</span>
+            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"stop"</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">"stopped:"</span><span class="p">,</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"reason"</span><span class="p">])</span>
                 <span class="k">break</span>
 
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
@@ -720,8 +720,8 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">asyncio</span><span class="o">,</span><span class="w"> </span><span class="nn">json</span>
 <span class="kn">import</span><span class="w"> </span><span class="nn">websockets</span>
 
-<span class="n">URL</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&quot;wss://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream&quot;</span>
-       <span class="s2">&quot;?media_mode=binary&amp;token=&lt;YOUR_AUTH_TOKEN&gt;&quot;</span><span class="p">)</span>
+<span class="n">URL</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"wss://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream"</span>
+       <span class="s2">"?media_mode=binary&amp;token=&lt;YOUR_AUTH_TOKEN&gt;"</span><span class="p">)</span>
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
     <span class="k">async</span> <span class="k">with</span> <span class="n">websockets</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">URL</span><span class="p">)</span> <span class="k">as</span> <span class="n">ws</span><span class="p">:</span>
@@ -729,10 +729,10 @@
             <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">bytes</span><span class="p">):</span>
                 <span class="c1"># 16-bit PCM, 8 kHz, mono, from the remote party</span>
                 <span class="k">if</span> <span class="n">caller_started_speaking</span><span class="p">(</span><span class="n">message</span><span class="p">):</span>
-                    <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;clear&quot;</span><span class="p">}))</span>   <span class="c1"># drop the prompt being played</span>
+                    <span class="k">await</span> <span class="n">ws</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">({</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"clear"</span><span class="p">}))</span>   <span class="c1"># drop the prompt being played</span>
             <span class="k">else</span><span class="p">:</span>
                 <span class="n">msg</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-                <span class="k">if</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;stop&quot;</span><span class="p">:</span>
+                <span class="k">if</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"stop"</span><span class="p">:</span>
                     <span class="k">break</span>
 
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>
@@ -743,14 +743,14 @@
 <section id="javascript-example">
 <h3>JavaScript Example<a class="headerlink" href="#javascript-example" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">const</span> <span class="n">ws</span> <span class="o">=</span> <span class="n">new</span> <span class="n">WebSocket</span><span class="p">(</span>
-  <span class="s2">&quot;wss://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream?media_mode=json&amp;token=&lt;YOUR_AUTH_TOKEN&gt;&quot;</span><span class="p">);</span>
+  <span class="s2">"wss://api.voipbin.net/v1.0/calls/&lt;call-id&gt;/media_stream?media_mode=json&amp;token=&lt;YOUR_AUTH_TOKEN&gt;"</span><span class="p">);</span>
 
 <span class="n">ws</span><span class="o">.</span><span class="n">onmessage</span> <span class="o">=</span> <span class="p">(</span><span class="n">e</span><span class="p">)</span> <span class="o">=&gt;</span> <span class="p">{</span>
   <span class="n">const</span> <span class="n">msg</span> <span class="o">=</span> <span class="n">JSON</span><span class="o">.</span><span class="n">parse</span><span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">data</span><span class="p">);</span>
-  <span class="k">if</span> <span class="p">(</span><span class="n">msg</span><span class="o">.</span><span class="n">event</span> <span class="o">===</span> <span class="s2">&quot;media&quot;</span><span class="p">)</span> <span class="p">{</span>
+  <span class="k">if</span> <span class="p">(</span><span class="n">msg</span><span class="o">.</span><span class="n">event</span> <span class="o">===</span> <span class="s2">"media"</span><span class="p">)</span> <span class="p">{</span>
     <span class="n">const</span> <span class="n">pcm</span> <span class="o">=</span> <span class="n">Uint8Array</span><span class="o">.</span><span class="n">from</span><span class="p">(</span><span class="n">atob</span><span class="p">(</span><span class="n">msg</span><span class="o">.</span><span class="n">payload</span><span class="p">),</span> <span class="n">c</span> <span class="o">=&gt;</span> <span class="n">c</span><span class="o">.</span><span class="n">charCodeAt</span><span class="p">(</span><span class="mi">0</span><span class="p">));</span>
     <span class="o">//</span> <span class="n">process</span> <span class="n">pcm</span>
-  <span class="p">}</span> <span class="k">else</span> <span class="k">if</span> <span class="p">(</span><span class="n">msg</span><span class="o">.</span><span class="n">event</span> <span class="o">===</span> <span class="s2">&quot;stop&quot;</span><span class="p">)</span> <span class="p">{</span>
+  <span class="p">}</span> <span class="k">else</span> <span class="k">if</span> <span class="p">(</span><span class="n">msg</span><span class="o">.</span><span class="n">event</span> <span class="o">===</span> <span class="s2">"stop"</span><span class="p">)</span> <span class="p">{</span>
     <span class="n">ws</span><span class="o">.</span><span class="n">close</span><span class="p">();</span>
   <span class="p">}</span>
 <span class="p">};</span>
@@ -760,24 +760,24 @@
 <section id="push-let-voipbin-connect-to-you">
 <h3>Push: Let VoIPBin Connect to You<a class="headerlink" href="#push-let-voipbin-connect-to-you" title="Link to this heading">¶</a></h3>
 <p>Use the <code class="docutils literal notranslate"><span class="pre">media_stream_start</span></code> flow action. Your server accepts a WebSocket connection on a public <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL and receives the same messages as in the pull examples, starting with <code class="docutils literal notranslate"><span class="pre">start</span></code>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/calls?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data-raw &#39;{
-        &quot;source&quot;: {&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;+155****4567&quot;},
-        &quot;destinations&quot;: [{&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;+155****6543&quot;}],
-        &quot;actions&quot;: [
-            {&quot;type&quot;: &quot;answer&quot;},
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST 'https://api.voipbin.net/v1.0/calls?token=&lt;YOUR_AUTH_TOKEN&gt;' \
+    --header 'Content-Type: application/json' \
+    --data-raw '{
+        "source": {"type": "tel", "target": "+155****4567"},
+        "destinations": [{"type": "tel", "target": "+155****6543"}],
+        "actions": [
+            {"type": "answer"},
             {
-                &quot;type&quot;: &quot;media_stream_start&quot;,
-                &quot;option&quot;: {
-                    &quot;url&quot;: &quot;wss://example.com/voipbin-stream&quot;,
-                    &quot;media_mode&quot;: &quot;json&quot;,
-                    &quot;custom&quot;: &quot;order-42&quot;
+                "type": "media_stream_start",
+                "option": {
+                    "url": "wss://example.com/voipbin-stream",
+                    "media_mode": "json",
+                    "custom": "order-42"
                 }
             },
-            {&quot;type&quot;: &quot;sleep&quot;, &quot;option&quot;: {&quot;duration&quot;: 60000}}
+            {"type": "sleep", "option": {"duration": 60000}}
         ]
-    }&#39;
+    }'
 </pre></div>
 </div>
 <p>The action does not wait for the stream to end. The flow continues with the next action while the stream runs. End it with the <code class="docutils literal notranslate"><span class="pre">external_media_stop</span></code> action, by closing your side of the connection, or by hanging up.</p>
@@ -789,15 +789,15 @@
     <span class="k">async</span> <span class="k">for</span> <span class="n">message</span> <span class="ow">in</span> <span class="n">ws</span><span class="p">:</span>
         <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">message</span><span class="p">,</span> <span class="nb">str</span><span class="p">):</span>
             <span class="n">msg</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
-            <span class="k">if</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;start&quot;</span><span class="p">:</span>
-                <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;custom:&quot;</span><span class="p">,</span> <span class="n">msg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;custom&quot;</span><span class="p">))</span>
-            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;media&quot;</span><span class="p">:</span>
-                <span class="k">pass</span>  <span class="c1"># base64 PCM in msg[&quot;payload&quot;]</span>
-            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">&quot;event&quot;</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&quot;stop&quot;</span><span class="p">:</span>
+            <span class="k">if</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"start"</span><span class="p">:</span>
+                <span class="nb">print</span><span class="p">(</span><span class="s2">"custom:"</span><span class="p">,</span> <span class="n">msg</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"custom"</span><span class="p">))</span>
+            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"media"</span><span class="p">:</span>
+                <span class="k">pass</span>  <span class="c1"># base64 PCM in msg["payload"]</span>
+            <span class="k">elif</span> <span class="n">msg</span><span class="p">[</span><span class="s2">"event"</span><span class="p">]</span> <span class="o">==</span> <span class="s2">"stop"</span><span class="p">:</span>
                 <span class="k">break</span>
 
 <span class="k">async</span> <span class="k">def</span><span class="w"> </span><span class="nf">main</span><span class="p">():</span>
-    <span class="k">async</span> <span class="k">with</span> <span class="n">websockets</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">handler</span><span class="p">,</span> <span class="s2">&quot;0.0.0.0&quot;</span><span class="p">,</span> <span class="mi">8443</span><span class="p">,</span> <span class="n">ssl</span><span class="o">=&lt;</span><span class="n">your</span> <span class="n">tls</span> <span class="n">context</span><span class="o">&gt;</span><span class="p">):</span>
+    <span class="k">async</span> <span class="k">with</span> <span class="n">websockets</span><span class="o">.</span><span class="n">serve</span><span class="p">(</span><span class="n">handler</span><span class="p">,</span> <span class="s2">"0.0.0.0"</span><span class="p">,</span> <span class="mi">8443</span><span class="p">,</span> <span class="n">ssl</span><span class="o">=&lt;</span><span class="n">your</span> <span class="n">tls</span> <span class="n">context</span><span class="o">&gt;</span><span class="p">):</span>
         <span class="k">await</span> <span class="n">asyncio</span><span class="o">.</span><span class="n">Future</span><span class="p">()</span>
 
 <span class="n">asyncio</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">main</span><span class="p">())</span>

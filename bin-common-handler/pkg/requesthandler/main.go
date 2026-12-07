@@ -5,6 +5,7 @@ package requesthandler
 import (
 	"context"
 	"encoding/json"
+	"time"
 
 	"monorepo/bin-common-handler/pkg/circuitbreakerhandler"
 
@@ -13,6 +14,7 @@ import (
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmchannel "monorepo/bin-call-manager/models/channel"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
+	cmdialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	cmdialspec "monorepo/bin-call-manager/models/dialspec"
 	cmexternalmedia "monorepo/bin-call-manager/models/externalmedia"
 	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
@@ -623,6 +625,7 @@ type RequestHandler interface {
 	CallV1CallList(ctx context.Context, pageToken string, pageSize uint64, filters map[cmcall.Field]any) ([]cmcall.Call, error)
 	CallV1DialPreview(ctx context.Context, providerID uuid.UUID, destination string) (*cmdialspec.DialSpec, error)
 	CallV1CallRTPStats(ctx context.Context, callID uuid.UUID) (*cmrtpstat.Stats, error)
+	CallV1CallDialrouteStats(ctx context.Context, dialrouteIDs []uuid.UUID, start, end time.Time) (*cmdialroutestat.Stats, error)
 	CallV1CallGetDigits(ctx context.Context, callID uuid.UUID) (string, error)
 	CallV1CallMediaStop(ctx context.Context, callID uuid.UUID) error
 	CallV1CallPlay(ctx context.Context, callID uuid.UUID, mediaURLs []string) error

@@ -669,22 +669,22 @@
 <code class="docutils literal notranslate"><span class="pre">language</span></code> of one is <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> of the other (the echo suppression works only for a matching pair).</p>
 <section id="start-an-interpretation">
 <h3>Start an interpretation<a class="headerlink" href="#start-an-interpretation" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/interprets?token=&lt;your-token&gt;&#39; \
-    -H &#39;Content-Type: application/json&#39; \
-    -d &#39;{
-        &quot;call_id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
-        &quot;language&quot;: &quot;en-US&quot;,
-        &quot;peer_language&quot;: &quot;es-ES&quot;,
-        &quot;keep_original_audio&quot;: false
-    }&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST 'https://api.voipbin.net/v1.0/interprets?token=&lt;your-token&gt;' \
+    -H 'Content-Type: application/json' \
+    -d '{
+        "call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+        "language": "en-US",
+        "peer_language": "es-ES",
+        "keep_original_audio": false
+    }'
 
 {
-    &quot;id&quot;: &quot;3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11&quot;,
-    &quot;call_id&quot;: &quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;,
-    &quot;peer_call_id&quot;: &quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;,
-    &quot;language&quot;: &quot;en-US&quot;,
-    &quot;peer_language&quot;: &quot;es-ES&quot;,
-    &quot;status&quot;: &quot;progressing&quot;,
+    "id": "3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11",
+    "call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+    "peer_call_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+    "language": "en-US",
+    "peer_language": "es-ES",
+    "status": "progressing",
     ...
 }
 </pre></div>
@@ -694,25 +694,25 @@ language is not supported or both languages are equal, <code class="docutils lit
 </section>
 <section id="interpret-the-other-party-too">
 <h3>Interpret the other party too<a class="headerlink" href="#interpret-the-other-party-too" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/interprets?token=&lt;your-token&gt;&#39; \
-    -H &#39;Content-Type: application/json&#39; \
-    -d &#39;{
-        &quot;call_id&quot;: &quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;,
-        &quot;language&quot;: &quot;es-ES&quot;,
-        &quot;peer_language&quot;: &quot;en-US&quot;
-    }&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST 'https://api.voipbin.net/v1.0/interprets?token=&lt;your-token&gt;' \
+    -H 'Content-Type: application/json' \
+    -d '{
+        "call_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
+        "language": "es-ES",
+        "peer_language": "en-US"
+    }'
 </pre></div>
 </div>
 </section>
 <section id="start-it-from-a-connect-action">
 <h3>Start it from a connect action<a class="headerlink" href="#start-it-from-a-connect-action" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;connect&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span> <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span><span class="p">}],</span>
-        <span class="s2">&quot;interpret_origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;es-ES&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_speakers&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"connect"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span> <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000001"</span><span class="p">}],</span>
+        <span class="s2">"interpret_origin_language"</span><span class="p">:</span> <span class="s2">"en-US"</span><span class="p">,</span>
+        <span class="s2">"interpret_peer_language"</span><span class="p">:</span> <span class="s2">"es-ES"</span><span class="p">,</span>
+        <span class="s2">"interpret_speakers"</span><span class="p">:</span> <span class="s2">"both"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -722,29 +722,29 @@ connect: the interpretation of the connected call uses them swapped.</p>
 </section>
 <section id="read-the-utterances">
 <h3>Read the utterances<a class="headerlink" href="#read-the-utterances" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/interprets/3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11/utterances?token=&lt;your-token&gt;&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET 'https://api.voipbin.net/v1.0/interprets/3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11/utterances?token=&lt;your-token&gt;'
 
 {
-    &quot;result&quot;: [
+    "result": [
         {
-            &quot;id&quot;: &quot;9a8b7c6d-5e4f-4321-8765-0fedcba98765&quot;,
-            &quot;speaker_language&quot;: &quot;en-US&quot;,
-            &quot;listener_language&quot;: &quot;es-ES&quot;,
-            &quot;speech_text&quot;: &quot;Hello, how can I help you?&quot;,
-            &quot;translated_text&quot;: &quot;Hola, en que puedo ayudarle?&quot;,
-            &quot;latency_ms&quot;: 1500,
+            "id": "9a8b7c6d-5e4f-4321-8765-0fedcba98765",
+            "speaker_language": "en-US",
+            "listener_language": "es-ES",
+            "speech_text": "Hello, how can I help you?",
+            "translated_text": "Hola, en que puedo ayudarle?",
+            "latency_ms": 1500,
             ...
         }
     ],
-    &quot;next_page_token&quot;: &quot;2026-12-04T10:15:35.000000Z&quot;
+    "next_page_token": "2026-12-04T10:15:35.000000Z"
 }
 </pre></div>
 </div>
 </section>
 <section id="stop-and-delete">
 <h3>Stop and delete<a class="headerlink" href="#stop-and-delete" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/interprets/3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11/stop?token=&lt;your-token&gt;&#39;
-$ curl -X DELETE &#39;https://api.voipbin.net/v1.0/interprets/3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11?token=&lt;your-token&gt;&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST 'https://api.voipbin.net/v1.0/interprets/3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11/stop?token=&lt;your-token&gt;'
+$ curl -X DELETE 'https://api.voipbin.net/v1.0/interprets/3f6c8d2a-5b1e-4a7c-9d0f-2e4b6a8c0d11?token=&lt;your-token&gt;'
 </pre></div>
 </div>
 <p>An interpretation that is still active must be stopped before it is deleted (<code class="docutils literal notranslate"><span class="pre">409</span></code> otherwise). Deleting removes its utterances.</p>

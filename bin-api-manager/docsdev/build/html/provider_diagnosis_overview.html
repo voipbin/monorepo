@@ -664,7 +664,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Scenarios <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code> and <code class="docutils literal notranslate"><span class="pre">inbound</span></code> are free. Scenario <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> can be billed if the destination number exists and answers. Scenario <code class="docutils literal notranslate"><span class="pre">real_call</span></code> places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.</p></li>
+<li><p><strong>Cost:</strong> Scenarios <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code>, <code class="docutils literal notranslate"><span class="pre">inbound</span></code> and <code class="docutils literal notranslate"><span class="pre">history</span></code> are free. Scenario <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> can be billed if the destination number exists and answers. Scenario <code class="docutils literal notranslate"><span class="pre">real_call</span></code> places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code> returns <code class="docutils literal notranslate"><span class="pre">202</span></code> with a <code class="docutils literal notranslate"><span class="pre">running</span></code> report. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></li>
 <li><p><strong>Permission:</strong> ProjectSuperAdmin only. Direct-access tokens are refused.</p></li>
 </ul>
@@ -689,28 +689,39 @@
 not allowed in a hostname, invalid codec names, tech headers that cannot be
 sent). If <code class="docutils literal notranslate"><span class="pre">destination</span></code> is given, it also shows the SIP request URI and the
 headers that would be sent, and the position of this provider in the route
-order of the requesting customer for that destination.</p></td>
+order of the requesting customer for that destination. It also checks the tech
+prefix, tech postfix and tech header values (<code class="docutils literal notranslate"><span class="pre">static.tech</span></code>) and shows the last
+health check result of the provider (<code class="docutils literal notranslate"><span class="pre">static.health</span></code>).</p></td>
 </tr>
 <tr class="row-odd"><td><p>signal</p></td>
 <td><p>Free</p></td>
 <td><p>A DNS lookup of the hostname and SIP OPTIONS requests from the platform’s
 external SIP edge. 401, 403, 407, 5xx and no response are failures. Any other
-response, 6xx included, passes. Mixed results are reported as intermittent.</p></td>
+response, 6xx included, passes, but a slowest answer over 400 ms is a warning.
+Mixed results are reported as intermittent.</p></td>
 </tr>
 <tr class="row-even"><td><p>inbound</p></td>
 <td><p>Free</p></td>
 <td><p>Whether the carrier addresses are on the platform’s allow list for inbound
-traffic, and whether the inbound number (<code class="docutils literal notranslate"><span class="pre">inbound_number_id</span></code>) exists and has
+traffic (a hostname with IPv6 addresses only is a warning, <code class="docutils literal notranslate"><span class="pre">ipv6_only</span></code>), and whether the inbound number (<code class="docutils literal notranslate"><span class="pre">inbound_number_id</span></code>) exists and has
 a call flow. With <code class="docutils literal notranslate"><span class="pre">observe_inbound</span></code> it also waits for a real incoming call
 (see below).</p></td>
 </tr>
-<tr class="row-odd"><td><p>invite_probe</p></td>
+<tr class="row-odd"><td><p>history</p></td>
+<td><p>Free</p></td>
+<td><p>Counts the outgoing calls that were created in the last
+24 hours and have ended, and the share of failed hangups (<code class="docutils literal notranslate"><span class="pre">history.calls</span></code>). It is read only
+and is not part of the default scenarios. Diagnosis calls and canceled calls
+are not counted. A call is counted for the route it ended on, so a call that
+failed over to another route is counted there.</p></td>
+</tr>
+<tr class="row-even"><td><p>invite_probe</p></td>
 <td><p>Can be billed</p></td>
 <td><p>Sends one SIP INVITE to <code class="docutils literal notranslate"><span class="pre">destination</span></code> and reports how the provider answered.
 No call record, flow or media is created. If the number exists and the
 provider answers the call, the answer can be billed by the provider.</p></td>
 </tr>
-<tr class="row-even"><td><p>real_call</p></td>
+<tr class="row-odd"><td><p>real_call</p></td>
 <td><p>Carrier cost</p></td>
 <td><p>Places a real call from <code class="docutils literal notranslate"><span class="pre">source</span></code> to <code class="docutils literal notranslate"><span class="pre">destination</span></code> through the provider,
 plays a prompt, waits for one DTMF digit, echoes audio and hangs up. It
@@ -752,7 +763,7 @@ direction. VoIPBin does not bill the call; the carrier can still charge it.</p><
 </section>
 <section id="report-and-hint-codes">
 <h2>Report and hint codes<a class="headerlink" href="#report-and-hint-codes" title="Link to this heading">¶</a></h2>
-<p>Each step has a <code class="docutils literal notranslate"><span class="pre">status</span></code>, a one line English <code class="docutils literal notranslate"><span class="pre">summary</span></code>, <code class="docutils literal notranslate"><span class="pre">evidence</span></code> with measured values and an optional <code class="docutils literal notranslate"><span class="pre">hint_code</span></code>. See <a class="reference internal" href="provider_diagnosis_struct.html#provider-diagnosis-struct"><span class="std std-ref">Diagnosis structure</span></a> for the fields. A <code class="docutils literal notranslate"><span class="pre">hint_code</span></code> is a stable machine readable name for a finding. Treat an unknown code as an opaque label, because new codes can be added.</p>
+<p>Each step has a <code class="docutils literal notranslate"><span class="pre">status</span></code>, a one line English <code class="docutils literal notranslate"><span class="pre">summary</span></code>, <code class="docutils literal notranslate"><span class="pre">evidence</span></code> with measured values and an optional <code class="docutils literal notranslate"><span class="pre">hint_code</span></code>. See <a class="reference internal" href="provider_diagnosis_struct.html#provider-diagnosis-struct"><span class="std std-ref">Diagnosis structure</span></a> for the fields. A <code class="docutils literal notranslate"><span class="pre">hint_code</span></code> is a stable machine readable name for a finding. Treat an unknown code as an opaque label, because new codes can be added. The limits named in the codes below (400 ms, 20 percent, 20 calls, MOS 3.6, 1 percent loss) are defaults of the platform and can change.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -765,11 +776,12 @@ direction. VoIPBin does not bill the call; the carrier can still charge it.</p><
 <td><p>OPTIONS answers were mixed (some good, some failed) without a hard failure.</p></td>
 </tr>
 <tr class="row-odd"><td><p>check_unavailable</p></td>
-<td><p>The signaling check could not run. The step is skipped. The evidence holds the
+<td><p>The check could not run (signaling, call history or route list). The step is skipped. The evidence holds the
 detail.</p></td>
 </tr>
 <tr class="row-even"><td><p>probe_busy</p></td>
-<td><p>The probe component was busy. The step is skipped. Try again later.</p></td>
+<td><p>The probe component or the call history query was busy. The step is skipped.
+Try again later.</p></td>
 </tr>
 <tr class="row-odd"><td><p>allow_list_unreadable</p></td>
 <td><p>The allow list for inbound addresses could not be read. The step is skipped.</p></td>
@@ -799,8 +811,8 @@ platform address is allowed by the provider.</p></td>
 <td><p>The provider rejected the INVITE with 488. Check the <code class="docutils literal notranslate"><span class="pre">codecs</span></code> field.</p></td>
 </tr>
 <tr class="row-odd"><td><p>destination_unavailable</p></td>
-<td><p>The provider answered the INVITE with 480, 486, 600 or 603. The route works, the
-destination is unavailable or busy. The step is a warning.</p></td>
+<td><p>The provider answered the INVITE with 480, 486, 600 or 603. The route works,
+the destination is unavailable or busy. The step is a warning.</p></td>
 </tr>
 <tr class="row-even"><td><p>provider_rejected</p></td>
 <td><p>The provider rejected the INVITE with another final code.</p></td>
@@ -821,19 +833,59 @@ destination is unavailable or busy. The step is a warning.</p></td>
 <td><p>A real call connected but no RTP arrived from the provider.</p></td>
 </tr>
 <tr class="row-even"><td><p>no_outbound_rtp</p></td>
-<td><p>The platform sent RTP but this does not prove that the provider heard it. Check
-the <code class="docutils literal notranslate"><span class="pre">real_call.dtmf</span></code> step and whether you heard the echo.</p></td>
+<td><p>The platform sent RTP but this does not prove that the provider heard it.
+Check the <code class="docutils literal notranslate"><span class="pre">real_call.dtmf</span></code> step and whether you heard the echo.</p></td>
 </tr>
 <tr class="row-odd"><td><p>media_stats_unavailable</p></td>
 <td><p>RTP counters could not be read. The <code class="docutils literal notranslate"><span class="pre">real_call.media</span></code> step is skipped.</p></td>
 </tr>
-<tr class="row-even"><td><p>runner_panic</p></td>
+<tr class="row-even"><td><p>tech_dial_chars</p></td>
+<td><p>The tech prefix or tech postfix has a character outside the safe set of a SIP
+user part. The step is a warning.</p></td>
+</tr>
+<tr class="row-odd"><td><p>tech_header_control_chars</p></td>
+<td><p>A tech header name or value has a control character (a tab is allowed). The step fails.</p></td>
+</tr>
+<tr class="row-even"><td><p>provider_unhealthy</p></td>
+<td><p>The last health check of the provider failed. The step is a warning.</p></td>
+</tr>
+<tr class="row-odd"><td><p>health_check_stale</p></td>
+<td><p>The last health check is older than expected. The step is a warning.</p></td>
+</tr>
+<tr class="row-even"><td><p>health_unknown</p></td>
+<td><p>The provider has no health check result yet. The step is skipped.</p></td>
+</tr>
+<tr class="row-odd"><td><p>high_latency</p></td>
+<td><p>The OPTIONS answers were good but the slowest one was slow. The step is a
+warning.</p></td>
+</tr>
+<tr class="row-even"><td><p>ipv6_only</p></td>
+<td><p>The hostname has IPv6 addresses only. The allow list holds IPv4 addresses, so
+the step could not check it. The step is a warning.</p></td>
+</tr>
+<tr class="row-odd"><td><p>history_high_failure</p></td>
+<td><p>A large share (20 percent or more) of the calls of the provider created in
+the last 24 hours had the hangup reason <code class="docutils literal notranslate"><span class="pre">failed</span></code>. Failed hangups also come from numbers
+that cannot be routed, so look at the calls. The step is a warning.</p></td>
+</tr>
+<tr class="row-even"><td><p>history_insufficient_sample</p></td>
+<td><p>Fewer than 20 calls in the window. The step is skipped.</p></td>
+</tr>
+<tr class="row-odd"><td><p>media_quality_poor</p></td>
+<td><p>The call quality that was measured is poor (low MOS, high packet loss or high
+jitter). The step is a warning.</p></td>
+</tr>
+<tr class="row-even"><td><p>codec_not_offered</p></td>
+<td><p>The negotiated codec is not in the codec list of the provider. The step is a
+warning.</p></td>
+</tr>
+<tr class="row-odd"><td><p>runner_panic</p></td>
 <td><p>The runner failed unexpectedly. The report is <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
-<tr class="row-odd"><td><p>runner_lost</p></td>
+<tr class="row-even"><td><p>runner_lost</p></td>
 <td><p>The report was not updated for 8 minutes and is shown as <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p>shutdown</p></td>
+<tr class="row-odd"><td><p>shutdown</p></td>
 <td><p>The platform restarted during the run. The report is <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></td>
 </tr>
 </tbody>

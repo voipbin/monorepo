@@ -220,6 +220,8 @@ func newTestEnv(t *testing.T) *testEnv {
 	baseCtx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
 
+	freshCheck := time.Now()
+
 	e := &testEnv{
 		db:     dbhandler.NewMockDBHandler(mc),
 		req:    requesthandler.NewMockRequestHandler(mc),
@@ -228,9 +230,12 @@ func newTestEnv(t *testing.T) *testEnv {
 		cache:  newFakeCache(),
 		cancel: cancel,
 		prov: &provider.Provider{
-			ID:       testProviderID,
-			Hostname: "sip.example.com",
-			Codecs:   "pcmu,pcma",
+			ID:              testProviderID,
+			Hostname:        "sip.example.com",
+			Codecs:          "pcmu,pcma",
+			HealthStatus:    provider.HealthStatusHealthy,
+			ResultCode:      "200",
+			HealthCheckedAt: &freshCheck,
 		},
 	}
 
@@ -243,6 +248,7 @@ func newTestEnv(t *testing.T) *testEnv {
 		routeHandler:        e.route,
 		signalingAddress:    "203.0.113.5:5060",
 		resolver:            &stubResolver{ips: []string{"192.0.2.10"}},
+		healthInterval:      30 * time.Second,
 		now:                 time.Now,
 		t: timing{
 			deadline: 10 * time.Second,
@@ -256,6 +262,7 @@ func newTestEnv(t *testing.T) *testEnv {
 			budgetInviteProbe: time.Millisecond,
 			budgetRealCall:    time.Millisecond,
 			budgetObserve:     time.Millisecond,
+			budgetHistory:     time.Millisecond,
 
 			observeWindow: 60 * time.Millisecond,
 			observePoll:   5 * time.Millisecond,
@@ -271,18 +278,51 @@ func newTestEnv(t *testing.T) *testEnv {
 	return e
 }
 
+// stubResolver answers like the Go resolver: the ip4 lookup returns only IPv4 addresses of ips and a "not found" DNS error when
+// there is none, the ip6 lookup returns ips6.
 type stubResolver struct {
-	ips []string
-	err error
+	ips     []string
+	ips6    []string
+	err     error // the ip4 lookup fails with this error
+	err6    error // the ip6 lookup fails with this error
+	emptyOK bool  // the ip4 lookup answers with an empty list and no error
+
+	networks []string // the networks that were asked, in order
 }
 
-func (s *stubResolver) LookupIP(_ context.Context, _, _ string) ([]net.IP, error) {
+func (s *stubResolver) LookupIP(_ context.Context, network, host string) ([]net.IP, error) {
+	s.networks = append(s.networks, network)
+
+	notFound := &net.DNSError{Err: "no such host", Name: host, IsNotFound: true}
+
+	if network == "ip6" {
+		if s.err6 != nil {
+			return nil, s.err6
+		}
+		res := []net.IP{}
+		for _, ip := range s.ips6 {
+			res = append(res, net.ParseIP(ip)) // an IPv4 text stays an IPv4 address: the code under test must drop it
+		}
+		if len(res) == 0 {
+			return nil, notFound
+		}
+		return res, nil
+	}
+
 	if s.err != nil {
 		return nil, s.err
 	}
-	res := make([]net.IP, 0, len(s.ips))
+	if s.emptyOK {
+		return []net.IP{}, nil
+	}
+	res := []net.IP{}
 	for _, ip := range s.ips {
-		res = append(res, net.ParseIP(ip))
+		if parsed := net.ParseIP(ip); parsed.To4() != nil {
+			res = append(res, parsed)
+		}
+	}
+	if len(res) == 0 {
+		return nil, notFound
 	}
 	return res, nil
 }

@@ -55,7 +55,7 @@ The report of one provider diagnosis. It is not stored in the database: it lives
 | `id`, `provider_id` | UUID | |
 | `customer_id` | UUID | The requester; not exposed externally (`WebhookMessage`) |
 | `status` | enum | `running`, `completed`, `failed` |
-| `scenarios` | []enum | `static`, `signal`, `inbound`, `invite_probe`, `real_call`. Default (empty request): `static`, `signal`, `inbound`. The default scenarios cost nothing |
+| `scenarios` | []enum | `static`, `signal`, `inbound`, `history`, `invite_probe`, `real_call`. `history` counts the calls of the last 24 hours through call-manager (`POST /v1/calls/dialroute-stats`) and runs only when asked. Default (empty request): `static`, `signal`, `inbound`. The default scenarios cost nothing |
 | `destination`, `source`, `inbound_number_id`, `observe_inbound` | | Echo of the request. The numbers are shown to the operator who typed them and never go to the interpretation helper |
 | `steps` | []Step | `id`, `scenario`, `status` (`running`, `pass`, `warn`, `fail`, `skipped`), `summary` (one fixed English line, no numbers), `evidence`, `hint_code`, `tm_start` |
 | `tm_create`, `tm_update` | timestamp | `tm_update` moves at every step change |
@@ -63,6 +63,19 @@ The report of one provider diagnosis. It is not stored in the database: it lives
 Evidence keys that name the SIP packets of a step (admin only, never in `helperEvidenceKeys`, so never sent to the helper): `sip_call_ids` (list of strings: the Kamailio probe ids, which are the SIP Call-IDs `vprobe-<32 hex>`, of every OPTIONS of `signal.options` in attempt order, and the one INVITE probe of `invite_probe.result`; set whatever the verdict is, absent when the proxy returned no id) and `call_id` (the VoIPBin call id; on `inbound.observe` when the call arrived and on `real_call.connect` as soon as the real call is placed). bin-api-manager reads them to build the pcap of the step. The report does not carry a verdict count: a client counts the step statuses.
 
 A step is appended as `running` when it starts and replaced when it ends. A report that is `running` and has no update for 8 minutes is shown as `failed` with a `runner` step (`runner_lost`) when read; the stored value is not changed. A run that panics ends `failed` with a `runner` step (`runner_panic`); a run that is stopped because the service stops ends `failed` (hint `shutdown`). Step verdicts come from the pure functions in `pkg/diagnosishandler/rules.go`: the same input gives the same result, with no clock or randomness. `Diagnosis.HelperSteps()` reduces the steps to the allowlisted evidence keys (codes, counts, milliseconds, booleans, header names) for the interpretation helper.
+
+Steps and hint codes of the tech, health, history, latency, quality and IPv6 checks (all thresholds are named constants in `rules.go`, none has a measured basis yet):
+
+| Step | Verdicts (hint code) | Evidence keys |
+|------|----------------------|---------------|
+| `static.tech` | fail `tech_header_control_chars`; warn `tech_dial_chars`; pass | `tech_prefix_bad_chars`, `tech_postfix_bad_chars`, `tech_header_count`, `tech_header_control_count` (no value, no header name) |
+| `static.health` | warn `provider_unhealthy`, `health_check_stale`; skipped `health_unknown`; pass | `health_status`, `health_result_code`, `health_age_sec`, `health_stale`; admin only `health_checked_at` |
+| `signal.options` | warn `high_latency` when every answer is ok and the slowest is over 400 ms | adds `rtt_ms_threshold` |
+| `inbound.allowlist` | warn `ipv6_only` when the hostname has AAAA and no A record (was fail `dns_failure`) | adds `ipv6_count` |
+| `history.calls` | warn `history_high_failure` (failed hangups 20 percent or more, from 20 calls); skipped `history_insufficient_sample`, `probe_busy`, `check_unavailable`; pass | `history_window_hours`, `history_routes`, `calls_total`, `calls_answered`, `calls_failed`, `calls_failed_pct`, `calls_answered_pct`; admin only `hangup_reasons` |
+| `real_call.media` | warn `media_quality_poor` (MOS under 3.6, loss over 1 percent, jitter over 30; unit of jitter unverified), `codec_not_offered` | `mos_low`, `loss_high`, `jitter_high`, `quality_skipped`, `codec_not_offered`, `codec_skipped`, `provider_codecs` |
+
+The helper gets every key above except the two marked admin only. `history` is not in the default scenarios.
 
 #### Limits
 

@@ -196,7 +196,7 @@ func (r *run) skipSteps(ctx context.Context, sc diagnosis.Scenario, ids []string
 	}
 }
 
-// runScenarios runs the requested scenarios in the fixed order: static, signal, inbound, invite probe, real call and
+// runScenarios runs the requested scenarios in the fixed order: static, signal, inbound, history, invite probe, real call and
 // at last the observation of the inbound call, because that one waits for the operator.
 func (r *run) runScenarios(ctx context.Context) {
 	h := r.h
@@ -210,7 +210,7 @@ func (r *run) runScenarios(ctx context.Context) {
 		run      func(context.Context)
 	}
 
-	staticIDs := []string{diagnosis.StepStaticFields}
+	staticIDs := []string{diagnosis.StepStaticFields, diagnosis.StepStaticTech, diagnosis.StepStaticHealth}
 	if d.Destination != "" {
 		staticIDs = append(staticIDs, diagnosis.StepStaticPreview)
 	}
@@ -223,6 +223,7 @@ func (r *run) runScenarios(ctx context.Context) {
 		{diagnosis.ScenarioStatic, hasScenario(d.Scenarios, diagnosis.ScenarioStatic), h.t.budgetStatic, staticIDs, r.stepsStatic},
 		{diagnosis.ScenarioSignal, hasScenario(d.Scenarios, diagnosis.ScenarioSignal), h.t.budgetSignal, []string{diagnosis.StepSignalDNS, diagnosis.StepSignalOptions}, r.stepsSignal},
 		{diagnosis.ScenarioInbound, hasScenario(d.Scenarios, diagnosis.ScenarioInbound), h.t.budgetInbound, inboundIDs, r.stepsInbound},
+		{diagnosis.ScenarioHistory, hasScenario(d.Scenarios, diagnosis.ScenarioHistory), h.t.budgetHistory, []string{diagnosis.StepHistoryCalls}, r.stepsHistory},
 		{diagnosis.ScenarioInviteProbe, hasScenario(d.Scenarios, diagnosis.ScenarioInviteProbe), h.t.budgetInviteProbe, []string{diagnosis.StepInviteProbeResult}, r.stepsInviteProbe},
 		{diagnosis.ScenarioRealCall, hasScenario(d.Scenarios, diagnosis.ScenarioRealCall), h.t.budgetRealCall, []string{diagnosis.StepRealCallConnect, diagnosis.StepRealCallDTMF, diagnosis.StepRealCallMedia}, r.stepsRealCall},
 		{diagnosis.ScenarioInbound, d.ObserveInbound && hasScenario(d.Scenarios, diagnosis.ScenarioInbound), h.t.budgetObserve, []string{diagnosis.StepInboundObserve}, r.stepObserve},

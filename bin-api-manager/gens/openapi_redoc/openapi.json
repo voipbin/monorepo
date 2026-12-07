@@ -16723,7 +16723,7 @@
     "/providers/{id}/diagnoses": {
       "post": {
         "summary": "Start a diagnosis of a provider",
-        "description": "Starts an asynchronous diagnosis of the provider and answers at once with a report in the `running` state. Poll `GET /providers/{id}/diagnoses/{diagnosis_id}` until the report is `completed` or `failed`. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n\nScenarios `static`, `signal` and `inbound` send nothing that can be billed and are the default when `scenarios` is omitted or empty. Scenario `invite_probe` sends one SIP INVITE to the destination and can be billed if the number exists and answers. Scenario `real_call` places a real call that is excluded from VoIPBin billing (it needs no account balance and creates no billing record); the carrier can still charge the call.\n\nLimits: one running diagnosis per provider (409), and `invite_probe` and `real_call` each at most 5 times per provider per hour in a fixed window (429).\n",
+        "description": "Starts an asynchronous diagnosis of the provider and answers at once with a report in the `running` state. Poll `GET /providers/{id}/diagnoses/{diagnosis_id}` until the report is `completed` or `failed`. Requires ProjectSuperAdmin permission; direct-access tokens are refused.\n\nScenarios `static`, `signal` and `inbound` send nothing that can be billed and are the default when `scenarios` is omitted or empty. Scenario `invite_probe` sends one SIP INVITE to the destination and can be billed if the number exists and answers. Scenario `real_call` places a real call that is excluded from VoIPBin billing (it needs no account balance and creates no billing record); the carrier can still charge the call.\n\nScenario `history` counts the calls of the provider that were created in the last 24 hours and have ended. It is free and read only, and runs only when requested.\n\nLimits: one running diagnosis per provider (409), and `invite_probe` and `real_call` each at most 5 times per provider per hour in a fixed window (429).\n",
         "tags": [
           "Provider"
         ],
@@ -36394,20 +36394,22 @@
       },
       "RouteManagerProviderDiagnosisScenario": {
         "type": "string",
-        "description": "A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it.\n",
+        "description": "A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls of the provider that were created in the last 24 hours and have ended (free, read only, not part of the default scenarios).\n",
         "enum": [
           "static",
           "signal",
           "inbound",
           "invite_probe",
-          "real_call"
+          "real_call",
+          "history"
         ],
         "x-enum-varnames": [
           "RouteManagerProviderDiagnosisScenarioStatic",
           "RouteManagerProviderDiagnosisScenarioSignal",
           "RouteManagerProviderDiagnosisScenarioInbound",
           "RouteManagerProviderDiagnosisScenarioInviteProbe",
-          "RouteManagerProviderDiagnosisScenarioRealCall"
+          "RouteManagerProviderDiagnosisScenarioRealCall",
+          "RouteManagerProviderDiagnosisScenarioHistory"
         ],
         "example": "signal"
       },
@@ -36476,7 +36478,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "The step id, for example `static.fields`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`.",
+            "description": "The step id, for example `static.fields`, `static.tech`, `static.health`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`, `history.calls`.",
             "example": "signal.options"
           },
           "scenario": {
@@ -36495,7 +36497,7 @@
           "evidence": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.",
+            "description": "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. The step `static.tech` holds `tech_prefix_bad_chars`, `tech_postfix_bad_chars`, `tech_header_count` and `tech_header_control_count`; `signal.options` can hold `rtt_ms_threshold` and `inbound.allowlist` `ipv6_count`. The step `history.calls` can hold the counts of the calls of the last 24 hours (`calls_total`, `calls_answered`, `calls_failed`, `calls_failed_pct`, `calls_answered_pct`, `hangup_reasons`); `static.health` can hold the last health check (`health_status`, `health_stale`, `health_age_sec`); `real_call.media` can hold quality flags (`mos_low`, `loss_high`, `jitter_high`, `codec_not_offered`). `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.",
             "example": {
               "attempt_codes": [
                 200,

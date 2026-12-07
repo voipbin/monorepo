@@ -12,6 +12,9 @@ post:
     real call that is excluded from VoIPBin billing (it needs no account balance and creates no billing record); the carrier can still charge the call.
 
 
+    Scenario `history` counts the calls of the provider that were created in the last 24 hours and have ended. It is free and read only, and runs only when requested.
+
+
     Limits: one running diagnosis per provider (409), and `invite_probe` and `real_call` each at
     most 5 times per provider per hour in a fixed window (429).
   tags:

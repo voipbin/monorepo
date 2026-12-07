@@ -20,6 +20,7 @@ Interpret
         "keep_original_audio": <boolean>,
         "original_attenuation_db": <integer>,
         "provider": "<string>",
+        "stt_provider": "<string>",
         "peer_voice_id": "<string>",
         "status": "<string>",
         "end_reason": "<string>",
@@ -44,7 +45,8 @@ Interpret
 * ``peer_language`` (String, BCP47): Language that the other party hears.
 * ``keep_original_audio`` (Boolean): ``true`` when the original voice stays audible but attenuated.
 * ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB.
-* ``provider`` (String): Text-to-speech provider. Empty is the platform default.
+* ``provider`` (String): Text-to-speech provider as requested: ``elevenlabs``, ``gcp``, ``aws`` or ``piper``. Empty is the platform default.
+* ``stt_provider`` (String): Speech-to-text provider as requested: ``gcp``, ``aws`` or ``moonshine``. Empty is the platform default order. The stored value is the requested one: when a local provider cannot serve the language or is not available, the platform uses its default provider instead.
 * ``peer_voice_id`` (String): Voice that the other party hears.
 * ``status`` (enum string): See :ref:`Status <interpret-struct-interpret-status>`.
 * ``end_reason`` (enum string): See :ref:`End reason <interpret-struct-interpret-end_reason>`. Empty while the interpretation is active.
@@ -75,6 +77,7 @@ Example
         "keep_original_audio": false,
         "original_attenuation_db": 12,
         "provider": "elevenlabs",
+        "stt_provider": "gcp",
         "peer_voice_id": "AZnzlk1XvdvUeBnXmlld",
         "status": "progressing",
         "end_reason": "",
