@@ -34,7 +34,7 @@ signal          Free           A DNS lookup of the hostname and SIP OPTIONS requ
                                response, 6xx included, passes, but a slowest answer over 400 ms is a warning.
                                Mixed results are reported as intermittent.
 inbound         Free           Whether the carrier addresses are on the platform's allow list for inbound
-                               traffic, and whether the inbound number (``inbound_number_id``) exists and has
+                               traffic (a hostname with IPv6 addresses only is a warning, ``ipv6_only``), and whether the inbound number (``inbound_number_id``) exists and has
                                a call flow. With ``observe_inbound`` it also waits for a real incoming call
                                (see below).
 history         Free           Counts the outgoing calls that were created in the last

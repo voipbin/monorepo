@@ -734,35 +734,35 @@
 </div>
 <p><strong>start</strong> (VoIPBin to you, once, first)</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-  <span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;start&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;stream_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7b5a2f0e-6c1d-4d0e-9a54-3b0c8a1e2f10&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;652af662-eb45-11ee-b1a5-6fde165f9226&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;media_mode&quot;</span><span class="p">:</span> <span class="s2">&quot;json&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;encoding&quot;</span><span class="p">:</span> <span class="s2">&quot;slin&quot;</span><span class="p">,</span> <span class="s2">&quot;sample_rate&quot;</span><span class="p">:</span> <span class="mi">8000</span><span class="p">,</span> <span class="s2">&quot;channels&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
-  <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;listen&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span> <span class="s2">&quot;speak&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">},</span>
-  <span class="s2">&quot;custom&quot;</span><span class="p">:</span> <span class="s2">&quot;order-42&quot;</span>
+  <span class="s2">"event"</span><span class="p">:</span> <span class="s2">"start"</span><span class="p">,</span>
+  <span class="s2">"stream_id"</span><span class="p">:</span> <span class="s2">"7b5a2f0e-6c1d-4d0e-9a54-3b0c8a1e2f10"</span><span class="p">,</span>
+  <span class="s2">"reference_type"</span><span class="p">:</span> <span class="s2">"call"</span><span class="p">,</span>
+  <span class="s2">"reference_id"</span><span class="p">:</span> <span class="s2">"652af662-eb45-11ee-b1a5-6fde165f9226"</span><span class="p">,</span>
+  <span class="s2">"media_mode"</span><span class="p">:</span> <span class="s2">"json"</span><span class="p">,</span>
+  <span class="s2">"format"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"encoding"</span><span class="p">:</span> <span class="s2">"slin"</span><span class="p">,</span> <span class="s2">"sample_rate"</span><span class="p">:</span> <span class="mi">8000</span><span class="p">,</span> <span class="s2">"channels"</span><span class="p">:</span> <span class="mi">1</span><span class="p">},</span>
+  <span class="s2">"direction"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"listen"</span><span class="p">:</span> <span class="s2">"in"</span><span class="p">,</span> <span class="s2">"speak"</span><span class="p">:</span> <span class="s2">"out"</span><span class="p">},</span>
+  <span class="s2">"custom"</span><span class="p">:</span> <span class="s2">"order-42"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">reference_type</span></code> is <code class="docutils literal notranslate"><span class="pre">call</span></code> or <code class="docutils literal notranslate"><span class="pre">conference</span></code>. <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> is the id you connected with: the call id for <code class="docutils literal notranslate"><span class="pre">call</span></code> and the conference id for <code class="docutils literal notranslate"><span class="pre">conference</span></code>. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is <code class="docutils literal notranslate"><span class="pre">both</span></code> and <code class="docutils literal notranslate"><span class="pre">both</span></code> for a conference stream. <code class="docutils literal notranslate"><span class="pre">custom</span></code> is the value you set on a push stream and is omitted otherwise.</p>
 <p><strong>media</strong> (both directions, <code class="docutils literal notranslate"><span class="pre">json</span></code> mode only)</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;media&quot;</span><span class="p">,</span> <span class="s2">&quot;payload&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;base64 of 16-bit PCM&gt;&quot;</span><span class="p">}</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"media"</span><span class="p">,</span> <span class="s2">"payload"</span><span class="p">:</span> <span class="s2">"&lt;base64 of 16-bit PCM&gt;"</span><span class="p">}</span>
 </pre></div>
 </div>
 <p>In <code class="docutils literal notranslate"><span class="pre">binary</span></code> mode the same audio is a binary frame.</p>
 <p><strong>clear</strong> (you to VoIPBin)</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;clear&quot;</span><span class="p">}</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"clear"</span><span class="p">}</span>
 </pre></div>
 </div>
 <p>Discards the audio that you sent and that has not been played yet. Audio you send after <code class="docutils literal notranslate"><span class="pre">clear</span></code> is played. Use it to stop a prompt when the remote party starts speaking (barge-in). Up to about 20 ms of audio that is already being played may still be heard.</p>
 <p><strong>mark</strong> (you to VoIPBin, answered by VoIPBin)</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;mark&quot;</span><span class="p">,</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;greeting-1&quot;</span><span class="p">}</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"mark"</span><span class="p">,</span> <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"greeting-1"</span><span class="p">}</span>
 </pre></div>
 </div>
 <p>VoIPBin answers with the same message when the audio you sent before the mark has been handed to the telephony core. This is slightly earlier than the moment the far end hears it. <code class="docutils literal notranslate"><span class="pre">name</span></code> is 1 to 64 characters of <code class="docutils literal notranslate"><span class="pre">A-Z</span> <span class="pre">a-z</span> <span class="pre">0-9</span> <span class="pre">_</span> <span class="pre">.</span> <span class="pre">:</span> <span class="pre">-</span></code>. If you send <code class="docutils literal notranslate"><span class="pre">clear</span></code>, the marks that were not answered yet are answered right after the clear. At most 64 marks can be unanswered at once.</p>
 <p><strong>stop</strong> (VoIPBin to you, once, last)</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">&quot;event&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span><span class="p">,</span> <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;ended&quot;</span><span class="p">}</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span><span class="s2">"event"</span><span class="p">:</span> <span class="s2">"stop"</span><span class="p">,</span> <span class="s2">"reason"</span><span class="p">:</span> <span class="s2">"ended"</span><span class="p">}</span>
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">reason</span></code> is <code class="docutils literal notranslate"><span class="pre">ended</span></code> when the call, conference or external media ended, or <code class="docutils literal notranslate"><span class="pre">error</span></code> when the stream failed or your queued audio exceeded the limit. The connection is closed after it. If you close first, nothing is sent.</p>
@@ -815,13 +815,13 @@ GET https://api.voipbin.net/v1.0/conferences/&lt;conference-id&gt;/media_stream?
 <h2>Push: Flow Action<a class="headerlink" href="#push-flow-action" title="Link to this heading">¶</a></h2>
 <p>Add the <a class="reference internal" href="flow_struct_action.html#flow-struct-action-media-stream-start"><span class="std std-ref">media_stream_start</span></a> action to a flow. VoIPBin connects to your <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL in the background, so the flow continues with the next action without waiting for the stream to end.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;media_stream_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;wss://example.com/voipbin-stream&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;media_mode&quot;</span><span class="p">:</span> <span class="s2">&quot;json&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction_listen&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction_speak&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;custom&quot;</span><span class="p">:</span> <span class="s2">&quot;order-42&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"media_stream_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"wss://example.com/voipbin-stream"</span><span class="p">,</span>
+        <span class="s2">"media_mode"</span><span class="p">:</span> <span class="s2">"json"</span><span class="p">,</span>
+        <span class="s2">"direction_listen"</span><span class="p">:</span> <span class="s2">"in"</span><span class="p">,</span>
+        <span class="s2">"direction_speak"</span><span class="p">:</span> <span class="s2">"out"</span><span class="p">,</span>
+        <span class="s2">"custom"</span><span class="p">:</span> <span class="s2">"order-42"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
