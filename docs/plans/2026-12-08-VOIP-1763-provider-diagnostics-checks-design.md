@@ -45,7 +45,7 @@ the production distribution of OPTIONS RTT, the unit of the X-RTP-Stat jitter (t
 and how many routes a provider has.
 
 Impact and hidden assumptions:
-- Report consumers: square-admin (`diagnosisCatalog.js`, frontend card) and the LLM helper (`HelperSteps`).
+- Report consumers: square-admin (`diagnosisCatalog.js`) and the LLM helper (`HelperSteps`).
   Both match step ids, hint codes and evidence keys, so every change must be additive (new ids, new hints, new keys).
   The only deliberate change of an existing verdict is the IPv6 only host (AC6), as the ticket allows.
 - Existing tests that assert the exact list of steps change because two steps are added to `static`:
@@ -121,7 +121,7 @@ address and a call id never reach it (counts and percentages are numbers that ma
 | `history.calls` | `calls_failed_pct`, `calls_answered_pct` | number, one decimal | yes | |
 | `history.calls` | `hangup_reasons` | map word to count | no (a map never passes `safeEvidenceValue`) | yes |
 | `real_call.media` | `mos_low`, `loss_high`, `jitter_high`, `codec_not_offered` | bool | yes | |
-| `real_call.media` | `quality_skipped` | word (`no_rtcp`, `out_of_range`, `short_sample`) | yes | |
+| `real_call.media` | `quality_skipped` | word (`no_rtcp`, `no_mos`, `out_of_range`, `short_sample`) | yes | |
 | `real_call.media` | `codec_skipped` | word (`no_codec_list`, `no_negotiated_codec`) | yes | |
 | `real_call.media` | `provider_codecs` | list of normalized codec names | yes (names are safe tokens) | |
 
@@ -174,7 +174,7 @@ values of every new key and asserts that none of them reaches `HelperSteps`.
 - `real_call.media` (AC4). Order of the judgement after the existing no-audio fails:
   1. RTCP: if `rtcp` is nil, `quality_skipped=no_rtcp`; if `rtcp.RTPPackets < 250`, `quality_skipped=short_sample`;
      otherwise each metric is judged only inside its valid range (MOS 1 to 5, loss 0 to 100, jitter 0 to 10000;
-     NaN fails every range test), outside it `quality_skipped=out_of_range`; MOS under 3.6 sets `mos_low`, loss over
+     NaN fails every range test), outside it `quality_skipped=out_of_range` (a MOS of 0 is `no_mos`); MOS under 3.6 sets `mos_low`, loss over
      1.0 sets `loss_high`, jitter over 30 sets `jitter_high`. A zero loss or jitter is "not high". A non finite
      value is left out of the evidence.
   2. Codec: both sides are normalized (text before `/`, upper case, `ULAW`->`PCMU`, `ALAW`->`PCMA`, `G.729`->`G729`).

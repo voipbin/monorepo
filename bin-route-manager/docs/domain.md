@@ -64,7 +64,7 @@ Evidence keys that name the SIP packets of a step (admin only, never in `helperE
 
 A step is appended as `running` when it starts and replaced when it ends. A report that is `running` and has no update for 8 minutes is shown as `failed` with a `runner` step (`runner_lost`) when read; the stored value is not changed. A run that panics ends `failed` with a `runner` step (`runner_panic`); a run that is stopped because the service stops ends `failed` (hint `shutdown`). Step verdicts come from the pure functions in `pkg/diagnosishandler/rules.go`: the same input gives the same result, with no clock or randomness. `Diagnosis.HelperSteps()` reduces the steps to the allowlisted evidence keys (codes, counts, milliseconds, booleans, header names) for the interpretation helper.
 
-Steps and hint codes added with VOIP-1763 (all thresholds are named constants in `rules.go`, none has a measured basis yet):
+Steps and hint codes of the tech, health, history, latency, quality and IPv6 checks (all thresholds are named constants in `rules.go`, none has a measured basis yet):
 
 | Step | Verdicts (hint code) | Evidence keys |
 |------|----------------------|---------------|
