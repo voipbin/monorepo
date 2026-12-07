@@ -81,14 +81,14 @@ func Test_localSidecarStack(t *testing.T) {
 	}
 }
 
-// The Go stack has the endpoint variable with an empty value (no local provider until the sidecar
-// stack runs and the value is set), and the sidecar stacks are not auto-deployed.
-func Test_localEndpointIsEmptyByDefault(t *testing.T) {
+// The Go stack points the endpoint variable at the sidecar stack by its service name on the
+// production network, and the sidecar stacks are not auto-deployed.
+func Test_localEndpointIsSet(t *testing.T) {
 	env := composeEnvironment(t)
 
 	value, ok := env[configkeys.EnvLocalSTTEndpoint]
-	if !ok || value != "" {
-		t.Errorf("Wrong match. %s expect: set and empty, got: %q %v", configkeys.EnvLocalSTTEndpoint, value, ok)
+	if !ok || value != "http://localstt:8080" {
+		t.Errorf("Wrong match. %s expect: http://localstt:8080, got: %q %v", configkeys.EnvLocalSTTEndpoint, value, ok)
 	}
 
 	list, err := os.ReadFile("../../../.circleci/auto-deploy-services.txt")
