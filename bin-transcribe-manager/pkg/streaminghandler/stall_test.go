@@ -321,3 +321,127 @@ func Test_stallDetector_serviceEvidenceReplacesVoicedKind(t *testing.T) {
 		t.Errorf("Wrong match. expect: 0 futile recoveries, got: %d", d.futile)
 	}
 }
+
+func Test_stallDetector_progress(t *testing.T) {
+	t0 := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name string
+
+		events func(d *stallDetector) time.Time
+
+		expectStalled bool
+		expectKind    string
+	}{
+		{
+			name: "voiced audio and no progress ever is stalled (the providers that report no progress)",
+			events: func(d *stallDetector) time.Time {
+				end := feedAudio(d, t0, 12*time.Second, 8000)
+				return end
+			},
+			expectStalled: true,
+			expectKind:    evidenceVoicedAudio,
+		},
+		{
+			name: "voiced audio with a recent progress is not stalled",
+			events: func(d *stallDetector) time.Time {
+				now := t0
+				for i := 0; i < 12; i++ {
+					now = feedAudio(d, now, time.Second, 8000)
+					d.observeProgress(now)
+				}
+				return now
+			},
+		},
+		{
+			name: "voiced audio and a progress that stopped for the timeout is stalled",
+			events: func(d *stallDetector) time.Time {
+				now := t0
+				for i := 0; i < 4; i++ {
+					now = feedAudio(d, now, time.Second, 8000)
+					d.observeProgress(now)
+				}
+				now = feedAudio(d, now, 9*time.Second, 8000)
+				return now
+			},
+			expectStalled: true,
+			expectKind:    evidenceVoicedAudio,
+		},
+		{
+			name: "an interim without a final is stalled although the progress goes on",
+			events: func(d *stallDetector) time.Time {
+				now := feedAudio(d, t0, 3*time.Second, 8000)
+				d.observeInterim(now)
+				for i := 0; i < 14; i++ {
+					now = now.Add(time.Second)
+					d.observeProgress(now)
+				}
+				return now
+			},
+			expectStalled: true,
+			expectKind:    evidenceInterim,
+		},
+		{
+			name: "an interim that upgrades a voiced audio evidence lifts the suppression",
+			events: func(d *stallDetector) time.Time {
+				now := feedAudio(d, t0, 3*time.Second, 8000)
+				d.observeProgress(now)
+				d.observeInterim(now)
+				for i := 0; i < 14; i++ {
+					now = now.Add(time.Second)
+					d.observeProgress(now)
+				}
+				return now
+			},
+			expectStalled: true,
+			expectKind:    evidenceInterim,
+		},
+		{
+			name: "a final without text is stalled although the progress goes on",
+			events: func(d *stallDetector) time.Time {
+				now := t0
+				d.observeFinal(now, false)
+				for i := 0; i < 10; i++ {
+					now = now.Add(time.Second)
+					d.observeProgress(now)
+				}
+				return now
+			},
+			expectStalled: true,
+			expectKind:    evidenceEmptyFinal,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := newStallDetector(testStallConfig())
+			now := tt.events(d)
+
+			stalled, kind, _ := d.stalled(now)
+			if stalled != tt.expectStalled {
+				t.Fatalf("Wrong match. expect stalled: %v, got: %v", tt.expectStalled, stalled)
+			}
+			if kind != tt.expectKind {
+				t.Errorf("Wrong match. expect kind: %q, got: %q", tt.expectKind, kind)
+			}
+		})
+	}
+}
+
+// reset forgets the progress of the old stream. A progress that survived would never change a
+// decision (the evidence of the new stream is always older than the timeout when the old progress
+// is), so the field itself is checked.
+func Test_stallDetector_resetForgetsProgress(t *testing.T) {
+	t0 := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
+
+	d := newStallDetector(testStallConfig())
+	d.observeProgress(t0)
+	if d.lastProgress.IsZero() {
+		t.Fatalf("Wrong match. expect: the progress is recorded")
+	}
+
+	d.reset(t0.Add(time.Second), true)
+	if !d.lastProgress.IsZero() {
+		t.Errorf("Wrong match. expect: no progress after the reset, got: %v", d.lastProgress)
+	}
+}
