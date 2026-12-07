@@ -7506,6 +7506,9 @@
           "402": {
             "$ref": "#/components/responses/PaymentRequired"
           },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
           "409": {
             "$ref": "#/components/responses/Conflict"
           },

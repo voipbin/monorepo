@@ -1168,11 +1168,9 @@ func Test_CreateCallOutgoing_TypeTel_OutboundConfigFetchError_FailClosed(t *test
 				t.Errorf("Wrong match. expect error to wrap %v via %%w, got: %v", tt.fetchErr, err)
 			}
 
-			// error message must carry the "could not get outbound config" provenance so
-			// operators can grep production logs for the fail-closed reason.
-			if !strings.Contains(err.Error(), "could not get outbound config") {
-				t.Errorf("Wrong match. expect error to mention 'could not get outbound config', got: %v", err)
-			}
+			// the refusal is a typed 503 so that the caller can tell it from a rejection, and the
+			// cause stays in the chain for the server-side log.
+			assertTypedReason(t, err, cerrors.StatusUnavailable, call.ReasonOutboundConfigUnavailable)
 		})
 	}
 }
@@ -1314,9 +1312,7 @@ func Test_CreateCallOutgoing_TypeSIP_OutboundConfigFetchError_FailClosed(t *test
 			if !stderrors.Is(err, tt.fetchErr) {
 				t.Errorf("Wrong match. expect error to wrap %v, got: %v", tt.fetchErr, err)
 			}
-			if !strings.Contains(err.Error(), "could not get outbound config") {
-				t.Errorf("Wrong match. expect 'could not get outbound config' in error, got: %v", err)
-			}
+			assertTypedReason(t, err, cerrors.StatusUnavailable, call.ReasonOutboundConfigUnavailable)
 		})
 	}
 }
@@ -1560,52 +1556,62 @@ func Test_CreateCallsOutgoing_groupcallPartialSuccess(t *testing.T) {
 	}
 }
 
-func Test_CreateCallsOutgoing_sipFailureStaysPlainError(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockUtil := utilhandler.NewMockUtilHandler(mc)
-	mockReq := requesthandler.NewMockRequestHandler(mc)
-	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-	mockDB := dbhandler.NewMockDBHandler(mc)
-	mockChannel := channelhandler.NewMockChannelHandler(mc)
-	mockOutboundConfig := outboundconfighandler.NewMockOutboundConfigHandler(mc)
-	h := &callHandler{
-		utilHandler:           mockUtil,
-		reqHandler:            mockReq,
-		notifyHandler:         mockNotify,
-		db:                    mockDB,
-		channelHandler:        mockChannel,
-		outboundConfigHandler: mockOutboundConfig,
-	}
-	ctx := context.Background()
-
+func Test_CreateCallsOutgoing_sipFailure(t *testing.T) {
 	customerID := uuid.FromStringOrNil("b1b2c3d4-0000-4000-8000-0000000000c1")
 	source := commonaddress.Address{Type: commonaddress.TypeSIP, Target: "testsrc@test.com"}
 	destinations := []commonaddress.Address{
 		{Type: commonaddress.TypeSIP, Target: "testoutgoing@test.com"},
 	}
 
-	// the sip branch fails with a typed error. the typed error must NOT be propagated from this branch.
-	typedErr := cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "SOME_REASON", "some message")
+	// a typed error that is not one of the outgoing call refusals must NOT be propagated from the sip branch,
+	// even when it carries the call-manager domain.
+	t.Run("a typed error of a deeper layer stays a plain error", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
 
-	mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("5a1b8f64-7d0e-4d6c-9a52-0b1d3a4f6c11")).AnyTimes()
-	mockReq.EXPECT().CustomerV1CustomerGet(ctx, customerID).Return(&cucustomer.Customer{
-		ID:                         customerID,
-		Status:                     cucustomer.StatusActive,
-		IdentityVerificationStatus: cucustomer.IdentityVerificationStatusVerified,
-	}, nil)
-	mockReq.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(ctx, customerID, bmbilling.ReferenceTypeCall, gomock.Any(), 1).Return(true, nil)
-	mockOutboundConfig.EXPECT().GetByCustomerID(ctx, customerID).Return(nil, typedErr)
+		mockUtil := utilhandler.NewMockUtilHandler(mc)
+		mockReq := requesthandler.NewMockRequestHandler(mc)
+		h := &callHandler{utilHandler: mockUtil, reqHandler: mockReq}
+		ctx := context.Background()
 
-	_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil)
-	if err == nil {
-		t.Fatalf("Wrong match. expect: error, got: ok")
-	}
-	var ve *cerrors.VoipbinError
-	if stderrors.As(err, &ve) {
-		t.Errorf("Wrong match. expect: plain error for the sip branch, got typed: %v", err)
-	}
+		deeper := cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "SOME_REASON", "some message")
+
+		mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("5a1b8f64-7d0e-4d6c-9a52-0b1d3a4f6c11")).AnyTimes()
+		mockReq.EXPECT().CustomerV1CustomerGet(ctx, customerID).Return(nil, deeper)
+
+		_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil)
+		if err == nil {
+			t.Fatalf("Wrong match. expect: error, got: ok")
+		}
+		var ve *cerrors.VoipbinError
+		if stderrors.As(err, &ve) {
+			t.Errorf("Wrong match. expect: plain error for the sip branch, got typed: %v", err)
+		}
+	})
+
+	// the refusal of the outgoing call is propagated from the sip branch as the typed error.
+	t.Run("an outgoing call refusal is propagated", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+
+		mockUtil := utilhandler.NewMockUtilHandler(mc)
+		mockReq := requesthandler.NewMockRequestHandler(mc)
+		mockOutboundConfig := outboundconfighandler.NewMockOutboundConfigHandler(mc)
+		h := &callHandler{utilHandler: mockUtil, reqHandler: mockReq, outboundConfigHandler: mockOutboundConfig}
+		ctx := context.Background()
+
+		mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("5a1b8f64-7d0e-4d6c-9a52-0b1d3a4f6c11")).AnyTimes()
+		mockReq.EXPECT().CustomerV1CustomerGet(ctx, customerID).Return(&cucustomer.Customer{
+			ID:                         customerID,
+			Status:                     cucustomer.StatusActive,
+			IdentityVerificationStatus: cucustomer.IdentityVerificationStatusVerified,
+		}, nil)
+		mockReq.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(ctx, customerID, bmbilling.ReferenceTypeCall, gomock.Any(), 1).Return(true, nil)
+		mockOutboundConfig.EXPECT().GetByCustomerID(ctx, customerID).Return(nil, fmt.Errorf("db down"))
+
+		_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil)
+		assertTypedReason(t, err, cerrors.StatusUnavailable, call.ReasonOutboundConfigUnavailable)
+	})
 }
 
 func Test_createCallsOutgoingGroupcall_agent(t *testing.T) {
@@ -2938,7 +2944,8 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 		responseDefaultNumbers []nmnumber.Number
 		responseDefaultNumErr  error
 
-		expectRes *commonaddress.Address
+		expectRes    *commonaddress.Address
+		expectReason string
 	}{
 		{
 			name: "valid source owned by customer",
@@ -3031,7 +3038,8 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 			},
 		},
 		{
-			name: "source not E.164 and nil cfg",
+			name:         "source not E.164 and nil cfg",
+			expectReason: call.ReasonSourceNotOwned,
 			source: commonaddress.Address{
 				Type:   commonaddress.TypeTel,
 				Target: "821100000001",
@@ -3047,7 +3055,60 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 			expectRes:   nil,
 		},
 		{
-			name: "source not owned by customer with cfg DefaultOutgoingSourceNumberID == uuid.Nil",
+			name:         "no source given and nil cfg is SOURCE_REQUIRED",
+			expectReason: call.ReasonSourceRequired,
+			source: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "",
+			},
+			destination: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0002",
+			},
+			customer: &cucustomer.Customer{
+				ID: uuid.FromStringOrNil("a0000000-0000-0000-0000-000000000001"),
+			},
+			outboundCfg: nil,
+		},
+		{
+			name:         "blank source and cfg without a default source is SOURCE_REQUIRED",
+			expectReason: call.ReasonSourceRequired,
+			source: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "   ",
+			},
+			destination: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0002",
+			},
+			customer: &cucustomer.Customer{
+				ID: uuid.FromStringOrNil("a0000000-0000-0000-0000-000000000001"),
+			},
+			outboundCfg: &outboundconfig.OutboundConfig{},
+		},
+		{
+			name:         "source lookup error wins over an invalid default source",
+			expectReason: call.ReasonSourceLookupFailed,
+			source: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0001",
+			},
+			destination: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0002",
+			},
+			customer: &cucustomer.Customer{
+				ID: uuid.FromStringOrNil("a0000000-0000-0000-0000-000000000001"),
+			},
+			outboundCfg: &outboundconfig.OutboundConfig{
+				DefaultOutgoingSourceNumberID: defaultNumberID,
+			},
+			responseNumErr:         fmt.Errorf("number service error"),
+			responseDefaultNumbers: []nmnumber.Number{},
+		},
+		{
+			name:         "source not owned by customer with cfg DefaultOutgoingSourceNumberID == uuid.Nil",
+			expectReason: call.ReasonSourceNotOwned,
 			source: commonaddress.Address{
 				Type:   commonaddress.TypeTel,
 				Target: "+821100000001",
@@ -3064,7 +3125,8 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 			expectRes:       nil,
 		},
 		{
-			name: "number lookup error and nil cfg",
+			name:         "number lookup error and nil cfg",
+			expectReason: call.ReasonSourceLookupFailed,
 			source: commonaddress.Address{
 				Type:   commonaddress.TypeTel,
 				Target: "+821100000001",
@@ -3081,7 +3143,8 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 			expectRes:      nil,
 		},
 		{
-			name: "regression - default number released (NumberV1NumberList returns empty)",
+			name:         "regression - default number released (NumberV1NumberList returns empty)",
+			expectReason: call.ReasonDefaultSourceInvalid,
 			source: commonaddress.Address{
 				Type:   commonaddress.TypeTel,
 				Target: "+821100000001",
@@ -3101,7 +3164,8 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 			expectRes:              nil,
 		},
 		{
-			name: "default number re-validation errors out",
+			name:         "default number re-validation errors out",
+			expectReason: call.ReasonSourceLookupFailed,
 			source: commonaddress.Address{
 				Type:   commonaddress.TypeTel,
 				Target: "+821100000001",
@@ -3294,7 +3358,20 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 				}).Return(tt.responseDefaultNumbers, tt.responseDefaultNumErr)
 			}
 
-			res := h.getValidatedSourceForOutgoingCall(ctx, tt.source, tt.destination, tt.customer, tt.outboundCfg, tt.metadata)
+			res, err := h.getValidatedSourceForOutgoingCall(ctx, tt.source, tt.destination, tt.customer, tt.outboundCfg, tt.metadata)
+			if tt.expectReason != "" {
+				if res != nil {
+					t.Errorf("Wrong match. expect: nil source, got: %v", res)
+				}
+				var ve *cerrors.VoipbinError
+				if !stderrors.As(err, &ve) || ve.Reason != tt.expectReason {
+					t.Errorf("Wrong match. expect reason: %s, got: %v", tt.expectReason, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Errorf("Wrong match. expect: no error, got: %v", err)
+			}
 			if !reflect.DeepEqual(res, tt.expectRes) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
 			}

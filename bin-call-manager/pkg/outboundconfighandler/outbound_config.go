@@ -92,7 +92,7 @@ func (h *outboundConfigHandler) Create(ctx context.Context, customerID uuid.UUID
 		ID:         h.utilHandler.UUIDCreate(),
 		CustomerID: customerID,
 	}
-	applyUpdateRequest(c, req)
+	applyUpdateRequest(c, normalizeUpdateRequest(req))
 
 	if err := h.db.OutboundConfigCreate(ctx, c); err != nil {
 		return nil, fmt.Errorf("could not create outbound_config: %w", err)
@@ -116,7 +116,7 @@ func (h *outboundConfigHandler) Update(ctx context.Context, id uuid.UUID, req *o
 		return nil, err
 	}
 
-	c, err := h.db.OutboundConfigUpdate(ctx, id, req)
+	c, err := h.db.OutboundConfigUpdate(ctx, id, normalizeUpdateRequest(req))
 	if err != nil {
 		return nil, fmt.Errorf("could not update outbound_config: %w", err)
 	}

@@ -33643,6 +33643,20 @@ func (response PostCalls402JSONResponse) VisitPostCallsResponse(w http.ResponseW
 	return err
 }
 
+type PostCalls403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostCalls403JSONResponse) VisitPostCallsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostCalls409JSONResponse struct{ ConflictJSONResponse }
 
 func (response PostCalls409JSONResponse) VisitPostCallsResponse(w http.ResponseWriter) error {

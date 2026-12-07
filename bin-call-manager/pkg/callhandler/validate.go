@@ -131,7 +131,7 @@ func (h *callHandler) validateOutgoingCallPermission(ctx context.Context, cu *cu
 	// check customer account status
 	if cu.Status != cucustomer.StatusActive {
 		log.Infof("Customer account is not active. Rejecting outgoing call. status: %s", cu.Status)
-		return fmt.Errorf("customer account is not active")
+		return errCustomerNotActive()
 	}
 
 	// check identity verification for outgoing PSTN calls only
@@ -147,14 +147,15 @@ func (h *callHandler) validateOutgoingCallPermission(ctx context.Context, cu *cu
 
 		if cu.IdentityVerificationStatus != cucustomer.IdentityVerificationStatusVerified {
 			log.Infof("Customer identity not verified. Rejecting outgoing PSTN call. status: %s", cu.IdentityVerificationStatus)
-			return fmt.Errorf("customer identity verification required for PSTN calls")
+			return errIdentityVerificationRequired()
 		}
 	}
 
 	return nil
 }
 
-// ValidateCustomerBalance returns true if the given customer has enough balance
+// ValidateCustomerBalance returns true if the given customer has enough balance.
+// A failure of the balance check counts as not valid.
 func (h *callHandler) ValidateCustomerBalance(
 	ctx context.Context,
 	callID uuid.UUID,
@@ -163,8 +164,26 @@ func (h *callHandler) ValidateCustomerBalance(
 	source commonaddress.Address,
 	destination commonaddress.Address,
 ) bool {
+	valid, err := h.checkCustomerBalance(ctx, callID, customerID, direction, source, destination)
+	if err != nil {
+		return false
+	}
+
+	return valid
+}
+
+// checkCustomerBalance checks the balance of the customer. It returns an error when the check itself failed, so that
+// the caller can tell a missing balance from a failure of the check.
+func (h *callHandler) checkCustomerBalance(
+	ctx context.Context,
+	callID uuid.UUID,
+	customerID uuid.UUID,
+	direction call.Direction,
+	source commonaddress.Address,
+	destination commonaddress.Address,
+) (bool, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"funcs":       "ValidateCustomerBalance",
+		"funcs":       "checkCustomerBalance",
 		"call_id":     callID,
 		"customer_id": customerID,
 		"direction":   direction,
@@ -181,18 +200,17 @@ func (h *callHandler) ValidateCustomerBalance(
 		country = h.getCountry(ctx, destination.Target)
 	}
 	validBalance, err := h.reqHandler.BillingV1AccountIsValidBalanceByCustomerID(ctx, customerID, billing.ReferenceTypeCall, country, 1)
-
 	if err != nil {
 		log.Errorf("Could not check the account balance. err: %v", err)
-		return false
+		return false, err
 	}
 
 	if !validBalance {
 		log.Infof("The account has not enough balance.")
-		return false
+		return false, nil
 	}
 
-	return true
+	return true, nil
 }
 
 // ValidateDestination returns true if the outbound call destination is allowed

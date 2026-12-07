@@ -65,6 +65,12 @@ On a new database the service creates its tables at startup (the baseline is `CR
 ./bin/number-control number delete --id <uuid>
 ```
 
+**Register a number the customer already owns (no purchase, no provider call):**
+```bash
+./bin/number-control number register --customer-id <uuid> --number +14155550123 [--call-flow-id <flow-uuid>] [--message-flow-id <flow-uuid>] [--name <text>] [--detail <text>]
+```
+The number must be in E.164 format and must not be in the virtual range (`+899...`, use `create --virtual-number`). The number is stored as a `normal`, `active` number with an empty `provider_name`, so it passes the source number check of an outgoing call and an incoming call to it starts its call flow. These values are fixed, not options. The balance is not checked, nothing is purchased, and deleting the number never releases anything at a provider (a number with a provider name would). The command writes the number row only: it does not check that the customer exists, and a number that already exists is refused. The number is billed like a purchased number (the `number_created` event) and is renewed monthly, and the renewal deletes it when the balance of the customer is not enough; a customer on the unlimited plan passes both. The command prints this note to stderr.
+
 **Provider settings (database only, no Redis or RabbitMQ). The service reads the secret from the environment variable; no command stores a secret:**
 ```bash
 ./bin/number-control provider list

@@ -22,6 +22,10 @@ import (
 	"monorepo/bin-number-manager/pkg/providerhandler"
 )
 
+// ReasonNoProviderAvailable is the reason of the typed error that a purchase returns when no number provider is
+// usable.
+const ReasonNoProviderAvailable = "NO_PROVIDER_AVAILABLE"
+
 // Create creates a new order numbers of given numbers
 func (h *numberHandler) Create(ctx context.Context, customerID uuid.UUID, num string, callFlowID uuid.UUID, messageFlowID uuid.UUID, name string, detail string) (*number.Number, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -373,7 +377,11 @@ func (h *numberHandler) purchase(ctx context.Context, num string) (*providerhand
 	}
 	if len(candidates) == 0 {
 		log.Errorf("There is no usable provider.")
-		return nil, nil, fmt.Errorf("could not purchase: no usable provider")
+		return nil, nil, cerrors.FailedPrecondition(
+			commonoutline.ServiceNameNumberManager,
+			ReasonNoProviderAvailable,
+			"The number cannot be purchased because no number provider is configured.",
+		).Wrap(fmt.Errorf("could not purchase: no usable provider"))
 	}
 
 	var lastErr error

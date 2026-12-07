@@ -70,6 +70,8 @@ A push ring session owns the ring window of an incoming extension call that the 
 
 Per-customer configuration for outbound dialing: source number override, permitted codec list, and SIP-provider constraints. Looked up at call creation time.
 
+An outgoing call that is refused before it is placed returns a typed error of the domain `call-manager` (`models/call/reason.go`), so that the API answers a 4xx or 503 with a reason and not a 500: `DESTINATION_NOT_WHITELISTED`, `IDENTITY_VERIFICATION_REQUIRED`, `CUSTOMER_NOT_ACTIVE`, `INSUFFICIENT_BALANCE`, `NO_ROUTE_AVAILABLE`, `SOURCE_NOT_OWNED`, `SOURCE_REQUIRED`, `DEFAULT_SOURCE_INVALID`, `SOURCE_LOOKUP_FAILED`, `OUTBOUND_CONFIG_UNAVAILABLE` and `BILLING_UNAVAILABLE`. `CreateCallOutgoing` never returns a nil call without an error; `CreateCallsOutgoing` keeps the first such error of a tel or sip destination (and the groupcall `EXTENSION_NOT_REGISTERED`) when every destination fails. The destination whitelist is stored in lowercase.
+
 ### SIP Domains (incoming call classification)
 
 Incoming calls all hit the same Asterisk context; the requested SIP domain (Kamailio's `VB-Domain`, delivered via Stasis data) determines the incoming call type. Domain values derive from `PROJECT_BASE_DOMAIN` (`pkg/projectconfig`, exposed through `models/common`):

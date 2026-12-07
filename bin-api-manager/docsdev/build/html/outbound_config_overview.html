@@ -670,11 +670,11 @@
 </div>
 <p>OutboundConfig controls per-customer outbound call behaviour:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> — ISO 3166 alpha-2 country codes permitted for outbound PSTN calls. <strong>Always enforced</strong> — an empty list denies all PSTN calls. Customers must populate this before making any outbound PSTN call.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> — ISO 3166 alpha-2 country codes permitted for outbound PSTN calls. <strong>Always enforced</strong> — an empty list denies all PSTN calls. Customers must populate this before making any outbound PSTN call. A customer that has no OutboundConfig at all is denied as well. The codes are stored in lowercase (<code class="docutils literal notranslate"><span class="pre">&quot;US&quot;</span></code> is saved as <code class="docutils literal notranslate"><span class="pre">&quot;us&quot;</span></code>) and compared exactly, so a list that was saved with uppercase codes before this behavior existed must be saved again with <code class="docutils literal notranslate"><span class="pre">PUT</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">codecs</span></code> — Comma-separated codec preference list applied to <strong>SIP outgoing calls</strong> (e.g. <code class="docutils literal notranslate"><span class="pre">PCMU,PCMA,G729</span></code>). Empty string = server default. <strong>Not applied to PSTN calls</strong> — PSTN trunks negotiate codecs directly with the carrier via SDP.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code> — Fallback source number used when an outgoing call is placed without a valid customer-owned source (e.g., a SIP caller dialling out, or a missing/non-E.164 source). It is also the source of a message sent without a <code class="docutils literal notranslate"><span class="pre">source</span></code> (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>, the <code class="docutils literal notranslate"><span class="pre">message_send</span></code> flow action and the <code class="docutils literal notranslate"><span class="pre">send_message</span></code> AI tool); a message with an invalid <code class="docutils literal notranslate"><span class="pre">source</span></code> is rejected and never falls back to it. Must be the UUID of a normal active number owned by the same customer; <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> disables the fallback so such calls and messages are rejected.</p></li>
 </ul>
-<p>There is exactly one OutboundConfig per customer. It is <strong>automatically created</strong> (with an empty <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>) when a customer account is created. All outbound PSTN calls remain blocked until the customer populates <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>.</p>
+<p>There is exactly one OutboundConfig per customer. It is <strong>automatically created</strong> (with an empty <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>) when a customer account is created through the API (customer creation and signup). A customer that was created in another way, for example by an installer or an operator command, has no OutboundConfig: <code class="docutils literal notranslate"><span class="pre">GET</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span></code> on <code class="docutils literal notranslate"><span class="pre">/v1.0/outbound_config</span></code> return <code class="docutils literal notranslate"><span class="pre">404</span></code> and PSTN calls are denied until one is created with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/outbound_configs</span></code>. All outbound PSTN calls remain blocked until the customer populates <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>.</p>
 <p>API endpoints follow the billing-account pattern — singular path for self-service, plural path for admin:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code> — Retrieve own OutboundConfig (authenticated customer, no ID required). Requires <code class="docutils literal notranslate"><span class="pre">PermissionCustomerAdmin</span></code>.</p></li>
@@ -683,7 +683,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs/{id}</span></code> — <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> only: get by ID.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs/{id}</span></code> — <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> only: update by ID.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs/{id}</span></code> — <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> only: delete by ID.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs</span></code> — <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> only: create for a specific customer (for cases where auto-create did not fire).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs</span></code> — <code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code> only: create the OutboundConfig of the <strong>calling user’s own customer</strong> (for cases where auto-create did not fire). The customer is always the caller’s customer; the body cannot name another one. A second <code class="docutils literal notranslate"><span class="pre">POST</span></code> for the same customer fails because there is exactly one OutboundConfig per customer: use <code class="docutils literal notranslate"><span class="pre">PUT</span></code> to change it.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -692,15 +692,62 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Before placing an outbound PSTN call on behalf of a customer, verify the destination country is in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>. If not, add it via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code> before attempting the call. A missing or empty whitelist causes a <code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">Bad</span> <span class="pre">Request</span></code> with the message <code class="docutils literal notranslate"><span class="pre">&quot;outbound</span> <span class="pre">destination</span> <span class="pre">country</span> <span class="pre">not</span> <span class="pre">whitelisted&quot;</span></code>.</p>
+<p>Before placing an outbound PSTN call on behalf of a customer, verify the destination country is in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>. If not, add it via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code> before attempting the call. A missing or empty whitelist causes a <code class="docutils literal notranslate"><span class="pre">403</span> <span class="pre">Forbidden</span></code> with the reason <code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code>.</p>
 </div>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><dl class="simple">
-<dt><strong>400 Bad Request</strong> — <code class="docutils literal notranslate"><span class="pre">&quot;outbound</span> <span class="pre">destination</span> <span class="pre">country</span> <span class="pre">not</span> <span class="pre">whitelisted&quot;</span></code>:</dt><dd><ul>
-<li><p><strong>Cause:</strong> Destination country not in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>, or whitelist is empty.</p></li>
-<li><p><strong>Fix:</strong> Add the country code via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;destination_whitelist&quot;:</span> <span class="pre">[&quot;us&quot;,</span> <span class="pre">&quot;gb&quot;]}</span></code>.</p></li>
+<dt><strong>403 Forbidden</strong>, reason <code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> Destination country not in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>, the whitelist is empty, the customer has no OutboundConfig, or the country of the destination number could not be determined.</p></li>
+<li><p><strong>Fix:</strong> Check the destination number, then add the country code via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;destination_whitelist&quot;:</span> <span class="pre">[&quot;us&quot;,</span> <span class="pre">&quot;gb&quot;]}</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>403 Forbidden</strong>, reason <code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The customer identity is not verified. Calls to phone numbers (<code class="docutils literal notranslate"><span class="pre">tel</span></code>) need a verified customer.</p></li>
+<li><p><strong>Fix:</strong> Complete the identity verification of the customer. A self-hosted installation prepares a verified customer.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>403 Forbidden</strong>, reason <code class="docutils literal notranslate"><span class="pre">CUSTOMER_NOT_ACTIVE</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The customer account is not active.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>402 Payment Required</strong>, reason <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The balance of the customer is not enough for the call.</p></li>
+<li><p><strong>Fix:</strong> Add balance, or use an account with the unlimited plan.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>409 Conflict</strong>, reason <code class="docutils literal notranslate"><span class="pre">NO_ROUTE_AVAILABLE</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> No provider route exists for the destination country, neither for the customer nor as a system default.</p></li>
+<li><p><strong>Fix:</strong> Create a provider and a route for the destination country.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>403 Forbidden</strong> <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code>, <strong>400 Bad Request</strong> <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code>, <strong>409 Conflict</strong> <code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCE_INVALID</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">source</span></code> of the call is not an active normal number of the customer, and no valid <code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code> can replace it. <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> is returned when a source was given, <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> when none was given, and <code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCE_INVALID</span></code> when the default number is configured but is not valid.</p></li>
+<li><p><strong>Fix:</strong> Use a number of the customer as <code class="docutils literal notranslate"><span class="pre">source</span></code>, or set <code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code> to one.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>503 Service Unavailable</strong>, reasons <code class="docutils literal notranslate"><span class="pre">OUTBOUND_CONFIG_UNAVAILABLE</span></code> and <code class="docutils literal notranslate"><span class="pre">BILLING_UNAVAILABLE</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The OutboundConfig or the balance of the customer could not be read, so the call is refused (fail closed).</p></li>
+<li><p><strong>Fix:</strong> Retry after a short delay.</p></li>
 </ul>
 </dd>
 </dl>
@@ -708,7 +755,7 @@
 <li><dl class="simple">
 <dt><strong>404 Not Found</strong> on <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/outbound_config</span></code>:</dt><dd><ul>
 <li><p><strong>Cause:</strong> No OutboundConfig has been created for this customer yet.</p></li>
-<li><p><strong>Fix:</strong> Contact support — OutboundConfig should be auto-created on account creation.</p></li>
+<li><p><strong>Fix:</strong> Create it with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs</span></code> (<code class="docutils literal notranslate"><span class="pre">ProjectSuperAdmin</span></code>), or contact support. An OutboundConfig is auto-created only when the customer is created through the API.</p></li>
 </ul>
 </dd>
 </dl>

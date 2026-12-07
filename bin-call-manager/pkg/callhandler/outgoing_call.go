@@ -74,13 +74,19 @@ func (h *callHandler) CreateCallsOutgoing(
 
 	resCalls := []*call.Call{}
 	resGroupcalls := []*groupcall.Groupcall{}
-	var groupcallTypedErr *cerrors.VoipbinError
+	var typedErr *cerrors.VoipbinError
 	for _, destination := range destinations {
 		switch {
 		case destination.Type == commonaddress.TypeSIP || destination.Type == commonaddress.TypeTel:
 			c, err := h.CreateCallOutgoing(ctx, uuid.Nil, customerID, flowID, uuid.Nil, masterCallID, uuid.Nil, source, destination, earlyExecution, connect, anonymous, metadata, variables)
 			if err != nil {
 				log.WithField("destination", destination).Errorf("Could not create an outgoing call. destination_type: %s, err: %v", destination.Type, err)
+
+				// keep the first typed refusal (whitelist, identity, balance, route, source...) so that, when every
+				// destination fails, the caller gets its 4xx status and reason instead of a generic 500.
+				if typedErr == nil {
+					typedErr = asTypedOutgoingError(err)
+				}
 				continue
 			}
 			log.WithField("call", c).Debugf("Created outgoing call. call_id: %s, destination_type: %s, destination_target: %s", c.ID, destination.Type, destination.Target)
@@ -96,9 +102,9 @@ func (h *callHandler) CreateCallsOutgoing(
 				// the caller gets its 4xx status instead of a generic 500.
 				// only this error is kept: any other error keeps returning the generic error.
 				var ve *cerrors.VoipbinError
-				if groupcallTypedErr == nil && stderrors.As(err, &ve) &&
+				if typedErr == nil && stderrors.As(err, &ve) &&
 					ve.Domain == string(commonoutline.ServiceNameCallManager) && ve.Reason == groupcallhandler.ReasonExtensionNotRegistered {
-					groupcallTypedErr = ve
+					typedErr = ve
 				}
 				continue
 			}
@@ -112,8 +118,8 @@ func (h *callHandler) CreateCallsOutgoing(
 	}
 
 	if len(resCalls) == 0 && len(resGroupcalls) == 0 {
-		if groupcallTypedErr != nil {
-			return nil, nil, groupcallTypedErr
+		if typedErr != nil {
+			return nil, nil, typedErr
 		}
 		return nil, nil, fmt.Errorf("all destinations failed to create outgoing calls")
 	}
@@ -195,9 +201,16 @@ func (h *callHandler) CreateCallOutgoing(
 	// A provider diagnosis call is an admin operation test that billing-manager does not charge, so it needs no balance.
 	if call.IsProviderDiagnosisMetadata(metadata) {
 		log.Debugf("Skip the balance validation for a provider diagnosis call. customer_id: %s", customerID)
-	} else if validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination); !validBalance {
-		log.Debugf("Could not pass the balance validation. customer_id: %s", customerID)
-		return nil, fmt.Errorf("could not pass the balance validation")
+	} else {
+		validBalance, errBalance := h.checkCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination)
+		switch {
+		case errBalance != nil:
+			log.Errorf("Could not check the balance. customer_id: %s, err: %v", customerID, errBalance)
+			return nil, errBillingUnavailable(errBalance)
+		case !validBalance:
+			log.Debugf("Could not pass the balance validation. customer_id: %s", customerID)
+			return nil, errInsufficientBalance()
+		}
 	}
 
 	// Fetch outbound config once for all non-internal customers.
@@ -211,7 +224,7 @@ func (h *callHandler) CreateCallOutgoing(
 		if cfgErr != nil {
 			log.Errorf("Could not get outbound config; rejecting call (fail-closed). err: %v", cfgErr)
 			outboundconfighandler.IncFetchError("db_error")
-			return nil, fmt.Errorf("could not get outbound config: %w", cfgErr)
+			return nil, errOutboundConfigUnavailable(cfgErr)
 		}
 		// Codec embedding is destination-type-specific.
 		// PSTN trunks negotiate codecs directly with the carrier via SDP; injecting a
@@ -236,7 +249,7 @@ func (h *callHandler) CreateCallOutgoing(
 				CustomerID:         customerID,
 				DestinationCountry: country,
 			})
-			return nil, outboundconfig.ErrDestinationNotWhitelisted
+			return nil, errDestinationNotWhitelisted()
 		}
 	}
 
@@ -246,9 +259,14 @@ func (h *callHandler) CreateCallOutgoing(
 	if destination.Type == commonaddress.TypeTel {
 		var err error
 		dialroutes, err = h.getDialroutes(ctx, customerID, &destination, metadata)
-		if err != nil || len(dialroutes) == 0 {
+		if err != nil {
 			log.Errorf("Could not get the dialroute. err: %v", err)
 			return nil, errors.Wrap(err, "could not get the dialroutes")
+		}
+		if len(dialroutes) == 0 {
+			// errors.Wrap(nil, ...) is nil, so an empty list must not share the branch above.
+			log.Errorf("There is no dialroute for the destination. customer_id: %s", customerID)
+			return nil, errNoRouteAvailable()
 		}
 		dialrouteID = dialroutes[0].ID
 	}
@@ -265,15 +283,15 @@ func (h *callHandler) CreateCallOutgoing(
 	channelID := h.utilHandler.UUIDCreate().String()
 
 	// validate and resolve the source address for outgoing call
-	s := h.getValidatedSourceForOutgoingCall(ctx, source, destination, cu, outboundCfg, metadata)
-	if s == nil {
-		log.Errorf("No valid source number available for outgoing call.")
+	s, errSource := h.getValidatedSourceForOutgoingCall(ctx, source, destination, cu, outboundCfg, metadata)
+	if errSource != nil {
+		log.Errorf("No valid source number available for outgoing call. err: %v", errSource)
 		if af.ID != uuid.Nil {
 			if _, errStop := h.reqHandler.FlowV1ActiveflowStop(ctx, af.ID); errStop != nil {
 				log.Errorf("Could not stop orphaned activeflow. activeflow_id: %s, err: %v", af.ID, errStop)
 			}
 		}
-		return nil, fmt.Errorf("no valid source number available for outgoing call")
+		return nil, errSource
 	}
 
 	// normalize anonymous flag: only "yes" and "no" are valid; everything else defaults to "auto"
@@ -828,7 +846,13 @@ func setChannelVariablesCallerID(variables map[string]string, c *call.Call, anon
 // 2. Belong to the customer as a normal (non-virtual) number
 // If either condition fails, it falls back to OutboundConfig.DefaultOutgoingSourceNumberID
 // (re-validated against number-manager because stored values may be stale).
-// If no valid source can be determined, it returns nil.
+// If no valid source can be determined, it returns a typed error that tells why:
+//   - the default source lookup failed, or the lookup of the given source failed and the default did not help:
+//     SOURCE_LOOKUP_FAILED
+//   - the default source number is configured but not valid: DEFAULT_SOURCE_INVALID
+//   - no default source number is configured and a source was given: SOURCE_NOT_OWNED
+//   - no default source number is configured and no source was given: SOURCE_REQUIRED
+//
 // For non-tel destinations, the source is returned as-is.
 //
 // If metadata contains MetadataKeySkipSourceValidation == true, all of the above is
@@ -842,7 +866,7 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 	cu *cucustomer.Customer,
 	outboundCfg *outboundconfig.OutboundConfig,
 	metadata map[string]interface{},
-) *commonaddress.Address {
+) (*commonaddress.Address, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "getValidatedSourceForOutgoingCall",
 		"source":      source,
@@ -851,7 +875,7 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 
 	// non-tel destinations don't need source validation
 	if destination.Type != commonaddress.TypeTel {
-		return &source
+		return &source, nil
 	}
 
 	// metadata opts out of customer-ownership validation entirely
@@ -861,7 +885,7 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 	// so its presence itself is not a signal operators need to alert on.
 	if skip, ok := metadata[call.MetadataKeySkipSourceValidation].(bool); ok && skip {
 		log.Debug("Source validation skipped per metadata.")
-		return &source
+		return &source, nil
 	}
 
 	// Defensive guard: cu is never nil at this point because CreateCallOutgoing
@@ -872,11 +896,15 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 	// or supplying a valid customer-owned source.
 	if cu == nil {
 		log.Infof("Customer info not available. Skipping source number validation.")
-		return &source
+		return &source, nil
 	}
 	log = log.WithField("customer_id", cu.ID)
 
+	// a source is given when its target is not blank. A given source that fails below is reported as not owned.
+	sourceGiven := strings.TrimSpace(source.Target) != ""
+
 	// validate source: must be E.164 format and belong to the customer as a normal number
+	var errLookup error
 	if strings.HasPrefix(source.Target, "+") {
 		filters := map[nmnumber.Field]any{
 			nmnumber.FieldCustomerID: cu.ID,
@@ -889,9 +917,10 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 		switch {
 		case err != nil:
 			log.Errorf("Could not validate source number ownership. source: %s, err: %v", source.Target, err)
+			errLookup = err
 		case len(nums) > 0:
 			log.Debugf("Source number validated. source: %s", source.Target)
-			return &source
+			return &source, nil
 		default:
 			log.Infof("Source number is not a valid normal number owned by the customer. source: %s", source.Target)
 		}
@@ -900,11 +929,17 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 	}
 
 	// source is not valid; fall back to OutboundConfig.DefaultOutgoingSourceNumberID.
-	// outboundCfg may legitimately be nil (non-tel destination, internal-system caller,
-	// or transient fetch failure handled at the call site).
+	// outboundCfg may legitimately be nil (internal-system caller): it counts as no default source.
 	if outboundCfg == nil || outboundCfg.DefaultOutgoingSourceNumberID == uuid.Nil {
-		log.Infof("No valid source number available. Rejecting call.")
-		return nil
+		log.Infof("No default source number is configured. Rejecting call.")
+		switch {
+		case errLookup != nil:
+			return nil, errSourceLookupFailed(errLookup)
+		case sourceGiven:
+			return nil, errSourceNotOwned()
+		default:
+			return nil, errSourceRequired()
+		}
 	}
 
 	// Re-validate against the same filters as the caller-supplied path above —
@@ -918,10 +953,17 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 		nmnumber.FieldDeleted:    false,
 	}
 	nums, err := h.reqHandler.NumberV1NumberList(ctx, "", 1, filters)
-	if err != nil || len(nums) == 0 {
+	if err != nil {
+		log.WithField("number_id", outboundCfg.DefaultOutgoingSourceNumberID).Errorf("Could not look up the default outgoing source number. err: %v", err)
+		return nil, errSourceLookupFailed(err)
+	}
+	if len(nums) == 0 {
 		log.WithField("number_id", outboundCfg.DefaultOutgoingSourceNumberID).
-			Errorf("Default outgoing source number is not valid (released, wrong customer, inactive, or virtual). err: %v", err)
-		return nil
+			Errorf("Default outgoing source number is not valid (released, wrong customer, inactive, or virtual).")
+		if errLookup != nil {
+			return nil, errSourceLookupFailed(errLookup)
+		}
+		return nil, errDefaultSourceInvalid()
 	}
 	defaultNum := nums[0]
 	log.WithField("number", defaultNum).Debugf("Applying outbound_config default outgoing source number. number_id: %s, number: %s", defaultNum.ID, defaultNum.Number)
@@ -929,5 +971,5 @@ func (h *callHandler) getValidatedSourceForOutgoingCall(
 		Type:       commonaddress.TypeTel,
 		Target:     defaultNum.Number,
 		TargetName: defaultNum.Number,
-	}
+	}, nil
 }

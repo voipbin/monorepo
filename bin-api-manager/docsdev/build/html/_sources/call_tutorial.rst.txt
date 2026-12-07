@@ -97,6 +97,11 @@ When a destination has ``"type": "extension"`` and no SIP phone is currently reg
 
 Register a SIP phone for the extension and retry the request. Retrying without registering the phone returns the same error.
 
+Calling a phone number that is refused
+--------------------------------------
+
+A call to a ``tel`` destination is checked before it is placed. When every destination of the request fails, the API returns the first check that failed as a ``4xx`` (or ``503``) response with a reason, and no call is created. The reasons are: ``DESTINATION_NOT_WHITELISTED`` (403), ``IDENTITY_VERIFICATION_REQUIRED`` (403), ``CUSTOMER_NOT_ACTIVE`` (403), ``INSUFFICIENT_BALANCE`` (402), ``NO_ROUTE_AVAILABLE`` (409), ``SOURCE_NOT_OWNED`` (403), ``SOURCE_REQUIRED`` (400), ``DEFAULT_SOURCE_INVALID`` (409), ``OUTBOUND_CONFIG_UNAVAILABLE`` (503) and ``BILLING_UNAVAILABLE`` (503). The cause and the fix of each one are in :ref:`the error reference <error-reason-catalog>` and in the :ref:`OutboundConfig overview <outbound-config-overview>`.
+
 Passing custom variables into the call's flow
 ---------------------------------------------
 
