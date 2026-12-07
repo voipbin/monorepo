@@ -62,8 +62,14 @@ func runRegister(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(errValidate, "invalid phone number")
 	}
 
-	callFlowID := uuid.FromStringOrNil(viper.GetString("call-flow-id"))
-	messageFlowID := uuid.FromStringOrNil(viper.GetString("message-flow-id"))
+	callFlowID, err := parseOptionalUUID(viper.GetString("call-flow-id"))
+	if err != nil {
+		return errors.Wrap(err, "invalid call-flow-id")
+	}
+	messageFlowID, err := parseOptionalUUID(viper.GetString("message-flow-id"))
+	if err != nil {
+		return errors.Wrap(err, "invalid message-flow-id")
+	}
 
 	handler, err := initHandler()
 	if err != nil {
@@ -77,6 +83,20 @@ func runRegister(cmd *cobra.Command, args []string) error {
 
 	fmt.Fprintln(os.Stderr, registerBillingNotice)
 	return printJSON(res)
+}
+
+// parseOptionalUUID parses a flow id option. An empty value is uuid.Nil, a value that is not a UUID is an error so that
+// a mistyped flow id does not register a number without a flow.
+func parseOptionalUUID(v string) (uuid.UUID, error) {
+	if v == "" {
+		return uuid.Nil, nil
+	}
+	res, err := uuid.FromString(v)
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("the value is not a UUID")
+	}
+
+	return res, nil
 }
 
 // validateRegisterNumber checks the number of the register command. The virtual number range is created with

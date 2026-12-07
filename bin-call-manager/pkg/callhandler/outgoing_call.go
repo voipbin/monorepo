@@ -205,7 +205,7 @@ func (h *callHandler) CreateCallOutgoing(
 		validBalance, errBalance := h.checkCustomerBalance(ctx, id, customerID, call.DirectionOutgoing, source, destination)
 		switch {
 		case errBalance != nil:
-			log.Debugf("Could not check the balance. customer_id: %s", customerID)
+			log.Errorf("Could not check the balance. customer_id: %s, err: %v", customerID, errBalance)
 			return nil, errBillingUnavailable(errBalance)
 		case !validBalance:
 			log.Debugf("Could not pass the balance validation. customer_id: %s", customerID)

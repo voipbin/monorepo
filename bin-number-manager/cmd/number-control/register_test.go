@@ -264,3 +264,30 @@ func Test_register_e2e(t *testing.T) {
 		t.Errorf("Wrong match. expect: no number after the delete, got: %v, err: %v", found, err)
 	}
 }
+
+func Test_parseOptionalUUID(t *testing.T) {
+	tests := []struct {
+		name string
+
+		value string
+
+		expectRes uuid.UUID
+		expectErr bool
+	}{
+		{"empty is nil", "", uuid.Nil, false},
+		{"valid", "b1000000-0000-4000-8000-0000000000a1", uuid.FromStringOrNil("b1000000-0000-4000-8000-0000000000a1"), false},
+		{"mistyped is an error", "not-a-uuid", uuid.Nil, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res, err := parseOptionalUUID(tt.value)
+			if (err != nil) != tt.expectErr {
+				t.Fatalf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
+			}
+			if res != tt.expectRes {
+				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
+			}
+		})
+	}
+}
