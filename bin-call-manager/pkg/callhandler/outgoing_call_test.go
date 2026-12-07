@@ -3055,6 +3055,58 @@ func Test_getValidatedSourceForOutgoingCall(t *testing.T) {
 			expectRes:   nil,
 		},
 		{
+			name:         "no source given and nil cfg is SOURCE_REQUIRED",
+			expectReason: call.ReasonSourceRequired,
+			source: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "",
+			},
+			destination: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0002",
+			},
+			customer: &cucustomer.Customer{
+				ID: uuid.FromStringOrNil("a0000000-0000-0000-0000-000000000001"),
+			},
+			outboundCfg: nil,
+		},
+		{
+			name:         "blank source and cfg without a default source is SOURCE_REQUIRED",
+			expectReason: call.ReasonSourceRequired,
+			source: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "   ",
+			},
+			destination: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0002",
+			},
+			customer: &cucustomer.Customer{
+				ID: uuid.FromStringOrNil("a0000000-0000-0000-0000-000000000001"),
+			},
+			outboundCfg: &outboundconfig.OutboundConfig{},
+		},
+		{
+			name:         "source lookup error wins over an invalid default source",
+			expectReason: call.ReasonSourceLookupFailed,
+			source: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0001",
+			},
+			destination: commonaddress.Address{
+				Type:   commonaddress.TypeTel,
+				Target: "+821****0002",
+			},
+			customer: &cucustomer.Customer{
+				ID: uuid.FromStringOrNil("a0000000-0000-0000-0000-000000000001"),
+			},
+			outboundCfg: &outboundconfig.OutboundConfig{
+				DefaultOutgoingSourceNumberID: defaultNumberID,
+			},
+			responseNumErr:         fmt.Errorf("number service error"),
+			responseDefaultNumbers: []nmnumber.Number{},
+		},
+		{
 			name:         "source not owned by customer with cfg DefaultOutgoingSourceNumberID == uuid.Nil",
 			expectReason: call.ReasonSourceNotOwned,
 			source: commonaddress.Address{

@@ -280,6 +280,8 @@ func Test_translateOutgoingCallRefusals(t *testing.T) {
 		{"source not owned", cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "SOURCE_NOT_OWNED", "x"), 403, "SOURCE_NOT_OWNED"},
 		{"source required", cerrors.InvalidArgument(commonoutline.ServiceNameCallManager, "SOURCE_REQUIRED", "x"), 400, "SOURCE_REQUIRED"},
 		{"default source invalid", cerrors.FailedPrecondition(commonoutline.ServiceNameCallManager, "DEFAULT_SOURCE_INVALID", "x"), 409, "DEFAULT_SOURCE_INVALID"},
+		{"billing unavailable", cerrors.Unavailable(commonoutline.ServiceNameCallManager, "BILLING_UNAVAILABLE", "x"), 503, "BILLING_UNAVAILABLE"},
+		{"source lookup failed", cerrors.Internal(commonoutline.ServiceNameCallManager, "SOURCE_LOOKUP_FAILED", "x"), 500, "SOURCE_LOOKUP_FAILED"},
 		{"outbound config unavailable", cerrors.Unavailable(commonoutline.ServiceNameCallManager, "OUTBOUND_CONFIG_UNAVAILABLE", "x"), 503, "OUTBOUND_CONFIG_UNAVAILABLE"},
 		{"extension not registered keeps its 409", cerrors.FailedPrecondition(commonoutline.ServiceNameCallManager, "EXTENSION_NOT_REGISTERED", "x"), 409, "EXTENSION_NOT_REGISTERED"},
 		{"no number provider", cerrors.FailedPrecondition(commonoutline.ServiceNameNumberManager, "NO_PROVIDER_AVAILABLE", "x"), 409, "NO_PROVIDER_AVAILABLE"},
