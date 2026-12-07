@@ -417,7 +417,7 @@ func (r *run) stepsHistory(ctx context.Context) {
 			r.log().Errorf("Could not get the call counts. err: %v", err)
 			var ve *cerrors.VoipbinError
 			if stderrors.As(err, &ve) && ve.Status == cerrors.StatusResourceExhausted {
-				return skippedBy(hintProbeBusy, "")
+				return skipped(hintProbeBusy, "The call history query is busy, so the check was not run. Try again later.", map[string]any{})
 			}
 			return skippedBy(hintCheckUnavailable, "")
 		}

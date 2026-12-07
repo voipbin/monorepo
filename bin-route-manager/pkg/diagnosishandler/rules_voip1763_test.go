@@ -357,3 +357,16 @@ func Test_ruleRealMedia_codecSkipped(t *testing.T) {
 		}
 	})
 }
+
+func Test_judgeQuality_sampleBoundary(t *testing.T) {
+	bad := func(packets int) *tmsipmessage.RTCPStats {
+		return &tmsipmessage.RTCPStats{MOS: 2, PacketLossPct: 10, Jitter: 100, RTPPackets: packets}
+	}
+
+	if q := judgeQuality(bad(mediaMinPackets - 1)); q.skipped != "short_sample" || q.mosLow || q.lossHigh || q.jitterHigh {
+		t.Errorf("Wrong match. 249 packets must not be judged: %+v", q)
+	}
+	if q := judgeQuality(bad(mediaMinPackets)); q.skipped != "" || !q.mosLow || !q.lossHigh || !q.jitterHigh {
+		t.Errorf("Wrong match. 250 packets must be judged: %+v", q)
+	}
+}

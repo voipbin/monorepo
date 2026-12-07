@@ -776,7 +776,7 @@ direction. VoIPBin does not bill the call; the carrier can still charge it.</p><
 <td><p>OPTIONS answers were mixed (some good, some failed) without a hard failure.</p></td>
 </tr>
 <tr class="row-odd"><td><p>check_unavailable</p></td>
-<td><p>The signaling check could not run. The step is skipped. The evidence holds the
+<td><p>The check could not run (signaling, call history or route list). The step is skipped. The evidence holds the
 detail.</p></td>
 </tr>
 <tr class="row-even"><td><p>probe_busy</p></td>
@@ -865,7 +865,7 @@ the step could not check it. The step is a warning.</p></td>
 </tr>
 <tr class="row-odd"><td><p>history_high_failure</p></td>
 <td><p>A large share (20 percent or more) of the calls that ended on the provider in
-the last 24 hours had a failed hangup. Failed hangups also come from numbers
+the last 24 hours had the hangup reason <code class="docutils literal notranslate"><span class="pre">failed</span></code>. Failed hangups also come from numbers
 that cannot be routed, so look at the calls. The step is a warning.</p></td>
 </tr>
 <tr class="row-even"><td><p>history_insufficient_sample</p></td>

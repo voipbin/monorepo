@@ -140,3 +140,38 @@ func Test_DialrouteStats_limiter(t *testing.T) {
 		}
 	})
 }
+
+func Test_DialrouteStats_limitsAreInclusive(t *testing.T) {
+	now := time.Now().UTC()
+
+	maxIDs := make([]uuid.UUID, dialrouteStatsMaxIDs)
+	for i := range maxIDs {
+		maxIDs[i] = uuid.Must(uuid.NewV4())
+	}
+
+	tests := []struct {
+		name  string
+		ids   []uuid.UUID
+		start time.Time
+		end   time.Time
+	}{
+		{"exactly the id limit", maxIDs, now.Add(-time.Hour), now},
+		{"exactly the window limit", maxIDs[:1], now.Add(-dialrouteStatsMaxWindow), now},
+		{"an end just inside the future limit", maxIDs[:1], now.Add(time.Minute), now.Add(dialrouteStatsMaxFuture - time.Second)},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockDB := dbhandler.NewMockDBHandler(mc)
+			h := &callHandler{db: mockDB}
+			mockDB.EXPECT().CallDialrouteStats(gomock.Any(), tt.ids, tt.start, tt.end).Return(&dialroutestat.Stats{}, nil)
+
+			if _, err := h.DialrouteStats(context.Background(), tt.ids, tt.start, tt.end); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
+	}
+}

@@ -92,7 +92,7 @@ Each step has a ``status``, a one line English ``summary``, ``evidence`` with me
 hint_code                     Meaning
 ============================= ==============================================================================
 intermittent                  OPTIONS answers were mixed (some good, some failed) without a hard failure.
-check_unavailable             The signaling check could not run. The step is skipped. The evidence holds the
+check_unavailable             The check could not run (signaling, call history or route list). The step is skipped. The evidence holds the
                               detail.
 probe_busy                    The probe component or the call history query was busy. The step is skipped.
                               Try again later.
@@ -129,7 +129,7 @@ high_latency                  The OPTIONS answers were good but the slowest one 
 ipv6_only                     The hostname has IPv6 addresses only. The allow list holds IPv4 addresses, so
                               the step could not check it. The step is a warning.
 history_high_failure          A large share (20 percent or more) of the calls that ended on the provider in
-                              the last 24 hours had a failed hangup. Failed hangups also come from numbers
+                              the last 24 hours had the hangup reason ``failed``. Failed hangups also come from numbers
                               that cannot be routed, so look at the calls. The step is a warning.
 history_insufficient_sample   Fewer than 20 calls in the window. The step is skipped.
 media_quality_poor            The call quality that was measured is poor (low MOS, high packet loss or high

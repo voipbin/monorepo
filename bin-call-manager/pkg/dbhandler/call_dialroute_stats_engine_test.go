@@ -22,7 +22,8 @@ import (
 //
 //	CALL_ENGINE_DSN='user:pass@tcp(127.0.0.1:PORT)/dbname?parseTime=true' go test -tags dbengine ./pkg/dbhandler/ -run Test_CallDialrouteStats_engine
 //
-// Use a throwaway database: the test creates call_calls from the baseline migration and drops it at the end.
+// Use a throwaway database with the utf8 character set (as the production schema does; with the utf8mb4 default of MySQL 8.0 the
+// baseline index on the 1024 character target columns is too long). The test creates call_calls from the baseline migration and drops it at the end.
 func Test_CallDialrouteStats_engine(t *testing.T) {
 	dsn := os.Getenv("CALL_ENGINE_DSN")
 	if dsn == "" {
