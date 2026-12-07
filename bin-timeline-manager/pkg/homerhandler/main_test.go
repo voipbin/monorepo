@@ -3,6 +3,7 @@ package homerhandler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -89,7 +90,7 @@ func homerCalls() []homerCall {
 			call: func(h HomerHandler, ctx context.Context, callID string, from, to time.Time) (any, error) {
 				return h.GetPcap(ctx, callID, from, to)
 			},
-			okBody:    "pcap-bytes",
+			okBody:    "pcap-bytes-longer-than-the-global-header",
 			path:      "/api/v3/export/call/messages/pcap",
 			searchKey: "1_call",
 			limit:     1000,
@@ -258,6 +259,15 @@ func Test_homer_pcap_204(t *testing.T) {
 			}
 			if b, _ := res.([]byte); len(b) != 0 {
 				t.Errorf("Wrong match. expect: empty body, got: %d bytes", len(b))
+			}
+
+			// an empty call table result makes GetPcap search the default table too.
+			expectHits := int32(1)
+			if hc.name == "GetPcap" {
+				expectHits = 2
+			}
+			if f.hits.Load() != expectHits {
+				t.Errorf("Wrong match. expect: %d hits, got: %d", expectHits, f.hits.Load())
 			}
 		})
 	}
@@ -500,22 +510,214 @@ func Test_GetSIPMessages_equal_times_keep_response_order(t *testing.T) {
 }
 
 func Test_GetPcap_returns_body_as_is(t *testing.T) {
-	f := newFakeHomer(t, http.StatusOK, "\x00\x01pcap\xff")
+	// longer than the pcap global header, so there is no second search.
+	raw := "\x00\x01pcap\xff-longer-than-the-global-header"
+	f := newFakeHomer(t, http.StatusOK, raw)
 	h := NewHomerHandler(f.srv.URL, "test-token")
 
 	res, err := h.GetPcap(context.Background(), "call-abc", testFrom, testTo)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	if string(res) != "\x00\x01pcap\xff" {
+	if string(res) != raw {
 		t.Errorf("Wrong match. expect: the raw bytes, got: %q", res)
+	}
+	if f.hits.Load() != 1 {
+		t.Errorf("Wrong match. expect: 1 hit, got: %d", f.hits.Load())
 	}
 
 	res, err = h.GetRTCPPcap(context.Background(), "call-abc", testFrom, testTo)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	if string(res) != "\x00\x01pcap\xff" {
+	if string(res) != raw {
 		t.Errorf("Wrong match. expect: the raw bytes, got: %q", res)
+	}
+}
+
+// sequenceAnswer is the answer of sequenceHomer to one request.
+type sequenceAnswer struct {
+	status int
+	body   string
+	// hook runs before the answer is written, with the request of the answer.
+	hook func(r *http.Request)
+}
+
+// sequenceHomer is a recording httptest server that answers its requests one by one from a list.
+type sequenceHomer struct {
+	srv *httptest.Server
+
+	mu       sync.Mutex
+	requests [][]byte
+}
+
+func newSequenceHomer(t *testing.T, answers []sequenceAnswer) *sequenceHomer {
+	t.Helper()
+
+	f := &sequenceHomer{}
+	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+
+		f.mu.Lock()
+		idx := len(f.requests)
+		f.requests = append(f.requests, b)
+		f.mu.Unlock()
+
+		if idx >= len(answers) {
+			w.WriteHeader(http.StatusInternalServerError)
+			return
+		}
+
+		ans := answers[idx]
+		if ans.hook != nil {
+			ans.hook(r)
+		}
+		w.WriteHeader(ans.status)
+		_, _ = w.Write([]byte(ans.body))
+	}))
+	t.Cleanup(f.srv.Close)
+
+	return f
+}
+
+// searchKeys returns the search key of every recorded request, in the order of the requests.
+func (f *sequenceHomer) searchKeys(t *testing.T) []string {
+	t.Helper()
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	res := []string{}
+	for _, b := range f.requests {
+		var payload struct {
+			Param struct {
+				Search map[string]map[string]any `json:"search"`
+			} `json:"param"`
+		}
+		if err := json.Unmarshal(b, &payload); err != nil {
+			t.Fatalf("Wrong match. could not decode the request body: %v", err)
+		}
+		if len(payload.Param.Search) != 1 {
+			t.Fatalf("Wrong match. expect: exactly one search key per request, got: %v", payload.Param.Search)
+		}
+		for k, v := range payload.Param.Search {
+			if v["hepid"] != float64(1) || !reflect.DeepEqual(v["callid"], []any{"call-abc"}) {
+				t.Errorf("Wrong match. expect: hepid 1 and the call id, got: %v", v)
+			}
+			res = append(res, k)
+		}
+	}
+
+	return res
+}
+
+func Test_GetPcap_default_table_fallback(t *testing.T) {
+	headerOnly := strings.Repeat("h", pcapGlobalHeaderLen)
+	withPackets := strings.Repeat("p", pcapGlobalHeaderLen+10)
+
+	tests := []struct {
+		name string
+
+		answers []sequenceAnswer
+
+		expectKeys []string
+		expectRes  string
+	}{
+		{
+			name:       "call table has packets",
+			answers:    []sequenceAnswer{{status: 200, body: withPackets}},
+			expectKeys: []string{"1_call"},
+			expectRes:  withPackets,
+		},
+		{
+			name:       "boundary 25 bytes has no second search",
+			answers:    []sequenceAnswer{{status: 200, body: strings.Repeat("a", pcapGlobalHeaderLen+1)}},
+			expectKeys: []string{"1_call"},
+			expectRes:  strings.Repeat("a", pcapGlobalHeaderLen+1),
+		},
+		{
+			name:       "call table empty body, default table has packets",
+			answers:    []sequenceAnswer{{status: 204}, {status: 200, body: withPackets}},
+			expectKeys: []string{"1_call", "1_default"},
+			expectRes:  withPackets,
+		},
+		{
+			name:       "call table 23 bytes, default table has packets",
+			answers:    []sequenceAnswer{{status: 200, body: strings.Repeat("a", pcapGlobalHeaderLen-1)}, {status: 200, body: withPackets}},
+			expectKeys: []string{"1_call", "1_default"},
+			expectRes:  withPackets,
+		},
+		{
+			name:       "call table header only, default table has packets",
+			answers:    []sequenceAnswer{{status: 200, body: headerOnly}, {status: 200, body: withPackets}},
+			expectKeys: []string{"1_call", "1_default"},
+			expectRes:  withPackets,
+		},
+		{
+			name:       "both tables header only",
+			answers:    []sequenceAnswer{{status: 200, body: headerOnly}, {status: 200, body: strings.Repeat("d", pcapGlobalHeaderLen)}},
+			expectKeys: []string{"1_call", "1_default"},
+			expectRes:  strings.Repeat("d", pcapGlobalHeaderLen),
+		},
+		{
+			name:       "default table search fails, the call table result is returned",
+			answers:    []sequenceAnswer{{status: 200, body: headerOnly}, {status: 400, body: "invalid search profile key"}},
+			expectKeys: []string{"1_call", "1_default"},
+			expectRes:  headerOnly,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newSequenceHomer(t, tt.answers)
+			h := NewHomerHandler(f.srv.URL, "test-token")
+
+			res, err := h.GetPcap(context.Background(), "call-abc", testFrom, testTo)
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if string(res) != tt.expectRes {
+				t.Errorf("Wrong match.\nexpect: %q\ngot: %q", tt.expectRes, res)
+			}
+			if keys := f.searchKeys(t); !reflect.DeepEqual(keys, tt.expectKeys) {
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectKeys, keys)
+			}
+		})
+	}
+}
+
+func Test_GetPcap_call_table_failure_is_an_error(t *testing.T) {
+	f := newSequenceHomer(t, []sequenceAnswer{{status: 500}, {status: 200, body: strings.Repeat("p", 40)}})
+	h := NewHomerHandler(f.srv.URL, "test-token")
+
+	_, err := h.GetPcap(context.Background(), "call-abc", testFrom, testTo)
+	if err == nil || !strings.Contains(err.Error(), "non-success status") {
+		t.Errorf("Wrong match. expect error containing: non-success status, got: %v", err)
+	}
+	if keys := f.searchKeys(t); !reflect.DeepEqual(keys, []string{"1_call"}) {
+		t.Errorf("Wrong match. expect: only the call table search, got: %v", keys)
+	}
+}
+
+func Test_GetPcap_default_table_search_cancelled(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	f := newSequenceHomer(t, []sequenceAnswer{
+		{status: 200, body: strings.Repeat("h", pcapGlobalHeaderLen)},
+		{status: 200, body: strings.Repeat("p", 40), hook: func(r *http.Request) {
+			// cancel while the second request is open and hold the answer until the client has gone.
+			cancel()
+			<-r.Context().Done()
+		}},
+	})
+	h := NewHomerHandler(f.srv.URL, "test-token")
+
+	_, err := h.GetPcap(ctx, "call-abc", testFrom, testTo)
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("Wrong match. expect: context canceled, got: %v", err)
+	}
+	if keys := f.searchKeys(t); !reflect.DeepEqual(keys, []string{"1_call", "1_default"}) {
+		t.Errorf("Wrong match. expect: both searches, got: %v", keys)
 	}
 }

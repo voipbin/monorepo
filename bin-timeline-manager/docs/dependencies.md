@@ -51,7 +51,7 @@ This service subscribes (read-only) to event queues from 27 services:
 |-----------|---------|
 | ClickHouse | Primary event storage (time-series, high-throughput inserts) |
 | RabbitMQ | RPC transport (request queue) and event fan-in (27 subscription queues) |
-| Homer API | SIP analysis and PCAP retrieval (external service) |
+| Homer API | SIP analysis and PCAP retrieval (external service). The SIP PCAP export searches the call table (`1_call`) and, when it has no packet, the default table (`1_default`, where OPTIONS is kept) |
 | GCS | Google Cloud Storage bucket (for PCAP/capture archival) |
 
 ## Downstream Consumers

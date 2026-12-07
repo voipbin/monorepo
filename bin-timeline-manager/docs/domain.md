@@ -72,6 +72,8 @@ The subscribe handler processes incoming events in batches before inserting into
 
 The `/v1/sip/analysis` and `/v1/sip/pcap` endpoints proxy requests to a Homer API instance (configured via `homer_api_address` and `homer_auth_token`). Homer stores SIP signalling capture data separately from the event timeline.
 
+Homer keeps INVITE-family messages (INVITE, ACK, BYE, CANCEL, UPDATE, PRACK, REFER, INFO, NOTIFY) in its call table and other methods such as OPTIONS in its default table. The SIP PCAP export (`homerhandler.GetPcap`) searches the call table (search key `1_call`) first. When that answer holds no packet (empty, or only the 24 byte pcap global header) it searches the default table (`1_default`) once and returns that answer, which is how the OPTIONS packets of a provider diagnosis are found. A failure of the second search is logged and the call table answer is returned, except when the context is cancelled. The SIP message list (`GetSIPMessages`) and the RTCP export (`5_default`) are unchanged.
+
 ### Event Sources Subscribed
 
 This service subscribes to 27 queues covering all platform services:
