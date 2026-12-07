@@ -35,6 +35,7 @@ import (
 	call "monorepo/bin-call-manager/models/call"
 	channel "monorepo/bin-call-manager/models/channel"
 	confbridge "monorepo/bin-call-manager/models/confbridge"
+	dialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	dialspec "monorepo/bin-call-manager/models/dialspec"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
@@ -122,6 +123,7 @@ import (
 	widget "monorepo/bin-webchat-manager/models/widget"
 	webhook "monorepo/bin-webhook-manager/models/webhook"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -2257,6 +2259,21 @@ func (m *MockRequestHandler) CallV1CallDelete(ctx context.Context, callID uuid.U
 func (mr *MockRequestHandlerMockRecorder) CallV1CallDelete(ctx, callID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallDelete", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallDelete), ctx, callID)
+}
+
+// CallV1CallDialrouteStats mocks base method.
+func (m *MockRequestHandler) CallV1CallDialrouteStats(ctx context.Context, dialrouteIDs []uuid.UUID, start, end time.Time) (*dialroutestat.Stats, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1CallDialrouteStats", ctx, dialrouteIDs, start, end)
+	ret0, _ := ret[0].(*dialroutestat.Stats)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallV1CallDialrouteStats indicates an expected call of CallV1CallDialrouteStats.
+func (mr *MockRequestHandlerMockRecorder) CallV1CallDialrouteStats(ctx, dialrouteIDs, start, end any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallDialrouteStats", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallDialrouteStats), ctx, dialrouteIDs, start, end)
 }
 
 // CallV1CallExternalMediaStart mocks base method.

@@ -113,6 +113,44 @@ const (
 	EvMOS                = "mos"
 	EvPacketLossPct      = "packet_loss_pct"
 	EvJitter             = "jitter"
+
+	// static.tech
+	EvTechPrefixBadChars   = "tech_prefix_bad_chars"
+	EvTechPostfixBadChars  = "tech_postfix_bad_chars"
+	EvTechHeaderCount      = "tech_header_count"
+	EvTechHeaderControlCnt = "tech_header_control_count"
+
+	// static.health
+	EvHealthStatus     = "health_status"
+	EvHealthResultCode = "health_result_code"
+	EvHealthAgeSec     = "health_age_sec"
+	EvHealthStale      = "health_stale"
+	EvHealthCheckedAt  = "health_checked_at" // admin only
+
+	// signal.options
+	EvRTTMsThreshold = "rtt_ms_threshold"
+
+	// inbound.allowlist
+	EvIPv6Count = "ipv6_count"
+
+	// history.calls
+	EvHistoryWindowHours = "history_window_hours"
+	EvHistoryRoutes      = "history_routes"
+	EvCallsTotal         = "calls_total"
+	EvCallsAnswered      = "calls_answered"
+	EvCallsFailed        = "calls_failed"
+	EvCallsFailedPct     = "calls_failed_pct"
+	EvCallsAnsweredPct   = "calls_answered_pct"
+	EvHangupReasons      = "hangup_reasons" // admin only
+
+	// real_call.media
+	EvMOSLow          = "mos_low"
+	EvLossHigh        = "loss_high"
+	EvJitterHigh      = "jitter_high"
+	EvCodecNotOffered = "codec_not_offered"
+	EvQualitySkipped  = "quality_skipped"
+	EvCodecSkipped    = "codec_skipped"
+	EvProviderCodecs  = "provider_codecs"
 )
 
 // helperEvidenceKeys is the allowlist of evidence keys per step that may go to the LLM helper (AC9).
@@ -121,15 +159,18 @@ const (
 var helperEvidenceKeys = map[string][]string{
 	StepStaticFields:      {EvHostnameEmpty, EvHostnameHasPort, EvHostnameBadChars, EvCodecInvalidCount, EvHeaderSkippedCount},
 	StepStaticPreview:     {EvRequestURIShape, EvHeaderNames, EvHeaderSkippedCount, EvRoutesTotal, EvProviderPosition},
+	StepStaticTech:        {EvTechPrefixBadChars, EvTechPostfixBadChars, EvTechHeaderCount, EvTechHeaderControlCnt},
+	StepStaticHealth:      {EvHealthStatus, EvHealthResultCode, EvHealthAgeSec, EvHealthStale},
 	StepSignalDNS:         {EvDNSResult, EvIPCount, EvCheckDetail},
-	StepSignalOptions:     {EvAttemptCodes, EvRTTMsMax, EvCheckDetail},
-	StepInboundAllowlist:  {EvIPCount, EvNotAllowedCount, EvCheckDetail},
+	StepSignalOptions:     {EvAttemptCodes, EvRTTMsMax, EvRTTMsThreshold, EvCheckDetail},
+	StepInboundAllowlist:  {EvIPCount, EvIPv6Count, EvNotAllowedCount, EvCheckDetail},
 	StepInboundNumber:     {EvNumberFound, EvFlowSet},
 	StepInboundObserve:    {EvArrived, EvFlowStarted, EvSourceIPKnown},
 	StepInviteProbeResult: {EvOutcome, EvFinalCode, EvProvisional, EvFirstResponseMs, EvFinalMs, EvHeadersOmitted, EvCheckDetail},
 	StepRealCallConnect:   {EvHangupReason, EvAnswered, EvRingMs},
 	StepRealCallDTMF:      {EvDigitsReceived},
-	StepRealCallMedia:     {EvInboundPackets, EvOutboundPackets, EvNegotiatedCodec, EvMOS, EvPacketLossPct, EvJitter},
+	StepRealCallMedia:     {EvInboundPackets, EvOutboundPackets, EvNegotiatedCodec, EvMOS, EvPacketLossPct, EvJitter, EvMOSLow, EvLossHigh, EvJitterHigh, EvCodecNotOffered, EvQualitySkipped, EvCodecSkipped, EvProviderCodecs},
+	StepHistoryCalls:      {EvHistoryWindowHours, EvHistoryRoutes, EvCallsTotal, EvCallsAnswered, EvCallsFailed, EvCallsFailedPct, EvCallsAnsweredPct, EvCheckDetail},
 }
 
 // HelperStep is a step reduced to the allowlisted fields.

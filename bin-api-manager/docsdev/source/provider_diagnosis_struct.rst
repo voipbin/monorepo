@@ -37,7 +37,7 @@ Diagnosis
 * ``id`` (UUID): The diagnosis id. Returned from ``POST /providers/{id}/diagnoses``.
 * ``provider_id`` (UUID): The diagnosed provider. Returned from ``GET /providers``.
 * ``status`` (enum string): ``running``, ``completed`` or ``failed``.
-* ``scenarios`` (Array of enum string): The requested scenarios: ``static``, ``signal``, ``inbound``, ``invite_probe``, ``real_call``.
+* ``scenarios`` (Array of enum string): The requested scenarios: ``static``, ``signal``, ``inbound``, ``history``, ``invite_probe``, ``real_call``.
 * ``destination`` (String, omitted when empty): The requested destination number.
 * ``source`` (String, omitted when empty): The requested source number.
 * ``inbound_number_id`` (UUID, omitted when not given): The requested inbound number.
@@ -51,7 +51,7 @@ Diagnosis
 Step
 ----
 
-* ``id`` (String): The step id: ``static.fields``, ``static.preview``, ``signal.dns``, ``signal.options``, ``inbound.allowlist``, ``inbound.number``, ``inbound.observe``, ``invite_probe.result``, ``real_call.connect``, ``real_call.dtmf``, ``real_call.media`` or ``runner`` (a run level failure).
+* ``id`` (String): The step id: ``static.fields``, ``static.preview``, ``static.tech``, ``static.health``, ``signal.dns``, ``signal.options``, ``inbound.allowlist``, ``inbound.number``, ``inbound.observe``, ``invite_probe.result``, ``real_call.connect``, ``real_call.dtmf``, ``real_call.media``, ``history.calls`` or ``runner`` (a run level failure).
 * ``scenario`` (enum string): The scenario of the step.
 * ``status`` (enum string): ``running`` (in progress), ``pass``, ``warn``, ``fail`` or ``skipped``.
 * ``summary`` (String): One English line.

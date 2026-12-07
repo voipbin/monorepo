@@ -175,3 +175,12 @@ type V1DataCallsIDParticipantsPost struct {
 type V1DataCallsIDVolumePost struct {
 	RxGain float64 `json:"rx_gain"` // 0 restores, positive multiplies, negative divides by the absolute value
 }
+
+// V1DataCallsDialrouteStatsPost is
+// v1 data type request struct for
+// /v1/calls/dialroute-stats POST
+type V1DataCallsDialrouteStatsPost struct {
+	DialrouteIDs []uuid.UUID `json:"dialroute_ids"`
+	TMStart      string      `json:"tm_start"`
+	TMEnd        string      `json:"tm_end"`
+}

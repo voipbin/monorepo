@@ -543,7 +543,7 @@ func Test_ruleRealMedia(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			res := ruleRealMedia(tt.answered, tt.stats, nil)
+			res := ruleRealMedia(tt.answered, tt.stats, nil, "")
 			if res.Status != tt.status || res.Hint != tt.hint {
 				t.Errorf("Wrong match. expect: %s %q, got: %s %q", tt.status, tt.hint, res.Status, res.Hint)
 			}
@@ -551,11 +551,11 @@ func Test_ruleRealMedia(t *testing.T) {
 	}
 
 	// the codec is shown only when the statistics have it
-	res := ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 1, OutboundPackets: 1}, nil)
+	res := ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 1, OutboundPackets: 1}, nil, "")
 	if _, ok := res.Evidence[diagnosis.EvNegotiatedCodec]; ok {
 		t.Errorf("no codec expected")
 	}
-	res = ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 1, OutboundPackets: 1, Codec: "PCMA"}, &tmsipmessage.RTCPStats{MOS: 4.1, Jitter: 7, PacketLossPct: 0.5})
+	res = ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 1, OutboundPackets: 1, Codec: "PCMA"}, &tmsipmessage.RTCPStats{MOS: 4.1, Jitter: 7, PacketLossPct: 0.5}, "")
 	if res.Evidence[diagnosis.EvNegotiatedCodec] != "PCMA" || res.Evidence[diagnosis.EvMOS] != 4.1 || res.Evidence[diagnosis.EvJitter] != 7 || res.Evidence[diagnosis.EvPacketLossPct] != 0.5 {
 		t.Errorf("wrong quality evidence: %v", res.Evidence)
 	}
@@ -635,7 +635,7 @@ func Test_helperSteps_carryNoInput(t *testing.T) {
 	add(diagnosis.StepInviteProbeResult, diagnosis.ScenarioInviteProbe, ruleInviteProbe(&requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 404, FinalReason: "Not Found sip.secret-carrier.example", RemoteIP: "198.51.100.9"}, []string{"X-Extra"}))
 	add(diagnosis.StepRealCallConnect, diagnosis.ScenarioRealCall, ruleRealConnect(true, "normal", 800, false))
 	add(diagnosis.StepRealCallDTMF, diagnosis.ScenarioRealCall, ruleRealDTMF(true, "7"))
-	add(diagnosis.StepRealCallMedia, diagnosis.ScenarioRealCall, ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 5, OutboundPackets: 5, Codec: "PCMU"}, &tmsipmessage.RTCPStats{MOS: 4}))
+	add(diagnosis.StepRealCallMedia, diagnosis.ScenarioRealCall, ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 5, OutboundPackets: 5, Codec: "PCMU"}, &tmsipmessage.RTCPStats{MOS: 4}, ""))
 
 	now := time.Now()
 	d := &diagnosis.Diagnosis{
@@ -683,7 +683,7 @@ func Test_summaries_haveNoDigitsOrAddresses(t *testing.T) {
 		ruleInviteProbe(&requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 403}, nil),
 		ruleInviteProbe(&requesthandler.KamailioInviteProbeResult{Outcome: "answered"}, nil),
 		ruleRealConnect(false, "busy", 0, false), ruleRealDTMF(true, ""),
-		ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 5}, nil),
+		ruleRealMedia(true, &cmrtpstat.Stats{Available: true, InboundPackets: 5}, nil, ""),
 	}
 	for _, r := range results {
 		for _, c := range r.Summary {

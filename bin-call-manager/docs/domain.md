@@ -57,6 +57,8 @@ Answer methods: `hangup_others` (when one answers, hang up the rest), `none` (do
 Statuses: `progressing`, `hangingup`, `hangup`.
 
 ### DialSpec (derived, not stored)
+`dialroutestat.Stats` (`models/dialroutestat`) is the answer of `POST /v1/calls/dialroute-stats`: `total` (calls that ended on the routes, `cancel` hangups and calls with the `provider_diagnosis` metadata excluded), `answered` (calls with `tm_progressing`) and `hangup_reasons` (count per reason, a missing reason is `none`). A call is counted for the route in its `dialroute_id` at the end, which is the last route tried after a failover. Only outgoing tel calls have a `dialroute_id`. `dialroute_id` has no index: the query is bounded by the `tm_create` window, the id limit and the per pod concurrency limit.
+
 What an outgoing call to a provider puts on the wire, built by the pure function `callhandler.BuildDialSpec(provider, target)`: `request_uri` (`sip:<tech_prefix><target><tech_postfix>@<hostname>;transport=udp`), `dial_string` (`pjsip/<endpoint>/<request_uri>`), `headers` (applied provider tech headers, sorted by name), `skipped_headers` (names of refused tech headers), `codecs` and `codec_header` (the internal `VBOUT-CODECS` header, absent when codecs are empty or contain CR/LF). The real dial (`createChannelOutgoing`) and `POST /v1/dial-previews` both use it, so the provider derived part of the preview (request URI, tech headers, codec header) can not differ from the real call. What the call adds on its own (caller id and PAI, the call metadata codecs, transport variable) is not part of the preview.
 
 ### RTP Stats (derived, not stored)

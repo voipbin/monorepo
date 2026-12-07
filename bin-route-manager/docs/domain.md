@@ -55,7 +55,7 @@ The report of one provider diagnosis. It is not stored in the database: it lives
 | `id`, `provider_id` | UUID | |
 | `customer_id` | UUID | The requester; not exposed externally (`WebhookMessage`) |
 | `status` | enum | `running`, `completed`, `failed` |
-| `scenarios` | []enum | `static`, `signal`, `inbound`, `invite_probe`, `real_call`. Default (empty request): `static`, `signal`, `inbound`. The default scenarios cost nothing |
+| `scenarios` | []enum | `static`, `signal`, `inbound`, `history`, `invite_probe`, `real_call`. `history` counts the calls of the last 24 hours through call-manager (`POST /v1/calls/dialroute-stats`) and runs only when asked. Default (empty request): `static`, `signal`, `inbound`. The default scenarios cost nothing |
 | `destination`, `source`, `inbound_number_id`, `observe_inbound` | | Echo of the request. The numbers are shown to the operator who typed them and never go to the interpretation helper |
 | `steps` | []Step | `id`, `scenario`, `status` (`running`, `pass`, `warn`, `fail`, `skipped`), `summary` (one fixed English line, no numbers), `evidence`, `hint_code`, `tm_start` |
 | `tm_create`, `tm_update` | timestamp | `tm_update` moves at every step change |

@@ -14,10 +14,13 @@ import (
 
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmchannel "monorepo/bin-call-manager/models/channel"
+	cmdialroutestat "monorepo/bin-call-manager/models/dialroutestat"
 	cmdialspec "monorepo/bin-call-manager/models/dialspec"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
 	"monorepo/bin-route-manager/models/diagnosis"
+	"monorepo/bin-route-manager/models/route"
 )
 
 // probeErrorStatus returns the status of a refusal of the probe API, or 0 when err is another error.
@@ -34,6 +37,13 @@ func probeErrorStatus(err error) (int, string) {
 func (r *run) stepsStatic(ctx context.Context) {
 	r.do(ctx, diagnosis.StepStaticFields, diagnosis.ScenarioStatic, func() stepResult {
 		return ruleStaticFields(r.p.Hostname, r.p.Codecs)
+	})
+
+	r.do(ctx, diagnosis.StepStaticTech, diagnosis.ScenarioStatic, func() stepResult {
+		return ruleStaticTech(r.p)
+	})
+	r.do(ctx, diagnosis.StepStaticHealth, diagnosis.ScenarioStatic, func() stepResult {
+		return ruleStaticHealth(r.p, r.h.now(), r.h.healthStaleAfter())
 	})
 
 	if r.d.Destination == "" {
@@ -135,12 +145,6 @@ func (r *run) stepsInbound(ctx context.Context) {
 // allowlist looks the hostname up and asks the allow list about every IPv4 address, one after the other.
 func (r *run) allowlist(ctx context.Context) stepResult {
 	ips, err := r.h.resolver.LookupIP(ctx, "ip4", r.p.Hostname)
-	if err != nil || len(ips) == 0 {
-		if ctx.Err() != nil {
-			return skippedBy(hintCheckUnavailable, "")
-		}
-		return ruleAllowlistDNSFailure()
-	}
 
 	seen := map[string]bool{}
 	list := []string{}
@@ -151,7 +155,22 @@ func (r *run) allowlist(ctx context.Context) stepResult {
 		seen[ip.String()] = true
 		list = append(list, ip.String())
 	}
+
 	if len(list) == 0 {
+		if ctx.Err() != nil {
+			return skippedBy(hintCheckUnavailable, "")
+		}
+		// The name has no A record: it may still have AAAA records. Only an answer that says "not found" is read this way;
+		// a timeout or a server failure of the first lookup stays a dns failure, so a transient problem is not shown as a
+		// permanent IPv6 only configuration.
+		if err == nil || isDNSNotFound(err) {
+			if v6 := r.lookupIPv6(ctx); len(v6) > 0 {
+				return ruleAllowlistIPv6Only(v6)
+			}
+			if ctx.Err() != nil {
+				return skippedBy(hintCheckUnavailable, "")
+			}
+		}
 		return ruleAllowlistDNSFailure()
 	}
 	sort.Strings(list)
@@ -177,6 +196,32 @@ func (r *run) allowlist(ctx context.Context) stepResult {
 	}
 
 	return ruleAllowlist(in)
+}
+
+// isDNSNotFound reports whether err is a DNS answer that says the name has no address of the asked family.
+func isDNSNotFound(err error) bool {
+	var dnsErr *net.DNSError
+	return stderrors.As(err, &dnsErr) && dnsErr.IsNotFound
+}
+
+// lookupIPv6 returns the IPv6 addresses of the hostname of the provider. It is empty when there is none or the lookup failed.
+func (r *run) lookupIPv6(ctx context.Context) []string {
+	ips, err := r.h.resolver.LookupIP(ctx, "ip6", r.p.Hostname)
+	if err != nil {
+		return nil
+	}
+
+	seen := map[string]bool{}
+	res := []string{}
+	for _, ip := range ips {
+		if ip == nil || ip.To4() != nil || seen[ip.String()] {
+			continue
+		}
+		seen[ip.String()] = true
+		res = append(res, ip.String())
+	}
+
+	return res
 }
 
 // stepObserve waits for an inbound call to the number, which the operator places by hand.
@@ -337,4 +382,46 @@ func withoutHeader(headers []cmdialspec.Header, drop *cmdialspec.Header) []cmdia
 		res = append(res, h)
 	}
 	return res
+}
+
+// ---- history ----
+
+// stepsHistory counts the calls that ended on the provider in the last day. It reads the routes of the provider from the
+// own database and asks call-manager for the numbers. It sends no call and costs nothing.
+func (r *run) stepsHistory(ctx context.Context) {
+	r.do(ctx, diagnosis.StepHistoryCalls, diagnosis.ScenarioHistory, func() stepResult {
+		routes, err := r.h.db.RouteList(ctx, "", historyMaxRoutes+1, map[route.Field]any{route.FieldProviderID: r.p.ID})
+		if err != nil {
+			r.log().Errorf("Could not list the routes of the provider. err: %v", err)
+			return skippedBy(hintCheckUnavailable, "")
+		}
+		if len(routes) > historyMaxRoutes {
+			// a cut list would count too few calls
+			return skippedBy(hintCheckUnavailable, "too_many_routes")
+		}
+		if len(routes) == 0 {
+			return ruleHistory(&cmdialroutestat.Stats{HangupReasons: map[string]int{}}, 0)
+		}
+
+		ids := make([]uuid.UUID, 0, len(routes))
+		for _, rt := range routes {
+			ids = append(ids, rt.ID)
+		}
+
+		qctx, cancel := context.WithTimeout(ctx, historyQueryTimeout)
+		defer cancel()
+
+		end := r.h.now()
+		st, err := r.h.reqHandler.CallV1CallDialrouteStats(qctx, ids, end.Add(-historyWindow), end)
+		if err != nil {
+			r.log().Errorf("Could not get the call counts. err: %v", err)
+			var ve *cerrors.VoipbinError
+			if stderrors.As(err, &ve) && ve.Status == cerrors.StatusResourceExhausted {
+				return skippedBy(hintProbeBusy, "")
+			}
+			return skippedBy(hintCheckUnavailable, "")
+		}
+
+		return ruleHistory(st, len(routes))
+	})
 }

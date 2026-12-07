@@ -5,6 +5,7 @@ package callhandler
 import (
 	"context"
 	"strings"
+	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	commonoutline "monorepo/bin-common-handler/models/outline"
@@ -26,6 +27,7 @@ import (
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/common"
+	"monorepo/bin-call-manager/models/dialroutestat"
 	"monorepo/bin-call-manager/models/dialspec"
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/models/groupcall"
@@ -56,6 +58,7 @@ type CallHandler interface {
 	HealthCheck(ctx context.Context, id uuid.UUID, retryCount int)
 
 	DialPreview(ctx context.Context, providerID uuid.UUID, destination string) (*dialspec.DialSpec, error)
+	DialrouteStats(ctx context.Context, ids []uuid.UUID, start, end time.Time) (*dialroutestat.Stats, error)
 	RTPStats(ctx context.Context, callID uuid.UUID) (*rtpstat.Stats, error)
 
 	DigitsGet(ctx context.Context, id uuid.UUID) (string, error)
@@ -172,6 +175,9 @@ type callHandler struct {
 	recoveryHandler       RecoveryHandler
 	outboundConfigHandler outboundconfighandler.OutboundConfigHandler
 	pushRingHandler       pushringhandler.PushRingHandler
+
+	// dialrouteStatsLimiter bounds the concurrent DialrouteStats queries of this process. nil means no limit.
+	dialrouteStatsLimiter chan struct{}
 
 	// mediaStreamDialCustomer and mediaStreamDialAsterisk are the media_stream_start (push,
 	// VOIP-1750) dial steps, factored out as fields so tests can substitute a fast, hermetic
@@ -364,6 +370,8 @@ func NewCallHandler(
 		recoveryHandler:       recoveryHandler,
 		outboundConfigHandler: outboundConfigHandler,
 		pushRingHandler:       pushRingHandler,
+
+		dialrouteStatsLimiter: newDialrouteStatsLimiter(),
 
 		mediaStreamDialCustomer: streamrelay.DialCustomer,
 		mediaStreamDialAsterisk: streamrelay.DialAsterisk,

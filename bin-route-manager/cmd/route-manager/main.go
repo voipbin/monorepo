@@ -162,7 +162,7 @@ func runService(ctx context.Context, sqlDB *sql.DB, cache cachehandler.CacheHand
 	providerCallHandler := providercallhandler.NewProviderCallHandler(db, reqHandler, notifyHandler)
 
 	// the diagnosis runners derive from ctx, so a shutdown stops them and their cleanup runs
-	diagnosisHandler := diagnosishandler.NewDiagnosisHandler(ctx, db, cache, reqHandler, providerCallHandler, routeHandler, cfg.SignalingPublicAddress)
+	diagnosisHandler := diagnosishandler.NewDiagnosisHandler(ctx, db, cache, reqHandler, providerCallHandler, routeHandler, cfg.SignalingPublicAddress, cfg.HealthCheckInterval)
 
 	// start background provider health check loop, guarded by a redsync
 	// lock so only one replica probes providers per cycle. This uses its

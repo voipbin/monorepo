@@ -31,22 +31,24 @@ const (
 // Scenario selects a group of steps of a diagnosis.
 type Scenario string
 
-// list of scenarios (0 to 4 of the product spec)
+// list of scenarios (0 to 4 of the product spec, then history)
 const (
 	ScenarioStatic      Scenario = "static"       // 0: field checks and the preview of the dial spec
 	ScenarioSignal      Scenario = "signal"       // 1: DNS and OPTIONS from the Kamailio external socket
 	ScenarioInbound     Scenario = "inbound"      // 2: inbound path
 	ScenarioInviteProbe Scenario = "invite_probe" // 3: INVITE probe (can be billed)
 	ScenarioRealCall    Scenario = "real_call"    // 4: real call (no VoIPBin billing, carrier cost possible)
+	ScenarioHistory     Scenario = "history"      // 5: counts of the calls that ended on the provider (read only, not a default)
 )
 
-// DefaultScenarios are the scenarios that cost nothing.
+// DefaultScenarios are the scenarios that cost nothing. history costs nothing either, but its query on the call
+// table is not measured yet, so it is not a default (see docs/plans/2026-12-08-VOIP-1763-provider-diagnostics-checks-design.md).
 var DefaultScenarios = []Scenario{ScenarioStatic, ScenarioSignal, ScenarioInbound}
 
 // IsValid returns true if the scenario is known.
 func (s Scenario) IsValid() bool {
 	switch s {
-	case ScenarioStatic, ScenarioSignal, ScenarioInbound, ScenarioInviteProbe, ScenarioRealCall:
+	case ScenarioStatic, ScenarioSignal, ScenarioInbound, ScenarioInviteProbe, ScenarioRealCall, ScenarioHistory:
 		return true
 	}
 	return false
@@ -56,11 +58,14 @@ func (s Scenario) IsValid() bool {
 const (
 	StepStaticFields       = "static.fields"
 	StepStaticPreview      = "static.preview"
+	StepStaticTech         = "static.tech"
+	StepStaticHealth       = "static.health"
 	StepSignalDNS          = "signal.dns"
 	StepSignalOptions      = "signal.options"
 	StepInboundAllowlist   = "inbound.allowlist"
 	StepInboundNumber      = "inbound.number"
 	StepInboundObserve     = "inbound.observe"
+	StepHistoryCalls       = "history.calls"
 	StepInviteProbeResult  = "invite_probe.result"
 	StepRealCallConnect    = "real_call.connect"
 	StepRealCallDTMF       = "real_call.dtmf"

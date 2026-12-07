@@ -68,7 +68,7 @@ func (h *serviceHandler) ProviderDiagnosisCreate(
 	// an empty list is passed on: route-manager fills the default scenarios.
 	for _, s := range scenarios {
 		if !s.IsValid() {
-			return nil, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_SCENARIO", "The scenarios must be static, signal, inbound, invite_probe or real_call.")
+			return nil, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_SCENARIO", "The scenarios must be static, signal, inbound, history, invite_probe or real_call.")
 		}
 	}
 

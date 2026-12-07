@@ -66,6 +66,7 @@ type timing struct {
 	budgetInviteProbe time.Duration
 	budgetRealCall    time.Duration
 	budgetObserve     time.Duration
+	budgetHistory     time.Duration
 
 	observeWindow time.Duration
 	observePoll   time.Duration
@@ -89,6 +90,7 @@ var defaultTiming = timing{
 	budgetInviteProbe: 40 * time.Second,
 	budgetRealCall:    100 * time.Second,
 	budgetObserve:     125 * time.Second,
+	budgetHistory:     15 * time.Second,
 
 	observeWindow: 120 * time.Second,
 	observePoll:   3 * time.Second,
@@ -105,6 +107,9 @@ const (
 	limitPerHour  = 5
 	limitWindow   = time.Hour
 	maxIPsChecked = 4
+
+	// historyQueryTimeout bounds the RPC to call-manager of the history step.
+	historyQueryTimeout = 10 * time.Second
 )
 
 type diagnosisHandler struct {
@@ -117,6 +122,7 @@ type diagnosisHandler struct {
 	routeHandler        routehandler.RouteHandler
 
 	signalingAddress string
+	healthInterval   time.Duration // the interval of the health check loop: the age from which a check is stale follows it
 	resolver         ipResolver
 	t                timing
 	now              func() time.Time
@@ -154,7 +160,8 @@ func init() {
 }
 
 // NewDiagnosisHandler returns a DiagnosisHandler. baseCtx is the context of the service: the runners derive from it,
-// so a shutdown stops them. signalingAddress is the optional public signaling address shown in hints.
+// so a shutdown stops them. signalingAddress is the optional public signaling address shown in hints. healthInterval is the
+// interval of the provider health check loop.
 func NewDiagnosisHandler(
 	baseCtx context.Context,
 	db dbhandler.DBHandler,
@@ -163,6 +170,7 @@ func NewDiagnosisHandler(
 	providerCallHandler providercallhandler.ProviderCallHandler,
 	routeHandler routehandler.RouteHandler,
 	signalingAddress string,
+	healthInterval time.Duration,
 ) DiagnosisHandler {
 	return &diagnosisHandler{
 		baseCtx: baseCtx,
@@ -174,8 +182,19 @@ func NewDiagnosisHandler(
 		routeHandler:        routeHandler,
 
 		signalingAddress: signalingAddress,
+		healthInterval:   healthInterval,
 		resolver:         net.DefaultResolver,
 		t:                defaultTiming,
 		now:              time.Now,
 	}
+}
+
+// healthStaleAfter returns the age from which the last health check of a provider is shown as stale: the larger of a fixed
+// minimum and a number of health check intervals, so a longer configured interval does not make every provider stale.
+func (h *diagnosisHandler) healthStaleAfter() time.Duration {
+	res := healthStaleMin
+	if byInterval := h.healthInterval * healthStaleCycles; byInterval > res {
+		res = byInterval
+	}
+	return res
 }

@@ -90,9 +90,10 @@ Provider    Description
 =========== ============
 gcp         Google Cloud Speech-to-Text
 aws         Amazon Transcribe
+moonshine   Local speech-to-text for English and Spanish only. It is never part of the default order and is used only when requested, on a deployment that runs the local speech service.
 =========== ============
 
-When creating a transcription, the ``provider`` field is optional. If omitted, VoIPBin selects the best available provider automatically (default order: GCP, then AWS). If a specific provider is requested but unavailable, the system falls back to the default order.
+When creating a transcription, the ``provider`` field is optional. If omitted, VoIPBin selects the best available provider automatically (default order: GCP, then AWS). If a specific provider is requested but unavailable, or ``moonshine`` is requested for a language other than English or Spanish, the system falls back to the default order. The stored ``provider`` is the requested value; the provider that actually ran is not part of the resource.
 
 .. _transcribe-struct-transcribe-direction:
 
