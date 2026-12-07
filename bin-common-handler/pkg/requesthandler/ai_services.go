@@ -15,6 +15,8 @@ import (
 
 // AIV1ServiceTypeAIcallStart sends a request to ai-manager
 // to starts a aicall service.
+// durationSec is the ai_talk duration option in seconds (0 or less means the default). The
+// request timeout is in milliseconds.
 // it returns created service if it succeed.
 func (r *requestHandler) AIV1ServiceTypeAIcallStart(
 	ctx context.Context,
@@ -23,6 +25,7 @@ func (r *requestHandler) AIV1ServiceTypeAIcallStart(
 	activeflowID uuid.UUID,
 	referenceType amaicall.ReferenceType,
 	referenceID uuid.UUID,
+	durationSec int,
 	requestTimeout int,
 ) (*service.Service, error) {
 	uri := "/v1/services/type/aicall"
@@ -33,6 +36,7 @@ func (r *requestHandler) AIV1ServiceTypeAIcallStart(
 		ActiveflowID:   activeflowID,
 		ReferenceType:  referenceType,
 		ReferenceID:    referenceID,
+		Duration:       durationSec,
 	}
 
 	m, err := json.Marshal(data)

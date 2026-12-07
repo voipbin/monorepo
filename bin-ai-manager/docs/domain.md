@@ -32,6 +32,10 @@ Status lifecycle:
 initiating → progressing → (pausing ↔ resuming) → terminating → terminated
 ```
 
+`ProcessTerminate` is the single termination path (REST/service stop, caller hangup, confbridge leaved, `pipecatcall_terminated` of a voice aicall, and the ai_talk time limit). Each call first takes a per-aicall claim (Redis key `ai:terminate:claim:<aicall_id>`, owner token, 5 minute lease, kept 1 hour after a successful termination); the path that does not get the claim returns the aicall without any effect, so service stop, confbridge terminate and the auto-audit run once. The claim does not change the aicall status. If Redis fails the termination runs without the claim.
+
+ai_talk time limit (voice only): the `ai_talk` option `duration` (seconds) is passed by flow-manager in the service start request. At start of a voice aicall ai-manager enqueues the delayed `terminate` request (`AIV1AIcallTerminateWithDelay`) with the effective duration: not set, 0 or negative gives 21600 (6 hours), a value above 21600 is limited to 21600. When it arrives the aicall ends like a normal end and the flow moves to the next action; if the aicall has ended it does nothing. The delayed request is published transient, so a broker restart can lose it (best effort), and a failed enqueue only logs. Chat references are not affected.
+
 Key fields:
 - `confbridge_id` — conference bridge hosting the call audio
 - `pipecatcall_id` — pipecat session ID for real-time audio

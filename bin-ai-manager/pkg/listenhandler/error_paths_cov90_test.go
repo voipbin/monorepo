@@ -108,7 +108,7 @@ func Test_processRequest_WriteRouteFailures(t *testing.T) {
 			name: "services aicall: start fails", method: sock.RequestMethodPost, uri: "/v1/services/type/aicall",
 			data: `{"assistance_id":"` + cov90ID1 + `"}`,
 			setup: func(m *errPathMocks) {
-				m.aicall.EXPECT().ServiceStart(a, a, uuid.FromStringOrNil(cov90ID1), a, a, a).Return(nil, errPathBoom)
+				m.aicall.EXPECT().ServiceStart(a, a, uuid.FromStringOrNil(cov90ID1), a, a, a, a).Return(nil, errPathBoom)
 			},
 			expectStatus: 500,
 		},

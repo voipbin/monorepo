@@ -139,7 +139,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeAITalk,
 			option:     map[string]any{},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
-				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any()).Return(cov90Service, nil)
+				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
 			expectRes:       &action.ActionNext,
@@ -151,7 +151,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeAITalk,
 			option:     map[string]any{},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
-				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any()).Return(cov90Service, nil)
+				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(cov90Service, nil)
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
 			expectRes:       &action.ActionNext,

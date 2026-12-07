@@ -138,7 +138,7 @@ Parameters
 
 * ``assistance_type`` (enum string): Type of assistance to use. One of ``ai``, ``team``.
 * ``assistance_id`` (UUID): ID of the AI or team providing the assistance.
-* ``duration`` (Integer): Maximum duration for the AI talk session, in seconds.
+* ``duration`` (Integer, optional): Maximum duration of the AI talk session on a phone call, in seconds. If it is omitted, ``0``, or greater than ``21600`` (6 hours), ``21600`` is used. When the time is up, the AI talk ends in the same way as a normal end and the flow moves on to the next action. The time is counted from the start of the AI talk. It does not apply to chat conversations.
 * ``ai_id`` (UUID): **Deprecated**. Use ``assistance_type``/``assistance_id`` instead. Kept for backward compatibility with existing flows.
 
 Example
