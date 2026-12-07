@@ -11,11 +11,11 @@ OutboundConfig Overview
 
 OutboundConfig controls per-customer outbound call behaviour:
 
-- ``destination_whitelist`` — ISO 3166 alpha-2 country codes permitted for outbound PSTN calls. **Always enforced** — an empty list denies all PSTN calls. Customers must populate this before making any outbound PSTN call.
+- ``destination_whitelist`` — ISO 3166 alpha-2 country codes permitted for outbound PSTN calls. **Always enforced** — an empty list denies all PSTN calls. Customers must populate this before making any outbound PSTN call. A customer that has no OutboundConfig at all is denied as well. The codes are stored in lowercase (``"US"`` is saved as ``"us"``) and compared exactly, so a list that was saved with uppercase codes before this behavior existed must be saved again with ``PUT``.
 - ``codecs`` — Comma-separated codec preference list applied to **SIP outgoing calls** (e.g. ``PCMU,PCMA,G729``). Empty string = server default. **Not applied to PSTN calls** — PSTN trunks negotiate codecs directly with the carrier via SDP.
 - ``default_outgoing_source_number_id`` — Fallback source number used when an outgoing call is placed without a valid customer-owned source (e.g., a SIP caller dialling out, or a missing/non-E.164 source). It is also the source of a message sent without a ``source`` (``POST /messages``, the ``message_send`` flow action and the ``send_message`` AI tool); a message with an invalid ``source`` is rejected and never falls back to it. Must be the UUID of a normal active number owned by the same customer; ``00000000-0000-0000-0000-000000000000`` disables the fallback so such calls and messages are rejected.
 
-There is exactly one OutboundConfig per customer. It is **automatically created** (with an empty ``destination_whitelist``) when a customer account is created. All outbound PSTN calls remain blocked until the customer populates ``destination_whitelist``.
+There is exactly one OutboundConfig per customer. It is **automatically created** (with an empty ``destination_whitelist``) when a customer account is created through the API (customer creation and signup). A customer that was created in another way, for example by an installer or an operator command, has no OutboundConfig: ``GET`` and ``PUT`` on ``/v1.0/outbound_config`` return ``404`` and PSTN calls are denied until one is created with ``POST /v1.0/outbound_configs``. All outbound PSTN calls remain blocked until the customer populates ``destination_whitelist``.
 
 API endpoints follow the billing-account pattern — singular path for self-service, plural path for admin:
 
@@ -25,7 +25,7 @@ API endpoints follow the billing-account pattern — singular path for self-serv
 * ``GET https://api.voipbin.net/v1.0/outbound_configs/{id}`` — ``ProjectSuperAdmin`` only: get by ID.
 * ``PUT https://api.voipbin.net/v1.0/outbound_configs/{id}`` — ``ProjectSuperAdmin`` only: update by ID.
 * ``DELETE https://api.voipbin.net/v1.0/outbound_configs/{id}`` — ``ProjectSuperAdmin`` only: delete by ID.
-* ``POST https://api.voipbin.net/v1.0/outbound_configs`` — ``ProjectSuperAdmin`` only: create for a specific customer (for cases where auto-create did not fire).
+* ``POST https://api.voipbin.net/v1.0/outbound_configs`` — ``ProjectSuperAdmin`` only: create the OutboundConfig of the **calling user's own customer** (for cases where auto-create did not fire). The customer is always the caller's customer; the body cannot name another one. A second ``POST`` for the same customer fails because there is exactly one OutboundConfig per customer: use ``PUT`` to change it.
 
 .. note::
 
@@ -33,15 +33,38 @@ API endpoints follow the billing-account pattern — singular path for self-serv
 
 .. note:: **AI Implementation Hint**
 
-   Before placing an outbound PSTN call on behalf of a customer, verify the destination country is in ``destination_whitelist``. If not, add it via ``PUT https://api.voipbin.net/v1.0/outbound_config`` before attempting the call. A missing or empty whitelist causes a ``400 Bad Request`` with the message ``"outbound destination country not whitelisted"``.
+   Before placing an outbound PSTN call on behalf of a customer, verify the destination country is in ``destination_whitelist``. If not, add it via ``PUT https://api.voipbin.net/v1.0/outbound_config`` before attempting the call. A missing or empty whitelist causes a ``403 Forbidden`` with the reason ``DESTINATION_NOT_WHITELISTED``.
 
 Troubleshooting
 ---------------
 
-* **400 Bad Request** — ``"outbound destination country not whitelisted"``:
-    * **Cause:** Destination country not in ``destination_whitelist``, or whitelist is empty.
-    * **Fix:** Add the country code via ``PUT https://api.voipbin.net/v1.0/outbound_config`` with ``{"destination_whitelist": ["us", "gb"]}``.
+* **403 Forbidden**, reason ``DESTINATION_NOT_WHITELISTED``:
+    * **Cause:** Destination country not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the destination number could not be determined.
+    * **Fix:** Check the destination number, then add the country code via ``PUT https://api.voipbin.net/v1.0/outbound_config`` with ``{"destination_whitelist": ["us", "gb"]}``.
+
+* **403 Forbidden**, reason ``IDENTITY_VERIFICATION_REQUIRED``:
+    * **Cause:** The customer identity is not verified. Calls to phone numbers (``tel``) need a verified customer.
+    * **Fix:** Complete the identity verification of the customer. A self-hosted installation prepares a verified customer.
+
+* **403 Forbidden**, reason ``CUSTOMER_NOT_ACTIVE``:
+    * **Cause:** The customer account is not active.
+
+* **402 Payment Required**, reason ``INSUFFICIENT_BALANCE``:
+    * **Cause:** The balance of the customer is not enough for the call.
+    * **Fix:** Add balance, or use an account with the unlimited plan.
+
+* **409 Conflict**, reason ``NO_ROUTE_AVAILABLE``:
+    * **Cause:** No provider route exists for the destination country, neither for the customer nor as a system default.
+    * **Fix:** Create a provider and a route for the destination country.
+
+* **403 Forbidden** ``SOURCE_NOT_OWNED``, **400 Bad Request** ``SOURCE_REQUIRED``, **409 Conflict** ``DEFAULT_SOURCE_INVALID``:
+    * **Cause:** The ``source`` of the call is not an active normal number of the customer, and no valid ``default_outgoing_source_number_id`` can replace it. ``SOURCE_NOT_OWNED`` is returned when a source was given, ``SOURCE_REQUIRED`` when none was given, and ``DEFAULT_SOURCE_INVALID`` when the default number is configured but is not valid.
+    * **Fix:** Use a number of the customer as ``source``, or set ``default_outgoing_source_number_id`` to one.
+
+* **503 Service Unavailable**, reasons ``OUTBOUND_CONFIG_UNAVAILABLE`` and ``BILLING_UNAVAILABLE``:
+    * **Cause:** The OutboundConfig or the balance of the customer could not be read, so the call is refused (fail closed).
+    * **Fix:** Retry after a short delay.
 
 * **404 Not Found** on ``GET /v1.0/outbound_config``:
     * **Cause:** No OutboundConfig has been created for this customer yet.
-    * **Fix:** Contact support — OutboundConfig should be auto-created on account creation.
+    * **Fix:** Create it with ``POST https://api.voipbin.net/v1.0/outbound_configs`` (``ProjectSuperAdmin``), or contact support. An OutboundConfig is auto-created only when the customer is created through the API.

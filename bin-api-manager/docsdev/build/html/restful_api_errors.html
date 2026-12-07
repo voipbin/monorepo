@@ -753,7 +753,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code></p></td>
 <td><p>402</p></td>
-<td><p>Customer balance is below the minimum required for a chargeable operation (e.g., <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers/renew</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>). <strong>Fix:</strong> Top up the customer balance via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/billing-accounts/{id}/balance-add</span></code> (admin) or have the customer add credit, then retry.</p></td>
+<td><p>Customer balance is below the minimum required for a chargeable operation (e.g., <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers/renew</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>). <strong>Fix:</strong> Top up the customer balance via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/billing-accounts/{id}/balance-add</span></code> (admin) or have the customer add credit, then retry.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">REQUEST_TIMEOUT</span></code></p></td>
 <td><p>503</p></td>
@@ -811,7 +811,51 @@
 <td><p>409</p></td>
 <td><p>The destination extension has no registered SIP phone, so the call cannot be placed. Register a phone for the extension and retry. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> when every destination fails and at least one of them failed this way, and by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/groupcalls</span></code> for a single <code class="docutils literal notranslate"><span class="pre">extension</span></code> destination with <code class="docutils literal notranslate"><span class="pre">ringall</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">GROUPCALL_NOT_FOUND</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code></p></td>
+<td><p>403</p></td>
+<td><p>The destination country is not allowed for outbound calls of the customer: it is not in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> for <code class="docutils literal notranslate"><span class="pre">tel</span></code> destinations. <strong>Fix:</strong> Check the number and add the country code via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code> (see the OutboundConfig overview).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code></p></td>
+<td><p>403</p></td>
+<td><p>Customer identity verification is required. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> for <code class="docutils literal notranslate"><span class="pre">tel</span></code> destinations when the customer’s <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> is not <code class="docutils literal notranslate"><span class="pre">verified</span></code>, in addition to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> (see Number Reasons).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">CUSTOMER_NOT_ACTIVE</span></code></p></td>
+<td><p>403</p></td>
+<td><p>The customer account is not active, so the outgoing call is refused.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code></p></td>
+<td><p>402</p></td>
+<td><p>The balance of the customer is not enough for the call. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> (see the Generic Reasons table).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NO_ROUTE_AVAILABLE</span></code></p></td>
+<td><p>409</p></td>
+<td><p>No provider route exists for the destination country, neither for the customer nor as a system default. <strong>Fix:</strong> Create a provider and a route for the country. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> when every destination fails and at least one of them failed this way.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code></p></td>
+<td><p>403</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">source</span></code> is not an active normal number of the customer and no default outgoing source number can replace it. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> with HTTP 403 (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> also uses this name with 403, the contact case send uses it with 400).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code></p></td>
+<td><p>400</p></td>
+<td><p>No <code class="docutils literal notranslate"><span class="pre">source</span></code> was given and the customer has no <code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code>. <strong>Fix:</strong> Pass a <code class="docutils literal notranslate"><span class="pre">source</span></code> or set the default source number in the OutboundConfig.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DEFAULT_SOURCE_INVALID</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The <code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code> of the OutboundConfig is not an active normal number of the customer. <strong>Fix:</strong> Update the OutboundConfig.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_LOOKUP_FAILED</span></code></p></td>
+<td><p>500</p></td>
+<td><p>The number lookup of the source check failed. Retry later.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">OUTBOUND_CONFIG_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The OutboundConfig of the customer could not be read, so the call is refused. Retry after a short delay.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">BILLING_UNAVAILABLE</span></code></p></td>
+<td><p>503</p></td>
+<td><p>The balance of the customer could not be checked, so the call is refused. Retry after a short delay.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">GROUPCALL_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Groupcall ID does not exist or belongs to another customer. Verify via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/groupcalls</span></code>.</p></td>
 </tr>
@@ -942,6 +986,14 @@
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">NUMBER_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Number ID does not exist or belongs to another customer. Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code> list call.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NO_PROVIDER_AVAILABLE</span></code></p></td>
+<td><p>409</p></td>
+<td><p>No number provider is configured, so the number cannot be purchased. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> for non-virtual purchases. <strong>Fix:</strong> Configure a number provider, or register a number that you already own (self-hosted installations: the <code class="docutils literal notranslate"><span class="pre">number</span> <span class="pre">register</span></code> command of <code class="docutils literal notranslate"><span class="pre">number-control</span></code>).</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PROVIDER_CREDENTIAL_NOT_CONFIGURED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The number provider has no credential, so the number search is not available. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/available_numbers</span></code>. <strong>Fix:</strong> Configure the credential of the number provider.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code></p></td>
 <td><p>403</p></td>

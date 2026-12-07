@@ -76,7 +76,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The target resource is in a state that does not allow the requested operation. Check the current state via the resource's ``GET`` endpoint and retry only when the state matches the operation's prerequisite. Returned when the upstream condition does not carry a more specific resource-prefixed state reason.
    * - ``INSUFFICIENT_BALANCE``
      - 402
-     - Customer balance is below the minimum required for a chargeable operation (e.g., ``POST /numbers``, ``POST /numbers/renew``, ``POST /messages``, ``POST /emails``). **Fix:** Top up the customer balance via ``POST /billing-accounts/{id}/balance-add`` (admin) or have the customer add credit, then retry.
+     - Customer balance is below the minimum required for a chargeable operation (e.g., ``POST /calls``, ``POST /numbers``, ``POST /numbers/renew``, ``POST /messages``, ``POST /emails``). **Fix:** Top up the customer balance via ``POST /billing-accounts/{id}/balance-add`` (admin) or have the customer add credit, then retry.
    * - ``REQUEST_TIMEOUT``
      - 503
      - Upstream manager did not respond within the deadline. Retry with the same idempotency key after a short delay.
@@ -119,6 +119,39 @@ Reasons fired by call endpoints (``/calls``, ``/calls/{id}*``, ``/groupcalls``, 
    * - ``EXTENSION_NOT_REGISTERED``
      - 409
      - The destination extension has no registered SIP phone, so the call cannot be placed. Register a phone for the extension and retry. Returned by ``POST /calls`` when every destination fails and at least one of them failed this way, and by ``POST /groupcalls`` for a single ``extension`` destination with ``ringall``.
+   * - ``DESTINATION_NOT_WHITELISTED``
+     - 403
+     - The destination country is not allowed for outbound calls of the customer: it is not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by ``POST /calls`` for ``tel`` destinations. **Fix:** Check the number and add the country code via ``PUT /outbound_config`` (see the OutboundConfig overview).
+   * - ``IDENTITY_VERIFICATION_REQUIRED``
+     - 403
+     - Customer identity verification is required. Returned by ``POST /calls`` for ``tel`` destinations when the customer's ``identity_verification_status`` is not ``verified``, in addition to ``POST /numbers`` (see Number Reasons).
+   * - ``CUSTOMER_NOT_ACTIVE``
+     - 403
+     - The customer account is not active, so the outgoing call is refused.
+   * - ``INSUFFICIENT_BALANCE``
+     - 402
+     - The balance of the customer is not enough for the call. Returned by ``POST /calls`` (see the Generic Reasons table).
+   * - ``NO_ROUTE_AVAILABLE``
+     - 409
+     - No provider route exists for the destination country, neither for the customer nor as a system default. **Fix:** Create a provider and a route for the country. Returned by ``POST /calls`` when every destination fails and at least one of them failed this way.
+   * - ``SOURCE_NOT_OWNED``
+     - 403
+     - The ``source`` is not an active normal number of the customer and no default outgoing source number can replace it. Returned by ``POST /calls`` with HTTP 403 (``POST /messages`` also uses this name with 403, the contact case send uses it with 400).
+   * - ``SOURCE_REQUIRED``
+     - 400
+     - No ``source`` was given and the customer has no ``default_outgoing_source_number_id``. **Fix:** Pass a ``source`` or set the default source number in the OutboundConfig.
+   * - ``DEFAULT_SOURCE_INVALID``
+     - 409
+     - The ``default_outgoing_source_number_id`` of the OutboundConfig is not an active normal number of the customer. **Fix:** Update the OutboundConfig.
+   * - ``SOURCE_LOOKUP_FAILED``
+     - 500
+     - The number lookup of the source check failed. Retry later.
+   * - ``OUTBOUND_CONFIG_UNAVAILABLE``
+     - 503
+     - The OutboundConfig of the customer could not be read, so the call is refused. Retry after a short delay.
+   * - ``BILLING_UNAVAILABLE``
+     - 503
+     - The balance of the customer could not be checked, so the call is refused. Retry after a short delay.
    * - ``GROUPCALL_NOT_FOUND``
      - 404
      - Groupcall ID does not exist or belongs to another customer. Verify via ``GET /groupcalls``.
@@ -208,6 +241,12 @@ Reasons fired by number endpoints (``/numbers``, ``/numbers/{id}``, ``/numbers/r
    * - ``NUMBER_NOT_FOUND``
      - 404
      - Number ID does not exist or belongs to another customer. Verify the ID was obtained from a recent ``GET /numbers`` list call.
+   * - ``NO_PROVIDER_AVAILABLE``
+     - 409
+     - No number provider is configured, so the number cannot be purchased. Fired by ``POST /numbers`` for non-virtual purchases. **Fix:** Configure a number provider, or register a number that you already own (self-hosted installations: the ``number register`` command of ``number-control``).
+   * - ``PROVIDER_CREDENTIAL_NOT_CONFIGURED``
+     - 409
+     - The number provider has no credential, so the number search is not available. Fired by ``GET /available_numbers``. **Fix:** Configure the credential of the number provider.
    * - ``IDENTITY_VERIFICATION_REQUIRED``
      - 403
      - Customer identity verification is required for this operation. Fired by ``POST /numbers`` for non-virtual purchases when the customer's ``identity_verification_status`` is not ``verified``. **Fix:** Complete the customer identity verification flow (see Customer overview), then retry the purchase. Virtual numbers do not require verification.

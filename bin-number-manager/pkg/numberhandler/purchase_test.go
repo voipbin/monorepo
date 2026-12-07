@@ -7,7 +7,9 @@ import (
 	"testing"
 
 	bmbilling "monorepo/bin-billing-manager/models/billing"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
@@ -149,8 +151,15 @@ func Test_Create_noPurchase(t *testing.T) {
 		m.db.EXPECT().NumberList(ctx, uint64(1), "", gomock.Any()).Return([]*number.Number{}, nil)
 		m.provider.EXPECT().PurchaseCandidates(ctx).Return([]*providerhandler.Candidate{}, nil)
 
-		if res, err := h.Create(ctx, errTestCustomerID, errTestNumber, uuid.Nil, uuid.Nil, "", ""); res != nil || err == nil {
-			t.Errorf("Wrong match. expect: error, got: %v, %v", res, err)
+		res, err := h.Create(ctx, errTestCustomerID, errTestNumber, uuid.Nil, uuid.Nil, "", "")
+		if res != nil || err == nil {
+			t.Fatalf("Wrong match. expect: error, got: %v, %v", res, err)
+		}
+
+		// a client error with a reason, not a plain 500
+		var ve *cerrors.VoipbinError
+		if !errors.As(err, &ve) || ve.Reason != ReasonNoProviderAvailable || ve.Status != cerrors.StatusFailedPrecondition {
+			t.Errorf("Wrong match. expect: typed %s, got: %v", ReasonNoProviderAvailable, err)
 		}
 	})
 
@@ -208,6 +217,23 @@ func Test_GetAvailableNumbers_providerFailure(t *testing.T) {
 
 	if res, err := h.GetAvailableNumbers(ctx, "US", 1); res != nil || err == nil {
 		t.Errorf("Wrong match. expect: error, got: %v, %v", res, err)
+	}
+}
+
+// Test_GetAvailableNumbers_typedError checks that the typed error of the provider resolution is still found through
+// the wrap of the search, so that the listen handler answers it with its status.
+func Test_GetAvailableNumbers_typedError(t *testing.T) {
+	ctx := context.Background()
+	h, m := newErrTestHandler(t)
+
+	typed := cerrors.FailedPrecondition(commonoutline.ServiceNameNumberManager, providerhandler.ReasonProviderCredentialNotConfigured, "not configured")
+	m.provider.EXPECT().ForSearch(ctx).Return(nil, typed)
+
+	_, err := h.GetAvailableNumbers(ctx, "US", 1)
+
+	var ve *cerrors.VoipbinError
+	if !errors.As(err, &ve) || ve.Reason != providerhandler.ReasonProviderCredentialNotConfigured {
+		t.Errorf("Wrong match. expect: typed error, got: %v", err)
 	}
 }
 

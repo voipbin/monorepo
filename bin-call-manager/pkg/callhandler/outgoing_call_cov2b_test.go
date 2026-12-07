@@ -151,7 +151,7 @@ func Test_CreateCallOutgoing_cov2b_sip(t *testing.T) {
 			name:        "balance check says no balance",
 			destination: commonaddress.Address{Type: commonaddress.TypeSIP, Target: "bob@example.com"},
 			stage:       cov2bOutgoingStage{balanceValid: false},
-			expectErr:   "balance validation",
+			expectErr:   "INSUFFICIENT_BALANCE",
 		},
 		{
 			name:        "call create fails",
@@ -307,7 +307,7 @@ func Test_CreateCallOutgoing_cov2b_telNoValidSource(t *testing.T) {
 			res, err := h.CreateCallOutgoing(ctx, callID, customerID, flowID, uuid.Nil, uuid.Nil, uuid.Nil,
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: "not-e164"},
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821055550001"}, false, false, "", nil, nil)
-			if err == nil || !strings.Contains(err.Error(), "no valid source number") {
+			if err == nil || !strings.Contains(err.Error(), "SOURCE_NOT_OWNED") {
 				t.Errorf("Wrong error. got: %v", err)
 			}
 			if res != nil {

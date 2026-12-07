@@ -8,6 +8,7 @@ import (
 
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
 	pkgerrors "github.com/pkg/errors"
@@ -256,5 +257,53 @@ func Test_translateBuilderReasonsPassThroughUnchanged(t *testing.T) {
 	b := translateToVoipbinError(cerrors.ResourceExhausted("ai-manager", "BUILDER_DAILY_LIMIT", "x"))
 	if a.Reason == b.Reason || a.Reason == "RATE_LIMIT_EXCEEDED" || b.Reason == "RATE_LIMIT_EXCEEDED" {
 		t.Errorf("the 429 reasons must stay distinct: %s / %s", a.Reason, b.Reason)
+	}
+}
+
+// Test_translateOutgoingCallRefusals follows the refusal of an outgoing call from the call-manager reply to the status
+// and reason that the client sees: the reply is decoded like the request handler does, wrapped like the servicehandler
+// wraps it, and translated without a mapping of its own.
+func Test_translateOutgoingCallRefusals(t *testing.T) {
+	tests := []struct {
+		name string
+
+		in *cerrors.VoipbinError
+
+		expectHTTP   int
+		expectReason string
+	}{
+		{"destination not whitelisted", cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "DESTINATION_NOT_WHITELISTED", "x"), 403, "DESTINATION_NOT_WHITELISTED"},
+		{"identity verification required", cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "IDENTITY_VERIFICATION_REQUIRED", "x"), 403, "IDENTITY_VERIFICATION_REQUIRED"},
+		{"customer not active", cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "CUSTOMER_NOT_ACTIVE", "x"), 403, "CUSTOMER_NOT_ACTIVE"},
+		{"insufficient balance", cerrors.PaymentRequired(commonoutline.ServiceNameCallManager, "INSUFFICIENT_BALANCE", "x"), 402, "INSUFFICIENT_BALANCE"},
+		{"no route available", cerrors.FailedPrecondition(commonoutline.ServiceNameCallManager, "NO_ROUTE_AVAILABLE", "x"), 409, "NO_ROUTE_AVAILABLE"},
+		{"source not owned", cerrors.PermissionDenied(commonoutline.ServiceNameCallManager, "SOURCE_NOT_OWNED", "x"), 403, "SOURCE_NOT_OWNED"},
+		{"source required", cerrors.InvalidArgument(commonoutline.ServiceNameCallManager, "SOURCE_REQUIRED", "x"), 400, "SOURCE_REQUIRED"},
+		{"default source invalid", cerrors.FailedPrecondition(commonoutline.ServiceNameCallManager, "DEFAULT_SOURCE_INVALID", "x"), 409, "DEFAULT_SOURCE_INVALID"},
+		{"outbound config unavailable", cerrors.Unavailable(commonoutline.ServiceNameCallManager, "OUTBOUND_CONFIG_UNAVAILABLE", "x"), 503, "OUTBOUND_CONFIG_UNAVAILABLE"},
+		{"extension not registered keeps its 409", cerrors.FailedPrecondition(commonoutline.ServiceNameCallManager, "EXTENSION_NOT_REGISTERED", "x"), 409, "EXTENSION_NOT_REGISTERED"},
+		{"no number provider", cerrors.FailedPrecondition(commonoutline.ServiceNameNumberManager, "NO_PROVIDER_AVAILABLE", "x"), 409, "NO_PROVIDER_AVAILABLE"},
+		{"number search without a credential", cerrors.FailedPrecondition(commonoutline.ServiceNameNumberManager, "PROVIDER_CREDENTIAL_NOT_CONFIGURED", "x"), 409, "PROVIDER_CREDENTIAL_NOT_CONFIGURED"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resp, err := cerrors.ToResponse(tt.in)
+			if err != nil {
+				t.Fatalf("could not encode the reply. err: %v", err)
+			}
+			decoded := cerrors.FromResponse(resp)
+			if decoded == nil {
+				t.Fatalf("could not decode the reply")
+			}
+
+			out := translateToVoipbinError(pkgerrors.Wrap(decoded, "could not create a call"))
+			if out.Reason != tt.expectReason {
+				t.Errorf("Wrong reason. expect: %s, got: %s", tt.expectReason, out.Reason)
+			}
+			if got := cerrors.HTTPStatusFor(out.Status); got != tt.expectHTTP {
+				t.Errorf("Wrong HTTP status. expect: %d, got: %d", tt.expectHTTP, got)
+			}
+		})
 	}
 }

@@ -8,6 +8,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/pkg/envsecret"
 	"monorepo/bin-number-manager/models/number"
 	"monorepo/bin-number-manager/models/provider"
@@ -222,6 +224,22 @@ func (h *providerHandler) PurchaseCandidates(ctx context.Context) ([]*Candidate,
 	return res, nil
 }
 
+// NoCredentialError is returned when the provider has no usable secret. Its text is the text that the callers always
+// got, so that a log or a test that matches the text does not change.
+type NoCredentialError struct {
+	Name   number.ProviderName
+	Source provider.CredentialSource
+}
+
+// Error implements error.
+func (e *NoCredentialError) Error() string {
+	return fmt.Sprintf("the provider has no usable credential. provider_name: %s, credential_source: %s", e.Name, e.Source)
+}
+
+// ReasonProviderCredentialNotConfigured is the reason of the typed error that a search returns when the provider
+// secret is not configured.
+const ReasonProviderCredentialNotConfigured = "PROVIDER_CREDENTIAL_NOT_CONFIGURED"
+
 // ForRelease returns the provider for the release, tag and search operations. It needs only a
 // usable secret: the enabled flag and the purchase-only required config are not checked.
 func (h *providerHandler) ForRelease(ctx context.Context, name number.ProviderName) (Provider, error) {
@@ -231,7 +249,7 @@ func (h *providerHandler) ForRelease(ctx context.Context, name number.ProviderNa
 	}
 
 	if !r.hasSecret {
-		return nil, fmt.Errorf("the provider has no usable credential. provider_name: %s, credential_source: %s", name, r.source)
+		return nil, &NoCredentialError{Name: name, Source: r.source}
 	}
 
 	p, err := r.desc.Factory(r.creds)
@@ -244,5 +262,17 @@ func (h *providerHandler) ForRelease(ctx context.Context, name number.ProviderNa
 
 // ForSearch returns the provider for the available number search.
 func (h *providerHandler) ForSearch(ctx context.Context) (Provider, error) {
-	return h.ForRelease(ctx, number.ProviderNameTelnyx)
+	res, err := h.ForRelease(ctx, number.ProviderNameTelnyx)
+
+	var noCredential *NoCredentialError
+	if errors.As(err, &noCredential) {
+		// a client error: the search cannot work until the operator configures the provider.
+		return nil, cerrors.FailedPrecondition(
+			commonoutline.ServiceNameNumberManager,
+			ReasonProviderCredentialNotConfigured,
+			"The number search is not available because the number provider is not configured.",
+		).Wrap(err)
+	}
+
+	return res, err
 }

@@ -62,3 +62,23 @@ func validateWhitelist(entries []string) error {
 	}
 	return nil
 }
+
+// normalizeUpdateRequest returns a copy of the request whose destination whitelist entries are trimmed and lowercased.
+// The validation accepts an entry in any case, and the match of an outgoing call compares the lowercase country code
+// exactly, so a stored "US" would never match. The caller's request is not changed; nil stays nil and an empty list
+// stays an empty list.
+func normalizeUpdateRequest(req *outboundconfig.UpdateRequest) *outboundconfig.UpdateRequest {
+	if req == nil || req.DestinationWhitelist == nil {
+		return req
+	}
+
+	entries := make([]string, 0, len(*req.DestinationWhitelist))
+	for _, e := range *req.DestinationWhitelist {
+		entries = append(entries, strings.ToLower(strings.TrimSpace(e)))
+	}
+
+	res := *req
+	res.DestinationWhitelist = &entries
+
+	return &res
+}

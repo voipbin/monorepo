@@ -324,7 +324,7 @@ func Test_initCommand(t *testing.T) {
 		subs = append(subs, c.Name())
 	}
 	sort.Strings(subs)
-	expectSubs := []string{"create", "delete", "get", "get-available", "list", "update"}
+	expectSubs := []string{"create", "delete", "get", "get-available", "list", "register", "update"}
 	if !reflect.DeepEqual(subs, expectSubs) {
 		t.Errorf("Wrong match. expect: %v, got: %v", expectSubs, subs)
 	}

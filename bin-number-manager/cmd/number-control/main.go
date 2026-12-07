@@ -98,6 +98,7 @@ func initCommand() *cobra.Command {
 	cmdSub.AddCommand(cmdList())
 	cmdSub.AddCommand(cmdUpdate())
 	cmdSub.AddCommand(cmdDelete())
+	cmdSub.AddCommand(cmdRegister())
 
 	cmdRoot.AddCommand(cmdSub)
 	cmdRoot.AddCommand(cmdProvider())
