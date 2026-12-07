@@ -136,7 +136,7 @@ Step 1: create DNS records
    * - ``sip.<domain>``
      - A
      - Kamailio external IP
-     - SIP signaling / WSS (:5060/:5066)
+     - SIP signaling / WSS (:5060/:5061/:443)
    * - ``sip-service.<domain>``, ``conference.<domain>``,
        ``trunk.<domain>``, ``pstn.<domain>``
      - A
