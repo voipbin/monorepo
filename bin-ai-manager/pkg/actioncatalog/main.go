@@ -72,7 +72,7 @@ var actionCatalog = []actionCatalogEntry{
 		{Name: "ai_id", Type: "uuid", Required: false, Description: "Deprecated; use assistance_type + assistance_id."},
 		{Name: "assistance_type", Type: "string", Required: true, Description: "\"ai\" or \"team\"."},
 		{Name: "assistance_id", Type: "uuid", Required: true, Description: "Id of the AI or team to converse with."},
-		{Name: "duration", Type: "int (seconds)", Required: false, Description: "Not applied by the executor today: do not promise the user a time limit."},
+		{Name: "duration", Type: "int (seconds)", Required: false, Description: "Maximum length of the AI talk on a phone call, in seconds. Left out, 0, or above 21600 (6 hours), it is 21600. When the time is up the AI talk ends like a normal end and the flow moves to the next action. Not applied to chat conversations."},
 	}},
 	{Type: fmaction.TypeAITask, Summary: "Run an AI task (non-conversational). It runs in flows that are not a phone call and is skipped on a call.", Options: []actionOptionField{
 		{Name: "ai_id", Type: "uuid", Required: false, Description: "Deprecated; use assistance_type + assistance_id."},

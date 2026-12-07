@@ -75,6 +75,7 @@ type AIcallHandler interface {
 		activeflowID uuid.UUID,
 		referenceType aicall.ReferenceType,
 		referenceID uuid.UUID,
+		durationSec int,
 	) (*commonservice.Service, error)
 	ServiceStartTypeTask(ctx context.Context, assistanceType aicall.AssistanceType, assistanceID uuid.UUID, activeflowID uuid.UUID) (*commonservice.Service, error)
 
@@ -88,6 +89,7 @@ type AIcallHandler interface {
 	EventCMConfbridgeLeaved(ctx context.Context, evt *cmconfbridge.EventConfbridgeLeaved)
 	EventCMDTMFReceived(ctx context.Context, evt *cmdtmf.DTMF)
 	EventPMPipecatcallInitialized(ctx context.Context, evt *pmpipecatcall.Pipecatcall)
+	EventPMPipecatcallTerminated(ctx context.Context, evt *pmpipecatcall.Pipecatcall)
 	EventTMTranscriptCreated(ctx context.Context, evt *tmtranscript.Transcript)
 	EventCVMessageCreated(ctx context.Context, evt *cvmessage.Message)
 
@@ -114,6 +116,10 @@ const (
 	defaultPipecatcallTTSVoiceID = "EXAVITQu4vr4xnSDxMaL" // Rachel
 
 	defaultAITaskTimeout = 30000 // 30 seconds
+
+	// maxTalkDurationSec is both the default and the upper limit of the ai_talk duration option
+	// (seconds) of a voice aicall.
+	maxTalkDurationSec = 21600 // 6 hours
 )
 
 var mapDefaultTTSVoiceIDByTTSType = map[ai.TTSType]string{

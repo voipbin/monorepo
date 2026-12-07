@@ -27,7 +27,7 @@ func (h *listenHandler) processV1ServicesTypeAIcallPost(ctx context.Context, m *
 		return simpleResponse(400), nil
 	}
 
-	tmp, err := h.aicallHandler.ServiceStart(ctx, req.AssistanceType, req.AssistanceID, req.ActiveflowID, req.ReferenceType, req.ReferenceID)
+	tmp, err := h.aicallHandler.ServiceStart(ctx, req.AssistanceType, req.AssistanceID, req.ActiveflowID, req.ReferenceType, req.ReferenceID, req.Duration)
 	if err != nil {
 		log.Errorf("Could not start ai service. err: %v", err)
 		return errorResponse(err), nil

@@ -256,6 +256,25 @@ func (h *pipecatcallHandler) runnerStartScript(pc *pipecatcall.Pipecatcall, se *
 	return nil
 }
 
+// cancelVoiceSession cancels the session context of a voice session (one that streams audio
+// to Asterisk) when one of its runner websockets ends. The Python runner closes both websockets
+// when its pipeline ends by itself (LLM, STT or TTS failure, idle cancel), and nothing else
+// reports that to Go. The cancellation starts the lifecycle monitor, which runs terminate and
+// publishes pipecatcall_terminated once. For a session that is already being terminated this is
+// a no-op. Sessions without an Asterisk stream (chat, task) are left as they are.
+func (h *pipecatcallHandler) cancelVoiceSession(se *pipecatcall.Session, reason string) {
+	if se.AsteriskStreamingID == uuid.Nil {
+		return
+	}
+	if se.Ctx.Err() == nil {
+		logrus.WithFields(logrus.Fields{
+			"func":           "cancelVoiceSession",
+			"pipecatcall_id": se.ID,
+		}).Infof("Cancelling the voice session. reason: %s", reason)
+	}
+	se.Cancel()
+}
+
 func (h *pipecatcallHandler) RunnerWebsocketHandle(id uuid.UUID, c *gin.Context) error {
 	direction := c.Query("direction")
 	switch direction {
@@ -292,6 +311,7 @@ func (h *pipecatcallHandler) RunnerWebsocketHandleInput(id uuid.UUID, c *gin.Con
 	defer func() {
 		log.Debugf("Closing pipecatcall input websocket connection. pipecatcall_id: %s", id)
 		_ = ws.Close()
+		h.cancelVoiceSession(se, "input websocket closed")
 	}()
 	log.Debugf("WebSocket connection established with pipecat runner for input direction. pipecatcall_id: %s", id)
 
@@ -381,6 +401,7 @@ func (h *pipecatcallHandler) RunnerWebsocketHandleOutput(id uuid.UUID, c *gin.Co
 	defer func() {
 		log.Debugf("Closing pipecatcall output websocket connection. pipecatcall_id: %s", id)
 		_ = ws.Close()
+		h.cancelVoiceSession(se, "output websocket closed")
 	}()
 
 	pc, err := h.Get(context.Background(), id)

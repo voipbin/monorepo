@@ -3,6 +3,7 @@ package aicallhandler
 import (
 	"context"
 	stderrors "errors"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -15,6 +16,9 @@ import (
 // autoAuditTriggerDelay is the publish delay (ms) for the auto-audit request. A non-zero
 // delay selects the fire-and-forget async publish path and lets trailing state settle.
 const autoAuditTriggerDelay = 1000
+
+// terminateClaimReleaseTimeout bounds the release of the termination claim on a failed termination.
+const terminateClaimReleaseTimeout = 3 * time.Second
 
 // ProcessStart starts a aicall process
 func (h *aicallHandler) ProcessStart(ctx context.Context, ac *aicall.AIcall) (*aicall.AIcall, error) {
@@ -34,7 +38,22 @@ func (h *aicallHandler) ProcessStart(ctx context.Context, ac *aicall.AIcall) (*a
 	return res, nil
 }
 
-// ProcessTerminate starts the aicall terminating process.
+// terminateClaimLease is how long a termination claim is held while the winner runs the steps.
+// It is longer than the sum of the RPC timeouts of the steps; a winner that dies releases the
+// claim by lease expiry.
+const terminateClaimLease = 5 * time.Minute
+
+// terminateClaimKeep is how long the claim is kept after a successful termination, so that late
+// triggers of other paths (hangup, pipecatcall_terminated, delayed timer) cannot repeat the effects.
+const terminateClaimKeep = time.Hour
+
+// ProcessTerminate terminates the aicall: it stops the service, terminates the pipecatcall and the
+// confbridge, records terminated and enqueues the auto-audit.
+//
+// Several paths end here and their order is not guaranteed (REST and service stop, caller hangup,
+// confbridge leaved, pipecatcall_terminated, the delayed duration request). A per-aicall claim makes
+// the effects happen once: the path that takes the claim runs the steps, the others return the
+// aicall as it is.
 func (h *aicallHandler) ProcessTerminate(ctx context.Context, id uuid.UUID) (*aicall.AIcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":      "ProcessTerminate",
@@ -52,6 +71,78 @@ func (h *aicallHandler) ProcessTerminate(ctx context.Context, id uuid.UUID) (*ai
 		log.Debugf("Aicall is already terminated. aicall_id: %s", id)
 		return tmp, nil
 	}
+
+	token, claimed := h.terminateClaimAcquire(ctx, id)
+	if !claimed {
+		log.Infof("Another path is terminating the aicall. Nothing to do. aicall_id: %s", id)
+		return tmp, nil
+	}
+
+	res, err := h.processTerminate(ctx, tmp)
+	if err != nil {
+		// give the claim back so that a retry can run the steps
+		h.terminateClaimRelease(token, id) //nolint:contextcheck // the release is detached from ctx on purpose
+		return nil, err
+	}
+
+	h.terminateClaimKeepAfterDone(token, id) //nolint:contextcheck // detached on purpose
+	return res, nil
+}
+
+// terminateClaimAcquire takes the termination claim. It returns the owner token and whether this
+// caller owns the claim. Without a cache or when the cache fails the claim is skipped and the caller
+// proceeds: the termination must still happen, as it did before the claim existed.
+func (h *aicallHandler) terminateClaimAcquire(ctx context.Context, id uuid.UUID) (string, bool) {
+	if h.cache == nil {
+		return "", true
+	}
+
+	token := h.utilHandler.UUIDCreate().String()
+	ok, err := h.cache.TerminateClaimAcquire(ctx, id, token, terminateClaimLease)
+	if err != nil {
+		logrus.WithField("aicall_id", id).Warnf("Could not take the termination claim. Proceeding without it. err: %v", err)
+		return "", true
+	}
+
+	return token, ok
+}
+
+// terminateClaimRelease gives the claim back. The context is detached because the caller's context
+// may be the reason the termination failed.
+func (h *aicallHandler) terminateClaimRelease(token string, id uuid.UUID) {
+	if h.cache == nil || token == "" {
+		return
+	}
+
+	rctx, cancel := context.WithTimeout(context.Background(), terminateClaimReleaseTimeout)
+	defer cancel()
+	if err := h.cache.TerminateClaimRelease(rctx, id, token); err != nil {
+		logrus.WithField("aicall_id", id).Warnf("Could not release the termination claim. err: %v", err)
+	}
+}
+
+// terminateClaimKeepAfterDone extends the claim after a successful termination. A failure is only
+// logged: the terminated status still stops a later path.
+func (h *aicallHandler) terminateClaimKeepAfterDone(token string, id uuid.UUID) {
+	if h.cache == nil || token == "" {
+		return
+	}
+
+	// detached like the release: a cancelled caller context must not shorten the kept claim
+	ectx, cancel := context.WithTimeout(context.Background(), terminateClaimReleaseTimeout)
+	defer cancel()
+	if err := h.cache.TerminateClaimExtend(ectx, id, token, terminateClaimKeep); err != nil {
+		logrus.WithField("aicall_id", id).Warnf("Could not extend the termination claim. err: %v", err)
+	}
+}
+
+// processTerminate runs the termination steps. The caller holds the termination claim.
+func (h *aicallHandler) processTerminate(ctx context.Context, tmp *aicall.AIcall) (*aicall.AIcall, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":      "processTerminate",
+		"aicall_id": tmp.ID,
+	})
+	id := tmp.ID
 
 	// Release any listening state this AIcall holds. The agent closed the panel,
 	// the session idled out, or the turn cap tripped -- either way the live call

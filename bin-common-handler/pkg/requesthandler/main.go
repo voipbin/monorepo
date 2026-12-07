@@ -375,6 +375,7 @@ type RequestHandler interface {
 		activeflowID uuid.UUID,
 		referenceType amaicall.ReferenceType,
 		referenceID uuid.UUID,
+		durationSec int,
 		requestTimeout int,
 	) (*service.Service, error)
 	AIV1ServiceTypeSummaryStart(

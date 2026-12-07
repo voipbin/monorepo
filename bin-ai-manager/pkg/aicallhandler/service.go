@@ -21,11 +21,12 @@ func (h *aicallHandler) ServiceStart(
 	activeflowID uuid.UUID,
 	referenceType aicall.ReferenceType,
 	referenceID uuid.UUID,
+	durationSec int,
 ) (*commonservice.Service, error) {
 
 	switch referenceType {
 	case aicall.ReferenceTypeCall:
-		return h.serviceStartReferenceTypeCall(ctx, assistanceType, assistanceID, activeflowID, referenceID)
+		return h.serviceStartReferenceTypeCall(ctx, assistanceType, assistanceID, activeflowID, referenceID, durationSec)
 
 	case aicall.ReferenceTypeConversation:
 		return h.serviceStartReferenceTypeConversation(ctx, assistanceType, assistanceID, activeflowID, referenceID)
@@ -42,6 +43,7 @@ func (h *aicallHandler) serviceStartReferenceTypeCall(
 	assistanceID uuid.UUID,
 	activeflowID uuid.UUID,
 	referenceID uuid.UUID,
+	durationSec int,
 ) (*commonservice.Service, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "serviceStartReferenceTypeCall",
@@ -57,6 +59,8 @@ func (h *aicallHandler) serviceStartReferenceTypeCall(
 		return nil, fmt.Errorf("could not start aicall. err: %v", err) //nolint:errorlint // opaque on purpose: %w would turn the 500 from listenhandler.errorResponse into a typed 404
 	}
 	log.WithField("aicall_id", cc.ID).Debugf("Started aicall. aicall_id: %s", cc.ID)
+
+	h.scheduleTalkTimeout(ctx, cc.ID, durationSec)
 
 	actions := []fmaction.Action{
 		{
@@ -168,4 +172,34 @@ func (h *aicallHandler) serviceStop(ctx context.Context, c *aicall.AIcall) error
 	log.WithField("aicall_id", tmp.ID).Debugf("Stopped the aicall service successfully.")
 
 	return nil
+}
+
+// talkDurationSec returns the effective ai_talk duration in seconds: a value of 0 or less (not set)
+// is the default, and a value above the maximum is limited to it. The maximum and the default are
+// both maxTalkDurationSec.
+func talkDurationSec(durationSec int) int {
+	if durationSec <= 0 || durationSec > maxTalkDurationSec {
+		return maxTalkDurationSec
+	}
+	return durationSec
+}
+
+// scheduleTalkTimeout enqueues the delayed termination of a voice aicall. When it arrives the aicall
+// is ended like a normal end and the flow moves to the next action; if the aicall has ended before,
+// it does nothing. The enqueue is best effort: a failure is logged and the call runs without the
+// time limit, like the task aicall timeout.
+func (h *aicallHandler) scheduleTalkTimeout(ctx context.Context, aicallID uuid.UUID, durationSec int) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":      "scheduleTalkTimeout",
+		"aicall_id": aicallID,
+	})
+
+	// seconds are limited first and only then converted to milliseconds
+	sec := talkDurationSec(durationSec)
+	delay := sec * 1000
+	if err := h.reqHandler.AIV1AIcallTerminateWithDelay(ctx, aicallID, delay); err != nil {
+		log.Errorf("Could not schedule the talk time limit. The call runs without it. duration_sec: %d, err: %v", sec, err)
+		return
+	}
+	log.Debugf("Scheduled the talk time limit. duration_sec: %d", sec)
 }

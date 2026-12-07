@@ -32,6 +32,7 @@ func Test_processV1ServicesTypeAIcallPost(t *testing.T) {
 		expectedActiveflowID   uuid.UUID
 		expectedReferenceType  aicall.ReferenceType
 		expectedReferenceID    uuid.UUID
+		expectedDuration       int
 		expectRes              *sock.Response
 	}
 
@@ -60,6 +61,31 @@ func Test_processV1ServicesTypeAIcallPost(t *testing.T) {
 				Data:       []byte(`{"id":"9d5b7e72-2cc9-4868-bfab-c8e758cd5045","type":"","push_actions":null}`),
 			},
 		},
+		{
+			name: "with duration",
+			request: &sock.Request{
+				URI:      "/v1/services/type/aicall",
+				Method:   sock.RequestMethodPost,
+				DataType: "application/json",
+				Data:     []byte(`{"assistance_type":"ai","assistance_id":"e7f085d0-c7d9-4da4-9992-eda14282cb86","activeflow_id":"80a5199e-fba5-11ed-90aa-6b9821d2ad5b","reference_type":"call","reference_id":"10662882-5ff8-4788-a605-55614dc8d330","duration":3600}`),
+			},
+
+			responseService: &commonservice.Service{
+				ID: uuid.FromStringOrNil("9d5b7e72-2cc9-4868-bfab-c8e758cd5045"),
+			},
+
+			expectedAssistanceType: aicall.AssistanceTypeAI,
+			expectedAssistanceID:   uuid.FromStringOrNil("e7f085d0-c7d9-4da4-9992-eda14282cb86"),
+			expectedActiveflowID:   uuid.FromStringOrNil("80a5199e-fba5-11ed-90aa-6b9821d2ad5b"),
+			expectedReferenceType:  aicall.ReferenceTypeCall,
+			expectedReferenceID:    uuid.FromStringOrNil("10662882-5ff8-4788-a605-55614dc8d330"),
+			expectedDuration:       3600,
+			expectRes: &sock.Response{
+				StatusCode: 200,
+				DataType:   "application/json",
+				Data:       []byte(`{"id":"9d5b7e72-2cc9-4868-bfab-c8e758cd5045","type":"","push_actions":null}`),
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -75,7 +101,7 @@ func Test_processV1ServicesTypeAIcallPost(t *testing.T) {
 				aicallHandler: mockAIcall,
 			}
 
-			mockAIcall.EXPECT().ServiceStart(gomock.Any(), tt.expectedAssistanceType, tt.expectedAssistanceID, tt.expectedActiveflowID, tt.expectedReferenceType, tt.expectedReferenceID).Return(tt.responseService, nil)
+			mockAIcall.EXPECT().ServiceStart(gomock.Any(), tt.expectedAssistanceType, tt.expectedAssistanceID, tt.expectedActiveflowID, tt.expectedReferenceType, tt.expectedReferenceID, tt.expectedDuration).Return(tt.responseService, nil)
 			res, err := h.processRequest(tt.request)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)

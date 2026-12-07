@@ -84,6 +84,8 @@ POST /v1/pipecatcalls
 
 Cleanup is also triggered by `POST /v1/pipecatcalls/<id>/stop` (per-pod queue).
 
+For a voice session (one that streams audio to Asterisk) the session context is also cancelled when the runner's output or input WebSocket ends. The Python runner closes both when its pipeline ends by itself (LLM, STT or TTS failure, the library's idle cancel after 300 s without speech or transcription frames), so a runner that ends on its own runs the same cleanup and publishes `pipecatcall_terminated` once. Chat and task sessions (no Asterisk stream) are not cancelled this way.
+
 ## Audio Architecture
 
 - Asterisk ↔ Go: 16 kHz slin16 via WebSocket external media (`chan_websocket`)

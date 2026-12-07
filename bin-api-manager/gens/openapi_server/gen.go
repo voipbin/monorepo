@@ -6862,7 +6862,7 @@ type FlowManagerActionOptionAITalk struct {
 	// AssistanceType Type of assistance entity associated with the AI call.
 	AssistanceType *AIManagerAIcallAssistanceType `json:"assistance_type,omitempty"`
 
-	// Duration Maximum duration of the AI talk session in seconds.
+	// Duration Maximum duration of the AI talk session on a phone call, in seconds. If omitted, 0 or greater than 21600 (6 hours), 21600 is used. When the time is up, the AI talk ends like a normal end and the flow moves to the next action. It is not applied to chat conversations.
 	Duration *int `json:"duration,omitempty"`
 }
 
