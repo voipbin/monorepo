@@ -262,20 +262,21 @@ func Test_Health_apiFailures(t *testing.T) {
 		name    string
 		handler func(*fakeKamailio, http.ResponseWriter, *http.Request)
 		detail  string
+		wantID  string // the id of a probe Kamailio accepted; "" when the start failed
 	}{
-		{"429", post(429, `{"error":"too_many_probes"}`), "too_many_probes"},
-		{"502", post(502, `{"error":"send_failed"}`), "send_failed"},
-		{"400", post(400, `{"error":"invalid_ruri"}`), "invalid_ruri"},
-		{"500", post(500, ``), "http_500"},
-		{"bad json", post(202, `{`), "bad_response"},
-		{"bad id", post(202, `{"id":"abc"}`), "bad_response"},
+		{"429", post(429, `{"error":"too_many_probes"}`), "too_many_probes", ""},
+		{"502", post(502, `{"error":"send_failed"}`), "send_failed", ""},
+		{"400", post(400, `{"error":"invalid_ruri"}`), "invalid_ruri", ""},
+		{"500", post(500, ``), "http_500", ""},
+		{"bad json", post(202, `{`), "bad_response", ""},
+		{"bad id", post(202, `{"id":"abc"}`), "bad_response", ""},
 		{"GET 404", func(f *fakeKamailio, w http.ResponseWriter, r *http.Request) {
 			if r.Method == http.MethodPost {
 				simple()(f, w, r)
 				return
 			}
 			w.WriteHeader(404)
-		}, "not_found"},
+		}, "not_found", probeID(1)},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -287,6 +288,11 @@ func Test_Health_apiFailures(t *testing.T) {
 			}
 			if a.Detail != tt.detail {
 				t.Errorf("detail %q, want %q", a.Detail, tt.detail)
+			}
+			// A probe id is returned only when Kamailio accepted the probe: a
+			// failed POST (or an id that is not a probe id) has none.
+			if a.ProbeID != tt.wantID {
+				t.Errorf("probe id %q, want %q", a.ProbeID, tt.wantID)
 			}
 		})
 	}
@@ -317,8 +323,8 @@ func Test_Health_apiFailures(t *testing.T) {
 		f := newFake(t, simple(`{"state":"inflight"}`))
 		c, _ := f.newClient()
 		c.wait = func(context.Context, time.Duration) error { return context.DeadlineExceeded }
-		if a := c.optionsAttempt(context.Background(), "sip.example.com", 5*time.Second); a.ResultCode != CodeCheckFailed || a.Detail != "deadline" {
-			t.Errorf("got %s %q", a.ResultCode, a.Detail)
+		if a := c.optionsAttempt(context.Background(), "sip.example.com", 5*time.Second); a.ResultCode != CodeCheckFailed || a.Detail != "deadline" || a.ProbeID != probeID(1) {
+			t.Errorf("got %s %q id %q", a.ResultCode, a.Detail, a.ProbeID)
 		}
 	})
 
@@ -461,9 +467,9 @@ func Test_OptionsDiagnose(t *testing.T) {
 		t.Errorf("ips %v", got.DNS.IPs)
 	}
 	want := []OptionsAttempt{
-		{ResultCode: "200", Status: StatusHealthy, RttMs: 31},
-		{ResultCode: CodeNoResponse, Status: StatusUnhealthy, RttMs: 5002},
-		{ResultCode: "503", Status: StatusUnhealthy, RttMs: 47},
+		{ResultCode: "200", Status: StatusHealthy, RttMs: 31, ProbeID: probeID(1)},
+		{ResultCode: CodeNoResponse, Status: StatusUnhealthy, RttMs: 5002, ProbeID: probeID(2)},
+		{ResultCode: "503", Status: StatusUnhealthy, RttMs: 47, ProbeID: probeID(3)},
 	}
 	if len(got.Attempts) != 3 {
 		t.Fatalf("attempts %+v", got.Attempts)
@@ -531,6 +537,9 @@ func Test_InviteProbe_outcomes(t *testing.T) {
 			}
 			if got.Provisional == nil {
 				t.Errorf("provisional must be a list")
+			}
+			if got.ProbeID != probeID(1) {
+				t.Errorf("probe id %q, want %q", got.ProbeID, probeID(1))
 			}
 		})
 	}
@@ -761,7 +770,7 @@ func Test_InviteProbe_means(t *testing.T) {
 			f := newFake(t, func(f *fakeKamailio, w http.ResponseWriter, r *http.Request) { w.WriteHeader(tt.code) })
 			c, _ := f.newClient()
 			got, err := c.InviteProbe(context.Background(), params)
-			if err != nil || got.Outcome != OutcomeCheckFailed || got.Detail != tt.detail {
+			if err != nil || got.Outcome != OutcomeCheckFailed || got.Detail != tt.detail || got.ProbeID != "" {
 				t.Errorf("got %+v %v", got, err)
 			}
 		})
@@ -771,7 +780,7 @@ func Test_InviteProbe_means(t *testing.T) {
 		c, _ := f.newClient()
 		c.wait = func(context.Context, time.Duration) error { return context.DeadlineExceeded }
 		got, _ := c.InviteProbe(context.Background(), params)
-		if got.Outcome != OutcomeCheckFailed || got.Detail != "deadline" {
+		if got.Outcome != OutcomeCheckFailed || got.Detail != "deadline" || got.ProbeID != probeID(1) {
 			t.Errorf("got %+v", got)
 		}
 	})
@@ -911,10 +920,93 @@ func Test_JSONShape(t *testing.T) {
 			t.Errorf("%s must always be present: %s", k, data)
 		}
 	}
-	for _, k := range []string{"final_code", "final_ms", "first_response_ms", "remote_ip", "detail"} {
+	for _, k := range []string{"final_code", "final_ms", "first_response_ms", "remote_ip", "detail", "probe_id"} {
 		if _, ok := m[k]; ok {
 			t.Errorf("%s must be omitted when unknown: %s", k, data)
 		}
+	}
+}
+
+// The id belongs to a probe Kamailio accepted, whatever the result of reading it was.
+func Test_probeID_keptOnLaterFailures(t *testing.T) {
+	for name, state := range map[string]string{
+		"local code":   completed(`"final_code":500,"final_source":"local","final_ms":9`),
+		"no final":     completed(`"provisional":[]`),
+		"unknown code": completed(`"final_code":100,"final_source":"remote"`),
+	} {
+		t.Run("options "+name, func(t *testing.T) {
+			f := newFake(t, simple(state))
+			c, _ := f.newClient()
+			a := c.optionsAttempt(context.Background(), "sip.example.com", 5*time.Second)
+			if a.ResultCode != CodeCheckFailed || a.ProbeID != probeID(1) {
+				t.Errorf("got %+v", a)
+			}
+		})
+		t.Run("invite "+name, func(t *testing.T) {
+			f := newFake(t, simple(state))
+			c, _ := f.newClient()
+			got, _ := c.InviteProbe(context.Background(), InviteProbeParams{Ruri: "sip:+155****0100@sip.example.com"})
+			if got.Outcome != OutcomeCheckFailed || got.ProbeID != probeID(1) {
+				t.Errorf("got %+v", got)
+			}
+		})
+	}
+
+	t.Run("invite transport error", func(t *testing.T) {
+		f := newFake(t, func(f *fakeKamailio, w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet {
+				hj, _ := w.(http.Hijacker)
+				conn, _, _ := hj.Hijack()
+				_ = conn.Close()
+				return
+			}
+			simple()(f, w, r)
+		})
+		c, _ := f.newClient()
+		got, _ := c.InviteProbe(context.Background(), InviteProbeParams{Ruri: "sip:+155****0100@sip.example.com"})
+		if got.Outcome != OutcomeCheckFailed || got.Detail != "transport" || got.ProbeID != probeID(1) {
+			t.Errorf("got %+v", got)
+		}
+	})
+
+	t.Run("invite late read failed", func(t *testing.T) {
+		local := inviteState(`"provisional":[],"final_code":408,"final_reason":"Local","final_source":"local","final_ms":15001`)
+		f := newFake(t, func(f *fakeKamailio, w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodGet && f.gets > 0 {
+				w.WriteHeader(404)
+				return
+			}
+			simple(local)(f, w, r)
+		})
+		c, _ := f.newClient()
+		got, _ := c.InviteProbe(context.Background(), InviteProbeParams{Ruri: "sip:+155****0100@sip.example.com"})
+		if got.Detail != "late_read_failed" || got.ProbeID != probeID(1) {
+			t.Errorf("got %+v", got)
+		}
+	})
+}
+
+func Test_JSONShape_probeID(t *testing.T) {
+	data, err := json.Marshal(&OptionsDiagnosis{Attempts: []OptionsAttempt{{ResultCode: "200", Status: StatusHealthy, ProbeID: probeID(1)}, {ResultCode: CodeCheckFailed, Status: StatusUnknown, Detail: "send_failed"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var m struct {
+		Attempts []map[string]any `json:"attempts"`
+	}
+	_ = json.Unmarshal(data, &m)
+	if len(m.Attempts) != 2 || m.Attempts[0]["probe_id"] != probeID(1) {
+		t.Errorf("probe_id must be present when known: %s", data)
+	}
+	if _, ok := m.Attempts[1]["probe_id"]; ok {
+		t.Errorf("probe_id must be omitted when unknown: %s", data)
+	}
+
+	data, _ = json.Marshal(&InviteProbeResult{Outcome: OutcomeRinging, Provisional: []int{}, ProbeID: probeID(2)})
+	var inv map[string]any
+	_ = json.Unmarshal(data, &inv)
+	if inv["probe_id"] != probeID(2) {
+		t.Errorf("probe_id must be present when known: %s", data)
 	}
 }
 
