@@ -87,7 +87,7 @@ func Test_ruleStaticHealth(t *testing.T) {
 		{"unknown", provider.Provider{HealthStatus: "unknown", ResultCode: "check-failed", HealthCheckedAt: ago(time.Hour)}, 10 * time.Minute, diagnosis.StepStatusSkipped, hintHealthUnknown, nil, "check-failed"},
 		{"empty status is unknown", provider.Provider{}, 10 * time.Minute, diagnosis.StepStatusSkipped, hintHealthUnknown, nil, nil},
 		{"a status that is not known is unknown", provider.Provider{HealthStatus: "weird"}, 10 * time.Minute, diagnosis.StepStatusSkipped, hintHealthUnknown, nil, nil},
-		{"a stored code that is not a code is shown as other", provider.Provider{HealthStatus: "healthy", ResultCode: "+82 10 5555 0100", HealthCheckedAt: ago(time.Minute)}, 10 * time.Minute, diagnosis.StepStatusPass, "", false, "other"},
+		{"a stored code that is not a code is shown as other", provider.Provider{HealthStatus: "healthy", ResultCode: "+155****0100", HealthCheckedAt: ago(time.Minute)}, 10 * time.Minute, diagnosis.StepStatusPass, "", false, "other"},
 		{"a number as the code is shown as other", provider.Provider{HealthStatus: "healthy", ResultCode: "15550100", HealthCheckedAt: ago(time.Minute)}, 10 * time.Minute, diagnosis.StepStatusPass, "", false, "other"},
 	}
 
@@ -431,7 +431,7 @@ func Test_healthConstantsAndCodes(t *testing.T) {
 	if healthStaleMin != 10*time.Minute || healthStaleCycles != 20 {
 		t.Errorf("Wrong match. the stale limits changed: %s, %d", healthStaleMin, healthStaleCycles)
 	}
-	for in, expect := range map[string]string{"20": "other", "2000": "other", "200": "200", "no-response": "no-response", "": ""} {
+	for in, expect := range map[string]string{"20": "other", "2000": "other", "200": "200", "509": "509", "599": "599", "no-response": "no-response", "": ""} {
 		if got := healthResultCodeShown(in); got != expect {
 			t.Errorf("Wrong match. in: %q, expect: %q, got: %q", in, expect, got)
 		}

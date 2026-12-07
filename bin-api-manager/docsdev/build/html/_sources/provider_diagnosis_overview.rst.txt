@@ -6,7 +6,7 @@ Diagnosis Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Scenarios ``static``, ``signal`` and ``inbound`` are free. Scenario ``invite_probe`` can be billed if the destination number exists and answers. Scenario ``real_call`` places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.
+   * **Cost:** Scenarios ``static``, ``signal``, ``inbound`` and ``history`` are free. Scenario ``invite_probe`` can be billed if the destination number exists and answers. Scenario ``real_call`` places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.
    * **Async:** Yes. ``POST /providers/{id}/diagnoses`` returns ``202`` with a ``running`` report. Poll ``GET /providers/{id}/diagnoses/{diagnosis_id}`` until ``status`` is ``completed`` or ``failed``.
    * **Permission:** ProjectSuperAdmin only. Direct-access tokens are refused.
 
@@ -37,8 +37,8 @@ inbound         Free           Whether the carrier addresses are on the platform
                                traffic, and whether the inbound number (``inbound_number_id``) exists and has
                                a call flow. With ``observe_inbound`` it also waits for a real incoming call
                                (see below).
-history         Free           Counts the outgoing calls that ended on the routes of the provider in the last
-                               24 hours and the share of failed hangups (``history.calls``). It is read only
+history         Free           Counts the outgoing calls that were created in the last
+                               24 hours and have ended, and the share of failed hangups (``history.calls``). It is read only
                                and is not part of the default scenarios. Diagnosis calls and canceled calls
                                are not counted. A call is counted for the route it ended on, so a call that
                                failed over to another route is counted there.
@@ -120,7 +120,7 @@ no_outbound_rtp               The platform sent RTP but this does not prove that
 media_stats_unavailable       RTP counters could not be read. The ``real_call.media`` step is skipped.
 tech_dial_chars               The tech prefix or tech postfix has a character outside the safe set of a SIP
                               user part. The step is a warning.
-tech_header_control_chars     A tech header name or value has a control character. The step fails.
+tech_header_control_chars     A tech header name or value has a control character (a tab is allowed). The step fails.
 provider_unhealthy            The last health check of the provider failed. The step is a warning.
 health_check_stale            The last health check is older than expected. The step is a warning.
 health_unknown                The provider has no health check result yet. The step is skipped.
@@ -128,7 +128,7 @@ high_latency                  The OPTIONS answers were good but the slowest one 
                               warning.
 ipv6_only                     The hostname has IPv6 addresses only. The allow list holds IPv4 addresses, so
                               the step could not check it. The step is a warning.
-history_high_failure          A large share (20 percent or more) of the calls that ended on the provider in
+history_high_failure          A large share (20 percent or more) of the calls of the provider created in
                               the last 24 hours had the hangup reason ``failed``. Failed hangups also come from numbers
                               that cannot be routed, so look at the calls. The step is a warning.
 history_insufficient_sample   Fewer than 20 calls in the window. The step is skipped.

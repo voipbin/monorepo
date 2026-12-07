@@ -23,7 +23,7 @@ The following services send RPC requests to this service:
 The diagnosis (`pkg/diagnosishandler`) and the health check call, through `bin-common-handler/pkg/requesthandler`:
 
 - `voip-kamailio-proxy`: health check, OPTIONS diagnose, INVITE probe, allow list read (`pstn-allowed`)
-- `bin-call-manager`: dial preview, call get / list / hangup, digits, RTP statistics, channel get (source address of an inbound leg); calls are created through `bin-call-manager` by `providercallhandler`
+- `bin-call-manager`: dial preview, call get / list / hangup, digits, RTP statistics, dial route statistics (`POST /v1/calls/dialroute-stats`, used by the `history` scenario), channel get (source address of an inbound leg); calls are created through `bin-call-manager` by `providercallhandler`
 - `bin-number-manager`: inbound number get (ownership check)
 - `bin-flow-manager`: temporary flow create / delete (real call scenario)
 - `bin-timeline-manager`: SIP analysis (RTCP quality of the real call, best effort)

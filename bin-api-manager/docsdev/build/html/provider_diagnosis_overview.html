@@ -664,7 +664,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Scenarios <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code> and <code class="docutils literal notranslate"><span class="pre">inbound</span></code> are free. Scenario <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> can be billed if the destination number exists and answers. Scenario <code class="docutils literal notranslate"><span class="pre">real_call</span></code> places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.</p></li>
+<li><p><strong>Cost:</strong> Scenarios <code class="docutils literal notranslate"><span class="pre">static</span></code>, <code class="docutils literal notranslate"><span class="pre">signal</span></code>, <code class="docutils literal notranslate"><span class="pre">inbound</span></code> and <code class="docutils literal notranslate"><span class="pre">history</span></code> are free. Scenario <code class="docutils literal notranslate"><span class="pre">invite_probe</span></code> can be billed if the destination number exists and answers. Scenario <code class="docutils literal notranslate"><span class="pre">real_call</span></code> places a real call that is excluded from VoIPBin billing (no billing record, no account balance needed). The carrier can still charge the call.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses</span></code> returns <code class="docutils literal notranslate"><span class="pre">202</span></code> with a <code class="docutils literal notranslate"><span class="pre">running</span></code> report. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></li>
 <li><p><strong>Permission:</strong> ProjectSuperAdmin only. Direct-access tokens are refused.</p></li>
 </ul>
@@ -709,8 +709,8 @@ a call flow. With <code class="docutils literal notranslate"><span class="pre">o
 </tr>
 <tr class="row-odd"><td><p>history</p></td>
 <td><p>Free</p></td>
-<td><p>Counts the outgoing calls that ended on the routes of the provider in the last
-24 hours and the share of failed hangups (<code class="docutils literal notranslate"><span class="pre">history.calls</span></code>). It is read only
+<td><p>Counts the outgoing calls that were created in the last
+24 hours and have ended, and the share of failed hangups (<code class="docutils literal notranslate"><span class="pre">history.calls</span></code>). It is read only
 and is not part of the default scenarios. Diagnosis calls and canceled calls
 are not counted. A call is counted for the route it ended on, so a call that
 failed over to another route is counted there.</p></td>
@@ -844,7 +844,7 @@ Check the <code class="docutils literal notranslate"><span class="pre">real_call
 user part. The step is a warning.</p></td>
 </tr>
 <tr class="row-odd"><td><p>tech_header_control_chars</p></td>
-<td><p>A tech header name or value has a control character. The step fails.</p></td>
+<td><p>A tech header name or value has a control character (a tab is allowed). The step fails.</p></td>
 </tr>
 <tr class="row-even"><td><p>provider_unhealthy</p></td>
 <td><p>The last health check of the provider failed. The step is a warning.</p></td>
@@ -864,7 +864,7 @@ warning.</p></td>
 the step could not check it. The step is a warning.</p></td>
 </tr>
 <tr class="row-odd"><td><p>history_high_failure</p></td>
-<td><p>A large share (20 percent or more) of the calls that ended on the provider in
+<td><p>A large share (20 percent or more) of the calls of the provider created in
 the last 24 hours had the hangup reason <code class="docutils literal notranslate"><span class="pre">failed</span></code>. Failed hangups also come from numbers
 that cannot be routed, so look at the calls. The step is a warning.</p></td>
 </tr>

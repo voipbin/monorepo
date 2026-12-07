@@ -8486,7 +8486,7 @@ type RouteManagerProviderDiagnosisInterpretation struct {
 	Suggestions *[]RouteManagerProviderDiagnosisSuggestion `json:"suggestions,omitempty"`
 }
 
-// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls that ended on the provider in the last 24 hours (free, read only, not part of the default scenarios).
+// RouteManagerProviderDiagnosisScenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls of the provider that were created in the last 24 hours and have ended (free, read only, not part of the default scenarios).
 type RouteManagerProviderDiagnosisScenario string
 
 // RouteManagerProviderDiagnosisStep One entry of a diagnosis report.
@@ -8500,7 +8500,7 @@ type RouteManagerProviderDiagnosisStep struct {
 	// Id The step id, for example `static.fields`, `static.tech`, `static.health`, `signal.dns`, `signal.options`, `inbound.observe`, `invite_probe.result`, `real_call.media`, `history.calls`.
 	Id *string `json:"id,omitempty"`
 
-	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls that ended on the provider in the last 24 hours (free, read only, not part of the default scenarios).
+	// Scenario A group of diagnosis steps. `static`: field checks and the preview of the dial string. `signal`: DNS and SIP OPTIONS. `inbound`: the inbound path. `invite_probe`: one SIP INVITE (can be billed). `real_call`: a real call. VoIPBin does not bill it (no billing record is created); the carrier can still charge it. `history`: the counts of the calls of the provider that were created in the last 24 hours and have ended (free, read only, not part of the default scenarios).
 	Scenario *RouteManagerProviderDiagnosisScenario `json:"scenario,omitempty"`
 
 	// Status The verdict of one step. `running` while the step is in progress.
