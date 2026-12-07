@@ -11,7 +11,7 @@
 # bin-transcribe-manager goes on to its default provider order.
 services:
   localstt:
-    image: voipbin/bin-transcribe-localstt:1.0.0
+    image: voipbin/bin-transcribe-localstt:1.1.0
     logging:
       driver: json-file
       options:

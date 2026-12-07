@@ -8,6 +8,7 @@ Python sidecar that serves Moonshine streaming speech recognition (`small-stream
 - `WebSocket /v1/stream?language=<en|es>`. Refused before the upgrade with HTTP 400 (language missing, not en/es, or not served) or 503 (`LOCAL_STT_MAX_STREAMS` reached). After the upgrade the server sends `{"type":"ready"}`.
 - Client sends binary frames: slin 8 kHz mono 16 bit little endian (320 bytes per 20 ms). They go to Moonshine with `sample_rate=8000`; Moonshine resamples.
 - Server sends `{"type":"interim"|"final","text":"..."}`. Contract (interim only for non-empty text; one final per completed line with text; an empty completed line that had an interim sends the last interim text; flush of the open line at session end; idle final after `LOCAL_STT_FINAL_AFTER` seconds) is in the module docstring of `server.py` and the design document.
+- Server sends `{"type":"progress","text":""}` about once per second of audio that the model has processed (the model call has returned), with or without text. It is not a result (never a final, no text). `bin-transcribe-manager` takes it as the sign that the model is alive while the audio is a tone, music or noise, for which the model sends nothing; when the model hangs, it stops.
 - Optional client text message `{"type":"end"}`: process the queued audio, flush open lines as finals, close with 1000. A plain close flushes too, but the finals cannot be delivered any more.
 
 ## Environment

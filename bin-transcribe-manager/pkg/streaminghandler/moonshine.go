@@ -26,6 +26,8 @@ import (
 //	     server -> {"type":"ready"} once the stream is started
 //	     client -> binary frames (slin 8 kHz mono 16 bit), then {"type":"end"} when the media ended
 //	     server -> {"type":"interim"|"final","text":"..."}; every interim is followed by a text final
+//	     server -> {"type":"progress","text":""}: about once per second of audio that the model has processed, whether or
+//	               not there is any text. It tells that the sidecar is alive while the audio is not a speech.
 const (
 	moonshineDialTimeout  = 3 * time.Second
 	moonshineWriteTimeout = 5 * time.Second
@@ -276,6 +278,8 @@ func (h *streamingHandler) moonshineProcessResult(ctx context.Context, cancel co
 			sess.rp.process(ctx, sttResult{isFinal: false, message: m.Text})
 		case "final":
 			sess.rp.process(ctx, sttResult{isFinal: true, message: m.Text})
+		case "progress":
+			sess.det.observeProgress(time.Now())
 		}
 	}
 }

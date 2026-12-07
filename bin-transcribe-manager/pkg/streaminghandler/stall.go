@@ -85,6 +85,7 @@ type stallDetector struct {
 	pendingKind  string    // what the first unresolved evidence was
 	lastInterim  time.Time // the last interim result
 	lastSwitch   time.Time // the start of the stream that replaced a stalled one
+	lastProgress time.Time // the last sign that the service is processing the audio (see observeProgress)
 	futile       int       // recoveries on voiced audio alone in a row that no text final followed
 
 	voiced  time.Duration // voiced audio seen without a result in between
@@ -140,6 +141,18 @@ func (d *stallDetector) observeFinal(now time.Time, hasText bool) {
 	d.upgradeKind(evidenceEmptyFinal)
 }
 
+// observeProgress records that the service is processing the audio. A service that answers a
+// sound that is not a speech with nothing (the local STT) sends it so that the audio level alone
+// does not stall the stream: while the progress keeps coming within the timeout, a voiced audio
+// evidence is not a stall. The evidence of the service itself (interim, final without text) is not
+// affected, and neither are the providers that never report a progress.
+func (d *stallDetector) observeProgress(now time.Time) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	d.lastProgress = now
+}
+
 // observeAudio records one media frame (16 bit little endian samples). Voiced audio that no
 // result explains for voicedMin is an evidence of speech too: it is the only sign of a stream that
 // does not answer at all.
@@ -186,6 +199,9 @@ func (d *stallDetector) stalled(now time.Time) (bool, string, time.Duration) {
 	if !d.lastInterim.IsZero() && now.Sub(d.lastInterim) < d.cfg.interimQuiet {
 		return false, "", 0
 	}
+	if d.pendingKind == evidenceVoicedAudio && !d.lastProgress.IsZero() && now.Sub(d.lastProgress) < d.cfg.timeout {
+		return false, "", 0
+	}
 	if now.Sub(d.lastSwitch) < d.cfg.minSwitchInterval<<min(max(d.futile-1, 0), maxFutileShift) {
 		return false, "", 0
 	}
@@ -204,6 +220,7 @@ func (d *stallDetector) reset(now time.Time, isSwitch bool) {
 	d.pendingSince = time.Time{}
 	d.pendingKind = ""
 	d.lastInterim = time.Time{}
+	d.lastProgress = time.Time{}
 	if isSwitch {
 		d.lastSwitch = now
 	}

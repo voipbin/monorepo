@@ -614,3 +614,122 @@ def test_logs_do_not_contain_text(caplog):
     mine = "\n".join(r.getMessage() for r in caplog.records if r.name == "localstt")
     assert "confidential" not in mine
     assert "session end" in mine
+
+
+# progress messages (VOIP-1762): the sign that the model took the audio
+
+
+def _recv_all(ws, timeout=1.0):
+    async def go():
+        out = []
+        try:
+            while True:
+                out.append(json.loads(await asyncio.wait_for(ws.recv(), timeout)))
+        except Exception:  # pylint: disable=broad-except
+            pass
+        return out
+
+    return go()
+
+
+def test_progress_is_sent_once_per_second_of_processed_audio_and_is_no_result():
+    tr = FakeTranscriber()
+
+    async def go():
+        async with Harness({"en": tr}) as h:
+            async with connect(h.url("en")) as ws:
+                assert json.loads(await ws.recv()) == {"type": "ready"}
+                for _ in range(125):  # 2.5 s
+                    await ws.send(FRAME)
+                msgs = await _recv_all(ws)
+                await ws.send(json.dumps({"type": "end"}))
+            await h.wait_ended(1)
+            return msgs, h.ended[0]
+
+    msgs, ended = run(go())
+    assert [m["type"] for m in msgs] == ["progress", "progress"]
+    assert all(m["text"] == "" for m in msgs)
+    assert ended["finals"] == []
+
+
+def test_progress_continues_over_non_speech_without_any_text():
+    tr = FakeTranscriber()
+
+    async def go():
+        async with Harness({"en": tr}) as h:
+            async with connect(h.url("en")) as ws:
+                await ws.recv()
+                for _ in range(300):  # 6 s of audio, the model never sends a line
+                    await ws.send(FRAME)
+                msgs = await _recv_all(ws)
+            await h.wait_ended(1)
+            return msgs
+
+    msgs = run(go())
+    assert [m["type"] for m in msgs] == ["progress"] * 6
+
+
+def test_progress_stops_while_the_model_call_does_not_return():
+    release = threading.Event()
+
+    class Blocking(FakeStream):
+        def add_audio(self, audio, sample_rate=16000):
+            super().add_audio(audio, sample_rate)
+            if len(self.calls) > 50:
+                release.wait(5)
+
+    class T(FakeTranscriber):
+        def create_stream(self, **kw):
+            return Blocking({})
+
+    async def go():
+        async with Harness({"en": T()}) as h:
+            async with connect(h.url("en")) as ws:
+                await ws.recv()
+                for _ in range(150):  # 3 s, the model hangs from the 51st frame on
+                    await ws.send(FRAME)
+                msgs = await _recv_all(ws)
+                release.set()
+            await h.wait_ended(1)
+            return msgs
+
+    msgs = run(go())
+    assert [m["type"] for m in msgs] == ["progress"]  # only the first second
+
+
+def test_progress_counts_only_samples_that_the_model_took_with_odd_sized_input():
+    tr = FakeTranscriber()
+
+    async def go():
+        async with Harness({"en": tr}) as h:
+            async with connect(h.url("en")) as ws:
+                await ws.recv()
+                data = FRAME * 50  # 1 s
+                # odd sized pieces: the last byte of 1 s is held back until the next piece
+                await ws.send(data[:-1])
+                first = await _recv_all(ws, 1.0)
+                await ws.send(data[-1:])
+                second = await _recv_all(ws, 1.0)
+            await h.wait_ended(1)
+            return first, second
+
+    first, second = run(go())
+    assert first == []
+    assert [m["type"] for m in second] == ["progress"]
+
+
+def test_progress_is_exact_with_chunks_that_do_not_divide_a_second():
+    tr = FakeTranscriber()
+    chunk = b"\x01\x00" * 5000  # 5000 samples per message
+
+    async def go():
+        async with Harness({"en": tr}) as h:
+            async with connect(h.url("en")) as ws:
+                await ws.recv()
+                for _ in range(5):  # 25000 samples: 3 full seconds plus 1000 samples
+                    await ws.send(chunk)
+                msgs = await _recv_all(ws)
+            await h.wait_ended(1)
+            return msgs
+
+    assert [m["type"] for m in run(go())] == ["progress"] * 3

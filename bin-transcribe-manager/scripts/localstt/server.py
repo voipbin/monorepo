@@ -13,6 +13,14 @@ Protocol (one port, default 8080):
       16 bit little endian, 320 bytes per 20 ms). The server sends text
       messages {"type":"interim"|"final","text":"..."}.
 
+      Progress: about once per second of audio that the model has processed
+      (the model call has returned), the server sends {"type":"progress",
+      "text":""}, whether or not there is any text. It is not a result: it is
+      never a final and it carries no text. The client uses it as the sign that
+      the model is alive while the audio is not a speech (a tone, music, a
+      noise), for which the model sends nothing. When the model hangs the
+      progress stops.
+
       Optional client text message {"type":"end"}: the server processes the
       queued audio, flushes the open lines as finals, then closes with 1000.
       A plain close of the connection does the same flush, but the finals can
@@ -221,8 +229,11 @@ class LineTracker:
 class Session:
     """One model stream plus its line tracker. Blocking; run on a worker thread."""
 
-    def __init__(self, transcriber, tracker: LineTracker):
+    def __init__(self, transcriber, tracker: LineTracker, on_progress: Optional[Callable[[], None]] = None):
         self._tracker = tracker
+        self._on_progress = on_progress
+        self._fed = 0  # samples that the model has taken
+        self._reported = 0  # samples up to the last progress
         self._pending = b""
         self._stream = transcriber.create_stream(update_interval=UPDATE_INTERVAL)
         self._stream.add_listener(self._on_event)
@@ -249,6 +260,12 @@ class Session:
         samples = np.frombuffer(data[:usable], dtype="<i2").astype(np.float32) / 32768.0
         # sample_rate=8000 is passed through; Moonshine resamples internally.
         self._stream.add_audio(samples.tolist(), INPUT_SAMPLE_RATE)
+        # add_audio runs the model pass in the calling thread, so reaching this
+        # line means the model took the audio and answered.
+        self._fed += len(samples)
+        if self._on_progress is not None and self._fed - self._reported >= INPUT_SAMPLE_RATE:
+            self._reported = self._fed - (self._fed % INPUT_SAMPLE_RATE)
+            self._on_progress()
 
     def finish(self) -> None:
         if self._closed:
@@ -365,7 +382,8 @@ class SttServer:
         try:
             try:
                 session = await loop.run_in_executor(
-                    self._pool, Session, self.transcribers[lang], tracker
+                    self._pool, Session, self.transcribers[lang], tracker,
+                    lambda: emit("progress", ""),
                 )
             except Exception as exc:  # pylint: disable=broad-except
                 err_class = type(exc).__name__
