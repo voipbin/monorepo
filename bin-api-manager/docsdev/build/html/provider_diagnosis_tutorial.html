@@ -745,6 +745,15 @@ $ curl --location --request POST &#39;https://api.voipbin.net/v1.0/providers/4db
 </pre></div>
 </div>
 </section>
+<section id="download-the-packets-of-a-step">
+<h3>Download the packets of a step<a class="headerlink" href="#download-the-packets-of-a-step" title="Link to this heading">¶</a></h3>
+<p>A step that sent SIP packets (<code class="docutils literal notranslate"><span class="pre">signal.options</span></code>, <code class="docutils literal notranslate"><span class="pre">invite_probe.result</span></code>, <code class="docutils literal notranslate"><span class="pre">inbound.observe</span></code> and the <code class="docutils literal notranslate"><span class="pre">real_call</span></code> steps) has a pcap. Download it with the step id from the report:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10/steps/invite_probe.result/pcap?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
+    --output diagnosis-6f1b0d3c-invite_probe.result.pcap
+</pre></div>
+</div>
+<p>The answer is a pcap file. When there is nothing to download, the answer is an error with a <code class="docutils literal notranslate"><span class="pre">reason</span></code> instead of an empty file: <code class="docutils literal notranslate"><span class="pre">PCAP_NOT_APPLICABLE</span></code>, <code class="docutils literal notranslate"><span class="pre">PCAP_NO_SIP_CALL_ID</span></code> or <code class="docutils literal notranslate"><span class="pre">PCAP_NO_PACKETS</span></code> (all 404), see the table below.</p>
+</section>
 <section id="errors">
 <h3>Errors<a class="headerlink" href="#errors" title="Link to this heading">¶</a></h3>
 <div class="table-wrapper docutils container">
@@ -764,13 +773,17 @@ an <code class="docutils literal notranslate"><span class="pre">inbound_number_i
 </tr>
 <tr class="row-even"><td><p>404 Not Found</p></td>
 <td><p>The provider or the diagnosis does not exist, or the
-diagnosis belongs to another provider.</p></td>
+diagnosis belongs to another provider. The pcap call also
+answers 404 when the step is not in the report or has no
+packet to download: <code class="docutils literal notranslate"><span class="pre">PCAP_NOT_APPLICABLE</span></code>,
+<code class="docutils literal notranslate"><span class="pre">PCAP_NO_SIP_CALL_ID</span></code> or <code class="docutils literal notranslate"><span class="pre">PCAP_NO_PACKETS</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>409 Conflict</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">diagnosis_running</span></code>: a diagnosis of this provider is
 still running. Wait and poll it. The interpret call also
 answers 409 <code class="docutils literal notranslate"><span class="pre">DIAGNOSIS_RUNNING</span></code> while the report is
-running.</p></td>
+running. The pcap call answers 409 <code class="docutils literal notranslate"><span class="pre">STEP_RUNNING</span></code> while
+the step is running.</p></td>
 </tr>
 <tr class="row-even"><td><p>429 Too Many Requests</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">rate_limit_invite_probe</span></code> or <code class="docutils literal notranslate"><span class="pre">rate_limit_real_call</span></code>:
@@ -779,7 +792,9 @@ helper can also answer 429 when it is busy or its daily
 limit is reached.</p></td>
 </tr>
 <tr class="row-odd"><td><p>503 Service Unavailable</p></td>
-<td><p>The helper took too long or is temporarily unavailable.</p></td>
+<td><p>The helper took too long or is temporarily unavailable.
+The pcap call answers 503 when the capture service did
+not answer.</p></td>
 </tr>
 </tbody>
 </table>
@@ -854,6 +869,7 @@ limit is reached.</p></td>
 <li><a class="reference internal" href="#real-call-no-voipbin-billing-carrier-cost-possible">Real call (no VoIPBin billing, carrier cost possible)</a></li>
 <li><a class="reference internal" href="#observe-an-inbound-call">Observe an inbound call</a></li>
 <li><a class="reference internal" href="#ask-the-helper">Ask the helper</a></li>
+<li><a class="reference internal" href="#download-the-packets-of-a-step">Download the packets of a step</a></li>
 <li><a class="reference internal" href="#errors">Errors</a></li>
 </ul>
 </li>

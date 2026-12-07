@@ -16512,6 +16512,79 @@
         }
       }
     },
+    "/providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap": {
+      "get": {
+        "summary": "Download the SIP packets of one diagnosis step as a pcap file",
+        "description": "Returns a pcap file with the SIP packets that the step sent and received, so that a provider dispute or a\nfailure can be examined in a packet analyzer. The file is built from the SIP capture of the platform; nothing is\ncaptured again.\n\n\nSteps that carry packets: `signal.options` (every OPTIONS of the step, merged into one file in the order they were\nsent), `invite_probe.result`, `inbound.observe` (when an inbound call arrived), `real_call.connect`,\n`real_call.dtmf` and `real_call.media` (the real call). The SIP Call-IDs come from the stored report\n(`sip_call_ids` and `call_id` in the evidence of the step), never from the request.\n\n\nNo file is returned when there are no packets. The error `reason` tells why:\n`PCAP_NOT_APPLICABLE` (the step sends no SIP packets, for example `static.fields` or `signal.dns`),\n`PCAP_NO_SIP_CALL_ID` (the report holds no usable SIP Call-ID, for example nothing was sent or the inbound call did not arrive),\n`PCAP_NO_PACKETS` (the capture has no packets for the step: not collected, not stored or past the retention).\nA step that is still running answers 409 (`STEP_RUNNING`). A failure of the capture service answers 503.\n\n\nRequires ProjectSuperAdmin permission; direct-access tokens are refused.\n",
+        "tags": [
+          "Provider"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the provider. Returned from the `POST /providers` or `GET /providers` response."
+          },
+          {
+            "name": "diagnosis_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The ID of the diagnosis. Returned from the `POST /providers/{id}/diagnoses` response."
+          },
+          {
+            "name": "step_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "signal.options"
+            },
+            "description": "The id of the step in the report, for example `signal.options`. Returned in `steps[].id` of the `GET /providers/{id}/diagnoses/{diagnosis_id}` response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pcap file of the step. The `Content-Disposition` header carries the file name.",
+            "content": {
+              "application/vnd.tcpdump.pcap": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        }
+      }
+    },
     "/providers/{id}/diagnoses/{diagnosis_id}/interpret": {
       "post": {
         "summary": "Explain a diagnosis with the LLM helper",
@@ -36381,7 +36454,7 @@
           "evidence": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step.",
+            "description": "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.",
             "example": {
               "attempt_codes": [
                 200,

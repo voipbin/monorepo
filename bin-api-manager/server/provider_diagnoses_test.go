@@ -368,3 +368,133 @@ func Test_providerDiagnoses_permissionDenied(t *testing.T) {
 		})
 	}
 }
+
+func Test_providersIDDiagnosesStepPcapGet(t *testing.T) {
+	providerID := uuid.FromStringOrNil(diagTestProviderID)
+	diagnosisID := uuid.FromStringOrNil(diagTestDiagnosisID)
+	path := func(step string) string {
+		return "/providers/" + diagTestProviderID + "/diagnoses/" + diagTestDiagnosisID + "/steps/" + step + "/pcap"
+	}
+
+	tests := []struct {
+		name string
+		path string
+
+		expectCall bool
+		step       string
+		svcData    []byte
+		svcErr     error
+
+		expectCode int
+		expectBody string
+	}{
+		{
+			name:       "normal",
+			path:       path("signal.options"),
+			expectCall: true,
+			step:       "signal.options",
+			svcData:    []byte{0xd4, 0xc3, 0xb2, 0xa1, 1, 2, 3},
+			expectCode: 200,
+		},
+		{name: "bad provider id", path: "/providers/xyz/diagnoses/" + diagTestDiagnosisID + "/steps/signal.options/pcap", expectCode: 400, expectBody: "INVALID_ID"},
+		{name: "bad diagnosis id", path: "/providers/" + diagTestProviderID + "/diagnoses/xyz/steps/signal.options/pcap", expectCode: 400, expectBody: "INVALID_ID"},
+		{
+			name:       "no packets is a 404 with the reason",
+			path:       path("invite_probe.result"),
+			expectCall: true,
+			step:       "invite_probe.result",
+			svcErr:     cerrors.NotFound(commonoutline.ServiceNameAPIManager, "PCAP_NO_PACKETS", "none"),
+			expectCode: 404,
+			expectBody: "PCAP_NO_PACKETS",
+		},
+		{
+			name:       "not applicable is a 404 with the reason",
+			path:       path("static.fields"),
+			expectCall: true,
+			step:       "static.fields",
+			svcErr:     cerrors.NotFound(commonoutline.ServiceNameAPIManager, "PCAP_NOT_APPLICABLE", "none"),
+			expectCode: 404,
+			expectBody: "PCAP_NOT_APPLICABLE",
+		},
+		{
+			name:       "a running step is a 409",
+			path:       path("signal.options"),
+			expectCall: true,
+			step:       "signal.options",
+			svcErr:     cerrors.FailedPrecondition(commonoutline.ServiceNameAPIManager, "STEP_RUNNING", "running"),
+			expectCode: 409,
+			expectBody: "STEP_RUNNING",
+		},
+		{
+			name:       "an unknown step is a 404",
+			path:       path("nope.step"),
+			expectCall: true,
+			step:       "nope.step",
+			svcErr:     serviceerrors.ErrNotFound,
+			expectCode: 404,
+		},
+		{
+			name:       "an upstream failure is a 503",
+			path:       path("signal.options"),
+			expectCall: true,
+			step:       "signal.options",
+			svcErr:     serviceerrors.ErrServiceUnavailable,
+			expectCode: 503,
+		},
+		{
+			name:       "direct access is refused",
+			path:       path("signal.options"),
+			expectCall: true,
+			step:       "signal.options",
+			svcErr:     serviceerrors.ErrDirectAccessNotSupported,
+			expectCode: 403,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			agent := diagTestAgent()
+			r, w, mockSvc := diagTestRouter(t, agent)
+
+			req, _ := http.NewRequest("GET", tt.path, nil)
+			if tt.expectCall {
+				var data []byte
+				if tt.svcErr == nil {
+					data = tt.svcData
+				}
+				mockSvc.EXPECT().ProviderDiagnosisStepPcapGet(req.Context(), agent, providerID, diagnosisID, tt.step).Return(data, tt.svcErr)
+			}
+
+			r.ServeHTTP(w, req)
+			if w.Code != tt.expectCode {
+				t.Fatalf("Wrong code. expect: %d, got: %d, body: %s", tt.expectCode, w.Code, w.Body)
+			}
+			if tt.expectBody != "" && !strings.Contains(w.Body.String(), tt.expectBody) {
+				t.Errorf("Wrong body. expect to contain: %s, got: %s", tt.expectBody, w.Body)
+			}
+			if tt.expectCode != 200 {
+				return
+			}
+
+			if got := w.Header().Get("Content-Type"); got != "application/vnd.tcpdump.pcap" {
+				t.Errorf("Wrong content type: %s", got)
+			}
+			expectName := `attachment; filename="diagnosis-6f1b0d3c-signal.options.pcap"`
+			if got := w.Header().Get("Content-Disposition"); got != expectName {
+				t.Errorf("Wrong content disposition. expect: %s, got: %s", expectName, got)
+			}
+			if !bytes.Equal(w.Body.Bytes(), tt.svcData) {
+				t.Errorf("Wrong body: %x", w.Body.Bytes())
+			}
+		})
+	}
+
+	t.Run("no auth identity", func(t *testing.T) {
+		r, w, _ := diagTestRouter(t, nil)
+		req, _ := http.NewRequest("GET", path("signal.options"), nil)
+		r.ServeHTTP(w, req)
+		if w.Code != 401 {
+			t.Errorf("Wrong code. expect: 401, got: %d, body: %s", w.Code, w.Body)
+		}
+	})
+}

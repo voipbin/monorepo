@@ -32,7 +32,7 @@ func Test_KamailioV1ProviderOptionsDiagnose(t *testing.T) {
 	}).Return(&sock.Response{
 		StatusCode: 200,
 		DataType:   "application/json",
-		Data:       []byte(`{"outcome":"completed","hostname":"sip.example.com","dns":{"result_code":"ok","ips":["192.0.2.10"]},"attempts":[{"result_code":"200","status":"healthy","rtt_ms":31},{"result_code":"no-response","status":"unhealthy","rtt_ms":5002}]}`),
+		Data:       []byte(`{"outcome":"completed","hostname":"sip.example.com","dns":{"result_code":"ok","ips":["192.0.2.10"]},"attempts":[{"result_code":"200","status":"healthy","rtt_ms":31,"probe_id":"vprobe-0123456789abcdef0123456789abcdef"},{"result_code":"no-response","status":"unhealthy","rtt_ms":5002}]}`),
 	}, nil)
 
 	res, err := h.KamailioV1ProviderOptionsDiagnose(context.Background(), "sip.example.com", 3, 5000)
@@ -41,6 +41,9 @@ func Test_KamailioV1ProviderOptionsDiagnose(t *testing.T) {
 	}
 	if res.Outcome != "completed" || res.DNS.ResultCode != "ok" || len(res.DNS.IPs) != 1 || len(res.Attempts) != 2 || res.Attempts[1].ResultCode != "no-response" {
 		t.Errorf("Wrong match. got: %+v", res)
+	}
+	if res.Attempts[0].ProbeID != "vprobe-0123456789abcdef0123456789abcdef" || res.Attempts[1].ProbeID != "" {
+		t.Errorf("Wrong match. probe ids: %q, %q", res.Attempts[0].ProbeID, res.Attempts[1].ProbeID)
 	}
 }
 
@@ -53,12 +56,20 @@ func Test_KamailioV1ProviderInviteProbe(t *testing.T) {
 		expectStatusCode int
 		expectDetail     string
 		expectOutcome    string
+		expectProbeID    string
 	}{
 		{
 			name: "ringing",
 			response: &sock.Response{StatusCode: 200, DataType: "application/json",
 				Data: []byte(`{"outcome":"ringing","provisional":[100,180],"final_code":487,"cancel_sent":true,"answered":false,"bye_sent":false}`)},
 			expectOutcome: "ringing",
+		},
+		{
+			name: "the probe id is kept",
+			response: &sock.Response{StatusCode: 200, DataType: "application/json",
+				Data: []byte(`{"outcome":"rejected","provisional":[100],"final_code":403,"cancel_sent":false,"answered":false,"bye_sent":false,"probe_id":"vprobe-0123456789abcdef0123456789abcdef"}`)},
+			expectOutcome: "rejected",
+			expectProbeID: "vprobe-0123456789abcdef0123456789abcdef",
 		},
 		{
 			name:             "input refused keeps the detail name",
@@ -105,7 +116,7 @@ func Test_KamailioV1ProviderInviteProbe(t *testing.T) {
 				}
 				return
 			}
-			if err != nil || res.Outcome != tt.expectOutcome {
+			if err != nil || res.Outcome != tt.expectOutcome || res.ProbeID != tt.expectProbeID {
 				t.Errorf("Wrong match. err: %v, res: %+v", err, res)
 			}
 		})

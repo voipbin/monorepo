@@ -74,6 +74,35 @@ type stepResult struct {
 	Evidence map[string]any
 }
 
+// withSIPCallIDs returns the result with the SIP Call-IDs of the packets the step sent, whatever its verdict is.
+// The key is admin only: it is not in helperEvidenceKeys.
+func withSIPCallIDs(res stepResult, ids []string) stepResult {
+	if len(ids) == 0 {
+		return res
+	}
+
+	ev := make(map[string]any, len(res.Evidence)+1)
+	for k, v := range res.Evidence {
+		ev[k] = v
+	}
+	ev[diagnosis.EvSIPCallIDs] = ids
+	res.Evidence = ev
+
+	return res
+}
+
+// optionsProbeIDs returns the probe ids of the attempts, in the order of the attempts.
+func optionsProbeIDs(attempts []requesthandler.KamailioOptionsAttempt) []string {
+	res := []string{}
+	for _, a := range attempts {
+		if a.ProbeID != "" {
+			res = append(res, a.ProbeID)
+		}
+	}
+
+	return res
+}
+
 func skipped(hint, summary string, ev map[string]any) stepResult {
 	return stepResult{Status: diagnosis.StepStatusSkipped, Summary: summary, Hint: hint, Evidence: ev}
 }
@@ -433,6 +462,15 @@ func ruleObserve(in observeInput) stepResult {
 
 // probeOutcome is the outcome of the probe with what the rules need.
 func ruleInviteProbe(res *requesthandler.KamailioInviteProbeResult, headersOmitted []string) stepResult {
+	out := ruleInviteProbeVerdict(res, headersOmitted)
+	if res.ProbeID == "" {
+		return out
+	}
+
+	return withSIPCallIDs(out, []string{res.ProbeID})
+}
+
+func ruleInviteProbeVerdict(res *requesthandler.KamailioInviteProbeResult, headersOmitted []string) stepResult {
 	ev := map[string]any{
 		diagnosis.EvOutcome:     res.Outcome,
 		diagnosis.EvProvisional: res.Provisional,

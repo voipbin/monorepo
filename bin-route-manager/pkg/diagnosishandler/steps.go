@@ -94,7 +94,7 @@ func ruleSignal(res *requesthandler.KamailioOptionsDiagnoseResult, err error, si
 	dns = ruleDNS(res.DNS)
 	switch res.DNS.ResultCode {
 	case "ok":
-		options = ruleOptions(res.Attempts, signalingAddress)
+		options = withSIPCallIDs(ruleOptions(res.Attempts, signalingAddress), optionsProbeIDs(res.Attempts))
 	case "dns-failure":
 		options = skippedBy(hintDNSFailure, "")
 	default:

@@ -1,4 +1,4 @@
-# voip-kamailio-proxy: provider probe RPC contract (VOIP-1746)
+# voip-kamailio-proxy: provider probe RPC contract (VOIP-1746, probe_id VOIP-1757)
 
 The service answers four RabbitMQ RPCs on the shared queue `voip.kamailio.request`. It sends no SIP itself: every SIP request is sent by
 Kamailio through its probe API (`voip-kamailio-docker/docs/provider-probe-api.md`), so it leaves from the socket real calls use. Design and
@@ -52,13 +52,20 @@ Request `{"hostname": "...", "count": 1..3 (default 3), "timeout_ms": 1000..5000
 ```json
 {"outcome": "completed", "hostname": "sip.example.com",
  "dns": {"result_code": "ok", "ips": ["192.0.2.10"]},
- "attempts": [{"result_code": "200", "status": "healthy", "rtt_ms": 31},
-              {"result_code": "no-response", "status": "unhealthy", "rtt_ms": 5002}]}
+ "attempts": [{"result_code": "200", "status": "healthy", "rtt_ms": 31, "probe_id": "vprobe-0123456789abcdef0123456789abcdef"},
+              {"result_code": "no-response", "status": "unhealthy", "rtt_ms": 5002, "probe_id": "vprobe-fedcba9876543210fedcba9876543210"}]}
 ```
 
 - `dns.result_code` is `ok`, `dns-failure` or `check-failed` (then `attempts` is `[]`). `ips` holds IPv4 addresses only (the allow list lookup is IPv4
   only) and is evidence of this container's own lookup: with SRV records pointing elsewhere, the destination Kamailio uses can differ, so a
   comparison against the allow list is advisory. A name found only by SRV gives an empty `ips` (Kamailio uses SRV only when `ruri` has no port; an INVITE `ruri` with a port and no A record ends as `check-failed`/`send_failed`).
+- `probe_id` (string, optional) is the Kamailio probe id, which Kamailio uses as the SIP Call-ID of that OPTIONS (`vprobe-` and 32 lowercase hex,
+  per its probe API contract). A caller can use it to find the packets of the attempt in the SIP capture. It depends on the step that ended the
+  attempt, not on `detail`: it is present once Kamailio accepted the probe (answer `202` with a valid id), so also on a `check-failed` that comes
+  later while reading the result (`transport`, `deadline`, `not_found`, `http_<status>`, `bad_response`, `local_<code>`, ...): the OPTIONS may
+  have left. It is omitted when the start of the probe failed (`forbidden`, `too_many_probes`, `send_failed`, `not_found`, `http_<status>`, `transport`,
+  `deadline`, `request` on the POST, or a `202` without a valid id, `bad_response`: whether anything was sent is not known then), when nothing was sent
+  (`dns` is not `ok`, so `attempts` is `[]`) and for the `busy` answer. Adding it changed no other field and no verdict.
 - `rtt_ms` is Kamailio's `final_ms`, measured from the POST to its API (a few ms above the SIP round trip).
 - `outcome` is `check-failed` with `detail: busy` when this replica already runs 3 diagnostic requests (options-diagnose and invite-probe share
   the 3 slots). `busy` is not a provider state: retry later, do not store it.
@@ -82,11 +89,15 @@ starting `v=0`. `timeout_ms`: 1000..15000, default 15000, `0` is refused. An inp
 
 ```json
 {"outcome": "ringing", "provisional": [100, 180], "final_code": 487, "final_reason": "Request Terminated",
- "first_response_ms": 120, "final_ms": 301, "remote_ip": "192.0.2.77", "cancel_sent": true, "answered": false, "bye_sent": false}
+ "first_response_ms": 120, "final_ms": 301, "remote_ip": "192.0.2.77", "cancel_sent": true, "answered": false, "bye_sent": false,
+ "probe_id": "vprobe-0123456789abcdef0123456789abcdef"}
 ```
 
 `provisional`, `cancel_sent`, `answered`, `bye_sent` are always present; `detail`, `final_code`, `final_reason`, `first_response_ms`, `final_ms`,
-`remote_ip` only when known. `outcome`, in this precedence:
+`remote_ip` only when known. `probe_id` (string) is the Kamailio probe id, the SIP Call-ID of the INVITE (`vprobe-` and 32 lowercase hex): it follows the same rule as
+the attempts of options-diagnose. It is present once Kamailio accepted the probe, including a `check-failed` of the later read of the result
+(`transport`, `deadline`, `bad_response`, `local_<code>`, ...) and a `late_read_failed`; it is omitted when the start of the probe failed, when nothing was
+sent (`dns-failure`, `check-failed` with `dns_error`, input errors, which have no answer body) and for `busy`. `outcome`, in this precedence:
 
 | `outcome` | when |
 |---|---|

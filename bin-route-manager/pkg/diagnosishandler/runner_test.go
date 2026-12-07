@@ -362,7 +362,7 @@ func Test_run_inviteProbe(t *testing.T) {
 		hint    string
 		counter int // after the run
 	}{
-		{"ringing", nil, &requesthandler.KamailioInviteProbeResult{Outcome: "ringing", FinalCode: 487, Provisional: []int{100, 180}}, nil, diagnosis.StepStatusPass, "", 1},
+		{"ringing", nil, &requesthandler.KamailioInviteProbeResult{Outcome: "ringing", FinalCode: 487, Provisional: []int{100, 180}, ProbeID: testProbeID1}, nil, diagnosis.StepStatusPass, "", 1},
 		{"answered", nil, &requesthandler.KamailioInviteProbeResult{Outcome: "answered", Answered: true}, nil, diagnosis.StepStatusWarn, hintAnsweredBillable, 1},
 		{"rejected 404", nil, &requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 404}, nil, diagnosis.StepStatusFail, hintNumberOrTechPrefix, 1},
 		{"no response", nil, &requesthandler.KamailioInviteProbeResult{Outcome: "no-response"}, nil, diagnosis.StepStatusFail, hintNoProvisionalResponse, 1},
@@ -406,6 +406,11 @@ func Test_run_inviteProbe(t *testing.T) {
 			}
 			if got.Status != diagnosis.StatusCompleted {
 				t.Errorf("wrong status: %s", got.Status)
+			}
+			if tt.probe != nil && tt.probe.ProbeID != "" {
+				if ids, _ := s.Evidence[diagnosis.EvSIPCallIDs].([]string); len(ids) != 1 || ids[0] != tt.probe.ProbeID {
+					t.Errorf("wrong SIP Call-IDs: %v", s.Evidence[diagnosis.EvSIPCallIDs])
+				}
 			}
 
 			// what was sent: the request URI, the tech header lines only, a minimal SDP, no From and To
@@ -565,6 +570,9 @@ func Test_run_realCall_answered(t *testing.T) {
 	conn := stepByID(got, diagnosis.StepRealCallConnect)
 	if conn.Evidence[diagnosis.EvRingMs] != 1200 || conn.Evidence[diagnosis.EvHangupReason] != "normal" {
 		t.Errorf("wrong connect evidence: %v", conn.Evidence)
+	}
+	if conn.Evidence[diagnosis.EvCallID] != callID.String() {
+		t.Errorf("the connect step must keep the id of the real call: %v", conn.Evidence)
 	}
 
 	// what the providercall was asked for
@@ -1014,5 +1022,36 @@ func Test_run_realCall_partialCreateHangsUp(t *testing.T) {
 
 	if s := stepByID(got, diagnosis.StepRealCallConnect); s.Status != diagnosis.StepStatusSkipped {
 		t.Errorf("wrong connect: %s", s.Status)
+	} else if s.Evidence[diagnosis.EvCallID] != callID.String() {
+		t.Errorf("the call went out, so its id is kept: %v", s.Evidence)
+	}
+}
+
+// The service stops right when the call is created: the id of the call is still in the stored report.
+func Test_run_realCall_stoppedAtCreate_keepsCallID(t *testing.T) {
+	e := newTestEnv(t)
+	e.expectProvider()
+	callID := uuid.FromStringOrNil("66666666-0000-4000-8000-000000000002")
+	flowID := uuid.FromStringOrNil("77777777-0000-4000-8000-000000000002")
+	e.pc.EXPECT().Create(gomock.Any(), testCustomerID, testProviderID, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, []fmaction.Action, *commonaddress.Address, []commonaddress.Address, string, map[string]any) (*providercall.ProviderCall, error) {
+			e.cancel() // the service stops while the call is placed
+			return &providercall.ProviderCall{ID: uuid.Must(uuid.NewV4()), FlowID: flowID, CallIDs: []uuid.UUID{callID}}, nil
+		})
+	e.req.EXPECT().CallV1CallGet(gomock.Any(), callID).Return(nil, errors.New("cancelled")).AnyTimes()
+	e.req.EXPECT().CallV1CallRTPStats(gomock.Any(), callID).Return(nil, errors.New("cancelled")).AnyTimes()
+	e.req.EXPECT().CallV1CallGetDigits(gomock.Any(), callID).Return("", errors.New("cancelled")).AnyTimes()
+	e.req.EXPECT().CallV1CallHangup(gomock.Any(), callID).Return(&cmcall.Call{}, nil).AnyTimes()
+	e.req.EXPECT().FlowV1FlowDelete(gomock.Any(), flowID).Return(&fmflow.Flow{}, nil).AnyTimes()
+
+	d := startRealCall(t, e)
+	got := e.waitDone(t, d.ID)
+
+	conn := stepByID(got, diagnosis.StepRealCallConnect)
+	if conn.Status == diagnosis.StepStatusRunning {
+		t.Errorf("no step may stay running")
+	}
+	if conn.Evidence[diagnosis.EvCallID] != callID.String() {
+		t.Errorf("the id of the call must be in the stored report: %v", conn.Evidence)
 	}
 }

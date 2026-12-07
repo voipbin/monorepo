@@ -85,6 +85,9 @@ type OptionsAttempt struct {
 	Status     Status `json:"status"`
 	RttMs      int    `json:"rtt_ms"`
 	Detail     string `json:"detail,omitempty"`
+	// ProbeID is the Kamailio probe id, which is also the SIP Call-ID of the
+	// OPTIONS (vprobe-<32 hex>). Empty when Kamailio did not accept the probe.
+	ProbeID string `json:"probe_id,omitempty"`
 }
 
 // OptionsDiagnosis is the answer of OptionsDiagnose.
@@ -119,6 +122,9 @@ type InviteProbeResult struct {
 	CancelSent      bool   `json:"cancel_sent"`
 	Answered        bool   `json:"answered"`
 	ByeSent         bool   `json:"bye_sent"`
+	// ProbeID is the Kamailio probe id, which is also the SIP Call-ID of the
+	// INVITE (vprobe-<32 hex>). Empty when Kamailio did not accept the probe.
+	ProbeID string `json:"probe_id,omitempty"`
 }
 
 // probeState is the GET /probes/<id> answer of Kamailio.
@@ -433,6 +439,16 @@ func (c *ProbeClient) optionsAttempt(ctx context.Context, host string, timeout t
 		return checkFailedAttempt(fail.detail)
 	}
 
+	a := c.optionsResult(ctx, id, timeout)
+	// The OPTIONS left Kamailio once the probe was accepted, so its id names a
+	// SIP Call-ID even when reading the result failed.
+	a.ProbeID = id
+
+	return a
+}
+
+// optionsResult polls the accepted probe id and derives the attempt from it.
+func (c *ProbeClient) optionsResult(ctx context.Context, id string, timeout time.Duration) OptionsAttempt {
 	st, fail := c.poll(ctx, id, timeout)
 	if fail != nil {
 		return checkFailedAttempt(fail.detail)
@@ -632,7 +648,10 @@ func (c *ProbeClient) InviteProbe(ctx context.Context, p InviteProbeParams) (*In
 	timeout := time.Duration(timeoutMs) * time.Millisecond
 	st, fail := c.poll(ctx, id, timeout)
 	if fail != nil {
-		return checkFailedInvite(fail.detail), nil
+		res := checkFailedInvite(fail.detail)
+		res.ProbeID = id
+
+		return res, nil
 	}
 
 	// Kamailio answers a late 2xx after the probe completed with a local final
@@ -648,6 +667,7 @@ func (c *ProbeClient) InviteProbe(ctx context.Context, p InviteProbeParams) (*In
 	}
 
 	res := inviteResult(st)
+	res.ProbeID = id
 	if lateReadFailed && res.Detail == "" {
 		// A late 2xx (billable) may have been missed: say so instead of reporting a clean no-response.
 		res.Detail = "late_read_failed"

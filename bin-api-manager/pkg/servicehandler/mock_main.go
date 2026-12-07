@@ -4273,6 +4273,21 @@ func (mr *MockServiceHandlerMockRecorder) ProviderDiagnosisInterpret(ctx, a, pro
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDiagnosisInterpret", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDiagnosisInterpret), ctx, a, providerID, diagnosisID)
 }
 
+// ProviderDiagnosisStepPcapGet mocks base method.
+func (m *MockServiceHandler) ProviderDiagnosisStepPcapGet(ctx context.Context, a *auth.AuthIdentity, providerID, diagnosisID uuid.UUID, stepID string) ([]byte, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ProviderDiagnosisStepPcapGet", ctx, a, providerID, diagnosisID, stepID)
+	ret0, _ := ret[0].([]byte)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ProviderDiagnosisStepPcapGet indicates an expected call of ProviderDiagnosisStepPcapGet.
+func (mr *MockServiceHandlerMockRecorder) ProviderDiagnosisStepPcapGet(ctx, a, providerID, diagnosisID, stepID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ProviderDiagnosisStepPcapGet", reflect.TypeOf((*MockServiceHandler)(nil).ProviderDiagnosisStepPcapGet), ctx, a, providerID, diagnosisID, stepID)
+}
+
 // ProviderGet mocks base method.
 func (m *MockServiceHandler) ProviderGet(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID) (*provider0.WebhookMessage, error) {
 	m.ctrl.T.Helper()

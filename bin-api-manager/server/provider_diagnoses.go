@@ -2,6 +2,7 @@ package server
 
 import (
 	"errors"
+	"fmt"
 	"io"
 
 	"monorepo/bin-api-manager/gens/openapi_server"
@@ -206,4 +207,42 @@ func (h *server) GetProviderHelperStatus(c *gin.Context) {
 	}
 
 	c.JSON(200, res)
+}
+
+func (h *server) GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(c *gin.Context, id string, diagnosisIDStr string, stepID string) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":            "GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap",
+		"request_address": c.ClientIP(),
+		"provider_id":     id,
+		"diagnosis_id":    diagnosisIDStr,
+		"step_id":         stepID,
+	})
+
+	a, ok := getAuthIdentity(c)
+	if !ok {
+		log.Errorf("Could not find auth identity.")
+		abortWithError(c, cerrors.Unauthenticated(commonoutline.ServiceNameAPIManager, "AUTHENTICATION_REQUIRED", "Authentication is required."))
+		return
+	}
+	log = log.WithField("agent", a)
+
+	providerID := uuid.FromStringOrNil(id)
+	diagnosisID := uuid.FromStringOrNil(diagnosisIDStr)
+	if providerID == uuid.Nil || diagnosisID == uuid.Nil {
+		log.Error("Could not parse the id.")
+		abortWithError(c, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_ID", "The provided id is not a valid UUID."))
+		return
+	}
+
+	res, err := h.serviceHandler.ProviderDiagnosisStepPcapGet(c.Request.Context(), a, providerID, diagnosisID, stepID)
+	if err != nil {
+		log.Infof("Could not get the pcap of the step. err: %v", err)
+		abortWithServiceError(c, err)
+		return
+	}
+
+	// the step id is in the stored report (the service found it there), so it is a fixed id such as signal.options
+	filename := fmt.Sprintf("diagnosis-%s-%s.pcap", diagnosisID.String()[:8], stepID)
+	c.Header("Content-Disposition", fmt.Sprintf("attachment; filename=%q", filename))
+	c.Data(200, "application/vnd.tcpdump.pcap", res)
 }

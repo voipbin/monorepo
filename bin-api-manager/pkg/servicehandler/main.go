@@ -911,6 +911,7 @@ type ServiceHandler interface {
 		observeInbound bool,
 	) (*rmdiagnosis.WebhookMessage, error)
 	ProviderDiagnosisGet(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID, diagnosisID uuid.UUID) (*rmdiagnosis.WebhookMessage, error)
+	ProviderDiagnosisStepPcapGet(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID, diagnosisID uuid.UUID, stepID string) ([]byte, error)
 	ProviderDiagnosisGetLatest(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID) (*rmdiagnosis.WebhookMessage, error)
 	ProviderDiagnosisInterpret(ctx context.Context, a *auth.AuthIdentity, providerID uuid.UUID, diagnosisID uuid.UUID) (*amproviderhelper.InterpretResponse, error)
 	ProviderHelperStatus(ctx context.Context, a *auth.AuthIdentity) (*amproviderhelper.StatusResponse, error)

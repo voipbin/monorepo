@@ -8398,7 +8398,7 @@ type RouteManagerProviderDiagnosisScenario string
 
 // RouteManagerProviderDiagnosisStep One entry of a diagnosis report.
 type RouteManagerProviderDiagnosisStep struct {
-	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step.
+	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.
 	Evidence *map[string]interface{} `json:"evidence,omitempty"`
 
 	// HintCode A machine readable code that names the finding. Empty when the step passed without a finding.
@@ -13726,6 +13726,9 @@ type ServerInterface interface {
 	// Explain a diagnosis with the LLM helper
 	// (POST /providers/{id}/diagnoses/{diagnosis_id}/interpret)
 	PostProvidersIdDiagnosesDiagnosisIdInterpret(c *gin.Context, id string, diagnosisId string)
+	// Download the SIP packets of one diagnosis step as a pcap file
+	// (GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap)
+	GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(c *gin.Context, id string, diagnosisId string, stepId string)
 	// Serve Linphone remote provisioning XML for an extension (QR code target).
 	// (GET /provisioning/extension)
 	GetProvisioningExtension(c *gin.Context, params GetProvisioningExtensionParams)
@@ -21433,6 +21436,49 @@ func (siw *ServerInterfaceWrapper) PostProvidersIdDiagnosesDiagnosisIdInterpret(
 	siw.Handler.PostProvidersIdDiagnosesDiagnosisIdInterpret(c, id, diagnosisId)
 }
 
+// GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap operation middleware
+func (siw *ServerInterfaceWrapper) GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "diagnosis_id" -------------
+	var diagnosisId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "diagnosis_id", c.Param("diagnosis_id"), &diagnosisId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter diagnosis_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "step_id" -------------
+	var stepId string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "step_id", c.Param("step_id"), &stepId, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter step_id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(c, id, diagnosisId, stepId)
+}
+
 // GetProvisioningExtension operation middleware
 func (siw *ServerInterfaceWrapper) GetProvisioningExtension(c *gin.Context) {
 
@@ -26910,6 +26956,7 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/providers/:id/diagnoses/latest", wrapper.GetProvidersIdDiagnosesLatest)
 	router.GET(options.BaseURL+"/providers/:id/diagnoses/:diagnosis_id", wrapper.GetProvidersIdDiagnosesDiagnosisId)
 	router.POST(options.BaseURL+"/providers/:id/diagnoses/:diagnosis_id/interpret", wrapper.PostProvidersIdDiagnosesDiagnosisIdInterpret)
+	router.GET(options.BaseURL+"/providers/:id/diagnoses/:diagnosis_id/steps/:step_id/pcap", wrapper.GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap)
 	router.GET(options.BaseURL+"/provisioning/extension", wrapper.GetProvisioningExtension)
 	router.GET(options.BaseURL+"/queuecalls", wrapper.GetQueuecalls)
 	router.POST(options.BaseURL+"/queuecalls/reference_id/:id/kick", wrapper.PostQueuecallsReferenceIdIdKick)
@@ -50243,6 +50290,134 @@ func (response PostProvidersIdDiagnosesDiagnosisIdInterpret503JSONResponse) Visi
 	return err
 }
 
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapRequestObject struct {
+	Id          string `json:"id"`
+	DiagnosisId string `json:"diagnosis_id"`
+	StepId      string `json:"step_id"`
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponseObject interface {
+	VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap200ApplicationvndTcpdumpPcapResponse struct {
+	Body          io.Reader
+	ContentLength int64
+}
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap200ApplicationvndTcpdumpPcapResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	w.Header().Set("Content-Type", "application/vnd.tcpdump.pcap")
+	if response.ContentLength != 0 {
+		w.Header().Set("Content-Length", fmt.Sprint(response.ContentLength))
+	}
+	w.WriteHeader(200)
+
+	if closer, ok := response.Body.(io.ReadCloser); ok {
+		defer closer.Close()
+	}
+	_, err := io.Copy(w, response.Body)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap400JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap401JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap403JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap404JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap409JSONResponse struct{ ConflictJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap409JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap500JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap503JSONResponse struct{ UnavailableJSONResponse }
+
+func (response GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap503JSONResponse) VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProvisioningExtensionRequestObject struct {
 	Params GetProvisioningExtensionParams
 }
@@ -67126,6 +67301,9 @@ type StrictServerInterface interface {
 	// Explain a diagnosis with the LLM helper
 	// (POST /providers/{id}/diagnoses/{diagnosis_id}/interpret)
 	PostProvidersIdDiagnosesDiagnosisIdInterpret(ctx context.Context, request PostProvidersIdDiagnosesDiagnosisIdInterpretRequestObject) (PostProvidersIdDiagnosesDiagnosisIdInterpretResponseObject, error)
+	// Download the SIP packets of one diagnosis step as a pcap file
+	// (GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap)
+	GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(ctx context.Context, request GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapRequestObject) (GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponseObject, error)
 	// Serve Linphone remote provisioning XML for an extension (QR code target).
 	// (GET /provisioning/extension)
 	GetProvisioningExtension(ctx context.Context, request GetProvisioningExtensionRequestObject) (GetProvisioningExtensionResponseObject, error)
@@ -75620,6 +75798,34 @@ func (sh *strictHandler) PostProvidersIdDiagnosesDiagnosisIdInterpret(ctx *gin.C
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PostProvidersIdDiagnosesDiagnosisIdInterpretResponseObject); ok {
 		if err := validResponse.VisitPostProvidersIdDiagnosesDiagnosisIdInterpretResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap operation middleware
+func (sh *strictHandler) GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(ctx *gin.Context, id string, diagnosisId string, stepId string) {
+	var request GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapRequestObject
+
+	request.Id = id
+	request.DiagnosisId = diagnosisId
+	request.StepId = stepId
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap(ctx, request.(GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcap")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponseObject); ok {
+		if err := validResponse.VisitGetProvidersIdDiagnosesDiagnosisIdStepsStepIdPcapResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

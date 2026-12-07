@@ -44,7 +44,7 @@ The listen handler matches incoming RabbitMQ RPC requests by URI pattern:
 | Pattern (regex) | Method | Handler | Action |
 |-----------------|--------|---------|--------|
 | `^/v1/providers/health$` | POST | `processV1ProvidersHealthPost` | One OPTIONS through Kamailio, return `healthy`/`unhealthy`/`unknown` + `result_code` |
-| `^/v1/providers/options-diagnose$` | POST | `processV1ProvidersOptionsDiagnosePost` | DNS plus up to 3 OPTIONS with per-attempt code and round trip time |
+| `^/v1/providers/options-diagnose$` | POST | `processV1ProvidersOptionsDiagnosePost` | DNS plus up to 3 OPTIONS with per-attempt code, round trip time and probe id (SIP Call-ID) |
 | `^/v1/providers/invite-probe$` | POST | `processV1ProvidersInviteProbePost` | One INVITE probe (CANCEL on 180/183, BYE on 2xx), outcome classes |
 | `^/v1/providers/pstn-allowed$` | POST | `processV1ProvidersPSTNAllowedPost` | Whether an IPv4 address is on the inbound PSTN allow list |
 

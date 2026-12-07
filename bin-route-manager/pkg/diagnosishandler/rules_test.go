@@ -713,3 +713,113 @@ func Test_optionsClass_unknownIsNotAnAnswer(t *testing.T) {
 		}
 	}
 }
+
+const (
+	testProbeID1 = "vprobe-0123456789abcdef0123456789abcdef"
+	testProbeID2 = "vprobe-fedcba9876543210fedcba9876543210"
+)
+
+func Test_ruleSignal_sipCallIDs(t *testing.T) {
+	okDNS := requesthandler.KamailioDNSResult{ResultCode: "ok", IPs: []string{"192.0.2.1"}}
+
+	tests := []struct {
+		name     string
+		attempts []requesthandler.KamailioOptionsAttempt
+		status   diagnosis.StepStatus
+		expect   []string // nil: the key is absent
+	}{
+		{
+			"pass keeps the order of the attempts",
+			[]requesthandler.KamailioOptionsAttempt{
+				{ResultCode: "200", RTTMs: 10, ProbeID: testProbeID1},
+				{ResultCode: "200", RTTMs: 11, ProbeID: testProbeID2},
+			},
+			diagnosis.StepStatusPass,
+			[]string{testProbeID1, testProbeID2},
+		},
+		{
+			"fail",
+			[]requesthandler.KamailioOptionsAttempt{{ResultCode: "403", ProbeID: testProbeID1}},
+			diagnosis.StepStatusFail,
+			[]string{testProbeID1},
+		},
+		{
+			"an attempt without an id is left out",
+			[]requesthandler.KamailioOptionsAttempt{
+				{ResultCode: "200", ProbeID: testProbeID1},
+				{ResultCode: "check-failed", Detail: "send_failed"},
+			},
+			diagnosis.StepStatusPass,
+			[]string{testProbeID1},
+		},
+		{
+			"skipped for check-failed attempts still has the ids",
+			[]requesthandler.KamailioOptionsAttempt{{ResultCode: "check-failed", Detail: "deadline", ProbeID: testProbeID1}},
+			diagnosis.StepStatusSkipped,
+			[]string{testProbeID1},
+		},
+		{
+			"no id at all",
+			[]requesthandler.KamailioOptionsAttempt{{ResultCode: "200"}},
+			diagnosis.StepStatusPass,
+			nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, opt := ruleSignal(&requesthandler.KamailioOptionsDiagnoseResult{Outcome: "completed", DNS: okDNS, Attempts: tt.attempts}, nil, "")
+			if opt.Status != tt.status {
+				t.Fatalf("Wrong status. expect: %s, got: %s", tt.status, opt.Status)
+			}
+
+			got, ok := opt.Evidence[diagnosis.EvSIPCallIDs]
+			if tt.expect == nil {
+				if ok {
+					t.Errorf("Wrong match. the key must be absent, got: %v", got)
+				}
+				return
+			}
+			if !reflect.DeepEqual(got, tt.expect) {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.expect, got)
+			}
+			// the verdict evidence is still there
+			if tt.status == diagnosis.StepStatusPass {
+				if _, ok := opt.Evidence[diagnosis.EvAttemptCodes]; !ok {
+					t.Errorf("the verdict evidence was lost: %v", opt.Evidence)
+				}
+			}
+		})
+	}
+}
+
+func Test_ruleInviteProbe_sipCallIDs(t *testing.T) {
+	tests := []struct {
+		name   string
+		res    requesthandler.KamailioInviteProbeResult
+		status diagnosis.StepStatus
+	}{
+		{"ringing", requesthandler.KamailioInviteProbeResult{Outcome: "ringing", FinalCode: 487, ProbeID: testProbeID1}, diagnosis.StepStatusPass},
+		{"rejected 403", requesthandler.KamailioInviteProbeResult{Outcome: "rejected", FinalCode: 403, ProbeID: testProbeID1}, diagnosis.StepStatusFail},
+		{"check-failed after the start", requesthandler.KamailioInviteProbeResult{Outcome: "check-failed", Detail: "deadline", ProbeID: testProbeID1}, diagnosis.StepStatusSkipped},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			res := ruleInviteProbe(&tt.res, nil)
+			if res.Status != tt.status {
+				t.Fatalf("Wrong status. expect: %s, got: %s", tt.status, res.Status)
+			}
+			if got := res.Evidence[diagnosis.EvSIPCallIDs]; !reflect.DeepEqual(got, []string{testProbeID1}) {
+				t.Errorf("Wrong match. got: %v", got)
+			}
+			if res.Evidence[diagnosis.EvOutcome] != tt.res.Outcome {
+				t.Errorf("the outcome evidence was lost: %v", res.Evidence)
+			}
+		})
+	}
+
+	res := ruleInviteProbe(&requesthandler.KamailioInviteProbeResult{Outcome: "dns-failure"}, nil)
+	if _, ok := res.Evidence[diagnosis.EvSIPCallIDs]; ok {
+		t.Errorf("a probe without an id must not have the key")
+	}
+}

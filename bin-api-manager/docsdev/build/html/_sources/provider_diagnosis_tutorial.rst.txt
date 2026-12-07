@@ -104,6 +104,18 @@ The answer holds a plain English ``message`` and ``suggestions``. Nothing is app
         --header 'Content-Type: application/json' \
         --data-raw '{"codecs": "PCMU"}'
 
+Download the packets of a step
+------------------------------
+
+A step that sent SIP packets (``signal.options``, ``invite_probe.result``, ``inbound.observe`` and the ``real_call`` steps) has a pcap. Download it with the step id from the report:
+
+.. code::
+
+    $ curl --location --request GET 'https://api.voipbin.net/v1.0/providers/4dbeabd6-f397-4375-95d2-a38411e07ed1/diagnoses/6f1b0d3c-7a52-4f6b-9a4e-2d6f5f9c1a10/steps/invite_probe.result/pcap?token=<YOUR_AUTH_TOKEN>' \
+        --output diagnosis-6f1b0d3c-invite_probe.result.pcap
+
+The answer is a pcap file. When there is nothing to download, the answer is an error with a ``reason`` instead of an empty file: ``PCAP_NOT_APPLICABLE``, ``PCAP_NO_SIP_CALL_ID`` or ``PCAP_NO_PACKETS`` (all 404), see the table below.
+
 Errors
 ------
 
@@ -116,12 +128,16 @@ Errors
 | 403 Forbidden             | Not a ProjectSuperAdmin, or a direct-access token.         |
 +---------------------------+------------------------------------------------------------+
 | 404 Not Found             | The provider or the diagnosis does not exist, or the       |
-|                           | diagnosis belongs to another provider.                     |
+|                           | diagnosis belongs to another provider. The pcap call also  |
+|                           | answers 404 when the step is not in the report or has no   |
+|                           | packet to download: ``PCAP_NOT_APPLICABLE``,               |
+|                           | ``PCAP_NO_SIP_CALL_ID`` or ``PCAP_NO_PACKETS``.            |
 +---------------------------+------------------------------------------------------------+
 | 409 Conflict              | ``diagnosis_running``: a diagnosis of this provider is     |
 |                           | still running. Wait and poll it. The interpret call also   |
 |                           | answers 409 ``DIAGNOSIS_RUNNING`` while the report is      |
-|                           | running.                                                   |
+|                           | running. The pcap call answers 409 ``STEP_RUNNING`` while  |
+|                           | the step is running.                                       |
 +---------------------------+------------------------------------------------------------+
 | 429 Too Many Requests     | ``rate_limit_invite_probe`` or ``rate_limit_real_call``:   |
 |                           | the limit of 5 per provider per hour was reached. The      |
@@ -129,4 +145,6 @@ Errors
 |                           | limit is reached.                                          |
 +---------------------------+------------------------------------------------------------+
 | 503 Service Unavailable   | The helper took too long or is temporarily unavailable.    |
+|                           | The pcap call answers 503 when the capture service did     |
+|                           | not answer.                                                |
 +---------------------------+------------------------------------------------------------+

@@ -60,6 +60,8 @@ The report of one provider diagnosis. It is not stored in the database: it lives
 | `steps` | []Step | `id`, `scenario`, `status` (`running`, `pass`, `warn`, `fail`, `skipped`), `summary` (one fixed English line, no numbers), `evidence`, `hint_code`, `tm_start` |
 | `tm_create`, `tm_update` | timestamp | `tm_update` moves at every step change |
 
+Evidence keys that name the SIP packets of a step (admin only, never in `helperEvidenceKeys`, so never sent to the helper): `sip_call_ids` (list of strings: the Kamailio probe ids, which are the SIP Call-IDs `vprobe-<32 hex>`, of every OPTIONS of `signal.options` in attempt order, and the one INVITE probe of `invite_probe.result`; set whatever the verdict is, absent when the proxy returned no id) and `call_id` (the VoIPBin call id; on `inbound.observe` when the call arrived and on `real_call.connect` as soon as the real call is placed). bin-api-manager reads them to build the pcap of the step. The report does not carry a verdict count: a client counts the step statuses.
+
 A step is appended as `running` when it starts and replaced when it ends. A report that is `running` and has no update for 8 minutes is shown as `failed` with a `runner` step (`runner_lost`) when read; the stored value is not changed. A run that panics ends `failed` with a `runner` step (`runner_panic`); a run that is stopped because the service stops ends `failed` (hint `shutdown`). Step verdicts come from the pure functions in `pkg/diagnosishandler/rules.go`: the same input gives the same result, with no clock or randomness. `Diagnosis.HelperSteps()` reduces the steps to the allowlisted evidence keys (codes, counts, milliseconds, booleans, header names) for the interpretation helper.
 
 #### Limits

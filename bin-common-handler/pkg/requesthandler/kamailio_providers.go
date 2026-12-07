@@ -48,6 +48,7 @@ type KamailioOptionsAttempt struct {
 	Status     string `json:"status"`
 	RTTMs      int    `json:"rtt_ms"`
 	Detail     string `json:"detail,omitempty"`
+	ProbeID    string `json:"probe_id,omitempty"` // the Kamailio probe id, which is the SIP Call-ID of the OPTIONS
 }
 
 // KamailioOptionsDiagnoseResult is the answer of /v1/providers/options-diagnose.
@@ -82,6 +83,7 @@ type KamailioInviteProbeResult struct {
 	CancelSent      bool   `json:"cancel_sent"`
 	Answered        bool   `json:"answered"`
 	ByeSent         bool   `json:"bye_sent"`
+	ProbeID         string `json:"probe_id,omitempty"` // the Kamailio probe id, which is the SIP Call-ID of the INVITE
 }
 
 // kamailioPost sends one probe RPC and decodes a 200 answer into out. A 400 or 503 is returned as *KamailioProbeError,

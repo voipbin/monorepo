@@ -55,7 +55,7 @@ Step
 * ``scenario`` (enum string): The scenario of the step.
 * ``status`` (enum string): ``running`` (in progress), ``pass``, ``warn``, ``fail`` or ``skipped``.
 * ``summary`` (String): One English line.
-* ``evidence`` (Object, omitted when empty): Measured values such as response codes, delays and addresses. The keys depend on the step. While ``inbound.observe`` is ``running``, it holds ``observe_until`` (RFC 3339 time, the end of the 120 second window). The step ``real_call.connect`` holds ``voipbin_billed`` (always ``false``: the call is excluded from VoIPBin billing) and ``carrier_cost_possible`` (always ``true``: the carrier can still charge the call).
+* ``evidence`` (Object, omitted when empty): Measured values such as response codes, delays and addresses. The keys depend on the step. While ``inbound.observe`` is ``running``, it holds ``observe_until`` (RFC 3339 time, the end of the 120 second window). The step ``real_call.connect`` holds ``voipbin_billed`` (always ``false``: the call is excluded from VoIPBin billing) and ``carrier_cost_possible`` (always ``true``: the carrier can still charge the call). The keys ``sip_call_ids`` (Array of String: the SIP Call-IDs of the OPTIONS of ``signal.options``, in the order they were sent, and of the probe of ``invite_probe.result``; present when the packets were sent, whatever the verdict) and ``call_id`` (String: the id of the call, on ``inbound.observe`` when a call arrived and on ``real_call.connect``) name the packets of the step. Use the step pcap call to download them.
 * ``hint_code`` (String, omitted when empty): A machine readable name for the finding. See :ref:`hint codes <provider-diagnosis-overview>`.
 * ``tm_start`` (string, ISO 8601): Timestamp when the step started.
 

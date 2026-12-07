@@ -92,7 +92,8 @@ const (
 	EvFlowStarted        = "flow_started"
 	EvSourceIP           = "source_ip" // admin only
 	EvSourceIPKnown      = "source_ip_known"
-	EvCallID             = "call_id" // admin only
+	EvCallID             = "call_id"      // admin only: the VoIPBin call id (inbound.observe and real_call.connect)
+	EvSIPCallIDs         = "sip_call_ids" // admin only: SIP Call-IDs of the probes (signal.options, invite_probe.result)
 	EvOutcome            = "outcome"
 	EvFinalCode          = "final_code"
 	EvProvisional        = "provisional"
