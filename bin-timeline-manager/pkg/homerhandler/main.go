@@ -33,6 +33,14 @@ const (
 
 	// homerPcapSearchLimit is the limit parameter sent in Homer API PCAP requests.
 	homerPcapSearchLimit = 1000
+
+	// homerSearchKeyCall and homerSearchKeyDefault are the Homer search keys (hepid 1) of the table that holds the
+	// INVITE-family messages and of the table that holds the other methods, such as OPTIONS.
+	homerSearchKeyCall    = "1_call"
+	homerSearchKeyDefault = "1_default"
+
+	// pcapGlobalHeaderLen is the size of the pcap global header, the whole answer of Homer for an empty result.
+	pcapGlobalHeaderLen = 24
 )
 
 // HomerHandler interface for Homer API operations.
@@ -213,6 +221,10 @@ func (h *homerHandler) GetSIPMessages(ctx context.Context, sipCallID string, fro
 }
 
 // GetPcap retrieves a PCAP file from Homer for a given SIP call ID and time range.
+//
+// Homer keeps INVITE-family messages in the call table (key 1_call) and other methods such as OPTIONS in the
+// default table (key 1_default). The call table is searched first. When it holds no packet (the answer is empty or
+// only a pcap global header) the default table is searched once, so the OPTIONS of a provider diagnosis are found.
 func (h *homerHandler) GetPcap(ctx context.Context, sipCallID string, fromTime, toTime time.Time) ([]byte, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":       "GetPcap",
@@ -232,6 +244,33 @@ func (h *homerHandler) GetPcap(ctx context.Context, sipCallID string, fromTime, 
 		return nil, fmt.Errorf("sip call ID cannot be empty")
 	}
 
+	pcapData, err := h.getSIPPcap(ctx, homerSearchKeyCall, sipCallID, fromTime, toTime)
+	if err != nil {
+		return nil, err
+	}
+	if len(pcapData) > pcapGlobalHeaderLen {
+		log.WithField("pcap_size", len(pcapData)).Debug("Received PCAP data from Homer.")
+		return pcapData, nil
+	}
+
+	// no packet in the call table: the message may be of a method that Homer keeps in the default table.
+	defaultData, err := h.getSIPPcap(ctx, homerSearchKeyDefault, sipCallID, fromTime, toTime)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return nil, errors.Wrapf(ctxErr, "could not search the Homer default table for SIP call ID %s", sipCallID)
+		}
+
+		// keep the answer of the call table, so a failure of this extra search does not change the result.
+		log.Warnf("Could not search the Homer default table. Using the call table result. err: %v", err)
+		return pcapData, nil
+	}
+
+	log.WithField("pcap_size", len(defaultData)).Debug("Received PCAP data from the Homer default table.")
+	return defaultData, nil
+}
+
+// getSIPPcap exports the SIP (hepid 1) packets of a call ID from one Homer table, given as the search key.
+func (h *homerHandler) getSIPPcap(ctx context.Context, searchKey, sipCallID string, fromTime, toTime time.Time) ([]byte, error) {
 	homerAPIEndpoint := fmt.Sprintf("%s/api/v3/export/call/messages/pcap", h.homerAPIAddr)
 
 	// Add buffer to time range
@@ -246,7 +285,7 @@ func (h *homerHandler) GetPcap(ctx context.Context, sipCallID string, fromTime, 
 		Param: homerRequestParam{
 			Limit: homerPcapSearchLimit,
 			Search: map[string]any{
-				"1_call": map[string]any{
+				searchKey: map[string]any{
 					"callid": []string{sipCallID},
 					"type":   "string",
 					"hepid":  1,
@@ -285,8 +324,6 @@ func (h *homerHandler) GetPcap(ctx context.Context, sipCallID string, fromTime, 
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not read PCAP response body for SIP call ID %s", sipCallID)
 	}
-
-	log.WithField("pcap_size", len(pcapData)).Debug("Received PCAP data from Homer.")
 
 	return pcapData, nil
 }
