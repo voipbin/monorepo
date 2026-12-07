@@ -62,6 +62,12 @@ func (r *run) stepsRealCall(ctx context.Context) {
 	)
 	if pc != nil {
 		r.tempFlowID = pc.FlowID // whatever the answer is, the temporary flow goes at the end
+		if len(pc.CallIDs) > 0 {
+			// the call went out: the id is kept for the pcap of the step, also when the run is stopped from here on
+			// (end keeps the evidence of the running step, and the final save of a stopped run does not use ctx)
+			r.d.Steps[idx].Evidence = map[string]any{diagnosis.EvCallID: pc.CallIDs[0].String()}
+			r.save(context.WithoutCancel(ctx))
+		}
 	}
 	if err != nil || pc == nil || len(pc.CallIDs) == 0 {
 		// No refund here: a failure after the call request was sent (a timeout, or the audit record that could

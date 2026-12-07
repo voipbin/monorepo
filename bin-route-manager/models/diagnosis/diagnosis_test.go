@@ -153,3 +153,41 @@ func Test_isSafeToken(t *testing.T) {
 		}
 	}
 }
+
+// The SIP Call-IDs and the call id are admin only (AC4): a Call-ID is a safe token by its form, so the allowlist is
+// what keeps it away from the helper.
+func Test_HelperSteps_dropsCallIDs(t *testing.T) {
+	const probeID = "vprobe-0123456789abcdef0123456789abcdef"
+	const callID = "11111111-2222-4333-8444-555555555555"
+
+	d := &Diagnosis{Steps: []Step{
+		{ID: StepSignalOptions, Status: StepStatusPass, Evidence: map[string]any{EvAttemptCodes: []any{"200"}, EvSIPCallIDs: []any{probeID}}},
+		{ID: StepInviteProbeResult, Status: StepStatusPass, Evidence: map[string]any{EvOutcome: "ringing", EvSIPCallIDs: []string{probeID}}},
+		{ID: StepInboundObserve, Status: StepStatusPass, Evidence: map[string]any{EvArrived: true, EvCallID: callID}},
+		{ID: StepRealCallConnect, Status: StepStatusPass, Evidence: map[string]any{EvAnswered: true, EvCallID: callID}},
+	}}
+
+	got := d.HelperSteps()
+	b, _ := json.Marshal(got)
+	for _, leak := range []string{probeID, callID, EvSIPCallIDs, EvCallID} {
+		if strings.Contains(string(b), leak) {
+			t.Errorf("Wrong match. helper steps hold %q: %s", leak, b)
+		}
+	}
+	if got[0].Evidence[EvAttemptCodes] == nil || got[1].Evidence[EvOutcome] != "ringing" || got[3].Evidence[EvAnswered] != true {
+		t.Errorf("Wrong match. the allowlisted evidence was dropped: %+v", got)
+	}
+}
+
+func Test_helperEvidenceKeys_noAdminOnlyKey(t *testing.T) {
+	adminOnly := []string{EvRequestURI, EvHeaders, EvIPs, EvSignalingAddress, EvNotAllowedIPs, EvSourceIP, EvCallID, EvSIPCallIDs}
+	for step, keys := range helperEvidenceKeys {
+		for _, k := range keys {
+			for _, a := range adminOnly {
+				if k == a {
+					t.Errorf("Wrong match. step %s allows the admin only key %s", step, k)
+				}
+			}
+		}
+	}
+}

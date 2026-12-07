@@ -10571,7 +10571,7 @@ type RouteManagerProviderDiagnosisScenario string
 
 // RouteManagerProviderDiagnosisStep One entry of a diagnosis report.
 type RouteManagerProviderDiagnosisStep struct {
-	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step.
+	// Evidence Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`.
 	//
 	// Example: {"attempt_codes":[200,200,200],"rtt_ms_max":48}
 	Evidence *map[string]interface{} `json:"evidence,omitempty"`

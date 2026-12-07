@@ -850,6 +850,17 @@ the <code class="docutils literal notranslate"><span class="pre">real_call.dtmf<
 <li><p>The diagnosis shows the full request URI and header values to the ProjectSuperAdmin. Only the helper view is reduced.</p></li>
 </ul>
 </section>
+<section id="step-pcap">
+<h2>Step pcap<a class="headerlink" href="#step-pcap" title="Link to this heading">¶</a></h2>
+<p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap</span></code> downloads the SIP packets of one step as a pcap file (<code class="docutils literal notranslate"><span class="pre">application/vnd.tcpdump.pcap</span></code>), for example to show a carrier what was sent or to look at a rejection in a packet analyzer. The packets come from the SIP capture of the platform; nothing is captured again.</p>
+<ul class="simple">
+<li><p>Steps with packets: <code class="docutils literal notranslate"><span class="pre">signal.options</span></code> (all OPTIONS of the step in one file, in the order they were sent), <code class="docutils literal notranslate"><span class="pre">invite_probe.result</span></code>, <code class="docutils literal notranslate"><span class="pre">inbound.observe</span></code> (when a call arrived) and <code class="docutils literal notranslate"><span class="pre">real_call.connect</span></code>, <code class="docutils literal notranslate"><span class="pre">real_call.dtmf</span></code> and <code class="docutils literal notranslate"><span class="pre">real_call.media</span></code> (the real call). The other steps send no SIP packets.</p></li>
+<li><p>The SIP Call-IDs are read from the stored report (the <code class="docutils literal notranslate"><span class="pre">sip_call_ids</span></code> and <code class="docutils literal notranslate"><span class="pre">call_id</span></code> evidence of the step), never from the request. A report made before this feature has none for <code class="docutils literal notranslate"><span class="pre">signal.options</span></code> and <code class="docutils literal notranslate"><span class="pre">invite_probe.result</span></code>.</p></li>
+<li><p>No empty file is returned. The error <code class="docutils literal notranslate"><span class="pre">reason</span></code> says why there is nothing to download: <code class="docutils literal notranslate"><span class="pre">PCAP_NOT_APPLICABLE</span></code> (the step sends no SIP packets), <code class="docutils literal notranslate"><span class="pre">PCAP_NO_SIP_CALL_ID</span></code> (the report holds no usable SIP Call-ID, for example nothing was sent or the inbound call did not arrive) and <code class="docutils literal notranslate"><span class="pre">PCAP_NO_PACKETS</span></code> (the capture has no packets for the step: not collected yet, not stored, or past the retention of the capture, which can be shorter than the 7 days of the report).</p></li>
+<li><p>When only some OPTIONS of a step have packets in the capture, the file holds the packets that exist.</p></li>
+<li><p>Requires ProjectSuperAdmin permission. Direct-access tokens are refused.</p></li>
+</ul>
+</section>
 <section id="llm-helper">
 <h2>LLM helper<a class="headerlink" href="#llm-helper" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/providers/{id}/diagnoses/{diagnosis_id}/interpret</span></code> asks an LLM helper to explain a report in plain English and to suggest changes to the provider.</p>
@@ -946,6 +957,7 @@ the <code class="docutils literal notranslate"><span class="pre">real_call.dtmf<
 <li><a class="reference internal" href="#observing-an-inbound-call">Observing an inbound call</a></li>
 <li><a class="reference internal" href="#report-and-hint-codes">Report and hint codes</a></li>
 <li><a class="reference internal" href="#limitations">Limitations</a></li>
+<li><a class="reference internal" href="#step-pcap">Step pcap</a></li>
 <li><a class="reference internal" href="#llm-helper">LLM helper</a><ul>
 <li><a class="reference internal" href="#privacy-of-the-helper">Privacy of the helper</a></li>
 </ul>

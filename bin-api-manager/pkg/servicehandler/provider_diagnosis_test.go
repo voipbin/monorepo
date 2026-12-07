@@ -119,6 +119,10 @@ func Test_ProviderDiagnosisAccessDenied(t *testing.T) {
 					_, err := h.ProviderDiagnosisGetLatest(ctx, tt.agent, testDiagProviderID)
 					return err
 				},
+				"pcap": func() error {
+					_, err := h.ProviderDiagnosisStepPcapGet(ctx, tt.agent, testDiagProviderID, testDiagDiagnosisID, rmdiagnosis.StepSignalOptions)
+					return err
+				},
 				"interpret": func() error {
 					_, err := h.ProviderDiagnosisInterpret(ctx, tt.agent, testDiagProviderID, testDiagDiagnosisID)
 					return err

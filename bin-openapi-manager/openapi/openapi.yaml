@@ -8019,7 +8019,7 @@ components:
         evidence:
           type: object
           additionalProperties: true
-          description: "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step."
+          description: "Measured values of the step, such as response codes, delays and addresses. The keys depend on the step. `sip_call_ids` (a list of SIP Call-IDs of the OPTIONS or the INVITE probe, on `signal.options` and `invite_probe.result`) and `call_id` (the id of the call, on `inbound.observe` and `real_call.connect`) name the packets of the step; see `GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`."
           example:
             attempt_codes: [200, 200, 200]
             rtt_ms_max: 48
@@ -10173,6 +10173,8 @@ paths:
     $ref: './paths/providers/setup.yaml'
   /providers/{id}/diagnoses/latest:
     $ref: './paths/provider_diagnoses/latest.yaml'
+  /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap:
+    $ref: './paths/provider_diagnoses/step_pcap.yaml'
   /providers/{id}/diagnoses/{diagnosis_id}/interpret:
     $ref: './paths/provider_diagnoses/interpret.yaml'
   /providers/{id}/diagnoses/{diagnosis_id}:

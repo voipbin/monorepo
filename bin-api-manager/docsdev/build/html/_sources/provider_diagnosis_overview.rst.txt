@@ -124,6 +124,17 @@ Limitations
 * A real call that is answered late (after about 30 seconds) leaves a short window. The ``dtmf`` and ``media`` steps are then judged on that window, and the report says so. A real call is cut at 90 seconds after creation.
 * The diagnosis shows the full request URI and header values to the ProjectSuperAdmin. Only the helper view is reduced.
 
+Step pcap
+---------
+
+``GET /providers/{id}/diagnoses/{diagnosis_id}/steps/{step_id}/pcap`` downloads the SIP packets of one step as a pcap file (``application/vnd.tcpdump.pcap``), for example to show a carrier what was sent or to look at a rejection in a packet analyzer. The packets come from the SIP capture of the platform; nothing is captured again.
+
+* Steps with packets: ``signal.options`` (all OPTIONS of the step in one file, in the order they were sent), ``invite_probe.result``, ``inbound.observe`` (when a call arrived) and ``real_call.connect``, ``real_call.dtmf`` and ``real_call.media`` (the real call). The other steps send no SIP packets.
+* The SIP Call-IDs are read from the stored report (the ``sip_call_ids`` and ``call_id`` evidence of the step), never from the request. A report made before this feature has none for ``signal.options`` and ``invite_probe.result``.
+* No empty file is returned. The error ``reason`` says why there is nothing to download: ``PCAP_NOT_APPLICABLE`` (the step sends no SIP packets), ``PCAP_NO_SIP_CALL_ID`` (the report holds no usable SIP Call-ID, for example nothing was sent or the inbound call did not arrive) and ``PCAP_NO_PACKETS`` (the capture has no packets for the step: not collected yet, not stored, or past the retention of the capture, which can be shorter than the 7 days of the report).
+* When only some OPTIONS of a step have packets in the capture, the file holds the packets that exist.
+* Requires ProjectSuperAdmin permission. Direct-access tokens are refused.
+
 LLM helper
 ----------
 
