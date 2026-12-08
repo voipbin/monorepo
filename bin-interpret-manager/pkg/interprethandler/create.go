@@ -593,6 +593,12 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 		return h.failBind(ctx, row.ID, "the call already has an interpretation")
 	}
 
+	// the row may have ended while the keys were taken: its cleanup has already run and did not see them
+	if cur, errGet := h.db.InterpretGet(ctx, row.ID); errGet == nil && !cur.Status.IsActive() {
+		h.release(ctx, cur)
+		return nil
+	}
+
 	// 3. promote. A failure right after the bind ends the row at once.
 	if _, errPromote := h.tryPromote(ctx, row.ID); errPromote != nil {
 		log.Errorf("Could not promote the bound interpret. err: %v", errPromote)
