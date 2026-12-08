@@ -139,6 +139,8 @@ External effects of connect both (documented in RST and PR): one `interpret_crea
 
 a-1 destructive operations: none in `up` (ADD COLUMN with NULL or DEFAULT only); no DROP, no type change, no UPDATE. Down files drop the new columns (`-- DOWN-LOSSY`). a-2 rolling compatibility: new columns are read only by new code (grep result in the PR); old code lists explicit columns. a-3 lock and duration: ADD COLUMN INPLACE with LOCK=NONE on a table that holds one row per interpretation; the table is small (feature introduced days ago, `interpret_interprets` row count read-only measured before the PR). a-4 rollback: forward fix by a revert commit, migrator forward-compatible. a-5 data loss: none on upgrade; downgrade drops `direction` and in flow columns of in/both rows.
 
+The consecutive failure counter (`FailIncr`) is shared by the flows of a row: five failures in a row of either flow end the whole row, and a success of either flow resets it (a row is one unit, AC6).
+
 Known limit, stated in the PR: when the winner of an AC15 race later fails to start, the loser has already been rejected and no interpretation runs; a connect row is not retried.
 
 ## 12. Implementation spec (stage: technical design)
