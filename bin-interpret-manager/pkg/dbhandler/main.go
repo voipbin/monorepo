@@ -33,7 +33,8 @@ type DBHandler interface {
 	InterpretUpdate(ctx context.Context, id uuid.UUID, fields map[interpret.Field]any) error
 	// InterpretDelete soft deletes the session and its utterances (cascade) in one transaction.
 	InterpretDelete(ctx context.Context, id uuid.UUID) error
-	// InterpretCountActiveByCustomer counts the active (initiating, starting, progressing, ending) sessions of the customer.
+	// InterpretCountActiveByCustomer counts the concurrent slots that the active (initiating, starting, progressing,
+	// ending) sessions of the customer use: a both session uses two, any other session one. No session is 0.
 	InterpretCountActiveByCustomer(ctx context.Context, customerID uuid.UUID) (int, error)
 
 	// InterpretStatusCAS moves the session from one of the given statuses to the new one:
@@ -43,13 +44,15 @@ type DBHandler interface {
 	// moving to ended or failed (the extra fields win over these defaults).
 	InterpretStatusCAS(ctx context.Context, id uuid.UUID, from []interpret.Status, to interpret.Status, endReason interpret.EndReason, fields map[interpret.Field]any) (bool, error)
 
-	// InterpretRotateLease claims the transcribe rotation of a progressing session whose tm_rotate is due
-	// (tm_rotate <= now) by moving tm_rotate to leaseUntil. It returns true for the caller that got the lease.
-	InterpretRotateLease(ctx context.Context, id uuid.UUID, now time.Time, leaseUntil time.Time) (bool, error)
-	// InterpretRotateCommit makes the rotation visible: generation+1, the new transcribe id of the session,
-	// the old one as prev id and the next rotation time, only while the session is progressing and still
-	// at the given generation. It returns false when the session left progressing or another rotation won.
-	InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error)
+	// InterpretRotateLease claims the transcribe rotation of one flow of a progressing session whose due column is due
+	// (tm_rotate for the out flow, in_tm_rotate for the in flow, <= now) by moving that column to leaseUntil. It returns
+	// true for the caller that got the lease.
+	InterpretRotateLease(ctx context.Context, id uuid.UUID, flow interpret.Flow, now time.Time, leaseUntil time.Time) (bool, error)
+	// InterpretRotateCommit makes the rotation of one flow visible: generation+1, the new transcribe id of the flow,
+	// the old one as prev id and the next rotation time (the columns of that flow), only while the session is
+	// progressing and the flow is still at the given generation. It returns false when the session left progressing
+	// or another rotation won.
+	InterpretRotateCommit(ctx context.Context, id uuid.UUID, flow interpret.Flow, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error)
 
 	// InterpretListActiveByConfbridge returns every active (initiating, starting, progressing, ending) session of the
 	// confbridge, oldest first, including unbound peer rows and soft deleted rows (their media still has to be cleaned up).
@@ -63,7 +66,8 @@ type DBHandler interface {
 	// It returns true for the caller that did it, false when another caller bound it first or the row left initiating.
 	InterpretBindCall(ctx context.Context, id uuid.UUID, callID uuid.UUID) (bool, error)
 
-	// InterpretReapCandidates returns the sessions the reaper has to look at (at most 100 per group).
+	// InterpretReapCandidates returns the sessions the reaper has to look at (at most 100 per group). A session is
+	// rotate due when the rotation of any of its flows is due (tm_rotate or in_tm_rotate).
 	InterpretReapCandidates(ctx context.Context, stuckBefore time.Time, rotateDue time.Time, initiatingBefore time.Time) (*interpret.ReapCandidates, error)
 	// InterpretClaimStuck claims a starting or ending session whose tm_update is older than olderThan
 	// by refreshing tm_update. It returns true for the only caller that got it.

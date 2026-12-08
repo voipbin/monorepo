@@ -22,56 +22,54 @@ const interpretCreateTimeout = 2 * time.Second
 // runInterpretAsync runs the function in its own goroutine. Tests replace it to run the function inline.
 var runInterpretAsync = func(fn func()) { go fn() }
 
-// interpretOptions returns the interpretation options of the origin session and of the peer session of the
-// connect option, and whether any interpretation was requested. A nil pointer means that side has no session.
+// interpretOptions returns the interpretation options of the one session of the connect and whether any
+// interpretation was requested. The session always sits on the origin call (the call that runs the connect), and
+// interpret_speakers selects its direction: both is direction both, origin is direction out (the peer hears the
+// origin call interpreted), peer is direction in (the origin call hears the peer interpreted).
 //
 // Both languages empty means that the connect asks for no interpretation. A single language is a request that
 // the interpret-manager rejects with a failed session, so the reason stays visible. An unknown speakers value is
-// a start failure too: it is sent as an origin session without languages, which the interpret-manager rejects.
-func interpretOptions(opt *action.OptionConnect) (originOpts *interpret.Options, peerOpts *interpret.Options, requested bool) {
+// a start failure too: it is sent as a session without languages, which the interpret-manager rejects.
+//
+// The interpret-manager rejects a voice that the direction does not use, so only the voice that the direction
+// uses is sent: both sends both voices, origin (out) sends only the peer voice and peer (in) only the origin voice.
+func interpretOptions(opt *action.OptionConnect) (originOpts *interpret.Options, requested bool) {
 	if opt.InterpretOriginLanguage == "" && opt.InterpretPeerLanguage == "" {
-		return nil, nil, false
+		return nil, false
 	}
 
-	// origin session: speaker is the call that runs the connect, the peer hears the peer voice
-	origin := &interpret.Options{
+	originOpts = &interpret.Options{
 		Language:              opt.InterpretOriginLanguage,
 		PeerLanguage:          opt.InterpretPeerLanguage,
 		KeepOriginalAudio:     opt.InterpretKeepOriginalAudio,
 		OriginalAttenuationDB: opt.InterpretOriginalAttenuationDB,
 		Provider:              opt.InterpretProvider,
 		STTProvider:           opt.InterpretSTTProvider,
-		PeerVoiceID:           opt.InterpretPeerVoiceID,
-	}
-
-	// peer session: speaker is the connected call, the origin hears the origin voice
-	peer := &interpret.Options{
-		Language:              opt.InterpretPeerLanguage,
-		PeerLanguage:          opt.InterpretOriginLanguage,
-		KeepOriginalAudio:     opt.InterpretKeepOriginalAudio,
-		OriginalAttenuationDB: opt.InterpretOriginalAttenuationDB,
-		Provider:              opt.InterpretProvider,
-		STTProvider:           opt.InterpretSTTProvider,
-		PeerVoiceID:           opt.InterpretOriginVoiceID,
 	}
 
 	switch opt.InterpretSpeakers {
 	case "", action.InterpretSpeakersBoth:
-		return origin, peer, true
+		originOpts.Direction = interpret.DirectionBoth
+		originOpts.VoiceID = opt.InterpretOriginVoiceID
+		originOpts.PeerVoiceID = opt.InterpretPeerVoiceID
 	case action.InterpretSpeakersOrigin:
-		return origin, nil, true
+		originOpts.Direction = interpret.DirectionOut
+		originOpts.PeerVoiceID = opt.InterpretPeerVoiceID
 	case action.InterpretSpeakersPeer:
-		return nil, peer, true
+		originOpts.Direction = interpret.DirectionIn
+		originOpts.VoiceID = opt.InterpretOriginVoiceID
 	default:
-		return &interpret.Options{}, nil, true
+		return &interpret.Options{}, true
 	}
+
+	return originOpts, true
 }
 
-// connectInterpretStart creates the interpretation sessions of the connect. It returns right away: the
-// sessions are created in the background and a failure is only logged. The returned channel is closed
+// connectInterpretStart creates the interpretation session of the connect. It returns right away: the
+// session is created in the background and a failure is only logged. The returned channel is closed
 // when the creation has finished, and it is nil when the connect asks for no interpretation.
 func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activeflow.Activeflow, confbridgeID uuid.UUID, opt *action.OptionConnect) <-chan struct{} {
-	originOpts, peerOpts, requested := interpretOptions(opt)
+	originOpts, requested := interpretOptions(opt)
 	if !requested {
 		return nil
 	}
@@ -85,16 +83,39 @@ func (h *activeflowHandler) connectInterpretStart(ctx context.Context, af *activ
 	runInterpretAsync(func() {
 		defer close(done)
 
+		log := logrus.WithFields(logrus.Fields{
+			"func":          "connectInterpretStart",
+			"activeflow_id": activeflowID,
+			"confbridge_id": confbridgeID,
+		})
+
 		// the request must not wait for it and its cancellation must not cancel it
 		bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), interpretCreateTimeout)
 		defer cancel()
 
-		if _, err := h.reqHandler.InterpretV1InterpretCreateForConfbridge(bg, customerID, activeflowID, confbridgeID, originCallID, originOpts, peerOpts); err != nil {
-			logrus.WithFields(logrus.Fields{
-				"func":          "connectInterpretStart",
-				"activeflow_id": activeflowID,
-				"confbridge_id": confbridgeID,
-			}).Errorf("Could not create the interpretation of the connect. err: %v", err)
+		rows, err := h.reqHandler.InterpretV1InterpretCreateForConfbridge(bg, customerID, activeflowID, confbridgeID, originCallID, originOpts, nil)
+		if err != nil {
+			log.Errorf("Could not create the interpretation of the connect. err: %v", err)
+			return
+		}
+
+		// fail closed: an interpret-manager that does not know the direction creates an out row. Stop what does not match.
+		for _, row := range rows {
+			if row == nil {
+				continue
+			}
+
+			if row.Direction.Normalize() == originOpts.Direction.Normalize() && row.CallID == originCallID {
+				continue
+			}
+
+			log.Errorf("The interpretation of the connect does not match the request. Stopping it. interpret_id: %s, direction: %s, expect_direction: %s, call_id: %s, expect_call_id: %s",
+				row.ID, row.Direction.Normalize(), originOpts.Direction.Normalize(), row.CallID, originCallID)
+
+			if _, errStop := h.reqHandler.InterpretV1InterpretStopByConfbridge(bg, confbridgeID); errStop != nil {
+				log.Errorf("Could not stop the mismatched interpretation of the connect. err: %v", errStop)
+			}
+			return
 		}
 	})
 
@@ -147,10 +168,21 @@ func (h *activeflowHandler) actionHandleInterpretStart(ctx context.Context, af *
 		Provider:              opt.Provider,
 		STTProvider:           opt.STTProvider,
 		PeerVoiceID:           opt.PeerVoiceID,
+		Direction:             interpret.Direction(opt.Direction),
+		VoiceID:               opt.VoiceID,
 	})
 	if err != nil {
 		log.Errorf("Could not start the interpretation. err: %v", err)
 		return err
+	}
+
+	// fail closed: an interpret-manager that does not know the direction creates an out row. Stop that row.
+	if want := interpret.Direction(opt.Direction); res.Direction.Normalize() != want.Normalize() {
+		log.Errorf("The interpretation does not match the requested direction. Stopping it. interpret_id: %s, direction: %s, expect_direction: %s", res.ID, res.Direction.Normalize(), want.Normalize())
+		if _, errStop := h.reqHandler.InterpretV1InterpretStop(ctx, res.ID); errStop != nil {
+			log.Errorf("Could not stop the mismatched interpretation. err: %v", errStop)
+		}
+		return errors.Errorf("the interpretation direction does not match the request. interpret_id: %s", res.ID)
 	}
 
 	log.Debugf("The interpretation has started. interpret_id: %s", res.ID)

@@ -1,0 +1,38 @@
+post:
+  summary: Stop an interpretation
+  description: >-
+    Stops the interpretation. The original voice of the call is restored and the
+    interpretation moves to `ending`, then to `ended`. An interpretation that is already
+    ending or ended is returned unchanged.
+    The session must belong to the own leg of the authenticated agent (see `POST /service_agents/interprets`).
+    Otherwise, and for an unknown session, the request is rejected with the same 403 error.
+  tags:
+    - Service Agent
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The interpret ID returned from the `POST /service_agents/interprets` or `GET /service_agents/interprets` response.
+      schema:
+        type: string
+        format: uuid
+        x-go-type: string
+  responses:
+    '200':
+      description: The interpretation.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '500':
+      $ref: '#/components/responses/InternalError'

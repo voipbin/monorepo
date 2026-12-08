@@ -47,6 +47,11 @@ type callDataCallsIDVolumePost struct {
 	RxGain float64 `json:"rx_gain"`
 }
 
+// callDataCallsIDJoinVolumePost is the body of POST /v1/calls/<id>/join_volume.
+type callDataCallsIDJoinVolumePost struct {
+	RxGain float64 `json:"rx_gain"`
+}
+
 // interpretSend sends the request to interpret-manager and parses a single interpret.
 func (r *requestHandler) interpretSend(ctx context.Context, uri string, method sock.RequestMethod, resource string, dataType string, data []byte) (*interpret.Interpret, error) {
 	tmp, err := r.sendRequestInterpret(ctx, uri, method, resource, requestTimeoutDefault, 0, dataType, data)
@@ -204,6 +209,26 @@ func (r *requestHandler) CallV1CallVolumeSet(ctx context.Context, callID uuid.UU
 	}
 
 	tmp, err := r.sendRequestCall(ctx, uri, sock.RequestMethodPost, "call/calls/<call-id>/volume", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return err
+	}
+
+	return parseResponse(tmp, nil)
+}
+
+// CallV1CallJoinVolumeSet sends a request to call-manager to set the receive gain (VOLUME(RX)) of the join channel
+// of the call: the audio that comes from the confbridge side towards the call. 0 restores, positive multiplies,
+// negative divides by |rxGain|. A new route on purpose: a call-manager that does not know it answers 404, so the
+// caller fails closed instead of a field being ignored.
+func (r *requestHandler) CallV1CallJoinVolumeSet(ctx context.Context, callID uuid.UUID, rxGain float64) error {
+	uri := fmt.Sprintf("/v1/calls/%s/join_volume", callID)
+
+	m, err := json.Marshal(&callDataCallsIDJoinVolumePost{RxGain: rxGain})
+	if err != nil {
+		return err
+	}
+
+	tmp, err := r.sendRequestCall(ctx, uri, sock.RequestMethodPost, "call/calls/<call-id>/join_volume", requestTimeoutDefault, 0, ContentTypeJSON, m)
 	if err != nil {
 		return err
 	}

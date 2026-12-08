@@ -1266,6 +1266,11 @@ type ServiceHandler interface {
 	InterpretStop(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
 	InterpretDelete(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
 	InterpretUtteranceList(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, size uint64, token string) ([]*utterance.WebhookMessage, error)
+	ServiceAgentInterpretCreate(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, opts interpret.Options) (*interpret.WebhookMessage, error)
+	ServiceAgentInterpretGet(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
+	ServiceAgentInterpretList(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, size uint64, token string) ([]*interpret.WebhookMessage, error)
+	ServiceAgentInterpretStop(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error)
+	ServiceAgentInterpretUtteranceList(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, size uint64, token string) ([]*utterance.WebhookMessage, error)
 
 	TranscribeGet(ctx context.Context, a *auth.AuthIdentity, routeID uuid.UUID) (*tmtranscribe.WebhookMessage, error)
 	TranscribeList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string, referenceType string, referenceID uuid.UUID) ([]*tmtranscribe.WebhookMessage, error)

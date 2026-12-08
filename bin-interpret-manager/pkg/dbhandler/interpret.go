@@ -268,18 +268,27 @@ func (h *handler) InterpretDelete(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-// InterpretCountActiveByCustomer counts the active sessions of the customer.
-func (h *handler) InterpretCountActiveByCustomer(ctx context.Context, customerID uuid.UUID) (int, error) {
-	query, args, err := squirrel.
-		Select("COUNT(*)").
+// countWeightExpr sums the concurrent slots of the sessions: a both session runs two flows and uses two slots.
+// The sum of no row is NULL, COALESCE makes it 0.
+const countWeightExpr = "COALESCE(SUM(CASE WHEN " + string(interpret.FieldDirection) + " = 'both' THEN 2 ELSE 1 END), 0)"
+
+// buildCountActiveByCustomer builds the query of the used slots of the customer.
+func buildCountActiveByCustomer(customerID uuid.UUID) squirrel.SelectBuilder {
+	return squirrel.
+		Select(countWeightExpr).
 		From(interpretTable).
 		Where(squirrel.Eq{
 			string(interpret.FieldCustomerID): customerID.Bytes(),
 			string(interpret.FieldStatus):     statusStrings(interpret.ActiveStatuses()),
 			string(interpret.FieldTMDelete):   nil,
 		}).
-		PlaceholderFormat(squirrel.Question).
-		ToSql()
+		PlaceholderFormat(squirrel.Question)
+}
+
+// InterpretCountActiveByCustomer counts the concurrent slots that the active sessions of the customer use.
+// A both session uses two, any other session one.
+func (h *handler) InterpretCountActiveByCustomer(ctx context.Context, customerID uuid.UUID) (int, error) {
+	query, args, err := buildCountActiveByCustomer(customerID).ToSql()
 	if err != nil {
 		return 0, fmt.Errorf("could not build query. InterpretCountActiveByCustomer. err: %w", err)
 	}
@@ -361,43 +370,75 @@ func (h *handler) InterpretStatusCAS(ctx context.Context, id uuid.UUID, from []i
 	return h.execCAS(ctx, ub, "InterpretStatusCAS")
 }
 
-// buildRotateLease builds the lease update of the rotation.
-func buildRotateLease(id uuid.UUID, now time.Time, leaseUntil time.Time) squirrel.UpdateBuilder {
+// rotateColumns are the columns of one flow that the rotation reads and writes.
+type rotateColumns struct {
+	tmRotate   interpret.Field
+	generation interpret.Field
+	transcribe interpret.Field
+	prev       interpret.Field
+}
+
+// rotateColumnsOf returns the columns of the flow: the out flow uses the columns without a prefix, the in
+// flow the in_ columns.
+func rotateColumnsOf(flow interpret.Flow) rotateColumns {
+	if flow == interpret.FlowIn {
+		return rotateColumns{
+			tmRotate:   interpret.FieldInTMRotate,
+			generation: interpret.FieldInTranscribeGeneration,
+			transcribe: interpret.FieldInTranscribeID,
+			prev:       interpret.FieldInPrevTranscribeID,
+		}
+	}
+
+	return rotateColumns{
+		tmRotate:   interpret.FieldTMRotate,
+		generation: interpret.FieldTranscribeGeneration,
+		transcribe: interpret.FieldTranscribeID,
+		prev:       interpret.FieldPrevTranscribeID,
+	}
+}
+
+// buildRotateLease builds the lease update of the rotation of one flow.
+func buildRotateLease(id uuid.UUID, flow interpret.Flow, now time.Time, leaseUntil time.Time) squirrel.UpdateBuilder {
+	c := rotateColumnsOf(flow)
+
 	return squirrel.
 		Update(interpretTable).
-		Set(string(interpret.FieldTMRotate), leaseUntil).
+		Set(string(c.tmRotate), leaseUntil).
 		Where(squirrel.Eq{
 			string(interpret.FieldID):     id.Bytes(),
 			string(interpret.FieldStatus): string(interpret.StatusProgressing),
 		}).
-		Where(squirrel.LtOrEq{string(interpret.FieldTMRotate): now}).
+		Where(squirrel.LtOrEq{string(c.tmRotate): now}).
 		PlaceholderFormat(squirrel.Question)
 }
 
-// InterpretRotateLease claims the rotation of the interpret.
-func (h *handler) InterpretRotateLease(ctx context.Context, id uuid.UUID, now time.Time, leaseUntil time.Time) (bool, error) {
-	return h.execCAS(ctx, buildRotateLease(id, now, leaseUntil), "InterpretRotateLease")
+// InterpretRotateLease claims the rotation of one flow of the interpret.
+func (h *handler) InterpretRotateLease(ctx context.Context, id uuid.UUID, flow interpret.Flow, now time.Time, leaseUntil time.Time) (bool, error) {
+	return h.execCAS(ctx, buildRotateLease(id, flow, now, leaseUntil), "InterpretRotateLease")
 }
 
-// buildRotateCommit builds the commit update of the rotation.
-func buildRotateCommit(id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) squirrel.UpdateBuilder {
+// buildRotateCommit builds the commit update of the rotation of one flow.
+func buildRotateCommit(id uuid.UUID, flow interpret.Flow, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) squirrel.UpdateBuilder {
+	c := rotateColumnsOf(flow)
+
 	return squirrel.
 		Update(interpretTable).
-		Set(string(interpret.FieldTranscribeGeneration), generation+1).
-		Set(string(interpret.FieldTranscribeID), newID.Bytes()).
-		Set(string(interpret.FieldPrevTranscribeID), prevID.Bytes()).
-		Set(string(interpret.FieldTMRotate), nextRotate).
+		Set(string(c.generation), generation+1).
+		Set(string(c.transcribe), newID.Bytes()).
+		Set(string(c.prev), prevID.Bytes()).
+		Set(string(c.tmRotate), nextRotate).
 		Where(squirrel.Eq{
-			string(interpret.FieldID):                   id.Bytes(),
-			string(interpret.FieldStatus):               string(interpret.StatusProgressing),
-			string(interpret.FieldTranscribeGeneration): generation,
+			string(interpret.FieldID):     id.Bytes(),
+			string(interpret.FieldStatus): string(interpret.StatusProgressing),
+			string(c.generation):          generation,
 		}).
 		PlaceholderFormat(squirrel.Question)
 }
 
-// InterpretRotateCommit commits the rotation of the transcribe of the session.
-func (h *handler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
-	return h.execCAS(ctx, buildRotateCommit(id, generation, newID, prevID, nextRotate), "InterpretRotateCommit")
+// InterpretRotateCommit commits the rotation of the transcribe of one flow of the session.
+func (h *handler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, flow interpret.Flow, generation int, newID uuid.UUID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
+	return h.execCAS(ctx, buildRotateCommit(id, flow, generation, newID, prevID, nextRotate), "InterpretRotateCommit")
 }
 
 // buildListActiveByConfbridge builds the query of the active sessions of the confbridge.
@@ -482,6 +523,28 @@ func (h *handler) InterpretBindCall(ctx context.Context, id uuid.UUID, callID uu
 	return h.execCAS(ctx, buildBindCall(id, callID, h.utilHandler.TimeNow()), "InterpretBindCall")
 }
 
+// rotateDueOrder orders the rows by the earlier of the two due columns. Each column is wrapped in COALESCE
+// with the other one, because LEAST is NULL in MySQL as soon as one operand is NULL (a row has the in
+// column only when it has an in flow).
+const rotateDueOrder = "LEAST(COALESCE(" + string(interpret.FieldTMRotate) + ", " + string(interpret.FieldInTMRotate) + "), COALESCE(" +
+	string(interpret.FieldInTMRotate) + ", " + string(interpret.FieldTMRotate) + ")) ASC"
+
+// buildRotateDue builds the query of the progressing sessions that have a flow whose rotation is due. A NULL
+// column is never due.
+func buildRotateDue(fields []string, rotateDue time.Time) squirrel.SelectBuilder {
+	return squirrel.
+		Select(fields...).
+		From(interpretTable).
+		Where(squirrel.Eq{string(interpret.FieldStatus): string(interpret.StatusProgressing)}).
+		Where(squirrel.Or{
+			squirrel.LtOrEq{string(interpret.FieldTMRotate): rotateDue},
+			squirrel.LtOrEq{string(interpret.FieldInTMRotate): rotateDue},
+		}).
+		OrderBy(rotateDueOrder).
+		Limit(reapLimit).
+		PlaceholderFormat(squirrel.Question)
+}
+
 // InterpretReapCandidates returns the sessions the reaper has to look at.
 func (h *handler) InterpretReapCandidates(ctx context.Context, stuckBefore time.Time, rotateDue time.Time, initiatingBefore time.Time) (*interpret.ReapCandidates, error) {
 	fields := commondatabasehandler.GetDBFields(&interpret.Interpret{})
@@ -498,14 +561,7 @@ func (h *handler) InterpretReapCandidates(ctx context.Context, stuckBefore time.
 		return nil, err
 	}
 
-	due, err := h.interpretQuery(ctx, squirrel.
-		Select(fields...).
-		From(interpretTable).
-		Where(squirrel.Eq{string(interpret.FieldStatus): string(interpret.StatusProgressing)}).
-		Where(squirrel.LtOrEq{string(interpret.FieldTMRotate): rotateDue}).
-		OrderBy(string(interpret.FieldTMRotate)+" ASC").
-		Limit(reapLimit).
-		PlaceholderFormat(squirrel.Question), "InterpretReapCandidates(rotate)")
+	due, err := h.interpretQuery(ctx, buildRotateDue(fields, rotateDue), "InterpretReapCandidates(rotate)")
 	if err != nil {
 		return nil, err
 	}

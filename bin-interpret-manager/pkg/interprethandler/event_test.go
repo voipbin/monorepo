@@ -35,6 +35,7 @@ func (fx *fixture) expectSessionsOfConfbridge(cbID uuid.UUID, rows ...*interpret
 		ids = append(ids, row.ID)
 	}
 	fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), cbID).Return(ids, nil)
+	fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), cbID).Return([]uuid.UUID{}, nil).AnyTimes()
 	for _, row := range rows {
 		fx.db.EXPECT().InterpretGet(gomock.Any(), row.ID).Return(row, nil)
 	}
@@ -117,6 +118,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 	t.Run("confbridge without session", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil)
+		fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		if err := fx.h.EventCMConfbridgeTerminated(context.Background(), &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}); err != nil {
 			t.Errorf("Wrong match. got: %v", err)
 		}
@@ -126,6 +128,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 		fx := newFixture(t)
 		gone := tid(81)
 		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{gone, idSession}, nil)
+		fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		fx.db.EXPECT().InterpretGet(gomock.Any(), gone).Return(nil, dbhandler.ErrNotFound)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil)
 		fx.expectEnd(interpret.EndReasonStructureChanged)
@@ -135,6 +138,7 @@ func Test_sessionLookups_errors(t *testing.T) {
 
 		fx2 := newFixture(t)
 		fx2.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
+		fx2.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		fx2.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
 		if err := fx2.h.EventCMConfbridgeTerminated(context.Background(), &cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: idConfbridge}}); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
@@ -466,6 +470,7 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 		t.Run(name+" promotes an initiating session in the background", func(t *testing.T) {
 			fx := newFixture(t)
 			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
+			fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 			done := make(chan struct{})
 			finish := onceCloser(done)
 			gomock.InOrder(
@@ -487,6 +492,7 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 			fx := newFixture(t)
 			u := testUnboundRow(tid(97))
 			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{u.ID}, nil)
+			fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 			done := make(chan struct{})
 			finish := onceCloser(done)
 			gomock.InOrder(
@@ -516,6 +522,7 @@ func Test_EventCMCallProgressing_and_Joined(t *testing.T) {
 		t.Run(name+" ignores a confbridge without session", func(t *testing.T) {
 			fx := newFixture(t)
 			fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil)
+			fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 			if err := fn(fx.h); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -613,6 +620,7 @@ func Test_transcribeLost(t *testing.T) {
 	t.Run("unknown transcribe is ignored", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
+		fx.cache.EXPECT().TranscribeInGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
 		if err := fx.h.EventTMTranscribeDone(context.Background(), &tmtranscribe.Transcribe{Identity: commonidentity.Identity{ID: idOriginTr}}); err != nil {
 			t.Errorf("Wrong match. got: %v", err)
 		}
@@ -684,10 +692,12 @@ func Test_EventTMSpeech(t *testing.T) {
 	t.Run("unknown transcribe", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
+		fx.cache.EXPECT().TranscribeInGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
 		if err := fx.h.EventTMSpeechStarted(context.Background(), &tmstreaming.Speech{TranscribeID: idOriginTr}); err != nil {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
+		fx.cache.EXPECT().TranscribeInGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
 		if err := fx.h.EventTMSpeechEnded(context.Background(), &tmstreaming.Speech{TranscribeID: idOriginTr}); err != nil {
 			t.Errorf("Wrong match. got: %v", err)
 		}

@@ -208,33 +208,33 @@ func (mr *MockDBHandlerMockRecorder) InterpretReapCandidates(ctx, stuckBefore, r
 }
 
 // InterpretRotateCommit mocks base method.
-func (m *MockDBHandler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, generation int, newID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
+func (m *MockDBHandler) InterpretRotateCommit(ctx context.Context, id uuid.UUID, flow interpret.Flow, generation int, newID, prevID uuid.UUID, nextRotate time.Time) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "InterpretRotateCommit", ctx, id, generation, newID, prevID, nextRotate)
+	ret := m.ctrl.Call(m, "InterpretRotateCommit", ctx, id, flow, generation, newID, prevID, nextRotate)
 	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // InterpretRotateCommit indicates an expected call of InterpretRotateCommit.
-func (mr *MockDBHandlerMockRecorder) InterpretRotateCommit(ctx, id, generation, newID, prevID, nextRotate any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) InterpretRotateCommit(ctx, id, flow, generation, newID, prevID, nextRotate any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretRotateCommit", reflect.TypeOf((*MockDBHandler)(nil).InterpretRotateCommit), ctx, id, generation, newID, prevID, nextRotate)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretRotateCommit", reflect.TypeOf((*MockDBHandler)(nil).InterpretRotateCommit), ctx, id, flow, generation, newID, prevID, nextRotate)
 }
 
 // InterpretRotateLease mocks base method.
-func (m *MockDBHandler) InterpretRotateLease(ctx context.Context, id uuid.UUID, now, leaseUntil time.Time) (bool, error) {
+func (m *MockDBHandler) InterpretRotateLease(ctx context.Context, id uuid.UUID, flow interpret.Flow, now, leaseUntil time.Time) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "InterpretRotateLease", ctx, id, now, leaseUntil)
+	ret := m.ctrl.Call(m, "InterpretRotateLease", ctx, id, flow, now, leaseUntil)
 	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // InterpretRotateLease indicates an expected call of InterpretRotateLease.
-func (mr *MockDBHandlerMockRecorder) InterpretRotateLease(ctx, id, now, leaseUntil any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) InterpretRotateLease(ctx, id, flow, now, leaseUntil any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretRotateLease", reflect.TypeOf((*MockDBHandler)(nil).InterpretRotateLease), ctx, id, now, leaseUntil)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "InterpretRotateLease", reflect.TypeOf((*MockDBHandler)(nil).InterpretRotateLease), ctx, id, flow, now, leaseUntil)
 }
 
 // InterpretStatusCAS mocks base method.

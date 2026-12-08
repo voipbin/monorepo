@@ -101,6 +101,31 @@ type CacheHandler interface {
 	// TranscribeDelete deletes the key.
 	TranscribeDelete(ctx context.Context, transcribeID uuid.UUID) error
 
+	// TranscribeInSet, TranscribeInGet and TranscribeInDelete are TranscribeSet, TranscribeGet and TranscribeDelete
+	// for the transcribe of the in flow: they use interpret:transcribe_in:<transcribe id>.
+	TranscribeInSet(ctx context.Context, transcribeID uuid.UUID, value *TranscribeValue) error
+	TranscribeInGet(ctx context.Context, transcribeID uuid.UUID) (*TranscribeValue, error)
+	TranscribeInDelete(ctx context.Context, transcribeID uuid.UUID) error
+
+	// ConfbridgeSetDirAdd, ConfbridgeSetDirRemove and ConfbridgeSetDirMembers are the ConfbridgeSet functions of the in and
+	// both sessions: they use interpret:confbridge_set_dir:<confbridge id>, so that a replica of the previous image, which
+	// reads only interpret:confbridge_set:<confbridge id>, never handles them.
+	ConfbridgeSetDirAdd(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error
+	ConfbridgeSetDirRemove(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error
+	ConfbridgeSetDirMembers(ctx context.Context, confbridgeID uuid.UUID) ([]uuid.UUID, error)
+
+	// FlowSessionAcquire sets interpret:flow:<speaker call id>:<listener call id> to the session id (the id only) for the
+	// double interpretation check of one voice flow. It returns true when the key was free or already holds the same
+	// session id (the TTL is refreshed), false when another session holds it.
+	FlowSessionAcquire(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID, interpretID uuid.UUID) (bool, error)
+	// FlowSessionGet returns the session id of the flow, or ErrNotFound.
+	FlowSessionGet(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID) (uuid.UUID, error)
+	// FlowSessionAge returns TTLSession minus the remaining lifetime of the key, or ErrNotFound when the key does not
+	// exist (the caller acquires again). A key without a lifetime is TTLSession.
+	FlowSessionAge(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID) (time.Duration, error)
+	// FlowSessionRelease deletes the key only while it still holds the given session id.
+	FlowSessionRelease(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID, interpretID uuid.UUID) error
+
 	// TranscriptMarkSeen sets interpret:seen:<transcript id> with SETNX. It returns true for the first
 	// caller only, so a redelivered event is skipped.
 	TranscriptMarkSeen(ctx context.Context, transcriptID uuid.UUID) (bool, error)

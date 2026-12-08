@@ -99,7 +99,7 @@ func (h *transcribeHandler) Start(
 			err = errors.Wrapf(err, "could not start the recording transcribe. reference_id: %s", referenceID)
 		}
 
-	case transcribe.ReferenceTypeCall, transcribe.ReferenceTypeConfbridge:
+	case transcribe.ReferenceTypeCall, transcribe.ReferenceTypeConfbridge, transcribe.ReferenceTypeCallJoin:
 		res, err = h.startLive(ctx, id, customerID, activeflowID, onEndFlowID, referenceType, referenceID, lang, direction, provider)
 		if err != nil {
 			err = errors.Wrapf(err, "could not start the live transcribe. reference_id: %s", referenceID)
@@ -150,7 +150,7 @@ func (h *transcribeHandler) isValidReference(ctx context.Context, referenceType 
 
 	// check the reference is valid
 	switch referenceType {
-	case transcribe.ReferenceTypeCall:
+	case transcribe.ReferenceTypeCall, transcribe.ReferenceTypeCallJoin:
 		tmp, err := h.reqHandler.CallV1CallGet(ctx, referenceID)
 		if err != nil {
 			log.Errorf("Could not get reference info. type: %s, err: %v", referenceType, err)
@@ -220,6 +220,12 @@ func (h *transcribeHandler) startLive(
 		"provider":       provider,
 	})
 	log.Debugf("Starting live transcribe. transcribe_id: %s", id)
+
+	// the call_join reference type reads only the audio the join channel receives, so only the in direction
+	// is valid. Any other value is rejected, never normalized to both.
+	if referenceType == transcribe.ReferenceTypeCallJoin && direction != transcribe.DirectionIn {
+		return nil, fmt.Errorf("the call_join reference type supports only the in direction. direction: %s", direction)
+	}
 
 	// Reject a duplicate live session: if a progressing transcribe already
 	// exists for the same customer, reference and language, starting another

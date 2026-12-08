@@ -57,16 +57,31 @@ func (h *interpretHandler) sessionByCall(ctx context.Context, callID uuid.UUID) 
 	return h.sessionByID(ctx, id)
 }
 
-// sessionsByConfbridge returns the session rows of the confbridge (the set of the cache), an empty list when
-// it has none. A member whose row is gone is skipped.
+// sessionsByConfbridge returns the session rows of the confbridge (the union of the two sets of the cache: the set
+// of the out sessions and the direction set of the in and both sessions), an empty list when it has none. A member
+// whose row is gone is skipped.
 func (h *interpretHandler) sessionsByConfbridge(ctx context.Context, confbridgeID uuid.UUID) ([]*interpret.Interpret, error) {
 	ids, err := h.cache.ConfbridgeSetMembers(ctx, confbridgeID)
 	if err != nil {
 		return nil, err
 	}
+	dirIDs, err := h.cache.ConfbridgeSetDirMembers(ctx, confbridgeID)
+	if err != nil {
+		return nil, err
+	}
 
-	res := make([]*interpret.Interpret, 0, len(ids))
-	for _, id := range ids {
+	seen := make(map[uuid.UUID]bool, len(ids)+len(dirIDs))
+	merged := make([]uuid.UUID, 0, len(ids)+len(dirIDs))
+	for _, id := range append(ids, dirIDs...) {
+		if seen[id] {
+			continue
+		}
+		seen[id] = true
+		merged = append(merged, id)
+	}
+
+	res := make([]*interpret.Interpret, 0, len(merged))
+	for _, id := range merged {
 		row, errGet := h.sessionByID(ctx, id)
 		if errGet != nil {
 			if errors.Is(errGet, dbhandler.ErrNotFound) {
@@ -217,28 +232,34 @@ func (h *interpretHandler) EventCMConfbridgeTerminated(ctx context.Context, c *c
 	return firstErr
 }
 
-// sessionByTranscribe returns the session of the transcribe and its key value, or nil when the
-// transcribe does not belong to a session.
-func (h *interpretHandler) sessionByTranscribe(ctx context.Context, transcribeID uuid.UUID) (*interpret.Interpret, *cachehandler.TranscribeValue, error) {
+// sessionByTranscribe returns the session of the transcribe, its key value and the flow of the transcribe, or nil
+// when the transcribe does not belong to a session. The flow is the one whose key holds the value: the out flow
+// keeps the key of the previous image, the in flow has its own key.
+func (h *interpretHandler) sessionByTranscribe(ctx context.Context, transcribeID uuid.UUID) (*interpret.Interpret, *cachehandler.TranscribeValue, interpret.Flow, error) {
+	kind := interpret.FlowOut
 	value, err := h.cache.TranscribeGet(ctx, transcribeID)
+	if errors.Is(err, cachehandler.ErrNotFound) {
+		kind = interpret.FlowIn
+		value, err = h.cache.TranscribeInGet(ctx, transcribeID)
+	}
 	if err != nil {
 		if errors.Is(err, cachehandler.ErrNotFound) {
-			return nil, nil, nil
+			return nil, nil, "", nil
 		}
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 
 	row, err := h.sessionByID(ctx, value.Session)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, "", err
 	}
 
-	return row, value, nil
+	return row, value, kind, nil
 }
 
 // EventTMSpeechStarted records the speech start time of the transcribe.
 func (h *interpretHandler) EventTMSpeechStarted(ctx context.Context, s *tmstreaming.Speech) error {
-	if _, value, err := h.sessionByTranscribe(ctx, s.TranscribeID); err != nil || value == nil {
+	if _, value, _, err := h.sessionByTranscribe(ctx, s.TranscribeID); err != nil || value == nil {
 		return err
 	}
 
@@ -247,7 +268,7 @@ func (h *interpretHandler) EventTMSpeechStarted(ctx context.Context, s *tmstream
 
 // EventTMSpeechEnded records the speech end time of the transcribe.
 func (h *interpretHandler) EventTMSpeechEnded(ctx context.Context, s *tmstreaming.Speech) error {
-	if _, value, err := h.sessionByTranscribe(ctx, s.TranscribeID); err != nil || value == nil {
+	if _, value, _, err := h.sessionByTranscribe(ctx, s.TranscribeID); err != nil || value == nil {
 		return err
 	}
 
@@ -277,15 +298,15 @@ func (h *interpretHandler) EventTMStreamingStopped(ctx context.Context, s *tmstr
 // because the transcribe service stops its transcribes itself on a hangup, and that event can be
 // received before the hangup event.
 func (h *interpretHandler) transcribeLost(ctx context.Context, transcribeID uuid.UUID) error {
-	row, value, err := h.sessionByTranscribe(ctx, transcribeID)
+	row, value, kind, err := h.sessionByTranscribe(ctx, transcribeID)
 	if err != nil || row == nil {
 		return err
 	}
 	if row.Status != interpret.StatusProgressing || value.State != cachehandler.TranscribeStateActive {
 		return nil
 	}
-	// a retired predecessor that is still marked active (its mark was lost) is not the stream of the session
-	if transcribeID != row.TranscribeID {
+	// a retired predecessor that is still marked active (its mark was lost) is not the stream of the flow
+	if transcribeID != flowOf(row, kind).transcribeID {
 		return nil
 	}
 

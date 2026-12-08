@@ -29,34 +29,31 @@ var (
 	testInterpretActiveflowID = uuid.FromStringOrNil("cfd0865a-093d-11f0-bdc8-87ff6a57d585")
 	testInterpretCallID       = uuid.FromStringOrNil("01f28ffc-0c08-11ec-8b28-0f1dd70b3428")
 	testInterpretConfbridgeID = uuid.FromStringOrNil("5d0e6b9c-7a1f-4c3a-9d2e-1f4a6c8b0e11")
+	testInterpretRowID        = uuid.FromStringOrNil("7e2c4d6f-1a3b-4c5d-8e9f-0a1b2c3d4e5f")
 )
 
 func Test_interpretOptions(t *testing.T) {
-	full := action.OptionConnect{
+	base := action.OptionConnect{
 		InterpretOriginLanguage:        "en-US",
 		InterpretPeerLanguage:          "es-ES",
 		InterpretKeepOriginalAudio:     true,
 		InterpretOriginalAttenuationDB: 18,
 		InterpretProvider:              "elevenlabs",
 		InterpretSTTProvider:           "moonshine",
-		InterpretOriginVoiceID:         "voice-a",
-		InterpretPeerVoiceID:           "voice-b",
 	}
-	withSpeakers := func(speakers string) *action.OptionConnect {
-		o := full
+	with := func(speakers, originVoice, peerVoice string) *action.OptionConnect {
+		o := base
 		o.InterpretSpeakers = speakers
+		o.InterpretOriginVoiceID = originVoice
+		o.InterpretPeerVoiceID = peerVoice
 		return &o
 	}
-
-	// the origin session speaks the origin language and the peer hears the peer voice
-	wantOrigin := &interpret.Options{
-		Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 18,
-		Provider: "elevenlabs", STTProvider: "moonshine", PeerVoiceID: "voice-b",
-	}
-	// the peer session speaks the peer language and the origin hears the origin voice
-	wantPeer := &interpret.Options{
-		Language: "es-ES", PeerLanguage: "en-US", KeepOriginalAudio: true, OriginalAttenuationDB: 18,
-		Provider: "elevenlabs", STTProvider: "moonshine", PeerVoiceID: "voice-a",
+	want := func(direction interpret.Direction, voiceID, peerVoiceID string) *interpret.Options {
+		return &interpret.Options{
+			Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 18,
+			Provider: "elevenlabs", STTProvider: "moonshine",
+			Direction: direction, VoiceID: voiceID, PeerVoiceID: peerVoiceID,
+		}
 	}
 
 	tests := []struct {
@@ -65,7 +62,6 @@ func Test_interpretOptions(t *testing.T) {
 		opt *action.OptionConnect
 
 		expectOrigin    *interpret.Options
-		expectPeer      *interpret.Options
 		expectRequested bool
 	}{
 		{
@@ -73,42 +69,65 @@ func Test_interpretOptions(t *testing.T) {
 			opt:  &action.OptionConnect{},
 		},
 		{
-			name:            "speakers empty is both",
-			opt:             withSpeakers(""),
-			expectOrigin:    wantOrigin,
-			expectPeer:      wantPeer,
+			name:            "speakers empty is both with both voices",
+			opt:             with("", "voice-a", "voice-b"),
+			expectOrigin:    want(interpret.DirectionBoth, "voice-a", "voice-b"),
 			expectRequested: true,
 		},
 		{
-			name:            "speakers both",
-			opt:             withSpeakers(action.InterpretSpeakersBoth),
-			expectOrigin:    wantOrigin,
-			expectPeer:      wantPeer,
+			name:            "speakers both with both voices",
+			opt:             with(action.InterpretSpeakersBoth, "voice-a", "voice-b"),
+			expectOrigin:    want(interpret.DirectionBoth, "voice-a", "voice-b"),
 			expectRequested: true,
 		},
 		{
-			name:            "speakers origin",
-			opt:             withSpeakers(action.InterpretSpeakersOrigin),
-			expectOrigin:    wantOrigin,
+			name:            "speakers both without voices",
+			opt:             with(action.InterpretSpeakersBoth, "", ""),
+			expectOrigin:    want(interpret.DirectionBoth, "", ""),
 			expectRequested: true,
 		},
 		{
-			name:            "speakers peer",
-			opt:             withSpeakers(action.InterpretSpeakersPeer),
-			expectPeer:      wantPeer,
+			name:            "speakers both with the origin voice only",
+			opt:             with(action.InterpretSpeakersBoth, "voice-a", ""),
+			expectOrigin:    want(interpret.DirectionBoth, "voice-a", ""),
 			expectRequested: true,
 		},
 		{
-			name:            "unknown speakers is a start failure: an origin session without languages",
-			opt:             withSpeakers("everyone"),
+			name:            "speakers origin is out and sends only the peer voice",
+			opt:             with(action.InterpretSpeakersOrigin, "voice-a", "voice-b"),
+			expectOrigin:    want(interpret.DirectionOut, "", "voice-b"),
+			expectRequested: true,
+		},
+		{
+			name:            "speakers origin with the origin voice only sends no voice",
+			opt:             with(action.InterpretSpeakersOrigin, "voice-a", ""),
+			expectOrigin:    want(interpret.DirectionOut, "", ""),
+			expectRequested: true,
+		},
+		{
+			name:            "speakers peer is in and sends only the origin voice",
+			opt:             with(action.InterpretSpeakersPeer, "voice-a", "voice-b"),
+			expectOrigin:    want(interpret.DirectionIn, "voice-a", ""),
+			expectRequested: true,
+		},
+		{
+			name:            "speakers peer with the peer voice only sends no voice",
+			opt:             with(action.InterpretSpeakersPeer, "", "voice-b"),
+			expectOrigin:    want(interpret.DirectionIn, "", ""),
+			expectRequested: true,
+		},
+		{
+			name:            "unknown speakers is a start failure: a session without languages",
+			opt:             with("everyone", "voice-a", "voice-b"),
 			expectOrigin:    &interpret.Options{},
 			expectRequested: true,
 		},
 		{
-			name:            "one language is still a request, the interpret-manager reports it as a failed session",
-			opt:             &action.OptionConnect{InterpretPeerLanguage: "es-ES"},
-			expectOrigin:    &interpret.Options{PeerLanguage: "es-ES"},
-			expectPeer:      &interpret.Options{Language: "es-ES"},
+			name: "one language is still a request, the interpret-manager reports it as a failed session",
+			opt:  &action.OptionConnect{InterpretPeerLanguage: "es-ES"},
+			expectOrigin: &interpret.Options{
+				PeerLanguage: "es-ES", Direction: interpret.DirectionBoth,
+			},
 			expectRequested: true,
 		},
 		{
@@ -119,15 +138,12 @@ func Test_interpretOptions(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			origin, peer, requested := interpretOptions(tt.opt)
+			origin, requested := interpretOptions(tt.opt)
 			if requested != tt.expectRequested {
 				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectRequested, requested)
 			}
 			if !reflect.DeepEqual(origin, tt.expectOrigin) {
 				t.Errorf("Wrong origin.\nexpect: %v\ngot: %v", tt.expectOrigin, origin)
-			}
-			if !reflect.DeepEqual(peer, tt.expectPeer) {
-				t.Errorf("Wrong peer.\nexpect: %v\ngot: %v", tt.expectPeer, peer)
 			}
 		})
 	}
@@ -140,9 +156,11 @@ func Test_actionHandleInterpretStart(t *testing.T) {
 		af *activeflow.Activeflow
 
 		responseErr error
+		responseRow *interpret.Interpret
 
 		expectCall    bool
 		expectOptions interpret.Options
+		expectStopID  uuid.UUID
 		expectError   bool
 	}{
 		{
@@ -168,6 +186,58 @@ func Test_actionHandleInterpretStart(t *testing.T) {
 				Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 20,
 				Provider: "gcp", PeerVoiceID: "es-ES-Neural2-B",
 			},
+		},
+		{
+			name: "direction in and voice id are passed and the matching row is kept",
+			af: &activeflow.Activeflow{
+				Identity:      commonidentity.Identity{ID: testInterpretActiveflowID, CustomerID: testInterpretCustomerID},
+				ReferenceType: activeflow.ReferenceTypeCall,
+				ReferenceID:   testInterpretCallID,
+				CurrentAction: action.Action{
+					Type:   action.TypeInterpretStart,
+					Option: map[string]any{"language": "en-US", "peer_language": "es-ES", "direction": "in", "voice_id": "voice-a"},
+				},
+			},
+			responseRow: &interpret.Interpret{Direction: interpret.DirectionIn},
+			expectCall:  true,
+			expectOptions: interpret.Options{
+				Language: "en-US", PeerLanguage: "es-ES", Direction: interpret.DirectionIn, VoiceID: "voice-a",
+			},
+		},
+		{
+			name: "no direction requested and an empty row direction match as out",
+			af: &activeflow.Activeflow{
+				Identity:      commonidentity.Identity{ID: testInterpretActiveflowID, CustomerID: testInterpretCustomerID},
+				ReferenceType: activeflow.ReferenceTypeCall,
+				ReferenceID:   testInterpretCallID,
+				CurrentAction: action.Action{
+					Type:   action.TypeInterpretStart,
+					Option: map[string]any{"language": "en-US", "peer_language": "es-ES"},
+				},
+			},
+			responseRow:   &interpret.Interpret{Direction: interpret.DirectionOut},
+			expectCall:    true,
+			expectOptions: interpret.Options{Language: "en-US", PeerLanguage: "es-ES"},
+		},
+		{
+			name: "a row with another direction is stopped and the action fails",
+			af: &activeflow.Activeflow{
+				Identity:      commonidentity.Identity{ID: testInterpretActiveflowID, CustomerID: testInterpretCustomerID},
+				ReferenceType: activeflow.ReferenceTypeCall,
+				ReferenceID:   testInterpretCallID,
+				CurrentAction: action.Action{
+					Type:   action.TypeInterpretStart,
+					Option: map[string]any{"language": "en-US", "peer_language": "es-ES", "direction": "both"},
+				},
+			},
+			responseRow: &interpret.Interpret{
+				Identity:  commonidentity.Identity{ID: testInterpretRowID},
+				Direction: interpret.DirectionOut,
+			},
+			expectCall:    true,
+			expectOptions: interpret.Options{Language: "en-US", PeerLanguage: "es-ES", Direction: interpret.DirectionBoth},
+			expectStopID:  testInterpretRowID,
+			expectError:   true,
 		},
 		{
 			name: "not a call activeflow",
@@ -205,7 +275,14 @@ func Test_actionHandleInterpretStart(t *testing.T) {
 			ctx := context.Background()
 
 			if tt.expectCall {
-				mockReq.EXPECT().InterpretV1InterpretCreate(ctx, tt.af.CustomerID, tt.af.ID, tt.af.ReferenceID, tt.expectOptions).Return(&interpret.Interpret{}, tt.responseErr)
+				row := tt.responseRow
+				if row == nil {
+					row = &interpret.Interpret{}
+				}
+				mockReq.EXPECT().InterpretV1InterpretCreate(ctx, tt.af.CustomerID, tt.af.ID, tt.af.ReferenceID, tt.expectOptions).Return(row, tt.responseErr)
+			}
+			if tt.expectStopID != uuid.Nil {
+				mockReq.EXPECT().InterpretV1InterpretStop(ctx, tt.expectStopID).Return(&interpret.Interpret{}, nil)
 			}
 
 			err := h.actionHandleInterpretStart(ctx, tt.af)
@@ -286,12 +363,11 @@ func Test_actionHandleConnect_interpretAborted(t *testing.T) {
 			},
 		},
 	}
-	originOpts := &interpret.Options{Language: "en-US", PeerLanguage: "es-ES"}
-	peerOpts := &interpret.Options{Language: "es-ES", PeerLanguage: "en-US"}
+	originOpts := &interpret.Options{Language: "en-US", PeerLanguage: "es-ES", Direction: interpret.DirectionBoth}
 	flowResp := &flow.Flow{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("6a1b3c4d-0000-4000-8000-000000000001"), CustomerID: testInterpretCustomerID}}
 
 	mockReq.EXPECT().CallV1ConfbridgeCreate(ctx, af.CustomerID, af.ID, cmconfbridge.ReferenceTypeCall, af.ReferenceID, cmconfbridge.TypeConnect).Return(&cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: testInterpretConfbridgeID}}, nil)
-	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, originOpts, peerOpts).Return([]*interpret.Interpret{{}}, nil)
+	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, originOpts, nil).Return([]*interpret.Interpret{{CallID: af.ReferenceID, Direction: interpret.DirectionBoth}}, nil)
 	mockReq.EXPECT().FlowV1FlowCreate(ctx, af.CustomerID, flow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flowResp, nil)
 	mockReq.EXPECT().CallV1CallsCreate(ctx, flowResp.CustomerID, flowResp.ID, af.ReferenceID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), nil, nil).Return(nil, nil, fmt.Errorf("could not create"))
 	mockReq.EXPECT().InterpretV1InterpretStopByConfbridge(ctx, testInterpretConfbridgeID).Return([]*interpret.Interpret{{}}, nil)
@@ -316,7 +392,7 @@ func Test_connectInterpretStart_createError(t *testing.T) {
 	af := &activeflow.Activeflow{Identity: commonidentity.Identity{ID: testInterpretActiveflowID, CustomerID: testInterpretCustomerID}, ReferenceID: testInterpretCallID}
 	opt := &action.OptionConnect{InterpretOriginLanguage: "en-US", InterpretPeerLanguage: "es-ES"}
 
-	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("rpc timeout"))
+	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, gomock.Any(), nil).Return(nil, fmt.Errorf("rpc timeout"))
 
 	if created := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, opt); created == nil {
 		t.Errorf("Wrong match. expect: true, got: false")
@@ -353,11 +429,11 @@ func Test_connectInterpretAbort_waitsForCreate(t *testing.T) {
 		order = append(order, v)
 	}
 
-	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, gomock.Any(), gomock.Any()).
+	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, gomock.Any(), nil).
 		DoAndReturn(func(_ context.Context, _, _, _, _ uuid.UUID, _, _ *interpret.Options) ([]*interpret.Interpret, error) {
 			<-release
 			record("create")
-			return []*interpret.Interpret{{}}, nil
+			return []*interpret.Interpret{{CallID: af.ReferenceID, Direction: interpret.DirectionBoth}}, nil
 		})
 	mockReq.EXPECT().InterpretV1InterpretStopByConfbridge(gomock.Any(), testInterpretConfbridgeID).
 		DoAndReturn(func(_ context.Context, _ uuid.UUID) ([]*interpret.Interpret, error) {
@@ -382,5 +458,109 @@ func Test_connectInterpretAbort_waitsForCreate(t *testing.T) {
 
 	if len(order) != 2 || order[0] != "create" || order[1] != "stop" {
 		t.Errorf("Wrong match. expect: [create stop], got: %v", order)
+	}
+}
+
+// Test_connectInterpretStart_postCheck verifies the fail closed check of the created row: a row with another
+// direction or call than requested is stopped by the confbridge, a matching row is left alone.
+func Test_connectInterpretStart_postCheck(t *testing.T) {
+	otherCallID := uuid.FromStringOrNil("9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d")
+
+	tests := []struct {
+		name string
+
+		speakers string
+		rows     []*interpret.Interpret
+
+		expectDirection interpret.Direction
+		expectStop      bool
+	}{
+		{
+			name:            "both and a both row",
+			speakers:        "both",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID, Direction: interpret.DirectionBoth}},
+			expectDirection: interpret.DirectionBoth,
+		},
+		{
+			name:            "origin and an out row",
+			speakers:        "origin",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID, Direction: interpret.DirectionOut}},
+			expectDirection: interpret.DirectionOut,
+		},
+		{
+			name:            "origin and a row of the previous image with an empty direction",
+			speakers:        "origin",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID}},
+			expectDirection: interpret.DirectionOut,
+		},
+		{
+			name:            "peer and an in row",
+			speakers:        "peer",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID, Direction: interpret.DirectionIn}},
+			expectDirection: interpret.DirectionIn,
+		},
+		{
+			name:            "peer and an out row from a stale interpret-manager is stopped",
+			speakers:        "peer",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID, Direction: interpret.DirectionOut}},
+			expectDirection: interpret.DirectionIn,
+			expectStop:      true,
+		},
+		{
+			name:            "both and an empty direction row is stopped",
+			speakers:        "both",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID}},
+			expectDirection: interpret.DirectionBoth,
+			expectStop:      true,
+		},
+		{
+			name:            "a row of another call is stopped",
+			speakers:        "origin",
+			rows:            []*interpret.Interpret{{CallID: otherCallID, Direction: interpret.DirectionOut}},
+			expectDirection: interpret.DirectionOut,
+			expectStop:      true,
+		},
+		{
+			name:            "two rows from an old input are stopped",
+			speakers:        "both",
+			rows:            []*interpret.Interpret{{CallID: testInterpretCallID, Direction: interpret.DirectionOut}, {CallID: otherCallID, Direction: interpret.DirectionOut}},
+			expectDirection: interpret.DirectionBoth,
+			expectStop:      true,
+		},
+		{
+			name:            "no row is nothing to stop",
+			speakers:        "both",
+			expectDirection: interpret.DirectionBoth,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			origRun := runInterpretAsync
+			runInterpretAsync = func(fn func()) { fn() }
+			defer func() { runInterpretAsync = origRun }()
+
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockReq := requesthandler.NewMockRequestHandler(mc)
+			h := &activeflowHandler{reqHandler: mockReq}
+
+			af := &activeflow.Activeflow{Identity: commonidentity.Identity{ID: testInterpretActiveflowID, CustomerID: testInterpretCustomerID}, ReferenceID: testInterpretCallID}
+			opt := &action.OptionConnect{InterpretOriginLanguage: "en-US", InterpretPeerLanguage: "es-ES", InterpretSpeakers: tt.speakers}
+
+			mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID,
+				gomock.Cond(func(x any) bool {
+					o, ok := x.(*interpret.Options)
+					return ok && o.Direction == tt.expectDirection
+				}), nil).Return(tt.rows, nil)
+			if tt.expectStop {
+				mockReq.EXPECT().InterpretV1InterpretStopByConfbridge(gomock.Any(), testInterpretConfbridgeID).Return(tt.rows, nil)
+			}
+
+			if created := h.connectInterpretStart(context.Background(), af, testInterpretConfbridgeID, opt); created == nil {
+				t.Fatalf("Wrong match. expect: a channel, got: nil")
+			}
+		})
 	}
 }

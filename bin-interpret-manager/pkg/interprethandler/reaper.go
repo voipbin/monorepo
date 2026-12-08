@@ -135,26 +135,40 @@ func (h *interpretHandler) cleanupDetached(id uuid.UUID) {
 	}
 }
 
-// rotate renews the transcribe stream of the session before the speech provider ends it. The new
-// stream is started first and the old one is stopped after a short overlap (make before break).
+// rotate renews the transcribe streams of the session before the speech provider ends them: every flow that is due,
+// one after the other. The new stream is started first and the old one is stopped after a short overlap (make
+// before break). A flow that fails or was superseded does not stop the other flow.
 func (h *interpretHandler) rotate(ctx context.Context, row *interpret.Interpret) {
+	for _, f := range flowsOf(row) {
+		if f.tmRotate != nil && f.tmRotate.After(h.now()) {
+			// the flow is not due (the other flow of a both session is)
+			continue
+		}
+
+		h.rotateFlow(ctx, row.ID, f.kind)
+	}
+}
+
+// rotateFlow renews the transcribe stream of one flow of the session.
+func (h *interpretHandler) rotateFlow(ctx context.Context, id uuid.UUID, kind interpret.Flow) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":         "rotate",
-		"interpret_id": row.ID,
+		"func":         "rotateFlow",
+		"interpret_id": id,
+		"flow":         kind,
 	})
 
 	now := h.now()
-	leased, err := h.db.InterpretRotateLease(ctx, row.ID, now, now.Add(rotationRetry))
+	leased, err := h.db.InterpretRotateLease(ctx, id, kind, now, now.Add(rotationRetry))
 	if err != nil || !leased {
 		return
 	}
 
-	cur, errGet := h.db.InterpretGet(ctx, row.ID)
+	cur, errGet := h.db.InterpretGet(ctx, id)
 	if errGet != nil || cur.Status != interpret.StatusProgressing {
 		return
 	}
 
-	if errRotate := h.rotateTranscribe(ctx, cur, h.now().Add(rotationAge)); errRotate != nil {
+	if errRotate := h.rotateTranscribe(ctx, cur, flowOf(cur, kind), h.now().Add(rotationAge)); errRotate != nil {
 		if errors.Is(errRotate, errRotateSuperseded) {
 			return
 		}
@@ -162,15 +176,15 @@ func (h *interpretHandler) rotate(ctx context.Context, row *interpret.Interpret)
 	}
 }
 
-// errRotateSuperseded means that the session ended or another replica renewed the transcribe first.
+// errRotateSuperseded means that the session ended or another replica renewed the transcribe of the flow first.
 var errRotateSuperseded = errors.New("the rotation was superseded")
 
-// rotateTranscribe renews the transcribe of the session if it is old enough.
-func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.Interpret, nextRotate time.Time) error {
-	oldID, prevID, callID, lang := row.TranscribeID, row.PrevTranscribeID, row.CallID, row.Language
+// rotateTranscribe renews the transcribe of the flow if it is old enough.
+func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.Interpret, f flow, nextRotate time.Time) error {
+	oldID, prevID, callID, lang := f.transcribeID, f.prevTranscribeID, row.CallID, f.speakerLang
 
 	now := h.now()
-	oldValue, err := h.cache.TranscribeGet(ctx, oldID)
+	oldValue, err := h.transcribeGet(ctx, f.kind, oldID)
 	age := rotationAge
 	if err == nil && oldValue.SinceMilli > 0 {
 		age = now.Sub(time.UnixMilli(oldValue.SinceMilli))
@@ -189,7 +203,7 @@ func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.
 	}
 
 	// a stale predecessor (its stop was lost) would collide with the new owner
-	h.stopTranscribe(ctx, prevID)
+	h.stopTranscribe(ctx, prevID, f.kind)
 
 	// the owner alternates between two system customers so that the duplicate filter accepts the successor
 	old, err := h.reqHandler.TranscribeV1TranscribeGet(ctx, oldID)
@@ -205,32 +219,32 @@ func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.
 
 	// until the start returns, the boundary is the latest it can be: nothing of the new stream is used before it
 	pending := now.Add(time.Duration(transcribeStartTimeout)*time.Millisecond + rotationOverlap)
-	if errSet := h.cache.TranscribeSet(ctx, newID, &cachehandler.TranscribeValue{
+	if errSet := h.transcribeSet(ctx, f.kind, newID, &cachehandler.TranscribeValue{
 		Session: row.ID, State: cachehandler.TranscribeStateActive,
 		SinceMilli: now.UnixMilli(), SwitchAtMilli: pending.UnixMilli(),
 	}); errSet != nil {
 		return errSet
 	}
 
-	if _, errStart := h.reqHandler.TranscribeV1TranscribeStart(ctx, newID, owner, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, callID, lang, tmtranscribe.DirectionIn, tmtranscribe.Provider(row.STTProvider), transcribeStartTimeout); errStart != nil {
-		_ = h.cache.TranscribeDelete(ctx, newID)
+	if _, errStart := h.reqHandler.TranscribeV1TranscribeStart(ctx, newID, owner, uuid.Nil, uuid.Nil, f.transcribeReference(), callID, lang, tmtranscribe.DirectionIn, tmtranscribe.Provider(row.STTProvider), transcribeStartTimeout); errStart != nil {
+		h.transcribeDelete(ctx, f.kind, newID)
 		return fmt.Errorf("could not start the new transcribe: %w", errStart)
 	}
 
 	// the boundary follows the moment the new stream is live, so that no utterance falls between the streams
 	switchAt := h.now().Add(rotationOverlap)
-	if errSet := h.cache.TranscribeSet(ctx, newID, &cachehandler.TranscribeValue{
+	if errSet := h.transcribeSet(ctx, f.kind, newID, &cachehandler.TranscribeValue{
 		Session: row.ID, State: cachehandler.TranscribeStateActive,
 		SinceMilli: now.UnixMilli(), SwitchAtMilli: switchAt.UnixMilli(),
 	}); errSet != nil {
-		h.stopTranscribe(ctx, newID)
+		h.stopTranscribe(ctx, newID, f.kind)
 		return errSet
 	}
 
-	ok, errCommit := h.db.InterpretRotateCommit(ctx, row.ID, row.TranscribeGeneration, newID, oldID, nextRotate)
+	ok, errCommit := h.db.InterpretRotateCommit(ctx, row.ID, f.kind, f.generation, newID, oldID, nextRotate)
 	if errCommit != nil || !ok {
 		// the session ended or another replica won: the new stream is not needed
-		h.stopTranscribe(ctx, newID)
+		h.stopTranscribe(ctx, newID, f.kind)
 		if errCommit != nil {
 			return errCommit
 		}
@@ -242,7 +256,7 @@ func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.
 	if oldValue != nil {
 		retiring.SinceMilli = oldValue.SinceMilli
 	}
-	if errSet := h.cache.TranscribeSet(ctx, oldID, retiring); errSet != nil {
+	if errSet := h.transcribeSet(ctx, f.kind, oldID, retiring); errSet != nil {
 		logrus.Errorf("Could not mark the old transcribe as retiring. err: %v", errSet)
 	}
 
@@ -251,7 +265,7 @@ func (h *interpretHandler) rotateTranscribe(ctx context.Context, row *interpret.
 
 		bg, cancel := context.WithTimeout(context.Background(), cleanupTimeout)
 		defer cancel()
-		h.stopTranscribe(bg, oldID)
+		h.stopTranscribe(bg, oldID, f.kind)
 	}()
 
 	return nil
@@ -317,21 +331,47 @@ func (h *interpretHandler) reconcileOne(ctx context.Context, row *interpret.Inte
 			"call_id":      row.CallID,
 		}).Warn("The call key is held by another session.")
 	}
-	_ = h.cache.ConfbridgeSetAdd(ctx, row.ConfbridgeID, row.ID)
+	h.reconcileFlowKeys(ctx, row)
+	_ = h.confbridgeSetAdd(ctx, row)
 
-	if row.TranscribeID != uuid.Nil {
-		if _, err := h.cache.TranscribeGet(ctx, row.TranscribeID); errors.Is(err, cachehandler.ErrNotFound) {
-			_ = h.cache.TranscribeSet(ctx, row.TranscribeID, &cachehandler.TranscribeValue{
-				Session: row.ID, State: cachehandler.TranscribeStateActive, SinceMilli: h.now().UnixMilli(),
-			})
+	flows := flowsOf(row)
+	for _, f := range flows {
+		if f.transcribeID != uuid.Nil {
+			if _, err := h.transcribeGet(ctx, f.kind, f.transcribeID); errors.Is(err, cachehandler.ErrNotFound) {
+				_ = h.transcribeSet(ctx, f.kind, f.transcribeID, &cachehandler.TranscribeValue{
+					Session: row.ID, State: cachehandler.TranscribeStateActive, SinceMilli: h.now().UnixMilli(),
+				})
+			}
 		}
 	}
 
 	// the end may have released the keys after the check above: what was restored is taken back
 	if after, errAfter := h.db.InterpretGet(ctx, row.ID); errAfter == nil && after.Status != interpret.StatusProgressing {
 		h.release(ctx, row)
-		if row.TranscribeID != uuid.Nil {
-			_ = h.cache.TranscribeDelete(ctx, row.TranscribeID)
+		for _, f := range flows {
+			if f.transcribeID != uuid.Nil {
+				h.transcribeDelete(ctx, f.kind, f.transcribeID)
+			}
+		}
+	}
+}
+
+// reconcileFlowKeys takes the flow keys of the row again after a flushed cache, like the call key: a key that
+// another live session holds is a warning, a cache error is logged and the next pass tries again.
+func (h *interpretHandler) reconcileFlowKeys(ctx context.Context, row *interpret.Interpret) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "reconcileFlowKeys",
+		"interpret_id": row.ID,
+	})
+
+	for _, k := range flowKeysOf(row) {
+		ok, err := h.cache.FlowSessionAcquire(ctx, k.speaker, k.listener, row.ID)
+		if err != nil {
+			log.Errorf("Could not take the voice flow key again. err: %v", err)
+			continue
+		}
+		if !ok {
+			log.Warnf("The voice flow key is held by another session. speaker_call_id: %s, listener_call_id: %s", k.speaker, k.listener)
 		}
 	}
 }
@@ -358,6 +398,9 @@ func (h *interpretHandler) sweep(ctx context.Context) {
 			liveTranscribes[row.TranscribeID] = true
 			liveTranscribes[row.PrevTranscribeID] = true
 			liveSpeakings[row.SpeakingID] = true
+			liveTranscribes[row.InTranscribeID] = true
+			liveTranscribes[row.InPrevTranscribeID] = true
+			liveSpeakings[row.InSpeakingID] = true
 		}
 	}
 
@@ -377,7 +420,7 @@ func (h *interpretHandler) sweep(ctx context.Context) {
 				continue
 			}
 			log.Infof("Removing the orphan transcribe. transcribe_id: %s", t.ID)
-			h.stopTranscribe(ctx, t.ID)
+			h.stopTranscribe(ctx, t.ID, "")
 		}
 	}
 

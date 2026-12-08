@@ -80,6 +80,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/calls/{{UUID}}/hold$` | POST/DELETE | Hold or unhold a call |
 | `/v1/calls/{{UUID}}/mute$` | POST/DELETE | Mute or unmute a call |
 | `/v1/calls/{{UUID}}/volume$` | POST | Set the receive gain of the call channel (used by interpret-manager) |
+| `/v1/calls/{{UUID}}/join_volume$` | POST | Set the receive gain (`VOLUME(RX)`) of the join channel of the call (used by interpret-manager for the in direction); 0 restores, a missing join channel is a success only for 0 |
 | `/v1/calls/{{UUID}}/moh$` | POST/DELETE | Enable or disable music on hold |
 | `/v1/calls/{{UUID}}/silence$` | POST/DELETE | Enable or disable silence |
 | `/v1/calls/{{UUID}}/confbridge_id$` | POST | Associate a confbridge with a call |

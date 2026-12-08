@@ -19,26 +19,30 @@ import (
 	"monorepo/bin-interpret-manager/pkg/translatehandler"
 )
 
-// direction is the direction of a session: the speaker call is its own call, the listener is the peer call
-// that hears the translation. The listener call is only the key of the echo cache, never a media target.
+// direction is the direction of one voice flow of a session: the call that speaks, the call that hears the
+// translation and the speaking that plays it. The out flow of a session speaks from its call to the peer call, the
+// in flow from the peer call to its call. The call that is not the call of the row is only the key of the echo cache
+// and a field of the utterance, never a media target.
 type direction struct {
 	speakerCallID  uuid.UUID
 	listenerCallID uuid.UUID
 	speakerLang    string
 	listenerLang   string
-	speakingID     uuid.UUID // the speaking on the join leg of the session call
+	speakingID     uuid.UUID // the speaking of the flow on the call of the session
 	speakingPod    string
 }
 
-// directionOf returns the direction of the session.
-func directionOf(row *interpret.Interpret) direction {
+// directionOf returns the direction of the flow of the session.
+func directionOf(row *interpret.Interpret, kind interpret.Flow) direction {
+	f := flowOf(row, kind)
+
 	return direction{
-		speakerCallID:  row.CallID,
-		listenerCallID: row.PeerCallID,
-		speakerLang:    row.Language,
-		listenerLang:   row.PeerLanguage,
-		speakingID:     row.SpeakingID,
-		speakingPod:    row.SpeakingPodID,
+		speakerCallID:  f.speakerCallID,
+		listenerCallID: f.listenerCallID,
+		speakerLang:    f.speakerLang,
+		listenerLang:   f.listenerLang,
+		speakingID:     f.speakingID,
+		speakingPod:    f.speakingPodID,
 	}
 }
 
@@ -137,7 +141,7 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 		"transcribe_id": t.TranscribeID,
 	})
 
-	row, value, err := h.sessionByTranscribe(ctx, t.TranscribeID)
+	row, value, kind, err := h.sessionByTranscribe(ctx, t.TranscribeID)
 	if err != nil {
 		return err
 	}
@@ -174,7 +178,7 @@ func (h *interpretHandler) EventTMTranscriptCreated(ctx context.Context, t *tmtr
 		return nil
 	}
 
-	d := directionOf(row)
+	d := directionOf(row, kind)
 
 	// echo: the translation that was said to the speaker call is heard again by the speaker's phone
 	recent, errEcho := h.cache.EchoRecent(ctx, d.speakerCallID)

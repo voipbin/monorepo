@@ -22,6 +22,8 @@ Interpret
         "provider": "<string>",
         "stt_provider": "<string>",
         "peer_voice_id": "<string>",
+        "voice_id": "<string>",
+        "direction": "<string>",
         "status": "<string>",
         "end_reason": "<string>",
         "utterance_count": <integer>,
@@ -39,7 +41,7 @@ Interpret
 * ``customer_id`` (UUID): The customer who owns the interpretation. Obtained from ``GET /customers``.
 * ``activeflow_id`` (UUID): The activeflow that started the interpretation. Obtained from ``GET /activeflows``. Set to ``00000000-0000-0000-0000-000000000000`` when started by the API.
 * ``confbridge_id`` (UUID): The two party connect that the calls are joined to.
-* ``call_id`` (UUID): The call of this interpretation. Only this call is interpreted and controlled. Obtained from ``GET /calls``. Empty while the interpretation of a connected call waits for that call to answer.
+* ``call_id`` (UUID): The requested call of this interpretation. Only this call is controlled. Obtained from ``GET /calls``. Empty while the interpretation of a connected call waits for that call to answer.
 * ``peer_call_id`` (UUID): The other call of the connect. A reference only: its media is never touched. Obtained from ``GET /calls``.
 * ``language`` (String, BCP47): Language spoken on the call ``call_id``. See :ref:`Supported Languages <interpret-overview-supported_languages>`.
 * ``peer_language`` (String, BCP47): Language that the other party hears.
@@ -47,7 +49,9 @@ Interpret
 * ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB.
 * ``provider`` (String): Text-to-speech provider as requested: ``elevenlabs``, ``gcp``, ``aws`` or ``piper``. Empty is the platform default.
 * ``stt_provider`` (String): Speech-to-text provider as requested: ``gcp``, ``aws`` or ``moonshine``. Empty is the platform default order. The stored value is the requested one: when a local provider cannot serve the language or is not available, the platform uses its default provider instead.
-* ``peer_voice_id`` (String): Voice that the other party hears.
+* ``peer_voice_id`` (String): Voice that the other party hears (spoken in ``peer_language``). Used by the ``out`` flow.
+* ``voice_id`` (String): Voice that the call ``call_id`` hears (spoken in ``language``). Used by the ``in`` flow. Empty when the direction is ``out``.
+* ``direction`` (enum string): Which speech is interpreted, relative to the call ``call_id``. See :ref:`Direction <interpret-struct-interpret-direction>`.
 * ``status`` (enum string): See :ref:`Status <interpret-struct-interpret-status>`.
 * ``end_reason`` (enum string): See :ref:`End reason <interpret-struct-interpret-end_reason>`. Empty while the interpretation is active.
 * ``utterance_count`` (Integer): Number of interpreted utterances.
@@ -79,6 +83,8 @@ Example
         "provider": "elevenlabs",
         "stt_provider": "gcp",
         "peer_voice_id": "AZnzlk1XvdvUeBnXmlld",
+        "voice_id": "21m00Tcm4TlvDq8ikWAM",
+        "direction": "both",
         "status": "progressing",
         "end_reason": "",
         "utterance_count": 14,
@@ -89,6 +95,20 @@ Example
         "tm_create": "2026-12-04T10:15:28.000000Z",
         "tm_update": "2026-12-04T10:25:30.000000Z"
     }
+
+.. _interpret-struct-interpret-direction:
+
+Direction
+---------
+The direction is relative to the call ``call_id``. An interpretation that was created without a direction is ``out``.
+
+========== ==========================================================================================================
+Direction  Description
+========== ==========================================================================================================
+out        The other party hears the speech of ``call_id`` interpreted. Uses ``peer_voice_id``.
+in         The call ``call_id`` hears the speech of the other party interpreted. Uses ``voice_id``.
+both       Both of the above. Uses ``voice_id`` and ``peer_voice_id``, and counts as two concurrent interpretations.
+========== ==========================================================================================================
 
 .. _interpret-struct-interpret-status:
 

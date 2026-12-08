@@ -5792,6 +5792,81 @@ func (mr *MockServiceHandlerMockRecorder) ServiceAgentInteractionList(ctx, a, si
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceAgentInteractionList", reflect.TypeOf((*MockServiceHandler)(nil).ServiceAgentInteractionList), ctx, a, size, token, peerType, peerTarget, contactID, addressID)
 }
 
+// ServiceAgentInterpretCreate mocks base method.
+func (m *MockServiceHandler) ServiceAgentInterpretCreate(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, opts interpret.Options) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ServiceAgentInterpretCreate", ctx, a, callID, opts)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ServiceAgentInterpretCreate indicates an expected call of ServiceAgentInterpretCreate.
+func (mr *MockServiceHandlerMockRecorder) ServiceAgentInterpretCreate(ctx, a, callID, opts any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceAgentInterpretCreate", reflect.TypeOf((*MockServiceHandler)(nil).ServiceAgentInterpretCreate), ctx, a, callID, opts)
+}
+
+// ServiceAgentInterpretGet mocks base method.
+func (m *MockServiceHandler) ServiceAgentInterpretGet(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ServiceAgentInterpretGet", ctx, a, interpretID)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ServiceAgentInterpretGet indicates an expected call of ServiceAgentInterpretGet.
+func (mr *MockServiceHandlerMockRecorder) ServiceAgentInterpretGet(ctx, a, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceAgentInterpretGet", reflect.TypeOf((*MockServiceHandler)(nil).ServiceAgentInterpretGet), ctx, a, interpretID)
+}
+
+// ServiceAgentInterpretList mocks base method.
+func (m *MockServiceHandler) ServiceAgentInterpretList(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, size uint64, token string) ([]*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ServiceAgentInterpretList", ctx, a, callID, size, token)
+	ret0, _ := ret[0].([]*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ServiceAgentInterpretList indicates an expected call of ServiceAgentInterpretList.
+func (mr *MockServiceHandlerMockRecorder) ServiceAgentInterpretList(ctx, a, callID, size, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceAgentInterpretList", reflect.TypeOf((*MockServiceHandler)(nil).ServiceAgentInterpretList), ctx, a, callID, size, token)
+}
+
+// ServiceAgentInterpretStop mocks base method.
+func (m *MockServiceHandler) ServiceAgentInterpretStop(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ServiceAgentInterpretStop", ctx, a, interpretID)
+	ret0, _ := ret[0].(*interpret.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ServiceAgentInterpretStop indicates an expected call of ServiceAgentInterpretStop.
+func (mr *MockServiceHandlerMockRecorder) ServiceAgentInterpretStop(ctx, a, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceAgentInterpretStop", reflect.TypeOf((*MockServiceHandler)(nil).ServiceAgentInterpretStop), ctx, a, interpretID)
+}
+
+// ServiceAgentInterpretUtteranceList mocks base method.
+func (m *MockServiceHandler) ServiceAgentInterpretUtteranceList(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, size uint64, token string) ([]*utterance.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ServiceAgentInterpretUtteranceList", ctx, a, interpretID, size, token)
+	ret0, _ := ret[0].([]*utterance.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ServiceAgentInterpretUtteranceList indicates an expected call of ServiceAgentInterpretUtteranceList.
+func (mr *MockServiceHandlerMockRecorder) ServiceAgentInterpretUtteranceList(ctx, a, interpretID, size, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceAgentInterpretUtteranceList", reflect.TypeOf((*MockServiceHandler)(nil).ServiceAgentInterpretUtteranceList), ctx, a, interpretID, size, token)
+}
+
 // ServiceAgentMeGet mocks base method.
 func (m *MockServiceHandler) ServiceAgentMeGet(ctx context.Context, a *auth.AuthIdentity) (*agent.WebhookMessage, error) {
 	m.ctrl.T.Helper()

@@ -35,6 +35,10 @@ func validateOptions(opts interpret.Options) (interpret.Options, error) {
 	if opts.Language == opts.PeerLanguage {
 		return opts, errInvalid("SAME_LANGUAGE", "language and peer_language must be different")
 	}
+	if !opts.Direction.Valid() {
+		return opts, errInvalid("INVALID_DIRECTION", "direction must be in, out or both")
+	}
+	opts.Direction = opts.Direction.Normalize()
 
 	if !supportedProviders[opts.Provider] {
 		return opts, errInvalid("INVALID_PROVIDER", "provider does not support realtime streaming. supported: elevenlabs, gcp, aws, piper")
@@ -43,15 +47,13 @@ func validateOptions(opts interpret.Options) (interpret.Options, error) {
 		return opts, errInvalid("INVALID_STT_PROVIDER", "stt_provider does not support realtime streaming. supported: gcp, aws, moonshine")
 	}
 
-	// the voice is spoken in the peer language
-	if opts.PeerVoiceID != "" {
-		if !reVoice.MatchString(opts.PeerVoiceID) {
-			return opts, errInvalid("INVALID_VOICE", "voice id has invalid characters or length")
-		}
-		// the voice names of gcp start with the language of the voice
-		if opts.Provider == "gcp" && !strings.HasPrefix(opts.PeerVoiceID, opts.PeerLanguage+"-") {
-			return opts, errInvalid("INVALID_VOICE", "the gcp voice does not match the peer language")
-		}
+	// the voice that the peer hears (out flow) is spoken in the peer language, the voice that the call hears (in
+	// flow) in the language of the call. A voice that the direction does not use is rejected.
+	if err := validateVoice(opts.PeerVoiceID, opts.Provider, opts.PeerLanguage, opts.Direction != interpret.DirectionIn, "peer_voice_id", "peer"); err != nil {
+		return opts, err
+	}
+	if err := validateVoice(opts.VoiceID, opts.Provider, opts.Language, opts.Direction != interpret.DirectionOut, "voice_id", ""); err != nil {
+		return opts, err
 	}
 
 	if opts.KeepOriginalAudio {
@@ -66,6 +68,28 @@ func validateOptions(opts interpret.Options) (interpret.Options, error) {
 	}
 
 	return opts, nil
+}
+
+// validateVoice validates one voice id. used tells whether the direction has a flow that speaks it. The voice names
+// of gcp start with the language of the voice.
+func validateVoice(voice string, provider string, lang string, used bool, name string, langName string) error {
+	if voice == "" {
+		return nil
+	}
+	if !used {
+		return errInvalid("INVALID_VOICE", name+" is not used by the direction")
+	}
+	if !reVoice.MatchString(voice) {
+		return errInvalid("INVALID_VOICE", "voice id has invalid characters or length")
+	}
+	if provider == "gcp" && !strings.HasPrefix(voice, lang+"-") {
+		if langName == "" {
+			return errInvalid("INVALID_VOICE", "the gcp voice does not match the language")
+		}
+		return errInvalid("INVALID_VOICE", "the gcp voice does not match the "+langName+" language")
+	}
+
+	return nil
 }
 
 // rxGain returns the value of VOLUME(RX) that the session call gets: a negative value divides.
@@ -195,7 +219,7 @@ func (h *interpretHandler) Create(ctx context.Context, customerID uuid.UUID, act
 		return nil, errPrecondition("CALL_NOT_READY", notReady)
 	}
 
-	if errLimit := h.checkLimit(ctx, customerID, 1); errLimit != nil {
+	if errLimit := h.checkLimit(ctx, customerID, opts.Direction.Weight()); errLimit != nil {
 		return nil, errLimit
 	}
 
@@ -262,7 +286,8 @@ func (h *interpretHandler) CreateForConfbridge(ctx context.Context, customerID u
 		return []*interpret.Interpret{}, nil
 	}
 
-	// validate every side, the limit is checked for the sessions that would really be created
+	// validate every side, the limit is checked for the slots of the sessions that would really be created (a both
+	// session uses two)
 	normalized := make([]interpret.Options, len(sides))
 	causes := make([]error, len(sides))
 	valid := 0
@@ -272,7 +297,7 @@ func (h *interpretHandler) CreateForConfbridge(ctx context.Context, customerID u
 			causes[i] = errUnavailable("TRANSLATE_NOT_CONFIGURED", "the translation provider is not configured")
 		}
 		if causes[i] == nil {
-			valid++
+			valid += normalized[i].Direction.Weight()
 		}
 	}
 	if valid > 0 {
@@ -356,6 +381,20 @@ func (h *interpretHandler) createFailed(ctx context.Context, row *interpret.Inte
 	row.Provider = original.Provider
 	row.STTProvider = original.STTProvider
 	row.PeerVoiceID = original.PeerVoiceID
+	row.VoiceID = original.VoiceID
+	row.Direction = original.Direction.Normalize()
+
+	// the row is stored as it is: a value that does not fit its column would fail the insert and hide the reason
+	// that explains the failure. An unknown direction is stored as out, a voice that is not a voice id is dropped.
+	if !row.Direction.Valid() {
+		row.Direction = interpret.DirectionOut
+	}
+	if row.PeerVoiceID != "" && !reVoice.MatchString(row.PeerVoiceID) {
+		row.PeerVoiceID = ""
+	}
+	if row.VoiceID != "" && !reVoice.MatchString(row.VoiceID) {
+		row.VoiceID = ""
+	}
 
 	now := h.utilHandler.TimeNow()
 	row.Status = interpret.StatusFailed
@@ -405,6 +444,10 @@ func (h *interpretHandler) newRow(customerID uuid.UUID, activeflowID uuid.UUID, 
 		Provider:              opts.Provider,
 		STTProvider:           opts.STTProvider,
 		PeerVoiceID:           opts.PeerVoiceID,
+		VoiceID:               opts.VoiceID,
+
+		// always stored: an empty value would be inserted as an empty string and not as the default of the column
+		Direction: opts.Direction.Normalize(),
 
 		Status: interpret.StatusInitiating,
 	}
@@ -428,8 +471,9 @@ func (h *interpretHandler) acquireCall(ctx context.Context, callID uuid.UUID, in
 	return nil
 }
 
-// reserve takes the keys of a new row: its own call key (a row without a call has none yet) and its
-// place in the event routing set of the confbridge. It never touches the key of the other call.
+// reserve takes the keys of a new row: its own call key (a row without a call has none yet), the keys of its voice
+// flows (a row that does not know both calls yet takes them when it does) and its place in the event routing set
+// of the confbridge. It never touches the key of the other call. A failure holds nothing.
 func (h *interpretHandler) reserve(ctx context.Context, row *interpret.Interpret) error {
 	if row.CallID != uuid.Nil {
 		if err := h.acquireCall(ctx, row.CallID, row.ID); err != nil {
@@ -437,7 +481,15 @@ func (h *interpretHandler) reserve(ctx context.Context, row *interpret.Interpret
 		}
 	}
 
-	if err := h.cache.ConfbridgeSetAdd(ctx, row.ConfbridgeID, row.ID); err != nil {
+	if err := h.acquireFlows(ctx, row); err != nil {
+		if row.CallID != uuid.Nil {
+			_ = h.cache.CallSessionRelease(ctx, row.CallID, row.ID)
+		}
+		return err
+	}
+
+	if err := h.confbridgeSetAdd(ctx, row); err != nil {
+		h.releaseFlowKeys(ctx, row.ID, flowKeysOf(row))
 		if row.CallID != uuid.Nil {
 			_ = h.cache.CallSessionRelease(ctx, row.CallID, row.ID)
 		}
@@ -447,14 +499,16 @@ func (h *interpretHandler) reserve(ctx context.Context, row *interpret.Interpret
 	return nil
 }
 
-// release deletes the keys of the session: its own call key, its place in the confbridge set and the
-// failure counter.
+// release deletes the keys of the session: its own call key, the keys of its voice flows, its place in both
+// confbridge sets and the failure counter.
 func (h *interpretHandler) release(ctx context.Context, row *interpret.Interpret) {
 	if row.CallID != uuid.Nil {
 		_ = h.cache.CallSessionRelease(ctx, row.CallID, row.ID)
 	}
+	h.releaseFlowKeys(ctx, row.ID, flowKeysOf(row))
 	if row.ConfbridgeID != uuid.Nil {
 		_ = h.cache.ConfbridgeSetRemove(ctx, row.ConfbridgeID, row.ID)
+		_ = h.cache.ConfbridgeSetDirRemove(ctx, row.ConfbridgeID, row.ID)
 	}
 	_ = h.cache.FailReset(ctx, row.ID)
 }
@@ -482,7 +536,7 @@ func (h *interpretHandler) advance(ctx context.Context, id uuid.UUID) error {
 // tryBind binds an unbound peer row to the answering call and promotes it. The answering call is the
 // joined call that is not the peer call of the row, and the confbridge must be a progressing two party
 // connect of the same customer. A condition that does not hold is no error: a later event or the reaper
-// tries again. The order is reserve, compare-and-set, promote.
+// tries again. The order is reserve, compare-and-set, flow keys, promote.
 func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "tryBind",
@@ -529,6 +583,14 @@ func (h *interpretHandler) tryBind(ctx context.Context, row *interpret.Interpret
 		h.releaseLostBind(ctx, row.ID, target)
 		log.Debugf("The bind was lost. call_id: %s", target)
 		return nil
+	}
+
+	// 2b. the flow keys, now that both calls of the row are known. A conflict ends the row.
+	bound2 := *row
+	bound2.CallID = target
+	if errFlows := h.acquireFlows(ctx, &bound2); errFlows != nil {
+		log.Infof("Could not reserve the voice flows of the bound interpret. err: %v", errFlows)
+		return h.failBind(ctx, row.ID, "the call already has an interpretation")
 	}
 
 	// 3. promote. A failure right after the bind ends the row at once.
@@ -672,6 +734,14 @@ func (h *interpretHandler) tryPromote(ctx context.Context, id uuid.UUID) (*inter
 
 	row.PeerCallID = cc.peerID
 	row.Status = interpret.StatusStarting
+
+	// the peer call was not known when the row was created, so its flow keys are taken now, after the transition
+	// and before the media. A hangup that ended the row in between is found by the fence of the start.
+	if fields != nil {
+		if errFlows := h.acquireFlows(ctx, row); errFlows != nil {
+			return h.failStart(ctx, id, "the call already has an interpretation", errFlows)
+		}
+	}
 	h.warnPairMismatch(ctx, row)
 
 	return h.start(ctx, row)
@@ -699,46 +769,21 @@ func (h *interpretHandler) warnPairMismatch(ctx context.Context, row *interpret.
 	}
 }
 
-// start creates the media of a starting session: one transcribe, one speaking and the volume of its own
-// call. The caller won the initiating -> starting transition and owns this step.
+// start creates the media of a starting session: for every flow of the row one transcribe, one speaking, and after
+// all of them the volume of its own call (the out flow on the call channel, the in flow on the join channel). The
+// caller won the initiating -> starting transition and owns this step. A failure of any flow fails the whole row.
 func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) (*interpret.Interpret, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "start",
 		"interpret_id": row.ID,
 	})
 
-	transcribeID := h.utilHandler.UUIDCreate()
 	since := h.now().UnixMilli()
 
-	// the id is saved before the media is created, so that every cleanup path finds it
-	if err := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{
-		interpret.FieldTranscribeID: transcribeID,
-	}); err != nil {
-		return h.failStart(ctx, row.ID, "could not save the media ids", err)
-	}
-	if err := h.cache.TranscribeSet(ctx, transcribeID, &cachehandler.TranscribeValue{
-		Session: row.ID, State: cachehandler.TranscribeStateActive, SinceMilli: since,
-	}); err != nil {
-		return h.failStart(ctx, row.ID, "could not save the media keys", err)
-	}
-
-	// speech to text on the audio the call sends (its own call only)
-	if _, err := h.reqHandler.TranscribeV1TranscribeStart(ctx, transcribeID, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, tmtranscribe.ReferenceTypeCall, row.CallID, row.Language, tmtranscribe.DirectionIn, tmtranscribe.Provider(row.STTProvider), transcribeStartTimeout); err != nil {
-		return h.failStart(ctx, row.ID, "could not start the speech recognition", err)
-	}
-
-	// text to speech on the join leg of its own call: the peer hears it
-	sp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, row.CallID, row.PeerLanguage, row.Provider, row.PeerVoiceID, ttsstreaming.DirectionOutgoing)
-	if err != nil {
-		return h.failStart(ctx, row.ID, "could not start the speech synthesis", err)
-	}
-	if errUpdate := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{
-		interpret.FieldSpeakingID:    sp.ID,
-		interpret.FieldSpeakingPodID: sp.PodID,
-	}); errUpdate != nil {
-		// the speaking is not recorded: remove it here, the cleanup cannot find it
-		_, _ = h.reqHandler.TTSV1SpeakingDelete(ctx, sp.ID)
-		return h.failStart(ctx, row.ID, "could not save the media ids", errUpdate)
+	for _, f := range flowsOf(row) {
+		if message, err := h.startFlowMedia(ctx, row, f, since); err != nil {
+			return h.failStart(ctx, row.ID, message, err)
+		}
 	}
 
 	// fence: do not touch the audio of a session that has been ended in the meantime
@@ -757,14 +802,17 @@ func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) 
 	}
 
 	// the original voice is attenuated after the spy took it, so recognition keeps the original
-	if errVolume := h.reqHandler.CallV1CallVolumeSet(ctx, cur.CallID, rxGain(cur)); errVolume != nil {
-		// fail closed: the original audio is never left unmanaged
-		return h.failStart(ctx, row.ID, "could not control the original voice", errVolume)
+	rotate := map[interpret.Field]any{}
+	for _, f := range flowsOf(cur) {
+		if errVolume := h.setVolume(ctx, cur, f, rxGain(cur)); errVolume != nil {
+			// fail closed: the original audio is never left unmanaged
+			return h.failStart(ctx, row.ID, "could not control the original voice", errVolume)
+		}
+		rotate[f.fieldTMRotate] = h.now().Add(rotationAge)
 	}
 
-	won, err := h.db.InterpretStatusCAS(ctx, row.ID, []interpret.Status{interpret.StatusStarting}, interpret.StatusProgressing, interpret.EndReasonNone, map[interpret.Field]any{
-		interpret.FieldTMRotate: h.now().Add(rotationAge),
-	})
+	// the rotation time is set for the flows that the row has only: a row without an out flow must not be rotated as out
+	won, err := h.db.InterpretStatusCAS(ctx, row.ID, []interpret.Status{interpret.StatusStarting}, interpret.StatusProgressing, interpret.EndReasonNone, rotate)
 	if err != nil {
 		return h.failStart(ctx, row.ID, "could not move the interpret to progressing", err)
 	}
@@ -786,6 +834,47 @@ func (h *interpretHandler) start(ctx context.Context, row *interpret.Interpret) 
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, interpret.EventTypeInterpretCreated, res)
 
 	return res, nil
+}
+
+// startFlowMedia creates the speech recognition and the speech synthesis of one flow, on the requested call only. The
+// ids are saved before the media is created, so that every cleanup path finds them. The message is the reason that
+// is stored when it fails.
+func (h *interpretHandler) startFlowMedia(ctx context.Context, row *interpret.Interpret, f flow, sinceMilli int64) (string, error) {
+	transcribeID := h.utilHandler.UUIDCreate()
+
+	if err := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{
+		f.fieldTranscribeID: transcribeID,
+	}); err != nil {
+		return "could not save the media ids", err
+	}
+	if err := h.transcribeSet(ctx, f.kind, transcribeID, &cachehandler.TranscribeValue{
+		Session: row.ID, State: cachehandler.TranscribeStateActive, SinceMilli: sinceMilli,
+	}); err != nil {
+		return "could not save the media keys", err
+	}
+
+	// speech to text on the audio that the flow listens to (the call itself for the out flow, the join leg of the
+	// call for the in flow: both belong to the requested call)
+	if _, err := h.reqHandler.TranscribeV1TranscribeStart(ctx, transcribeID, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, f.transcribeReference(), row.CallID, f.speakerLang, tmtranscribe.DirectionIn, tmtranscribe.Provider(row.STTProvider), transcribeStartTimeout); err != nil {
+		return "could not start the speech recognition", err
+	}
+
+	// text to speech towards the listener: on the join leg of the call for the out flow (the peer hears it), on the call
+	// for the in flow (the call hears it)
+	sp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, cucustomer.IDInterpretManager, f.speakingReference(), row.CallID, f.listenerLang, row.Provider, f.voiceID, ttsstreaming.DirectionOutgoing)
+	if err != nil {
+		return "could not start the speech synthesis", err
+	}
+	if errUpdate := h.db.InterpretUpdate(ctx, row.ID, map[interpret.Field]any{
+		f.fieldSpeakingID:    sp.ID,
+		f.fieldSpeakingPodID: sp.PodID,
+	}); errUpdate != nil {
+		// the speaking is not recorded: remove it here, the cleanup cannot find it
+		_, _ = h.reqHandler.TTSV1SpeakingDelete(ctx, sp.ID)
+		return "could not save the media ids", errUpdate
+	}
+
+	return "", nil
 }
 
 // failStart ends a session whose start failed and cleans up. The cause is logged, the message that is

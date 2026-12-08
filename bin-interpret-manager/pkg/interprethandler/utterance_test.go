@@ -146,12 +146,12 @@ func Test_directionOf(t *testing.T) {
 	row := testRowMedia(interpret.StatusProgressing)
 
 	// the session call speaks and its speaking is on its own join leg, the peer call only listens
-	o := directionOf(row)
+	o := directionOf(row, interpret.FlowOut)
 	if o.speakerCallID != idOriginCall || o.listenerCallID != idPeerCall || o.speakerLang != "en-US" || o.listenerLang != "es-ES" || o.speakingID != idOriginSpk || o.speakingPod != "pod-a" {
 		t.Errorf("Wrong match. the session call speaks, the peer call listens: %+v", o)
 	}
 
-	p := directionOf(testPeerRowMedia(interpret.StatusProgressing))
+	p := directionOf(testPeerRowMedia(interpret.StatusProgressing), interpret.FlowOut)
 	if p.speakerCallID != idPeerCall || p.listenerCallID != idOriginCall || p.speakerLang != "es-ES" || p.listenerLang != "en-US" || p.speakingID != idPeerSpk || p.speakingPod != "pod-b" {
 		t.Errorf("Wrong match. the session of the other call: %+v", p)
 	}
@@ -221,6 +221,7 @@ func Test_EventTMTranscriptCreated_ignored(t *testing.T) {
 			tr:   testTranscript("hello"),
 			setup: func(fx *fixture) {
 				fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
+				fx.cache.EXPECT().TranscribeInGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
 			},
 		},
 		{
@@ -688,6 +689,8 @@ func Test_EventTMTranscriptCreated_consecutiveCount(t *testing.T) {
 	fx.cache.EXPECT().TranscribeDelete(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fx.cache.EXPECT().CallSessionRelease(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fx.cache.EXPECT().ConfbridgeSetRemove(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	fx.cache.EXPECT().ConfbridgeSetDirRemove(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	fx.cache.EXPECT().FlowSessionRelease(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	fx.cache.EXPECT().TranscriptMarkSeen(gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
 	fx.cache.EXPECT().SpeechGet(gomock.Any(), gomock.Any()).Return(nil, nil, nil).AnyTimes()
 	fx.cache.EXPECT().EchoRecent(gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
@@ -839,7 +842,7 @@ func Test_lockSpeaking(t *testing.T) {
 // two directions never share them.
 func Test_say_serializedPerDirection(t *testing.T) {
 	fx := newFixture(t)
-	d := directionOf(testRowMedia(interpret.StatusProgressing))
+	d := directionOf(testRowMedia(interpret.StatusProgressing), interpret.FlowOut)
 
 	gomock.InOrder(
 		fx.cache.EXPECT().LockAcquire(gomock.Any(), idOriginSpk).Return("tok", true, nil),
@@ -934,7 +937,7 @@ func Test_utteranceFailed_otherStagesHaveNoClass(t *testing.T) {
 			fx.cache.EXPECT().FailIncr(gomock.Any(), idSession).Return(int64(1), nil)
 
 			// even an error with a class code does not put it into a stage that is not the translation
-			fx.h.utteranceFailed(context.Background(), testRowMedia(interpret.StatusProgressing), directionOf(testRowMedia(interpret.StatusProgressing)), stage, providerErr(404, "NOT_FOUND"))
+			fx.h.utteranceFailed(context.Background(), testRowMedia(interpret.StatusProgressing), directionOf(testRowMedia(interpret.StatusProgressing), interpret.FlowOut), stage, providerErr(404, "NOT_FOUND"))
 			if evt == nil || evt.Error != "" || evt.Stage != stage {
 				t.Errorf("Wrong match. got: %+v", evt)
 			}
@@ -969,7 +972,7 @@ func Test_utteranceFailed_endMessage(t *testing.T) {
 				map[interpret.Field]any{interpret.FieldErrorMessage: tt.expectMessage}).Return(false, nil)
 
 			row := testRowMedia(interpret.StatusProgressing)
-			fx.h.utteranceFailed(context.Background(), row, directionOf(row), tt.stage, tt.cause)
+			fx.h.utteranceFailed(context.Background(), row, directionOf(row, interpret.FlowOut), tt.stage, tt.cause)
 		})
 	}
 }

@@ -1,0 +1,1 @@
+ALTER TABLE interpret_interprets ADD COLUMN voice_id varchar(128) NOT NULL DEFAULT '', ALGORITHM=INPLACE, LOCK=NONE;

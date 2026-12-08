@@ -116,7 +116,7 @@ func Test_buildRotateLease_golden(t *testing.T) {
 	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a03")
 	now := time.Date(2023, time.February, 15, 4, 0, 0, 0, time.UTC)
 
-	sql, args, err := buildRotateLease(id, now, now.Add(15*time.Second)).ToSql()
+	sql, args, err := buildRotateLease(id, interpret.FlowOut, now, now.Add(15*time.Second)).ToSql()
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -136,7 +136,7 @@ func Test_buildRotateCommit_golden(t *testing.T) {
 	prevID := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a06")
 	next := time.Date(2023, time.February, 15, 4, 4, 0, 0, time.UTC)
 
-	sql, args, err := buildRotateCommit(id, 2, newID, prevID, next).ToSql()
+	sql, args, err := buildRotateCommit(id, interpret.FlowOut, 2, newID, prevID, next).ToSql()
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -226,6 +226,84 @@ func Test_buildBindCall_golden(t *testing.T) {
 		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
 	}
 	if len(args) != 4 || !reflect.DeepEqual(args[2], id.Bytes()) || args[3] != "initiating" {
+		t.Errorf("Wrong match. args: %v", args)
+	}
+}
+
+func Test_buildRotateLease_inFlow_golden(t *testing.T) {
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a13")
+	now := time.Date(2023, time.February, 15, 4, 0, 0, 0, time.UTC)
+
+	sql, args, err := buildRotateLease(id, interpret.FlowIn, now, now.Add(15*time.Second)).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := "UPDATE interpret_interprets SET in_tm_rotate = ? WHERE id = ? AND status = ? AND in_tm_rotate <= ?"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+	if len(args) != 4 || args[2] != "progressing" {
+		t.Errorf("Wrong match. args: %v", args)
+	}
+}
+
+func Test_buildRotateCommit_inFlow_golden(t *testing.T) {
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a14")
+	newID := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a15")
+	prevID := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a16")
+	next := time.Date(2023, time.February, 15, 4, 4, 0, 0, time.UTC)
+
+	sql, args, err := buildRotateCommit(id, interpret.FlowIn, 2, newID, prevID, next).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := "UPDATE interpret_interprets SET in_transcribe_generation = ?, in_transcribe_id = ?, in_prev_transcribe_id = ?, in_tm_rotate = ? WHERE id = ? AND in_transcribe_generation = ? AND status = ?"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+	if len(args) != 7 || args[0] != 3 || args[5] != 2 || args[6] != "progressing" {
+		t.Errorf("Wrong match. args: %v", args)
+	}
+}
+
+// Test_buildRotateDue_golden pins the MySQL text of the rotate due scan: either due column, a COALESCE for each
+// operand of LEAST (a NULL operand makes LEAST NULL in MySQL), the earlier due column first.
+func Test_buildRotateDue_golden(t *testing.T) {
+	due := time.Date(2023, time.February, 15, 4, 0, 0, 0, time.UTC)
+
+	sql, args, err := buildRotateDue([]string{"id", "tm_rotate"}, due).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := "SELECT id, tm_rotate FROM interpret_interprets WHERE status = ? AND (tm_rotate <= ? OR in_tm_rotate <= ?) " +
+		"ORDER BY LEAST(COALESCE(tm_rotate, in_tm_rotate), COALESCE(in_tm_rotate, tm_rotate)) ASC LIMIT 100"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+	if len(args) != 3 || args[0] != "progressing" || args[1] != due || args[2] != due {
+		t.Errorf("Wrong match. args: %v", args)
+	}
+}
+
+// Test_buildCountActiveByCustomer_golden pins the weighted count: a both session is two slots and the sum of no
+// row is 0.
+func Test_buildCountActiveByCustomer_golden(t *testing.T) {
+	id := uuid.FromStringOrNil("b0000000-0000-4000-8000-000000000a17")
+
+	sql, args, err := buildCountActiveByCustomer(id).ToSql()
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	expect := "SELECT COALESCE(SUM(CASE WHEN direction = 'both' THEN 2 ELSE 1 END), 0) FROM interpret_interprets " +
+		"WHERE customer_id = ? AND status IN (?,?,?,?) AND tm_delete IS NULL"
+	if sql != expect {
+		t.Errorf("Wrong match.\nexpect: %s\ngot: %s", expect, sql)
+	}
+	if len(args) != 5 {
 		t.Errorf("Wrong match. args: %v", args)
 	}
 }

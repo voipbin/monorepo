@@ -61,6 +61,12 @@ func (h *server) PostInterprets(c *gin.Context) {
 	if req.PeerVoiceId != nil {
 		opts.PeerVoiceID = *req.PeerVoiceId
 	}
+	if req.VoiceId != nil {
+		opts.VoiceID = *req.VoiceId
+	}
+	if req.Direction != nil {
+		opts.Direction = interpret.Direction(*req.Direction)
+	}
 
 	res, err := h.serviceHandler.InterpretCreate(c.Request.Context(), a, callID, opts)
 	if err != nil {

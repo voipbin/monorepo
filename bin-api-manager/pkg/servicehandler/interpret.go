@@ -73,7 +73,39 @@ func (h *serviceHandler) InterpretCreate(ctx context.Context, a *auth.AuthIdenti
 		return nil, err
 	}
 
+	if errDirection := h.interpretVerifyDirection(ctx, opts.Direction, tmp); errDirection != nil {
+		return nil, errDirection
+	}
+
 	return tmp.ConvertWebhookMessage(), nil
+}
+
+// interpretVerifyDirection fails closed against an interpret-manager that ignores the direction
+// (an image of the previous version creates an out session whatever was requested). When the direction
+// of the created row differs from the requested one (an empty value counts as out), the row is stopped
+// and a service unavailable error is returned, so that a session with a wrong direction never keeps running.
+func (h *serviceHandler) interpretVerifyDirection(ctx context.Context, requested interpret.Direction, res *interpret.Interpret) error {
+	if res == nil {
+		return fmt.Errorf("%w: empty interpretation response", serviceerrors.ErrServiceUnavailable)
+	}
+
+	if res.Direction.Normalize() == requested.Normalize() {
+		return nil
+	}
+
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "interpretVerifyDirection",
+		"interpret_id": res.ID,
+		"requested":    requested.Normalize(),
+		"created":      res.Direction.Normalize(),
+	})
+	log.Errorf("The created interpretation has a different direction. Stopping it.")
+
+	if _, err := h.reqHandler.InterpretV1InterpretStop(ctx, res.ID); err != nil {
+		log.Errorf("Could not stop the interpretation with the wrong direction. err: %v", err)
+	}
+
+	return fmt.Errorf("%w: the interpretation service does not support the requested direction", serviceerrors.ErrServiceUnavailable)
 }
 
 // InterpretGet returns the interpretation.

@@ -235,6 +235,70 @@ func Test_processRequest_interprets_post(t *testing.T) {
 	}
 }
 
+// The direction and the voice of the session call go through the options, and the response is the session with its direction.
+func Test_processRequest_interprets_post_direction(t *testing.T) {
+	tests := []struct {
+		name string
+		opts interpret.Options
+	}{
+		{"in", interpret.Options{Language: "en-US", PeerLanguage: "ko-KR", Direction: interpret.DirectionIn, VoiceID: "voice-self"}},
+		{"both", interpret.Options{Language: "en-US", PeerLanguage: "ko-KR", Direction: interpret.DirectionBoth, VoiceID: "voice-self", PeerVoiceID: "voice-peer"}},
+		{"out", interpret.Options{Language: "en-US", PeerLanguage: "ko-KR", Direction: interpret.DirectionOut, PeerVoiceID: "voice-peer"}},
+		{"unset", interpret.Options{Language: "en-US", PeerLanguage: "ko-KR"}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, mockInterpret, _ := newTestHandler(t)
+
+			session := &interpret.Interpret{Direction: tt.opts.Direction, VoiceID: tt.opts.VoiceID}
+			session.ID = testID
+			mockInterpret.EXPECT().Create(gomock.Any(), testCustomerID, testActiveID, testCallID, tt.opts).Return(session, nil)
+
+			body, _ := json.Marshal(map[string]any{
+				"customer_id": testCustomerID, "activeflow_id": testActiveID, "call_id": testCallID, "options": tt.opts,
+			})
+			res, err := h.processRequest(&sock.Request{URI: "/v1/interprets", Method: sock.RequestMethodPost, DataType: "application/json", Data: body})
+			if err != nil || res.StatusCode != 200 {
+				t.Fatalf("expected 200, got %v, %v", res, err)
+			}
+
+			var got interpret.Interpret
+			if errUnmarshal := json.Unmarshal(res.Data, &got); errUnmarshal != nil {
+				t.Fatalf("could not unmarshal the response: %v", errUnmarshal)
+			}
+			if got.Direction != tt.opts.Direction || got.VoiceID != tt.opts.VoiceID {
+				t.Errorf("direction = %q, voice = %q", got.Direction, got.VoiceID)
+			}
+		})
+	}
+}
+
+// The confbridge request carries the direction of the origin row: one both row instead of two rows.
+func Test_processRequest_confbridge_post_directionOfTheOriginRow(t *testing.T) {
+	h, mockInterpret, _ := newTestHandler(t)
+
+	origin := &interpret.Options{Language: "en-US", PeerLanguage: "ja-JP", Direction: interpret.DirectionBoth, VoiceID: "v1", PeerVoiceID: "v2"}
+	session := &interpret.Interpret{Direction: interpret.DirectionBoth}
+	session.ID = testID
+	mockInterpret.EXPECT().CreateForConfbridge(gomock.Any(), testCustomerID, testActiveID, testConfID, testOriginCall, origin, (*interpret.Options)(nil)).
+		Return([]*interpret.Interpret{session}, nil)
+
+	body, _ := json.Marshal(map[string]any{
+		"customer_id": testCustomerID, "activeflow_id": testActiveID, "confbridge_id": testConfID,
+		"origin_call_id": testOriginCall, "origin_options": origin,
+	})
+	res, err := h.processRequest(&sock.Request{URI: "/v1/interprets/confbridge", Method: sock.RequestMethodPost, DataType: "application/json", Data: body})
+	if err != nil || res.StatusCode != 200 {
+		t.Fatalf("expected 200, got %v, %v", res, err)
+	}
+
+	var got []*interpret.Interpret
+	if errUnmarshal := json.Unmarshal(res.Data, &got); errUnmarshal != nil || len(got) != 1 || got[0].Direction != interpret.DirectionBoth {
+		t.Errorf("unexpected body: %s, %v", res.Data, errUnmarshal)
+	}
+}
+
 func Test_processRequest_confbridge_post(t *testing.T) {
 	originOpts := &interpret.Options{Language: "en-US", PeerLanguage: "ja-JP", PeerVoiceID: "v1"}
 	peerOpts := &interpret.Options{Language: "ja-JP", PeerLanguage: "en-US", PeerVoiceID: "v2"}

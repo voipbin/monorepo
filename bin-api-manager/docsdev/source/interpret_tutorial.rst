@@ -8,8 +8,9 @@ Prerequisites
 * A VoIPBin API token.
 * Two calls that are connected to each other (for example a call routed by the ``connect`` action). Obtain the call id from ``GET /calls``.
 
-One interpretation is one call. To interpret both parties, start one interpretation for each call and swap the languages, so that
-``language`` of one is ``peer_language`` of the other (the echo suppression works only for a matching pair).
+One interpretation belongs to one call (the requested call). ``direction`` is relative to that call: ``out`` (default) lets the other party
+hear the speech of the call interpreted, ``in`` lets the call hear the speech of the other party interpreted, and ``both`` does both
+(and uses two of the concurrent interpretation limit). Only the requested call is controlled; the other call is never changed.
 
 Start an interpretation
 -----------------------
@@ -38,18 +39,44 @@ Start an interpretation
 The response is ``409`` when the call already has an interpretation or is not a progressing two party call, ``400`` when a
 language is not supported or both languages are equal, ``429`` above the concurrent limit, and ``503`` when the translation provider is not configured or the interpretation could not be started.
 
-Interpret the other party too
------------------------------
+Interpret both directions of one call
+-------------------------------------
 
 .. code::
 
     $ curl -X POST 'https://api.voipbin.net/v1.0/interprets?token=<your-token>' \
         -H 'Content-Type: application/json' \
         -d '{
-            "call_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-            "language": "es-ES",
-            "peer_language": "en-US"
+            "call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "language": "en-US",
+            "peer_language": "es-ES",
+            "direction": "both",
+            "voice_id": "21m00Tcm4TlvDq8ikWAM",
+            "peer_voice_id": "AZnzlk1XvdvUeBnXmlld"
         }'
+
+``voice_id`` is what the call ``a1b2c3d4-...`` hears (in ``en-US``) and ``peer_voice_id`` is what the other party hears (in ``es-ES``). With
+``"direction": "in"`` only ``voice_id`` is accepted, with ``"direction": "out"`` only ``peer_voice_id``; the other one is rejected with
+``INVALID_VOICE``.
+
+Start it as an agent on the own call
+------------------------------------
+
+.. code::
+
+    $ curl -X POST 'https://api.voipbin.net/v1.0/service_agents/interprets?token=<agent-token>' \
+        -H 'Content-Type: application/json' \
+        -d '{
+            "call_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+            "language": "en-US",
+            "peer_language": "es-ES",
+            "direction": "in"
+        }'
+
+The call must be the own leg of the agent (see :ref:`Agent API and own leg <interpret-overview-service_agent>`). Any other call returns
+the same ``403`` error. List the interpretations of the own call with ``GET /service_agents/interprets?call_id=<call-id>``, and use
+``GET /service_agents/interprets/{id}``, ``POST /service_agents/interprets/{id}/stop`` and
+``GET /service_agents/interprets/{id}/utterances`` on an interpretation of the own call.
 
 Start it from a connect action
 ------------------------------
@@ -66,8 +93,9 @@ Start it from a connect action
         }
     }
 
-``interpret_speakers`` is ``both`` (default), ``origin`` or ``peer``. Both languages are given from the point of view of the
-connect: the interpretation of the connected call uses them swapped.
+``interpret_speakers`` is ``both`` (default), ``origin`` or ``peer``. One interpretation is created on the call that runs the connect:
+``both`` is direction ``both``, ``origin`` is direction ``out`` and ``peer`` is direction ``in``. Both languages are given from the point
+of view of that call. ``GET /interprets`` shows the interpretation on that call, with the connected call in ``peer_call_id``.
 
 Read the utterances
 -------------------

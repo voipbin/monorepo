@@ -150,6 +150,16 @@ func Test_InterpretV1Wrappers(t *testing.T) {
 			},
 			expectRes: nil,
 		},
+		{
+			name: "call_join_volume_set", queue: "bin-manager.call-manager.request",
+			expectURI: "/v1/calls/5d7f9b1c-3e4a-4c68-8a0e-2c4e6a8c0e11/join_volume", expectMethod: sock.RequestMethodPost, expectDataType: ContentTypeJSON,
+			expectData:   `{"rx_gain":-4}`,
+			responseData: `{}`,
+			call: func(h *requestHandler) (any, error) {
+				return nil, h.CallV1CallJoinVolumeSet(context.Background(), callID, -4)
+			},
+			expectRes: nil,
+		},
 	}
 
 	runRPCCases(t, cases)

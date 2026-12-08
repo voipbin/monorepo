@@ -36,11 +36,14 @@ post:
   description: >-
     Starts the real-time voice interpretation of one call. The call must be progressing and
     joined to a two party connect (for example a call created by the connect action or connected
-    by a queue), and the other party must be progressing too. The speech of the call `call_id`
-    is recognized in `language`, translated and played to the other party in `peer_language`.
-    Only the call `call_id` is interpreted and controlled: to interpret the other party, start a
-    second interpretation with its own `call_id`, and use the swapped languages so that the pair
-    matches. The echo suppression works only when the two sessions are a matching pair
+    by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id`
+    is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of
+    the other party is recognized in `peer_language` and played to the call `call_id` in `language`.
+    `direction` is relative to the call `call_id`: `out` (default) is the speech of this call heard
+    interpreted by the other party, `in` is the speech of the other party heard interpreted by this call,
+    `both` is both. Only the call `call_id` is interpreted and controlled, the media of the other call is
+    never changed. Two sessions on the two calls of one connect that would interpret the same speech are
+    rejected with 409. The echo suppression works when the two sessions are a matching pair
     (`language` of one is `peer_language` of the other).
     The original voice of the call is silenced by default, or attenuated when
     `keep_original_audio` is true. Recordings of the call keep its original voice at full level.
@@ -50,7 +53,7 @@ post:
     The request is rejected with 409 when the call already has an interpretation or
     is not a progressing two party call, with 400 when a language is not supported or both
     languages are equal, with 429 when the concurrent interpretation limit of the customer
-    is reached, and with 503 when the translation provider is not configured. A conference
+    is reached (a `both` session consumes 2), and with 503 when the translation provider is not configured. A conference
     call is rejected.
   tags:
     - Interpret
@@ -121,9 +124,30 @@ post:
             peer_voice_id:
               type: string
               description: >-
-                Voice that the other party hears (spoken in `peer_language`).
+                Voice that the other party hears (spoken in `peer_language`). Used when `direction`
+                is `out` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `in`.
                 The value depends on the provider.
               example: "AZnzlk1XvdvUeBnXmlld"
+            voice_id:
+              type: string
+              description: >-
+                Voice that the call `call_id` hears (spoken in `language`). Used when `direction`
+                is `in` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `out`.
+                The value depends on the provider.
+              example: "21m00Tcm4TlvDq8ikWAM"
+            direction:
+              type: string
+              enum:
+                - in
+                - out
+                - both
+              description: >-
+                Which speech is interpreted, relative to the call `call_id` (the requested leg).
+                `out` (default when omitted): the other party hears the speech of this call
+                interpreted. `in`: this call hears the speech of the other party interpreted.
+                `both`: both, and the session consumes 2 of the concurrent interpretation limit.
+                Only the requested call is controlled; the media of the other call is never changed.
+              example: "out"
           required:
             - call_id
             - language

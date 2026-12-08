@@ -383,14 +383,14 @@ Parameters
 * ``early_execution`` (Boolean): If ``true``, VoIPBin will execute the flow when the call starts ringing (before answer). Default: ``false``.
 * ``anonymous`` (String, Optional): Controls anonymous caller ID for the outbound PSTN call. One of: ``"yes"`` (always hide caller ID), ``"no"`` (always show), ``"auto"`` (inherit from incoming call's Privacy header). Default: ``"auto"``. Only affects PSTN destinations (``type: "tel"``).
 * ``interpret_origin_language`` (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both ``interpret_origin_language`` and ``interpret_peer_language`` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See :ref:`Interpret <interpret-overview>`.
-* ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. Each interpreted call has its own interpretation; the languages are swapped for the connected call, so the pair matches.
+* ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. One interpretation is created, on the call that runs this connect (see ``interpret_speakers``).
 * ``interpret_keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: the original voice is silenced.
 * ``interpret_original_attenuation_db`` (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.
 * ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). Default: the platform default.
 * ``interpret_stt_provider`` (String, Optional): Speech-to-text provider of the interpreted calls: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
-* ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect hears. It reads the translation of the speech of the connected call, in ``interpret_origin_language``.
-* ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in ``interpret_peer_language``.
-* ``interpret_speakers`` (String, Optional): Which calls are interpreted: ``both`` (default), ``origin`` (the call that runs the connect) or ``peer`` (the connected call). An unknown value is a start failure: the connect proceeds and an interpretation with status ``failed`` is recorded.
+* ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect (the origin call) hears. It reads the translation of the speech of the connected call, in ``interpret_origin_language``. Used when ``interpret_speakers`` is ``both`` or ``peer``.
+* ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in ``interpret_peer_language``. Used when ``interpret_speakers`` is ``both`` or ``origin``.
+* ``interpret_speakers`` (String, Optional): Which speech is interpreted. The interpretation is one session on the call that runs the connect (the requested call), and this value is its direction. ``both`` (default) is direction ``both`` (two of the concurrent interpretation limit). ``origin`` is direction ``out``: the connected call hears the origin call interpreted. ``peer`` is direction ``in``: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and an interpretation with status ``failed`` is recorded. One ``interpret_created`` and one ``interpret_ended`` webhook are sent for the connect, and ``GET /interprets`` lists the session on the origin call (the connected call is in ``peer_call_id``). See :ref:`What changed for connect <interpret-overview-connect>`.
 
 Example
 +++++++
@@ -1086,8 +1086,8 @@ Example
 
 Interpret start
 ---------------
-Start the real-time voice interpretation of the call of the activeflow. Only that call is interpreted: its speech is translated into
-``peer_language`` for the other party. The call of the activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See :ref:`Interpret <interpret-overview>`.
+Start the real-time voice interpretation of the call of the activeflow. Only that call is controlled. ``direction`` is relative to that call: ``out`` (default) translates its speech into
+``peer_language`` for the other party, ``in`` translates the speech of the other party into ``language`` for that call, and ``both`` does both (and uses two of the concurrent interpretation limit). The call of the activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See :ref:`Interpret <interpret-overview>`.
 
 Parameters
 ++++++++++
@@ -1102,7 +1102,9 @@ Parameters
             "original_attenuation_db": <integer>,
             "provider": "<string>",
             "stt_provider": "<string>",
-            "peer_voice_id": "<string>"
+            "peer_voice_id": "<string>",
+            "voice_id": "<string>",
+            "direction": "<string>"
         }
     }
 
@@ -1112,7 +1114,9 @@ Parameters
 * ``original_attenuation_db`` (Integer, Optional): Attenuation in dB, 6 to 40. Default: 12.
 * ``provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only).
 * ``stt_provider`` (String, Optional): Speech-to-text provider: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
-* ``peer_voice_id`` (String, Optional): Voice that the other party hears. It reads the translation of the speech of the call of the activeflow, in ``peer_language``. The voice that this call hears belongs to the interpretation of the other call.
+* ``peer_voice_id`` (String, Optional): Voice that the other party hears. It reads the translation of the speech of the call of the activeflow, in ``peer_language``. Used when ``direction`` is ``out`` or ``both``; rejected when ``direction`` is ``in``.
+* ``voice_id`` (String, Optional): Voice that the call of the activeflow hears. It reads the translation of the speech of the other party, in ``language``. Used when ``direction`` is ``in`` or ``both``; rejected when ``direction`` is ``out``.
+* ``direction`` (String, Optional): ``out`` (default), ``in`` or ``both``, relative to the call of the activeflow. See :ref:`Direction <interpret-overview-direction>`.
 
 Example
 +++++++

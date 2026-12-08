@@ -34,12 +34,15 @@ import (
 // It takes and returns domain values only. The wire DTOs stay in pkg/listenhandler.
 type InterpretHandler interface {
 	// Create starts the interpretation session of one call (the API and interpret_start). It returns the
-	// progressing session. The session touches only its own call.
+	// progressing session. The session touches only its own call. opts.Direction (in, out or both, empty is out)
+	// tells which voice flows of the call run, and a both session uses two slots of the limit.
 	Create(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, callID uuid.UUID, opts interpret.Options) (*interpret.Interpret, error)
 	// CreateForConfbridge creates the sessions of a connect that is just being set up: the origin session
 	// (call_id = originCallID) from originOpts and the peer session (bound to the answering call later)
 	// from peerOpts. A nil options pointer creates no session for that side, both nil returns an empty
-	// list. The sessions are returned in the status they have after the first promotion attempt. An
+	// list. The sessions are returned in the status they have after the first promotion attempt. The direction of
+	// the options of a side is the direction of its row, so one origin row with the direction both replaces the two
+	// rows of an origin and a peer side. An
 	// invalid option or a missing translation key never fails: a failed session is returned instead.
 	CreateForConfbridge(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, confbridgeID uuid.UUID, originCallID uuid.UUID, originOpts *interpret.Options, peerOpts *interpret.Options) ([]*interpret.Interpret, error)
 	// Get returns the session.

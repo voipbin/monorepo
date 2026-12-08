@@ -20,6 +20,8 @@ create table interpret_interprets(
   stt_provider    varchar(16),
   origin_voice_id varchar(255),
   peer_voice_id   varchar(255),
+  voice_id        varchar(128) not null default '',
+  direction       varchar(8) not null default 'out',
 
   -- state
   status        varchar(16),
@@ -37,10 +39,16 @@ create table interpret_interprets(
   peer_speaking_id     binary(16),
   origin_speaking_pod_id varchar(255),
   peer_speaking_pod_id   varchar(255),
+  in_transcribe_id       binary(16),
+  in_prev_transcribe_id  binary(16),
+  in_speaking_id         binary(16),
+  in_speaking_pod_id     varchar(255),
 
   -- rotation
   transcribe_generation integer default 0,
   tm_rotate datetime(6),
+  in_transcribe_generation integer default 0,
+  in_tm_rotate datetime(6),
   origin_prev_transcribe_id binary(16),
   peer_prev_transcribe_id   binary(16),
 

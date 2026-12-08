@@ -26,6 +26,14 @@ const (
 	keyEcho          = "interpret:echo:%s"
 )
 
+// key formats of the leg scoped direction. The in flow and the in and both sessions use their own keys, so
+// a replica of the previous image never resolves them.
+const (
+	keyConfbridgeSetDir = "interpret:confbridge_set_dir:%s"
+	keyTranscribeIn     = "interpret:transcribe_in:%s"
+	keyFlow             = "interpret:flow:%s:%s"
+)
+
 // hash fields of interpret:speech:<transcribe id>
 const (
 	speechFieldStart = "start"
@@ -348,4 +356,109 @@ func (h *handler) EchoRecent(ctx context.Context, callID uuid.UUID) ([]string, e
 	}
 
 	return res, nil
+}
+
+// TranscribeInSet writes the value of the in flow transcribe.
+func (h *handler) TranscribeInSet(ctx context.Context, transcribeID uuid.UUID, value *TranscribeValue) error {
+	tmp, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+
+	return h.Cache.Set(ctx, fmt.Sprintf(keyTranscribeIn, transcribeID), tmp, TTLSession).Err()
+}
+
+// TranscribeInGet returns the value of the in flow transcribe.
+func (h *handler) TranscribeInGet(ctx context.Context, transcribeID uuid.UUID) (*TranscribeValue, error) {
+	tmp, err := h.Cache.Get(ctx, fmt.Sprintf(keyTranscribeIn, transcribeID)).Result()
+	if err == redis.Nil {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	res := &TranscribeValue{}
+	if err := json.Unmarshal([]byte(tmp), res); err != nil {
+		return nil, fmt.Errorf("could not parse the stored value. err: %w", err)
+	}
+
+	return res, nil
+}
+
+// TranscribeInDelete deletes the value of the in flow transcribe.
+func (h *handler) TranscribeInDelete(ctx context.Context, transcribeID uuid.UUID) error {
+	return h.Cache.Del(ctx, fmt.Sprintf(keyTranscribeIn, transcribeID)).Err()
+}
+
+// ConfbridgeSetDirAdd adds the in or both session to the direction set of the confbridge and renews the lifetime of the set.
+func (h *handler) ConfbridgeSetDirAdd(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error {
+	return setAddRefresh.Run(ctx, h.Cache, []string{fmt.Sprintf(keyConfbridgeSetDir, confbridgeID)}, interpretID.String(), TTLSession.Milliseconds()).Err()
+}
+
+// ConfbridgeSetDirRemove removes the session from the direction set of the confbridge.
+func (h *handler) ConfbridgeSetDirRemove(ctx context.Context, confbridgeID uuid.UUID, interpretID uuid.UUID) error {
+	return h.Cache.SRem(ctx, fmt.Sprintf(keyConfbridgeSetDir, confbridgeID), interpretID.String()).Err()
+}
+
+// ConfbridgeSetDirMembers returns the sessions of the direction set of the confbridge.
+func (h *handler) ConfbridgeSetDirMembers(ctx context.Context, confbridgeID uuid.UUID) ([]uuid.UUID, error) {
+	key := fmt.Sprintf(keyConfbridgeSetDir, confbridgeID)
+
+	tmp, err := h.Cache.SMembers(ctx, key).Result()
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]uuid.UUID, 0, len(tmp))
+	for _, v := range tmp {
+		id, err := uuid.FromString(v)
+		if err != nil {
+			return nil, fmt.Errorf("could not parse the stored id. key: %s, err: %w", key, err)
+		}
+		res = append(res, id)
+	}
+
+	return res, nil
+}
+
+// flowKeyOf returns the key of one voice flow (speaker call to listener call).
+func flowKeyOf(speakerCallID uuid.UUID, listenerCallID uuid.UUID) string {
+	return fmt.Sprintf(keyFlow, speakerCallID, listenerCallID)
+}
+
+// FlowSessionAcquire sets the key of the voice flow to the session id. The same session id is allowed and renews the lifetime.
+func (h *handler) FlowSessionAcquire(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID, interpretID uuid.UUID) (bool, error) {
+	return h.acquireSession(ctx, flowKeyOf(speakerCallID, listenerCallID), interpretID.String(), TTLSession)
+}
+
+// FlowSessionGet returns the session id that holds the voice flow.
+func (h *handler) FlowSessionGet(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID) (uuid.UUID, error) {
+	return h.getUUID(ctx, flowKeyOf(speakerCallID, listenerCallID))
+}
+
+// FlowSessionAge returns how long the key of the voice flow exists: TTLSession minus the remaining lifetime.
+// A missing key (PTTL -2) is ErrNotFound, so the caller acquires again. A key without a lifetime (PTTL -1)
+// is as old as it can get, TTLSession.
+func (h *handler) FlowSessionAge(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID) (time.Duration, error) {
+	ttl, err := h.Cache.PTTL(ctx, flowKeyOf(speakerCallID, listenerCallID)).Result()
+	if err != nil {
+		return 0, err
+	}
+
+	switch {
+	case ttl == -2:
+		return 0, ErrNotFound
+	case ttl == -1:
+		return TTLSession, nil
+	case ttl > TTLSession:
+		return 0, nil
+	}
+
+	return TTLSession - ttl, nil
+}
+
+// FlowSessionRelease deletes the key of the voice flow only while it holds the session id.
+func (h *handler) FlowSessionRelease(ctx context.Context, speakerCallID uuid.UUID, listenerCallID uuid.UUID, interpretID uuid.UUID) error {
+	return h.release(ctx, flowKeyOf(speakerCallID, listenerCallID), interpretID.String())
 }

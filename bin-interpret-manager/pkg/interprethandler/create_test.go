@@ -365,8 +365,12 @@ func Test_Create_reserveErrors(t *testing.T) {
 				return true, nil
 			})
 			if tt.failOn == "confbridge" {
+				// the flow keys are taken before the set, and the sessions of the peer call are looked at
+				fx.cache.EXPECT().FlowSessionAcquire(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(true, nil)
+				fx.db.EXPECT().InterpretList(gomock.Any(), gomock.Any(), "", gomock.Any()).Return([]*interpret.Interpret{}, nil)
 				fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(boom)
-				// the call key that was taken is given back
+				// everything that was taken is given back
+				fx.cache.EXPECT().FlowSessionRelease(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(nil)
 				fx.cache.EXPECT().CallSessionRelease(gomock.Any(), idOriginCall, idSession).Return(nil)
 			}
 
@@ -386,6 +390,7 @@ func Test_Create_dbCreateError(t *testing.T) {
 	fc := fx.useFakeCache()
 
 	boom := errors.New("insert failed")
+	fx.db.EXPECT().InterpretList(gomock.Any(), gomock.Any(), "", gomock.Any()).Return([]*interpret.Interpret{}, nil)
 	fx.db.EXPECT().InterpretCreate(gomock.Any(), gomock.Any()).Return(boom)
 
 	res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
@@ -398,6 +403,9 @@ func Test_Create_dbCreateError(t *testing.T) {
 	}
 	if fc.confbridgeHas(idConfbridge, idSession) {
 		t.Errorf("Wrong match. the confbridge set still holds the session")
+	}
+	if _, ok := fc.flowHolder(idOriginCall, idPeerCall); ok {
+		t.Errorf("Wrong match. the flow key is still held")
 	}
 }
 
@@ -458,7 +466,7 @@ func Test_Create_success(t *testing.T) {
 			if len(fm.starts) != 1 {
 				t.Fatalf("Wrong match. expect: 1 transcribe, got: %d", len(fm.starts))
 			}
-			if fm.starts[0] != (startRecord{idOriginTr, cucustomer.IDInterpretManager, idOriginCall, "en-US"}) {
+			if fm.starts[0] != (startRecord{idOriginTr, cucustomer.IDInterpretManager, idOriginCall, "en-US", tmtranscribe.ReferenceTypeCall, tmtranscribe.DirectionIn}) {
 				t.Errorf("Wrong match. got: %+v", fm.starts)
 			}
 

@@ -80,6 +80,7 @@ var (
 	regV1CallsIDHold              = regexp.MustCompile("/v1/calls/" + regUUID + "/hold$")
 	regV1CallsIDMute              = regexp.MustCompile("/v1/calls/" + regUUID + "/mute$")
 	regV1CallsIDVolume            = regexp.MustCompile("/v1/calls/" + regUUID + "/volume$")
+	regV1CallsIDJoinVolume        = regexp.MustCompile("/v1/calls/" + regUUID + "/join_volume$")
 	regV1CallsIDMOH               = regexp.MustCompile("/v1/calls/" + regUUID + "/moh$")
 	regV1CallsIDSilence           = regexp.MustCompile("/v1/calls/" + regUUID + "/silence$")
 	regV1CallsIDConfbridgeID      = regexp.MustCompile("/v1/calls/" + regUUID + "/confbridge_id$")
@@ -423,6 +424,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1CallsIDVolume.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1CallsIDVolumePost(ctx, m)
 		requestType = "/v1/calls/<call-id>/volume"
+
+	// POST /calls/<call-id>/join_volume
+	case regV1CallsIDJoinVolume.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1CallsIDJoinVolumePost(ctx, m)
+		requestType = "/v1/calls/<call-id>/join_volume"
 
 	// POST /calls/<call-id>/moh
 	case regV1CallsIDMOH.MatchString(m.URI) && m.Method == sock.RequestMethodPost:

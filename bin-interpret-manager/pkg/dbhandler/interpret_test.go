@@ -2,6 +2,7 @@ package dbhandler
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
@@ -57,6 +58,8 @@ func testInterpret(seed string, customerID uuid.UUID, status interpret.Status) *
 		OriginalAttenuationDB: 12,
 		Provider:              "elevenlabs",
 		PeerVoiceID:           "voice-peer",
+		VoiceID:               "voice-self",
+		Direction:             interpret.DirectionOut,
 		Status:                status,
 		EndReason:             interpret.EndReasonNone,
 		ErrorMessage:          "",
@@ -66,11 +69,19 @@ func testInterpret(seed string, customerID uuid.UUID, status interpret.Status) *
 		TranscribeGeneration:  2,
 		TMRotate:              timePtr(time.Date(2023, time.February, 15, 4, 0, 0, 0, time.UTC)),
 		PrevTranscribeID:      id("0010"),
-		UtteranceCount:        3,
-		TranslateInChars:      40,
-		TranslateOutChars:     50,
-		TTSChars:              60,
-		TMStart:               timePtr(time.Date(2023, time.February, 15, 3, 30, 0, 0, time.UTC)),
+
+		InTranscribeID:         id("0011"),
+		InPrevTranscribeID:     id("0012"),
+		InSpeakingID:           id("0013"),
+		InSpeakingPodID:        "pod-in",
+		InTranscribeGeneration: 4,
+		InTMRotate:             timePtr(time.Date(2023, time.February, 15, 4, 30, 0, 0, time.UTC)),
+
+		UtteranceCount:    3,
+		TranslateInChars:  40,
+		TranslateOutChars: 50,
+		TTSChars:          60,
+		TMStart:           timePtr(time.Date(2023, time.February, 15, 3, 30, 0, 0, time.UTC)),
 	}
 }
 
@@ -289,9 +300,50 @@ func Test_InterpretCountActiveByCustomer(t *testing.T) {
 		t.Errorf("Wrong match. expect: 4, got: %d", res)
 	}
 
+	// an empty result is 0, not NULL
 	res, err = h.InterpretCountActiveByCustomer(ctx, seedCustomer("0000000004ff"))
 	if err != nil || res != 0 {
 		t.Errorf("Wrong match. expect: 0, got: %d, err: %v", res, err)
+	}
+}
+
+// Test_InterpretCountActiveByCustomer_weight pins the weight: a both session uses two slots, in, out and the
+// session of the previous image (empty direction) use one, a finished or deleted one none.
+func Test_InterpretCountActiveByCustomer_weight(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	now := time.Date(2023, time.February, 15, 3, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name       string
+		directions []interpret.Direction
+		status     interpret.Status
+		expect     int
+	}{
+		{"both uses two", []interpret.Direction{interpret.DirectionBoth}, interpret.StatusProgressing, 2},
+		{"in uses one", []interpret.Direction{interpret.DirectionIn}, interpret.StatusInitiating, 1},
+		{"out uses one", []interpret.Direction{interpret.DirectionOut}, interpret.StatusStarting, 1},
+		{"a row of the previous image uses one", []interpret.Direction{""}, interpret.StatusEnding, 1},
+		{"mixed", []interpret.Direction{interpret.DirectionBoth, interpret.DirectionBoth, interpret.DirectionIn, interpret.DirectionOut, ""}, interpret.StatusProgressing, 7},
+		{"an ended both row uses none", []interpret.Direction{interpret.DirectionBoth}, interpret.StatusEnded, 0},
+		{"a failed both row uses none", []interpret.Direction{interpret.DirectionBoth}, interpret.StatusFailed, 0},
+	}
+
+	for i, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			customerID := seedCustomer(fmt.Sprintf("0000000043%02d", i))
+			for j, d := range tt.directions {
+				data := testInterpret(fmt.Sprintf("0000000044%02d", i*10+j), customerID, tt.status)
+				data.Direction = d
+				mustCreate(t, h, mockUtil, data, now)
+			}
+
+			res, err := h.InterpretCountActiveByCustomer(ctx, customerID)
+			if err != nil || res != tt.expect {
+				t.Errorf("Wrong match. expect: %d, got: %d, err: %v", tt.expect, res, err)
+			}
+		})
 	}
 }
 
@@ -451,11 +503,11 @@ func Test_InterpretRotateLease(t *testing.T) {
 	}
 
 	// only one of two claims gets the due row
-	won, err := h.InterpretRotateLease(ctx, due.ID, now, lease)
+	won, err := h.InterpretRotateLease(ctx, due.ID, interpret.FlowOut, now, lease)
 	if err != nil || !won {
 		t.Fatalf("Wrong match. expect: true, got: %v, err: %v", won, err)
 	}
-	won, err = h.InterpretRotateLease(ctx, due.ID, now, lease.Add(15*time.Second))
+	won, err = h.InterpretRotateLease(ctx, due.ID, interpret.FlowOut, now, lease.Add(15*time.Second))
 	if err != nil || won {
 		t.Errorf("Wrong match. the second claim must lose. got: %v, err: %v", won, err)
 	}
@@ -465,13 +517,13 @@ func Test_InterpretRotateLease(t *testing.T) {
 	}
 
 	// the lease expires: a later claim wins again
-	won, err = h.InterpretRotateLease(ctx, due.ID, lease.Add(time.Second), lease.Add(20*time.Second))
+	won, err = h.InterpretRotateLease(ctx, due.ID, interpret.FlowOut, lease.Add(time.Second), lease.Add(20*time.Second))
 	if err != nil || !won {
 		t.Errorf("Wrong match. an expired lease must be claimable. got: %v, err: %v", won, err)
 	}
 
 	for name, id := range map[string]uuid.UUID{"not due": notDue.ID, "not progressing": ending.ID, "no rotation time": noRotate.ID} {
-		won, err := h.InterpretRotateLease(ctx, id, now, lease)
+		won, err := h.InterpretRotateLease(ctx, id, interpret.FlowOut, now, lease)
 		if err != nil || won {
 			t.Errorf("Wrong match. %s must not be claimed. got: %v, err: %v", name, won, err)
 		}
@@ -506,7 +558,7 @@ func Test_InterpretRotateCommit(t *testing.T) {
 			data := testInterpret(tt.seed, seedCustomer(tt.seed), tt.status) // generation 2
 			mustCreate(t, h, mockUtil, data, created)
 
-			won, err := h.InterpretRotateCommit(ctx, data.ID, tt.generation, newID, data.TranscribeID, next)
+			won, err := h.InterpretRotateCommit(ctx, data.ID, interpret.FlowOut, tt.generation, newID, data.TranscribeID, next)
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -983,12 +1035,128 @@ func equalInterpret(a, b *interpret.Interpret) bool {
 	}
 
 	ac, bc := *a, *b
-	if !eq(a.TMRotate, b.TMRotate) || !eq(a.TMStart, b.TMStart) || !eq(a.TMEnd, b.TMEnd) ||
+	if !eq(a.TMRotate, b.TMRotate) || !eq(a.InTMRotate, b.InTMRotate) || !eq(a.TMStart, b.TMStart) || !eq(a.TMEnd, b.TMEnd) ||
 		!eq(a.TMCreate, b.TMCreate) || !eq(a.TMUpdate, b.TMUpdate) || !eq(a.TMDelete, b.TMDelete) {
 		return false
 	}
-	ac.TMRotate, ac.TMStart, ac.TMEnd, ac.TMCreate, ac.TMUpdate, ac.TMDelete = nil, nil, nil, nil, nil, nil
-	bc.TMRotate, bc.TMStart, bc.TMEnd, bc.TMCreate, bc.TMUpdate, bc.TMDelete = nil, nil, nil, nil, nil, nil
+	ac.TMRotate, ac.InTMRotate, ac.TMStart, ac.TMEnd, ac.TMCreate, ac.TMUpdate, ac.TMDelete = nil, nil, nil, nil, nil, nil, nil
+	bc.TMRotate, bc.InTMRotate, bc.TMStart, bc.TMEnd, bc.TMCreate, bc.TMUpdate, bc.TMDelete = nil, nil, nil, nil, nil, nil, nil
 
 	return ac == bc
+}
+
+// Test_InterpretRotate_inFlow pins that the lease and the commit of the in flow use the in_ columns and leave the
+// columns of the out flow alone.
+func Test_InterpretRotate_inFlow(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	created := time.Date(2023, time.February, 15, 3, 0, 0, 0, time.UTC)
+	now := time.Date(2023, time.February, 15, 5, 0, 0, 0, time.UTC)
+	lease := now.Add(15 * time.Second)
+	next := now.Add(240 * time.Second)
+
+	data := testInterpret("000000000610", seedCustomer("000000000610"), interpret.StatusProgressing)
+	data.Direction = interpret.DirectionBoth
+	data.TMRotate = timePtr(now.Add(time.Hour)) // the out flow is not due
+	data.InTMRotate = timePtr(now.Add(-time.Second))
+	mustCreate(t, h, mockUtil, data, created)
+
+	// the out flow is not due, the in flow is
+	won, err := h.InterpretRotateLease(ctx, data.ID, interpret.FlowOut, now, lease)
+	if err != nil || won {
+		t.Errorf("Wrong match. the out flow is not due. got: %v, err: %v", won, err)
+	}
+	won, err = h.InterpretRotateLease(ctx, data.ID, interpret.FlowIn, now, lease)
+	if err != nil || !won {
+		t.Fatalf("Wrong match. expect: true, got: %v, err: %v", won, err)
+	}
+	won, err = h.InterpretRotateLease(ctx, data.ID, interpret.FlowIn, now, lease)
+	if err != nil || won {
+		t.Errorf("Wrong match. the second claim must lose. got: %v, err: %v", won, err)
+	}
+
+	res, err := h.InterpretGet(ctx, data.ID)
+	if err != nil || res.InTMRotate == nil || !res.InTMRotate.Equal(lease) || !res.TMRotate.Equal(*data.TMRotate) {
+		t.Fatalf("Wrong match. expect in_tm_rotate: %v, got: %+v, err: %v", lease, res, err)
+	}
+
+	newID := uuid.FromStringOrNil("b0000000-0000-4000-8000-0000000007bb")
+
+	// the generation of the in flow is compared (4), the one of the out flow (2) is not
+	won, err = h.InterpretRotateCommit(ctx, data.ID, interpret.FlowIn, 2, newID, data.InTranscribeID, next)
+	if err != nil || won {
+		t.Errorf("Wrong match. the generation of the out flow must not match. got: %v, err: %v", won, err)
+	}
+	won, err = h.InterpretRotateCommit(ctx, data.ID, interpret.FlowIn, 4, newID, data.InTranscribeID, next)
+	if err != nil || !won {
+		t.Fatalf("Wrong match. expect: true, got: %v, err: %v", won, err)
+	}
+
+	res, err = h.InterpretGet(ctx, data.ID)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res.InTranscribeGeneration != 5 || res.InTranscribeID != newID || res.InPrevTranscribeID != data.InTranscribeID || res.InTMRotate == nil || !res.InTMRotate.Equal(next) {
+		t.Errorf("Wrong match. the in flow was not committed. got: %+v", res)
+	}
+	if res.TranscribeGeneration != 2 || res.TranscribeID != data.TranscribeID || res.PrevTranscribeID != data.PrevTranscribeID {
+		t.Errorf("Wrong match. the out flow must not change. got: %+v", res)
+	}
+}
+
+// Test_InterpretReapCandidates_rotateDue pins that a session is rotate due when either of the two columns is
+// due, and that a NULL column is never due and does not hide the other one (the order is by LEAST of COALESCE).
+func Test_InterpretReapCandidates_rotateDue(t *testing.T) {
+	h, mockUtil := newTestHandler(t)
+	ctx := context.Background()
+
+	old := time.Date(2021, time.January, 1, 0, 0, 0, 0, time.UTC)
+	due := old.Add(time.Hour)
+	past := old.Add(-time.Hour)
+	future := old.Add(24 * time.Hour)
+
+	mk := func(seed string, direction interpret.Direction, status interpret.Status, out *time.Time, in *time.Time) *interpret.Interpret {
+		d := testInterpret(seed, seedCustomer(seed), status)
+		d.Direction = direction
+		d.TMRotate = out
+		d.InTMRotate = in
+		mustCreate(t, h, mockUtil, d, old)
+
+		return d
+	}
+
+	outOnly := mk("000000000a01", interpret.DirectionOut, interpret.StatusProgressing, timePtr(past), nil)
+	inOnly := mk("000000000a02", interpret.DirectionIn, interpret.StatusProgressing, nil, timePtr(past.Add(-time.Hour)))
+	bothInDue := mk("000000000a03", interpret.DirectionBoth, interpret.StatusProgressing, timePtr(future), timePtr(past.Add(-2*time.Hour)))
+	bothOutDue := mk("000000000a04", interpret.DirectionBoth, interpret.StatusProgressing, timePtr(past.Add(-3*time.Hour)), timePtr(future))
+	bothNone := mk("000000000a05", interpret.DirectionBoth, interpret.StatusProgressing, timePtr(future), timePtr(future))
+	neither := mk("000000000a06", interpret.DirectionIn, interpret.StatusProgressing, nil, nil)
+	notProgressing := mk("000000000a07", interpret.DirectionBoth, interpret.StatusEnding, timePtr(past), timePtr(past))
+
+	res, err := h.InterpretReapCandidates(ctx, old, due, old)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	index := map[uuid.UUID]int{}
+	for i, r := range res.RotateDue {
+		index[r.ID] = i
+	}
+
+	for name, id := range map[string]uuid.UUID{"out only": outOnly.ID, "in only": inOnly.ID, "both, in due": bothInDue.ID, "both, out due": bothOutDue.ID} {
+		if _, ok := index[id]; !ok {
+			t.Errorf("Wrong match. %s must be rotate due", name)
+		}
+	}
+	for name, id := range map[string]uuid.UUID{"both, none due": bothNone.ID, "no column": neither.ID, "not progressing": notProgressing.ID} {
+		if _, ok := index[id]; ok {
+			t.Errorf("Wrong match. %s must not be rotate due", name)
+		}
+	}
+
+	// the earlier of the two columns decides the order: both with out due earliest, then both with in due, then in only, then out only
+	if index[bothOutDue.ID] >= index[bothInDue.ID] || index[bothInDue.ID] >= index[inOnly.ID] || index[inOnly.ID] >= index[outOnly.ID] {
+		t.Errorf("Wrong match. the order is by the earlier due column. got: %v", index)
+	}
 }

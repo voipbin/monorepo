@@ -4128,8 +4128,25 @@ components:
           example: "gcp"
         peer_voice_id:
           type: string
-          description: "Voice that the other party hears (spoken in `peer_language`)."
+          description: "Voice that the other party hears (spoken in `peer_language`). Used by the `out` flow."
           example: "AZnzlk1XvdvUeBnXmlld"
+        voice_id:
+          type: string
+          description: "Voice that the call `call_id` hears (spoken in `language`). Used by the `in` flow. Empty when the direction is `out`."
+          example: "21m00Tcm4TlvDq8ikWAM"
+        direction:
+          type: string
+          enum:
+            - in
+            - out
+            - both
+          description: >-
+            Which speech is interpreted, relative to the call `call_id` (the requested leg).
+            `out`: the other party hears the speech of this call interpreted. `in`: this call
+            hears the speech of the other party interpreted. `both`: both, and the session
+            consumes 2 of the concurrent interpretation limit. Only this call is controlled;
+            nothing is done to the media of the other call.
+          example: "out"
         status:
           $ref: '#/components/schemas/InterpretManagerInterpretStatus'
           description: "Current status of the interpretation."
@@ -5930,7 +5947,7 @@ components:
             If both `interpret_origin_language` and `interpret_peer_language` are empty, no
             interpretation is started. A wrong value never fails the connect: the call is
             connected without the interpretation and a failed interpretation is recorded.
-            Each interpreted call has its own interpretation session (see `interpret_speakers`).
+            One interpretation session is created on the call that runs this connect (see `interpret_speakers`).
           example: "en-US"
         interpret_peer_language:
           type: string
@@ -5965,11 +5982,11 @@ components:
           example: "gcp"
         interpret_origin_voice_id:
           type: string
-          description: Voice that the call that runs the connect hears.
+          description: Voice that the call that runs the connect (the origin call) hears, spoken in `interpret_origin_language`. Used when the origin call hears the interpreted peer (`interpret_speakers` is `both` or `peer`).
           example: "21m00Tcm4TlvDq8ikWAM"
         interpret_peer_voice_id:
           type: string
-          description: Voice that the connected call hears.
+          description: Voice that the connected call hears, spoken in `interpret_peer_language`. Used when the connected call hears the interpreted origin call (`interpret_speakers` is `both` or `origin`).
           example: "AZnzlk1XvdvUeBnXmlld"
         interpret_speakers:
           type: string
@@ -5978,9 +5995,13 @@ components:
             - origin
             - peer
           description: >-
-            Which calls are interpreted. `origin` interprets the call that runs this connect, `peer`
-            interprets the connected call, `both` (default) interprets both. An unknown value is a
-            start failure: the connect proceeds and a failed interpretation is recorded.
+            Which speech is interpreted. The interpretation is one session on the call that runs
+            this connect (the origin call), and this value maps to its direction. `both` (default)
+            is direction `both`, the session consumes 2 of the concurrent interpretation limit.
+            `origin` is direction `out`: the connected call hears the origin call interpreted.
+            `peer` is direction `in`: the origin call hears the connected call interpreted.
+            Nothing is done to the media of the connected call. An unknown value is a start
+            failure: the connect proceeds and a failed interpretation is recorded.
           example: "both"
 
     FlowManagerActionOptionConversationSend:
@@ -6241,8 +6262,23 @@ components:
           example: "gcp"
         peer_voice_id:
           type: string
-          description: Voice that the other party hears (spoken in `peer_language`).
+          description: Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected when `direction` is `in`.
           example: "AZnzlk1XvdvUeBnXmlld"
+        voice_id:
+          type: string
+          description: Voice that the call of the activeflow hears (spoken in `language`). Used when `direction` is `in` or `both`; it is rejected when `direction` is `out`.
+          example: "21m00Tcm4TlvDq8ikWAM"
+        direction:
+          type: string
+          enum:
+            - in
+            - out
+            - both
+          description: >-
+            Which speech is interpreted, relative to the call of the activeflow. `out` (default):
+            the other party hears this call interpreted. `in`: this call hears the other party
+            interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit.
+          example: "out"
 
     FlowManagerActionOptionInterpretStop:
       type: object
@@ -10422,6 +10458,18 @@ paths:
     $ref: './paths/service_agents/contact_interactions.yaml'
   /service_agents/contact_peer_events:
     $ref: './paths/service_agents/contact_peer_events.yaml'
+
+  /service_agents/interprets/{id}/stop:
+    $ref: './paths/service_agents/interprets_id_stop.yaml'
+
+  /service_agents/interprets/{id}/utterances:
+    $ref: './paths/service_agents/interprets_id_utterances.yaml'
+
+  /service_agents/interprets/{id}:
+    $ref: './paths/service_agents/interprets_id.yaml'
+
+  /service_agents/interprets:
+    $ref: './paths/service_agents/interprets.yaml'
 
   /service_agents/transcribes:
     $ref: './paths/service_agents/transcribes.yaml'

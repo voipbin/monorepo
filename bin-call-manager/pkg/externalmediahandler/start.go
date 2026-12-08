@@ -247,8 +247,8 @@ func (h *externalMediaHandler) startReferenceTypeCallBridge(
 }
 
 // startReferenceTypeCallJoin starts the external media on the join channel of the call.
-// It reads only the given call, its bridge and the channels of that bridge. The snoop channel (whisper only)
-// and its private mixing bridge are created for this external media and are the only objects touched.
+// It reads only the given call, its bridge and the channels of that bridge. The snoop channel (whisper only,
+// or spy in only) and its private mixing bridge are created for this external media and are the only objects touched.
 // The duration of every step is logged in one line when the start ends.
 func (h *externalMediaHandler) startReferenceTypeCallJoin(
 	ctx context.Context,
@@ -291,10 +291,13 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 			result, time.Since(began).Milliseconds(), tCallGet.Milliseconds(), tLookup.Milliseconds(), tBridge.Milliseconds(), tSnoop.Milliseconds(), tExternalMedia.Milliseconds())
 	}()
 
-	// the snoop of the call_join path is always spy none and whisper out, so any other direction
-	// would make the stored record differ from the real media. Reject it before anything is created.
-	if directionListen != externalmedia.DirectionNone || directionSpeak != externalmedia.DirectionOut {
-		return nil, fmt.Errorf("the call_join type supports only listen none and speak out. call_id: %s, direction_listen: %q, direction_speak: %q", callID, directionListen, directionSpeak)
+	// the snoop of the call_join path is created with the requested directions, so the stored record always
+	// equals the real media. Only whisper out (listen none, speak out) and spy in (listen in, speak none) are
+	// supported. Reject any other combination before anything is created.
+	isWhisperOut := directionListen == externalmedia.DirectionNone && directionSpeak == externalmedia.DirectionOut
+	isSpyIn := directionListen == externalmedia.DirectionIn && directionSpeak == externalmedia.DirectionNone
+	if !isWhisperOut && !isSpyIn {
+		return nil, fmt.Errorf("the call_join type supports only (listen none, speak out) and (listen in, speak none). call_id: %s, direction_listen: %q, direction_speak: %q", callID, directionListen, directionSpeak)
 	}
 
 	result = "failed_call_get"
@@ -318,7 +321,7 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 
 	// find the join channel of the call from the bridge the call already knows.
 	result = "failed_join_lookup"
-	joinCh, err := h.findJoinChannel(ctx, c)
+	joinCh, err := h.FindJoinChannel(ctx, c)
 	if err != nil {
 		log.Errorf("Could not find the join channel. err: %v", err)
 		return nil, err
@@ -343,10 +346,11 @@ func (h *externalMediaHandler) startReferenceTypeCallJoin(
 		channel.StasisDataTypeBridgeID, br.ID,
 	)
 
-	// whisper only snoop: the injected audio goes into the join channel, nothing is spied
+	// whisper out: the injected audio goes into the join channel, nothing is spied.
+	// spy in: the audio the join channel receives is read, nothing is injected.
 	result = "failed_snoop_start"
 	snoopID := h.utilHandler.UUIDCreate().String()
-	tmp, err := h.channelHandler.StartSnoop(ctx, joinCh.ID, snoopID, appArgs, channel.SnoopDirectionNone, channel.SnoopDirectionOut)
+	tmp, err := h.channelHandler.StartSnoop(ctx, joinCh.ID, snoopID, appArgs, channel.SnoopDirection(directionListen), channel.SnoopDirection(directionSpeak))
 	if err != nil {
 		log.Errorf("Could not create a snoop channel for the external media. error: %v", err)
 		_ = h.bridgeHandler.Destroy(ctx, br.ID)
@@ -428,11 +432,14 @@ func (h *externalMediaHandler) cleanupLateCallJoin(ctx context.Context, em *exte
 	})
 }
 
-// findJoinChannel returns the join channel of the call.
+// ErrJoinChannelNotFound is returned by FindJoinChannel when the call bridge holds no join channel.
+var ErrJoinChannelNotFound = errors.New("the call has no join channel")
+
+// FindJoinChannel returns the join channel of the call.
 // The channels of the call bridge are read by id (the bridge knows them), because a list query by type and bridge
 // cannot end early when exactly one channel matches and reads the whole channel table instead.
 // An ambiguous state (several join channels) and a missing join channel are errors.
-func (h *externalMediaHandler) findJoinChannel(ctx context.Context, c *call.Call) (*channel.Channel, error) {
+func (h *externalMediaHandler) FindJoinChannel(ctx context.Context, c *call.Call) (*channel.Channel, error) {
 	br, err := h.bridgeHandler.Get(ctx, c.BridgeID)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not get the call bridge. call_id: %s, bridge_id: %s", c.ID, c.BridgeID)
@@ -461,7 +468,7 @@ func (h *externalMediaHandler) findJoinChannel(ctx context.Context, c *call.Call
 	}
 
 	if len(joins) == 0 {
-		return nil, fmt.Errorf("the call has no join channel. call_id: %s", c.ID)
+		return nil, errors.Wrapf(ErrJoinChannelNotFound, "call_id: %s", c.ID)
 	}
 	if len(joins) > 1 {
 		return nil, fmt.Errorf("the call has more than one join channel. call_id: %s, count: %d", c.ID, len(joins))
