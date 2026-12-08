@@ -16,6 +16,7 @@ get:
         type: string
         format: uuid
         x-go-type: string
+      example: "3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18"
     - $ref: '#/components/parameters/PageSize'
     - $ref: '#/components/parameters/PageToken'
   responses:
@@ -38,8 +39,6 @@ get:
       $ref: '#/components/responses/Unauthenticated'
     '403':
       $ref: '#/components/responses/PermissionDenied'
-    '404':
-      $ref: '#/components/responses/NotFound'
     '409':
       $ref: '#/components/responses/Conflict'
     '500':

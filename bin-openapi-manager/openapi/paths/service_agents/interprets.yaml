@@ -54,7 +54,7 @@ post:
     exist and a call of another agent all return the same 403 error.
 
 
-    Starts the real-time voice interpretation of one call. The call must be progressing and
+    The call must be progressing and
     joined to a two party connect (for example a call created by the connect action or connected
     by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id`
     is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of
@@ -67,7 +67,7 @@ post:
     (`language` of one is `peer_language` of the other).
     The original voice of the call is silenced by default, or attenuated when
     `keep_original_audio` is true. Recordings of the call keep its original voice at full level.
-    The interpreted voice is played to the other party only.
+    The interpreted voice is played only to the listener of the direction: the other party for `out`, the call `call_id` for `in`.
 
 
     The request is rejected with 409 when the call already has an interpretation or
@@ -185,8 +185,6 @@ post:
       $ref: '#/components/responses/Unauthenticated'
     '403':
       $ref: '#/components/responses/PermissionDenied'
-    '404':
-      $ref: '#/components/responses/NotFound'
     '409':
       $ref: '#/components/responses/Conflict'
     '429':

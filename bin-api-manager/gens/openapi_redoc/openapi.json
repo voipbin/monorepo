@@ -14087,7 +14087,7 @@
       },
       "post": {
         "summary": "Start an interpretation",
-        "description": "Starts the real-time voice interpretation of one call. The call must be progressing and joined to a two party connect (for example a call created by the connect action or connected by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id` is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of the other party is recognized in `peer_language` and played to the call `call_id` in `language`. `direction` is relative to the call `call_id`: `out` (default) is the speech of this call heard interpreted by the other party, `in` is the speech of the other party heard interpreted by this call, `both` is both. Only the call `call_id` is interpreted and controlled, the media of the other call is never changed. Two sessions on the two calls of one connect that would interpret the same speech are rejected with 409. The echo suppression works when the two sessions are a matching pair (`language` of one is `peer_language` of the other). The original voice of the call is silenced by default, or attenuated when `keep_original_audio` is true. Recordings of the call keep its original voice at full level. The interpreted voice is played to the other party only.\n\nThe request is rejected with 409 when the call already has an interpretation or is not a progressing two party call, with 400 when a language is not supported or both languages are equal, with 429 when the concurrent interpretation limit of the customer is reached (a `both` session consumes 2), and with 503 when the translation provider is not configured. A conference call is rejected.",
+        "description": "Starts the real-time voice interpretation of one call. The call must be progressing and joined to a two party connect (for example a call created by the connect action or connected by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id` is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of the other party is recognized in `peer_language` and played to the call `call_id` in `language`. `direction` is relative to the call `call_id`: `out` (default) is the speech of this call heard interpreted by the other party, `in` is the speech of the other party heard interpreted by this call, `both` is both. Only the call `call_id` is interpreted and controlled, the media of the other call is never changed. Two sessions on the two calls of one connect that would interpret the same speech are rejected with 409. The echo suppression works when the two sessions are a matching pair (`language` of one is `peer_language` of the other). The original voice of the call is silenced by default, or attenuated when `keep_original_audio` is true. Recordings of the call keep its original voice at full level. The interpreted voice is played only to the listener of the direction: the other party for `out`, the call `call_id` for `in`.\n\nThe request is rejected with 409 when the call already has an interpretation or is not a progressing two party call, with 400 when a language is not supported or both languages are equal, with 429 when the concurrent interpretation limit of the customer is reached (a `both` session consumes 2), and with 503 when the translation provider is not configured. A conference call is rejected.",
         "tags": [
           "Interpret"
         ],
@@ -24721,7 +24721,8 @@
               "type": "string",
               "format": "uuid",
               "x-go-type": "string"
-            }
+            },
+            "example": "3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18"
           }
         ],
         "responses": {
@@ -24743,9 +24744,6 @@
           },
           "403": {
             "$ref": "#/components/responses/PermissionDenied"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
@@ -24773,7 +24771,8 @@
               "type": "string",
               "format": "uuid",
               "x-go-type": "string"
-            }
+            },
+            "example": "3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18"
           },
           {
             "$ref": "#/components/parameters/PageSize"
@@ -24817,9 +24816,6 @@
           "403": {
             "$ref": "#/components/responses/PermissionDenied"
           },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
           "409": {
             "$ref": "#/components/responses/Conflict"
           },
@@ -24846,7 +24842,8 @@
               "type": "string",
               "format": "uuid",
               "x-go-type": "string"
-            }
+            },
+            "example": "3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18"
           }
         ],
         "responses": {
@@ -24944,7 +24941,7 @@
       },
       "post": {
         "summary": "Start an interpretation on the own leg of the agent",
-        "description": "Starts the real-time voice interpretation of one call, the own leg of the authenticated agent. The call must be the own leg of the authenticated agent: a progressing call whose owner is the agent and that the platform connected to the agent (an incoming call to the agent or to the extension of the agent, or a call of a group call of the agent). A call that does not satisfy this, a call that does not exist and a call of another agent all return the same 403 error.\n\nStarts the real-time voice interpretation of one call. The call must be progressing and joined to a two party connect (for example a call created by the connect action or connected by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id` is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of the other party is recognized in `peer_language` and played to the call `call_id` in `language`. `direction` is relative to the call `call_id`: `out` (default) is the speech of this call heard interpreted by the other party, `in` is the speech of the other party heard interpreted by this call, `both` is both. Only the call `call_id` is interpreted and controlled, the media of the other call is never changed. Two sessions on the two calls of one connect that would interpret the same speech are rejected with 409. The echo suppression works when the two sessions are a matching pair (`language` of one is `peer_language` of the other). The original voice of the call is silenced by default, or attenuated when `keep_original_audio` is true. Recordings of the call keep its original voice at full level. The interpreted voice is played to the other party only.\n\nThe request is rejected with 409 when the call already has an interpretation or is not a progressing two party call, with 400 when a language is not supported or both languages are equal, with 429 when the concurrent interpretation limit of the customer is reached (a `both` session consumes 2), and with 503 when the translation provider is not configured. A conference call is rejected.",
+        "description": "Starts the real-time voice interpretation of one call, the own leg of the authenticated agent. The call must be the own leg of the authenticated agent: a progressing call whose owner is the agent and that the platform connected to the agent (an incoming call to the agent or to the extension of the agent, or a call of a group call of the agent). A call that does not satisfy this, a call that does not exist and a call of another agent all return the same 403 error.\n\nThe call must be progressing and joined to a two party connect (for example a call created by the connect action or connected by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id` is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of the other party is recognized in `peer_language` and played to the call `call_id` in `language`. `direction` is relative to the call `call_id`: `out` (default) is the speech of this call heard interpreted by the other party, `in` is the speech of the other party heard interpreted by this call, `both` is both. Only the call `call_id` is interpreted and controlled, the media of the other call is never changed. Two sessions on the two calls of one connect that would interpret the same speech are rejected with 409. The echo suppression works when the two sessions are a matching pair (`language` of one is `peer_language` of the other). The original voice of the call is silenced by default, or attenuated when `keep_original_audio` is true. Recordings of the call keep its original voice at full level. The interpreted voice is played only to the listener of the direction: the other party for `out`, the call `call_id` for `in`.\n\nThe request is rejected with 409 when the call already has an interpretation or is not a progressing two party call, with 400 when a language is not supported or both languages are equal, with 429 when the concurrent interpretation limit of the customer is reached (a `both` session consumes 2), and with 503 when the translation provider is not configured. A conference call is rejected.",
         "tags": [
           "Service Agent"
         ],
@@ -25054,9 +25051,6 @@
           },
           "403": {
             "$ref": "#/components/responses/PermissionDenied"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
           },
           "409": {
             "$ref": "#/components/responses/Conflict"

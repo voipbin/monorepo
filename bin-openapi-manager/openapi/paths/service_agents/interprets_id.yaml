@@ -15,6 +15,7 @@ get:
         type: string
         format: uuid
         x-go-type: string
+      example: "3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18"
   responses:
     '200':
       description: The interpretation information.

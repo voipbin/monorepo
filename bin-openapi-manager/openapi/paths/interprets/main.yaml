@@ -47,7 +47,7 @@ post:
     (`language` of one is `peer_language` of the other).
     The original voice of the call is silenced by default, or attenuated when
     `keep_original_audio` is true. Recordings of the call keep its original voice at full level.
-    The interpreted voice is played to the other party only.
+    The interpreted voice is played only to the listener of the direction: the other party for `out`, the call `call_id` for `in`.
 
 
     The request is rejected with 409 when the call already has an interpretation or

@@ -61,7 +61,8 @@ func (h *callHandler) VolumeSet(ctx context.Context, id uuid.UUID, rxGain float6
 // that carries the other party of the confbridge into the call bridge, so its receive gain changes only what the
 // call hears of the other party. The spy audiohooks of the channel (the speech recognition of an interpretation)
 // run first, then the whisper audiohooks (injected audio), then the manipulate audiohooks (VOLUME). The original audio
-// is therefore read by the spy before it is attenuated.
+// is therefore read by the spy before it is attenuated. (This is the order of the Asterisk master sources, the
+// version of the deployed Asterisk is not verified.)
 // 0 restores the original level. The value is an integer ratio, as in VolumeSet.
 // A call that is already hung up is a success. A call without a join channel is a success only for the restore:
 // there is nothing left to restore, while a non-zero gain must not be silently ignored.

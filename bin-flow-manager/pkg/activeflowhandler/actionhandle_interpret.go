@@ -176,6 +176,10 @@ func (h *activeflowHandler) actionHandleInterpretStart(ctx context.Context, af *
 		return err
 	}
 
+	if res == nil {
+		return errors.New("the interpretation start returned no interpretation")
+	}
+
 	// fail closed: an interpret-manager that does not know the direction creates an out row. Stop that row.
 	if want := interpret.Direction(opt.Direction); res.Direction.Normalize() != want.Normalize() {
 		log.Errorf("The interpretation does not match the requested direction. Stopping it. interpret_id: %s, direction: %s, expect_direction: %s", res.ID, res.Direction.Normalize(), want.Normalize())

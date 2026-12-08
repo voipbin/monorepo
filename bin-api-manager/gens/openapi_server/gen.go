@@ -58987,20 +58987,6 @@ func (response PostServiceAgentsInterprets403JSONResponse) VisitPostServiceAgent
 	return err
 }
 
-type PostServiceAgentsInterprets404JSONResponse struct{ NotFoundJSONResponse }
-
-func (response PostServiceAgentsInterprets404JSONResponse) VisitPostServiceAgentsInterpretsResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type PostServiceAgentsInterprets409JSONResponse struct{ ConflictJSONResponse }
 
 func (response PostServiceAgentsInterprets409JSONResponse) VisitPostServiceAgentsInterpretsResponse(w http.ResponseWriter) error {
@@ -59193,20 +59179,6 @@ func (response PostServiceAgentsInterpretsIdStop403JSONResponse) VisitPostServic
 	return err
 }
 
-type PostServiceAgentsInterpretsIdStop404JSONResponse struct{ NotFoundJSONResponse }
-
-func (response PostServiceAgentsInterpretsIdStop404JSONResponse) VisitPostServiceAgentsInterpretsIdStopResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
 type PostServiceAgentsInterpretsIdStop409JSONResponse struct{ ConflictJSONResponse }
 
 func (response PostServiceAgentsInterpretsIdStop409JSONResponse) VisitPostServiceAgentsInterpretsIdStopResponse(w http.ResponseWriter) error {
@@ -59300,20 +59272,6 @@ func (response GetServiceAgentsInterpretsIdUtterances403JSONResponse) VisitGetSe
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(403)
-	_, err := buf.WriteTo(w)
-	return err
-}
-
-type GetServiceAgentsInterpretsIdUtterances404JSONResponse struct{ NotFoundJSONResponse }
-
-func (response GetServiceAgentsInterpretsIdUtterances404JSONResponse) VisitGetServiceAgentsInterpretsIdUtterancesResponse(w http.ResponseWriter) error {
-
-	var buf bytes.Buffer
-	if err := json.NewEncoder(&buf).Encode(response); err != nil {
-		return err
-	}
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
