@@ -2,6 +2,7 @@ package listenhandler
 
 import (
 	"context"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -2417,5 +2418,105 @@ func Test_processV1CallsIDVolumePost(t *testing.T) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
 			}
 		})
+	}
+}
+
+func Test_processV1CallsIDJoinVolumePost(t *testing.T) {
+
+	type test struct {
+		name string
+
+		request *sock.Request
+
+		expectID     uuid.UUID
+		expectRxGain float64
+
+		responseErr error
+		expectRes   *sock.Response
+		expectErr   bool
+	}
+
+	tests := []test{
+		{
+			name: "normal",
+			request: &sock.Request{
+				URI:      "/v1/calls/4066ee68-d13c-11ed-b9b3-8fe28137c5ad/join_volume",
+				Method:   sock.RequestMethodPost,
+				DataType: "application/json",
+				Data:     []byte(`{"rx_gain":-4}`),
+			},
+
+			expectID:     uuid.FromStringOrNil("4066ee68-d13c-11ed-b9b3-8fe28137c5ad"),
+			expectRxGain: -4,
+			expectRes:    &sock.Response{StatusCode: 200},
+		},
+		{
+			name: "restore",
+			request: &sock.Request{
+				URI:      "/v1/calls/4066ee68-d13c-11ed-b9b3-8fe28137c5ad/join_volume",
+				Method:   sock.RequestMethodPost,
+				DataType: "application/json",
+				Data:     []byte(`{"rx_gain":0}`),
+			},
+
+			expectID:     uuid.FromStringOrNil("4066ee68-d13c-11ed-b9b3-8fe28137c5ad"),
+			expectRxGain: 0,
+			expectRes:    &sock.Response{StatusCode: 200},
+		},
+		{
+			name: "handler error",
+			request: &sock.Request{
+				URI:      "/v1/calls/4066ee68-d13c-11ed-b9b3-8fe28137c5ad/join_volume",
+				Method:   sock.RequestMethodPost,
+				DataType: "application/json",
+				Data:     []byte(`{"rx_gain":-4}`),
+			},
+
+			expectID:     uuid.FromStringOrNil("4066ee68-d13c-11ed-b9b3-8fe28137c5ad"),
+			expectRxGain: -4,
+			responseErr:  fmt.Errorf("could not set the volume"),
+			expectRes:    simpleResponse(400),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			mockCall := callhandler.NewMockCallHandler(mc)
+
+			h := &listenHandler{
+				sockHandler: mockSock,
+				callHandler: mockCall,
+			}
+
+			mockCall.EXPECT().VolumeSetJoin(gomock.Any(), tt.expectID, tt.expectRxGain).Return(tt.responseErr)
+			res, err := h.processRequest(tt.request)
+			if (err != nil) != tt.expectErr {
+				t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
+			}
+
+			if reflect.DeepEqual(res, tt.expectRes) != true {
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
+			}
+		})
+	}
+}
+
+// The join_volume route and the volume route do not match each other's URI.
+func Test_regV1CallsIDJoinVolume(t *testing.T) {
+	joinURI := "/v1/calls/4066ee68-d13c-11ed-b9b3-8fe28137c5ad/join_volume"
+	volumeURI := "/v1/calls/4066ee68-d13c-11ed-b9b3-8fe28137c5ad/volume"
+
+	if !regV1CallsIDJoinVolume.MatchString(joinURI) {
+		t.Errorf("the join_volume regex must match the join_volume uri")
+	}
+	if regV1CallsIDJoinVolume.MatchString(volumeURI) {
+		t.Errorf("the join_volume regex must not match the volume uri")
+	}
+	if regV1CallsIDVolume.MatchString(joinURI) {
+		t.Errorf("the volume regex must not match the join_volume uri")
 	}
 }

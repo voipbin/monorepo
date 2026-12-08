@@ -492,6 +492,33 @@ func Test_tryBind_interleavedWithAnEnd(t *testing.T) {
 	})
 }
 
+// The row ends after the bind and before its flow keys are taken: the end has already run its cleanup and did not
+// see the keys, so the bind must release them itself.
+func Test_tryBind_endsWhileTheFlowKeysAreTaken(t *testing.T) {
+	b := newBindFixture(t, map[string]uuid.UUID{"o": idOriginCall, "a": idAnswer}, answered(idOriginCall), answered(idAnswer))
+	tm := testNow
+	b.util.EXPECT().TimeNow().Return(&tm).AnyTimes()
+
+	var fired atomic.Bool
+	b.fc.flowAcquireHook = func(_ flowKey) {
+		if fired.CompareAndSwap(false, true) {
+			if won, err := b.h.endAndCleanup(context.Background(), b.row.ID, interpret.EndReasonCallHangup, "", true); err != nil || !won {
+				t.Errorf("Wrong match. the end: %v, %v", won, err)
+			}
+		}
+	}
+
+	if err := b.bind(t); err != nil {
+		t.Fatalf("Wrong match. got: %v", err)
+	}
+	if n := b.fc.flowCount(); n != 0 {
+		t.Errorf("Wrong match. the flow keys of an ended row must be released, held: %d", n)
+	}
+	if len(b.fm.starts) != 0 {
+		t.Errorf("Wrong match. no media may start for an ended row")
+	}
+}
+
 // A promotion that fails right after the bind (the call lookup of call-manager fails) ends the row at once.
 func Test_tryBind_promotionFailsRightAfterTheBind(t *testing.T) {
 	fx := newFixture(t)

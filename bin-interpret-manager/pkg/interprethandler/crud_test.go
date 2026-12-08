@@ -213,6 +213,7 @@ func Test_Stop_errors(t *testing.T) {
 	t.Run("confbridge without session is an empty list", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil)
+		fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		res, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
 		if err != nil || res == nil || len(res) != 0 {
 			t.Errorf("Wrong match. expect: empty list, got: %v, %v", res, err)
@@ -231,6 +232,7 @@ func Test_Stop_errors(t *testing.T) {
 	t.Run("confbridge session row missing is skipped", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
+		fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, dbhandler.ErrNotFound)
 		res, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
 		if err != nil || len(res) != 0 {
@@ -241,6 +243,7 @@ func Test_Stop_errors(t *testing.T) {
 	t.Run("confbridge session row read error", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession}, nil)
+		fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, boom)
 		_, err := fx.h.StopByConfbridge(context.Background(), idConfbridge)
 		if !errors.Is(err, boom) {
@@ -252,6 +255,7 @@ func Test_Stop_errors(t *testing.T) {
 		fx := newFixture(t)
 		second := tid(61)
 		fx.cache.EXPECT().ConfbridgeSetMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{idSession, second}, nil)
+		fx.cache.EXPECT().ConfbridgeSetDirMembers(gomock.Any(), idConfbridge).Return([]uuid.UUID{}, nil).AnyTimes()
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil)
 		other := testRow(interpret.StatusProgressing)
 		other.ID = second

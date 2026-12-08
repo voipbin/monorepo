@@ -4,7 +4,9 @@ Real-time voice interpretation for two party calls. A session listens to what ea
 
 ## Key Concepts
 
-- **Session** (`interpret_interprets`): one interpretation of one connect confbridge. The `origin` side is the call that was given (or executed) the connect, the `peer` side is its connected counterpart. Status: `initiating`, `starting`, `progressing`, `ending`, `ended`, `failed`.
+- **Session** (`interpret_interprets`): one interpretation of one requested leg (`call_id`) of a connect confbridge. `peer_call_id` is the other leg and is only read. Status: `initiating`, `starting`, `progressing`, `ending`, `ended`, `failed`.
+- **Direction**: `out` (default) the peer hears the leg interpreted, `in` the leg hears the peer interpreted, `both` both. `voice_id` is the voice the leg hears, `peer_voice_id` the voice the peer hears. A `both` session uses two slots of the concurrent session limit. Only the requested leg is touched: the in flow reads the join channel of the leg and plays on the leg, the peer call is never a media target.
+- **Voice flow**: speaker call to listener call. One session interprets a flow at a time (`ALREADY_INTERPRETING`).
 - **Utterance** (`interpret_utterances`): one translated sentence of a session, with the speaker call, the listener call, the text and the times.
 - **Languages**: `en-US`, `en-GB`, `es-ES`, `fr-FR`, `de-DE`, `it-IT`, `pt-BR`, `ja-JP`, `ko-KR`, `zh-CN`.
 - **Events**: `interpret_created`, `interpret_ended`, `interpret_deleted`, `interpret_utterance_created`, `interpret_utterance_failed`.

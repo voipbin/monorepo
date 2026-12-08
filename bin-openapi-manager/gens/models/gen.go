@@ -2228,6 +2228,27 @@ func (e FlowManagerActionOptionConnectInterpretSttProvider) Valid() bool {
 	}
 }
 
+// Defines values for FlowManagerActionOptionInterpretStartDirection.
+const (
+	FlowManagerActionOptionInterpretStartDirectionBoth FlowManagerActionOptionInterpretStartDirection = "both"
+	FlowManagerActionOptionInterpretStartDirectionIn   FlowManagerActionOptionInterpretStartDirection = "in"
+	FlowManagerActionOptionInterpretStartDirectionOut  FlowManagerActionOptionInterpretStartDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionInterpretStartDirection enum.
+func (e FlowManagerActionOptionInterpretStartDirection) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionInterpretStartDirectionBoth:
+		return true
+	case FlowManagerActionOptionInterpretStartDirectionIn:
+		return true
+	case FlowManagerActionOptionInterpretStartDirectionOut:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowManagerActionOptionInterpretStartProvider.
 const (
 	FlowManagerActionOptionInterpretStartProviderAws        FlowManagerActionOptionInterpretStartProvider = "aws"
@@ -2627,6 +2648,27 @@ func (e FlowManagerWebhookMethod) Valid() bool {
 	case FlowManagerWebhookMethodPost:
 		return true
 	case FlowManagerWebhookMethodPut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for InterpretManagerInterpretDirection.
+const (
+	InterpretManagerInterpretDirectionBoth InterpretManagerInterpretDirection = "both"
+	InterpretManagerInterpretDirectionIn   InterpretManagerInterpretDirection = "in"
+	InterpretManagerInterpretDirectionOut  InterpretManagerInterpretDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the InterpretManagerInterpretDirection enum.
+func (e InterpretManagerInterpretDirection) Valid() bool {
+	switch e {
+	case InterpretManagerInterpretDirectionBoth:
+		return true
+	case InterpretManagerInterpretDirectionIn:
+		return true
+	case InterpretManagerInterpretDirectionOut:
 		return true
 	default:
 		return false
@@ -4118,6 +4160,27 @@ func (e GetConversationsJSONBodyType) Valid() bool {
 	}
 }
 
+// Defines values for PostInterpretsJSONBodyDirection.
+const (
+	PostInterpretsJSONBodyDirectionBoth PostInterpretsJSONBodyDirection = "both"
+	PostInterpretsJSONBodyDirectionIn   PostInterpretsJSONBodyDirection = "in"
+	PostInterpretsJSONBodyDirectionOut  PostInterpretsJSONBodyDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the PostInterpretsJSONBodyDirection enum.
+func (e PostInterpretsJSONBodyDirection) Valid() bool {
+	switch e {
+	case PostInterpretsJSONBodyDirectionBoth:
+		return true
+	case PostInterpretsJSONBodyDirectionIn:
+		return true
+	case PostInterpretsJSONBodyDirectionOut:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostInterpretsJSONBodyProvider.
 const (
 	PostInterpretsJSONBodyProviderAws        PostInterpretsJSONBodyProvider = "aws"
@@ -4424,6 +4487,72 @@ const (
 func (e PostServiceAgentsFilesMultipartBodyType) Valid() bool {
 	switch e {
 	case Talk:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostServiceAgentsInterpretsJSONBodyDirection.
+const (
+	PostServiceAgentsInterpretsJSONBodyDirectionBoth PostServiceAgentsInterpretsJSONBodyDirection = "both"
+	PostServiceAgentsInterpretsJSONBodyDirectionIn   PostServiceAgentsInterpretsJSONBodyDirection = "in"
+	PostServiceAgentsInterpretsJSONBodyDirectionOut  PostServiceAgentsInterpretsJSONBodyDirection = "out"
+)
+
+// Valid indicates whether the value is a known member of the PostServiceAgentsInterpretsJSONBodyDirection enum.
+func (e PostServiceAgentsInterpretsJSONBodyDirection) Valid() bool {
+	switch e {
+	case PostServiceAgentsInterpretsJSONBodyDirectionBoth:
+		return true
+	case PostServiceAgentsInterpretsJSONBodyDirectionIn:
+		return true
+	case PostServiceAgentsInterpretsJSONBodyDirectionOut:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostServiceAgentsInterpretsJSONBodyProvider.
+const (
+	PostServiceAgentsInterpretsJSONBodyProviderAws        PostServiceAgentsInterpretsJSONBodyProvider = "aws"
+	PostServiceAgentsInterpretsJSONBodyProviderElevenlabs PostServiceAgentsInterpretsJSONBodyProvider = "elevenlabs"
+	PostServiceAgentsInterpretsJSONBodyProviderGcp        PostServiceAgentsInterpretsJSONBodyProvider = "gcp"
+	PostServiceAgentsInterpretsJSONBodyProviderPiper      PostServiceAgentsInterpretsJSONBodyProvider = "piper"
+)
+
+// Valid indicates whether the value is a known member of the PostServiceAgentsInterpretsJSONBodyProvider enum.
+func (e PostServiceAgentsInterpretsJSONBodyProvider) Valid() bool {
+	switch e {
+	case PostServiceAgentsInterpretsJSONBodyProviderAws:
+		return true
+	case PostServiceAgentsInterpretsJSONBodyProviderElevenlabs:
+		return true
+	case PostServiceAgentsInterpretsJSONBodyProviderGcp:
+		return true
+	case PostServiceAgentsInterpretsJSONBodyProviderPiper:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PostServiceAgentsInterpretsJSONBodySttProvider.
+const (
+	PostServiceAgentsInterpretsJSONBodySttProviderAws       PostServiceAgentsInterpretsJSONBodySttProvider = "aws"
+	PostServiceAgentsInterpretsJSONBodySttProviderGcp       PostServiceAgentsInterpretsJSONBodySttProvider = "gcp"
+	PostServiceAgentsInterpretsJSONBodySttProviderMoonshine PostServiceAgentsInterpretsJSONBodySttProvider = "moonshine"
+)
+
+// Valid indicates whether the value is a known member of the PostServiceAgentsInterpretsJSONBodySttProvider enum.
+func (e PostServiceAgentsInterpretsJSONBodySttProvider) Valid() bool {
+	switch e {
+	case PostServiceAgentsInterpretsJSONBodySttProviderAws:
+		return true
+	case PostServiceAgentsInterpretsJSONBodySttProviderGcp:
+		return true
+	case PostServiceAgentsInterpretsJSONBodySttProviderMoonshine:
 		return true
 	default:
 		return false
@@ -8422,12 +8551,12 @@ type FlowManagerActionOptionConnect struct {
 	// Example: false
 	InterpretKeepOriginalAudio *bool `json:"interpret_keep_original_audio,omitempty"`
 
-	// InterpretOriginLanguage Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded. Each interpreted call has its own interpretation session (see `interpret_speakers`).
+	// InterpretOriginLanguage Real-time voice interpretation. BCP47 language spoken on the call that runs this connect. If both `interpret_origin_language` and `interpret_peer_language` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation and a failed interpretation is recorded. One interpretation session is created on the call that runs this connect (see `interpret_speakers`).
 	//
 	// Example: en-US
 	InterpretOriginLanguage *string `json:"interpret_origin_language,omitempty"`
 
-	// InterpretOriginVoiceId Voice that the call that runs the connect hears.
+	// InterpretOriginVoiceId Voice that the call that runs the connect (the origin call) hears, spoken in `interpret_origin_language`. Used when the origin call hears the interpreted peer (`interpret_speakers` is `both` or `peer`).
 	//
 	// Example: 21m00Tcm4TlvDq8ikWAM
 	InterpretOriginVoiceId *string `json:"interpret_origin_voice_id,omitempty"`
@@ -8442,7 +8571,7 @@ type FlowManagerActionOptionConnect struct {
 	// Example: es-ES
 	InterpretPeerLanguage *string `json:"interpret_peer_language,omitempty"`
 
-	// InterpretPeerVoiceId Voice that the connected call hears.
+	// InterpretPeerVoiceId Voice that the connected call hears, spoken in `interpret_peer_language`. Used when the connected call hears the interpreted origin call (`interpret_speakers` is `both` or `origin`).
 	//
 	// Example: AZnzlk1XvdvUeBnXmlld
 	InterpretPeerVoiceId *string `json:"interpret_peer_voice_id,omitempty"`
@@ -8452,7 +8581,7 @@ type FlowManagerActionOptionConnect struct {
 	// Example: elevenlabs
 	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
 
-	// InterpretSpeakers Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
+	// InterpretSpeakers Which speech is interpreted. The interpretation is one session on the call that runs this connect (the origin call), and this value maps to its direction. `both` (default) is direction `both`, the session consumes 2 of the concurrent interpretation limit. `origin` is direction `out`: the connected call hears the origin call interpreted. `peer` is direction `in`: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
 	//
 	// Example: both
 	InterpretSpeakers *FlowManagerActionOptionConnectInterpretSpeakers `json:"interpret_speakers,omitempty"`
@@ -8483,7 +8612,7 @@ type FlowManagerActionOptionConnectAnonymous string
 // Example: elevenlabs
 type FlowManagerActionOptionConnectInterpretProvider string
 
-// FlowManagerActionOptionConnectInterpretSpeakers Which calls are interpreted. `origin` interprets the call that runs this connect, `peer` interprets the connected call, `both` (default) interprets both. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
+// FlowManagerActionOptionConnectInterpretSpeakers Which speech is interpreted. The interpretation is one session on the call that runs this connect (the origin call), and this value maps to its direction. `both` (default) is direction `both`, the session consumes 2 of the concurrent interpretation limit. `origin` is direction `out`: the connected call hears the origin call interpreted. `peer` is direction `in`: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
 //
 // Example: both
 type FlowManagerActionOptionConnectInterpretSpeakers string
@@ -8674,6 +8803,11 @@ type FlowManagerActionOptionHangup struct {
 
 // FlowManagerActionOptionInterpretStart Starts the real-time voice interpretation of the call of the activeflow, which must be joined to a two party connect. Only the call of the activeflow is interpreted: its speech is translated into `peer_language` for the other party. A failure is logged and the flow continues.
 type FlowManagerActionOptionInterpretStart struct {
+	// Direction Which speech is interpreted, relative to the call of the activeflow. `out` (default): the other party hears this call interpreted. `in`: this call hears the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit.
+	//
+	// Example: out
+	Direction *FlowManagerActionOptionInterpretStartDirection `json:"direction,omitempty"`
+
 	// KeepOriginalAudio If true, the original voice stays audible but attenuated. Default false, the original voice is silenced.
 	//
 	// Example: false
@@ -8694,7 +8828,7 @@ type FlowManagerActionOptionInterpretStart struct {
 	// Example: es-ES
 	PeerLanguage *string `json:"peer_language,omitempty"`
 
-	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`).
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected when `direction` is `in`.
 	//
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
@@ -8708,7 +8842,17 @@ type FlowManagerActionOptionInterpretStart struct {
 	//
 	// Example: gcp
 	SttProvider *FlowManagerActionOptionInterpretStartSttProvider `json:"stt_provider,omitempty"`
+
+	// VoiceId Voice that the call of the activeflow hears (spoken in `language`). Used when `direction` is `in` or `both`; it is rejected when `direction` is `out`.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	VoiceId *string `json:"voice_id,omitempty"`
 }
+
+// FlowManagerActionOptionInterpretStartDirection Which speech is interpreted, relative to the call of the activeflow. `out` (default): the other party hears this call interpreted. `in`: this call hears the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit.
+//
+// Example: out
+type FlowManagerActionOptionInterpretStartDirection string
 
 // FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
 //
@@ -9205,6 +9349,11 @@ type InterpretManagerInterpret struct {
 	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
 	CustomerId *string `json:"customer_id,omitempty"`
 
+	// Direction Which speech is interpreted, relative to the call `call_id` (the requested leg). `out`: the other party hears the speech of this call interpreted. `in`: this call hears the speech of the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit. Only this call is controlled; nothing is done to the media of the other call.
+	//
+	// Example: out
+	Direction *InterpretManagerInterpretDirection `json:"direction,omitempty"`
+
 	// EndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
 	//
 	// Example: call_hangup
@@ -9240,7 +9389,7 @@ type InterpretManagerInterpret struct {
 	// Example: es-ES
 	PeerLanguage *string `json:"peer_language,omitempty"`
 
-	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`).
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used by the `out` flow.
 	//
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
@@ -9304,7 +9453,17 @@ type InterpretManagerInterpret struct {
 	//
 	// Example: 14
 	UtteranceCount *int `json:"utterance_count,omitempty"`
+
+	// VoiceId Voice that the call `call_id` hears (spoken in `language`). Used by the `in` flow. Empty when the direction is `out`.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	VoiceId *string `json:"voice_id,omitempty"`
 }
+
+// InterpretManagerInterpretDirection Which speech is interpreted, relative to the call `call_id` (the requested leg). `out`: the other party hears the speech of this call interpreted. `in`: this call hears the speech of the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit. Only this call is controlled; nothing is done to the media of the other call.
+//
+// Example: out
+type InterpretManagerInterpretDirection string
 
 // InterpretManagerInterpretEndReason Why the interpretation ended. api_stop: stopped by the API. flow_stop: stopped by the interpret_stop action or a failed connect. call_hangup: one of the calls hung up. structure_changed: the call is not a two party connect any more. failure: failed while running. start_failed: could not start.
 //
@@ -13597,6 +13756,11 @@ type PostInterpretsJSONBody struct {
 	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
 	CallId string `json:"call_id"`
 
+	// Direction Which speech is interpreted, relative to the call `call_id` (the requested leg). `out` (default when omitted): the other party hears the speech of this call interpreted. `in`: this call hears the speech of the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit. Only the requested call is controlled; the media of the other call is never changed.
+	//
+	// Example: out
+	Direction *PostInterpretsJSONBodyDirection `json:"direction,omitempty"`
+
 	// KeepOriginalAudio If true, the original voice stays audible but attenuated by `original_attenuation_db`. Default false: the original voice is silenced.
 	//
 	// Example: false
@@ -13617,7 +13781,7 @@ type PostInterpretsJSONBody struct {
 	// Example: es-ES
 	PeerLanguage string `json:"peer_language"`
 
-	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). The value depends on the provider.
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `in`. The value depends on the provider.
 	//
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
@@ -13631,7 +13795,15 @@ type PostInterpretsJSONBody struct {
 	//
 	// Example: gcp
 	SttProvider *PostInterpretsJSONBodySttProvider `json:"stt_provider,omitempty"`
+
+	// VoiceId Voice that the call `call_id` hears (spoken in `language`). Used when `direction` is `in` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `out`. The value depends on the provider.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	VoiceId *string `json:"voice_id,omitempty"`
 }
+
+// PostInterpretsJSONBodyDirection defines parameters for PostInterprets.
+type PostInterpretsJSONBodyDirection string
 
 // PostInterpretsJSONBodyProvider defines parameters for PostInterprets.
 type PostInterpretsJSONBodyProvider string
@@ -14861,6 +15033,89 @@ type PostServiceAgentsFilesMultipartBody struct {
 // PostServiceAgentsFilesMultipartBodyType defines parameters for PostServiceAgentsFiles.
 type PostServiceAgentsFilesMultipartBodyType string
 
+// GetServiceAgentsInterpretsParams defines parameters for GetServiceAgentsInterprets.
+type GetServiceAgentsInterpretsParams struct {
+	// CallId The call whose sessions are listed. The ID returned from the `GET /service_agents/calls` response.
+	CallId string `form:"call_id" json:"call_id"`
+
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
+// PostServiceAgentsInterpretsJSONBody defines parameters for PostServiceAgentsInterprets.
+type PostServiceAgentsInterpretsJSONBody struct {
+	// CallId The call whose speech is interpreted into `peer_language`. The other call of the connect is found automatically. The ID returned from the `POST /calls` or `GET /calls` response.
+	//
+	// Example: a1b2c3d4-e5f6-7890-abcd-ef1234567890
+	CallId string `json:"call_id"`
+
+	// Direction Which speech is interpreted, relative to the call `call_id` (the requested leg). `out` (default when omitted): the other party hears the speech of this call interpreted. `in`: this call hears the speech of the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit. Only the requested call is controlled; the media of the other call is never changed.
+	//
+	// Example: out
+	Direction *PostServiceAgentsInterpretsJSONBodyDirection `json:"direction,omitempty"`
+
+	// KeepOriginalAudio If true, the original voice stays audible but attenuated by `original_attenuation_db`. Default false: the original voice is silenced.
+	//
+	// Example: false
+	KeepOriginalAudio *bool `json:"keep_original_audio,omitempty"`
+
+	// Language BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES, fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
+	//
+	// Example: en-US
+	Language string `json:"language"`
+
+	// OriginalAttenuationDb Attenuation of the original voice in dB. Used only with `keep_original_audio`. Default 12.
+	//
+	// Example: 12
+	OriginalAttenuationDb *int `json:"original_attenuation_db,omitempty"`
+
+	// PeerLanguage BCP47 language that the other party hears. It must differ from `language`.
+	//
+	// Example: es-ES
+	PeerLanguage string `json:"peer_language"`
+
+	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `in`. The value depends on the provider.
+	//
+	// Example: AZnzlk1XvdvUeBnXmlld
+	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
+
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.
+	//
+	// Example: elevenlabs
+	Provider *PostServiceAgentsInterpretsJSONBodyProvider `json:"provider,omitempty"`
+
+	// SttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only; for another `language` the platform default order is used.
+	//
+	// Example: gcp
+	SttProvider *PostServiceAgentsInterpretsJSONBodySttProvider `json:"stt_provider,omitempty"`
+
+	// VoiceId Voice that the call `call_id` hears (spoken in `language`). Used when `direction` is `in` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `out`. The value depends on the provider.
+	//
+	// Example: 21m00Tcm4TlvDq8ikWAM
+	VoiceId *string `json:"voice_id,omitempty"`
+}
+
+// PostServiceAgentsInterpretsJSONBodyDirection defines parameters for PostServiceAgentsInterprets.
+type PostServiceAgentsInterpretsJSONBodyDirection string
+
+// PostServiceAgentsInterpretsJSONBodyProvider defines parameters for PostServiceAgentsInterprets.
+type PostServiceAgentsInterpretsJSONBodyProvider string
+
+// PostServiceAgentsInterpretsJSONBodySttProvider defines parameters for PostServiceAgentsInterprets.
+type PostServiceAgentsInterpretsJSONBodySttProvider string
+
+// GetServiceAgentsInterpretsIdUtterancesParams defines parameters for GetServiceAgentsInterpretsIdUtterances.
+type GetServiceAgentsInterpretsIdUtterancesParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
 // PutServiceAgentsMeJSONBody defines parameters for PutServiceAgentsMe.
 type PutServiceAgentsMeJSONBody struct {
 	// Detail Additional details about the agent. Omit to leave unchanged.
@@ -15948,6 +16203,9 @@ type PostServiceAgentsConversationsIdMessagesJSONRequestBody PostServiceAgentsCo
 
 // PostServiceAgentsFilesMultipartRequestBody defines body for PostServiceAgentsFiles for multipart/form-data ContentType.
 type PostServiceAgentsFilesMultipartRequestBody PostServiceAgentsFilesMultipartBody
+
+// PostServiceAgentsInterpretsJSONRequestBody defines body for PostServiceAgentsInterprets for application/json ContentType.
+type PostServiceAgentsInterpretsJSONRequestBody PostServiceAgentsInterpretsJSONBody
 
 // PutServiceAgentsMeJSONRequestBody defines body for PutServiceAgentsMe for application/json ContentType.
 type PutServiceAgentsMeJSONRequestBody PutServiceAgentsMeJSONBody

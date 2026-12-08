@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"sync"
 	"testing"
 	"time"
@@ -41,6 +42,8 @@ var (
 	idOriginSpk  = tid(9)
 	idPeerSpk    = tid(10)
 	idHost       = tid(11)
+	idInSpk      = tid(12)
+	idInTr       = tid(13)
 )
 
 var testNow = time.Date(2026, time.December, 4, 10, 0, 0, 0, time.UTC)
@@ -185,6 +188,9 @@ type fakeDB struct {
 	onBind    func(id uuid.UUID)
 	binds     []uuid.UUID
 	bindTries int
+
+	// the flows whose rotation was leased
+	leases []interpret.Flow
 }
 
 // useFakeDB makes the database mock a compare-and-set state machine over the given rows.
@@ -272,13 +278,34 @@ func (fx *fixture) useFakeDB(rows ...*interpret.Interpret) *fakeDB {
 		return true, nil
 	}).AnyTimes()
 
-	fx.db.EXPECT().InterpretRotateLease(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(true, nil).AnyTimes()
-	fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, id uuid.UUID, generation int, newID uuid.UUID, prevID uuid.UUID, next time.Time) (bool, error) {
+	fx.db.EXPECT().InterpretRotateLease(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ uuid.UUID, kind interpret.Flow, _ time.Time, _ time.Time) (bool, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			f.leases = append(f.leases, kind)
+
+			return true, nil
+		}).AnyTimes()
+	fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, id uuid.UUID, kind interpret.Flow, generation int, newID uuid.UUID, prevID uuid.UUID, next time.Time) (bool, error) {
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			r, ok := f.rows[id]
-			if !ok || r.Status != interpret.StatusProgressing || r.TranscribeGeneration != generation {
+			if !ok || r.Status != interpret.StatusProgressing {
+				return false, nil
+			}
+			if kind == interpret.FlowIn {
+				if r.InTranscribeGeneration != generation {
+					return false, nil
+				}
+				r.InTranscribeGeneration++
+				r.InTranscribeID = newID
+				r.InPrevTranscribeID = prevID
+				r.InTMRotate = &next
+
+				return true, nil
+			}
+			if r.TranscribeGeneration != generation {
 				return false, nil
 			}
 			r.TranscribeGeneration++
@@ -287,6 +314,30 @@ func (fx *fixture) useFakeDB(rows ...*interpret.Interpret) *fakeDB {
 			r.TMRotate = &next
 
 			return true, nil
+		}).AnyTimes()
+
+	// the list that the tests of the flow keys need: the equal filters of the call, the status and the deleted flag
+	fx.db.EXPECT().InterpretList(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ uint64, _ string, filters map[interpret.Field]any) ([]*interpret.Interpret, error) {
+			f.mu.Lock()
+			defer f.mu.Unlock()
+			res := []*interpret.Interpret{}
+			for _, r := range f.rows {
+				if v, ok := filters[interpret.FieldCallID]; ok && r.CallID != v.(uuid.UUID) {
+					continue
+				}
+				if v, ok := filters[interpret.FieldStatus]; ok && r.Status != v.(interpret.Status) {
+					continue
+				}
+				if v, ok := filters[interpret.FieldDeleted]; ok && !v.(bool) && isDeletedRow(r) {
+					continue
+				}
+				c := *r
+				res = append(res, &c)
+			}
+			sort.Slice(res, func(a, b int) bool { return res[a].ID.String() < res[b].ID.String() })
+
+			return res, nil
 		}).AnyTimes()
 
 	unbound := func(r *interpret.Interpret) bool {
@@ -374,6 +425,15 @@ func applyFields(r *interpret.Interpret, fields map[interpret.Field]any) {
 		case interpret.FieldTMRotate:
 			tm := v.(time.Time)
 			r.TMRotate = &tm
+		case interpret.FieldInTMRotate:
+			tm := v.(time.Time)
+			r.InTMRotate = &tm
+		case interpret.FieldInTranscribeID:
+			r.InTranscribeID = v.(uuid.UUID)
+		case interpret.FieldInSpeakingID:
+			r.InSpeakingID = v.(uuid.UUID)
+		case interpret.FieldInSpeakingPodID:
+			r.InSpeakingPodID = v.(string)
 		case interpret.FieldTranscribeID:
 			r.TranscribeID = v.(uuid.UUID)
 		case interpret.FieldSpeakingID:
@@ -396,6 +456,13 @@ func (f *fakeDB) mutate(id uuid.UUID, fn func(r *interpret.Interpret)) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	fn(f.rows[id])
+}
+
+func (f *fakeDB) leaseLog() []interpret.Flow {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+
+	return append([]interpret.Flow(nil), f.leases...)
 }
 
 func (f *fakeDB) casLog() []string {

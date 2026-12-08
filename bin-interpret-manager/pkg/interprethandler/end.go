@@ -122,8 +122,8 @@ func (h *interpretHandler) cleanupRun(ctx context.Context, id uuid.UUID) (bool, 
 	return true, nil
 }
 
-// cleanupMedia undoes everything a start may have done to the calls and the media services: it restores
-// the original voice, stops the speech recognition and synthesis and releases the keys. It is idempotent
+// cleanupMedia undoes everything a start may have done to the calls and the media services: for every flow it
+// restores the original voice, stops the speech recognition and synthesis, and it releases the keys. It is idempotent
 // and does not look at the status, so a start that lost a race with the end can run it for what it created
 // after the end read the row.
 func (h *interpretHandler) cleanupMedia(ctx context.Context, row *interpret.Interpret) error {
@@ -132,27 +132,42 @@ func (h *interpretHandler) cleanupMedia(ctx context.Context, row *interpret.Inte
 		"interpret_id": row.ID,
 	})
 
-	// 1. restore the original voice of the own call only (a peer row that was never bound has none)
+	flows := flowsOf(row)
+
+	// 1. restore the original voice of the own call only (a peer row that was never bound has none). Every flow is
+	// tried, a failure of one must not keep the other from being restored, and the first failure is returned before
+	// anything is stopped so that the reaper retries it.
 	if row.CallID != uuid.Nil {
-		if errVolume := h.reqHandler.CallV1CallVolumeSet(ctx, row.CallID, 0); errVolume != nil && !isNotFound(errVolume) {
-			return fmt.Errorf("could not restore the volume of the call: %w", errVolume)
-		}
-	}
-
-	// 2. stop the speech recognition. A failure here leaves an orphan that the sweep removes.
-	for _, tid := range []uuid.UUID{row.TranscribeID, row.PrevTranscribeID} {
-		h.stopTranscribe(ctx, tid)
-	}
-
-	// 3. stop the speech synthesis
-	if row.SpeakingID != uuid.Nil {
-		if row.SpeakingPodID != "" {
-			if _, errStop := h.reqHandler.TTSV1SpeakingStop(ctx, row.SpeakingPodID, row.SpeakingID); errStop != nil && !isNotFound(errStop) {
-				log.Debugf("Could not stop the speaking. err: %v", errStop)
+		var firstErr error
+		for _, f := range flows {
+			if errVolume := h.setVolume(ctx, row, f, 0); errVolume != nil && !isNotFound(errVolume) {
+				log.Errorf("Could not restore the volume. flow: %s, err: %v", f.kind, errVolume)
+				if firstErr == nil {
+					firstErr = fmt.Errorf("could not restore the volume of the %s flow of the call: %w", f.kind, errVolume)
+				}
 			}
 		}
-		if _, errDelete := h.reqHandler.TTSV1SpeakingDelete(ctx, row.SpeakingID); errDelete != nil && !isNotFound(errDelete) {
-			log.Debugf("Could not delete the speaking. err: %v", errDelete)
+		if firstErr != nil {
+			return firstErr
+		}
+	}
+
+	for _, f := range flows {
+		// 2. stop the speech recognition. A failure here leaves an orphan that the sweep removes.
+		for _, tid := range []uuid.UUID{f.transcribeID, f.prevTranscribeID} {
+			h.stopTranscribe(ctx, tid, f.kind)
+		}
+
+		// 3. stop the speech synthesis
+		if f.speakingID != uuid.Nil {
+			if f.speakingPodID != "" {
+				if _, errStop := h.reqHandler.TTSV1SpeakingStop(ctx, f.speakingPodID, f.speakingID); errStop != nil && !isNotFound(errStop) {
+					log.Debugf("Could not stop the speaking. err: %v", errStop)
+				}
+			}
+			if _, errDelete := h.reqHandler.TTSV1SpeakingDelete(ctx, f.speakingID); errDelete != nil && !isNotFound(errDelete) {
+				log.Debugf("Could not delete the speaking. err: %v", errDelete)
+			}
 		}
 	}
 
@@ -198,8 +213,9 @@ const lateCleanupAttempts = 5
 // lateCleanupBackoff is a variable so that the tests do not wait.
 var lateCleanupBackoff = 3 * time.Second
 
-// stopTranscribe stops and deletes one transcribe of the session. It never fails.
-func (h *interpretHandler) stopTranscribe(ctx context.Context, id uuid.UUID) {
+// stopTranscribe stops and deletes one transcribe of the session. It never fails. The flow tells which key the
+// transcribe has, an empty flow (an orphan of the sweep) removes both keys.
+func (h *interpretHandler) stopTranscribe(ctx context.Context, id uuid.UUID, kind interpret.Flow) {
 	if id == uuid.Nil {
 		return
 	}
@@ -213,7 +229,7 @@ func (h *interpretHandler) stopTranscribe(ctx context.Context, id uuid.UUID) {
 		if !isNotFound(err) {
 			log.Debugf("Could not get the transcribe. err: %v", err)
 		}
-		_ = h.cache.TranscribeDelete(ctx, id)
+		h.transcribeDelete(ctx, kind, id)
 		return
 	}
 
@@ -223,5 +239,5 @@ func (h *interpretHandler) stopTranscribe(ctx context.Context, id uuid.UUID) {
 	if _, errDelete := h.reqHandler.TranscribeV1TranscribeDelete(ctx, id); errDelete != nil && !isNotFound(errDelete) {
 		log.Debugf("Could not delete the transcribe. err: %v", errDelete)
 	}
-	_ = h.cache.TranscribeDelete(ctx, id)
+	h.transcribeDelete(ctx, kind, id)
 }

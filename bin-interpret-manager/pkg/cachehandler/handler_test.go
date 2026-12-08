@@ -39,6 +39,8 @@ var (
 	idA = uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000001")
 	idB = uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000002")
 	idC = uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000003")
+
+	idListener = uuid.FromStringOrNil("a0000000-0000-4000-8000-0000000000f1")
 )
 
 func Test_Connect(t *testing.T) {
@@ -75,6 +77,19 @@ func Test_sessionKeys(t *testing.T) {
 			},
 			release: func(h *handler, ctx context.Context, owner uuid.UUID, session uuid.UUID) error {
 				return h.CallSessionRelease(ctx, owner, session)
+			},
+		},
+		{
+			name:      "flow",
+			keyFormat: "interpret:flow:" + idA.String() + ":" + idListener.String(),
+			acquire: func(h *handler, ctx context.Context, owner uuid.UUID, session uuid.UUID) (bool, error) {
+				return h.FlowSessionAcquire(ctx, owner, idListener, session)
+			},
+			get: func(h *handler, ctx context.Context, owner uuid.UUID) (uuid.UUID, error) {
+				return h.FlowSessionGet(ctx, owner, idListener)
+			},
+			release: func(h *handler, ctx context.Context, owner uuid.UUID, session uuid.UUID) error {
+				return h.FlowSessionRelease(ctx, owner, idListener, session)
 			},
 		},
 	}

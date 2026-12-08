@@ -10,7 +10,7 @@ A transcription session associating a call/conference/recording with an STT prov
 |-------|------|-------------|
 | `id` | UUID | Primary key. Caller-settable (optional) on `Start`: if the caller supplies a non-nil `id`, it is used as-is (subject to the pre-check/TOCTOU handling below); if omitted, the server generates one, unchanged from prior behavior. |
 | `customer_id` | UUID | Owning tenant |
-| `reference_type` | string | Type of resource being transcribed (call, conference, recording) |
+| `reference_type` | string | Type of resource being transcribed (`call`, `confbridge`, `recording`, and the internal `call_join`: the join channel of a call, direction `in` only) |
 | `reference_id` | UUID | ID of the resource being transcribed |
 | `language` | string | BCP47 language code (e.g., `en-US`, `ko-KR`) |
 | `direction` | enum | Audio direction: `in`, `out`, or `both` |

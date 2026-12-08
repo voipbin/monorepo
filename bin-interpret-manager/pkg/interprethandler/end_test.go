@@ -480,7 +480,7 @@ func Test_stopTranscribe(t *testing.T) {
 			fx := newFixture(t)
 			tt.setup(fx)
 
-			fx.h.stopTranscribe(context.Background(), tt.id)
+			fx.h.stopTranscribe(context.Background(), tt.id, interpret.FlowOut)
 		})
 	}
 }

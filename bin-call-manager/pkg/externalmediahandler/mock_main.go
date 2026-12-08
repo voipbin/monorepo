@@ -13,6 +13,8 @@ import (
 	context "context"
 	ari "monorepo/bin-call-manager/models/ari"
 	bridge "monorepo/bin-call-manager/models/bridge"
+	call "monorepo/bin-call-manager/models/call"
+	channel "monorepo/bin-call-manager/models/channel"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	reflect "reflect"
 
@@ -56,6 +58,21 @@ func (m *MockExternalMediaHandler) ARIPlaybackFinished(ctx context.Context, cn *
 func (mr *MockExternalMediaHandlerMockRecorder) ARIPlaybackFinished(ctx, cn, e any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ARIPlaybackFinished", reflect.TypeOf((*MockExternalMediaHandler)(nil).ARIPlaybackFinished), ctx, cn, e)
+}
+
+// FindJoinChannel mocks base method.
+func (m *MockExternalMediaHandler) FindJoinChannel(ctx context.Context, c *call.Call) (*channel.Channel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FindJoinChannel", ctx, c)
+	ret0, _ := ret[0].(*channel.Channel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FindJoinChannel indicates an expected call of FindJoinChannel.
+func (mr *MockExternalMediaHandlerMockRecorder) FindJoinChannel(ctx, c any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FindJoinChannel", reflect.TypeOf((*MockExternalMediaHandler)(nil).FindJoinChannel), ctx, c)
 }
 
 // Get mocks base method.

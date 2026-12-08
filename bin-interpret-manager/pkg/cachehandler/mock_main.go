@@ -100,6 +100,49 @@ func (mr *MockCacheHandlerMockRecorder) ConfbridgeSetAdd(ctx, confbridgeID, inte
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeSetAdd", reflect.TypeOf((*MockCacheHandler)(nil).ConfbridgeSetAdd), ctx, confbridgeID, interpretID)
 }
 
+// ConfbridgeSetDirAdd mocks base method.
+func (m *MockCacheHandler) ConfbridgeSetDirAdd(ctx context.Context, confbridgeID, interpretID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConfbridgeSetDirAdd", ctx, confbridgeID, interpretID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ConfbridgeSetDirAdd indicates an expected call of ConfbridgeSetDirAdd.
+func (mr *MockCacheHandlerMockRecorder) ConfbridgeSetDirAdd(ctx, confbridgeID, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeSetDirAdd", reflect.TypeOf((*MockCacheHandler)(nil).ConfbridgeSetDirAdd), ctx, confbridgeID, interpretID)
+}
+
+// ConfbridgeSetDirMembers mocks base method.
+func (m *MockCacheHandler) ConfbridgeSetDirMembers(ctx context.Context, confbridgeID uuid.UUID) ([]uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConfbridgeSetDirMembers", ctx, confbridgeID)
+	ret0, _ := ret[0].([]uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConfbridgeSetDirMembers indicates an expected call of ConfbridgeSetDirMembers.
+func (mr *MockCacheHandlerMockRecorder) ConfbridgeSetDirMembers(ctx, confbridgeID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeSetDirMembers", reflect.TypeOf((*MockCacheHandler)(nil).ConfbridgeSetDirMembers), ctx, confbridgeID)
+}
+
+// ConfbridgeSetDirRemove mocks base method.
+func (m *MockCacheHandler) ConfbridgeSetDirRemove(ctx context.Context, confbridgeID, interpretID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConfbridgeSetDirRemove", ctx, confbridgeID, interpretID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ConfbridgeSetDirRemove indicates an expected call of ConfbridgeSetDirRemove.
+func (mr *MockCacheHandlerMockRecorder) ConfbridgeSetDirRemove(ctx, confbridgeID, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeSetDirRemove", reflect.TypeOf((*MockCacheHandler)(nil).ConfbridgeSetDirRemove), ctx, confbridgeID, interpretID)
+}
+
 // ConfbridgeSetMembers mocks base method.
 func (m *MockCacheHandler) ConfbridgeSetMembers(ctx context.Context, confbridgeID uuid.UUID) ([]uuid.UUID, error) {
 	m.ctrl.T.Helper()
@@ -199,6 +242,65 @@ func (m *MockCacheHandler) FailReset(ctx context.Context, interpretID uuid.UUID)
 func (mr *MockCacheHandlerMockRecorder) FailReset(ctx, interpretID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FailReset", reflect.TypeOf((*MockCacheHandler)(nil).FailReset), ctx, interpretID)
+}
+
+// FlowSessionAcquire mocks base method.
+func (m *MockCacheHandler) FlowSessionAcquire(ctx context.Context, speakerCallID, listenerCallID, interpretID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowSessionAcquire", ctx, speakerCallID, listenerCallID, interpretID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowSessionAcquire indicates an expected call of FlowSessionAcquire.
+func (mr *MockCacheHandlerMockRecorder) FlowSessionAcquire(ctx, speakerCallID, listenerCallID, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowSessionAcquire", reflect.TypeOf((*MockCacheHandler)(nil).FlowSessionAcquire), ctx, speakerCallID, listenerCallID, interpretID)
+}
+
+// FlowSessionAge mocks base method.
+func (m *MockCacheHandler) FlowSessionAge(ctx context.Context, speakerCallID, listenerCallID uuid.UUID) (time.Duration, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowSessionAge", ctx, speakerCallID, listenerCallID)
+	ret0, _ := ret[0].(time.Duration)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowSessionAge indicates an expected call of FlowSessionAge.
+func (mr *MockCacheHandlerMockRecorder) FlowSessionAge(ctx, speakerCallID, listenerCallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowSessionAge", reflect.TypeOf((*MockCacheHandler)(nil).FlowSessionAge), ctx, speakerCallID, listenerCallID)
+}
+
+// FlowSessionGet mocks base method.
+func (m *MockCacheHandler) FlowSessionGet(ctx context.Context, speakerCallID, listenerCallID uuid.UUID) (uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowSessionGet", ctx, speakerCallID, listenerCallID)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowSessionGet indicates an expected call of FlowSessionGet.
+func (mr *MockCacheHandlerMockRecorder) FlowSessionGet(ctx, speakerCallID, listenerCallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowSessionGet", reflect.TypeOf((*MockCacheHandler)(nil).FlowSessionGet), ctx, speakerCallID, listenerCallID)
+}
+
+// FlowSessionRelease mocks base method.
+func (m *MockCacheHandler) FlowSessionRelease(ctx context.Context, speakerCallID, listenerCallID, interpretID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowSessionRelease", ctx, speakerCallID, listenerCallID, interpretID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// FlowSessionRelease indicates an expected call of FlowSessionRelease.
+func (mr *MockCacheHandlerMockRecorder) FlowSessionRelease(ctx, speakerCallID, listenerCallID, interpretID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowSessionRelease", reflect.TypeOf((*MockCacheHandler)(nil).FlowSessionRelease), ctx, speakerCallID, listenerCallID, interpretID)
 }
 
 // LockAcquire mocks base method.
@@ -346,6 +448,49 @@ func (m *MockCacheHandler) TranscribeGet(ctx context.Context, transcribeID uuid.
 func (mr *MockCacheHandlerMockRecorder) TranscribeGet(ctx, transcribeID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeGet", reflect.TypeOf((*MockCacheHandler)(nil).TranscribeGet), ctx, transcribeID)
+}
+
+// TranscribeInDelete mocks base method.
+func (m *MockCacheHandler) TranscribeInDelete(ctx context.Context, transcribeID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeInDelete", ctx, transcribeID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// TranscribeInDelete indicates an expected call of TranscribeInDelete.
+func (mr *MockCacheHandlerMockRecorder) TranscribeInDelete(ctx, transcribeID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeInDelete", reflect.TypeOf((*MockCacheHandler)(nil).TranscribeInDelete), ctx, transcribeID)
+}
+
+// TranscribeInGet mocks base method.
+func (m *MockCacheHandler) TranscribeInGet(ctx context.Context, transcribeID uuid.UUID) (*TranscribeValue, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeInGet", ctx, transcribeID)
+	ret0, _ := ret[0].(*TranscribeValue)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TranscribeInGet indicates an expected call of TranscribeInGet.
+func (mr *MockCacheHandlerMockRecorder) TranscribeInGet(ctx, transcribeID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeInGet", reflect.TypeOf((*MockCacheHandler)(nil).TranscribeInGet), ctx, transcribeID)
+}
+
+// TranscribeInSet mocks base method.
+func (m *MockCacheHandler) TranscribeInSet(ctx context.Context, transcribeID uuid.UUID, value *TranscribeValue) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TranscribeInSet", ctx, transcribeID, value)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// TranscribeInSet indicates an expected call of TranscribeInSet.
+func (mr *MockCacheHandlerMockRecorder) TranscribeInSet(ctx, transcribeID, value any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TranscribeInSet", reflect.TypeOf((*MockCacheHandler)(nil).TranscribeInSet), ctx, transcribeID, value)
 }
 
 // TranscribeSet mocks base method.

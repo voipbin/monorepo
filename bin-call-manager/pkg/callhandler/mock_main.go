@@ -805,3 +805,17 @@ func (mr *MockCallHandlerMockRecorder) VolumeSet(ctx, id, rxGain any) *gomock.Ca
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VolumeSet", reflect.TypeOf((*MockCallHandler)(nil).VolumeSet), ctx, id, rxGain)
 }
+
+// VolumeSetJoin mocks base method.
+func (m *MockCallHandler) VolumeSetJoin(ctx context.Context, id uuid.UUID, rxGain float64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VolumeSetJoin", ctx, id, rxGain)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// VolumeSetJoin indicates an expected call of VolumeSetJoin.
+func (mr *MockCallHandlerMockRecorder) VolumeSetJoin(ctx, id, rxGain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VolumeSetJoin", reflect.TypeOf((*MockCallHandler)(nil).VolumeSetJoin), ctx, id, rxGain)
+}

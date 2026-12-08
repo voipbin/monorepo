@@ -77,6 +77,8 @@ This service uses two queues simultaneously:
 | GET | `/v1/transcribes/{uuid}/health-check` | Session liveness check |
 | POST | `/v1/transcribes/{uuid}/stop` | Stop active streaming session |
 
+**Reference types:** `Start` accepts `recording`, `call`, `confbridge` and `call_join`; any other value is `unsupported reference type`. `call_join` is internal (started by interpret-manager for the in direction of an interpretation, not reachable from the public API). Its `reference_id` is a call id and it is handled like `call` for the validity check (the call must be alive), `Stop` and `health-check`. It accepts the direction `in` only: any other value (including an empty or invalid one, which is not normalized to `both`) is rejected before a streaming is started. The streaming handler passes the reference type to call-manager as the external media reference type, which spies on the join channel of the call.
+
 The `host_id` is a random UUID (`uuid.Must(uuid.NewV4())`) generated fresh in `cmd/transcribe-manager/main.go` each time the process starts — it is not `POD_IP` or any other pod identity. It is stored on the session record so callers can route per-pod RPCs using this value, but it changes on every process restart, not just when the underlying pod IP changes.
 
 See [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md) for the general per-pod queue pattern (naming convention, volatile queue declaration). That doc's example identity source is `POD_IP`; this service instead uses a process-lifetime random UUID as its identity source.

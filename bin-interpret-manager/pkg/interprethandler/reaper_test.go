@@ -108,7 +108,7 @@ func Test_reapOnce(t *testing.T) {
 		fx := newFixture(t)
 		fx.db.EXPECT().InterpretReapCandidates(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(&interpret.ReapCandidates{RotateDue: []*interpret.Interpret{testRow(interpret.StatusProgressing)}}, nil)
 		fx.expectNoUnboundRows()
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(false, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(false, nil)
 		fx.h.reapOnce(context.Background())
 	})
 }
@@ -116,20 +116,20 @@ func Test_reapOnce(t *testing.T) {
 func Test_rotate(t *testing.T) {
 	t.Run("lease error", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(false, errors.New("db down"))
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(false, errors.New("db down"))
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
 	})
 
 	t.Run("session left progressing before the rotation", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusEnding), nil)
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
 	})
 
 	t.Run("read error", func(t *testing.T) {
 		fx := newFixture(t)
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(nil, errors.New("db down"))
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
 	})
@@ -147,14 +147,14 @@ func Test_rotate(t *testing.T) {
 		row.TranscribeGeneration = 3
 		since := testNow.Add(-rotationAge).UnixMilli()
 
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{Session: idSession, SinceMilli: since}, nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(3)
 		// strict: only the call of the session is named
 		fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), cucustomer.IDInterpretManagerRotate, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, 3, tid(601), idOriginTr, testNow.Add(rotationAge)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, 3, tid(601), idOriginTr, testNow.Add(rotationAge)).Return(true, nil)
 		allowRetire(fx)
 
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
@@ -167,13 +167,13 @@ func Test_rotate(t *testing.T) {
 		row.STTProvider = "moonshine"
 		since := testNow.Add(-rotationAge).UnixMilli()
 
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(row, nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{Session: idSession, SinceMilli: since}, nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(3)
 		fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), cucustomer.IDInterpretManagerRotate, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), tmtranscribe.ProviderMoonshine, gomock.Any()).Return(nil, nil)
-		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, gomock.Any(), tid(601), idOriginTr, gomock.Any()).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, gomock.Any(), tid(601), idOriginTr, gomock.Any()).Return(true, nil)
 		allowRetire(fx)
 
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
@@ -184,13 +184,13 @@ func Test_rotate(t *testing.T) {
 		fx.sequenceUUIDs(tid(601))
 		since := testNow.Add(-rotationAge).UnixMilli()
 
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{Session: idSession, SinceMilli: since}, nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).Times(3)
 		fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), cucustomer.IDInterpretManagerRotate, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), tmtranscribe.ProviderEmpty, gomock.Any()).Return(nil, nil)
-		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, gomock.Any(), tid(601), idOriginTr, gomock.Any()).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, gomock.Any(), tid(601), idOriginTr, gomock.Any()).Return(true, nil)
 		allowRetire(fx)
 
 		fx.h.rotate(context.Background(), testRow(interpret.StatusProgressing))
@@ -199,7 +199,7 @@ func Test_rotate(t *testing.T) {
 	t.Run("a failed start of the new stream keeps the old one", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.sequenceUUIDs(tid(601))
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{SinceMilli: testNow.Add(-rotationAge).UnixMilli()}, nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
@@ -213,13 +213,13 @@ func Test_rotate(t *testing.T) {
 	t.Run("a superseded rotation is not an error", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.sequenceUUIDs(tid(601))
-		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, testNow, testNow.Add(rotationRetry)).Return(true, nil)
+		fx.db.EXPECT().InterpretRotateLease(gomock.Any(), idSession, interpret.FlowOut, testNow, testNow.Add(rotationRetry)).Return(true, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{SinceMilli: testNow.Add(-rotationAge).UnixMilli()}, nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), tid(601), gomock.Any()).Return(nil).Times(2)
 		fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, 0, tid(601), idOriginTr, gomock.Any()).Return(false, nil)
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, 0, tid(601), idOriginTr, gomock.Any()).Return(false, nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), tid(601)).Return(nil, requesthandler.ErrNotFound)
 		fx.cache.EXPECT().TranscribeDelete(gomock.Any(), tid(601)).Return(nil)
 
@@ -239,7 +239,7 @@ func Test_rotateTranscribe(t *testing.T) {
 	t.Run("a stream renewed in this round is left alone", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(ageValue(100*time.Second), nil)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); err != nil {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)
 		}
 	})
@@ -247,7 +247,7 @@ func Test_rotateTranscribe(t *testing.T) {
 	t.Run("just under the renewal age is left alone", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(ageValue(rotationAge-30*time.Second-time.Millisecond), nil)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); err != nil {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)
 		}
 	})
@@ -256,7 +256,7 @@ func Test_rotateTranscribe(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(ageValue(rotationAge-30*time.Second), nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(nil, boom)
-		err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next)
+		err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next)
 		if !errors.Is(err, boom) {
 			t.Errorf("Wrong match. expect: %v, got: %v", boom, err)
 		}
@@ -267,7 +267,7 @@ func Test_rotateTranscribe(t *testing.T) {
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(ageValue(rotationGiveUp), nil)
 		fx.db.EXPECT().InterpretStatusCAS(gomock.Any(), idSession, gomock.Any(), interpret.StatusEnding, interpret.EndReasonFailure,
 			map[interpret.Field]any{interpret.FieldErrorMessage: "the speech recognition could not be renewed"}).Return(false, nil)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); err == nil {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); err == nil {
 			t.Errorf("Wrong match. expect: error")
 		}
 	})
@@ -276,7 +276,7 @@ func Test_rotateTranscribe(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(ageValue(rotationGiveUp-time.Second), nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(nil, boom)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -284,7 +284,7 @@ func Test_rotateTranscribe(t *testing.T) {
 	t.Run("cache error is returned", func(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, boom)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -293,7 +293,7 @@ func Test_rotateTranscribe(t *testing.T) {
 		fx := newFixture(t)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(nil, boom)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -308,7 +308,7 @@ func Test_rotateTranscribe(t *testing.T) {
 			fx.cache.EXPECT().TranscribeDelete(gomock.Any(), tid(33)).Return(nil),
 			fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(nil, boom),
 		)
-		if err := fx.h.rotateTranscribe(context.Background(), row, next); !errors.Is(err, boom) {
+		if err := rotateOut(fx.h, row, next); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -331,7 +331,7 @@ func Test_rotateTranscribe(t *testing.T) {
 			fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), tt.want, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, boom)
 			fx.cache.EXPECT().TranscribeDelete(gomock.Any(), tid(601)).Return(nil)
 
-			if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
+			if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
 				t.Errorf("Wrong match. got: %v", err)
 			}
 		})
@@ -351,7 +351,7 @@ func Test_rotateTranscribe(t *testing.T) {
 			fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, boom),
 			fx.cache.EXPECT().TranscribeDelete(gomock.Any(), tid(601)).Return(nil),
 		)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -362,7 +362,7 @@ func Test_rotateTranscribe(t *testing.T) {
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(ageValue(rotationAge), nil)
 		fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), tid(601), gomock.Any()).Return(boom)
-		if err := fx.h.rotateTranscribe(context.Background(), testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
+		if err := rotateOut(fx.h, testRowMedia(interpret.StatusProgressing), next); !errors.Is(err, boom) {
 			t.Errorf("Wrong match. got: %v", err)
 		}
 	})
@@ -384,12 +384,12 @@ func Test_rotateTranscribe(t *testing.T) {
 			fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(&tmtranscribe.Transcribe{CustomerID: cucustomer.IDInterpretManager}, nil)
 			fx.cache.EXPECT().TranscribeSet(gomock.Any(), tid(601), gomock.Any()).Return(nil).Times(2)
 			fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-			fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, 7, tid(601), idOriginTr, next).Return(tt.ok, tt.commitErr)
+			fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, 7, tid(601), idOriginTr, next).Return(tt.ok, tt.commitErr)
 			// the new stream is not needed: stopped and its key removed, the old one stays untouched
 			fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), tid(601)).Return(nil, requesthandler.ErrNotFound)
 			fx.cache.EXPECT().TranscribeDelete(gomock.Any(), tid(601)).Return(nil)
 
-			err := fx.h.rotateTranscribe(context.Background(), row, next)
+			err := rotateOut(fx.h, row, next)
 			expect := tt.commitErr
 			if expect == nil {
 				expect = errRotateSuperseded
@@ -431,7 +431,7 @@ func Test_rotateTranscribe(t *testing.T) {
 				fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), tid(601), cucustomer.IDInterpretManagerRotate, uuid.Nil, uuid.Nil, gomock.Any(), tt.call, tt.lang, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil),
 				// the boundary follows the moment the new stream is live
 				fx.cache.EXPECT().TranscribeSet(gomock.Any(), tid(601), &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateActive, SinceMilli: testNow.UnixMilli(), SwitchAtMilli: switchAt}).Return(nil),
-				fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, 2, tid(601), tt.old, next).Return(true, nil),
+				fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, 2, tid(601), tt.old, next).Return(true, nil),
 				// the old stream keeps its start time and gets only the finals up to the boundary
 				fx.cache.EXPECT().TranscribeSet(gomock.Any(), tt.old, &cachehandler.TranscribeValue{Session: idSession, State: cachehandler.TranscribeStateRetiring, SinceMilli: old.SinceMilli, SwitchAtMilli: switchAt}).Return(nil),
 			)
@@ -439,7 +439,7 @@ func Test_rotateTranscribe(t *testing.T) {
 			fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), tt.old).Return(nil, requesthandler.ErrNotFound).AnyTimes()
 			fx.cache.EXPECT().TranscribeDelete(gomock.Any(), tt.old).Return(nil).AnyTimes()
 
-			if err := fx.h.rotateTranscribe(context.Background(), row, next); err != nil {
+			if err := rotateOut(fx.h, row, next); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -479,6 +479,7 @@ func Test_reconcileOne(t *testing.T) {
 		fx.req.EXPECT().CallV1CallGet(gomock.Any(), idOriginCall).Return(mkCall(idOriginCall, cmcall.StatusProgressing), nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil).Times(2)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(true, nil)
+		fx.cache.EXPECT().FlowSessionAcquire(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(true, nil)
 		fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{}, nil)
 
@@ -490,6 +491,7 @@ func Test_reconcileOne(t *testing.T) {
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), nil, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusProgressing), nil).Times(2)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(true, nil)
+		fx.cache.EXPECT().FlowSessionAcquire(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(true, nil)
 		fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(nil)
 		fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(nil, cachehandler.ErrNotFound)
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), idOriginTr, &cachehandler.TranscribeValue{
@@ -504,6 +506,7 @@ func Test_reconcileOne(t *testing.T) {
 		fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), nil, nil)
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil).Times(2)
 		fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(true, nil)
+		fx.cache.EXPECT().FlowSessionAcquire(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(true, nil)
 		fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(nil)
 
 		fx.h.reconcileOne(context.Background(), testRow(interpret.StatusProgressing))
@@ -536,11 +539,14 @@ func Test_reconcileOne_endedAfterRestore(t *testing.T) {
 		fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRowMedia(interpret.StatusEnded), nil),
 	)
 	fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(true, nil)
+	fx.cache.EXPECT().FlowSessionAcquire(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(true, nil)
 	fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(nil)
 	fx.cache.EXPECT().TranscribeGet(gomock.Any(), idOriginTr).Return(&cachehandler.TranscribeValue{}, nil)
 
 	fx.cache.EXPECT().CallSessionRelease(gomock.Any(), idOriginCall, idSession).Return(nil)
+	fx.cache.EXPECT().FlowSessionRelease(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(nil)
 	fx.cache.EXPECT().ConfbridgeSetRemove(gomock.Any(), idConfbridge, idSession).Return(nil)
+	fx.cache.EXPECT().ConfbridgeSetDirRemove(gomock.Any(), idConfbridge, idSession).Return(nil)
 	fx.cache.EXPECT().FailReset(gomock.Any(), idSession).Return(nil)
 	fx.cache.EXPECT().TranscribeDelete(gomock.Any(), idOriginTr).Return(nil)
 
@@ -647,7 +653,9 @@ func Test_sweep(t *testing.T) {
 		}).Return([]tmtranscribe.Transcribe{trList(orphanC, &old)}, nil)
 		for _, id := range []uuid.UUID{orphanA, orphanC} {
 			fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), id).Return(nil, requesthandler.ErrNotFound)
+			// the sweep does not know the flow of an orphan: both keys are removed
 			fx.cache.EXPECT().TranscribeDelete(gomock.Any(), id).Return(nil)
+			fx.cache.EXPECT().TranscribeInDelete(gomock.Any(), id).Return(nil)
 		}
 
 		fx.req.EXPECT().TTSV1SpeakingGets(gomock.Any(), "", uint64(100), map[tmspeaking.Field]any{
@@ -734,13 +742,13 @@ func Test_rotateTranscribe_boundaryFollowsSlowStart(t *testing.T) {
 				return nil, nil
 			}),
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), tid(601), final).Return(nil),
-		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, 0, tid(601), idOriginTr, next).Return(true, nil),
+		fx.db.EXPECT().InterpretRotateCommit(gomock.Any(), idSession, interpret.FlowOut, 0, tid(601), idOriginTr, next).Return(true, nil),
 		fx.cache.EXPECT().TranscribeSet(gomock.Any(), idOriginTr, gomock.Any()).Return(nil),
 	)
 	fx.req.EXPECT().TranscribeV1TranscribeGet(gomock.Any(), idOriginTr).Return(nil, requesthandler.ErrNotFound).AnyTimes()
 	fx.cache.EXPECT().TranscribeDelete(gomock.Any(), idOriginTr).Return(nil).AnyTimes()
 
-	if err := fx.h.rotateTranscribe(context.Background(), row, next); err != nil {
+	if err := rotateOut(fx.h, row, next); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
@@ -750,6 +758,7 @@ func Test_reconcileOne_callKeyHeldByAnotherSession_warns(t *testing.T) {
 	fx.stubPair(mkCall(idOriginCall, cmcall.StatusProgressing), nil, nil)
 	fx.db.EXPECT().InterpretGet(gomock.Any(), idSession).Return(testRow(interpret.StatusProgressing), nil).Times(2)
 	fx.cache.EXPECT().CallSessionAcquire(gomock.Any(), idOriginCall, idSession).Return(false, nil)
+	fx.cache.EXPECT().FlowSessionAcquire(gomock.Any(), idOriginCall, idPeerCall, idSession).Return(true, nil)
 	fx.cache.EXPECT().ConfbridgeSetAdd(gomock.Any(), idConfbridge, idSession).Return(nil)
 
 	hook := logtest.NewGlobal()

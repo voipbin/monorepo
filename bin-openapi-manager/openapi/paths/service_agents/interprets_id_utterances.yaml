@@ -1,0 +1,45 @@
+get:
+  summary: Get the utterances of an interpretation
+  description: >-
+    Retrieves a paginated list of the utterances (recognized text and its translation) of
+    an interpretation, newest first. The text is customer content.
+    The session must belong to the own leg of the authenticated agent (see `POST /service_agents/interprets`).
+    Otherwise, and for an unknown session, the request is rejected with the same 403 error.
+  tags:
+    - Service Agent
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The interpret ID returned from the `POST /service_agents/interprets` or `GET /service_agents/interprets` response.
+      schema:
+        type: string
+        format: uuid
+        x-go-type: string
+      example: "3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18"
+    - $ref: '#/components/parameters/PageSize'
+    - $ref: '#/components/parameters/PageToken'
+  responses:
+    '200':
+      description: A list of utterances.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CommonPagination'
+              - type: object
+                properties:
+                  result:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InterpretManagerUtterance'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '500':
+      $ref: '#/components/responses/InternalError'

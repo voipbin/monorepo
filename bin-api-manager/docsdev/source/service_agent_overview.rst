@@ -113,6 +113,9 @@ The table below groups every ``/service_agents/*`` path by the resource it front
    * - ``GET/POST/PUT/DELETE /service_agents/talk_chats*``, ``/talk_messages*``
      - :ref:`Talk <talk-main>`
      - ``POST .../talk_chats/{id}/join`` documented on this page (**New**)
+   * - ``GET/POST /service_agents/interprets``, ``/interprets/{id}``, ``/interprets/{id}/stop``, ``/interprets/{id}/utterances``
+     - :ref:`Agent API and own leg <interpret-overview-service_agent>`
+     - **New** -- real-time voice interpretation of a call the agent owns. The call must be the own leg of the agent: owned by the agent, ``progressing``, and either an incoming call from an extension or an agent, or an outgoing call of a group call of the agent that dials only agents or extensions. Every other call (a call of another agent, a customer leg, a call from a ``tel`` or ``sip`` source, a missing or deleted call, a call that is not ``progressing``) returns the same ``403``. ``GET`` needs ``call_id``. An interpretation created on the customer leg by a ``connect`` action is not shown to the agent
    * - ``GET/POST /service_agents/transcribes``, ``/transcripts``
      - :ref:`Transcribe <transcribe-main>`
      -

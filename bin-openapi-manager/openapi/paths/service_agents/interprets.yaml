@@ -1,0 +1,195 @@
+get:
+  summary: Get list of interprets of the own leg of the agent
+  description: >-
+    Retrieves a paginated list of the real-time voice interpretation sessions of one call,
+    newest first. `call_id` is required. The call must be the own leg of the authenticated agent: a progressing call whose owner is the agent
+    and that the platform connected to the agent (an incoming call to the agent or to the extension of the
+    agent, or a call of a group call of the agent). A call that does not satisfy this, a call that does not
+    exist and a call of another agent all return the same 403 error. A session that the connect action created on the other
+    call of a connect (the customer leg) is not listed here.
+  tags:
+    - Service Agent
+  parameters:
+    - name: call_id
+      in: query
+      required: true
+      description: >-
+        The call whose sessions are listed. The ID returned from the `GET /service_agents/calls` response.
+      schema:
+        type: string
+        format: uuid
+        x-go-type: string
+      example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+    - $ref: '#/components/parameters/PageSize'
+    - $ref: '#/components/parameters/PageToken'
+  responses:
+    '200':
+      description: A list of interpretation sessions.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CommonPagination'
+              - type: object
+                properties:
+                  result:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '500':
+      $ref: '#/components/responses/InternalError'
+
+post:
+  summary: Start an interpretation on the own leg of the agent
+  description: >-
+    Starts the real-time voice interpretation of one call, the own leg of the authenticated agent. The call must be the own leg of the authenticated agent: a progressing call whose owner is the agent
+    and that the platform connected to the agent (an incoming call to the agent or to the extension of the
+    agent, or a call of a group call of the agent). A call that does not satisfy this, a call that does not
+    exist and a call of another agent all return the same 403 error.
+
+
+    The call must be progressing and
+    joined to a two party connect (for example a call created by the connect action or connected
+    by a queue), and the other party must be progressing too. With the `out` direction the speech of the call `call_id`
+    is recognized in `language`, translated and played to the other party in `peer_language`; with `in` the speech of
+    the other party is recognized in `peer_language` and played to the call `call_id` in `language`.
+    `direction` is relative to the call `call_id`: `out` (default) is the speech of this call heard
+    interpreted by the other party, `in` is the speech of the other party heard interpreted by this call,
+    `both` is both. Only the call `call_id` is interpreted and controlled, the media of the other call is
+    never changed. Two sessions on the two calls of one connect that would interpret the same speech are
+    rejected with 409. The echo suppression works when the two sessions are a matching pair
+    (`language` of one is `peer_language` of the other).
+    The original voice of the call is silenced by default, or attenuated when
+    `keep_original_audio` is true. Recordings of the call keep its original voice at full level.
+    The interpreted voice is played only to the listener of the direction: the other party for `out`, the call `call_id` for `in`.
+
+
+    The request is rejected with 409 when the call already has an interpretation or
+    is not a progressing two party call, with 400 when a language is not supported or both
+    languages are equal, with 429 when the concurrent interpretation limit of the customer
+    is reached (a `both` session consumes 2), and with 503 when the translation provider is not configured. A conference
+    call is rejected.
+  tags:
+    - Service Agent
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            call_id:
+              type: string
+              format: uuid
+              x-go-type: string
+              description: >-
+                The call whose speech is interpreted into `peer_language`. The other call
+                of the connect is found automatically. The ID returned from
+                the `POST /calls` or `GET /calls` response.
+              example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
+            language:
+              type: string
+              description: >-
+                BCP47 language spoken on the call `call_id`. One of en-US, en-GB, es-ES,
+                fr-FR, de-DE, it-IT, pt-BR, ja-JP, ko-KR, zh-CN.
+              example: "en-US"
+            peer_language:
+              type: string
+              description: >-
+                BCP47 language that the other party hears. It must differ from `language`.
+              example: "es-ES"
+            keep_original_audio:
+              type: boolean
+              description: >-
+                If true, the original voice stays audible but attenuated by
+                `original_attenuation_db`. Default false: the original voice is silenced.
+              example: false
+            original_attenuation_db:
+              type: integer
+              minimum: 6
+              maximum: 40
+              description: >-
+                Attenuation of the original voice in dB. Used only with `keep_original_audio`.
+                Default 12.
+              example: 12
+            provider:
+              type: string
+              enum:
+                - elevenlabs
+                - gcp
+                - aws
+                - piper
+              description: >-
+                Text to speech provider with realtime streaming support. If omitted, the
+                platform default is used. `piper` is a local provider that serves English
+                and Spanish only; for another `peer_language` the platform default is used.
+              example: "elevenlabs"
+            stt_provider:
+              type: string
+              enum:
+                - gcp
+                - aws
+                - moonshine
+              description: >-
+                Speech to text provider of the interpreted call. If omitted, the platform
+                default order is used. `moonshine` is a local provider that serves English
+                and Spanish only; for another `language` the platform default order is used.
+              example: "gcp"
+            peer_voice_id:
+              type: string
+              description: >-
+                Voice that the other party hears (spoken in `peer_language`). Used when `direction`
+                is `out` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `in`.
+                The value depends on the provider.
+              example: "AZnzlk1XvdvUeBnXmlld"
+            voice_id:
+              type: string
+              description: >-
+                Voice that the call `call_id` hears (spoken in `language`). Used when `direction`
+                is `in` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `out`.
+                The value depends on the provider.
+              example: "21m00Tcm4TlvDq8ikWAM"
+            direction:
+              type: string
+              enum:
+                - in
+                - out
+                - both
+              description: >-
+                Which speech is interpreted, relative to the call `call_id` (the requested leg).
+                `out` (default when omitted): the other party hears the speech of this call
+                interpreted. `in`: this call hears the speech of the other party interpreted.
+                `both`: both, and the session consumes 2 of the concurrent interpretation limit.
+                Only the requested call is controlled; the media of the other call is never changed.
+              example: "out"
+          required:
+            - call_id
+            - language
+            - peer_language
+  responses:
+    '200':
+      description: The started interpretation. Its status is `progressing`.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/InterpretManagerInterpret'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '429':
+      $ref: '#/components/responses/TooManyRequests'
+    '503':
+      description: The translation provider is not configured, or the interpretation could not be started.
+    '500':
+      $ref: '#/components/responses/InternalError'

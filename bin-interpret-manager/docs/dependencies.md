@@ -2,7 +2,7 @@
 
 ## Upstream Services (consumed via RabbitMQ RPC)
 
-None yet. The orchestration step adds `bin-call-manager` (call and confbridge reads, the channel volume), `bin-transcribe-manager` (transcribe start, stop, get, delete), `bin-tts-manager` (speaking create, say, stop, get, delete) and `bin-customer-manager` (customer data) through `requesthandler`. The request handler registers its metrics, so it is built once per process in `cmd/interpret-manager`.
+`bin-call-manager` (call and confbridge reads, the channel volume `CallV1CallVolumeSet`, the join channel volume `CallV1CallJoinVolumeSet`), `bin-transcribe-manager` (transcribe start, stop, get, delete; the in flow uses the reference type `call_join` with direction `in`), `bin-tts-manager` (speaking create with the reference type `call` or `call_join`, say, stop, get, delete) and `bin-customer-manager` (the system customer ids) through `requesthandler`. The request handler registers its metrics, so it is built once per process in `cmd/interpret-manager`.
 
 ## Events Subscribed
 

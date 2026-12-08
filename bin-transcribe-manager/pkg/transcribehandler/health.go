@@ -47,7 +47,7 @@ func (h *transcribeHandler) HealthCheck(ctx context.Context, id uuid.UUID, retry
 
 	// validate reference
 	switch tr.ReferenceType {
-	case transcribe.ReferenceTypeCall:
+	case transcribe.ReferenceTypeCall, transcribe.ReferenceTypeCallJoin:
 		c, err := h.reqHandler.CallV1CallGet(ctx, tr.ReferenceID)
 		if err != nil {
 			log.Errorf("Could not get reference call info. Stopping the transcribe. err: %v", err)

@@ -12,6 +12,7 @@ import (
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
 	"github.com/gofrs/uuid"
+	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 	logtest "github.com/sirupsen/logrus/hooks/test"
 	"go.uber.org/mock/gomock"
@@ -199,6 +200,12 @@ func Test_startReferenceTypeCallJoin_lookupErrors(t *testing.T) {
 // resultAsteriskID, when it is not empty, is the asterisk id of the external media record the start reads back,
 // which lets a test tell the external media asterisk from the snoop asterisk.
 func expectCallJoinCreate(ctx context.Context, m *covMocks, emSetErr error, resultAsteriskID string) *externalmedia.ExternalMedia {
+	return expectCallJoinCreateDirection(ctx, m, emSetErr, resultAsteriskID, externalmedia.DirectionNone, externalmedia.DirectionOut)
+}
+
+// expectCallJoinCreateDirection is expectCallJoinCreate for the given directions. The snoop is expected with the
+// same directions and the external media record carries them.
+func expectCallJoinCreateDirection(ctx context.Context, m *covMocks, emSetErr error, resultAsteriskID string, listen externalmedia.Direction, speak externalmedia.Direction) *externalmedia.ExternalMedia {
 	callID := uuid.FromStringOrNil(testCallJoinCallID)
 	emID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000e1")
 	bridgeUUID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000b1")
@@ -212,10 +219,10 @@ func expectCallJoinCreate(ctx context.Context, m *covMocks, emSetErr error, resu
 	).Return(&bridge.Bridge{ID: bridgeUUID.String()}, nil)
 
 	m.util.EXPECT().UUIDCreate().Return(snoopUUID)
-	// the snoop is created on the join channel only, with whisper out and no spy.
+	// the snoop is created on the join channel only, with the requested directions.
 	m.channel.EXPECT().StartSnoop(ctx, "join-channel-1", snoopUUID.String(),
 		"context_type=call,context=call-externalsnoop,call_id="+callID.String()+",bridge_id="+bridgeUUID.String(),
-		channel.SnoopDirectionNone, channel.SnoopDirectionOut,
+		channel.SnoopDirection(listen), channel.SnoopDirection(speak),
 	).Return(&channel.Channel{ID: snoopUUID.String()}, nil)
 
 	m.util.EXPECT().UUIDCreate().Return(extChUUID)
@@ -232,8 +239,8 @@ func expectCallJoinCreate(ctx context.Context, m *covMocks, emSetErr error, resu
 		Transport:       externalmedia.TransportUDP,
 		ConnectionType:  "client",
 		Format:          "ulaw",
-		DirectionListen: externalmedia.DirectionNone,
-		DirectionSpeak:  externalmedia.DirectionOut,
+		DirectionListen: listen,
+		DirectionSpeak:  speak,
 	}
 	if emSetErr != nil {
 		m.db.EXPECT().ExternalMediaSet(ctx, gomock.Any()).Return(emSetErr)
@@ -473,8 +480,8 @@ func Test_Stop_callJoin(t *testing.T) {
 	}
 }
 
-// The call_join path always snoops with spy none and whisper out. Any other direction is rejected before
-// anything is read or created: gomock fails on any call, because no call is expected.
+// Only (listen none, speak out) and (listen in, speak none) are accepted. Any other combination is rejected
+// before anything is read or created: gomock fails on any call, because no call is expected.
 func Test_startReferenceTypeCallJoin_rejectsOtherDirections(t *testing.T) {
 	callID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-000000000001")
 
@@ -483,12 +490,16 @@ func Test_startReferenceTypeCallJoin_rejectsOtherDirections(t *testing.T) {
 		listen externalmedia.Direction
 		speak  externalmedia.Direction
 	}{
-		{"listen in", externalmedia.DirectionIn, externalmedia.DirectionOut},
+		{"listen in and speak out", externalmedia.DirectionIn, externalmedia.DirectionOut},
 		{"listen out", externalmedia.DirectionOut, externalmedia.DirectionOut},
+		{"listen out and speak none", externalmedia.DirectionOut, externalmedia.DirectionNone},
 		{"listen both", externalmedia.DirectionBoth, externalmedia.DirectionOut},
-		{"speak none", externalmedia.DirectionNone, externalmedia.DirectionNone},
+		{"listen both and speak none", externalmedia.DirectionBoth, externalmedia.DirectionNone},
+		{"none and none", externalmedia.DirectionNone, externalmedia.DirectionNone},
 		{"speak in", externalmedia.DirectionNone, externalmedia.DirectionIn},
 		{"speak both", externalmedia.DirectionNone, externalmedia.DirectionBoth},
+		{"listen in and speak both", externalmedia.DirectionIn, externalmedia.DirectionBoth},
+		{"both and both", externalmedia.DirectionBoth, externalmedia.DirectionBoth},
 	}
 
 	for _, tt := range tests {
@@ -496,12 +507,59 @@ func Test_startReferenceTypeCallJoin_rejectsOtherDirections(t *testing.T) {
 			h, _ := newCovHandler(t)
 
 			res, err := h.Start(context.Background(), uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000e1"), externalmedia.ReferenceTypeCallJoin, callID, "INCOMING", "", "", "", "", "", tt.listen, tt.speak)
-			if err == nil || !strings.Contains(err.Error(), "supports only listen none and speak out") {
+			if err == nil || !strings.Contains(err.Error(), "supports only (listen none, speak out) and (listen in, speak none)") {
 				t.Fatalf("expected the direction error, got: %v", err)
 			}
 			if res != nil {
 				t.Errorf("expected nil result, got: %v", res)
 			}
 		})
+	}
+}
+
+// The spy in start creates the snoop with spy in and whisper none, and the stored record has the same directions.
+func Test_startReferenceTypeCallJoin_spyIn(t *testing.T) {
+	callID := uuid.FromStringOrNil(testCallJoinCallID)
+	emID := uuid.FromStringOrNil("a1000000-0000-11f0-8000-0000000000e1")
+
+	h, m := newCovHandler(t)
+	ctx := context.Background()
+
+	m.req.EXPECT().CallV1CallGet(ctx, callID).Return(testCallJoinCall(), nil)
+	expectJoinLookup(ctx, m, []string{"call-channel-1", "join-channel-1"}, map[string]*channel.Channel{
+		"call-channel-1": testCallJoinChannel("call-channel-1", channel.TypeCall),
+		"join-channel-1": testCallJoinChannel("join-channel-1", channel.TypeJoin),
+	})
+	expectCallJoinCreateDirection(ctx, m, nil, "", externalmedia.DirectionIn, externalmedia.DirectionNone)
+
+	res, err := h.Start(ctx, emID, externalmedia.ReferenceTypeCallJoin, callID, "INCOMING", "", "", "", "", "", externalmedia.DirectionIn, externalmedia.DirectionNone)
+	if err != nil {
+		t.Fatalf("expected ok, got: %v", err)
+	}
+	if res.DirectionListen != externalmedia.DirectionIn || res.DirectionSpeak != externalmedia.DirectionNone {
+		t.Errorf("wrong stored directions. listen: %q, speak: %q", res.DirectionListen, res.DirectionSpeak)
+	}
+}
+
+// FindJoinChannel is the lookup the volume handler uses: it returns the join channel and reports the missing
+// join channel with the ErrJoinChannelNotFound sentinel.
+func Test_FindJoinChannel(t *testing.T) {
+	h, m := newCovHandler(t)
+	ctx := context.Background()
+
+	expectJoinLookup(ctx, m, []string{"call-channel-1", "join-channel-1"}, map[string]*channel.Channel{
+		"call-channel-1": testCallJoinChannel("call-channel-1", channel.TypeCall),
+		"join-channel-1": testCallJoinChannel("join-channel-1", channel.TypeJoin),
+	})
+	ch, err := h.FindJoinChannel(ctx, testCallJoinCall())
+	if err != nil || ch.ID != "join-channel-1" {
+		t.Fatalf("expected the join channel, got: %v, err: %v", ch, err)
+	}
+
+	expectJoinLookup(ctx, m, []string{"call-channel-1"}, map[string]*channel.Channel{
+		"call-channel-1": testCallJoinChannel("call-channel-1", channel.TypeCall),
+	})
+	if _, err := h.FindJoinChannel(ctx, testCallJoinCall()); !errors.Is(err, ErrJoinChannelNotFound) {
+		t.Errorf("expected ErrJoinChannelNotFound, got: %v", err)
 	}
 }

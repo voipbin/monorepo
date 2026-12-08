@@ -47,7 +47,7 @@ func (h *transcribeHandler) Stop(ctx context.Context, id uuid.UUID) (*transcribe
 
 	var res *transcribe.Transcribe
 	switch tr.ReferenceType {
-	case transcribe.ReferenceTypeCall, transcribe.ReferenceTypeConfbridge:
+	case transcribe.ReferenceTypeCall, transcribe.ReferenceTypeConfbridge, transcribe.ReferenceTypeCallJoin:
 		res, err = h.stopLive(ctx, tr)
 
 	default:

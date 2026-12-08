@@ -2393,6 +2393,20 @@ func (mr *MockRequestHandlerMockRecorder) CallV1CallHoldOn(ctx, callID any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallHoldOn", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallHoldOn), ctx, callID)
 }
 
+// CallV1CallJoinVolumeSet mocks base method.
+func (m *MockRequestHandler) CallV1CallJoinVolumeSet(ctx context.Context, callID uuid.UUID, rxGain float64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1CallJoinVolumeSet", ctx, callID, rxGain)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CallV1CallJoinVolumeSet indicates an expected call of CallV1CallJoinVolumeSet.
+func (mr *MockRequestHandlerMockRecorder) CallV1CallJoinVolumeSet(ctx, callID, rxGain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallJoinVolumeSet", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallJoinVolumeSet), ctx, callID, rxGain)
+}
+
 // CallV1CallList mocks base method.
 func (m *MockRequestHandler) CallV1CallList(ctx context.Context, pageToken string, pageSize uint64, filters map[call.Field]any) ([]call.Call, error) {
 	m.ctrl.T.Helper()

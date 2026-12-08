@@ -1689,6 +1689,7 @@ type RequestHandler interface {
 
 	// call-manager volume
 	CallV1CallVolumeSet(ctx context.Context, callID uuid.UUID, rxGain float64) error
+	CallV1CallJoinVolumeSet(ctx context.Context, callID uuid.UUID, rxGain float64) error
 
 	// webchat-manager widgets
 	WebchatV1WidgetCreate(

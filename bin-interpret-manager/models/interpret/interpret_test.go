@@ -33,6 +33,7 @@ func testInterpret() *Interpret {
 		OriginalAttenuationDB: 12,
 		Provider:              "elevenlabs",
 		PeerVoiceID:           "voice-peer",
+		Direction:             DirectionOut,
 		Status:                StatusProgressing,
 		EndReason:             EndReasonCallHangup,
 		ErrorMessage:          "internal detail",
@@ -70,6 +71,7 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 		OriginalAttenuationDB: 12,
 		Provider:              "elevenlabs",
 		PeerVoiceID:           "voice-peer",
+		Direction:             DirectionOut,
 		Status:                StatusProgressing,
 		EndReason:             EndReasonCallHangup,
 		UtteranceCount:        4,
@@ -102,6 +104,8 @@ func Test_WebhookMessage_noInternalFields(t *testing.T) {
 	for _, key := range []string{
 		"transcribe_id", "speaking_id", "speaking_pod_id", "transcribe_generation", "tm_rotate",
 		"prev_transcribe_id", "error_message",
+		"in_transcribe_id", "in_prev_transcribe_id", "in_speaking_id", "in_speaking_pod_id",
+		"in_transcribe_generation", "in_tm_rotate",
 		// the legacy pair columns are never exposed
 		"origin_call_id", "origin_language", "origin_voice_id",
 	} {
@@ -109,7 +113,7 @@ func Test_WebhookMessage_noInternalFields(t *testing.T) {
 			t.Errorf("Wrong match. %s must not be in the webhook payload", key)
 		}
 	}
-	for _, key := range []string{"id", "customer_id", "call_id", "peer_call_id", "language", "peer_language", "status", "end_reason", "original_attenuation_db", "utterance_count"} {
+	for _, key := range []string{"id", "customer_id", "call_id", "peer_call_id", "language", "peer_language", "status", "end_reason", "original_attenuation_db", "utterance_count", "direction"} {
 		if _, ok := got[key]; !ok {
 			t.Errorf("Wrong match. %s must be in the webhook payload", key)
 		}
@@ -123,10 +127,12 @@ func Test_dbFields(t *testing.T) {
 		"id", "customer_id",
 		"activeflow_id", "confbridge_id", "call_id", "peer_call_id",
 		"language", "peer_language", "keep_original_audio", "attenuation_db",
-		"provider", "stt_provider", "peer_voice_id",
+		"provider", "stt_provider", "peer_voice_id", "voice_id", "direction",
 		"status", "end_reason", "error_message",
 		"transcribe_id", "speaking_id", "speaking_pod_id",
 		"transcribe_generation", "tm_rotate", "prev_transcribe_id",
+		"in_transcribe_id", "in_prev_transcribe_id", "in_speaking_id", "in_speaking_pod_id",
+		"in_transcribe_generation", "in_tm_rotate",
 		"utterance_count", "translate_in_chars", "translate_out_chars", "tts_chars",
 		"tm_start", "tm_end", "tm_create", "tm_update", "tm_delete",
 	}
@@ -141,9 +147,11 @@ func Test_dbFields(t *testing.T) {
 		FieldID: true, FieldCustomerID: true, FieldActiveflowID: true, FieldConfbridgeID: true,
 		FieldCallID: true, FieldPeerCallID: true, FieldLanguage: true, FieldPeerLanguage: true,
 		FieldKeepOriginalAudio: true, FieldAttenuationDB: true, FieldProvider: true, FieldSTTProvider: true,
-		FieldPeerVoiceID: true, FieldStatus: true, FieldEndReason: true,
+		FieldPeerVoiceID: true, FieldVoiceID: true, FieldDirection: true, FieldStatus: true, FieldEndReason: true,
 		FieldErrorMessage: true, FieldTranscribeID: true, FieldSpeakingID: true, FieldSpeakingPodID: true,
 		FieldTranscribeGeneration: true, FieldTMRotate: true, FieldPrevTranscribeID: true,
+		FieldInTranscribeID: true, FieldInPrevTranscribeID: true, FieldInSpeakingID: true, FieldInSpeakingPodID: true,
+		FieldInTranscribeGeneration: true, FieldInTMRotate: true,
 		FieldUtteranceCount: true, FieldTranslateInChars: true, FieldTranslateOutChars: true, FieldTTSChars: true,
 		FieldTMStart: true, FieldTMEnd: true, FieldTMCreate: true, FieldTMUpdate: true, FieldTMDelete: true,
 	}
@@ -300,5 +308,40 @@ func Test_Filters_tags(t *testing.T) {
 		if tag == "" || strings.Contains(tag, " ") {
 			t.Errorf("Wrong match. field %s has the filter tag %q", typ.Field(i).Name, tag)
 		}
+	}
+}
+
+func Test_Direction(t *testing.T) {
+	tests := []struct {
+		direction Direction
+
+		expectNormalize Direction
+		expectValid     bool
+		expectFlows     []Flow
+		expectWeight    int
+	}{
+		{"", DirectionOut, true, []Flow{FlowOut}, 1},
+		{DirectionOut, DirectionOut, true, []Flow{FlowOut}, 1},
+		{DirectionIn, DirectionIn, true, []Flow{FlowIn}, 1},
+		{DirectionBoth, DirectionBoth, true, []Flow{FlowOut, FlowIn}, 2},
+		{"sideways", "sideways", false, []Flow{}, 1},
+		{"BOTH", "BOTH", false, []Flow{}, 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(string(tt.direction), func(t *testing.T) {
+			if got := tt.direction.Normalize(); got != tt.expectNormalize {
+				t.Errorf("Wrong match. expect: %q, got: %q", tt.expectNormalize, got)
+			}
+			if got := tt.direction.Valid(); got != tt.expectValid {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectValid, got)
+			}
+			if got := tt.direction.Flows(); !reflect.DeepEqual(got, tt.expectFlows) {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectFlows, got)
+			}
+			if got := tt.direction.Weight(); got != tt.expectWeight {
+				t.Errorf("Wrong match. expect: %d, got: %d", tt.expectWeight, got)
+			}
+		})
 	}
 }

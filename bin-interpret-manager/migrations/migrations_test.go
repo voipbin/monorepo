@@ -52,8 +52,8 @@ func Test_baselineTables(t *testing.T) {
 	}
 }
 
-// Test_expandMigrations pins the non destructive expand step of the per call session model: one
-// online statement per file, each down file marked lossy.
+// Test_expandMigrations pins the non destructive expand steps (the per call session model and the
+// leg scoped direction): one online statement per file, each down file marked lossy.
 func Test_expandMigrations(t *testing.T) {
 	tests := []struct {
 		name   string
@@ -67,6 +67,14 @@ func Test_expandMigrations(t *testing.T) {
 		{"000007_interpret_interprets_add_column_speaking_pod_id", "ADD COLUMN speaking_pod_id varchar(255) DEFAULT NULL"},
 		{"000008_interpret_interprets_add_index_call_id", "ADD INDEX idx_interpret_interprets_call_id (call_id)"},
 		{"000009_interpret_interprets_add_column_stt_provider", "ADD COLUMN stt_provider varchar(16) DEFAULT NULL"},
+		{"000010_interpret_interprets_add_column_direction", "ADD COLUMN direction varchar(8) NOT NULL DEFAULT 'out'"},
+		{"000011_interpret_interprets_add_column_voice_id", "ADD COLUMN voice_id varchar(128) NOT NULL DEFAULT ''"},
+		{"000012_interpret_interprets_add_column_in_transcribe_id", "ADD COLUMN in_transcribe_id binary(16) DEFAULT NULL"},
+		{"000013_interpret_interprets_add_column_in_prev_transcribe_id", "ADD COLUMN in_prev_transcribe_id binary(16) DEFAULT NULL"},
+		{"000014_interpret_interprets_add_column_in_speaking_id", "ADD COLUMN in_speaking_id binary(16) DEFAULT NULL"},
+		{"000015_interpret_interprets_add_column_in_speaking_pod_id", "ADD COLUMN in_speaking_pod_id varchar(255) DEFAULT NULL"},
+		{"000016_interpret_interprets_add_column_in_transcribe_generation", "ADD COLUMN in_transcribe_generation int NOT NULL DEFAULT 0"},
+		{"000017_interpret_interprets_add_column_in_tm_rotate", "ADD COLUMN in_tm_rotate datetime(6) DEFAULT NULL"},
 	}
 
 	for _, tt := range tests {

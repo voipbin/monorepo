@@ -218,17 +218,18 @@ type OptionConnect struct {
 	// Real-time voice interpretation of the connected call. Both languages empty: no interpretation.
 	// A wrong value never fails the connect: the call is connected without the interpretation.
 	// The origin side is the call that runs this connect, the peer side is the connected call.
-	// Each side is its own per-call session: the origin session interprets the origin call and
-	// the peer session interprets the connected call.
+	// One session sits on the origin call and interpret_speakers selects its direction:
+	// both (default) is direction both, origin is direction out (the connected call hears the origin call
+	// interpreted), peer is direction in (the origin call hears the connected call interpreted).
 	InterpretOriginLanguage        string `json:"interpret_origin_language,omitempty"`         // BCP47 language spoken on the call that runs the connect. en-US
 	InterpretPeerLanguage          string `json:"interpret_peer_language,omitempty"`           // BCP47 language spoken on the connected call. es-ES
 	InterpretKeepOriginalAudio     bool   `json:"interpret_keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
 	InterpretOriginalAttenuationDB int    `json:"interpret_original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
 	InterpretProvider              string `json:"interpret_provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws/piper). default: the platform default
 	InterpretSTTProvider           string `json:"interpret_stt_provider,omitempty"`            // STT provider of the interpreted calls (gcp/aws/moonshine). default: the platform default order
-	InterpretOriginVoiceID         string `json:"interpret_origin_voice_id,omitempty"`         // voice the call that runs the connect hears
-	InterpretPeerVoiceID           string `json:"interpret_peer_voice_id,omitempty"`           // voice the connected call hears
-	InterpretSpeakers              string `json:"interpret_speakers,omitempty"`                // which calls are interpreted: both (default), origin or peer. an unknown value is a start failure
+	InterpretOriginVoiceID         string `json:"interpret_origin_voice_id,omitempty"`         // voice the call that runs the connect hears. used by speakers both and peer
+	InterpretPeerVoiceID           string `json:"interpret_peer_voice_id,omitempty"`           // voice the connected call hears. used by speakers both and origin
+	InterpretSpeakers              string `json:"interpret_speakers,omitempty"`                // direction of the session on the call that runs the connect: both (default), origin (out) or peer (in). an unknown value is a start failure
 }
 
 // list of interpret_speakers values of the connect option
@@ -248,7 +249,9 @@ type OptionInterpretStart struct {
 	OriginalAttenuationDB int    `json:"original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
 	Provider              string `json:"provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws/piper). default: the platform default
 	STTProvider           string `json:"stt_provider,omitempty"`            // STT provider of the interpreted call (gcp/aws/moonshine). default: the platform default order
-	PeerVoiceID           string `json:"peer_voice_id,omitempty"`           // voice the other party hears
+	PeerVoiceID           string `json:"peer_voice_id,omitempty"`           // voice the other party hears. used by direction out and both
+	Direction             string `json:"direction,omitempty"`               // in (the call of the activeflow hears the other party interpreted), out (the other party hears the call interpreted) or both. default: out
+	VoiceID               string `json:"voice_id,omitempty"`                // voice the call of the activeflow hears. used by direction in and both
 }
 
 // OptionInterpretStop defines action TypeInterpretStop's option.

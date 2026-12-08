@@ -39,7 +39,7 @@ type ReferenceType string
 const (
 	ReferenceTypeCall       ReferenceType = "call"
 	ReferenceTypeConfbridge ReferenceType = "confbridge"
-	ReferenceTypeCallJoin   ReferenceType = "call_join" // injects audio into the join leg of a call (internal use only)
+	ReferenceTypeCallJoin   ReferenceType = "call_join" // whispers into (listen none, speak out) or spies (listen in, speak none) the join channel of a call (internal use only)
 )
 
 // Encapsulation define

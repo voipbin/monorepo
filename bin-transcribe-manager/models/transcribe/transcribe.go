@@ -41,6 +41,7 @@ const (
 	ReferenceTypeRecording  ReferenceType = "recording"
 	ReferenceTypeCall       ReferenceType = "call"
 	ReferenceTypeConfbridge ReferenceType = "confbridge"
+	ReferenceTypeCallJoin   ReferenceType = "call_join" // the join channel of a call, direction in only (internal use only)
 )
 
 // Direction define

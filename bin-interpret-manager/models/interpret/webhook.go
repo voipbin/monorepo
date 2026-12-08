@@ -29,6 +29,9 @@ type WebhookMessage struct {
 	Provider    string `json:"provider,omitempty"`
 	STTProvider string `json:"stt_provider,omitempty"`
 	PeerVoiceID string `json:"peer_voice_id,omitempty"`
+	VoiceID     string `json:"voice_id,omitempty"`
+
+	Direction Direction `json:"direction"`
 
 	Status    Status    `json:"status"`
 	EndReason EndReason `json:"end_reason,omitempty"`
@@ -64,6 +67,9 @@ func (h *Interpret) ConvertWebhookMessage() *WebhookMessage {
 		Provider:    h.Provider,
 		STTProvider: h.STTProvider,
 		PeerVoiceID: h.PeerVoiceID,
+		VoiceID:     h.VoiceID,
+
+		Direction: h.Direction.Normalize(),
 
 		Status:    h.Status,
 		EndReason: h.EndReason,

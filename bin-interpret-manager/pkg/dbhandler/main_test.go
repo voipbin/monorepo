@@ -6,15 +6,35 @@ import (
 	"path/filepath"
 	"testing"
 
-	_ "github.com/mattn/go-sqlite3"
+	"github.com/mattn/go-sqlite3"
 	"github.com/sirupsen/logrus"
 	"github.com/smotes/purse"
 )
 
 var dbTest *sql.DB = nil // database for test
 
+// leastDriver is sqlite with a LEAST function, so that the rotate due query, which orders by LEAST, runs for
+// real in the unit tests. The operands are texts (the stored times) and the query never passes a NULL because
+// both operands are wrapped in COALESCE; the NULL rule of MySQL is pinned by the text of the query in the golden
+// test.
+const leastDriver = "sqlite3_least"
+
+func init() {
+	sql.Register(leastDriver, &sqlite3.SQLiteDriver{
+		ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+			return conn.RegisterFunc("LEAST", func(a, b string) string {
+				if a <= b {
+					return a
+				}
+
+				return b
+			}, true)
+		},
+	})
+}
+
 func TestMain(m *testing.M) {
-	db, err := sql.Open("sqlite3", `file::memory:?cache=shared`)
+	db, err := sql.Open(leastDriver, `file::memory:?cache=shared`)
 	if err != nil {
 		logrus.Errorf("err: %v", err)
 	}
