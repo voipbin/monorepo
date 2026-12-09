@@ -776,8 +776,9 @@ other party hears, spoken in <code class="docutils literal notranslate"><span cl
 depend on the provider.</p>
 <p><code class="docutils literal notranslate"><span class="pre">piper</span></code> and <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> are local providers that serve English and Spanish only, and they run only on a deployment that has the local
 speech services. <code class="docutils literal notranslate"><span class="pre">moonshine</span></code> is used only when requested. When <code class="docutils literal notranslate"><span class="pre">provider</span></code> is empty, the voice of a direction (<code class="docutils literal notranslate"><span class="pre">voice_id</span></code> or <code class="docutils literal notranslate"><span class="pre">peer_voice_id</span></code>)
-is empty, and the language that the listener hears is English or Spanish, that direction is spoken by <code class="docutils literal notranslate"><span class="pre">piper</span></code>; the other direction, and
-an interpretation with an explicit <code class="docutils literal notranslate"><span class="pre">provider</span></code> or a voice id, keep the platform default. For another language, or when the local service is not
+is empty, and the language that the listener hears is English or Spanish, that direction is spoken by <code class="docutils literal notranslate"><span class="pre">piper</span></code>. A direction that has a
+voice id, a direction whose listener language is another language, and every direction of an interpretation with an explicit <code class="docutils literal notranslate"><span class="pre">provider</span></code>
+keep the platform default. For another language, or when the local service is not
 available, the platform default provider is used instead; the <code class="docutils literal notranslate"><span class="pre">provider</span></code> and <code class="docutils literal notranslate"><span class="pre">stt_provider</span></code> of the interpretation keep the requested value
 (an empty <code class="docutils literal notranslate"><span class="pre">provider</span></code> stays empty). If omitted, the platform defaults are used.</p>
 <p>Each voice field is named after the listener, not the speaker, and is used only by the direction that plays it:</p>
