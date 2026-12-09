@@ -127,8 +127,10 @@ post:
                 - piper
               description: >-
                 Text to speech provider with realtime streaming support. If omitted, the
-                platform default is used. `piper` is a local provider that serves English
-                and Spanish only; for another `peer_language` the platform default is used.
+                platform default is used, except that a direction without a voice id whose
+                listener language is English or Spanish is spoken by `piper`. `piper` is a
+                local provider that serves English and Spanish only; for another language
+                the platform default is used.
               example: "elevenlabs"
             stt_provider:
               type: string

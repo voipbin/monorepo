@@ -386,7 +386,7 @@ Parameters
 * ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. One interpretation is created, on the call that runs this connect (see ``interpret_speakers``).
 * ``interpret_keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: the original voice is silenced.
 * ``interpret_original_attenuation_db`` (Integer, Optional): Attenuation of the original voice in dB, 6 to 40. Default: 12.
-* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). Default: the platform default.
+* ``interpret_provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). Default: the platform default, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by ``piper``.
 * ``interpret_stt_provider`` (String, Optional): Speech-to-text provider of the interpreted calls: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
 * ``interpret_origin_voice_id`` (String, Optional): Voice that the call running the connect (the origin call) hears. It reads the translation of the speech of the connected call, in ``interpret_origin_language``. Used when ``interpret_speakers`` is ``both`` or ``peer``.
 * ``interpret_peer_voice_id`` (String, Optional): Voice that the connected call hears. It reads the translation of the speech of the call running the connect, in ``interpret_peer_language``. Used when ``interpret_speakers`` is ``both`` or ``origin``.
@@ -1112,7 +1112,7 @@ Parameters
 * ``peer_language`` (String, BCP47): Language that the other party hears. It must differ from ``language``.
 * ``keep_original_audio`` (Boolean, Optional): If ``true``, the original voice stays audible but attenuated. Default: silenced.
 * ``original_attenuation_db`` (Integer, Optional): Attenuation in dB, 6 to 40. Default: 12.
-* ``provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only).
+* ``provider`` (String, Optional): Text-to-speech provider: ``elevenlabs``, ``gcp``, ``aws`` or ``piper`` (a local provider for English and Spanish only). If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by ``piper``.
 * ``stt_provider`` (String, Optional): Speech-to-text provider: ``gcp``, ``aws`` or ``moonshine`` (a local provider for English and Spanish only). Default: the platform default order.
 * ``peer_voice_id`` (String, Optional): Voice that the other party hears. It reads the translation of the speech of the call of the activeflow, in ``peer_language``. Used when ``direction`` is ``out`` or ``both``; rejected when ``direction`` is ``in``.
 * ``voice_id`` (String, Optional): Voice that the call of the activeflow hears. It reads the translation of the speech of the other party, in ``language``. Used when ``direction`` is ``in`` or ``both``; rejected when ``direction`` is ``out``.

@@ -7169,7 +7169,7 @@ type FlowManagerActionOptionConnect struct {
 	// InterpretPeerVoiceId Voice that the connected call hears, spoken in `interpret_peer_language`. Used when the connected call hears the interpreted origin call (`interpret_speakers` is `both` or `origin`).
 	InterpretPeerVoiceId *string `json:"interpret_peer_voice_id,omitempty"`
 
-	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
 
 	// InterpretSpeakers Which speech is interpreted. The interpretation is one session on the call that runs this connect (the origin call), and this value maps to its direction. `both` (default) is direction `both`, the session consumes 2 of the concurrent interpretation limit. `origin` is direction `out`: the connected call hears the origin call interpreted. `peer` is direction `in`: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
@@ -7189,7 +7189,7 @@ type FlowManagerActionOptionConnect struct {
 // FlowManagerActionOptionConnectAnonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
 type FlowManagerActionOptionConnectAnonymous string
 
-// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 type FlowManagerActionOptionConnectInterpretProvider string
 
 // FlowManagerActionOptionConnectInterpretSpeakers Which speech is interpreted. The interpretation is one session on the call that runs this connect (the origin call), and this value maps to its direction. `both` (default) is direction `both`, the session consumes 2 of the concurrent interpretation limit. `origin` is direction `out`: the connected call hears the origin call interpreted. `peer` is direction `in`: the origin call hears the connected call interpreted. Nothing is done to the media of the connected call. An unknown value is a start failure: the connect proceeds and a failed interpretation is recorded.
@@ -7340,7 +7340,7 @@ type FlowManagerActionOptionInterpretStart struct {
 	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected when `direction` is `in`.
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 	Provider *FlowManagerActionOptionInterpretStartProvider `json:"provider,omitempty"`
 
 	// SttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
@@ -7353,7 +7353,7 @@ type FlowManagerActionOptionInterpretStart struct {
 // FlowManagerActionOptionInterpretStartDirection Which speech is interpreted, relative to the call of the activeflow. `out` (default): the other party hears this call interpreted. `in`: this call hears the other party interpreted. `both`: both, and the session consumes 2 of the concurrent interpretation limit.
 type FlowManagerActionOptionInterpretStartDirection string
 
-// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 type FlowManagerActionOptionInterpretStartProvider string
 
 // FlowManagerActionOptionInterpretStartSttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only.
@@ -10937,7 +10937,7 @@ type PostInterpretsJSONBody struct {
 	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `in`. The value depends on the provider.
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used, except that a direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only; for another language the platform default is used.
 	Provider *PostInterpretsJSONBodyProvider `json:"provider,omitempty"`
 
 	// SttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only; for another `language` the platform default order is used.
@@ -12061,7 +12061,7 @@ type PostServiceAgentsInterpretsJSONBody struct {
 	// PeerVoiceId Voice that the other party hears (spoken in `peer_language`). Used when `direction` is `out` or `both`; it is rejected with `INVALID_VOICE` when `direction` is `in`. The value depends on the provider.
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used, except that a direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only; for another language the platform default is used.
 	Provider *PostServiceAgentsInterpretsJSONBodyProvider `json:"provider,omitempty"`
 
 	// SttProvider Speech to text provider of the interpreted call. If omitted, the platform default order is used. `moonshine` is a local provider that serves English and Spanish only; for another `language` the platform default order is used.
