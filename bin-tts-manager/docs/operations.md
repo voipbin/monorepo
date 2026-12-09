@@ -12,6 +12,7 @@
 | AudioSocket connection refused | Go service port 8080 not listening | Check pod readiness; verify no port conflict with Python sidecar |
 | Audio file not served by sidecar | `/shared-data` volume not mounted or empty | Check pod volume mount; verify Go service wrote the file before sidecar serves it |
 | ElevenLabs WebSocket disconnect | Rate limit or API key invalid | Check `streaming_error_total` metric; verify the `ELEVENLABS_API_KEY` variable (the start log shows its state, never the value) |
+| Say messages fail at a TTS provider (no audio, or audio stops) | Provider refuses or is unreachable: limit reached (`quota_exceeded`), credentials refused or missing (`auth_failed`), provider or local sidecar down (`unavailable`), anything else (`other`) | Check `tts_manager_say_failure_total` by `vendor` and `reason` (see [Say failure metric](#say-failure-metric)); read the log of the container (`Error from websocket ReadMessage`, `Handler initialization failed`, the SayAdd errors). `quota_exceeded`: check the limits in the provider console. `auth_failed`: check the key variable (never print its value). `unavailable` with `vendor="piper"`: check the local TTS container and its health check |
 | Keep-alive timeout | Network issue between pod and ElevenLabs | Check `streaming_error_total`; session is cleaned up automatically |
 | `POD_IP` not set | GKE: missing Downward API configuration. Compose: env dropped from the stack | GKE: verify `k8s/deployment.yml` injects `status.podIP` as `POD_IP`. Compose: verify `POD_IP=tts-manager-http` in `komodo/docker-compose.yml` |
 
@@ -171,5 +172,18 @@ Metrics exposed at `PROMETHEUS_LISTEN_ADDRESS` (default `:2112/metrics`):
 | `tts_manager_streaming_duration_seconds` | Histogram | — | Streaming session lifetime |
 | `tts_manager_streaming_ended_total` | Counter | — | Total streaming sessions ended |
 | `tts_manager_streaming_error_total` | Counter | — | Streaming errors (WebSocket disconnect, etc.) |
+| `tts_manager_say_failure_total` | Counter | `vendor`, `reason` | Say messages that failed at the TTS provider; see [Say failure metric](#say-failure-metric) |
 | `tts_manager_streaming_language_total` | Counter | `language` | Streaming sessions per language |
 | `tts_manager_streaming_message_total` | Counter | — | Total streaming messages sent |
+
+### Say failure metric
+
+`tts_manager_say_failure_total{vendor,reason}` counts say messages that failed at the TTS provider. It is separate from `tts_manager_streaming_error_total`, whose meaning is unchanged.
+
+- `vendor`: `elevenlabs`, `gcp`, `aws`, `piper`. The label is the vendor that serves the request (an empty or unknown provider is served by `elevenlabs`), never the string of the request.
+- `reason`: `quota_exceeded` (the provider refuses for a limit: credits, rate or concurrency; it does not by itself mean that credits are used up), `auth_failed` (credentials refused or not configured), `unavailable` (the provider or the local sidecar cannot be reached or answers with a server error, including every non-200 answer of the local sidecar), `other` (anything else, including provider codes that are not mapped; do not alert on `other` alone). When the ElevenLabs handshake is refused, the error code in the body of the refusal wins over the HTTP status (a 401 can carry `quota_exceeded`). The provider text is never a label.
+- A failed message counts once, however many signals it produced, as long as it has a message id. The speaking API sends every text with a nil message id, so each failed text chunk counts once and an outage inflates the count; read it as "any increase" or as a ratio to `tts_manager_streaming_message_total`, not as a number of messages.
+- ElevenLabs keeps its WebSocket open between messages. A drop of that connection before any text was sent is not counted; after text was sent, a drop while the session is idle between messages is also counted as `unavailable` (the next message would fail on the lost session).
+- Not counted: our own cancel (stop, hang-up, request deadline), normal close, Asterisk write errors, the calls that follow a failure on a torn-down session, and the idle end of a GCP stream.
+- All 16 vendor x reason series exist with value 0 from start. A missing `auth_failed` increase is not proof that the credentials are fine: an empty ElevenLabs key is expected to show up as a refused handshake, which was not verified against the provider.
+- The design with the reason mapping table and the known limits is in `docs/plans/2026-12-09-tts-say-failure-metric-design.md` of the monorepo.

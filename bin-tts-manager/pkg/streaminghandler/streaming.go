@@ -141,7 +141,7 @@ func (h *streamingHandler) UpdateMessageID(ctx context.Context, streamingID uuid
 		return nil, fmt.Errorf("streaming not found. streaming_id: %s", streamingID)
 	}
 
-	res.MessageID = messageID
+	res.SetMessageID(messageID)
 	return res, nil
 }
 

@@ -190,12 +190,12 @@ func (h *piperHandler) synthesize(ctx context.Context, st *streaming.Streaming, 
 		"voice":    st.VoiceID,
 	})
 	if err != nil {
-		return nil, errors.Wrapf(err, "could not marshal the synthesize request")
+		return nil, &piperRequestError{err: errors.Wrapf(err, "could not marshal the synthesize request")}
 	}
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, localTTSBaseURL(h.endpoint)+"/v1/synthesize", bytes.NewReader(body))
 	if err != nil {
-		return nil, errors.Wrapf(err, "could not create the synthesize request")
+		return nil, &piperRequestError{err: errors.Wrapf(err, "could not create the synthesize request")}
 	}
 	req.Header.Set("Content-Type", "application/json")
 
@@ -207,7 +207,7 @@ func (h *piperHandler) synthesize(ctx context.Context, st *streaming.Streaming, 
 
 	if res.StatusCode != http.StatusOK {
 		_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 4096))
-		return nil, fmt.Errorf("the local TTS answered with status %d", res.StatusCode)
+		return nil, &piperStatusError{status: res.StatusCode}
 	}
 
 	audio, err := io.ReadAll(io.LimitReader(res.Body, piperMaxAudioBytes+1))
@@ -215,7 +215,7 @@ func (h *piperHandler) synthesize(ctx context.Context, st *streaming.Streaming, 
 		return nil, errors.Wrapf(err, "could not read the local TTS audio")
 	}
 	if len(audio) > piperMaxAudioBytes {
-		return nil, fmt.Errorf("the local TTS audio is too long")
+		return nil, errPiperAudioTooLong
 	}
 
 	return audio, nil
@@ -229,6 +229,10 @@ func (h *piperHandler) SayAdd(vendorConfig any, text string) error {
 
 	audio, err := h.synthesize(cf.Ctx, cf.Streaming, text)
 	if err != nil {
+		if !ctxDone(cf.Ctx) {
+			reportSayFailure(cf.Streaming, streaming.VendorNamePiper, classifyPiperError(err))
+		}
+
 		return errors.Wrapf(err, "failed to synthesize speech via the local TTS")
 	}
 

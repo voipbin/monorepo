@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
@@ -39,6 +40,10 @@ type ElevenlabsConfig struct {
 	Message *message.Message `json:"message,omitempty"` // Current message being synthesized
 
 	muConnWebsock sync.Mutex `json:"-"`
+
+	// hasText is set when real text (not the keepalive blank) was sent in the session; an ambiguous
+	// read error of an idle session is a say failure only after that.
+	hasText atomic.Bool
 }
 
 // ElevenlabsMessage represents the message format sent to ElevenLabs WebSocket API.
@@ -247,6 +252,10 @@ func (h *elevenlabsHandler) runProcess(cf *ElevenlabsConfig) {
 	msg := cf.Message
 	h.notifyHandler.PublishEvent(cf.Ctx, message.EventTypePlayStarted, msg)
 
+	// frameCounted is set when an error frame of this run was counted. With a uuid.Nil message the
+	// message mark cannot tell that the close which follows the frame is the same failure.
+	frameCounted := false
+
 	msgCh := make(chan []byte)
 	errCh := make(chan error, 1)
 
@@ -278,6 +287,8 @@ func (h *elevenlabsHandler) runProcess(cf *ElevenlabsConfig) {
 				return
 			}
 
+			h.countReadFailure(cf, err, frameCounted)
+
 			log.Errorf("Error reading websocket message: %v. Exiting handleWebSocketMessages.", err)
 			return
 
@@ -286,6 +297,12 @@ func (h *elevenlabsHandler) runProcess(cf *ElevenlabsConfig) {
 			if errUnmarshal := json.Unmarshal(message, &response); errUnmarshal != nil {
 				log.Errorf("Error parsing response: %v. Message: %s", errUnmarshal, string(message))
 				continue
+			}
+
+			// An error frame is an explicit refusal of the provider. It does not end the loop; the close
+			// that usually follows does.
+			if response.Error != "" && h.countErrorFrame(cf, response.Error) {
+				frameCounted = true
 			}
 
 			// Process audio data if present.
@@ -324,6 +341,38 @@ func (h *elevenlabsHandler) runProcess(cf *ElevenlabsConfig) {
 			}
 		}
 	}
+}
+
+// countErrorFrame counts the error frame of the server as a failed say message, unless the session
+// is already torn down. It returns true when the frame was a failure of the provider.
+func (h *elevenlabsHandler) countErrorFrame(cf *ElevenlabsConfig, code string) bool {
+	if ctxDone(cf.Ctx) {
+		return false
+	}
+
+	reportSayFailure(cf.Streaming, streaming.VendorNameElevenlabs, classifyElevenlabsCode(code))
+	return true
+}
+
+// countReadFailure counts the error that ended the read of the socket as a failed say message. It
+// counts nothing for what is not a failure of the provider (see classifyElevenlabsRead), for a torn
+// down session, for an ambiguous error of a session that was never given real text (an idle drop),
+// and for the close that follows a counted error frame when the message has no identity (the message
+// mark cannot tell that it is the same failure).
+func (h *elevenlabsHandler) countReadFailure(cf *ElevenlabsConfig, err error, frameCounted bool) {
+	reason, count, ambiguous := classifyElevenlabsRead(err)
+	if !count || ctxDone(cf.Ctx) {
+		return
+	}
+
+	if ambiguous && !cf.hasText.Load() {
+		return
+	}
+	if frameCounted && cf.Streaming != nil && cf.Streaming.GetMessageID() == uuid.Nil {
+		return
+	}
+
+	reportSayFailure(cf.Streaming, streaming.VendorNameElevenlabs, reason)
 }
 
 func (h *elevenlabsHandler) readConnWebsock(ctx context.Context, messageID uuid.UUID, connWebsock *websocket.Conn, msgCh chan<- []byte, errCh chan<- error) {
@@ -397,8 +446,18 @@ func (h *elevenlabsHandler) connect(ctx context.Context, st *streaming.Streaming
 	header["xi-api-key"] = []string{apiKey}
 
 	// Establish the WebSocket connection.
-	res, _, err := websocket.DefaultDialer.DialContext(ctx, u.String(), header) //nolint:bodyclose // gorilla/websocket documents that the handshake response body does not need to be closed by the caller
+	res, resp, err := websocket.DefaultDialer.DialContext(ctx, u.String(), header) //nolint:bodyclose // gorilla/websocket documents that the handshake response body does not need to be closed by the caller
 	if err != nil {
+		// A refused handshake keeps its HTTP status and the error code of the body for the say failure
+		// metric. gorilla leaves at most 1024 bytes of the body, already buffered.
+		if resp != nil {
+			code := ""
+			if resp.Body != nil {
+				code = elevenlabsErrorCode(resp.Body)
+			}
+			err = &elevenlabsHandshakeError{Status: resp.StatusCode, Code: code, Err: err}
+		}
+
 		return nil, errors.Wrapf(err, "failed to connect to ElevenLabs WebSocket at %s", u.String())
 	}
 
@@ -425,6 +484,10 @@ func (h *elevenlabsHandler) SayAdd(vendorConfig any, text string) error {
 	}
 	if errWrite := cf.ConnWebsock.WriteJSON(message); errWrite != nil {
 		return errors.Wrapf(errWrite, "failed to send text to ElevenLabs WebSocket")
+	}
+
+	if strings.TrimSpace(text) != "" {
+		cf.hasText.Store(true)
 	}
 
 	cf.Message.TotalMessage += text

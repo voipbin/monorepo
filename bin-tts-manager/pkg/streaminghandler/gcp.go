@@ -336,6 +336,12 @@ func (h *gcpHandler) runProcess(cf *GCPConfig) {
 
 			// Stream died server-side (e.g., GCP 5s inactivity timeout).
 			// Nil out the stream so the next SayAdd can reconnect.
+			// A refusal of the provider (limit, credentials) is a failed say message. Any other end is the
+			// normal end of an idle stream.
+			if reason, refused := classifyGRPCRefusal(err); refused {
+				reportSayFailure(cf.Streaming, streaming.VendorNameGCP, reason)
+			}
+
 			log.Debugf("GCP stream ended, will reconnect on next SayAdd: %v", err)
 			cf.muStream.Lock()
 			closeStreamLocked(cf)
@@ -421,6 +427,17 @@ func (h *gcpHandler) SayAdd(vendorConfig any, text string) error {
 		return fmt.Errorf("vendorConfig is not a *GCPConfig or is nil")
 	}
 
+	err := h.sayAdd(cf, text)
+	if err != nil && !ctxDone(cf.Ctx) {
+		// reported here, after sayAdd released the stream lock
+		reportSayFailure(cf.Streaming, streaming.VendorNameGCP, classifyGCPError(err))
+	}
+
+	return err
+}
+
+// sayAdd sends the text; it holds the stream lock.
+func (h *gcpHandler) sayAdd(cf *GCPConfig, text string) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":         "gcpHandler.SayAdd",
 		"streaming_id": cf.Streaming.ID,

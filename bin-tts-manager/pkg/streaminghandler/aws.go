@@ -287,6 +287,10 @@ func (h *awsHandler) SayAdd(vendorConfig any, text string) error {
 
 	resp, err := cf.Client.SynthesizeSpeech(cf.Ctx, input)
 	if err != nil {
+		if !ctxDone(cf.Ctx) {
+			reportSayFailure(cf.Streaming, streaming.VendorNameAWS, classifyAWSError(err))
+		}
+
 		return errors.Wrapf(err, "failed to synthesize speech via AWS Polly")
 	}
 	defer func() {
@@ -308,6 +312,9 @@ func (h *awsHandler) SayAdd(vendorConfig any, text string) error {
 		if readErr != nil {
 			if readErr != io.EOF {
 				log.Errorf("Error reading AWS Polly audio stream: %v", readErr)
+				if !ctxDone(cf.Ctx) {
+					reportSayFailure(cf.Streaming, streaming.VendorNameAWS, classifyAWSError(readErr))
+				}
 				return errors.Wrapf(readErr, "error reading AWS Polly audio stream")
 			}
 			break
