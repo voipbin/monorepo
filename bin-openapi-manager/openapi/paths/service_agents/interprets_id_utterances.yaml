@@ -3,7 +3,7 @@ get:
   description: >-
     Retrieves a paginated list of the utterances (recognized text and its translation) of
     an interpretation, newest first. The text is customer content.
-    The session must belong to the own leg of the authenticated agent (see `POST /service_agents/interprets`).
+    The session must belong to the own leg of the authenticated agent (see `POST /service_agents/interprets`). The call can be in any status, including after the call ended: the session stays readable on the own leg. It is not readable when the call or its group call is deleted.
     Otherwise, and for an unknown session, the request is rejected with the same 403 error.
   tags:
     - Service Agent

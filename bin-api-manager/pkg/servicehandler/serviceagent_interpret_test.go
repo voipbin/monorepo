@@ -88,8 +88,10 @@ func saiNewHandler(t *testing.T) (*serviceHandler, *requesthandler.MockRequestHa
 	return &serviceHandler{reqHandler: mockReq, dbHandler: dbhandler.NewMockDBHandler(mc)}, mockReq
 }
 
-// Test_serviceAgentInterpretLegOwned covers every branch of the own leg rule.
-func Test_serviceAgentInterpretLegOwned(t *testing.T) {
+// Test_serviceAgentInterpretLeg covers every branch of the own leg rule for the write check (serviceAgentInterpretLegOwned,
+// progressing only) and the read check (serviceAgentInterpretLegReadable, any known status). expectErr is the expectation
+// of the read check. A row with statusWriteDenied is denied by the write check on its status before the groupcall is read.
+func Test_serviceAgentInterpretLeg(t *testing.T) {
 	deleted := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
 	errRPC := errors.New("rpc failed")
 
@@ -108,6 +110,9 @@ func Test_serviceAgentInterpretLegOwned(t *testing.T) {
 
 		skipCallGet bool
 
+		// statusWriteDenied: the call is not progressing, so the write check denies it on the status alone.
+		statusWriteDenied bool
+
 		expectErr error
 	}{
 		// accepted
@@ -122,6 +127,18 @@ func Test_serviceAgentInterpretLegOwned(t *testing.T) {
 		{name: "accept: queue path, call under the nested extension groupcall", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
 			call: saiOutgoing(nil), expectGroupcallGet: true, groupcall: saiGroupcall(nil)},
 		{name: "accept: customer admin who owns the leg", agent: saiAgent(amagent.PermissionCustomerAdmin), callID: saiCallID, call: saiCall(nil)},
+		{name: "accept read: incoming own leg is dialing", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusDialing }), statusWriteDenied: true},
+		{name: "accept read: incoming own leg is ringing", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusRinging }), statusWriteDenied: true},
+		{name: "accept read: incoming own leg is terminating", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusTerminating }), statusWriteDenied: true},
+		{name: "accept read: incoming own leg is canceling", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusCanceling }), statusWriteDenied: true},
+		{name: "accept read: incoming own leg is hangup", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), statusWriteDenied: true},
+		{name: "accept read: outgoing own leg of an agent groupcall is hangup", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiOutgoing(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), expectGroupcallGet: true, groupcall: saiGroupcall(nil), statusWriteDenied: true},
 
 		// denied: the call
 		{name: "deny: call id is nil", agent: saiAgent(amagent.PermissionCustomerAgent), callID: uuid.Nil, skipCallGet: true, expectErr: serviceerrors.ErrPermissionDenied},
@@ -144,10 +161,10 @@ func Test_serviceAgentInterpretLegOwned(t *testing.T) {
 			}), expectErr: serviceerrors.ErrPermissionDenied},
 		{name: "deny: owner id matches but owner type is none", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
 			call: saiCall(func(c *cmcall.Call) { c.OwnerType = commonidentity.OwnerTypeNone }), expectErr: serviceerrors.ErrPermissionDenied},
-		{name: "deny: call is ringing", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
-			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusRinging }), expectErr: serviceerrors.ErrPermissionDenied},
-		{name: "deny: call is hung up", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
-			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny: call has an empty status", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = "" }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny: call has an unknown status", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = "unknown" }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
 		{name: "deny: call has no direction", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
 			call: saiCall(func(c *cmcall.Call) { c.Direction = "" }), expectErr: serviceerrors.ErrPermissionDenied},
 
@@ -192,34 +209,85 @@ func Test_serviceAgentInterpretLegOwned(t *testing.T) {
 			call: saiOutgoing(nil), expectGroupcallGet: true,
 			groupcall: saiGroupcall(func(g *cmgroupcall.Groupcall) { g.Destinations = nil }), expectErr: serviceerrors.ErrPermissionDenied},
 
+		// denied: the same cases stay denied for the read check after the call ended
+		{name: "deny at hangup: leg of another agent", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.OwnerID = saiOtherAgentID }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: customer leg", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.Owner = commonidentity.Owner{} }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: incoming tel source", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.Source.Type = commonaddress.TypeTel }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: incoming sip source", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.Source.Type = commonaddress.TypeSIP }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: other customer", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.CustomerID = saiOtherCustomerID }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: deleted call", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.TMDelete = &deleted }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: outgoing call without groupcall", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiOutgoing(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.GroupcallID = uuid.Nil }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: groupcall of another agent", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiOutgoing(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), expectGroupcallGet: true, statusWriteDenied: true,
+			groupcall: saiGroupcall(func(g *cmgroupcall.Groupcall) { g.OwnerID = saiOtherAgentID }), expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: groupcall that dials a tel destination", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiOutgoing(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), expectGroupcallGet: true, statusWriteDenied: true,
+			groupcall: saiGroupcall(func(g *cmgroupcall.Groupcall) {
+				g.Destinations = []commonaddress.Address{{Type: commonaddress.TypeTel, Target: "+155****0101"}}
+			}), expectErr: serviceerrors.ErrPermissionDenied},
+
+		// denied: a deleted groupcall no longer proves the owner (read and write)
+		{name: "deny: groupcall is deleted, call is progressing", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiOutgoing(nil), expectGroupcallGet: true,
+			groupcall: saiGroupcall(func(g *cmgroupcall.Groupcall) { g.TMDelete = &deleted }), expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny: groupcall is deleted, call is hangup", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID,
+			call: saiOutgoing(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), expectGroupcallGet: true, statusWriteDenied: true,
+			groupcall: saiGroupcall(func(g *cmgroupcall.Groupcall) { g.TMDelete = &deleted }), expectErr: serviceerrors.ErrPermissionDenied},
+
 		// denied: identity
 		{name: "auth: direct identity", agent: auth.NewDirectIdentity(&auth.DirectScope{CustomerID: saiCustomerID}), callID: saiCallID, skipCallGet: true, expectErr: serviceerrors.ErrAuthenticationRequired},
 		{name: "auth: accesskey identity", agent: auth.NewAccesskeyIdentity(&csaccesskey.Accesskey{ID: saiAgentID, CustomerID: saiCustomerID}), callID: saiCallID, skipCallGet: true, expectErr: serviceerrors.ErrAuthenticationRequired},
 	}
 
+	type mode struct {
+		name string
+		run  func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmcall.Call, error)
+		// denied returns whether the mode denies the row by the status alone.
+		statusDenied bool
+	}
+
 	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			h, mockReq := saiNewHandler(t)
-			ctx := context.Background()
+		modes := []mode{
+			{name: "read", run: (*serviceHandler).serviceAgentInterpretLegReadable},
+			{name: "write", run: (*serviceHandler).serviceAgentInterpretLegOwned, statusDenied: tt.statusWriteDenied},
+		}
 
-			if !tt.skipCallGet {
-				mockReq.EXPECT().CallV1CallGet(ctx, tt.callID).Return(tt.call, tt.callErr)
-			}
-			if tt.expectGroupcallGet {
-				mockReq.EXPECT().CallV1GroupcallGet(ctx, saiGroupcallID).Return(tt.groupcall, tt.groupcallErr)
-			}
+		for _, m := range modes {
+			t.Run(m.name+" "+tt.name, func(t *testing.T) {
+				h, mockReq := saiNewHandler(t)
+				ctx := context.Background()
 
-			res, err := h.serviceAgentInterpretLegOwned(ctx, tt.agent, tt.callID)
-			if !errors.Is(err, tt.expectErr) {
-				t.Fatalf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
-			}
-			if tt.expectErr == nil && (res == nil || res.ID != tt.call.ID) {
-				t.Errorf("Wrong result. got: %v", res)
-			}
-			if tt.expectErr != nil && res != nil {
-				t.Errorf("A denied request must not return a call. got: %v", res)
-			}
-		})
+				expectErr := tt.expectErr
+				if m.statusDenied {
+					expectErr = serviceerrors.ErrPermissionDenied
+				}
+
+				if !tt.skipCallGet {
+					mockReq.EXPECT().CallV1CallGet(ctx, tt.callID).Return(tt.call, tt.callErr)
+				}
+				if tt.expectGroupcallGet && !m.statusDenied {
+					mockReq.EXPECT().CallV1GroupcallGet(ctx, saiGroupcallID).Return(tt.groupcall, tt.groupcallErr)
+				}
+
+				res, err := m.run(h, ctx, tt.agent, tt.callID)
+				if !errors.Is(err, expectErr) {
+					t.Fatalf("Wrong match. expect: %v, got: %v", expectErr, err)
+				}
+				if expectErr == nil && (res == nil || res.ID != tt.call.ID) {
+					t.Errorf("Wrong result. got: %v", res)
+				}
+				if expectErr != nil && res != nil {
+					t.Errorf("A denied request must not return a call. got: %v", res)
+				}
+			})
+		}
 	}
 }
 
@@ -327,6 +395,28 @@ func Test_ServiceAgentInterpretCreate_denied(t *testing.T) {
 	}
 }
 
+// Test_ServiceAgentInterpretCreate_notProgressing: the start is refused on every status other than progressing, even
+// for the own leg. InterpretV1InterpretCreate must not be called (gomock fails on an unexpected call).
+func Test_ServiceAgentInterpretCreate_notProgressing(t *testing.T) {
+	statuses := []cmcall.Status{
+		cmcall.StatusDialing, cmcall.StatusRinging, cmcall.StatusTerminating, cmcall.StatusCanceling, cmcall.StatusHangup, "", "unknown",
+	}
+
+	for _, st := range statuses {
+		t.Run("status "+string(st), func(t *testing.T) {
+			h, mockReq := saiNewHandler(t)
+			ctx := context.Background()
+
+			mockReq.EXPECT().CallV1CallGet(ctx, saiCallID).Return(saiCall(func(c *cmcall.Call) { c.Status = st }), nil)
+
+			res, err := h.ServiceAgentInterpretCreate(ctx, saiAgent(amagent.PermissionCustomerAgent), saiCallID, interpret.Options{})
+			if !errors.Is(err, serviceerrors.ErrPermissionDenied) || res != nil {
+				t.Errorf("Wrong match. expect: ErrPermissionDenied, got: %v, %v", res, err)
+			}
+		})
+	}
+}
+
 func Test_ServiceAgentInterpret_byInterpretID(t *testing.T) {
 	errRPC := errors.New("rpc failed")
 	deleted := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
@@ -353,6 +443,10 @@ func Test_ServiceAgentInterpret_byInterpretID(t *testing.T) {
 		call          *cmcall.Call
 		callErr       error
 
+		// statusWriteDenied: the call is not progressing, so the stop is denied on the status alone. The get and the
+		// utterance list use the expectation expectErr.
+		statusWriteDenied bool
+
 		expectErr error
 	}{
 		{name: "accept: row of the own leg", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true, call: saiCall(nil)},
@@ -365,8 +459,31 @@ func Test_ServiceAgentInterpret_byInterpretID(t *testing.T) {
 		{name: "deny: row of the leg of another agent", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
 			call: saiCall(func(c *cmcall.Call) { c.OwnerID = saiOtherAgentID }), expectErr: serviceerrors.ErrPermissionDenied},
 		{name: "deny: the call of the row is gone", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true, callErr: errRPC, expectErr: serviceerrors.ErrPermissionDenied},
-		{name: "deny: the call of the row is not progressing", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
-			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "accept read: the call of the row is dialing", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusDialing }), statusWriteDenied: true},
+		{name: "accept read: the call of the row is ringing", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusRinging }), statusWriteDenied: true},
+		{name: "accept read: the call of the row is terminating", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusTerminating }), statusWriteDenied: true},
+		{name: "accept read: the call of the row is canceling", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusCanceling }), statusWriteDenied: true},
+		{name: "accept read: the call of the row is hangup", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup }), statusWriteDenied: true},
+		{name: "deny: the call of the row has an empty status", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = "" }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny: the call of the row has an unknown status", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = "unknown" }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: row of the leg of another agent", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.OwnerID = saiOtherAgentID }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: row of the customer leg", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) {
+				c.Status = cmcall.StatusHangup
+				c.Owner = commonidentity.Owner{}
+				c.Source.Type = commonaddress.TypeTel
+			}), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: the call of the row is deleted", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(nil), expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.TMDelete = &deleted }), statusWriteDenied: true, expectErr: serviceerrors.ErrPermissionDenied},
+		{name: "deny at hangup: row of another customer", agent: saiAgent(amagent.PermissionCustomerAgent), row: row(func(r *interpret.Interpret) { r.CustomerID = saiOtherCustomerID }), expectErr: serviceerrors.ErrPermissionDenied},
 		{name: "auth: accesskey identity", agent: auth.NewAccesskeyIdentity(&csaccesskey.Accesskey{ID: saiAgentID, CustomerID: saiCustomerID}), expectErr: serviceerrors.ErrAuthenticationRequired},
 		{name: "auth: direct identity", agent: auth.NewDirectIdentity(&auth.DirectScope{CustomerID: saiCustomerID}), expectErr: serviceerrors.ErrAuthenticationRequired},
 	}
@@ -376,6 +493,8 @@ func Test_ServiceAgentInterpret_byInterpretID(t *testing.T) {
 		// expect registers the follow-up request that must happen only when the leg is accepted.
 		expect func(mockReq *requesthandler.MockRequestHandler, ctx context.Context)
 		run    func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) error
+		// write: the operation needs a progressing call (the stop). The others are reads.
+		write bool
 	}
 	operations := []operation{
 		{
@@ -387,7 +506,8 @@ func Test_ServiceAgentInterpret_byInterpretID(t *testing.T) {
 			},
 		},
 		{
-			name: "stop",
+			name:  "stop",
+			write: true,
 			expect: func(mockReq *requesthandler.MockRequestHandler, ctx context.Context) {
 				mockReq.EXPECT().InterpretV1InterpretStop(ctx, saiInterpretID).Return(&interpret.Interpret{Identity: commonidentity.Identity{ID: saiInterpretID}}, nil)
 			},
@@ -423,13 +543,17 @@ func Test_ServiceAgentInterpret_byInterpretID(t *testing.T) {
 				if tt.expectCallGet {
 					mockReq.EXPECT().CallV1CallGet(ctx, saiCallID).Return(tt.call, tt.callErr)
 				}
-				if tt.expectErr == nil {
+				expectErr := tt.expectErr
+				if op.write && tt.statusWriteDenied {
+					expectErr = serviceerrors.ErrPermissionDenied
+				}
+				if expectErr == nil {
 					op.expect(mockReq, ctx)
 				}
 
 				err := op.run(h, ctx, tt.agent)
-				if !errors.Is(err, tt.expectErr) {
-					t.Errorf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
+				if !errors.Is(err, expectErr) {
+					t.Errorf("Wrong match. expect: %v, got: %v", expectErr, err)
 				}
 			})
 		}
@@ -451,6 +575,12 @@ func Test_ServiceAgentInterpretList(t *testing.T) {
 		expectErr     error
 	}{
 		{name: "own leg", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID, call: saiCall(nil), expectCallGet: true, expectList: true},
+		{name: "own leg after the call ended", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID, expectCallGet: true, expectList: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup })},
+		{name: "own leg while terminating", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID, expectCallGet: true, expectList: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusTerminating })},
+		{name: "leg of another agent after the call ended", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID, expectCallGet: true,
+			call: saiCall(func(c *cmcall.Call) { c.Status = cmcall.StatusHangup; c.OwnerID = saiOtherAgentID }), expectErr: serviceerrors.ErrPermissionDenied},
 		{name: "without call id", agent: saiAgent(amagent.PermissionCustomerAgent), callID: uuid.Nil, expectErr: serviceerrors.ErrPermissionDenied},
 		{name: "leg of another agent", agent: saiAgent(amagent.PermissionCustomerAgent), callID: saiCallID, expectCallGet: true,
 			call: saiCall(func(c *cmcall.Call) { c.OwnerID = saiOtherAgentID }), expectErr: serviceerrors.ErrPermissionDenied},

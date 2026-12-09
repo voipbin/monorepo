@@ -726,7 +726,9 @@ language is not supported or both languages are equal, <code class="docutils lit
 <p>The call must be the own leg of the agent (see <a class="reference internal" href="interpret_overview.html#interpret-overview-service-agent"><span class="std std-ref">Agent API and own leg</span></a>). Any other call returns
 the same <code class="docutils literal notranslate"><span class="pre">403</span></code> error. List the interpretations of the own call with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/interprets?call_id=&lt;call-id&gt;</span></code>, and use
 <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/interprets/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/interprets/{id}/stop</span></code> and
-<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/interprets/{id}/utterances</span></code> on an interpretation of the own call.</p>
+<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/interprets/{id}/utterances</span></code> on an interpretation of the own call.
+The <code class="docutils literal notranslate"><span class="pre">GET</span></code> requests also work after the call ended, so the interpretation can be shown in the call history. Start and stop need a
+<code class="docutils literal notranslate"><span class="pre">progressing</span></code> call and return <code class="docutils literal notranslate"><span class="pre">403</span></code> after the call ended.</p>
 </section>
 <section id="start-it-from-a-connect-action">
 <h3>Start it from a connect action<a class="headerlink" href="#start-it-from-a-connect-action" title="Link to this heading">¶</a></h3>

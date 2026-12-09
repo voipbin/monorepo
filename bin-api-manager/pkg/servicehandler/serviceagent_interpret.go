@@ -16,21 +16,51 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// serviceAgentInterpretLegOwned returns the call when it is the own leg of the agent, and
+// interpretStatusWritable is the call status in which an interpretation may be started or stopped.
+func interpretStatusWritable(s cmcall.Status) bool {
+	return s == cmcall.StatusProgressing
+}
+
+// interpretStatusReadable is the set of call statuses in which the interpretations of an own leg may be read. The
+// ownership rules do not depend on the status, and the interpretations are kept after the call ends. An empty or unknown
+// status is not readable (fail closed).
+func interpretStatusReadable(s cmcall.Status) bool {
+	switch s {
+	case cmcall.StatusDialing, cmcall.StatusRinging, cmcall.StatusProgressing,
+		cmcall.StatusTerminating, cmcall.StatusCanceling, cmcall.StatusHangup:
+		return true
+	default:
+		return false
+	}
+}
+
+// serviceAgentInterpretLegOwned returns the call when it is the own leg of the agent and the call is progressing. It is
+// the check of the writes (start and stop). serviceerrors.ErrPermissionDenied is returned in every other case.
+func (h *serviceHandler) serviceAgentInterpretLegOwned(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmcall.Call, error) {
+	return h.serviceAgentInterpretLeg(ctx, a, callID, interpretStatusWritable)
+}
+
+// serviceAgentInterpretLegReadable returns the call when it is the own leg of the agent in any known call status,
+// including the statuses after the call ends. It is the check of the reads (list, get and utterances).
+func (h *serviceHandler) serviceAgentInterpretLegReadable(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmcall.Call, error) {
+	return h.serviceAgentInterpretLeg(ctx, a, callID, interpretStatusReadable)
+}
+
+// serviceAgentInterpretLeg returns the call when it is the own leg of the agent and statusOK accepts its status, and
 // serviceerrors.ErrPermissionDenied in every other case. The cases are not distinguished (a missing or
-// deleted call, a read error, a leg of another agent or a customer leg, a call that is not progressing),
-// so that the answer is no oracle of the existence or the state of a call.
+// deleted call, a read error, a leg of another agent or a customer leg, a call whose status is not accepted), so that
+// the answer is no oracle of the existence or the state of a call.
 //
 // The owner of a call is trusted only when it comes from the platform path that connected the call to the agent:
 //   - incoming: the source is an extension or an agent (a tel or sip source carries a caller id that the caller controls).
-//   - outgoing: the call belongs to a groupcall that is owned by the agent and that dials only agents or
-//     extensions. The owner of a call that was dialed to a tel or sip destination is not trusted, because an agent can
+//   - outgoing: the call belongs to a groupcall that is owned by the agent, that is not deleted and that dials only agents
+//     or extensions. The owner of a call that was dialed to a tel or sip destination is not trusted, because an agent can
 //     register any tel or sip address on its own profile.
 //
 // It is a separate function from serviceAgentCallOwned on purpose: the behavior for recordings does not change.
-func (h *serviceHandler) serviceAgentInterpretLegOwned(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmcall.Call, error) {
+func (h *serviceHandler) serviceAgentInterpretLeg(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, statusOK func(cmcall.Status) bool) (*cmcall.Call, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":    "serviceAgentInterpretLegOwned",
+		"func":    "serviceAgentInterpretLeg",
 		"call_id": callID,
 	})
 
@@ -62,7 +92,7 @@ func (h *serviceHandler) serviceAgentInterpretLegOwned(ctx context.Context, a *a
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
-	if c.Status != cmcall.StatusProgressing {
+	if !statusOK(c.Status) {
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
@@ -85,7 +115,7 @@ func (h *serviceHandler) serviceAgentInterpretLegOwned(ctx context.Context, a *a
 }
 
 // serviceAgentInterpretGroupcallOwned returns true when the groupcall of the outgoing call belongs to the
-// customer and to the agent and dials only agent or extension destinations.
+// customer and to the agent, is not deleted and dials only agent or extension destinations.
 func (h *serviceHandler) serviceAgentInterpretGroupcallOwned(ctx context.Context, a *auth.AuthIdentity, c *cmcall.Call) bool {
 	if c.GroupcallID == uuid.Nil {
 		return false
@@ -93,6 +123,11 @@ func (h *serviceHandler) serviceAgentInterpretGroupcallOwned(ctx context.Context
 
 	gc, err := h.reqHandler.CallV1GroupcallGet(ctx, c.GroupcallID)
 	if err != nil || gc == nil {
+		return false
+	}
+
+	// a deleted groupcall no longer proves the owner of the call.
+	if gc.TMDelete != nil {
 		return false
 	}
 
@@ -117,10 +152,10 @@ func (h *serviceHandler) serviceAgentInterpretGroupcallOwned(ctx context.Context
 	return true
 }
 
-// serviceAgentInterpretOwned returns the interpretation when it belongs to the own leg of the agent.
-// A missing, deleted or unreadable row, a row without a call, a row of another customer and a row of a call that
-// is not an own leg all return serviceerrors.ErrPermissionDenied.
-func (h *serviceHandler) serviceAgentInterpretOwned(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.Interpret, error) {
+// serviceAgentInterpretByID returns the interpretation when it belongs to the own leg of the agent, where legFn is the
+// check of the leg (writable or readable). A missing, deleted or unreadable row, a row without a call, a row of another
+// customer and a row of a call that is not an accepted own leg all return serviceerrors.ErrPermissionDenied.
+func (h *serviceHandler) serviceAgentInterpretByID(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, legFn func(context.Context, *auth.AuthIdentity, uuid.UUID) (*cmcall.Call, error)) (*interpret.Interpret, error) {
 	if !a.IsAgent() {
 		return nil, serviceerrors.ErrAuthenticationRequired
 	}
@@ -134,11 +169,22 @@ func (h *serviceHandler) serviceAgentInterpretOwned(ctx context.Context, a *auth
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
-	if _, err := h.serviceAgentInterpretLegOwned(ctx, a, tmp.CallID); err != nil {
+	if _, err := legFn(ctx, a, tmp.CallID); err != nil {
 		return nil, err
 	}
 
 	return tmp, nil
+}
+
+// serviceAgentInterpretOwned returns the interpretation of a progressing own leg. It is the check of the stop.
+func (h *serviceHandler) serviceAgentInterpretOwned(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.Interpret, error) {
+	return h.serviceAgentInterpretByID(ctx, a, interpretID, h.serviceAgentInterpretLegOwned)
+}
+
+// serviceAgentInterpretReadable returns the interpretation of an own leg in any known call status, including the
+// statuses after the call ends. It is the check of the get and the utterance list.
+func (h *serviceHandler) serviceAgentInterpretReadable(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.Interpret, error) {
+	return h.serviceAgentInterpretByID(ctx, a, interpretID, h.serviceAgentInterpretLegReadable)
 }
 
 // ServiceAgentInterpretCreate starts the interpretation of the own leg of the agent.
@@ -169,7 +215,7 @@ func (h *serviceHandler) ServiceAgentInterpretCreate(ctx context.Context, a *aut
 
 // ServiceAgentInterpretGet returns the interpretation of the own leg of the agent.
 func (h *serviceHandler) ServiceAgentInterpretGet(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID) (*interpret.WebhookMessage, error) {
-	tmp, err := h.serviceAgentInterpretOwned(ctx, a, interpretID)
+	tmp, err := h.serviceAgentInterpretReadable(ctx, a, interpretID)
 	if err != nil {
 		return nil, err
 	}
@@ -179,7 +225,7 @@ func (h *serviceHandler) ServiceAgentInterpretGet(ctx context.Context, a *auth.A
 
 // ServiceAgentInterpretList returns the interpretations of the own leg of the agent. The call id is required.
 func (h *serviceHandler) ServiceAgentInterpretList(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, size uint64, token string) ([]*interpret.WebhookMessage, error) {
-	c, err := h.serviceAgentInterpretLegOwned(ctx, a, callID)
+	c, err := h.serviceAgentInterpretLegReadable(ctx, a, callID)
 	if err != nil {
 		return nil, err
 	}
@@ -223,7 +269,7 @@ func (h *serviceHandler) ServiceAgentInterpretStop(ctx context.Context, a *auth.
 
 // ServiceAgentInterpretUtteranceList returns the utterances of an interpretation of the own leg of the agent.
 func (h *serviceHandler) ServiceAgentInterpretUtteranceList(ctx context.Context, a *auth.AuthIdentity, interpretID uuid.UUID, size uint64, token string) ([]*utterance.WebhookMessage, error) {
-	if _, err := h.serviceAgentInterpretOwned(ctx, a, interpretID); err != nil {
+	if _, err := h.serviceAgentInterpretReadable(ctx, a, interpretID); err != nil {
 		return nil, err
 	}
 
