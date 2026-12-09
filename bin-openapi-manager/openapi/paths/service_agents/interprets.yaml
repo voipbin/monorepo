@@ -2,10 +2,11 @@ get:
   summary: Get list of interprets of the own leg of the agent
   description: >-
     Retrieves a paginated list of the real-time voice interpretation sessions of one call,
-    newest first. `call_id` is required. The call must be the own leg of the authenticated agent: a progressing call whose owner is the agent
+    newest first. `call_id` is required. The call must be the own leg of the authenticated agent: a call whose owner is the agent
     and that the platform connected to the agent (an incoming call to the agent or to the extension of the
-    agent, or a call of a group call of the agent). A call that does not satisfy this, a call that does not
-    exist and a call of another agent all return the same 403 error. A session that the connect action created on the other
+    agent, or a call of a group call of the agent that is not deleted). The call can be in any status, including after the call
+    ended, so the history of the own leg stays readable. A call that does not satisfy this, a call that does not
+    exist or is deleted, and a call of another agent all return the same 403 error. A session that the connect action created on the other
     call of a connect (the customer leg) is not listed here.
   tags:
     - Service Agent
@@ -50,8 +51,9 @@ post:
   description: >-
     Starts the real-time voice interpretation of one call, the own leg of the authenticated agent. The call must be the own leg of the authenticated agent: a progressing call whose owner is the agent
     and that the platform connected to the agent (an incoming call to the agent or to the extension of the
-    agent, or a call of a group call of the agent). A call that does not satisfy this, a call that does not
-    exist and a call of another agent all return the same 403 error.
+    agent, or a call of a group call of the agent that is not deleted). A call that does not satisfy this, a call that is not
+    progressing (including a call that ended), a call that does not exist or is deleted, and a call of another agent all return
+    the same 403 error.
 
 
     The call must be progressing and

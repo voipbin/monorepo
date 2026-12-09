@@ -208,18 +208,27 @@ The request body and the response are the same as ``POST /interprets`` and :ref:
 decides from its own call data whether a call is the own leg of the agent. A call is the own leg only when all of these are true:
 
 * The call belongs to the customer of the agent, and its owner is this agent.
-* The call is ``progressing``.
 * For an incoming call, the call comes from an extension or an agent. An incoming call from a ``tel`` or ``sip`` source is never an own
   leg, because the caller controls the caller id of such a call.
 * For an outgoing call, the call is part of a group call that belongs to this agent and that dials only agents or extensions (for
   example a queue that rings the agent). An outgoing call without such a group call is never an own leg, even when its owner is this agent,
-  because an agent can register any ``tel`` or ``sip`` address on its own profile.
+  because an agent can register any ``tel`` or ``sip`` address on its own profile. A group call that was deleted no longer proves the owner of
+  the call, so the calls of a deleted group call are not an own leg.
+
+Reading and changing follow different status rules:
+
+* ``GET /service_agents/interprets`` (with ``call_id``), ``GET /service_agents/interprets/{id}`` and
+  ``GET /service_agents/interprets/{id}/utterances`` work on the own leg in any call status, including after the call ended, so the
+  agent can read what was interpreted in the call history.
+* ``POST /service_agents/interprets`` (start) and ``POST /service_agents/interprets/{id}/stop`` need the call to be ``progressing``.
+  After the call ended they return ``403``.
 
 Every other case returns the same ``403`` error: the call does not exist or is deleted, the call is a leg of another agent, the call is a
-customer leg (it has no agent owner), the call is not ``progressing``, or the call belongs to another customer. The error does not tell
-which of these it is. For ``GET``, ``stop`` and ``utterances`` the rule is applied to the call of the interpretation: an interpretation that
-does not exist, that has no call, or whose call is not the own leg of the agent returns the same ``403``. ``GET /service_agents/interprets``
-without ``call_id`` is rejected with ``400``.
+customer leg (it has no agent owner), the call or its group call is not an own leg as described above, the call belongs to another
+customer, or (start and stop only) the call is not ``progressing``. The error does not tell which of these it is. For ``GET``, ``stop`` and
+``utterances`` the rule is applied to the call of the interpretation: an interpretation that does not exist, that has no call, or whose
+call is not the own leg of the agent returns the same ``403``. ``GET /service_agents/interprets`` without ``call_id`` is rejected with
+``400``.
 
 An interpretation that the ``connect`` action created sits on the call that runs the connect. If that call is the customer leg, the
 agent API does not show or stop it: it is visible through the admin API and by ``peer_call_id``. The agent can start an interpretation

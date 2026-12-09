@@ -77,6 +77,8 @@ The call must be the own leg of the agent (see :ref:`Agent API and own leg <inte
 the same ``403`` error. List the interpretations of the own call with ``GET /service_agents/interprets?call_id=<call-id>``, and use
 ``GET /service_agents/interprets/{id}``, ``POST /service_agents/interprets/{id}/stop`` and
 ``GET /service_agents/interprets/{id}/utterances`` on an interpretation of the own call.
+The ``GET`` requests also work after the call ended, so the interpretation can be shown in the call history. Start and stop need a
+``progressing`` call and return ``403`` after the call ended.
 
 Start it from a connect action
 ------------------------------
