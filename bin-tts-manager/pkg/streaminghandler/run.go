@@ -31,6 +31,11 @@ func (h *streamingHandler) runStreamer(ctx context.Context, st *streaming.Stream
 	tmp, errInit := handler.Init(ctx, st)
 	if errInit != nil {
 		log.Errorf("Handler initialization failed for provider %s: %v", st.Provider, errInit)
+		if ctx.Err() == nil {
+			if reason, count := classifyInitError(vendorName, errInit); count {
+				reportSayFailure(st, vendorName, reason)
+			}
+		}
 		return fmt.Errorf("could not initialize %s handler: %w", st.Provider, errInit)
 	}
 

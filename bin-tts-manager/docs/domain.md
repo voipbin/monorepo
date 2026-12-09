@@ -45,6 +45,17 @@ If the primary provider fails, the fallback is tried automatically. The `speech_
 
 `piper` is an opt-in streaming provider (never the default). The streaming handler calls the local sidecar (`scripts/localtts`, GPL components isolated in that separate image) with `POST /v1/synthesize` and plays the returned 16 kHz PCM as slin16 frames. `ResolveProvider(provider, language)` runs when the record is created (`speakinghandler.Create` and `createWithID`): `piper` for a language other than en and es, or with no `LOCAL_TTS_ENDPOINT`, becomes the explicit value `elevenlabs` with the voice id cleared (log `piper_fallback`, metric `tts_manager_provider_fallback_total{from,reason}`), so the Asterisk format always matches the vendor.
 
+### Say failure mark
+
+`Streaming` keeps the current `MessageID` and the last message whose say failure was counted, behind a
+dedicated unexported mutex (`SetMessageID`, `GetMessageID`, `ClaimSayFailure`; the mutex is a leaf lock
+and is never held together with another lock). The existing unlocked reads of `MessageID` in `say.go` are not covered by it. `ClaimSayFailure` returns true the first time for a
+non-nil message and false for every later failure of the same message, so that one failed message is
+one count in `tts_manager_say_failure_total` however many signals it produced. The `uuid.Nil` message
+(the speaking API sends every text with it and never finishes the message) has no identity and always
+claims, so each failed call is one failure. The mark lives in `Streaming` and not in a vendor config
+because a failed `Init` has no config, and a config is reused by the next message of the session.
+
 ### Streaming Session Lifecycle
 
 1. **Create**: Client calls `POST /v1/streamings` (on shared queue) — returns session ID and `host_id`.

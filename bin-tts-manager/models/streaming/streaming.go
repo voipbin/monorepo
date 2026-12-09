@@ -25,7 +25,13 @@ type Streaming struct {
 	VoiceID   string    `json:"voice_id,omitempty"`  // provider-specific voice ID
 	Direction Direction `json:"direction,omitempty"` // Direction of the streaming
 
-	MessageID uuid.UUID `json:"message_id,omitempty"` // ID of the message associated with the streaming
+	MessageID uuid.UUID `json:"message_id,omitempty"` // ID of the message associated with the streaming. Change it with SetMessageID.
+
+	// muMessage guards MessageID against SetMessageID, and the say failure mark. It is a leaf lock:
+	// nothing else is locked while it is held.
+	muMessage           sync.Mutex
+	sayFailureMessageID uuid.UUID // the message whose failure was counted last
+	sayFailureClaimed   bool      // true when sayFailureMessageID is set
 
 	VendorLock   sync.Mutex `json:"-"` // Lock for synchronizing access to VendorConfig
 	VendorName   VendorName `json:"-"` // Vendor of the service (e.g., gcp, aws)
@@ -73,3 +79,39 @@ const (
 	VendorNameAWS        VendorName = "aws"        // aws vendor
 	VendorNamePiper      VendorName = "piper"      // local vendor (a sidecar that runs Piper, en and es only); never the default
 )
+
+// SetMessageID sets the current message of the streaming.
+func (s *Streaming) SetMessageID(id uuid.UUID) {
+	s.muMessage.Lock()
+	defer s.muMessage.Unlock()
+
+	s.MessageID = id
+}
+
+// GetMessageID returns the current message of the streaming.
+func (s *Streaming) GetMessageID() uuid.UUID {
+	s.muMessage.Lock()
+	defer s.muMessage.Unlock()
+
+	return s.MessageID
+}
+
+// ClaimSayFailure tells whether the failure of the current message is to be counted: true the first
+// time for a message, false for every later failure of the same message, so that one failed message
+// is one count however many signals it produced. A uuid.Nil message has no identity (the speaking
+// API sends every text with it), so each failure of it is a new one and the result is always true.
+func (s *Streaming) ClaimSayFailure() bool {
+	s.muMessage.Lock()
+	defer s.muMessage.Unlock()
+
+	if s.MessageID == uuid.Nil {
+		return true
+	}
+	if s.sayFailureClaimed && s.sayFailureMessageID == s.MessageID {
+		return false
+	}
+
+	s.sayFailureClaimed = true
+	s.sayFailureMessageID = s.MessageID
+	return true
+}

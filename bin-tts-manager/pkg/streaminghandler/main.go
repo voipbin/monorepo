@@ -206,7 +206,9 @@ func init() {
 		promStreamingErrorTotal,
 		promStreamingLanguageTotal,
 		promProviderFallbackTotal,
+		promSayFailureTotal,
 	)
+	initSayFailureSeries()
 }
 
 type streamingHandler struct {
