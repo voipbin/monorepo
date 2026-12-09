@@ -101,10 +101,12 @@ speech-to-text provider (``gcp``, ``aws`` or ``moonshine``) and is kept for the 
 other party hears, spoken in ``peer_language``. ``voice_id`` is the voice that the call ``call_id`` hears, spoken in ``language``. The voice id values
 depend on the provider.
 
-``piper`` and ``moonshine`` are local providers that serve English and Spanish only. They are used only when requested, and only on a
-deployment that runs the local speech services. For another language, or when the local service is not available, the platform default
-provider is used instead; the ``provider`` and ``stt_provider`` of the interpretation keep the requested value.
-If omitted, the platform defaults are used.
+``piper`` and ``moonshine`` are local providers that serve English and Spanish only, and they run only on a deployment that has the local
+speech services. ``moonshine`` is used only when requested. When ``provider`` is empty, the voice of a direction (``voice_id`` or ``peer_voice_id``)
+is empty, and the language that the listener hears is English or Spanish, that direction is spoken by ``piper``; the other direction, and
+an interpretation with an explicit ``provider`` or a voice id, keep the platform default. For another language, or when the local service is not
+available, the platform default provider is used instead; the ``provider`` and ``stt_provider`` of the interpretation keep the requested value
+(an empty ``provider`` stays empty). If omitted, the platform defaults are used.
 
 Each voice field is named after the listener, not the speaker, and is used only by the direction that plays it:
 

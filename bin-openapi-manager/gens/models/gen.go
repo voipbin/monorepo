@@ -8576,7 +8576,7 @@ type FlowManagerActionOptionConnect struct {
 	// Example: AZnzlk1XvdvUeBnXmlld
 	InterpretPeerVoiceId *string `json:"interpret_peer_voice_id,omitempty"`
 
-	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+	// InterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 	//
 	// Example: elevenlabs
 	InterpretProvider *FlowManagerActionOptionConnectInterpretProvider `json:"interpret_provider,omitempty"`
@@ -8607,7 +8607,7 @@ type FlowManagerActionOptionConnect struct {
 // Example: auto
 type FlowManagerActionOptionConnectAnonymous string
 
-// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+// FlowManagerActionOptionConnectInterpretProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 //
 // Example: elevenlabs
 type FlowManagerActionOptionConnectInterpretProvider string
@@ -8833,7 +8833,7 @@ type FlowManagerActionOptionInterpretStart struct {
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+	// Provider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 	//
 	// Example: elevenlabs
 	Provider *FlowManagerActionOptionInterpretStartProvider `json:"provider,omitempty"`
@@ -8854,7 +8854,7 @@ type FlowManagerActionOptionInterpretStart struct {
 // Example: out
 type FlowManagerActionOptionInterpretStartDirection string
 
-// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+// FlowManagerActionOptionInterpretStartProvider Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
 //
 // Example: elevenlabs
 type FlowManagerActionOptionInterpretStartProvider string
@@ -13786,7 +13786,7 @@ type PostInterpretsJSONBody struct {
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used, except that a direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only; for another language the platform default is used.
 	//
 	// Example: elevenlabs
 	Provider *PostInterpretsJSONBodyProvider `json:"provider,omitempty"`
@@ -15082,7 +15082,7 @@ type PostServiceAgentsInterpretsJSONBody struct {
 	// Example: AZnzlk1XvdvUeBnXmlld
 	PeerVoiceId *string `json:"peer_voice_id,omitempty"`
 
-	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only; for another `peer_language` the platform default is used.
+	// Provider Text to speech provider with realtime streaming support. If omitted, the platform default is used, except that a direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only; for another language the platform default is used.
 	//
 	// Example: elevenlabs
 	Provider *PostServiceAgentsInterpretsJSONBodyProvider `json:"provider,omitempty"`

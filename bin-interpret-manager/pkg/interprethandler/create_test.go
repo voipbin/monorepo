@@ -424,14 +424,16 @@ func Test_Create_success(t *testing.T) {
 			expectGain: -10000, expectProvider: "elevenlabs",
 		},
 		{
-			name:       "keep mode with the default attenuation",
-			opts:       interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true},
-			expectGain: -4,
+			name:           "keep mode with the default attenuation",
+			opts:           interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true},
+			expectGain:     -4,
+			expectProvider: "piper",
 		},
 		{
-			name:       "keep mode with 20 dB",
-			opts:       interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 20},
-			expectGain: -10,
+			name:           "keep mode with 20 dB",
+			opts:           interpret.Options{Language: "en-US", PeerLanguage: "es-ES", KeepOriginalAudio: true, OriginalAttenuationDB: 20},
+			expectGain:     -10,
+			expectProvider: "piper",
 		},
 	}
 
@@ -525,7 +527,7 @@ func Test_Create_mediaIsolationStrict(t *testing.T) {
 	fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, interpret.EventTypeInterpretCreated, gomock.Any())
 
 	fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), idOriginTr, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil)
-	fx.req.EXPECT().TTSV1SpeakingCreate(gomock.Any(), cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, idOriginCall, "es-ES", "", "", ttsstreaming.DirectionOutgoing).Return(testSpeaking(idOriginSpk, "pod-a"), nil)
+	fx.req.EXPECT().TTSV1SpeakingCreate(gomock.Any(), cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, idOriginCall, "es-ES", "piper", "", ttsstreaming.DirectionOutgoing).Return(testSpeaking(idOriginSpk, "pod-a"), nil)
 	fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, -10000.0).Return(nil)
 
 	res, err := fx.h.Create(context.Background(), idCustomer, idActiveflow, idOriginCall, testOpts)
@@ -544,11 +546,13 @@ func Test_Create_localProviders(t *testing.T) {
 		ttsProvider string
 
 		expectSTT tmtranscribe.Provider
+		expectTTS string // provider that the speaking is asked for (an empty provider with an es listener is piper)
 	}{
-		{"local on both sides", "moonshine", "piper", tmtranscribe.ProviderMoonshine},
-		{"local stt only", "moonshine", "", tmtranscribe.ProviderMoonshine},
-		{"cloud stt provider", "aws", "", tmtranscribe.ProviderAWS},
-		{"nothing set is unchanged", "", "", tmtranscribe.ProviderEmpty},
+		{"local on both sides", "moonshine", "piper", tmtranscribe.ProviderMoonshine, "piper"},
+		{"local stt only", "moonshine", "", tmtranscribe.ProviderMoonshine, "piper"},
+		{"cloud stt provider", "aws", "", tmtranscribe.ProviderAWS, "piper"},
+		{"nothing set", "", "", tmtranscribe.ProviderEmpty, "piper"},
+		{"explicit cloud tts provider is kept", "", "gcp", tmtranscribe.ProviderEmpty, "gcp"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -561,7 +565,7 @@ func Test_Create_localProviders(t *testing.T) {
 			fx.notify.EXPECT().PublishWebhookEvent(gomock.Any(), idCustomer, interpret.EventTypeInterpretCreated, gomock.Any())
 
 			fx.req.EXPECT().TranscribeV1TranscribeStart(gomock.Any(), idOriginTr, cucustomer.IDInterpretManager, uuid.Nil, uuid.Nil, gomock.Any(), idOriginCall, "en-US", gomock.Any(), tt.expectSTT, gomock.Any()).Return(nil, nil)
-			fx.req.EXPECT().TTSV1SpeakingCreate(gomock.Any(), cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, idOriginCall, "es-ES", tt.ttsProvider, "", ttsstreaming.DirectionOutgoing).Return(testSpeaking(idOriginSpk, "pod-a"), nil)
+			fx.req.EXPECT().TTSV1SpeakingCreate(gomock.Any(), cucustomer.IDInterpretManager, ttsstreaming.ReferenceTypeCallJoin, idOriginCall, "es-ES", tt.expectTTS, "", ttsstreaming.DirectionOutgoing).Return(testSpeaking(idOriginSpk, "pod-a"), nil)
 			fx.req.EXPECT().CallV1CallVolumeSet(gomock.Any(), idOriginCall, -10000.0).Return(nil)
 
 			opts := testOpts

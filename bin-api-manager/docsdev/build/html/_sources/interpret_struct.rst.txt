@@ -47,7 +47,7 @@ Interpret
 * ``peer_language`` (String, BCP47): Language that the other party hears.
 * ``keep_original_audio`` (Boolean): ``true`` when the original voice stays audible but attenuated.
 * ``original_attenuation_db`` (Integer): Attenuation of the original voice in dB.
-* ``provider`` (String): Text-to-speech provider as requested: ``elevenlabs``, ``gcp``, ``aws`` or ``piper``. Empty is the platform default.
+* ``provider`` (String): Text-to-speech provider as requested: ``elevenlabs``, ``gcp``, ``aws`` or ``piper``. Empty is the platform default, except that a direction without a voice id whose listener language is English or Spanish is spoken by ``piper``. The stored value stays empty.
 * ``stt_provider`` (String): Speech-to-text provider as requested: ``gcp``, ``aws`` or ``moonshine``. Empty is the platform default order. The stored value is the requested one: when a local provider cannot serve the language or is not available, the platform uses its default provider instead.
 * ``peer_voice_id`` (String): Voice that the other party hears (spoken in ``peer_language``). Used by the ``out`` flow.
 * ``voice_id`` (String): Voice that the call ``call_id`` hears (spoken in ``language``). Used by the ``in`` flow. Empty when the direction is ``out``.

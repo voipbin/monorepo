@@ -225,7 +225,7 @@ type OptionConnect struct {
 	InterpretPeerLanguage          string `json:"interpret_peer_language,omitempty"`           // BCP47 language spoken on the connected call. es-ES
 	InterpretKeepOriginalAudio     bool   `json:"interpret_keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
 	InterpretOriginalAttenuationDB int    `json:"interpret_original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
-	InterpretProvider              string `json:"interpret_provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws/piper). default: the platform default
+	InterpretProvider              string `json:"interpret_provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws/piper). default: the platform default, piper for an en or es listener without a voice
 	InterpretSTTProvider           string `json:"interpret_stt_provider,omitempty"`            // STT provider of the interpreted calls (gcp/aws/moonshine). default: the platform default order
 	InterpretOriginVoiceID         string `json:"interpret_origin_voice_id,omitempty"`         // voice the call that runs the connect hears. used by speakers both and peer
 	InterpretPeerVoiceID           string `json:"interpret_peer_voice_id,omitempty"`           // voice the connected call hears. used by speakers both and origin
@@ -247,7 +247,7 @@ type OptionInterpretStart struct {
 	PeerLanguage          string `json:"peer_language,omitempty"`           // BCP47 language the other party hears. es-ES
 	KeepOriginalAudio     bool   `json:"keep_original_audio,omitempty"`     // true keeps the original voice audible but attenuated. default: silenced
 	OriginalAttenuationDB int    `json:"original_attenuation_db,omitempty"` // attenuation of the original voice in dB, 6..40, used with keep_original_audio. default: 12
-	Provider              string `json:"provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws/piper). default: the platform default
+	Provider              string `json:"provider,omitempty"`                // TTS provider with realtime streaming (elevenlabs/gcp/aws/piper). default: the platform default, piper for an en or es listener without a voice
 	STTProvider           string `json:"stt_provider,omitempty"`            // STT provider of the interpreted call (gcp/aws/moonshine). default: the platform default order
 	PeerVoiceID           string `json:"peer_voice_id,omitempty"`           // voice the other party hears. used by direction out and both
 	Direction             string `json:"direction,omitempty"`               // in (the call of the activeflow hears the other party interpreted), out (the other party hears the call interpreted) or both. default: out

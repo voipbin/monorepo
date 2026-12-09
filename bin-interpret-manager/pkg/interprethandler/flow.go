@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"sort"
+	"strings"
 	"time"
 
 	tmtranscribe "monorepo/bin-transcribe-manager/models/transcribe"
@@ -377,4 +378,30 @@ func (h *interpretHandler) setVolume(ctx context.Context, row *interpret.Interpr
 	}
 
 	return h.reqHandler.CallV1CallVolumeSet(ctx, row.CallID, gain)
+}
+
+// localTTSLanguages are the base languages that the local TTS provider serves. Keep it equal to localTTSLanguages of
+// bin-tts-manager/pkg/streaminghandler/resolve.go (the services do not import each other).
+var localTTSLanguages = map[string]bool{"en": true, "es": true}
+
+// baseLanguage returns the base language of a BCP47 tag: lower case, cut at the first '-' or '_'. It is the same
+// normalization as baseLanguage of bin-tts-manager/pkg/streaminghandler/resolve.go.
+func baseLanguage(language string) string {
+	l := strings.ToLower(strings.TrimSpace(language))
+	if i := strings.IndexAny(l, "-_"); i >= 0 {
+		l = l[:i]
+	}
+
+	return l
+}
+
+// ttsProvider returns the text to speech provider that the speaking of the flow asks for. The requested provider
+// of the row is kept, except when it is empty and the flow has no voice of its own and the listener language is
+// English or Spanish: then the local provider is used. The row keeps the requested (empty) value.
+func (f flow) ttsProvider(requested string) string {
+	if requested != "" || f.voiceID != "" || !localTTSLanguages[baseLanguage(f.listenerLang)] {
+		return requested
+	}
+
+	return string(ttsstreaming.VendorNamePiper)
 }

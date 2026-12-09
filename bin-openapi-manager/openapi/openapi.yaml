@@ -5970,7 +5970,7 @@ components:
             - gcp
             - aws
             - piper
-          description: Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+          description: Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
           example: "elevenlabs"
         interpret_stt_provider:
           type: string
@@ -6250,7 +6250,7 @@ components:
             - gcp
             - aws
             - piper
-          description: Text to speech provider of the interpreted voice. If omitted, the platform default is used. `piper` is a local provider that serves English and Spanish only.
+          description: Text to speech provider of the interpreted voice. If omitted, the platform default is used, except that an interpreted direction without a voice id whose listener language is English or Spanish is spoken by `piper`. `piper` is a local provider that serves English and Spanish only.
           example: "elevenlabs"
         stt_provider:
           type: string

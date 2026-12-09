@@ -867,7 +867,7 @@ func (h *interpretHandler) startFlowMedia(ctx context.Context, row *interpret.In
 
 	// text to speech towards the listener: on the join leg of the call for the out flow (the peer hears it), on the call
 	// for the in flow (the call hears it)
-	sp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, cucustomer.IDInterpretManager, f.speakingReference(), row.CallID, f.listenerLang, row.Provider, f.voiceID, ttsstreaming.DirectionOutgoing)
+	sp, err := h.reqHandler.TTSV1SpeakingCreate(ctx, cucustomer.IDInterpretManager, f.speakingReference(), row.CallID, f.listenerLang, f.ttsProvider(row.Provider), f.voiceID, ttsstreaming.DirectionOutgoing)
 	if err != nil {
 		return "could not start the speech synthesis", err
 	}
