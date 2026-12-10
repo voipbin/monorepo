@@ -662,6 +662,7 @@
 <section id="getting-started">
 <h2>Getting Started<a class="headerlink" href="#getting-started" title="Link to this heading">¶</a></h2>
 <p>Create your VoIPBin account and get API credentials.</p>
+<p>All tutorials use the hosted service at <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code>. To run VoIPBin on your own server instead, follow <a class="reference internal" href="self_hosting.html#self-hosting-main"><span class="std std-ref">Installation</span></a>, create your first account as described in its “First login and API access” section instead of the Signup step below, and replace the host <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code> in every REST (<code class="docutils literal notranslate"><span class="pre">https://</span></code>) and WebSocket (<code class="docutils literal notranslate"><span class="pre">wss://</span></code>) URL with your own instance’s API host and port. If your first request to a self-hosted instance fails with a certificate error, complete the TLS trust step described there before troubleshooting authentication.</p>
 <section id="signup">
 <span id="quickstart-signup"></span><h3>Signup<a class="headerlink" href="#signup" title="Link to this heading">¶</a></h3>
 <p>To use the VoIPBin production API, you need your own account. There are two ways to sign up: via the Admin Console (browser) or via the API (headless, for automated systems).</p>
@@ -1689,96 +1690,6 @@
 </ul>
 </section>
 </section>
-<section id="sandbox">
-<span id="quickstart-sandbox"></span><h3>Sandbox<a class="headerlink" href="#sandbox" title="Link to this heading">¶</a></h3>
-<p>The VoIPBin Sandbox lets you run the entire VoIPBin platform on your local machine with a single command. No sign-up required — it comes with a pre-configured admin account and is ready to use immediately.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>The Sandbox is a fully functional local VoIPBin instance. When working with the Sandbox, replace all API URLs from <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net</span></code> to <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.test:8443</span></code>. The Sandbox uses a self-signed SSL certificate, so add <code class="docutils literal notranslate"><span class="pre">-k</span></code> (insecure) flag to curl commands. The default credentials are <code class="docutils literal notranslate"><span class="pre">admin&#64;localhost</span></code> / <code class="docutils literal notranslate"><span class="pre">admin&#64;localhost</span></code>.</p>
-</div>
-<section id="id10">
-<h4>Prerequisites<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h4>
-<ul class="simple">
-<li><p>Docker and Docker Compose v2</p></li>
-</ul>
-</section>
-<section id="install-and-run">
-<h4>Install and Run<a class="headerlink" href="#install-and-run" title="Link to this heading">¶</a></h4>
-<p>Clone the sandbox repository and launch the interactive CLI:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ git clone https://github.com/voipbin/sandbox.git
-$ cd sandbox
-$ sudo ./voipbin
-</pre></div>
-</div>
-<p>Initialize and start the services:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">voipbin</span><span class="o">&gt;</span> <span class="n">init</span>
-<span class="n">voipbin</span><span class="o">&gt;</span> <span class="n">start</span>
-</pre></div>
-</div>
-<p>Once started, you can log in with the default admin account:</p>
-<ul class="simple">
-<li><p><strong>Username</strong>: <a class="reference external" href="mailto:admin&#37;&#52;&#48;localhost">admin<span>&#64;</span>localhost</a></p></li>
-<li><p><strong>Password</strong>: <a class="reference external" href="mailto:admin&#37;&#52;&#48;localhost">admin<span>&#64;</span>localhost</a></p></li>
-</ul>
-<p>For full documentation, troubleshooting, and advanced usage, see the <a class="reference external" href="https://github.com/voipbin/sandbox">Sandbox GitHub repository</a>.</p>
-</section>
-<section id="using-tutorials-with-the-sandbox">
-<h4>Using Tutorials with the Sandbox<a class="headerlink" href="#using-tutorials-with-the-sandbox" title="Link to this heading">¶</a></h4>
-<p>All tutorials in this documentation use <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net</span></code> as the API endpoint. If you are using the sandbox, substitute it with your local sandbox endpoint:</p>
-<ul class="simple">
-<li><p><strong>Production</strong>: <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.net</span></code></p></li>
-<li><p><strong>Sandbox</strong>: <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.test:8443</span></code></p></li>
-</ul>
-<p>For example, to generate a token using the sandbox:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --request POST 'https://api.voipbin.test:8443/auth/login' \
-    --header 'Content-Type: application/json' \
-    --data-raw '{
-        "username": "admin@localhost",
-        "password": "admin@localhost"
-    }'
-</pre></div>
-</div>
-</section>
-<section id="id11">
-<h4>Troubleshooting<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h4>
-<ul class="simple">
-<li><dl class="simple">
-<dt><strong>“init” or “start” command fails:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Docker daemon is not running or Docker Compose v2 is not installed.</p></li>
-<li><p><strong>Fix:</strong> Verify Docker is running with <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">compose</span> <span class="pre">version</span></code>. Must show v2.x or later.</p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><strong>Port 8443 already in use:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Another service is occupying port 8443.</p></li>
-<li><p><strong>Fix:</strong> Stop the conflicting service, or check with <code class="docutils literal notranslate"><span class="pre">ss</span> <span class="pre">-tlnp</span> <span class="pre">|</span> <span class="pre">grep</span> <span class="pre">8443</span></code> (Linux) / <code class="docutils literal notranslate"><span class="pre">lsof</span> <span class="pre">-i</span> <span class="pre">:8443</span></code> (macOS).</p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><strong>SSL certificate error (without ``-k`` flag):</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The Sandbox uses a self-signed SSL certificate that is not trusted by default.</p></li>
-<li><p><strong>Fix:</strong> Add the <code class="docutils literal notranslate"><span class="pre">-k</span></code> flag to all curl commands when using the Sandbox.</p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><strong>401 Unauthorized with default credentials:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The Sandbox has not fully initialized.</p></li>
-<li><p><strong>Fix:</strong> Run <code class="docutils literal notranslate"><span class="pre">voipbin&gt;</span> <span class="pre">init</span></code> again and wait for it to complete before running <code class="docutils literal notranslate"><span class="pre">voipbin&gt;</span> <span class="pre">start</span></code>.</p></li>
-</ul>
-</dd>
-</dl>
-</li>
-</ul>
-<p>Additional standalone walkthroughs are also available: <a class="reference internal" href="quickstart_message.html#quickstart-message"><span class="std std-ref">Send an SMS</span></a>, <a class="reference internal" href="quickstart_email.html#quickstart-email"><span class="std std-ref">Send an Email</span></a>, <a class="reference internal" href="quickstart_transcribe.html#quickstart-transcribe"><span class="std std-ref">Transcribe a Call</span></a>, and <a class="reference internal" href="quickstart_queue.html#quickstart-queue"><span class="std std-ref">Queue a Call</span></a>.</p>
-</section>
-</section>
 </section>
 <section id="what-s-next">
 <span id="quickstart-next"></span><h2>What’s Next<a class="headerlink" href="#what-s-next" title="Link to this heading">¶</a></h2>
@@ -1790,6 +1701,7 @@ $ sudo ./voipbin
 <li><p><a class="reference internal" href="conversation.html#conversation-main"><span class="std std-ref">Conversation</span></a> — Manage messaging conversations.</p></li>
 <li><p><a class="reference internal" href="queue.html#queue-main"><span class="std std-ref">Queue</span></a> — Route incoming calls to available agents with queue management.</p></li>
 </ul>
+<p>Additional standalone walkthroughs are also available: <a class="reference internal" href="quickstart_message.html#quickstart-message"><span class="std std-ref">Send an SMS</span></a>, <a class="reference internal" href="quickstart_email.html#quickstart-email"><span class="std std-ref">Send an Email</span></a>, <a class="reference internal" href="quickstart_transcribe.html#quickstart-transcribe"><span class="std std-ref">Transcribe a Call</span></a>, and <a class="reference internal" href="quickstart_queue.html#quickstart-queue"><span class="std std-ref">Queue a Call</span></a>.</p>
 <p>For the complete API reference, visit the <a class="reference external" href="https://api.voipbin.net/redoc/index.html">API documentation</a>.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -1914,13 +1826,6 @@ $ sudo ./voipbin
 </ul>
 </li>
 <li><a class="reference internal" href="#id9">Troubleshooting</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#sandbox">Sandbox</a><ul>
-<li><a class="reference internal" href="#id10">Prerequisites</a></li>
-<li><a class="reference internal" href="#install-and-run">Install and Run</a></li>
-<li><a class="reference internal" href="#using-tutorials-with-the-sandbox">Using Tutorials with the Sandbox</a></li>
-<li><a class="reference internal" href="#id11">Troubleshooting</a></li>
 </ul>
 </li>
 </ul>
