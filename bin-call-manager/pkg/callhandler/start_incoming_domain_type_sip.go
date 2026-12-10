@@ -18,6 +18,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-call-manager/models/ari"
+	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/pushring"
 )
@@ -189,7 +190,13 @@ func (h *callHandler) startIncomingDomainTypeSIPDirectPushTicket(ctx context.Con
 		owner = &callOwner{ownerType: commonidentity.OwnerTypeAgent, ownerID: s.AgentID}
 	}
 
-	h.startCallTypeFlowWithOwner(ctx, cn, s.CustomerID, f.ID, source, destination, nil, owner)
+	// the app knows the session id as the cancel_key of its push (pushringhandler sendIncoming), so the call records it
+	// and the app finds its own call by an exact match. The session id is recorded whether or not the session has an agent.
+	extraMetadata := map[string]any{
+		call.MetadataKeyPushRingSessionID: s.ID.String(),
+	}
+
+	h.startCallTypeFlowWithOwner(ctx, cn, s.CustomerID, f.ID, source, destination, nil, owner, extraMetadata)
 	return nil
 }
 

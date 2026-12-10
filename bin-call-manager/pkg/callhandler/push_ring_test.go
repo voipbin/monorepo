@@ -256,7 +256,8 @@ func Test_startIncomingDomainTypeSIPDirectPushTicket_owner(t *testing.T) {
 	tests := []struct {
 		name string
 
-		session *pushring.Session
+		session  *pushring.Session
+		rtpDebug bool
 
 		expectOwnerType commonidentity.OwnerType
 		expectOwnerID   uuid.UUID
@@ -264,6 +265,13 @@ func Test_startIncomingDomainTypeSIPDirectPushTicket_owner(t *testing.T) {
 		{
 			name:            "the agent of the session is the owner",
 			session:         &pushring.Session{ID: prSessionID, CustomerID: prCustomerID, AgentID: agentID, ConfbridgeID: prConfbridge, ExtensionID: prExtensionID},
+			expectOwnerType: commonidentity.OwnerTypeAgent,
+			expectOwnerID:   agentID,
+		},
+		{
+			name:            "the session id is recorded together with rtp_debug",
+			session:         &pushring.Session{ID: prSessionID, CustomerID: prCustomerID, AgentID: agentID, ConfbridgeID: prConfbridge, ExtensionID: prExtensionID},
+			rtpDebug:        true,
 			expectOwnerType: commonidentity.OwnerTypeAgent,
 			expectOwnerID:   agentID,
 		},
@@ -285,7 +293,7 @@ func Test_startIncomingDomainTypeSIPDirectPushTicket_owner(t *testing.T) {
 			mockPush.EXPECT().TicketBind(ctx, claim, prFlowID).Return(nil)
 
 			m.util.EXPECT().UUIDCreate().Return(prCallID).AnyTimes()
-			m.req.EXPECT().CustomerV1CustomerGet(ctx, prCustomerID).Return(&cucustomer.Customer{ID: prCustomerID, Status: cucustomer.StatusActive}, nil)
+			m.req.EXPECT().CustomerV1CustomerGet(ctx, prCustomerID).Return(&cucustomer.Customer{ID: prCustomerID, Status: cucustomer.StatusActive, Metadata: cucustomer.Metadata{RTPDebug: tt.rtpDebug}}, nil)
 			m.req.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(ctx, prCustomerID, gomock.Any(), gomock.Any(), 1).Return(true, nil)
 			m.bridge.EXPECT().Start(ctx, cn.AsteriskID, prCallID.String(), gomock.Any(), gomock.Any()).Return(&bridge.Bridge{ID: prCallID.String()}, nil)
 			m.bridge.EXPECT().ChannelJoin(ctx, prCallID.String(), cn.ID, "", false, false).Return(nil)
@@ -298,6 +306,13 @@ func Test_startIncomingDomainTypeSIPDirectPushTicket_owner(t *testing.T) {
 			m.db.EXPECT().CallCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, c *call.Call) error {
 				if c.OwnerType != tt.expectOwnerType || c.OwnerID != tt.expectOwnerID {
 					t.Errorf("Wrong owner. expect: %s %s, got: %s %s", tt.expectOwnerType, tt.expectOwnerID, c.OwnerType, c.OwnerID)
+				}
+				// the app finds its call by the session id, which is the cancel_key of its push.
+				if got := c.Metadata[call.MetadataKeyPushRingSessionID]; got != prSessionID.String() {
+					t.Errorf("Wrong session id in the metadata. expect: %s, got: %v", prSessionID, got)
+				}
+				if got, _ := c.Metadata[call.MetadataKeyRTPDebug].(bool); got != tt.rtpDebug {
+					t.Errorf("Wrong rtp_debug in the metadata. expect: %v, got: %v", tt.rtpDebug, got)
 				}
 				return nil
 			})
