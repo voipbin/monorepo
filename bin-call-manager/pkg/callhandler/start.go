@@ -615,8 +615,15 @@ func (h *callHandler) startIncomingDomainTypePSTN(ctx context.Context, cn *chann
 
 // startCallTypeFlow handles flow calltype start.
 func (h *callHandler) startCallTypeFlow(ctx context.Context, cn *channel.Channel, customerID uuid.UUID, flowID uuid.UUID, source *commonaddress.Address, destination *commonaddress.Address, num *nmnumber.Number) {
+	h.startCallTypeFlowWithOwner(ctx, cn, customerID, flowID, source, destination, num, nil)
+}
+
+// startCallTypeFlowWithOwner does startCallTypeFlow with a given owner. When the owner is nil, the owner is resolved from
+// the source address. The given owner is used for a call whose owner is known without the source address, like the
+// join call of a push ring ticket.
+func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channel.Channel, customerID uuid.UUID, flowID uuid.UUID, source *commonaddress.Address, destination *commonaddress.Address, num *nmnumber.Number, owner *callOwner) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":        "startCallTypeFlow",
+		"func":        "startCallTypeFlowWithOwner",
 		"channel":     cn,
 		"customer_id": customerID,
 		"flow_id":     flowID,
@@ -651,9 +658,16 @@ func (h *callHandler) startCallTypeFlow(ctx context.Context, cn *channel.Channel
 		return
 	}
 
-	ownerType, ownerID, err := h.getAddressOwner(ctx, customerID, source)
-	if err != nil {
-		log.Errorf("Could not get the address owner. err: %v", err)
+	var ownerType commonidentity.OwnerType
+	var ownerID uuid.UUID
+	if owner != nil {
+		ownerType, ownerID = owner.ownerType, owner.ownerID
+	} else {
+		var errOwner error
+		ownerType, ownerID, errOwner = h.getAddressOwner(ctx, customerID, source)
+		if errOwner != nil {
+			log.Errorf("Could not get the address owner. err: %v", errOwner)
+		}
 	}
 
 	// create activeflow
@@ -742,6 +756,12 @@ func (h *callHandler) startCallTypeFlow(ctx context.Context, cn *channel.Channel
 		return
 	}
 
+}
+
+// callOwner is the owner of a call that is known by the caller of startCallTypeFlowWithOwner.
+type callOwner struct {
+	ownerType commonidentity.OwnerType
+	ownerID   uuid.UUID
 }
 
 // getAddressOwner returns the given address's owner

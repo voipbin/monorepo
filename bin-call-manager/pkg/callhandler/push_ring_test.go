@@ -15,7 +15,10 @@ import (
 	fmaction "monorepo/bin-flow-manager/models/action"
 	fmflow "monorepo/bin-flow-manager/models/flow"
 
+	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
+
 	"monorepo/bin-call-manager/models/ari"
+	"monorepo/bin-call-manager/models/bridge"
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/pushring"
@@ -239,5 +242,76 @@ func Test_Hangup_pushRingHook_nilHandler(t *testing.T) {
 
 	if _, err := h.Hangup(ctx, cn); err != nil {
 		t.Errorf("Wrong match. expect: nil, got: %v", err)
+	}
+}
+
+// The call of a ticket records the agent of the session as its owner at the creation of the call.
+func Test_startIncomingDomainTypeSIPDirectPushTicket_owner(t *testing.T) {
+	ctx := context.Background()
+	agentID := uuid.FromStringOrNil("7a000000-0000-4000-8000-000000000008")
+	cn := &channel.Channel{ID: "ch-push-owner", AsteriskID: "ast-push-owner"}
+	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "1234567"}
+	claim := &pushring.TicketClaim{SessionID: prSessionID, DeviceID: uuid.Must(uuid.NewV4()), TicketHash: "hash"}
+
+	tests := []struct {
+		name string
+
+		session *pushring.Session
+
+		expectOwnerType commonidentity.OwnerType
+		expectOwnerID   uuid.UUID
+	}{
+		{
+			name:            "the agent of the session is the owner",
+			session:         &pushring.Session{ID: prSessionID, CustomerID: prCustomerID, AgentID: agentID, ConfbridgeID: prConfbridge, ExtensionID: prExtensionID},
+			expectOwnerType: commonidentity.OwnerTypeAgent,
+			expectOwnerID:   agentID,
+		},
+		{
+			name:            "a session without an agent falls back to the source address lookup",
+			session:         &pushring.Session{ID: prSessionID, CustomerID: prCustomerID, ConfbridgeID: prConfbridge, ExtensionID: prExtensionID},
+			expectOwnerType: commonidentity.OwnerTypeNone,
+			expectOwnerID:   uuid.Nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, m, mockPush := newPushRingHandler(t)
+
+			mockPush.EXPECT().TicketSessionGet(ctx, claim).Return(tt.session, nil)
+			m.req.EXPECT().FlowV1FlowCreate(ctx, prCustomerID, fmflow.TypeFlow, "tmp", gomock.Any(), gomock.Any(), uuid.Nil, false).
+				Return(&fmflow.Flow{Identity: commonidentity.Identity{ID: prFlowID}}, nil)
+			mockPush.EXPECT().TicketBind(ctx, claim, prFlowID).Return(nil)
+
+			m.util.EXPECT().UUIDCreate().Return(prCallID).AnyTimes()
+			m.req.EXPECT().CustomerV1CustomerGet(ctx, prCustomerID).Return(&cucustomer.Customer{ID: prCustomerID, Status: cucustomer.StatusActive}, nil)
+			m.req.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(ctx, prCustomerID, gomock.Any(), gomock.Any(), 1).Return(true, nil)
+			m.bridge.EXPECT().Start(ctx, cn.AsteriskID, prCallID.String(), gomock.Any(), gomock.Any()).Return(&bridge.Bridge{ID: prCallID.String()}, nil)
+			m.bridge.EXPECT().ChannelJoin(ctx, prCallID.String(), cn.ID, "", false, false).Return(nil)
+			if tt.session.AgentID == uuid.Nil {
+				m.req.EXPECT().AgentV1AgentGetByCustomerIDAndAddress(ctx, 1000, prCustomerID, gomock.Any()).Return(nil, nil)
+			}
+			m.req.EXPECT().FlowV1ActiveflowCreate(ctx, uuid.Nil, prCustomerID, prFlowID, fmactiveflow.ReferenceTypeCall, prCallID, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone).
+				Return(&fmactiveflow.Activeflow{}, nil)
+
+			m.db.EXPECT().CallCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, c *call.Call) error {
+				if c.OwnerType != tt.expectOwnerType || c.OwnerID != tt.expectOwnerID {
+					t.Errorf("Wrong owner. expect: %s %s, got: %s %s", tt.expectOwnerType, tt.expectOwnerID, c.OwnerType, c.OwnerID)
+				}
+				return nil
+			})
+			// the call exists now; its follow-up is not the subject. The variable failure ends the start.
+			created := &call.Call{Identity: commonidentity.Identity{ID: prCallID, CustomerID: prCustomerID}}
+			m.db.EXPECT().CallGet(ctx, prCallID).Return(created, nil)
+			m.notify.EXPECT().PublishWebhookEvent(ctx, prCustomerID, call.EventTypeCallCreated, created)
+			m.req.EXPECT().CallV1CallHealth(ctx, prCallID, defaultHealthDelay, 0).Return(nil)
+			m.req.EXPECT().FlowV1VariableSetVariable(ctx, gomock.Any(), gomock.Any()).Return(errors.New("rpc failure"))
+			m.db.EXPECT().CallGet(ctx, prCallID).Return(nil, errors.New("db failure"))
+
+			if err := h.startIncomingDomainTypeSIPDirectPushTicket(ctx, cn, claim, source); err != nil {
+				t.Errorf("Wrong match. expect: nil, got: %v", err)
+			}
+		})
 	}
 }
