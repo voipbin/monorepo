@@ -7,6 +7,7 @@ import (
 
 	amaicall "monorepo/bin-ai-manager/models/aicall"
 	commonaddress "monorepo/bin-common-handler/models/address"
+	commonidentity "monorepo/bin-common-handler/models/identity"
 	dmdirect "monorepo/bin-direct-manager/models/direct"
 
 	fmaction "monorepo/bin-flow-manager/models/action"
@@ -181,7 +182,14 @@ func (h *callHandler) startIncomingDomainTypeSIPDirectPushTicket(ctx context.Con
 		Target: s.ExtensionID.String(),
 	}
 
-	h.startCallTypeFlow(ctx, cn, s.CustomerID, f.ID, source, destination, nil)
+	// the session knows the agent of the ticket. The source address of the join call is a value of the app, which
+	// does not resolve to the agent, so the owner is set from the session now: the session expires soon after.
+	var owner *callOwner
+	if s.AgentID != uuid.Nil {
+		owner = &callOwner{ownerType: commonidentity.OwnerTypeAgent, ownerID: s.AgentID}
+	}
+
+	h.startCallTypeFlowWithOwner(ctx, cn, s.CustomerID, f.ID, source, destination, nil, owner)
 	return nil
 }
 
