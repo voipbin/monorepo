@@ -615,13 +615,13 @@ func (h *callHandler) startIncomingDomainTypePSTN(ctx context.Context, cn *chann
 
 // startCallTypeFlow handles flow calltype start.
 func (h *callHandler) startCallTypeFlow(ctx context.Context, cn *channel.Channel, customerID uuid.UUID, flowID uuid.UUID, source *commonaddress.Address, destination *commonaddress.Address, num *nmnumber.Number) {
-	h.startCallTypeFlowWithOwner(ctx, cn, customerID, flowID, source, destination, num, nil)
+	h.startCallTypeFlowWithOwner(ctx, cn, customerID, flowID, source, destination, num, nil, nil)
 }
 
 // startCallTypeFlowWithOwner does startCallTypeFlow with a given owner. When the owner is nil, the owner is resolved from
 // the source address. The given owner is used for a call whose owner is known without the source address, like the
-// join call of a push ring ticket.
-func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channel.Channel, customerID uuid.UUID, flowID uuid.UUID, source *commonaddress.Address, destination *commonaddress.Address, num *nmnumber.Number, owner *callOwner) {
+// join call of a push ring ticket. The given extra metadata is merged into the metadata the call is created with.
+func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channel.Channel, customerID uuid.UUID, flowID uuid.UUID, source *commonaddress.Address, destination *commonaddress.Address, num *nmnumber.Number, owner *callOwner, extraMetadata map[string]any) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "startCallTypeFlowWithOwner",
 		"channel":     cn,
@@ -689,6 +689,14 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	if rtpDebugEnabled {
 		callMetadata = map[string]any{
 			call.MetadataKeyRTPDebug: true,
+		}
+	}
+	if len(extraMetadata) > 0 {
+		if callMetadata == nil {
+			callMetadata = make(map[string]any, len(extraMetadata))
+		}
+		for k, v := range extraMetadata {
+			callMetadata[k] = v
 		}
 	}
 

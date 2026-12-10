@@ -69,6 +69,8 @@ Packet counters read from RTPEngine for a live call (`GET /v1/calls/<id>/rtp-sta
 
 A push ring session owns the ring window of an incoming extension call that the mobile app of the agent can answer through a push notification while the registered SIP legs ring. The session lives only in Redis (`call:pushring:*`, `call:pushticket:*`), every state change is a single Lua script, and the keys expire after the window plus the redundant expire delay. Each device gets a one-time join ticket (`direct.` plus 32 hex characters) that is stored as a sha256 hash and claimed on the incoming direct INVITE. The first path to enter the confbridge wins; the others are cancelled when the window ends.
 
+The call created from a join ticket records the session id in its metadata under `push_ring_session_id`. The value is the `cancel_key` of the push notification, so the app finds its own call in `GET /v1.0/service_agents/calls` by an exact match; a call without the key is not a push ticket join call. The key is an identifier only and is set only when the call is created.
+
 ### OutboundConfig
 
 Per-customer configuration for outbound dialing: source number override, permitted codec list, and SIP-provider constraints. Looked up at call creation time.

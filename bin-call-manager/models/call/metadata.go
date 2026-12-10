@@ -41,6 +41,13 @@ const (
 	// (bin-route-manager diagnosis runner). The mark makes the call free of VoIPBin charges: call-manager skips the
 	// balance validation and billing-manager creates no billing record. No customer-facing path may set it.
 	MetadataKeyProviderDiagnosis MetadataKey = "provider_diagnosis"
+
+	// MetadataKeyPushRingSessionID is the id of the push ring session of a call that joined the session through a push
+	// join ticket (the call of the mobile app that answered the push). The value is the session id string, the same value
+	// the push notification carries as `cancel_key`, so the app identifies its own call by an exact match. The key is an
+	// identifier only; it grants nothing. Set at creation time only by server-side trusted code (call-manager's push
+	// ticket join). A call without the key is not a push ticket join call.
+	MetadataKeyPushRingSessionID MetadataKey = "push_ring_session_id"
 )
 
 // ValidMetadataKeys is the registry of every permitted metadata key.
@@ -57,6 +64,7 @@ var ValidMetadataKeys = map[MetadataKey]bool{
 	MetadataKeySkipSourceValidation: true,
 	MetadataKeyCodecs:               true,
 	MetadataKeyProviderDiagnosis:    true,
+	MetadataKeyPushRingSessionID:    true,
 }
 
 // IsProviderDiagnosis returns true if the call was created by a provider diagnosis (an admin operation test).

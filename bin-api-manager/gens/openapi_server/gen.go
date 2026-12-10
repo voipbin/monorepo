@@ -5643,6 +5643,7 @@ type CallManagerCall struct {
 	// Metadata Internal metadata for the call. Contains key-value pairs set by the system.
 	// Currently supported keys:
 	// - `rtp_debug` (boolean): When `true`, RTPEngine is capturing RTP traffic for this call.
+	// - `push_ring_session_id` (string, uuid): On the call that a mobile app opened to answer an incoming call from a push notification, the same value as the `cancel_key` of that push notification.
 	Metadata *map[string]interface{} `json:"metadata,omitempty"`
 
 	// MuteDirection Possible mute directions for the call

@@ -317,6 +317,8 @@ func (h *pushRingHandler) sendIncoming(ctx context.Context, s *pushring.Session,
 			ctx, cancel := context.WithTimeout(ctx, notificationTimeout)
 			defer cancel()
 
+			// cancel_key is the session id. The call of a push join ticket records the same value in its metadata
+			// (call.MetadataKeyPushRingSessionID), so the app finds its call by an exact match. Keep the two equal.
 			data := map[string]string{
 				"call_id":        s.MasterCallID.String(),
 				"caller_display": display,
