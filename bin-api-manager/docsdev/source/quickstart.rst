@@ -8,7 +8,7 @@ Getting Started
 ===============
 Create your VoIPBin account and get API credentials.
 
-All tutorials use the hosted endpoint ``https://api.voipbin.net``. To run VoIPBin on your own server instead, follow :ref:`Installation <self-hosting-main>` and use your own instance's API endpoint in place of ``https://api.voipbin.net``. If your first request to a self-hosted instance fails with a certificate error, complete the TLS trust step described there before troubleshooting authentication.
+All tutorials use the hosted service at ``api.voipbin.net``. To run VoIPBin on your own server instead, follow :ref:`Installation <self-hosting-main>`, create your first account as described in its "First login and API access" section instead of the Signup step below, and replace the host ``api.voipbin.net`` in every REST (``https://``) and WebSocket (``wss://``) URL with your own instance's API host and port. If your first request to a self-hosted instance fails with a certificate error, complete the TLS trust step described there before troubleshooting authentication.
 
 .. _quickstart-signup:
 
