@@ -8,27 +8,111 @@ Installation
 
 .. note:: **AI Context**
 
-   This page documents how to self-host the full VoIPBin platform on your
-   own server using Docker Compose, via the official installer at
-   https://github.com/voipbin/voipbin (the ``install/`` directory). It is
-   intended for operators running their own VoIPBin instance, not for
-   customers of the hosted service at https://voipbin.net.
+   This page is a short overview of how to self-host the full VoIPBin
+   platform on your own server with Docker Compose. The complete and
+   authoritative guide is the installer's README at
+   https://github.com/voipbin/voipbin/blob/main/install/README.md (the
+   ``install/`` directory of https://github.com/voipbin/voipbin). Use that
+   file for every detail: exact flags, external mode DNS records, Komodo,
+   PSTN carrier setup, provider keys, upgrades, backup and restore, and
+   troubleshooting. This page is for operators running their own VoIPBin
+   instance, not for customers of the hosted service at https://voipbin.net.
 
-VoIPBin is an opensource CPaaS platform. The complete stack, including the
-SIP edge (Kamailio, RTPEngine), the Asterisk media layer, all backend
-microservices, the database, the message bus, and the admin/talk/meet
-frontends, runs as a single Docker Compose project on one server.
+VoIPBin is an opensource CPaaS platform. The installer brings up the full
+stack on a single Linux host with Docker Compose: the API, the backend
+services, the SIP and media servers (Kamailio, RTPEngine, Asterisk), the
+databases and message bus, and the three web apps (Admin Console, Talk,
+and Meet).
 
-This section walks through what you need, the four commands that perform
-the install, the two install modes (a local/LAN evaluation domain or your
-own real domain), what configuration the installer generates, and the
-day-to-day CLI used for backup, restore, and upgrades.
+This page summarizes the requirements, the install command, the two
+install modes, and the first login. For everything else, read the
+`full installation guide <https://github.com/voipbin/voipbin/blob/main/install/README.md>`_.
 
-.. include:: self_hosting_overview.rst
-.. include:: self_hosting_prerequisites.rst
-.. include:: self_hosting_install.rst
-.. include:: self_hosting_first_login.rst
-.. include:: self_hosting_providers.rst
-.. include:: self_hosting_configuration.rst
-.. include:: self_hosting_envvars.rst
-.. include:: self_hosting_troubleshooting.rst
+Requirements
+============
+
+- Linux on x86_64 with systemd for the guided install.
+- Docker Engine with Docker Compose v2, version 2.24.4 or newer.
+- A multi-core machine with a few GB of free memory, and 15 GiB or more of
+  free disk (3 GiB is the hard minimum).
+- ``curl``, ``openssl``, ``python3``, and ``ss`` (iproute2) on the host.
+- External mode only: a directly routable host (on-prem server, corporate
+  LAN, or a cloud environment with multiple routable IPs) with separate IP
+  addresses for the host, Kamailio, and RTPEngine. A single-public-IP cloud
+  VM behind NAT is not supported yet.
+
+Some features need your own provider credentials, for example a Google
+Cloud project for file storage and knowledge bases, and Google Cloud or AWS
+credentials for text-to-speech playback and real-time transcription. The
+full guide lists every provider key and how to apply it.
+
+Install
+=======
+
+.. code-block:: bash
+
+    git clone https://github.com/voipbin/voipbin.git
+    cd voipbin/install
+    sudo ./voipbin install
+
+The guided install checks the host, generates the configuration and
+certificates, sets up Komodo as the deployment control plane, prepares the
+host, starts the services, verifies them, and creates the first admin
+account. It ends with the Admin Console URL, the admin email, and a random
+password that is shown once.
+
+The installer also offers a step-by-step script flow (``init.sh``,
+``setup-host.sh``, ``start.sh``, ``check-install.sh``) that runs Docker
+Compose directly, without Komodo. By default that flow creates no user
+account; create the first admin on the server with
+``VOIPBIN_ADMIN_PASSWORD=<password> ./scripts/create-admin.sh --email <email>``
+(the password is read from the environment only). The full guide describes
+both flows.
+
+Install modes
+=============
+
+- **Internal mode** (default): the local test domain ``voipbin.test``,
+  automatic DNS, and certificates from a local certificate authority. The
+  install is reachable from the server and your LAN. Use it for
+  development, demos, and evaluation.
+- **External mode**: your real domain, DNS records you create at your DNS
+  provider, and a TLS certificate you bring. Use it for a production or
+  shared install. The full guide lists the required DNS records and the
+  certificate steps.
+
+Choose the mode and domain at install time. The domain is stored in
+database state, so changing it later needs the reset or reinit steps in the
+full guide.
+
+First login and API access
+==========================
+
+Sign in to the Admin Console with the admin email and password that the
+install printed. In internal mode the Admin Console is at
+``http://admin.voipbin.test:3003``, Talk at ``http://talk.voipbin.test:3005``,
+Meet at ``http://meet.voipbin.test:3004``, and the API at
+``https://api.voipbin.test:8443``.
+
+To call the API, use your own API host and port in place of
+``api.voipbin.net``: log in with ``POST /auth/login`` on your API host to get
+a token, then follow :ref:`Authentication <quickstart-authentication>` for
+tokens and access keys. REST (``https://``) and WebSocket (``wss://``) URLs
+both use the same API host and port.
+
+**TLS trust.** In internal mode the local certificate authority is trusted
+only on the server. To use the install from another machine, map the
+``*.voipbin.test`` names to the server and accept the API certificate at
+``https://api.voipbin.test:8443`` once. If a first request fails with a
+certificate error, fix certificate trust before you troubleshoot
+authentication. The full guide's networking, DNS, and SSL certificate
+sections describe each step.
+
+Operations
+==========
+
+After the install, ``sudo ./voipbin`` is the interactive CLI for day-to-day
+operations: service status and logs, restarts, updates, and backup and
+restore. The full installation guide covers these together with Komodo,
+external mode, connecting a PSTN carrier, provider keys, upgrades, known
+limitations, and troubleshooting.
