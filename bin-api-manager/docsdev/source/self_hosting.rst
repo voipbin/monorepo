@@ -94,7 +94,8 @@ First login and API access
 
 Sign in to the Admin Console with the admin email and password that the
 guided install printed. If you used the script flow, create that admin
-account first with ``scripts/create-admin.sh`` as described in Install. In internal mode the Admin Console is at
+account first with ``scripts/create-admin.sh`` as described in Install.
+In internal mode the Admin Console is at
 ``http://admin.voipbin.test:3003``, Talk at ``http://talk.voipbin.test:3005``,
 Meet at ``http://meet.voipbin.test:3004``, and the API at
 ``https://api.voipbin.test:8443``.
