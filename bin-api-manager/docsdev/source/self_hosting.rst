@@ -32,10 +32,14 @@ Requirements
 ============
 
 - Linux on x86_64 with systemd for the guided install.
-- Docker Engine with Docker Compose v2, version 2.24.4 or newer.
+- Docker Engine with Docker Compose v2 (version 2.24.4 or newer for the
+  guided install).
 - A multi-core machine with a few GB of free memory, and 15 GiB or more of
   free disk (3 GiB is the hard minimum).
 - ``curl``, ``openssl``, ``python3``, and ``ss`` (iproute2) on the host.
+- Internal mode uses mkcert certificates. The host setup installs mkcert
+  with apt if it is missing; on a distribution without apt, install mkcert
+  first.
 - External mode only: a directly routable host (on-prem server, corporate
   LAN, or a cloud environment with multiple routable IPs) with separate IP
   addresses for the host, Kamailio, and RTPEngine. A single-public-IP cloud
@@ -89,7 +93,8 @@ First login and API access
 ==========================
 
 Sign in to the Admin Console with the admin email and password that the
-install printed. In internal mode the Admin Console is at
+guided install printed. If you used the script flow, create that admin
+account first with ``scripts/create-admin.sh`` as described in Install. In internal mode the Admin Console is at
 ``http://admin.voipbin.test:3003``, Talk at ``http://talk.voipbin.test:3005``,
 Meet at ``http://meet.voipbin.test:3004``, and the API at
 ``https://api.voipbin.test:8443``.

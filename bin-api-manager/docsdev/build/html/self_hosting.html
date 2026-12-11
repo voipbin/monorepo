@@ -684,10 +684,14 @@ install modes, and the first login. For everything else, read the
 <h2>Requirements<a class="headerlink" href="#requirements" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p>Linux on x86_64 with systemd for the guided install.</p></li>
-<li><p>Docker Engine with Docker Compose v2, version 2.24.4 or newer.</p></li>
+<li><p>Docker Engine with Docker Compose v2 (version 2.24.4 or newer for the
+guided install).</p></li>
 <li><p>A multi-core machine with a few GB of free memory, and 15 GiB or more of
 free disk (3 GiB is the hard minimum).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">curl</span></code>, <code class="docutils literal notranslate"><span class="pre">openssl</span></code>, <code class="docutils literal notranslate"><span class="pre">python3</span></code>, and <code class="docutils literal notranslate"><span class="pre">ss</span></code> (iproute2) on the host.</p></li>
+<li><p>Internal mode uses mkcert certificates. The host setup installs mkcert
+with apt if it is missing; on a distribution without apt, install mkcert
+first.</p></li>
 <li><p>External mode only: a directly routable host (on-prem server, corporate
 LAN, or a cloud environment with multiple routable IPs) with separate IP
 addresses for the host, Kamailio, and RTPEngine. A single-public-IP cloud
@@ -737,7 +741,8 @@ full guide.</p>
 <section id="first-login-and-api-access">
 <h2>First login and API access<a class="headerlink" href="#first-login-and-api-access" title="Link to this heading">¶</a></h2>
 <p>Sign in to the Admin Console with the admin email and password that the
-install printed. In internal mode the Admin Console is at
+guided install printed. If you used the script flow, create that admin
+account first with <code class="docutils literal notranslate"><span class="pre">scripts/create-admin.sh</span></code> as described in Install. In internal mode the Admin Console is at
 <code class="docutils literal notranslate"><span class="pre">http://admin.voipbin.test:3003</span></code>, Talk at <code class="docutils literal notranslate"><span class="pre">http://talk.voipbin.test:3005</span></code>,
 Meet at <code class="docutils literal notranslate"><span class="pre">http://meet.voipbin.test:3004</span></code>, and the API at
 <code class="docutils literal notranslate"><span class="pre">https://api.voipbin.test:8443</span></code>.</p>
