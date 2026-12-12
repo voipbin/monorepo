@@ -4,6 +4,7 @@ package cachehandler
 
 import (
 	"context"
+	"sync"
 
 	"github.com/go-redsync/redsync/v4"
 	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
@@ -23,7 +24,9 @@ type handler struct {
 	Cache  *redis.Client
 	Locker *redsync.Redsync
 
-	mapMutex map[string]*redsync.Mutex
+	// mapMutexLock guards mapMutex. It is never held while calling redis.
+	mapMutexLock sync.Mutex
+	mapMutex     map[string]*redsync.Mutex
 }
 
 // CacheHandler interface

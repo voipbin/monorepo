@@ -120,25 +120,29 @@ func (h *handler) ActiveflowGetWithLock(ctx context.Context, id uuid.UUID) (*act
 		return nil, err
 	}
 
+	h.mapMutexLock.Lock()
 	h.mapMutex[id.String()] = mutex
+	h.mapMutexLock.Unlock()
+
 	return &res, nil
 }
 
-// ActiveflowReleaseLock returns cached activeflow info
+// ActiveflowReleaseLock releases the lock taken by ActiveflowGetWithLock
 func (h *handler) ActiveflowReleaseLock(ctx context.Context, id uuid.UUID) error {
+	key := id.String()
 
-	mutex, ok := h.mapMutex[id.String()]
+	// the entry is removed before the redis unlock, so that the next holder of the same id
+	// can never have its entry removed by this release.
+	h.mapMutexLock.Lock()
+	mutex, ok := h.mapMutex[key]
+	delete(h.mapMutex, key)
+	h.mapMutexLock.Unlock()
 	if !ok {
 		return fmt.Errorf("no mutex")
 	}
-	defer delete(h.mapMutex, id.String())
 
 	_, err := mutex.Unlock()
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 // ActiveflowSet sets the variable info into the cache
