@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -339,5 +340,90 @@ func Test_ActiveflowReleaseLock_lockExpired(t *testing.T) {
 	err = h.ActiveflowReleaseLock(ctx, af.ID)
 	if err == nil || err.Error() != "no mutex" {
 		t.Errorf("Wrong match. expect: no mutex, got: %v", err)
+	}
+}
+
+func Test_ActiveflowLock_concurrentDifferentIDs(t *testing.T) {
+	h, _ := newTestHandler(t)
+	ctx := context.Background()
+
+	const workers = 32
+	const rounds = 20
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, workers*rounds*2)
+	for i := 0; i < workers; i++ {
+		id := uuid.Must(uuid.NewV4())
+		if err := h.ActiveflowSet(ctx, &activeflow.Activeflow{Identity: commonidentity.Identity{ID: id}}); err != nil {
+			t.Fatalf("Could not prepare the data. err: %v", err)
+		}
+
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < rounds; j++ {
+				if _, err := h.ActiveflowGetWithLock(ctx, id); err != nil {
+					errCh <- err
+					return
+				}
+				if err := h.ActiveflowReleaseLock(ctx, id); err != nil {
+					errCh <- err
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errCh)
+
+	for err := range errCh {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+	if len(h.mapMutex) != 0 {
+		t.Errorf("Wrong match. expect: no mutex left, got: %d", len(h.mapMutex))
+	}
+}
+
+func Test_ActiveflowLock_concurrentSameID(t *testing.T) {
+	if testing.Short() {
+		t.Skip("the lock retry takes several seconds")
+	}
+
+	h, _ := newTestHandler(t)
+	ctx := context.Background()
+
+	id := uuid.FromStringOrNil("ae0c1d3a-6a58-4b0e-8c1f-0a1b2c3d4e01")
+	if err := h.ActiveflowSet(ctx, &activeflow.Activeflow{Identity: commonidentity.Identity{ID: id}}); err != nil {
+		t.Fatalf("Could not prepare the data. err: %v", err)
+	}
+
+	const workers = 4
+	const rounds = 3
+
+	var wg sync.WaitGroup
+	errCh := make(chan error, workers*rounds)
+	for i := 0; i < workers; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for j := 0; j < rounds; j++ {
+				// a lock timeout is a normal outcome of the contention, the release after a granted lock is not.
+				if _, err := h.ActiveflowGetWithLock(ctx, id); err != nil {
+					continue
+				}
+				if err := h.ActiveflowReleaseLock(ctx, id); err != nil {
+					errCh <- err
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	close(errCh)
+
+	for err := range errCh {
+		t.Errorf("Wrong match. the release of a granted lock must succeed. got: %v", err)
+	}
+	if len(h.mapMutex) != 0 {
+		t.Errorf("Wrong match. expect: no mutex left, got: %d", len(h.mapMutex))
 	}
 }
