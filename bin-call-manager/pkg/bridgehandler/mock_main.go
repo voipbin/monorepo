@@ -129,6 +129,22 @@ func (mr *MockBridgeHandlerMockRecorder) Destroy(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Destroy", reflect.TypeOf((*MockBridgeHandler)(nil).Destroy), ctx, id)
 }
 
+// End mocks base method.
+func (m *MockBridgeHandler) End(ctx context.Context, id string) (*bridge.Bridge, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "End", ctx, id)
+	ret0, _ := ret[0].(*bridge.Bridge)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// End indicates an expected call of End.
+func (mr *MockBridgeHandlerMockRecorder) End(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "End", reflect.TypeOf((*MockBridgeHandler)(nil).End), ctx, id)
+}
+
 // Get mocks base method.
 func (m *MockBridgeHandler) Get(ctx context.Context, id string) (*bridge.Bridge, error) {
 	m.ctrl.T.Helper()
@@ -200,4 +216,19 @@ func (m *MockBridgeHandler) Start(ctx context.Context, asteriskID, bridgeID, bri
 func (mr *MockBridgeHandlerMockRecorder) Start(ctx, asteriskID, bridgeID, bridgeName, bridgeType any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockBridgeHandler)(nil).Start), ctx, asteriskID, bridgeID, bridgeName, bridgeType)
+}
+
+// WaitAsteriskID mocks base method.
+func (m *MockBridgeHandler) WaitAsteriskID(ctx context.Context, id, alias string) (*bridge.Bridge, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WaitAsteriskID", ctx, id, alias)
+	ret0, _ := ret[0].(*bridge.Bridge)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WaitAsteriskID indicates an expected call of WaitAsteriskID.
+func (mr *MockBridgeHandlerMockRecorder) WaitAsteriskID(ctx, id, alias any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WaitAsteriskID", reflect.TypeOf((*MockBridgeHandler)(nil).WaitAsteriskID), ctx, id, alias)
 }

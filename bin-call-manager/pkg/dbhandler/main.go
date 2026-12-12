@@ -34,6 +34,9 @@ type DBHandler interface {
 	BridgeAddChannelID(ctx context.Context, id, channelID string) error
 	BridgeCreate(ctx context.Context, b *bridge.Bridge) error
 	BridgeEnd(ctx context.Context, id string) error
+	BridgeEndIfOpen(ctx context.Context, id string) (bool, error)
+	BridgeGetFromDB(ctx context.Context, id string) (*bridge.Bridge, error)
+	BridgeUpdateReported(ctx context.Context, id string, asteriskID string, bridgeType bridge.Type, tech bridge.Tech, class string, creator string, videoMode string, videoSourceID string) (*bridge.Bridge, error)
 	BridgeGet(ctx context.Context, id string) (*bridge.Bridge, error)
 	BridgeRemoveChannelID(ctx context.Context, id, channelID string) error
 

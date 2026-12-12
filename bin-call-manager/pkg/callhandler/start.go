@@ -306,6 +306,8 @@ func (h *callHandler) startContextOutgoingCall(ctx context.Context, cn *channel.
 
 	if errSet := h.db.CallSetBridgeID(ctx, callID, bridgeID); errSet != nil {
 		log.Errorf("Could not set call bridge id. err: %v", errSet)
+		// the call does not know the bridge, so the hangup cannot destroy it.
+		_ = h.bridgeHandler.Destroy(ctx, bridgeID)
 		_, _ = h.HangingUp(ctx, callID, call.HangupReasonNormal)
 		return errors.Wrap(errSet, "could not set call bridge id")
 	}
@@ -674,6 +676,8 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	af, err := h.reqHandler.FlowV1ActiveflowCreate(ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeCall, id, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone)
 	if err != nil {
 		log.Errorf("Could not create an activeflow. err: %v", err)
+		// no call exists yet, so the hangup of the channel cannot destroy the call bridge.
+		_ = h.bridgeHandler.Destroy(ctx, callBridgeID)
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNetworkOutOfOrder) // return 500. server error
 		return
 	}
@@ -735,6 +739,8 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	)
 	if err != nil {
 		log.Errorf("Could not create a call info. call_id: %s, err: %v", id, err)
+		// no call exists, so the hangup of the channel cannot destroy the call bridge.
+		_ = h.bridgeHandler.Destroy(ctx, callBridgeID)
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNetworkOutOfOrder) // return 500. server error
 		return
 	}

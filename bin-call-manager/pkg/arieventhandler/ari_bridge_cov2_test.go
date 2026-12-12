@@ -91,9 +91,9 @@ func Test_EventHandlerBridgeDestroyed_cov2(t *testing.T) {
 			} else {
 				mockBridge.EXPECT().Get(gomock.Any(), "br-1").Return(br, nil)
 				if tt.deleteErr != nil {
-					mockBridge.EXPECT().Delete(gomock.Any(), "br-1").Return(nil, tt.deleteErr)
+					mockBridge.EXPECT().End(gomock.Any(), "br-1").Return(nil, false, tt.deleteErr)
 				} else {
-					mockBridge.EXPECT().Delete(gomock.Any(), "br-1").Return(br, nil)
+					mockBridge.EXPECT().End(gomock.Any(), "br-1").Return(br, true, nil)
 					mockConf.EXPECT().ARIBridgeDestroyed(gomock.Any(), br).Return(tt.confErr)
 				}
 			}
@@ -107,5 +107,27 @@ func Test_EventHandlerBridgeDestroyed_cov2(t *testing.T) {
 				t.Errorf("Wrong match. expect: %q, got: %q", tt.expectErr, got)
 			}
 		})
+	}
+}
+
+// VOIP-1778: the destroy event of a bridge whose row was ended already (a failed start that was cleaned up,
+// or a duplicate event) must not reach the confbridge handler, which terminates by the reference id.
+func Test_EventHandlerBridgeDestroyed_already_ended_does_not_notify(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockBridge := bridgehandler.NewMockBridgeHandler(mc)
+	mockConf := confbridgehandler.NewMockConfbridgeHandler(mc)
+	h := eventHandler{bridgeHandler: mockBridge, confbridgeHandler: mockConf}
+
+	e := &ari.BridgeDestroyed{Bridge: ari.Bridge{ID: "br-1"}}
+	br := &bridge.Bridge{ID: "br-1", ReferenceType: bridge.ReferenceTypeConfbridge}
+
+	mockBridge.EXPECT().Get(gomock.Any(), "br-1").Return(br, nil)
+	mockBridge.EXPECT().End(gomock.Any(), "br-1").Return(br, false, nil)
+	// no ARIBridgeDestroyed expectation: any call fails the test.
+
+	if err := h.EventHandlerBridgeDestroyed(context.Background(), e); err != nil {
+		t.Errorf("Wrong match. expect: nil, got: %v", err)
 	}
 }

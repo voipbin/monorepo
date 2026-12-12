@@ -9,6 +9,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-call-manager/models/bridge"
+	"monorepo/bin-call-manager/pkg/dbhandler"
 )
 
 func Test_Create_errors_cov(t *testing.T) {
@@ -16,23 +17,30 @@ func Test_Create_errors_cov(t *testing.T) {
 
 	tests := []struct {
 		name      string
-		createErr error
-		getErr    error
+		setup     func(m *covMocks)
 		expectErr bool
 	}{
-		{name: "create error", createErr: errCov, expectErr: true},
-		{name: "get error", getErr: errCov, expectErr: true},
+		{
+			name: "update error",
+			setup: func(m *covMocks) {
+				m.db.EXPECT().BridgeUpdateReported(gomock.Any(), id, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errCov)
+			},
+		},
+		{
+			name: "get error after the insert",
+			setup: func(m *covMocks) {
+				m.db.EXPECT().BridgeUpdateReported(gomock.Any(), id, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
+				m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).Return(nil)
+				m.db.EXPECT().BridgeGetFromDB(gomock.Any(), id).Return(nil, errCov)
+			},
+		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			h, m := newCovHandler(t)
 			ctx := context.Background()
-
-			m.db.EXPECT().BridgeCreate(ctx, gomock.Any()).Return(tt.createErr)
-			if tt.createErr == nil {
-				m.db.EXPECT().BridgeGet(ctx, id).Return(nil, tt.getErr)
-			}
+			tt.setup(m)
 
 			res, err := h.Create(ctx, "ast-1", id, "name", bridge.TypeMixing, bridge.TechSimple, "", "", "", "", bridge.ReferenceTypeCall, uuid.Nil)
 			if res != nil || err == nil {
@@ -77,12 +85,12 @@ func Test_Delete_cov(t *testing.T) {
 			h, m := newCovHandler(t)
 			ctx := context.Background()
 
-			m.db.EXPECT().BridgeEnd(ctx, id).Return(tt.endErr)
+			m.db.EXPECT().BridgeEndIfOpen(ctx, id).Return(tt.endErr == nil, tt.endErr)
 			if tt.endErr == nil {
 				if tt.getErr != nil {
-					m.db.EXPECT().BridgeGet(ctx, id).Return(nil, tt.getErr)
+					m.db.EXPECT().BridgeGetFromDB(ctx, id).Return(nil, tt.getErr)
 				} else {
-					m.db.EXPECT().BridgeGet(ctx, id).Return(&bridge.Bridge{ID: id}, nil)
+					m.db.EXPECT().BridgeGetFromDB(ctx, id).Return(&bridge.Bridge{ID: id}, nil)
 				}
 			}
 

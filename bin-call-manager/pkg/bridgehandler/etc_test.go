@@ -93,17 +93,15 @@ func Test_IsExist(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			// Get reads the bridge once. When the asterisk bridge is gone and
-			// BridgeEnd succeeds, Delete reads it once more.
-			getTimes := 1
-			if tt.responseAstErr != nil && tt.responseEndErr == nil {
-				getTimes = 2
-			}
-			mockDB.EXPECT().BridgeGet(gomock.Any(), tt.id).Return(tt.responseBridge, nil).Times(getTimes)
+			// Get reads the bridge once. When the asterisk bridge is gone, Delete ends the row and reads it from the database.
+			mockDB.EXPECT().BridgeGet(gomock.Any(), tt.id).Return(tt.responseBridge, nil)
 
 			if tt.responseAstErr != nil {
 				mockReq.EXPECT().AstBridgeGet(ctx, tt.responseBridge.AsteriskID, tt.responseBridge.ID).Return(nil, tt.responseAstErr)
-				mockDB.EXPECT().BridgeEnd(ctx, tt.responseBridge.ID).Return(tt.responseEndErr)
+				mockDB.EXPECT().BridgeEndIfOpen(ctx, tt.responseBridge.ID).Return(tt.responseEndErr == nil, tt.responseEndErr)
+				if tt.responseEndErr == nil {
+					mockDB.EXPECT().BridgeGetFromDB(ctx, tt.responseBridge.ID).Return(tt.responseBridge, nil)
+				}
 			} else {
 				mockReq.EXPECT().AstBridgeGet(ctx, tt.responseBridge.AsteriskID, tt.responseBridge.ID).Return(&bridge.Bridge{}, nil)
 			}

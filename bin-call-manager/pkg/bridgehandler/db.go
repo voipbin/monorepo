@@ -10,9 +10,16 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-call-manager/models/bridge"
+	"monorepo/bin-call-manager/pkg/dbhandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 )
 
-// Create creates a new bridge.
+// Create handles the bridge the asterisk reports as created (the BridgeCreated event). It never waits.
+//
+// The row of a bridge that Start created exists already, so the usual case is an update of the reported fields. A
+// bridge without a row is inserted. A row that is already ended means the bridge is not wanted any more (the cleanup of
+// a failed Start, or its BridgeDestroyed was handled first), so the bridge is deleted in the asterisk and nothing is
+// written. The decision comes from the row that the database returns after the conditional update, not from the cache.
 func (h *bridgeHandler) Create(
 	ctx context.Context,
 
@@ -38,6 +45,16 @@ func (h *bridgeHandler) Create(
 		"bridge_id": id,
 	})
 
+	res, err := h.db.BridgeUpdateReported(ctx, id, asteriskID, bridgeType, tech, class, creator, videoMode, videoSourceID)
+	if err != nil && !errors.Is(err, dbhandler.ErrNotFound) {
+		log.Errorf("Could not update the bridge. err: %v", err)
+		return nil, err
+	}
+	if err == nil {
+		return h.deleteIfEnded(ctx, asteriskID, res), nil
+	}
+
+	// no row. insert it.
 	br := &bridge.Bridge{
 		AsteriskID:    asteriskID,
 		ID:            id,
@@ -52,20 +69,50 @@ func (h *bridgeHandler) Create(
 		ReferenceType: referenceType,
 		ReferenceID:   referenceID,
 	}
-
 	if errCreate := h.db.BridgeCreate(ctx, br); errCreate != nil {
-		log.Errorf("Could not create a bridge. err: %v", errCreate)
-		return nil, errCreate
+		// the other instance may have inserted it first.
+		res, errUpdate := h.db.BridgeUpdateReported(ctx, id, asteriskID, bridgeType, tech, class, creator, videoMode, videoSourceID)
+		if errUpdate != nil {
+			log.Errorf("Could not create a bridge. err: %v", errCreate)
+			return nil, errCreate
+		}
+		return h.deleteIfEnded(ctx, asteriskID, res), nil
 	}
+	promBridgeCreateTotal.WithLabelValues(string(referenceType)).Inc()
 
-	res, err := h.get(ctx, id)
+	res, err = h.db.BridgeGetFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get created bridge. err: %v", err)
 		return nil, err
 	}
-	promBridgeCreateTotal.WithLabelValues(string(referenceType)).Inc()
 
 	return res, nil
+}
+
+// deleteIfEnded deletes the bridge in the asterisk when its row is ended. The row is returned as it is.
+// It uses a context that does not depend on the event, and its own bound. The delete goes to the asterisk that reported
+// the bridge (asteriskID of the event), not to the id in the row: an ended row is never updated, so it may still hold the
+// routing alias that Start was given.
+func (h *bridgeHandler) deleteIfEnded(ctx context.Context, asteriskID string, br *bridge.Bridge) *bridge.Bridge {
+	if br.TMDelete == nil {
+		return br
+	}
+
+	log := logrus.WithFields(logrus.Fields{
+		"func":      "deleteIfEnded",
+		"bridge_id": br.ID,
+	})
+
+	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), startCleanupDeleteTimeout)
+	defer cancel()
+
+	if err := h.reqHandler.AstBridgeDelete(cctx, asteriskID, br.ID); err != nil && !errors.Is(err, requesthandler.ErrNotFound) {
+		log.Errorf("Could not delete the bridge of an ended row. err: %v", err)
+		return br
+	}
+	log.Infof("The row of the created bridge is ended already. Deleted the bridge. bridge_id: %s", br.ID)
+
+	return br
 }
 
 // Get returns a bridge.
@@ -96,26 +143,38 @@ func (h *bridgeHandler) get(ctx context.Context, id string) (*bridge.Bridge, err
 	return res, nil
 }
 
-// Delete deletes the channel.
+// Delete ends the bridge row. See End.
 func (h *bridgeHandler) Delete(ctx context.Context, id string) (*bridge.Bridge, error) {
+	res, _, err := h.End(ctx, id)
+	return res, err
+}
+
+// End ends the bridge row if it is open. It is idempotent: the second call changes nothing (the end time is not
+// overwritten), and the destroy counter increases only for the call that ended the row. It returns the row read from the
+// database and whether this call ended it.
+func (h *bridgeHandler) End(ctx context.Context, id string) (*bridge.Bridge, bool, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":      "Delete",
+		"func":      "End",
 		"bridge_id": id,
 	})
 
-	if errEnd := h.db.BridgeEnd(ctx, id); errEnd != nil {
+	ended, errEnd := h.db.BridgeEndIfOpen(ctx, id)
+	if errEnd != nil {
 		log.Errorf("Could not end the bridge. bridge_id: %s, err: %v", id, errEnd)
-		return nil, errEnd
+		return nil, false, errEnd
 	}
 
-	res, err := h.get(ctx, id)
+	res, err := h.db.BridgeGetFromDB(ctx, id)
 	if err != nil {
-		log.Errorf("Could not get deleted bridge. err: %v", err)
-		return nil, err
+		log.Errorf("Could not get the ended bridge. err: %v", err)
+		return nil, ended, err
 	}
-	promBridgeDestroyedTotal.WithLabelValues(string(res.ReferenceType)).Inc()
 
-	return res, nil
+	if ended {
+		promBridgeDestroyedTotal.WithLabelValues(string(res.ReferenceType)).Inc()
+	}
+
+	return res, ended, nil
 }
 
 // AddChannelID adds the given channel id to the bridge.

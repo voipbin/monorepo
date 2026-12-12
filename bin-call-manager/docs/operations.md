@@ -157,8 +157,8 @@ All metric names are prefixed with `call_manager_` at runtime.
 |-------------|------|-------------|
 | `ari_event_listen_process_time` | Histogram | Time to process one ARI event (labels: `asterisk_id`, `type`) |
 | `ari_event_listen_total` | Counter | Total ARI events received (labels: `type`, `asterisk_id`) |
-| `bridge_create_total` | Counter | Total Asterisk bridges created |
-| `bridge_destroy_total` | Counter | Total Asterisk bridges destroyed |
+| `bridge_create_total` | Counter | Total bridge rows created, counted when the row is inserted (before the Asterisk request when the service creates the bridge, or at the `BridgeCreated` event for a bridge it did not create). A bridge whose creation failed is counted here but not in `bridge_destroy_total` |
+| `bridge_destroy_total` | Counter | Total bridge rows ended by the Asterisk `BridgeDestroyed` event, counted once per bridge. A row ended by the cleanup of a failed start, or by a delete that the Asterisk answered with not found, is not counted |
 | `call_action_process_time` | Histogram | Time to execute a call action |
 | `call_action_total` | Counter | Total call actions executed |
 | `call_create_total` | Counter | Total calls created |
@@ -182,3 +182,10 @@ All metric names are prefixed with `call_manager_` at runtime.
 | `recording_end_total` | Counter | Total recordings ended |
 | `recording_start_total` | Counter | Total recordings started |
 | `subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |
+
+## Bridge row lifecycle and leftovers
+
+- `bridgehandler.Start` inserts the bridge row before it sends the create request, so events of the bridge (`ChannelEnteredBridge`, `ChannelJoin`, `BridgeDestroyed`) always find the row, and `Start` does not wait for the `BridgeCreated` event.
+- When `Start` fails after the insert (including a response timeout of the create request), the row is ended and the bridge is deleted in Asterisk with a separate bounded context (2 s for the row, 3 s for the delete). A `BridgeCreated` that arrives for an ended row deletes the bridge again.
+- The row that `Start` inserts holds the asterisk id `Start` was given, and the `BridgeCreated` event replaces it with the id of the Asterisk that reported the bridge (an ended row is never updated, so the late delete uses the event's id). The confbridge path starts with a routing alias, so after `Start` it waits up to 3 s (polling the row in the database every 150 ms) for the real id before it publishes the bridge to the confbridge; when the id does not arrive or the row is ended, the bridge is destroyed and the join fails. A rate of the log line `The bridge did not report its asterisk id` above normal means the event queue is behind; check the queue length and the worker occupation of the event queue and of the RPC listen queue (the wait can hold a worker of either for up to 3 s, only where a conference bridge is created).
+- Leftovers that remain possible: a process crash between the insert and the request leaves an open row without an Asterisk bridge, and a failed cleanup delete together with a failed row end leaves an open row with an empty Asterisk bridge. Check by listing Asterisk bridges that have no channel and are older than the maximum call duration (read only), and open `call_bridges` rows older than the maximum call duration. Add a sweep only if such rows are found.

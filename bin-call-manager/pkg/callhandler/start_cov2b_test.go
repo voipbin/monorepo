@@ -195,6 +195,8 @@ func Test_Start_cov2b(t *testing.T) {
 				m.bridge.EXPECT().Start(ctx, "ast-cov2b", bridgeUUID.String(), gomock.Any(), gomock.Any()).Return(&bridge.Bridge{ID: bridgeUUID.String()}, nil)
 				m.bridge.EXPECT().ChannelJoin(ctx, bridgeUUID.String(), chID, "", false, false).Return(nil)
 				m.db.EXPECT().CallSetBridgeID(ctx, callID, bridgeUUID.String()).Return(fmt.Errorf("db failure"))
+				// VOIP-1778: the bridge was created and the call does not know it. it is destroyed before the hangup.
+				m.bridge.EXPECT().Destroy(ctx, bridgeUUID.String()).Return(nil)
 				m.db.EXPECT().CallGet(ctx, callID).Return(nil, fmt.Errorf("db failure"))
 			},
 			expectErr: "could not set call bridge id",
@@ -327,6 +329,20 @@ func Test_startCallTypeFlow_cov2b(t *testing.T) {
 			setup: func(ctx context.Context, m *cov2bMocks) {
 				m.req.EXPECT().AgentV1AgentGet(ctx, uuid.FromStringOrNil("aa1b2c3d-0000-4000-8000-00000000c2b9")).Return(nil, fmt.Errorf("rpc failure"))
 				m.req.EXPECT().FlowV1ActiveflowCreate(ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeCall, callID, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone).Return(nil, fmt.Errorf("rpc failure"))
+				// VOIP-1778: no call row exists, so the hangup cannot reach the bridge. it is destroyed here.
+				m.bridge.EXPECT().Destroy(ctx, callID.String()).Return(nil)
+				m.channel.EXPECT().HangingUp(ctx, chID, ari.ChannelCauseNetworkOutOfOrder).Return(nil, nil)
+			},
+		},
+		{
+			name:     "call creation failure destroys the bridge and rejects the call",
+			source:   &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+155****0001"},
+			customer: &cucustomer.Customer{ID: customerID, Status: cucustomer.StatusActive},
+			setup: func(ctx context.Context, m *cov2bMocks) {
+				m.req.EXPECT().AgentV1AgentGetByCustomerIDAndAddress(ctx, 1000, customerID, gomock.Any()).Return(nil, nil)
+				m.req.EXPECT().FlowV1ActiveflowCreate(ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeCall, callID, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone).Return(&fmactiveflow.Activeflow{}, nil)
+				m.db.EXPECT().CallCreate(ctx, gomock.Any()).Return(fmt.Errorf("db failure"))
+				m.bridge.EXPECT().Destroy(ctx, callID.String()).Return(nil)
 				m.channel.EXPECT().HangingUp(ctx, chID, ari.ChannelCauseNetworkOutOfOrder).Return(nil, nil)
 			},
 		},
