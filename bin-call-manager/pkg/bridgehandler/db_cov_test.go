@@ -23,13 +23,13 @@ func Test_Create_errors_cov(t *testing.T) {
 		{
 			name: "update error",
 			setup: func(m *covMocks) {
-				m.db.EXPECT().BridgeUpdateReported(gomock.Any(), id, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errCov)
+				m.db.EXPECT().BridgeUpdateReported(gomock.Any(), id, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errCov)
 			},
 		},
 		{
 			name: "get error after the insert",
 			setup: func(m *covMocks) {
-				m.db.EXPECT().BridgeUpdateReported(gomock.Any(), id, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
+				m.db.EXPECT().BridgeUpdateReported(gomock.Any(), id, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
 				m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).Return(nil)
 				m.db.EXPECT().BridgeGetFromDB(gomock.Any(), id).Return(nil, errCov)
 			},

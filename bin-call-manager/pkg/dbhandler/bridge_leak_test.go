@@ -121,7 +121,7 @@ func Test_BridgeUpdateReported(t *testing.T) {
 
 	// open row: the reported fields are overwritten, nothing else is touched.
 	mockCache.EXPECT().BridgeSet(gomock.Any(), gomock.Any())
-	res, err := h.BridgeUpdateReported(ctx, openID, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "sfu", "src")
+	res, err := h.BridgeUpdateReported(ctx, openID, "ast-1", bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "sfu", "src")
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -136,7 +136,7 @@ func Test_BridgeUpdateReported(t *testing.T) {
 
 	// ended row: nothing is written, the ended row is returned (the handler decides from TMDelete).
 	mockCache.EXPECT().BridgeSet(gomock.Any(), gomock.Any())
-	res, err = h.BridgeUpdateReported(ctx, endedID, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "sfu", "src")
+	res, err = h.BridgeUpdateReported(ctx, endedID, "ast-1", bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "sfu", "src")
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -145,8 +145,50 @@ func Test_BridgeUpdateReported(t *testing.T) {
 	}
 
 	// missing row
-	if _, err := h.BridgeUpdateReported(ctx, "b1778000-0001-11f0-8000-00000000ffff", bridge.TypeMixing, "", "", "", "", ""); err != ErrNotFound {
+	if _, err := h.BridgeUpdateReported(ctx, "b1778000-0001-11f0-8000-00000000ffff", "ast-1", bridge.TypeMixing, "", "", "", "", ""); err != ErrNotFound {
 		t.Errorf("Wrong match. expect: %v, got: %v", ErrNotFound, err)
+	}
+}
+
+// the row of a bridge that Start inserted holds the asterisk id Start was given, which is a routing alias on the
+// confbridge path. The BridgeCreated update replaces it with the id the asterisk reports, only while the row is open.
+func Test_BridgeUpdateReported_overwrites_asterisk_id(t *testing.T) {
+	resetTestDB(t)
+	h, mockUtil, mockCache := newBridgeTestHandler(t)
+	ctx := context.Background()
+	openID := "b1778000-0001-11f0-8000-000000000011"
+	endedID := "b1778000-0001-11f0-8000-000000000012"
+
+	for _, id := range []string{openID, endedID} {
+		mockUtil.EXPECT().TimeNow().Return(testhelper.TimePtr("2026-12-13T00:00:00.000000Z"))
+		mockCache.EXPECT().BridgeSet(gomock.Any(), gomock.Any())
+		if err := h.BridgeCreate(ctx, &bridge.Bridge{AsteriskID: "conference", ID: id, Name: "n", Type: "mixing", ChannelIDs: []string{}}); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+	}
+	mockUtil.EXPECT().TimeNow().Return(testhelper.TimePtr("2026-12-13T00:00:01.000000Z"))
+	mockCache.EXPECT().BridgeSet(gomock.Any(), gomock.Any())
+	if _, err := h.BridgeEndIfOpen(ctx, endedID); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	mockCache.EXPECT().BridgeSet(gomock.Any(), gomock.Any())
+	res, err := h.BridgeUpdateReported(ctx, openID, "00:11:22:33:44:55", bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "")
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res.AsteriskID != "00:11:22:33:44:55" {
+		t.Errorf("Wrong match. the alias must be replaced by the reported id. got: %q", res.AsteriskID)
+	}
+
+	// an ended row is not touched.
+	mockCache.EXPECT().BridgeSet(gomock.Any(), gomock.Any())
+	res, err = h.BridgeUpdateReported(ctx, endedID, "00:11:22:33:44:55", bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "")
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res.AsteriskID != "conference" || res.TMDelete == nil {
+		t.Errorf("Wrong match. the ended row must stay as it was. got: %v", res)
 	}
 }
 

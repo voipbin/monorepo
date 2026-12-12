@@ -3,6 +3,7 @@ package confbridgehandler
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
@@ -15,6 +16,9 @@ import (
 	"monorepo/bin-call-manager/models/common"
 	"monorepo/bin-call-manager/models/confbridge"
 )
+
+// destroyTimeout bounds the destroy of a bridge that the confbridge could not take over.
+const destroyTimeout = 3 * time.Second
 
 // Join handles call's join request.
 // 1. Creates a bridge(confbridge joining type) and put the call's channel into the bridge
@@ -144,6 +148,22 @@ func (h *confbridgeHandler) createConfbridgeBridge(ctx context.Context, id uuid.
 		return nil, errors.Wrap(err, "could not create a bridge for the confbridge")
 	}
 	log.WithField("bridge", br).Debugf("Created a bridge for confbridge. bridge_id: %s", br.ID)
+
+	// the row holds the routing alias until the asterisk reports the bridge. the confbridge publishes the bridge only
+	// after its real asterisk id is known: the dial address of the join and every later request use it.
+	if br.AsteriskID == requesthandler.AsteriskIDConference {
+		if _, errWait := h.bridgeHandler.WaitAsteriskID(ctx, br.ID, requesthandler.AsteriskIDConference); errWait != nil {
+			log.Errorf("The bridge did not report its asterisk id. err: %v", errWait)
+
+			// the confbridge does not know the bridge, so nothing else destroys it. the caller context may be the
+			// reason of the failure, so the destroy uses a context that is independent of it.
+			dctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), destroyTimeout)
+			defer cancel()
+			_ = h.bridgeHandler.Destroy(dctx, br.ID)
+
+			return nil, errors.Wrap(errWait, "could not get the asterisk id of the bridge")
+		}
+	}
 
 	// set new bridge id to the confbridge
 	res, err := h.UpdateBridgeID(ctx, cb.ID, br.ID)

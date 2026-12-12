@@ -86,7 +86,8 @@ func Test_Start_failure_cleanup(t *testing.T) {
 			ctx, cancel := context.WithCancel(context.Background())
 
 			m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).Return(nil)
-			m.db.EXPECT().BridgeGetFromDB(gomock.Any(), leakBridgeID).Return(leakInsertedBridge(), nil)
+			// the read-back of Start, then the row read of the cleanup.
+			m.db.EXPECT().BridgeGetFromDB(gomock.Any(), leakBridgeID).Return(leakInsertedBridge(), nil).Times(2)
 			m.req.EXPECT().AstBridgeCreate(gomock.Any(), leakAsteriskID, leakBridgeID, leakBridgeName, leakTypes).DoAndReturn(
 				func(_ context.Context, _, _, _ string, _ []bridge.Type) error {
 					cancel()
@@ -149,6 +150,8 @@ func Test_Start_readback_fail_cleans_up(t *testing.T) {
 	m.db.EXPECT().BridgeCreate(ctx, gomock.Any()).Return(nil)
 	m.db.EXPECT().BridgeGetFromDB(ctx, leakBridgeID).Return(nil, errCov)
 	m.db.EXPECT().BridgeEndIfOpen(gomock.Any(), leakBridgeID).Return(true, nil)
+	// the cleanup reads the row to find the asterisk id, and falls back to the argument when it cannot.
+	m.db.EXPECT().BridgeGetFromDB(gomock.Any(), leakBridgeID).Return(nil, errCov)
 	m.req.EXPECT().AstBridgeDelete(gomock.Any(), leakAsteriskID, leakBridgeID).Return(nil)
 
 	res, err := h.Start(ctx, leakAsteriskID, leakBridgeID, leakBridgeName, leakTypes)
@@ -176,7 +179,7 @@ func Test_Create_branches(t *testing.T) {
 
 	t.Run("open row is updated only, nothing inserted, nothing deleted", func(t *testing.T) {
 		h, m := newCovHandler(t)
-		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "").Return(open, nil)
+		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "").Return(open, nil)
 
 		res, err := call(h)
 		if err != nil || res != open {
@@ -186,7 +189,7 @@ func Test_Create_branches(t *testing.T) {
 
 	t.Run("ended row sends a delete and writes nothing", func(t *testing.T) {
 		h, m := newCovHandler(t)
-		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "").Return(ended, nil)
+		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "").Return(ended, nil)
 		m.req.EXPECT().AstBridgeDelete(gomock.Any(), leakAsteriskID, leakBridgeID).DoAndReturn(func(c context.Context, _, _ string) error {
 			// the delete must not depend on the event context, and must be bounded.
 			if c.Err() != nil {
@@ -209,7 +212,7 @@ func Test_Create_branches(t *testing.T) {
 
 	t.Run("delete failure of an ended row is only logged", func(t *testing.T) {
 		h, m := newCovHandler(t)
-		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(ended, nil)
+		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(ended, nil)
 		m.req.EXPECT().AstBridgeDelete(gomock.Any(), leakAsteriskID, leakBridgeID).Return(errCov)
 
 		if res, err := call(h); err != nil || res != ended {
@@ -220,7 +223,7 @@ func Test_Create_branches(t *testing.T) {
 	t.Run("missing row is inserted", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		inserted := &bridge.Bridge{AsteriskID: leakAsteriskID, ID: leakBridgeID, ChannelIDs: []string{}}
-		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
+		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
 		m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, b *bridge.Bridge) error {
 			if b.ChannelIDs == nil || b.Type != bridge.TypeMixing || b.Tech != bridge.TechSoftmix || b.ReferenceID != mustUUID(refID) {
 				t.Errorf("Wrong match. inserted: %v", b)
@@ -238,9 +241,9 @@ func Test_Create_branches(t *testing.T) {
 	t.Run("insert race: the other instance inserted first", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		gomock.InOrder(
-			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
+			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
 			m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).Return(errCov),
-			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(open, nil),
+			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(open, nil),
 		)
 
 		res, err := call(h)
@@ -252,9 +255,9 @@ func Test_Create_branches(t *testing.T) {
 	t.Run("insert failure without a row is returned", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		gomock.InOrder(
-			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
+			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
 			m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).Return(errCov),
-			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
+			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
 		)
 
 		if res, err := call(h); res != nil || err == nil {
@@ -264,7 +267,7 @@ func Test_Create_branches(t *testing.T) {
 
 	t.Run("update error other than not found", func(t *testing.T) {
 		h, m := newCovHandler(t)
-		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errCov)
+		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errCov)
 
 		if res, err := call(h); res != nil || err == nil {
 			t.Errorf("Wrong match. got: (%v, %v)", res, err)
@@ -403,4 +406,105 @@ func destroyedCount(t *testing.T, referenceType string) float64 {
 		}
 	}
 	return 0
+}
+
+func Test_Start_cleanup_deletes_to_row_asterisk_id(t *testing.T) {
+	// the confbridge path starts with a routing alias. when BridgeCreated was handled before the failure, the row holds
+	// the real id and the cleanup must send the delete there.
+	const alias = "conference"
+	const realID = "00:11:22:33:44:55"
+
+	tests := []struct {
+		name string
+
+		rowAsteriskID string
+		rowErr        error
+		expectDelete  string
+	}{
+		{name: "row has the reported id", rowAsteriskID: realID, expectDelete: realID},
+		{name: "row still has the alias", rowAsteriskID: alias, expectDelete: alias},
+		{name: "row has no asterisk id", rowAsteriskID: "", expectDelete: alias},
+		{name: "row read fails, argument is used", rowErr: errCov, expectDelete: alias},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, m := newCovHandler(t)
+			ctx := context.Background()
+
+			inserted := leakInsertedBridge()
+			inserted.AsteriskID = alias
+
+			m.db.EXPECT().BridgeCreate(ctx, gomock.Any()).Return(nil)
+			gomock.InOrder(
+				m.db.EXPECT().BridgeGetFromDB(ctx, leakBridgeID).Return(inserted, nil),
+				m.req.EXPECT().AstBridgeCreate(ctx, alias, leakBridgeID, leakBridgeName, leakTypes).Return(errCov),
+				m.db.EXPECT().BridgeEndIfOpen(gomock.Any(), leakBridgeID).Return(true, nil),
+			)
+			if tt.rowErr != nil {
+				m.db.EXPECT().BridgeGetFromDB(gomock.Any(), leakBridgeID).Return(nil, tt.rowErr)
+			} else {
+				row := leakInsertedBridge()
+				row.AsteriskID = tt.rowAsteriskID
+				m.db.EXPECT().BridgeGetFromDB(gomock.Any(), leakBridgeID).Return(row, nil)
+			}
+			m.req.EXPECT().AstBridgeDelete(gomock.Any(), tt.expectDelete, leakBridgeID).Return(nil)
+
+			if _, err := h.Start(ctx, alias, leakBridgeID, leakBridgeName, leakTypes); err == nil {
+				t.Errorf("Wrong match. expect an error")
+			}
+		})
+	}
+}
+
+func Test_Create_passes_event_asterisk_id(t *testing.T) {
+	const realID = "00:11:22:33:44:55"
+	refID := "2e0b5a62-0001-11f0-8000-000000000003"
+	open := &bridge.Bridge{AsteriskID: realID, ID: leakBridgeID, ChannelIDs: []string{}}
+
+	t.Run("update", func(t *testing.T) {
+		h, m := newCovHandler(t)
+		m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, realID, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "").Return(open, nil)
+
+		res, err := h.Create(context.Background(), realID, leakBridgeID, leakBridgeName, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "", bridge.ReferenceTypeCall, mustUUID(refID))
+		if err != nil || res != open {
+			t.Errorf("Wrong match. got: (%v, %v)", res, err)
+		}
+	})
+
+	t.Run("insert race uses the event id in the second update too", func(t *testing.T) {
+		h, m := newCovHandler(t)
+		gomock.InOrder(
+			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, realID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound),
+			m.db.EXPECT().BridgeCreate(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, b *bridge.Bridge) error {
+				if b.AsteriskID != realID {
+					t.Errorf("Wrong match. the inserted row has asterisk id %q", b.AsteriskID)
+				}
+				return errCov
+			}),
+			m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, realID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(open, nil),
+		)
+
+		if res, err := h.Create(context.Background(), realID, leakBridgeID, leakBridgeName, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "", bridge.ReferenceTypeCall, mustUUID(refID)); err != nil || res != open {
+			t.Errorf("Wrong match. got: (%v, %v)", res, err)
+		}
+	})
+}
+
+func Test_Create_ended_row_deletes_with_event_asterisk_id(t *testing.T) {
+	const alias = "conference"
+	const realID = "00:11:22:33:44:55"
+	refID := "2e0b5a62-0001-11f0-8000-000000000003"
+	endedAt := time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)
+
+	// an ended row is not updated, so it may still hold the alias. the delete goes to the instance that reported the bridge.
+	ended := &bridge.Bridge{AsteriskID: alias, ID: leakBridgeID, ChannelIDs: []string{}, TMDelete: &endedAt}
+
+	h, m := newCovHandler(t)
+	m.db.EXPECT().BridgeUpdateReported(gomock.Any(), leakBridgeID, realID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(ended, nil)
+	m.req.EXPECT().AstBridgeDelete(gomock.Any(), realID, leakBridgeID).Return(nil)
+
+	if _, err := h.Create(context.Background(), realID, leakBridgeID, leakBridgeName, bridge.TypeMixing, bridge.TechSoftmix, "stasis", "Stasis", "", "", bridge.ReferenceTypeCall, mustUUID(refID)); err != nil {
+		t.Errorf("Wrong match. got: %v", err)
+	}
 }

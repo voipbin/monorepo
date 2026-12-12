@@ -62,6 +62,9 @@ type BridgeHandler interface {
 	Start(ctx context.Context, asteriskID string, bridgeID string, bridgeName string, bridgeType []bridge.Type) (*bridge.Bridge, error)
 
 	IsExist(ctx context.Context, id string) bool
+
+	// WaitAsteriskID waits until the row of the bridge reports an asterisk id other than the given alias.
+	WaitAsteriskID(ctx context.Context, id string, alias string) (*bridge.Bridge, error)
 }
 
 // bridgeHandler structure for service handle
@@ -81,6 +84,10 @@ const (
 	// time the failure path holds an event worker.
 	startCleanupEndTimeout    = time.Second * 2
 	startCleanupDeleteTimeout = time.Second * 3
+
+	// the poll of WaitAsteriskID.
+	waitAsteriskIDTimeout  = time.Second * 3
+	waitAsteriskIDInterval = time.Millisecond * 150
 )
 
 var (

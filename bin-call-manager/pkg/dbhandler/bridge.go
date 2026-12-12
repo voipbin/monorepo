@@ -315,13 +315,15 @@ func (h *handler) BridgeGetFromDB(ctx context.Context, id string) (*bridge.Bridg
 	return res, nil
 }
 
-// BridgeUpdateReported overwrites the fields that the asterisk reports in the BridgeCreated event, only while the
-// bridge row is still open. It never touches channel_ids, the reference, or the timestamps. It returns the row read
+// BridgeUpdateReported overwrites the fields that the asterisk reports in the BridgeCreated event (the asterisk id
+// included: the row that Start inserted holds the id Start was given, which is a routing alias on the confbridge path),
+// only while the bridge row is still open. It never touches channel_ids, the reference, or the timestamps. It returns the row read
 // from the database after the update. The caller decides from the returned row (ErrNotFound: no row, TMDelete set:
 // ended), not from the number of the affected rows, because MySQL reports 0 for an update that writes the same values.
-func (h *handler) BridgeUpdateReported(ctx context.Context, id string, bridgeType bridge.Type, tech bridge.Tech, class string, creator string, videoMode string, videoSourceID string) (*bridge.Bridge, error) {
+func (h *handler) BridgeUpdateReported(ctx context.Context, id string, asteriskID string, bridgeType bridge.Type, tech bridge.Tech, class string, creator string, videoMode string, videoSourceID string) (*bridge.Bridge, error) {
 	q, args, err := squirrel.
 		Update(bridgeTable).
+		Set(string(bridge.FieldAsteriskID), asteriskID).
 		Set(string(bridge.FieldType), bridgeType).
 		Set(string(bridge.FieldTech), tech).
 		Set(string(bridge.FieldClass), class).

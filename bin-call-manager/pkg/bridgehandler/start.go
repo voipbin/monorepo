@@ -98,7 +98,7 @@ func (h *bridgeHandler) startCleanup(ctx context.Context, asteriskID string, bri
 	})
 	base := context.WithoutCancel(ctx)
 
-	// the 2 seconds include the one retry.
+	// the 2 seconds include the one retry and the row read.
 	endCtx, endCancel := context.WithTimeout(base, startCleanupEndTimeout)
 	for i := 0; i < 2; i++ {
 		_, err := h.db.BridgeEndIfOpen(endCtx, bridgeID)
@@ -106,6 +106,15 @@ func (h *bridgeHandler) startCleanup(ctx context.Context, asteriskID string, bri
 			break
 		}
 		log.Errorf("Could not end the bridge row. attempt: %d, err: %v", i+1, err)
+	}
+
+	// a BridgeCreated that was handled before the failure has replaced the asterisk id of the row (the confbridge path
+	// starts with a routing alias). the delete goes to the instance that reported the bridge. when the row cannot be
+	// read, the argument is used.
+	if row, errGet := h.db.BridgeGetFromDB(endCtx, bridgeID); errGet != nil {
+		log.Errorf("Could not read the bridge row of the failed start. err: %v", errGet)
+	} else if row.AsteriskID != "" {
+		asteriskID = row.AsteriskID
 	}
 	endCancel()
 

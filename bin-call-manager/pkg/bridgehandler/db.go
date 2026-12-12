@@ -45,13 +45,13 @@ func (h *bridgeHandler) Create(
 		"bridge_id": id,
 	})
 
-	res, err := h.db.BridgeUpdateReported(ctx, id, bridgeType, tech, class, creator, videoMode, videoSourceID)
+	res, err := h.db.BridgeUpdateReported(ctx, id, asteriskID, bridgeType, tech, class, creator, videoMode, videoSourceID)
 	if err != nil && !errors.Is(err, dbhandler.ErrNotFound) {
 		log.Errorf("Could not update the bridge. err: %v", err)
 		return nil, err
 	}
 	if err == nil {
-		return h.deleteIfEnded(ctx, res), nil
+		return h.deleteIfEnded(ctx, asteriskID, res), nil
 	}
 
 	// no row. insert it.
@@ -71,12 +71,12 @@ func (h *bridgeHandler) Create(
 	}
 	if errCreate := h.db.BridgeCreate(ctx, br); errCreate != nil {
 		// the other instance may have inserted it first.
-		res, errUpdate := h.db.BridgeUpdateReported(ctx, id, bridgeType, tech, class, creator, videoMode, videoSourceID)
+		res, errUpdate := h.db.BridgeUpdateReported(ctx, id, asteriskID, bridgeType, tech, class, creator, videoMode, videoSourceID)
 		if errUpdate != nil {
 			log.Errorf("Could not create a bridge. err: %v", errCreate)
 			return nil, errCreate
 		}
-		return h.deleteIfEnded(ctx, res), nil
+		return h.deleteIfEnded(ctx, asteriskID, res), nil
 	}
 	promBridgeCreateTotal.WithLabelValues(string(referenceType)).Inc()
 
@@ -90,8 +90,10 @@ func (h *bridgeHandler) Create(
 }
 
 // deleteIfEnded deletes the bridge in the asterisk when its row is ended. The row is returned as it is.
-// It uses a context that does not depend on the event, and its own bound.
-func (h *bridgeHandler) deleteIfEnded(ctx context.Context, br *bridge.Bridge) *bridge.Bridge {
+// It uses a context that does not depend on the event, and its own bound. The delete goes to the asterisk that reported
+// the bridge (asteriskID of the event), not to the id in the row: an ended row is never updated, so it may still hold the
+// routing alias that Start was given.
+func (h *bridgeHandler) deleteIfEnded(ctx context.Context, asteriskID string, br *bridge.Bridge) *bridge.Bridge {
 	if br.TMDelete == nil {
 		return br
 	}
@@ -104,7 +106,7 @@ func (h *bridgeHandler) deleteIfEnded(ctx context.Context, br *bridge.Bridge) *b
 	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), startCleanupDeleteTimeout)
 	defer cancel()
 
-	if err := h.reqHandler.AstBridgeDelete(cctx, br.AsteriskID, br.ID); err != nil && !errors.Is(err, requesthandler.ErrNotFound) {
+	if err := h.reqHandler.AstBridgeDelete(cctx, asteriskID, br.ID); err != nil && !errors.Is(err, requesthandler.ErrNotFound) {
 		log.Errorf("Could not delete the bridge of an ended row. err: %v", err)
 		return br
 	}

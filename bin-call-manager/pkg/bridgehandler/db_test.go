@@ -104,7 +104,7 @@ func Test_Create(t *testing.T) {
 			ctx := context.Background()
 
 			// no row yet: the event inserts it (a bridge that Start did not create).
-			mockDB.EXPECT().BridgeUpdateReported(ctx, tt.id, tt.bridgeType, tt.tech, tt.class, tt.creator, tt.videoMode, tt.videoSourceID).Return(nil, dbhandler.ErrNotFound)
+			mockDB.EXPECT().BridgeUpdateReported(ctx, tt.id, tt.asteriskID, tt.bridgeType, tt.tech, tt.class, tt.creator, tt.videoMode, tt.videoSourceID).Return(nil, dbhandler.ErrNotFound)
 			mockDB.EXPECT().BridgeCreate(ctx, tt.expectBridge).Return(nil)
 			mockDB.EXPECT().BridgeGetFromDB(ctx, tt.id).Return(tt.responseBridge, nil)
 
