@@ -90,8 +90,14 @@ func (h *variableHandler) SubstituteOption(ctx context.Context, data map[string]
 			data[k] = h.resolveValue(ctx, *v, vars)
 		case *map[string]any:
 			data[k] = h.resolveValue(ctx, *v, vars)
+		case nil, bool,
+			int, int8, int16, int32, int64,
+			uint, uint8, uint16, uint32, uint64,
+			float32, float64, json.Number:
+			// Scalars have nothing to substitute, so keep the value as it is. Options decoded from
+			// JSON arrive as float64, bool and nil. The other numeric kinds are included defensively.
 		default:
-			// For unsupported types, print a message and continue
+			// For unexpected types, print a message and continue
 			logrus.Warnf("unsupported type %T for key: %s", v, k)
 			continue
 		}
