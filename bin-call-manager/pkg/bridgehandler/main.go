@@ -42,6 +42,7 @@ type BridgeHandler interface {
 	) (*bridge.Bridge, error)
 	Get(ctx context.Context, id string) (*bridge.Bridge, error)
 	Delete(ctx context.Context, id string) (*bridge.Bridge, error)
+	End(ctx context.Context, id string) (*bridge.Bridge, bool, error)
 	AddChannelID(ctx context.Context, id, channelID string) (*bridge.Bridge, error)
 	RemoveChannelID(ctx context.Context, id, channelID string) (*bridge.Bridge, error)
 	Destroy(ctx context.Context, id string) error
@@ -75,6 +76,11 @@ type bridgeHandler struct {
 const (
 	defaultDelayTimeout = time.Millisecond * 150
 	defaultExistTimeout = time.Second * 3
+
+	// the bounds of the cleanup of a failed Start. the sum with the create request timeout (3 s) is the longest
+	// time the failure path holds an event worker.
+	startCleanupEndTimeout    = time.Second * 2
+	startCleanupDeleteTimeout = time.Second * 3
 )
 
 var (

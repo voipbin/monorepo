@@ -43,6 +43,7 @@ func covBExpectStartCallTypeFlowUntilCreate(ctx context.Context, m *covBMocks, c
 		*created = *c
 		return fmt.Errorf("err")
 	})
+	m.bridge.EXPECT().Destroy(ctx, gomock.Any()).Return(nil)
 	m.channel.EXPECT().HangingUp(ctx, cn.ID, ari.ChannelCauseNetworkOutOfOrder).Return(nil, nil)
 
 	return created

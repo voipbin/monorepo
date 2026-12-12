@@ -103,8 +103,10 @@ func Test_Create(t *testing.T) {
 			}
 			ctx := context.Background()
 
+			// no row yet: the event inserts it (a bridge that Start did not create).
+			mockDB.EXPECT().BridgeUpdateReported(ctx, tt.id, tt.bridgeType, tt.tech, tt.class, tt.creator, tt.videoMode, tt.videoSourceID).Return(nil, dbhandler.ErrNotFound)
 			mockDB.EXPECT().BridgeCreate(ctx, tt.expectBridge).Return(nil)
-			mockDB.EXPECT().BridgeGet(gomock.Any(), tt.id).Return(tt.responseBridge, nil)
+			mockDB.EXPECT().BridgeGetFromDB(ctx, tt.id).Return(tt.responseBridge, nil)
 
 			res, err := h.Create(
 				ctx,
@@ -237,8 +239,8 @@ func Test_Delete(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().BridgeEnd(ctx, tt.id).Return(nil)
-			mockDB.EXPECT().BridgeGet(gomock.Any(), tt.id).Return(tt.responseBridge, nil)
+			mockDB.EXPECT().BridgeEndIfOpen(ctx, tt.id).Return(true, nil)
+			mockDB.EXPECT().BridgeGetFromDB(ctx, tt.id).Return(tt.responseBridge, nil)
 
 			res, err := h.Delete(ctx, tt.id)
 			if err != nil {

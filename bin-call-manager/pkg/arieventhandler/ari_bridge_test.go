@@ -197,7 +197,7 @@ func Test_EventHandlerBridgeDestroyed(t *testing.T) {
 			ctx := context.Background()
 
 			mockBridge.EXPECT().Get(ctx, tt.expectBridgeID).Return(tt.responseBridge, nil)
-			mockBridge.EXPECT().Delete(ctx, tt.expectBridgeID).Return(tt.responseBridge, nil)
+			mockBridge.EXPECT().End(ctx, tt.expectBridgeID).Return(tt.responseBridge, true, nil)
 			mockConfbridge.EXPECT().ARIBridgeDestroyed(ctx, tt.responseBridge).Return(nil)
 
 			if err := h.EventHandlerBridgeDestroyed(ctx, tt.event); err != nil {

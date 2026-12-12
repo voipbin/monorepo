@@ -154,6 +154,8 @@ func Test_createConfbridgeBridge_cov2_errors(t *testing.T) {
 				m.bridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, cov2ExtID.String(),
 					"reference_type=confbridge,reference_id="+cov2CBID.String(), []bridge.Type{bridge.TypeMixing, bridge.TypeProxyMedia}).Return(&bridge.Bridge{ID: "c2-new-bridge"}, nil)
 				m.db.EXPECT().ConfbridgeSetBridgeID(ctx, cov2CBID, "c2-new-bridge").Return(errCov2)
+				// VOIP-1778: the new bridge is not stored in the confbridge, so it is destroyed here.
+				m.bridge.EXPECT().Destroy(ctx, "c2-new-bridge").Return(nil)
 			},
 			expectIs: errCov2,
 		},

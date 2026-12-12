@@ -67,12 +67,19 @@ func (h *eventHandler) EventHandlerBridgeDestroyed(ctx context.Context, evt inte
 		return fmt.Errorf("no bridge found")
 	}
 
-	br, err := h.bridgeHandler.Delete(ctx, tmp.ID)
+	br, ended, err := h.bridgeHandler.End(ctx, tmp.ID)
 	if err != nil {
 		log.Errorf("Coudl not delete the bridge. err: %v", err)
 		return err
 	}
 	log.WithField("bridge", br).Debugf("Deleted bridge. bridge_id: %s", br.ID)
+
+	if !ended {
+		// the row was ended already (the cleanup of a failed start, or a duplicate event). the confbridge was not
+		// notified for a bridge that never carried it, and a second notification would repeat the termination.
+		log.Infof("The bridge row was ended already. Skipping the confbridge handler. bridge_id: %s", br.ID)
+		return nil
+	}
 
 	if errDestoryed := h.confbridgeHandler.ARIBridgeDestroyed(ctx, br); errDestoryed != nil {
 		log.Errorf("Could not handle the event by the confbridgehandler. err: %v", errDestoryed)

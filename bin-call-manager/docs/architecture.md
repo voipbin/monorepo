@@ -37,7 +37,7 @@ graph TD
 | `pkg/callhandler` | Core call business logic: create, hangup, hold, mute, play, talk, actions | `call.Call`, `call.Status`, `call.Type` |
 | `pkg/confbridgehandler` | Conference bridge management: join/leave calls, recording, flags | `confbridge.Confbridge`, `confbridge.Status`, `confbridge.Flag` |
 | `pkg/channelhandler` | Asterisk channel tracking; channel state transitions | `channel.Channel`, `ari.ChannelState` |
-| `pkg/bridgehandler` | Asterisk bridge tracking; channel mixing | `bridge.Bridge` |
+| `pkg/bridgehandler` | Asterisk bridge tracking; channel mixing. `Start` inserts the row before the create request and cleans up on failure; `BridgeCreated` reconciles the row (update of the reported fields, never reopens an ended row) | `bridge.Bridge` |
 | `pkg/recordinghandler` | Recording lifecycle: start, stop, storage | `recording.Recording`, `recording.Status` |
 | `pkg/externalmediahandler` | WebRTC / external media stream management | `externalmedia.ExternalMedia`, `externalmedia.Status` |
 | `pkg/groupcallhandler` | Multi-call group: ring, answer, hangup coordination | `groupcall.Groupcall`, `groupcall.Status` |

@@ -97,6 +97,21 @@ func (mr *MockDBHandlerMockRecorder) BridgeEnd(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BridgeEnd", reflect.TypeOf((*MockDBHandler)(nil).BridgeEnd), ctx, id)
 }
 
+// BridgeEndIfOpen mocks base method.
+func (m *MockDBHandler) BridgeEndIfOpen(ctx context.Context, id string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BridgeEndIfOpen", ctx, id)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BridgeEndIfOpen indicates an expected call of BridgeEndIfOpen.
+func (mr *MockDBHandlerMockRecorder) BridgeEndIfOpen(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BridgeEndIfOpen", reflect.TypeOf((*MockDBHandler)(nil).BridgeEndIfOpen), ctx, id)
+}
+
 // BridgeGet mocks base method.
 func (m *MockDBHandler) BridgeGet(ctx context.Context, id string) (*bridge.Bridge, error) {
 	m.ctrl.T.Helper()
@@ -112,6 +127,21 @@ func (mr *MockDBHandlerMockRecorder) BridgeGet(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BridgeGet", reflect.TypeOf((*MockDBHandler)(nil).BridgeGet), ctx, id)
 }
 
+// BridgeGetFromDB mocks base method.
+func (m *MockDBHandler) BridgeGetFromDB(ctx context.Context, id string) (*bridge.Bridge, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BridgeGetFromDB", ctx, id)
+	ret0, _ := ret[0].(*bridge.Bridge)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BridgeGetFromDB indicates an expected call of BridgeGetFromDB.
+func (mr *MockDBHandlerMockRecorder) BridgeGetFromDB(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BridgeGetFromDB", reflect.TypeOf((*MockDBHandler)(nil).BridgeGetFromDB), ctx, id)
+}
+
 // BridgeRemoveChannelID mocks base method.
 func (m *MockDBHandler) BridgeRemoveChannelID(ctx context.Context, id, channelID string) error {
 	m.ctrl.T.Helper()
@@ -124,6 +154,21 @@ func (m *MockDBHandler) BridgeRemoveChannelID(ctx context.Context, id, channelID
 func (mr *MockDBHandlerMockRecorder) BridgeRemoveChannelID(ctx, id, channelID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BridgeRemoveChannelID", reflect.TypeOf((*MockDBHandler)(nil).BridgeRemoveChannelID), ctx, id, channelID)
+}
+
+// BridgeUpdateReported mocks base method.
+func (m *MockDBHandler) BridgeUpdateReported(ctx context.Context, id string, bridgeType bridge.Type, tech bridge.Tech, class, creator, videoMode, videoSourceID string) (*bridge.Bridge, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "BridgeUpdateReported", ctx, id, bridgeType, tech, class, creator, videoMode, videoSourceID)
+	ret0, _ := ret[0].(*bridge.Bridge)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// BridgeUpdateReported indicates an expected call of BridgeUpdateReported.
+func (mr *MockDBHandlerMockRecorder) BridgeUpdateReported(ctx, id, bridgeType, tech, class, creator, videoMode, videoSourceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "BridgeUpdateReported", reflect.TypeOf((*MockDBHandler)(nil).BridgeUpdateReported), ctx, id, bridgeType, tech, class, creator, videoMode, videoSourceID)
 }
 
 // CallAddChainedCallID mocks base method.

@@ -263,3 +263,82 @@ func (h *handler) BridgeRemoveChannelID(ctx context.Context, id, channelID strin
 
 	return nil
 }
+
+// BridgeEndIfOpen ends the bridge only when it is still open. It returns true only for the call that actually ended
+// the row. A row that is already ended, or does not exist, gives false.
+//
+// The WHERE clause excludes the ended rows, so every matched row really changes (tm_delete NULL to a timestamp) and
+// RowsAffected is reliable. The cache is refreshed from the database whether or not this call ended the row, so a
+// stale open cache entry of an ended row heals.
+func (h *handler) BridgeEndIfOpen(ctx context.Context, id string) (bool, error) {
+	ts := h.utilHandler.TimeNow()
+
+	q, args, err := squirrel.
+		Update(bridgeTable).
+		Set(string(bridge.FieldTMUpdate), ts).
+		Set(string(bridge.FieldTMDelete), ts).
+		Where(squirrel.Eq{string(bridge.FieldID): id}).
+		Where(squirrel.Eq{string(bridge.FieldTMDelete): nil}).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("could not build query. BridgeEndIfOpen. err: %w", err)
+	}
+
+	res, err := h.db.ExecContext(ctx, q, args...)
+	if err != nil {
+		return false, fmt.Errorf("could not execute. BridgeEndIfOpen. err: %w", err)
+	}
+
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("could not get the affected rows. BridgeEndIfOpen. err: %w", err)
+	}
+
+	// update the cache from the database. a missing row has nothing to refresh.
+	_ = h.bridgeUpdateToCache(ctx, id)
+
+	return n > 0, nil
+}
+
+// BridgeGetFromDB returns the bridge read from the database directly, and refreshes the cache with it.
+// A decision that depends on whether the bridge row is open or ended must use this, not BridgeGet, because the cache
+// write is best effort and the cache may hold a stale entry.
+func (h *handler) BridgeGetFromDB(ctx context.Context, id string) (*bridge.Bridge, error) {
+	res, err := h.bridgeGetFromDB(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	_ = h.bridgeSetToCache(ctx, res)
+
+	return res, nil
+}
+
+// BridgeUpdateReported overwrites the fields that the asterisk reports in the BridgeCreated event, only while the
+// bridge row is still open. It never touches channel_ids, the reference, or the timestamps. It returns the row read
+// from the database after the update. The caller decides from the returned row (ErrNotFound: no row, TMDelete set:
+// ended), not from the number of the affected rows, because MySQL reports 0 for an update that writes the same values.
+func (h *handler) BridgeUpdateReported(ctx context.Context, id string, bridgeType bridge.Type, tech bridge.Tech, class string, creator string, videoMode string, videoSourceID string) (*bridge.Bridge, error) {
+	q, args, err := squirrel.
+		Update(bridgeTable).
+		Set(string(bridge.FieldType), bridgeType).
+		Set(string(bridge.FieldTech), tech).
+		Set(string(bridge.FieldClass), class).
+		Set(string(bridge.FieldCreator), creator).
+		Set(string(bridge.FieldVideoMode), videoMode).
+		Set(string(bridge.FieldVideoSourceID), videoSourceID).
+		Where(squirrel.Eq{string(bridge.FieldID): id}).
+		Where(squirrel.Eq{string(bridge.FieldTMDelete): nil}).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("could not build query. BridgeUpdateReported. err: %w", err)
+	}
+
+	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+		return nil, fmt.Errorf("could not execute. BridgeUpdateReported. err: %w", err)
+	}
+
+	return h.BridgeGetFromDB(ctx, id)
+}

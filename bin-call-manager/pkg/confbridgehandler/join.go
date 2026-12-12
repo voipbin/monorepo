@@ -149,6 +149,8 @@ func (h *confbridgeHandler) createConfbridgeBridge(ctx context.Context, id uuid.
 	res, err := h.UpdateBridgeID(ctx, cb.ID, br.ID)
 	if err != nil {
 		log.Errorf("Could not update the bridge id. err: %v", err)
+		// the confbridge does not know the new bridge, so nothing else will destroy it.
+		_ = h.bridgeHandler.Destroy(ctx, br.ID)
 		return nil, errors.Wrap(err, "could not update the bridge id")
 	}
 	log.WithField("confbridge", res).Debugf("Updated conbridge info. confbridge_id: %s", res.ID)

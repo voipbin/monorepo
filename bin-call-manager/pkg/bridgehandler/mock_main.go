@@ -129,6 +129,22 @@ func (mr *MockBridgeHandlerMockRecorder) Destroy(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Destroy", reflect.TypeOf((*MockBridgeHandler)(nil).Destroy), ctx, id)
 }
 
+// End mocks base method.
+func (m *MockBridgeHandler) End(ctx context.Context, id string) (*bridge.Bridge, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "End", ctx, id)
+	ret0, _ := ret[0].(*bridge.Bridge)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// End indicates an expected call of End.
+func (mr *MockBridgeHandlerMockRecorder) End(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "End", reflect.TypeOf((*MockBridgeHandler)(nil).End), ctx, id)
+}
+
 // Get mocks base method.
 func (m *MockBridgeHandler) Get(ctx context.Context, id string) (*bridge.Bridge, error) {
 	m.ctrl.T.Helper()
