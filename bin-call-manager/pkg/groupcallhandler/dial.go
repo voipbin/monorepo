@@ -285,7 +285,12 @@ func (h *groupcallHandler) getAddressOwner(ctx context.Context, customerID uuid.
 		normalized.Target, _ = commonaddress.NormalizeTarget(normalized.Type, normalized.Target)
 		tmp, err = h.reqHandler.AgentV1AgentGetByCustomerIDAndAddress(ctx, 1000, customerID, normalized)
 		if err != nil {
-			log.Errorf("Could not get agent info. err: %v", err)
+			if isNotFoundErr(err) {
+				// the address is not an agent's address (e.g. a PSTN number). it is the normal result for most calls.
+				log.Debugf("The address has no agent owner. err: %v", err)
+			} else {
+				log.Errorf("Could not get agent info. err: %v", err)
+			}
 			return commonidentity.OwnerTypeNone, uuid.Nil, nil
 		}
 	}

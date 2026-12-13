@@ -94,7 +94,12 @@ func (h *callHandler) startIncomingDomainTypeRegistrarDestinationTypeAgent(
 	agentID := uuid.FromStringOrNil(destination.Target)
 	a, err := h.reqHandler.AgentV1AgentGet(ctx, agentID)
 	if err != nil {
-		log.Errorf("Could not get agent info. err: %v", err)
+		if isNotFoundErr(err) {
+			// the destination agent does not exist. an expected rejection of an external input.
+			log.Infof("The agent does not exist. Rejecting the incoming call. err: %v", err)
+		} else {
+			log.Errorf("Could not get agent info. err: %v", err)
+		}
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination) // return 404. destination not found
 		return nil
 	}
@@ -171,7 +176,12 @@ func (h *callHandler) startIncomingDomainTypeRegistrarDestinationTypeConference(
 	conferenceID := uuid.FromStringOrNil(destination.Target)
 	cf, err := h.reqHandler.ConferenceV1ConferenceGet(ctx, conferenceID)
 	if err != nil {
-		log.Errorf("Could not get conference info. err: %v", err)
+		if isNotFoundErr(err) {
+			// the destination conference does not exist. an expected rejection of an external input.
+			log.Infof("The conference does not exist. Rejecting the incoming call. err: %v", err)
+		} else {
+			log.Errorf("Could not get conference info. err: %v", err)
+		}
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination) // return 404. destination not found
 		return nil
 	}

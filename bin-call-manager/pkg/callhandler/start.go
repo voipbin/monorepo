@@ -265,9 +265,11 @@ func (h *callHandler) startContextIncomingCall(ctx context.Context, cn *channel.
 		return h.startIncomingDomainTypeRegistrar(ctx, cn)
 
 	default:
-		// no route found
-		log.Errorf("Could not find correct domain type handler. domain_type: %v", domainType)
-		return fmt.Errorf("no route found for stasisstart. channel_id: %s", cn.ID)
+		// no route found. the incoming call is rejected here, like the other rejected incoming calls (404, destination not found).
+		// it is an expected result of an external input (an unknown domain), not an error of the service.
+		log.Infof("Rejecting the incoming call. no domain type handler matches. domain_type: %v, domain: %q", domainType, cn.StasisData[channel.StasisDataTypeDomain])
+		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination)
+		return nil
 	}
 }
 
@@ -530,7 +532,12 @@ func (h *callHandler) startIncomingDomainTypeConference(ctx context.Context, cn 
 	// get conference info
 	cf, err := h.reqHandler.ConferenceV1ConferenceGet(ctx, conferenceID)
 	if err != nil {
-		log.Errorf("Could not get conference info. err: %v", err)
+		if isNotFoundErr(err) {
+			// the destination conference does not exist. an expected rejection of an external input.
+			log.Infof("The conference does not exist. Rejecting the incoming call. err: %v", err)
+		} else {
+			log.Errorf("Could not get conference info. err: %v", err)
+		}
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination) // return 404. destination not found
 		return nil
 	}
@@ -602,7 +609,7 @@ func (h *callHandler) startIncomingDomainTypePSTN(ctx context.Context, cn *chann
 	}
 
 	if len(numbs) == 0 {
-		log.Errorf("No number info found. len: %d", len(numbs))
+		log.Infof("No number info found. Rejecting the incoming call. len: %d", len(numbs))
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination) // return 404. destination not found
 		return nil
 	}
@@ -803,7 +810,12 @@ func (h *callHandler) getAddressOwner(ctx context.Context, customerID uuid.UUID,
 		normalized.Target, _ = commonaddress.NormalizeTarget(normalized.Type, normalized.Target)
 		tmp, err = h.reqHandler.AgentV1AgentGetByCustomerIDAndAddress(ctx, 1000, customerID, normalized)
 		if err != nil {
-			log.Errorf("Could not get agent info. err: %v", err)
+			if isNotFoundErr(err) {
+				// the address is not an agent's address (e.g. a PSTN number). it is the normal result for most calls.
+				log.Debugf("The address has no agent owner. err: %v", err)
+			} else {
+				log.Errorf("Could not get agent info. err: %v", err)
+			}
 			return commonidentity.OwnerTypeNone, uuid.Nil, nil
 		}
 	}

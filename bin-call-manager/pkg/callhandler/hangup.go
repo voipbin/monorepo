@@ -2,6 +2,7 @@ package callhandler
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
@@ -13,7 +14,12 @@ import (
 	"monorepo/bin-call-manager/models/ari"
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
+	"monorepo/bin-call-manager/pkg/dbhandler"
 )
+
+// ErrCallNotFoundByChannel is returned by Hangup when the channel owns no call.
+// It is set only on the first lookup of the call by the channel. Failures after the call was found do not carry it.
+var ErrCallNotFoundByChannel = stderrors.New("call not found by channel")
 
 // Hangup Hangup the call
 func (h *callHandler) Hangup(ctx context.Context, cn *channel.Channel) (*call.Call, error) {
@@ -25,6 +31,14 @@ func (h *callHandler) Hangup(ctx context.Context, cn *channel.Channel) (*call.Ca
 	// get call info
 	c, err := h.db.CallGetByChannelID(ctx, cn.ID)
 	if err != nil {
+		if stderrors.Is(err, dbhandler.ErrNotFound) {
+			// the channel owns no call. the call was not created for the channel (e.g. the incoming call was rejected before
+			// a call was made, or the recovery leg was refused), or the destroy of the old channel came after the switch to
+			// the recovery channel. it is an expected case. the caller gets ErrCallNotFoundByChannel.
+			log.Debugf("The channel owns no call. err: %v", err)
+			return nil, fmt.Errorf("%w: %w", ErrCallNotFoundByChannel, errors.Wrap(err, "could not get call info from the db"))
+		}
+
 		// nothing we can do
 		log.Errorf("Could not get the call info from the db. err: %v", err)
 		return nil, errors.Wrap(err, "could not get call info from the db")

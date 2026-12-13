@@ -56,7 +56,7 @@ func (h *callHandler) startIncomingDomainTypeSIP(ctx context.Context, cn *channe
 	}
 
 	if len(numbs) == 0 {
-		log.Errorf("No number info found. len: %d", len(numbs))
+		log.Infof("No number info found. Rejecting the incoming call. len: %d", len(numbs))
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination) // return 404. destination not found
 		return nil
 	}
