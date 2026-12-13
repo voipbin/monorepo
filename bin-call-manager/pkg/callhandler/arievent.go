@@ -2,6 +2,7 @@ package callhandler
 
 import (
 	"context"
+	stderrors "errors"
 	"strings"
 
 	"github.com/gofrs/uuid"
@@ -30,6 +31,10 @@ func (h *callHandler) ARIChannelDestroyed(ctx context.Context, cn *channel.Chann
 	case channel.TypeCall:
 		_, err := h.Hangup(ctx, cn)
 		if err != nil {
+			if stderrors.Is(err, ErrCallNotFoundByChannel) {
+				// the channel owns no call. nothing to do. Hangup has written the reason in the debug log.
+				return nil
+			}
 			return err
 		}
 		return nil

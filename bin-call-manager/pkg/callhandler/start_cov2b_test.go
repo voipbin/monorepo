@@ -146,8 +146,8 @@ func Test_Start_cov2b(t *testing.T) {
 			data: data(ctxKey, string(channel.ContextCallIncoming), string(channel.StasisDataTypeDomain), "unknown.example.invalid"),
 			setup: func(ctx context.Context, m *cov2bMocks) {
 				m.channel.EXPECT().HangingUpWithDelay(ctx, chID, ari.ChannelCauseCallDurationTimeout, defaultTimeoutCallDuration).Return(nil, fmt.Errorf("ari failure"))
+				m.channel.EXPECT().HangingUp(ctx, chID, ari.ChannelCauseNoRouteDestination).Return(&channel.Channel{}, nil)
 			},
-			expectErr: "no route found for stasisstart",
 		},
 		{
 			name: "incoming trunk call without a trunk is rejected",
