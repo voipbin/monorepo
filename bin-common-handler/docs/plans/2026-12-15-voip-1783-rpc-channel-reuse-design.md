@@ -87,7 +87,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 
 수명주기:
 
-1. 획득(`mu` 아래): `conn := r.connectionGet()`. `rc` 가 있고 `conn` 이 같고 `rc` 가 닫히지 않았으면 그대로 쓴다. 아니면 새로 연다. 폐기 이유는 `connection_changed`(연결 교체를 먼저 판정), `closed`, `publish_error`, 첫 open 은 `initial`.
+1. 획득(`sem` 구간 안): `conn := r.connectionGet()`. `rc` 가 있고 `conn` 이 같고 `rc` 가 닫히지 않았으면 그대로 쓴다. 아니면 새로 연다. 폐기 이유는 `connection_changed`(연결 교체를 먼저 판정), `closed`, `publish_error`, 첫 open 은 `initial`.
 2. 새 채널을 열 때: `conn.Channel()`, `NotifyClose(make(chan *amqp.Error, 1))` 등록과 항상 소비하는 감시 goroutine(1782 의 v1.10.0 과 v1.14.0 주의와 같음), `ch.Consume("amq.rabbitmq.reply-to", "", true, false, false, false, nil)`. **동기 메서드(`Consume`)는 채널을 공유하기 전에 한 번만 부르고 이후에는 `Publish` 만 부른다**(1.3 의 amqp091 `call` 비잠금 제약). 디스패처 goroutine 하나가 deliveries 를 읽는다.
 3. 요청: 호출자는 `CorrelationId`(프로세스마다 무작위 접두 + 원자 증가 번호, 로그나 응답에 고객 데이터를 싣지 않음)를 만들고 **한 `sem` 구간 안에서** (a) `rc` 획득(없거나 닫혔거나 연결이 바뀌었으면 연다), (b) 그 `rc` 의 `pend` 에 대기 채널(버퍼 1)을 등록(`pendMu` 아래에서 `closed` 를 확인하고 닫혀 있으면 `rc` 를 폐기하고 같은 구간에서 한 번만 다시 열어 등록), (c) **같은 `rc`** 로 `PublishWithContext(context.Background(), "", queueName, false, false, {ContentType: text/plain, ReplyTo: "amq.rabbitmq.reply-to", CorrelationId, Body})` 한다. 기존과 같이 발행은 ctx 를 쓰지 않고 응답 대기만 ctx 로 제한한다. 발행 오류이면 `pend` 항목을 지우고 채널을 폐기(1782 와 같은 정리: 열린 채널의 `Close()` 는 잠금 밖 goroutine)한 뒤 오류를 돌려준다. 재시도하지 않는다(비멱등 RPC). 획득, 등록, 발행이 한 구간이므로 다른 채널로 발행해 응답이 등록되지 않은 채널로 오는 일이 없다. 디스패처는 `sem` 을 잡지 않고 `pendMu` 만 잡으므로 `sem` 을 쥔 발행과 교착하지 않는다.
 4. 응답 매칭: 디스패처가 delivery 의 `CorrelationId` 로 `pend` 를 찾아 항목을 지우고 대기 채널에 보낸다(버퍼 1이라 디스패처가 막히지 않음). 없으면(타임아웃으로 이미 지워졌거나 모르는 id) 버리고 `rpc_unmatched_reply_total` 만 올린다. 본문과 id 는 로그에 쓰지 않는다.
