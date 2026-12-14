@@ -26,17 +26,15 @@ func counterValue(t *testing.T, c prometheus.Counter) float64 {
 	return m.GetCounter().GetValue()
 }
 
-// fakeClock returns the given times one by one.
-type fakeClock struct {
-	times []time.Time
-	idx   int
+// manualClock is a clock the test moves by hand. The loop reads it right after
+// ReadMessage and right after the publish, so moving it inside the publish mock
+// and between the events pins where each reading is taken.
+type manualClock struct {
+	cur time.Time
 }
 
-func (f *fakeClock) now() time.Time {
-	tm := f.times[f.idx]
-	f.idx++
-
-	return tm
+func (c *manualClock) now() time.Time {
+	return c.cur
 }
 
 func holdOpen(c *websocket.Conn, r *http.Request) {
@@ -54,8 +52,19 @@ func Test_eventARIReceive_loopMetrics(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
+	// the loop reads the clock right after ReadMessage and right after the
+	// publish. the publish mock moves the clock: event 1 takes 30 ms, event 2
+	// takes 50 ms. the test moves it by 70 ms between the two events.
+	clock := &manualClock{cur: ms(100)}
+	publishTook := []time.Duration{30 * time.Millisecond, 50 * time.Millisecond}
+	var calls int
+
 	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-	mockNotify.EXPECT().PublishEventRaw(gomock.Any(), "ari_event", "application/json", gomock.Any()).Times(2)
+	mockNotify.EXPECT().PublishEventRaw(gomock.Any(), "ari_event", "application/json", gomock.Any()).
+		Do(func(ctx context.Context, eventType string, dataType string, data []byte) {
+			clock.cur = clock.cur.Add(publishTook[calls])
+			calls++
+		}).Times(2)
 
 	ts := newARIServer(t, func(c *websocket.Conn, r *http.Request) {
 		_ = c.WriteMessage(websocket.TextMessage, []byte(`{"type":"A"}`))
@@ -63,10 +72,6 @@ func Test_eventARIReceive_loopMetrics(t *testing.T) {
 		holdOpen(c, r)
 	})
 
-	// per event the loop reads the clock twice: after ReadMessage and after
-	// the publish. event 1: read at 100, publish done at 130 (busy 30 ms).
-	// event 2: read at 200 (wait 70 ms), publish done at 250 (busy 50 ms).
-	clock := &fakeClock{times: []time.Time{ms(100), ms(130), ms(200), ms(250)}}
 	h := &eventHandler{
 		notifyhandler: mockNotify,
 		ariAddr:       hostOf(t, ts),
@@ -94,6 +99,9 @@ func Test_eventARIReceive_loopMetrics(t *testing.T) {
 	if got := counterValue(t, promLoopReadWaitSeconds) - wait0; got != 0 {
 		t.Errorf("Wrong read wait after event 1. expect: 0, got: %v", got)
 	}
+
+	// 70 ms pass between the end of the publish of event 1 and the read of event 2.
+	clock.cur = clock.cur.Add(70 * time.Millisecond)
 
 	if err := h.eventARIReceive(ctx); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
