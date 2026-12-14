@@ -10,6 +10,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
+	dto "github.com/prometheus/client_model/go"
 	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/sirupsen/logrus"
 )
@@ -590,6 +592,7 @@ func Test_RequestPublishOnRPCChannel_lockWaitEndsWithCtx(t *testing.T) {
 	// hold the lock as a call blocked in a socket write does
 	r.rpc.sem <- struct{}{}
 	defer func() { <-r.rpc.sem }()
+	waitBefore := histCountNoLabel(promRPCLockWait)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	defer cancel()
@@ -604,6 +607,17 @@ func Test_RequestPublishOnRPCChannel_lockWaitEndsWithCtx(t *testing.T) {
 	if ch.publishedCount() != 0 {
 		t.Error("Wrong match. a request was published without the lock")
 	}
+	if d := histCountNoLabel(promRPCLockWait) - waitBefore; d != 1 {
+		t.Errorf("Wrong match. the abandoned lock wait was not observed: delta=%d, want 1", d)
+	}
+}
+
+func histCountNoLabel(h *prometheus.HistogramVec) uint64 {
+	var m dto.Metric
+	if err := h.WithLabelValues().(prometheus.Metric).Write(&m); err != nil {
+		return 0
+	}
+	return m.GetHistogram().GetSampleCount()
 }
 
 func Test_RequestPublishOnRPCChannel_registeredAndPublishedOnSameChannel(t *testing.T) {

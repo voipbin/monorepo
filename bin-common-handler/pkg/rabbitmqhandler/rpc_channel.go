@@ -209,6 +209,8 @@ func (r *rabbit) rpcRoundTrip(ctx context.Context, queueName string, reqMsg []by
 	select {
 	case s.sem <- struct{}{}:
 	case <-ctx.Done():
+		// the wait that ended the call is the one the metric must not miss
+		promRPCLockWait.WithLabelValues().Observe(s.timeNow().Sub(waitStart).Seconds())
 		return nil, ctx.Err()
 	}
 	promRPCLockWait.WithLabelValues().Observe(s.timeNow().Sub(waitStart).Seconds())

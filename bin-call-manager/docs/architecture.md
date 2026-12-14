@@ -152,7 +152,7 @@ Inside `Run()`, the asterisk fanout subscribe (above) runs first, as a standalon
 
 ## Channel Reuse
 
-`cmd/call-manager` wraps the sock handler with `sockhandler.WithChannelReuse` (VOIP-1783), so its RPC requests, event and delayed publishes and RPC responses use long-lived AMQP channels and the RabbitMQ direct reply-to, instead of a channel and a response queue for each message. The wire format is the same, so callers and servers that are not changed keep working. `cmd/call-manager-control` is not changed. See [bin-common-handler/docs/architecture.md](../../bin-common-handler/docs/architecture.md). Removing the one line in `cmd/call-manager/main.go` goes back to the previous behavior.
+`cmd/call-manager` wraps the sock handler with `sockhandler.WithChannelReuse` (VOIP-1783), so its RPC requests, event and delayed publishes and RPC responses use long-lived AMQP channels and the RabbitMQ direct reply-to, instead of a channel and a response queue for each message. The wire format is the same, so callers and servers that are not changed keep working. `cmd/call-control` is not changed. See [bin-common-handler/docs/architecture.md](../../bin-common-handler/docs/architecture.md). Removing the one line in `cmd/call-manager/main.go` goes back to the previous behavior.
 
 ## Event Publishing
 
