@@ -72,9 +72,12 @@ Event publishing and webhook delivery:
 ### pkg/sockhandler
 Abstract message-broker interface. Currently backed by RabbitMQ. Consumer services receive this as a dependency injection and should not depend on `rabbitmqhandler` directly.
 - `SetRabbitFactory(f)` — test seam of `NewSockHandler`: replaces the RabbitMQ handler factory and returns a restore function (nil installs the default)
+- `PublisherChannelPublisher` — optional capability (asserted with a type assertion, not a method of `SockHandler`, so existing implementations and mocks are unchanged): `EventPublishOnPublisherChannel(topic, key, evt)` publishes on one long-lived publish-only channel. `notifyhandler.PublishEventRaw` (the voip-asterisk-proxy ARI passthrough) uses it on the fanout path and falls back to `EventPublish` when the handler lacks it (VOIP-1782)
 
 ### pkg/rabbitmqhandler
 Low-level RabbitMQ connection management, channel lifecycle, queue declarations. Used internally by `sockhandler`. Not intended for direct use by consumer services.
+
+**Publisher channel (VOIP-1782).** `EventPublishOnPublisherChannel` reuses one publish-only channel per connection instead of opening and closing a channel for each publish (`publishExchange`, unchanged, still does that for every other publish). The channel is opened on the first call and reopened by the next call when it was closed, the connection was replaced (reconnect or forced health check close), or a publish failed; a failed publish is not retried. Publishes are serialized by one lock, so order is the call order. Only `Publish` is ever called on this channel. The call returns when the message is written to the socket, so a server side channel error (for example a missing exchange) is not seen by the caller; it is counted in `rabbitmqhandler_publisher_channel_error_total` and logged (Warn at most once per second per process). Metrics (fixed names, registered once per process; they only have series after the first publish on this channel): `rabbitmqhandler_publisher_publish_duration_seconds{result}`, `rabbitmqhandler_publisher_channel_open_duration_seconds{reason}`, `rabbitmqhandler_publisher_channel_opened_total{reason}`, `rabbitmqhandler_publisher_channel_error_total{code}` (includes connection level closes such as a forced reconnect), `rabbitmqhandler_publisher_publish_error_total{stage}`. The publish duration includes a channel open when one was needed, so read the steady state from intervals where `channel_opened_total` does not grow. Design: [plans/2026-12-14-voip-1782-publish-channel-reuse-design.md](plans/2026-12-14-voip-1782-publish-channel-reuse-design.md).
 
 ### pkg/circuitbreakerhandler
 Per-target circuit breaker. Default tuning: 5 consecutive failures → 30-second open window.
@@ -115,11 +118,11 @@ General-purpose utilities:
 - `rabbitmqhandler` is exempt — it is internal plumbing used only by `sockhandler`, which itself serves the whole library.
 - If a package's usage later grows to 3+ services, it can be promoted here.
 
-Every change to `bin-common-handler` triggers verification across all 37 consumer services. Keep the library lean.
+Every change to `bin-common-handler` triggers verification across all 38 consumer services. Keep the library lean.
 
 ## Prometheus Metrics
 
-`bin-common-handler` does not register metrics in its own namespace. Its constructors register metrics scoped to the consumer service instead: `requesthandler.NewRequestHandler` registers the request/circuit-breaker counters, and `notifyhandler.initPrometheus` (called from both NotifyHandler constructors) registers the notify and topic counters. `<ns>` is the consumer's metric namespace (`commonoutline.GetMetricNameSpace(publisher)`, e.g. `transcribe_manager`):
+`bin-common-handler` registers most metrics scoped to the consumer service, through constructors; the exceptions are the fixed-name, process-wide metrics of `rabbitmqhandler` (`rabbitmqhandler_event_*` of the ack-after-process retry and `rabbitmqhandler_publisher_*` of the publisher channel), which are registered once in `init()`. The constructors register: `requesthandler.NewRequestHandler` registers the request/circuit-breaker counters, and `notifyhandler.initPrometheus` (called from both NotifyHandler constructors) registers the notify and topic counters. `<ns>` is the consumer's metric namespace (`commonoutline.GetMetricNameSpace(publisher)`, e.g. `transcribe_manager`):
 
 | Metric pattern | Type | Description |
 |---------------|------|-------------|
@@ -132,4 +135,4 @@ Every change to `bin-common-handler` triggers verification across all 37 consume
 | `<ns>_circuitbreaker_state_transitions_total{target,from,to}` | Counter | CB state transitions |
 | `<ns>_circuitbreaker_rejected_total{target}` | Counter | Open-state rejections |
 
-Consumer services must not register metrics with the same names — `prometheus.MustRegister` panics on duplicates. See [docs/workflows/common-gotchas.md](../../docs/workflows/common-gotchas.md).
+Consumer services must not register metrics with the same names, including the fixed `rabbitmqhandler_*` names — `prometheus.MustRegister` panics on duplicates. See [docs/workflows/common-gotchas.md](../../docs/workflows/common-gotchas.md).

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"reflect"
+	"sync"
 	"time"
 
 	wmwebhook "monorepo/bin-webhook-manager/models/webhook"
@@ -15,6 +16,7 @@ import (
 	"monorepo/bin-common-handler/models/eventtopic"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/sockhandler"
 )
 
 // PublishWebhookEvent publishs the given event type of notification to the webhook and event queue.
@@ -69,7 +71,9 @@ func (h *notifyHandler) PublishEventRaw(ctx context.Context, eventType string, d
 		"data_type":  dataType,
 	})
 
-	if err := h.publishEvent(eventType, dataType, data, requestTimeoutDefault, 0, ""); err != nil { //nolint:contextcheck // fire-and-forget: the publish must outlive the caller ctx, publishEvent owns its timeout ctx
+	// VOIP-1782: the fanout publish of the raw event goes on the publisher channel when the sock
+	// handler has one.
+	if err := h.publishEventWith(h.publishDirectEventRaw, eventType, dataType, data, requestTimeoutDefault, 0, ""); err != nil { //nolint:contextcheck // fire-and-forget: the publish must outlive the caller ctx, publishEventWith owns its timeout ctx
 		log.Errorf("Could not publish the call event. err: %v", err)
 		return
 	}
@@ -138,6 +142,12 @@ func resolveSubscriptionID(data eventtopic.SubscriptionIdentifier) string {
 // EventSubscriptionID (VOIP-1419), used only by the global topic publish. An empty value (nil
 // payload, typed-nil payload, or a raw []byte publish) degrades to the `-` placeholder.
 func (h *notifyHandler) publishEvent(eventType string, dataType string, data json.RawMessage, timeout int, delay int, subscriptionID string) error {
+	return h.publishEventWith(h.publishDirectEvent, eventType, dataType, data, timeout, delay, subscriptionID)
+}
+
+// publishEventWith is publishEvent with the function of the fanout-only publish. Only that branch
+// uses direct; the delayed and the topic branches are the same for every caller.
+func (h *notifyHandler) publishEventWith(direct func(ctx context.Context, evt *sock.Event) error, eventType string, dataType string, data json.RawMessage, timeout int, delay int, subscriptionID string) error {
 
 	// create a event
 	evt := &sock.Event{
@@ -173,7 +183,7 @@ func (h *notifyHandler) publishEvent(eventType string, dataType string, data jso
 
 	default:
 		// Fanout-only path, unchanged: voip-asterisk-proxy and confirmed-dead sites.
-		if err := h.publishDirectEvent(ctx, evt); err != nil {
+		if err := direct(ctx, evt); err != nil {
 			return fmt.Errorf("could not publish the event. err: %w", err)
 		}
 	}
@@ -282,6 +292,29 @@ func (h *notifyHandler) publishDirectEvent(ctx context.Context, evt *sock.Event)
 
 	start := time.Now()
 	err := h.sockHandler.EventPublish(string(h.queueNotify), "", evt)
+	elapsed := time.Since(start)
+	promNotifyProcessTime.WithLabelValues(string(evt.Type)).Observe(float64(elapsed.Milliseconds()))
+
+	return err
+}
+
+// publisherChannelFallbackOnce limits the log of the fallback of publishDirectEventRaw to one per process.
+var publisherChannelFallbackOnce sync.Once
+
+// publishDirectEventRaw is publishDirectEvent for the raw event path (VOIP-1782). When the sock
+// handler has a publisher channel the event is published on it, otherwise it falls back to
+// EventPublish, which behaves as publishDirectEvent. promNotifyProcessTime is observed the same way.
+func (h *notifyHandler) publishDirectEventRaw(ctx context.Context, evt *sock.Event) error {
+	p, ok := h.sockHandler.(sockhandler.PublisherChannelPublisher)
+	if !ok {
+		publisherChannelFallbackOnce.Do(func() {
+			logrus.Info("The sock handler has no publisher channel. Publishing the raw event on a channel per event.")
+		})
+		return h.publishDirectEvent(ctx, evt)
+	}
+
+	start := time.Now()
+	err := p.EventPublishOnPublisherChannel(string(h.queueNotify), "", evt)
 	elapsed := time.Since(start)
 	promNotifyProcessTime.WithLabelValues(string(evt.Type)).Observe(float64(elapsed.Milliseconds()))
 

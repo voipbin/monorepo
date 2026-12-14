@@ -62,6 +62,9 @@ func (h *eventHandler) eventARIConnect() error {
 	}
 	logrus.Debugf("Connected to Asterisk ARI. dial string: %s", u.String())
 
+	// the reconnect gap is not the time to wait for a message.
+	h.lastPublishDone = time.Time{}
+
 	return nil
 }
 
@@ -69,11 +72,21 @@ func (h *eventHandler) eventARIConnect() error {
 func (h *eventHandler) eventARIReceive(ctx context.Context) error {
 	// receive ARI events
 	msgType, msgStr, err := h.ariSock.ReadMessage()
+	readDone := h.now()
 	if err != nil {
 		return errors.Wrapf(err, "Could not read message. msgType: %d", msgType)
 	}
 
+	// the wait for the message: from the previous publish to this read.
+	if !h.lastPublishDone.IsZero() {
+		promLoopReadWaitSeconds.Add(readDone.Sub(h.lastPublishDone).Seconds())
+	}
+
 	h.notifyhandler.PublishEventRaw(ctx, "ari_event", "application/json", msgStr)
+
+	// the busy time: from this read to the end of the publish.
+	h.lastPublishDone = h.now()
+	promLoopBusySeconds.Add(h.lastPublishDone.Sub(readDone).Seconds())
 
 	return nil
 }

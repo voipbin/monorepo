@@ -1,6 +1,8 @@
 package eventhandler
 
 import (
+	"time"
+
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
@@ -23,6 +25,13 @@ type eventHandler struct {
 	ariSubscribeAll string // ari subsrcibe all option
 	ariApplication  string // ari application
 	ariSock         *websocket.Conn
+
+	// lastPublishDone is the time the previous event publish completed. It is
+	// zero before the first event of a connection. Only the receive loop
+	// goroutine touches it.
+	lastPublishDone time.Time
+	// nowFunc is the clock of the loop metrics. nil means time.Now.
+	nowFunc func() time.Time
 
 	// ami settings
 	amiSock        *amigo.Amigo // ami sock
@@ -69,4 +78,13 @@ func (h *eventHandler) Run() error {
 	}()
 
 	return nil
+}
+
+// now returns the current time of the loop metrics.
+func (h *eventHandler) now() time.Time {
+	if h.nowFunc != nil {
+		return h.nowFunc()
+	}
+
+	return time.Now()
 }
