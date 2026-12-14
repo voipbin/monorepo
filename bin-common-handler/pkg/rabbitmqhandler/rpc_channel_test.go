@@ -1088,6 +1088,7 @@ func Test_RequestPublishOnRPCChannel_canceledCtxDoesNotPublish(t *testing.T) {
 }
 
 func Test_rpcChannelWatch_countsErrorCodes(t *testing.T) {
+	h := installErrorHook(t)
 	before := counterValue(promRPCChannelError.WithLabelValues("504"))
 	n := make(chan *amqp.Error, 2)
 	n <- &amqp.Error{Code: 504}
@@ -1096,6 +1097,9 @@ func Test_rpcChannelWatch_countsErrorCodes(t *testing.T) {
 	rpcChannelWatch(n)
 	if d := counterValue(promRPCChannelError.WithLabelValues("504")) - before; d != 2 {
 		t.Errorf("Wrong match. delta=%v, want 2", d)
+	}
+	if n := len(h.withFunc("rpcChannelWatch")); n != 2 {
+		t.Errorf("Wrong match. %d error logs, want 2", n)
 	}
 }
 

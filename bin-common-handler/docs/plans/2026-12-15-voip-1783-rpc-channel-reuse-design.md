@@ -1,6 +1,6 @@
 # VOIP-1783 공용 RPC 와 발행 경로의 AMQP 채널 재사용, 호출별 응답 큐 제거
 
-## 1. 티켓 검토 (이슈 분석)
+## 1. 전제 검토
 
 판정: **유효**. 기준은 origin/main `012476868`(VOIP-1782 squash 포함)이다. 아래 주장을 모두 틀렸다고 가정하고 코드로 반증을 시도했다.
 
@@ -12,16 +12,16 @@
 | 2 | 채널 open, declare, consume, close 에는 시간 상한이 없고 응답 대기만 ctx 로 제한된다 | `publish.go:110-119`(`select` 가 `ctx.Done()` 와 응답 채널만 본다). 발행은 `context.Background()`(`:95`) |
 | 3 | `publishExchange` 는 발행마다 채널을 열고 닫는다 | `publish.go:16`, `:20-22`. 직접 호출자: `EventPublish`(`:133`), `RequestPublishWithDelay`(`:147`), `EventPublishWithDelay`(`:161`), 재시도 재발행(`consume.go:169`, `amqp.Persistent`). `EventPublish` 의 호출자: `notifyhandler/publish.go:221, :283, :294`(`publishDirectEvent` 포함)와 `requesthandler/publish_event.go:31`, 지연 이벤트는 `notifyhandler/publish.go:329`. 즉 `publishExchange` 의 본문을 바꾸면 영향은 `RequestPublish` 보다 넓어 모든 서비스의 이벤트 발행이 된다 |
 | 4 | 서버 응답 두 경로가 응답마다 채널을 연다 | `consume.go:311-317`(정상 응답), `:362-369`(`publishRPCErrorResponse`). 둘 다 기본 exchange 에 `message.ReplyTo` 로 발행 |
-| 5 | `RequestPublish` 는 `CorrelationId` 를 설정하지 않고 서버는 되돌려 준다 | 요청 `publish.go:100-104`(필드 없음). 응답 `consume.go:335`, `:379`(`CorrelationId: message.CorrelationId`). 이전 분석 자료의 333, 377행은 현재 335, 379행이다(줄 이동, 내용 동일) |
+| 5 | `RequestPublish` 는 `CorrelationId` 를 설정하지 않고 서버는 되돌려 준다 | 요청 `publish.go:100-104`(필드 없음). 응답 `consume.go:335`, `:379`(`CorrelationId: message.CorrelationId`). 초기 서술의 333, 377행은 현재 335, 379행이다(줄 이동, 내용 동일) |
 | 6 | VOIP-1782 발행 전용 장수 채널 API 가 있고 asterisk-proxy 이벤트에만 적용되었다 | `publisher_channel.go:73`(`EventPublishOnPublisherChannel`). 호출자는 `notifyhandler/publish.go:317`(`publishDirectEventRaw`) 하나이고 그 호출자는 `PublishEventRaw`, 프로덕션 호출자는 `voip-asterisk-proxy/pkg/eventhandler/ari_handler.go:85` 하나다 |
 | 7 | amqp091 버전 | `bin-common-handler/go.mod:81` `v1.14.0` |
 | 8 | `RequestPublish` 의 프로덕션 호출자는 `requesthandler` 하나다 | `requesthandler/send_request.go:76`(`sendDirectRequest`). 지연 요청은 `:88` |
-| 9 | `replace => ../bin-common-handler` 모듈 39개, 자동 배포 서비스 35개 | 39개 = 자동 배포 35개 + `voip-asterisk-proxy`, `voip-rtpengine-proxy`, `voip-kamailio-proxy` + `bin-common-handler` 자신(`go.mod:11` 이 자기 자신을 replace). `comm` 으로 두 목록을 대조해 확인했다(자동 배포인데 replace 가 아닌 서비스는 없음). `.circleci/auto-deploy-services.txt:5-8` 헤더가 자동 배포 금지로 적은 4곳 중 `bin-trigger-sender` 는 `bin-common-handler` 를 replace 하지 않는 자체 클라이언트라 39 밖이고 이 변경의 대상이 아니다. 금지 이유는 둘로 나뉜다. `.circleci/auto-deploy-services.txt` 헤더가 그 이유를 적는다. 세 proxy 는 모두 `pkg/listenhandler` 에서 `ConsumeRPC` 를 쓰므로 서버 쪽 변경의 반영 시점이 다른 서비스는 이 3곳이다 |
+| 9 | `replace => ../bin-common-handler` 모듈 39개, 자동 배포 서비스 35개 | 39개 = 자동 배포 35개 + `voip-asterisk-proxy`, `voip-rtpengine-proxy`, `voip-kamailio-proxy` + `bin-common-handler` 자신(`go.mod:11` 이 자기 자신을 replace). `comm` 으로 두 목록을 대조해 확인했다(자동 배포인데 replace 가 아닌 서비스는 없음). `.circleci/auto-deploy-services.txt:5-8` 헤더가 자동 배포 대상에서 제외한 4곳 중 `bin-trigger-sender` 는 `bin-common-handler` 를 replace 하지 않는 자체 클라이언트라 39 밖이고 이 변경의 대상이 아니다.  세 proxy 는 모두 `pkg/listenhandler` 에서 `ConsumeRPC` 를 쓰므로 서버 쪽 변경의 반영 시점이 다른 서비스는 이 3곳이다 |
 | 10 | 서비스 이미지는 빌드 때 소스에서 공용 코드를 가져온다 | `bin-call-manager/Dockerfile:9` 의 `go mod vendor`. 따라서 공용 함수 본문 변경은 replace 모듈의 다음 배포에 잠재 적용된다 |
 
 ### 1.2 틀리거나 보정이 필요한 주장
 
-- 이전 분석의 "`publisher_channel.go` 는 Publish 전용" 이라는 서술은 맞다(`publisher_channel.go:104` 외 RPC 호출 없음). 단 이 채널은 `publisherState` 하나가 `rabbit.publisher` 필드에 고정되어 있어(`main.go:135`) 용도별로 둘 이상 만들 수 없다. 설계에서 다룬다.
+- 초기 서술의 "`publisher_channel.go` 는 Publish 전용" 이라는 서술은 맞다(`publisher_channel.go:104` 외 RPC 호출 없음). 단 이 채널은 `publisherState` 하나가 `rabbit.publisher` 필드에 고정되어 있어(`main.go:135`) 용도별로 둘 이상 만들 수 없다. 설계에서 다룬다.
 - 서버 응답 경로의 `consume.go:311-344` 와 `:350-384` 에는 채널 재사용 장치가 없다. 맞다.
 - 현재 서버 응답 의미(변경 시 보존할 기준): `res == nil` 이면 `ReplyTo` 가 있어도 응답하지 않고 nil 을 반환한다(`consume.go:300-303`). 핸들러 오류이면 `publishRPCErrorResponse` 로 500 을 보낸다(`:296-298`). 채널을 연 뒤 `json.Marshal` 이 실패하면 응답 없이 반환하고(`:311-325`) 호출자는 ctx 만료까지 기다린다. 존재하지 않는 큐로 발행하면 `mandatory=false` 라 조용히 버려지고 호출자는 ctx 만료까지 기다린다.
 - 현재 호출자 의미: `RequestPublish` 는 응답의 `CorrelationId` 를 검사하지 않는다(exclusive 큐라 필요가 없었다. 고정 큐나 direct reply-to 에서 처음 필요해진다). 연결이 끊겨 응답 채널(`chanRes`)이 닫히면 `<-chanRes`(`publish.go:113`)가 빈 값으로 풀려 빈 본문의 `json.Unmarshal` 오류로 끝나며 연결 끊김과 구별되지 않는다. 이 오류 모양은 새 방식에서 명시적인 오류로 바뀌므로 설계 (a), (c) 에서 다룬다.
@@ -36,7 +36,7 @@
 - amqp091 v1.14.0 의 `Channel.call`(`channel.go:339-378`)은 요청 송신과 응답 수신 사이를 잠그지 않아 같은 채널에서 동기 메서드(`QueueDeclare`, `Consume`, `QueueBind` 등)를 동시에 부르면 응답이 뒤섞일 수 있다. `bin-api-manager/pkg/websockhandler/scoperefcount.go:39-48` 의 주석(v1.10.0 기준)과 `queue.go` 의 전용 채널 우회(VOIP-1431)가 같은 사실이다. `Publish`(`channel.go:1844`, `PublishWithContext` `:1886`, `PublishWithDeferredConfirm` `:1901-1955` 가 `ch.send` 만 부름)는 `call` 을 쓰지 않는 비동기 송신이라 공유해도 이 문제가 없다. 따라서 재사용하는 채널에는 동기 메서드를 채널을 공유하기 전 한 번만 부르고 이후에는 `Publish` 만 부른다는 것이 설계 제약이다(설계 2.3).
 - "호출자만 바꾸면 서버 호환" 은 `CorrelationId` 를 서버가 되돌려 주는 것(위 5)에 의존한다. 서버 두 경로 모두 되돌려 준다.
 - direct reply-to 가 "현재 RabbitMQ 버전과 서버 응답 방식에서 동작하는가" 는 사전에 확인되지 않은 항목이었다. 일회용 로컬 컨테이너로 확인했다(2.2 의 확인 결과 표). 운영 브로커의 버전과 설정은 이 작업에서 확인하지 않았다.
-- 사전 분석의 churn 수치(채널 open/close 초당 약 5,000회, 임시 큐 declare/delete 초당 약 1,000회)는 추정이며 이 문서는 인용하지 않는다. 확인하지 못한 것: 브로커의 실제 churn, 이 변경으로 RPC 지연과 구독 큐 적체가 줄어드는지(배포 뒤 재현 부하로 확인).
+- 초기 추정의 churn 수치(채널 open/close 초당 약 5,000회, 임시 큐 declare/delete 초당 약 1,000회)는 추정이며 이 문서는 인용하지 않는다. 확인하지 못한 것: 브로커의 실제 churn, 이 변경으로 RPC 지연과 구독 큐 적체가 줄어드는지(배포 뒤 재현 부하로 확인).
 
 ## 2. 설계
 
@@ -100,7 +100,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 
 - 획득, 등록, 발행은 `sem` 한 구간이다. 이유: 한 채널을 여러 goroutine 이 쓰는 것을 amqp091 은 `Publish` 에 한해 허용하지만, 폐기와 재오픈의 일관성과 등록 채널과 발행 채널의 일치를 위해 한 구간으로 둔다. 구간 안은 맵 등록과 소켓 쓰기 한 번(수 us)이다.
 - 잠금 대기의 ctx 제한: `sem` 획득은 `select { sem <- {}, ctx.Done() }` 이므로 발행이 소켓 쓰기에서 막혀도(브로커 차단, TCP 정체) 뒤따르는 호출은 자기 타임아웃에 오류로 끝난다(`result="timeout"`). 구간을 쥔 한 호출이 소켓 쓰기에서 막힌 동안은 다른 호출이 발행하지 못하는데, 연결 하나를 공유하는 현행에서도 발행 쓰기는 연결 단위로 직렬화되어 있어 다른 채널의 발행도 같이 막힌다. 쓰기에서 막힌 호출 자신은 기존과 같이 ctx 로 끊기지 않는다(`context.Background()` 발행, 한계는 같다).
-- 새 상한이 생기지 않는 근거: 호출자 프로세스는 이미 연결 하나를 모든 채널이 공유하며 연결의 쓰기는 amqp091 내부에서 직렬화된다. 채널 하나로 합쳐도 쓰기 직렬화 지점은 같다. 로컬 확인에서 한 채널이 동시 50 에서 초당 3만 건 이상을 처리했고 call-manager 의 RPC 는 콜당 약 20회, 70 CPS 에서 클러스터 합 약 1,400회/s(replica 당 약 700)로 두 자릿수 배 이하다. 이 수치는 로컬이며 운영 부하의 증거가 아니다.
+- 새 상한이 생기지 않는 근거: 호출자 프로세스는 이미 연결 하나를 모든 채널이 공유하며 연결의 쓰기는 amqp091 내부에서 직렬화된다. 채널 하나로 합쳐도 쓰기 직렬화 지점은 같다. 로컬 확인에서 한 채널이 동시 50 에서 초당 3만 건 이상을 처리했고 한 서비스 프로세스의 RPC 호출률은 그보다 충분히 낮다고 추정한다(운영 수치는 이 문서에 싣지 않는다). 위 수치는 로컬이며 운영 부하의 증거가 아니다.
 - 계측으로 판정한다: `rabbitmqhandler_rpc_publish_lock_wait_seconds`(2.8, `sem` 대기 시간). 풀 설계 검토 트리거: 이 값의 p99 가 지속적으로 1 ms 를 넘을 때(병목이 연결 단위 쓰기 직렬화라면 채널 풀로 풀리지 않으므로 풀을 바로 도입하는 것이 아니라 원인을 가린 뒤 설계한다). 그 전에는 넣지 않는다. 알람 기준 제안은 같은 값이며 알람 저장소 변경은 이 PR 범위 밖이다.
 - 디스패처 goroutine 하나가 응답을 처리한다. 항목 처리는 맵 조회와 채널 송신이라 수 us 이하이며 amqp091 의 consumer 버퍼는 제한이 없어 reader 를 막지 않는다.
 - `CorrelationId` 가 없거나 맞지 않는 응답: 4 에서 버리고 카운트한다. 요청이 없는 응답을 특정 요청에 붙이지 않는다.
@@ -112,7 +112,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 - 조용한 소실 없음: (1) 발행 오류는 호출자에게 보인다. (2) 발행은 성공했는데 채널이 죽은 경우 대기 중인 요청은 디스패처 종료로 `ErrRPCChannelClosed` 를 받는다. (3) 서버가 처리했는데 응답이 소실된 경우는 현재와 같이 호출자의 타임아웃이다(응답은 기본 exchange 로 보내져 `mandatory=false` 이므로 서버는 알 수 없음, 현행과 같음).
 - direct reply-to 가 운영에서 쓸 수 없는 경우(consume 거부 등)에는 채널 open 이 실패(`rpc_error_total{stage="open"}` 증가)해 RPC 가 모두 오류로 끝난다. 숨은 폴백을 두지 않는다. 트리거: 이 오류가 배포 직후 관측되면 되돌리고(2.7) (A) 고정 응답 큐를 새 설계로 검토한다.
 - 발행 채널 분리: 서버 응답을 이벤트와 같은 발행 채널에 두면 이벤트 발행의 채널 예외(exchange 부재 404 등)가 같은 채널의 응답 발행을 함께 닫아 호출자의 타임아웃과 서킷 브레이커 기록으로 번질 수 있다. 정상 응답은 기본 exchange 로 가며 채널 예외를 만들지 않는다. 그래서 `publisherState` 를 인스턴스 둘로 쓴다: `publisher`(이벤트, 지연 발행, 1782 그대로)와 `replier`(응답). 코드는 같은 함수를 쓰고 인스턴스만 다르다(새 구조 아님). **1782 의 메트릭은 건드리지 않는다**(label 추가 없음). `replier` 는 같은 정의의 별도 이름 5개(`rabbitmqhandler_replier_publish_duration_seconds` 등, 2.8)를 쓴다. 따라서 1782 의 `voip-asterisk-proxy/docs/operations.md` 표, 대시보드, 알람은 영향이 없다.
-- `replier` 의 알려진 위험(로컬 3.13 에서 관측): 모양이 깨진 direct reply-to 토큰(`amq.rabbitmq.reply-to.` 뒤가 브로커가 만든 형식이 아닌 값)으로 기본 exchange 에 발행하면 그 채널이 `541 INTERNAL_ERROR` 로 닫혔고(재현: 토큰 접두어 뒤 `garbage` 는 유지, base64 모양이지만 깨진 토큰은 닫힘), 내 probe 에서는 그 뒤 연결도 닫혀 있었다. 정상 형식의 죽은 토큰(요청 채널이 이미 닫힘, 브로커 재시작)과 접두어만 있는 값, 없는 큐 이름은 채널이 유지된다(검토자 재현, 4.x 는 죽은 토큰만 확인). 현행에서도 같은 `ReplyTo` 는 응답마다 새 채널을 닫고 연결에 영향을 줄 수 있어 위험이 새로 생기는 것은 아니지만, 새 설계는 `replier` 채널을 모든 worker 가 공유하므로 깨진 `ReplyTo` 한 건이 그 순간 다른 호출자의 응답까지 소실시킬 수 있다(호출자는 타임아웃과 서킷 브레이커 기록). 이 저장소에서 `ReplyTo` 를 만드는 주체는 `RequestPublish`(브로커가 만든 토큰 또는 임시 큐 이름)와 `bin-trigger-sender` 의 자체 클라이언트(임시 큐 이름)뿐이라 정상 운영에서는 일어나지 않고, 수동 발행이나 버그가 트리거다. 관측: `rabbitmqhandler_replier_channel_error_total{code="541"}`(알람 후보). 대안(하지 않음): `ReplyTo` 형식 검증, 해당 건만 임시 채널로 응답. 이 위험은 수용하는 것으로 하고 위 지표로 관측한다.
+- `replier` 의 알려진 위험(관측과 한계는 아래): 모양이 깨진 direct reply-to 토큰(`amq.rabbitmq.reply-to.` 뒤가 브로커가 만든 형식이 아닌 값)으로 기본 exchange 에 발행하면 그 채널이 `541 INTERNAL_ERROR` 로 닫힌 관측이 있었고(로컬 3.13 에서 base64 모양이지만 깨진 토큰, 그 뒤 연결도 닫혀 있었다), 이 구현의 통합 테스트에서는 재현되지 않았다(5.2). 토큰의 깨진 모양에 따라 달라지므로 가능성으로 다룬다. 정상 형식의 죽은 토큰(요청 채널이 이미 닫힘, 브로커 재시작)과 접두어만 있는 값, 없는 큐 이름은 채널이 유지된다(4.x 는 죽은 토큰만 확인). 현행에서도 같은 `ReplyTo` 는 응답마다 새 채널을 닫고 연결에 영향을 줄 수 있어 위험이 새로 생기는 것은 아니지만, 새 설계는 `replier` 채널을 모든 worker 가 공유하므로 깨진 `ReplyTo` 한 건이 그 순간 다른 호출자의 응답까지 소실시킬 수 있다(호출자는 타임아웃과 서킷 브레이커 기록). 이 저장소에서 `ReplyTo` 를 만드는 주체는 `RequestPublish`(브로커가 만든 토큰 또는 임시 큐 이름)와 `bin-trigger-sender` 의 자체 클라이언트(임시 큐 이름)뿐이라 정상 운영에서는 일어나지 않고, 수동 발행이나 버그가 트리거다. 관측: `rabbitmqhandler_replier_channel_error_total{code="541"}`(알람 후보). 대안(하지 않음): `ReplyTo` 형식 검증, 해당 건만 임시 채널로 응답. 이 위험은 수용하는 것으로 하고 위 지표로 관측한다.
 - 이벤트와 지연 발행을 한 채널(`publisher`)에 두는 근거와 한계: call-manager 의 `publisher` 는 asterisk-proxy 와 달리 여러 `*.event` exchange 와 delay exchange 를 함께 쓴다. exchange 는 시작 때 `TopicCreate` 로 선언되고 재연결 때 `redeclareAll` 이 다시 선언하므로 정상 운영에서 채널 예외(404, 406)는 나지 않는다. 예외가 나면 채널이 닫히고 닫힘 알림이 reader 에서 반영되기 전까지 같은 채널로 발행한 이벤트가 브로커에서 버려질 수 있다(1782 2.5 와 같은 소실 창, 크기는 발행률 x 브로커 왕복 시간). 현행에서도 존재하지 않는 exchange 로의 발행은 `Close()` 오류를 무시하므로 조용히 사라진다(영구 설정 오류는 회귀가 아님). 새로 생기는 것은 같은 채널의 다른 exchange 이벤트가 소실 창에 함께 들어가는 점이다. 관측: `rabbitmqhandler_publisher_channel_error_total` 이 0 이어야 정상이다(알람 기준 제안: 5분 rate 가 0 초과). 이 소실 창은 수용하는 것으로 하고 위 지표와 로그로 관측한다.
 - 서버 응답 의미 보존: `res == nil` 이면 응답하지 않음, 핸들러 오류이면 500 응답, 마샬 실패 시 응답 없음은 그대로다. 달라지는 점은 응답 발행이 `replier` 채널에서 소켓 쓰기까지로 끝나고 close-ok 배리어가 없다는 것뿐이며 호출자는 응답 발행의 반환을 쓰지 않는다. 재시도 재발행(`consume.go:169`)은 발행 오류가 `Nack` 폴백의 입력이므로 `publishExchange` 를 그대로 둔다(범위 밖, 한 줄 제안).
 
@@ -186,11 +186,11 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 - 이 변경이 RPC 지연과 구독 큐 적체를 실제로 줄이는지. 배포 뒤 재현 부하로 확인한다(별도의 재현 부하 측정).
 - 브로커의 실제 채널과 큐 churn 빈도.
 
-## 5. 구현 결과와 설계 대비 변경 (코딩 단계 기록)
+## 5. 구현 결과와 설계 대비 변경
 
 ### 5.1 설계 뒤 추가된 것
 
-- 채널 예외의 손실 기록(손실 기록 요구사항). 발행은 소켓 쓰기이므로 브로커가 채널을 오류로 닫으면 닫힘 알림이 도착하기 전에 쓴 메시지는 호출자에게 오류 없이 버려질 수 있다. 채널마다 1초 구간(현재 구간과 직전 구간)의 발행 수를 세어 두고, 닫힘 알림에 오류가 있을 때 (1) `*_channel_error_total{code}` 를 올리고 (2) 그 수를 `rabbitmqhandler_publisher_publish_at_risk_total` 과 `rabbitmqhandler_replier_publish_at_risk_total`(label 없음)에 더하고 (3) 개수를 담은 ERROR 로그를 속도 제한 없이 남긴다. 최근 발행이 없으면 기록하지 않는다. RPC 채널의 닫힘은 `rabbitmqhandler_rpc_channel_error_total{code}` 로 센다(대기 중인 호출은 오류로 끝나므로 손실 기록 대상이 아니다). 수치는 추정(최근 1~2초의 발행 수의 상한)이며 정확한 소실 수가 아니다. 1782 의 기존 메트릭 이름과 label, 기존 Warn 로그(초당 1회 제한)는 바뀌지 않았고 위 두 항목이 더해졌다. 같은 코드가 asterisk-proxy 의 발행 채널에도 적용되므로 그 서비스의 다음 배포부터 채널 예외 때 같은 ERROR 로그와 카운터가 생긴다(동작 변경 없음).
+- 채널 예외의 손실 기록. 발행은 소켓 쓰기이므로 브로커가 채널을 오류로 닫으면 닫힘 알림이 도착하기 전에 쓴 메시지는 호출자에게 오류 없이 버려질 수 있다. 채널마다 1초 구간(현재 구간과 직전 구간)의 발행 수를 세어 두고, 닫힘 알림에 오류가 있을 때 (1) `*_channel_error_total{code}` 를 올리고 (2) 그 수를 `rabbitmqhandler_publisher_publish_at_risk_total` 과 `rabbitmqhandler_replier_publish_at_risk_total`(label 없음)에 더하고 (3) 개수를 담은 ERROR 로그를 속도 제한 없이 남긴다. 최근 발행이 없으면 기록하지 않는다. RPC 채널의 닫힘은 `rabbitmqhandler_rpc_channel_error_total{code}` 로 센다(대기 중인 호출은 오류로 끝나므로 손실 기록 대상이 아니다). 수치는 추정(최근 1~2초의 발행 수의 상한)이며 정확한 소실 수가 아니다. 1782 의 기존 메트릭 이름과 label, 기존 Warn 로그(초당 1회 제한)는 바뀌지 않았고 위 두 항목이 더해졌다. 같은 코드가 asterisk-proxy 의 발행 채널에도 적용되므로 그 서비스의 다음 배포부터 채널 예외 때 같은 ERROR 로그와 카운터가 생긴다(동작 변경 없음).
 - `ErrRPCChannelClosed` 를 공개 오류 값으로 둔다(호출자가 `errors.Is` 로 구별할 수 있다).
 - 서버 응답 경로의 비공개 함수 시그니처에 `replyOnReplier` 를 더했다(2.7 의 서술대로). 기본값 false 분기는 기존 본문 그대로이며 기존 테스트는 인자만 갱신해 통과한다.
 - `SockHandler` 구현체 래퍼 `channelReuseHandler` 는 `ChannelReuser`(= `PublisherChannelPublisher` 를 포함)를 구현한다. `h` 가 `ChannelReuser` 가 아니면 `h` 를 그대로 돌려주고 Info 로그를 한 번 남긴다.
@@ -209,7 +209,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 | 브로커 컨테이너 재시작 | 대기 중이던 RPC 는 `ErrRPCChannelClosed` 로 즉시 끝나고 재연결 뒤 RPC 재개 |
 | 지연 발행 | `x-delay` 헤더와 Transient 가 브로커까지 전달됨(지연 exchange 플러그인이 없는 컨테이너라 일반 exchange 로 확인) |
 
-깨진 direct reply-to 토큰으로 replier 채널이 닫히는 것(2.5)은 이 구현의 테스트에서 재현되지 않았다(실제 토큰의 끝 4자를 바꾼 값을 3.13.7 과 4.4.1 에 보냈을 때 닫힘 알림 0). 2.5 의 서술은 설계 검토 중의 관찰에 근거한 것이므로 깨진 형식에 따라 달라질 수 있다고 보고, 채널 닫힘 뒤 복구(위 표)와 손실 기록 테스트(mock)로 대체해 확인했다. 알람 후보 지표는 그대로 유지한다.
+깨진 direct reply-to 토큰으로 replier 채널이 닫히는 것(2.5)은 이 구현의 테스트에서 재현되지 않았다(실제 토큰의 끝 4자를 바꾼 값을 3.13.7 과 4.4.1 에 보냈을 때 닫힘 알림 0). 2.5 의 서술은 설계 단계의 관찰에 근거한 것이므로 깨진 형식에 따라 달라질 수 있다고 보고, 채널 닫힘 뒤 복구(위 표)와 손실 기록 테스트(mock)로 대체해 확인했다. 알람 후보 지표는 그대로 유지한다.
 
 2.2 의 처리량 표(현행 서버 약 1.6k/s, 바뀐 서버 약 30k/s)는 일회용 코드의 결과였고, 같은 구성의 저장소 테스트(`Test_rpcBroker_matrix`)의 로컬 단일 호스트 수치로 대체한다: 안 바뀐 호출자와 안 바뀐 서버가 가장 느리고, 양쪽이 바뀐 구성이 가장 빠르며 약 4배 이상 빠르게 관측되었다(3.13.7, 4.4.1 모두). 수치는 로컬 단일 호스트의 처리량이고 운영 성능의 증거가 아니다.
 

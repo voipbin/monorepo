@@ -375,8 +375,9 @@ func rpcDispatch(rc *rpcChannel, deliveries <-chan amqp.Delivery) {
 	}
 }
 
-// rpcChannelWatch drains the close notifications of an RPC channel and logs a close with an error.
-// The waiting RPCs are ended by rpcDispatch.
+// rpcChannelWatch drains the close notifications of an RPC channel, counts a close with an error by
+// its code and logs it as an error. The waiting RPCs are ended by rpcDispatch, so no request is lost
+// without an error to its caller.
 func rpcChannelWatch(notify <-chan *amqp.Error) {
 	for e := range notify {
 		if e == nil {
@@ -391,6 +392,6 @@ func rpcChannelWatch(notify <-chan *amqp.Error) {
 			"reason":  e.Reason,
 			"server":  e.Server,
 			"recover": e.Recover,
-		}).Warn("The rpc channel was closed with an error.")
+		}).Error("The rpc channel was closed with an error.")
 	}
 }
