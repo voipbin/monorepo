@@ -95,7 +95,35 @@ All parameters can be set via command-line flags or environment variables. Flags
 
 Metrics are served at `<prometheus_listen_address><prometheus_endpoint>` (default: `:2112/metrics`).
 
-The proxy uses the standard `bin-common-handler` metric namespace. Check `pkg/` packages for any service-specific counters. The Prometheus listener is initialized in `cmd/asterisk-proxy/init.go` via `initProm()`.
+The Prometheus listener is initialized in `cmd/asterisk-proxy/init.go` via `initProm()`. The default registry carries the `bin-common-handler` metrics plus the proxy's own counters below.
+
+### ARI receive loop (`pkg/eventhandler/metrics.go`)
+
+The ARI receive loop is one goroutine per Asterisk that reads a websocket message and publishes it synchronously. Two counters split its time:
+
+| Metric | Meaning |
+|--------|---------|
+| `asterisk_proxy_ari_loop_busy_seconds_total` | Seconds from the return of `ReadMessage` to the return of `PublishEventRaw`, summed over events |
+| `asterisk_proxy_ari_loop_read_wait_seconds_total` | Seconds from the completion of the previous publish to the return of the next `ReadMessage`, summed over events. The reconnect gap after a read error is not counted, and the first event of a connection adds nothing |
+
+Loop busy ratio: `rate(busy) / (rate(busy) + rate(read_wait))`. A ratio close to 1 means the loop is saturated by publishing and events queue up inside Asterisk's websocket buffer.
+
+### Event publish channel (`bin-common-handler`)
+
+`PublishEventRaw` publishes on one long lived publisher-only AMQP channel instead of opening and closing a channel per event. The series appear after the first publish:
+
+| Metric | Labels | Meaning |
+|--------|--------|---------|
+| `rabbitmqhandler_publisher_publish_duration_seconds` | `result` (`ok`, `error`) | Seconds per publish including lock wait, channel acquisition and the write. Buckets start at 25 us. The distribution of steady state is read over a window where `channel_opened_total` does not increase |
+| `rabbitmqhandler_publisher_channel_open_duration_seconds` | `reason` | Seconds of one channel open round trip |
+| `rabbitmqhandler_publisher_channel_opened_total` | `reason` (`initial`, `closed`, `connection_changed`, `publish_error`) | Channel opens. Expected to stay flat in steady state |
+| `rabbitmqhandler_publisher_channel_error_total` | `code` | Channel close notifications that carry an AMQP error. Includes connection closes (for example 320) |
+| `rabbitmqhandler_publisher_publish_error_total` | `stage` (`open`, `publish`) | Failed publishes. The event is logged and dropped, with no retry |
+
+The existing `notify_process_time` histogram truncates to milliseconds, so after the channel reuse most observations fall into its lowest bucket. Use `rabbitmqhandler_publisher_publish_duration_seconds` for the publish latency.
+
+A non-zero `channel_error_total` or `publish_error_total` is not expected in steady state. A server side channel error (for example a missing exchange) closes the channel. Events published between the server close and the client noticing it can be dropped silently, and the next publish opens a new channel.
+
 
 Scrape configuration (add to Kubernetes pod annotations):
 

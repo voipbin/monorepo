@@ -75,3 +75,7 @@ Both queues are consumed concurrently. The volatile queue enables targeted contr
 3. Only once every queue is declared does `Run()` start one consumer goroutine per queue (`ConsumeRPC`) and return a buffered error channel (sized to the number of listen queues) alongside a `nil` error.
 
 Each consumer goroutine sends its own `ConsumeRPC` error (if non-nil) on that channel; `cmd/asterisk-proxy/main.go` treats any error returned by `Run()` or delivered on this channel as fatal (`log.Fatalf`), so the process exits non-zero and relies on the container runtime's restart policy to recover — see `docs/operations.md` and `docs/subsystems.md` for the operational and deployment implications.
+
+### Event publishing
+
+`EventHandler` forwards each ARI websocket message with `notifyhandler.PublishEventRaw`, synchronously in the receive goroutine (`pkg/eventhandler/ari_handler.go`). The publish uses a long lived publisher-only AMQP channel owned by `bin-common-handler` (`rabbitmqhandler`), so there is no channel open and close round trip per event. Events keep the websocket receive order because the loop is a single goroutine and the publish is synchronous. A failed publish is logged and the event is dropped (no retry). The channel is reopened by the next publish after a server side close or a reconnect. The loop adds `asterisk_proxy_ari_loop_busy_seconds_total` and `asterisk_proxy_ari_loop_read_wait_seconds_total` (see `docs/operations.md`). AMI events are not published by the proxy.
