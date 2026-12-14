@@ -124,7 +124,6 @@ The existing `notify_process_time` histogram truncates to milliseconds, so after
 
 A non-zero `channel_error_total` or `publish_error_total` is not expected in steady state. A server side channel error (for example a missing exchange) closes the channel. Events published between the server close and the client noticing it can be dropped silently, and the next publish opens a new channel.
 
-
 Scrape configuration (add to Kubernetes pod annotations):
 
 ```yaml
