@@ -31,8 +31,17 @@ func (h *logHook) Fire(e *logrus.Entry) error {
 }
 func (h *logHook) restore() {
 	logrus.SetLevel(h.prevLvl)
-	// logrus has no RemoveHook for the standard logger: replace the hooks with none.
-	logrus.StandardLogger().ReplaceHooks(make(logrus.LevelHooks))
+	// logrus has no RemoveHook: rebuild the hooks without this one.
+	std := logrus.StandardLogger()
+	kept := make(logrus.LevelHooks)
+	for lvl, hooks := range std.Hooks {
+		for _, other := range hooks {
+			if other != logrus.Hook(h) {
+				kept[lvl] = append(kept[lvl], other)
+			}
+		}
+	}
+	std.ReplaceHooks(kept)
 }
 func (h *logHook) warns() int {
 	h.mu.Lock()

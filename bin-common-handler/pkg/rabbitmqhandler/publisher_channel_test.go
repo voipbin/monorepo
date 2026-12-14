@@ -27,7 +27,7 @@ type pubMockChannel struct {
 	published  []amqp.Publishing
 	keys       []string
 	inPublish  int32
-	overlap    bool
+	overlap    atomic.Bool
 	closeCalls int
 	closeBlock chan struct{} // when set, Close blocks until it is closed
 	notify     chan *amqp.Error
@@ -67,7 +67,7 @@ func (c *pubMockChannel) NotifyClose(n chan *amqp.Error) chan *amqp.Error {
 }
 func (c *pubMockChannel) PublishWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) error {
 	if atomic.AddInt32(&c.inPublish, 1) > 1 {
-		c.overlap = true
+		c.overlap.Store(true)
 	}
 	defer atomic.AddInt32(&c.inPublish, -1)
 	if c.publishFn != nil {
@@ -379,7 +379,7 @@ func Test_publisher_concurrentSerialized(t *testing.T) {
 	if conn.openedCount() != 1 || ch.countPublished() != n {
 		t.Errorf("opened=%d published=%d", conn.openedCount(), ch.countPublished())
 	}
-	if ch.overlap {
+	if ch.overlap.Load() {
 		t.Error("publishes overlapped on the channel")
 	}
 }
@@ -504,6 +504,74 @@ func counterValue(c prometheus.Counter) float64 {
 func histCount(h *prometheus.HistogramVec, label string) uint64 {
 	var m dto.Metric
 	if err := h.WithLabelValues(label).(prometheus.Metric).Write(&m); err != nil {
+		panic(err)
+	}
+	return m.GetHistogram().GetSampleCount()
+}
+
+// The open path must start the watcher: an error injected on the notify channel of the opened
+// channel is consumed, counted, and logged with the number of publishes on that channel.
+func Test_publisher_openStartsWatcher(t *testing.T) {
+	ch := newPubMockChannel(t)
+	r := newPubRabbit(&pubMockConn{channels: []*pubMockChannel{ch}})
+	hook := newLogHook(t)
+	defer hook.restore()
+
+	const n = 3
+	for i := 0; i < n; i++ {
+		if err := r.EventPublishOnPublisherChannel("ex", "k", pubEvt("e")); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	before := counterValue(promPublisherChannelError.WithLabelValues("406"))
+	ch.mu.Lock()
+	notify := ch.notify
+	ch.mu.Unlock()
+	if notify == nil {
+		t.Fatal("NotifyClose was not registered on the opened channel")
+	}
+	// the notify channel has capacity 1, so the second send only succeeds when the watcher drains it
+	for i := 0; i < 2; i++ {
+		select {
+		case notify <- &amqp.Error{Code: 406, Reason: "PRECONDITION_FAILED"}:
+		case <-time.After(time.Second):
+			t.Fatal("the notify channel is not drained")
+		}
+	}
+	deadline := time.Now().Add(time.Second)
+	for counterValue(promPublisherChannelError.WithLabelValues("406"))-before < 2 && time.Now().Before(deadline) {
+		time.Sleep(time.Millisecond)
+	}
+	if d := counterValue(promPublisherChannelError.WithLabelValues("406")) - before; d != 2 {
+		t.Errorf("counted = %v, want 2", d)
+	}
+	if !hook.sawField("published", int64(n)) {
+		t.Errorf("the log does not carry the %d publishes of the channel", n)
+	}
+	close(notify)
+}
+
+func Test_publisher_openDurationReason(t *testing.T) {
+	ch1, ch2 := newPubMockChannel(t), newPubMockChannel(t)
+	r := newPubRabbit(&pubMockConn{channels: []*pubMockChannel{ch1, ch2}})
+	_ = r.EventPublishOnPublisherChannel("ex", "k", pubEvt("e"))
+	ch1.setClosed()
+
+	before := openHistCount(publisherReasonClosed)
+	initial := openHistCount(publisherReasonInitial)
+	_ = r.EventPublishOnPublisherChannel("ex", "k", pubEvt("e"))
+	if openHistCount(publisherReasonClosed)-before != 1 {
+		t.Error("the open duration of the reason closed was not observed")
+	}
+	if openHistCount(publisherReasonInitial) != initial {
+		t.Error("the open duration was observed under the wrong reason")
+	}
+}
+
+func openHistCount(reason string) uint64 {
+	var m dto.Metric
+	if err := promPublisherChannelOpenDuration.WithLabelValues(reason).(prometheus.Metric).Write(&m); err != nil {
 		panic(err)
 	}
 	return m.GetHistogram().GetSampleCount()
