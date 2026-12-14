@@ -63,7 +63,7 @@ func (r *rabbit) startConsumers(reg *consumerRegistration) error {
 		case consumerTypeMessage:
 			go r.consumeMessageWorker(messages, reg.queueName, reg.cbMessage)
 		case consumerTypeRPC:
-			go r.consumeRPCWorker(messages, reg.cbRPC)
+			go r.consumeRPCWorker(messages, reg.cbRPC, reg.replyOnReplier)
 		}
 	}
 
@@ -253,7 +253,7 @@ func (r *rabbit) ConsumeRPC(ctx context.Context, queueName string, consumerName 
 	return nil
 }
 
-func (r *rabbit) consumeRPCWorker(messages <-chan amqp.Delivery, cbConsume sock.CbMsgRPC) {
+func (r *rabbit) consumeRPCWorker(messages <-chan amqp.Delivery, cbConsume sock.CbMsgRPC, replyOnReplier bool) {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "consumeMessageWorker",
 	})
@@ -268,14 +268,17 @@ func (r *rabbit) consumeRPCWorker(messages <-chan amqp.Delivery, cbConsume sock.
 			log.Errorf("Could not ack the message. err: %v", err)
 		}
 
-		if err := r.executeConsumeRPC(message, cbConsume); err != nil {
+		if err := r.executeConsumeRPC(message, cbConsume, replyOnReplier); err != nil {
 			log.Errorf("Could not execute the consumer. err: %v", err)
 		}
 	}
 }
 
 // executeConsumeRPC runs the callback with the given amqp message
-func (r *rabbit) executeConsumeRPC(message amqp.Delivery, cbConsume sock.CbMsgRPC) error {
+//
+// replyOnReplier publishes the response on the replier channel (VOIP-1783) instead of a channel
+// opened for it. The false value is the original behavior.
+func (r *rabbit) executeConsumeRPC(message amqp.Delivery, cbConsume sock.CbMsgRPC, replyOnReplier bool) error {
 
 	// message parse
 	var req sock.Request
@@ -294,7 +297,7 @@ func (r *rabbit) executeConsumeRPC(message amqp.Delivery, cbConsume sock.CbMsgRP
 		// for a reply that will never arrive. Without this, transport-level
 		// timeouts accumulate and can trip the circuit breaker.
 		if message.ReplyTo != "" {
-			r.publishRPCErrorResponse(message)
+			r.publishRPCErrorResponse(message, replyOnReplier)
 		}
 		return fmt.Errorf("message consumer returns error. err: %w", err)
 	} else if res == nil {
@@ -305,6 +308,19 @@ func (r *rabbit) executeConsumeRPC(message amqp.Delivery, cbConsume sock.CbMsgRP
 	// check reply destination
 	if message.ReplyTo == "" {
 		// no place to reply send
+		return nil
+	}
+
+	if replyOnReplier {
+		resMsg, err := json.Marshal(res)
+		if err != nil {
+			// same as below: res and err stay out of the text
+			return fmt.Errorf("could not marshal the response")
+		}
+
+		if err := r.replyOnReplierChannel(message, resMsg); err != nil {
+			return fmt.Errorf("could not reply the message. err: %w", err)
+		}
 		return nil
 	}
 
@@ -347,7 +363,7 @@ func (r *rabbit) executeConsumeRPC(message amqp.Delivery, cbConsume sock.CbMsgRP
 // This prevents the caller from timing out when the handler returns an error
 // without a response, which would otherwise be misinterpreted as a transport
 // failure and trip the circuit breaker.
-func (r *rabbit) publishRPCErrorResponse(message amqp.Delivery) {
+func (r *rabbit) publishRPCErrorResponse(message amqp.Delivery, replyOnReplier bool) {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "publishRPCErrorResponse",
 	})
@@ -356,6 +372,13 @@ func (r *rabbit) publishRPCErrorResponse(message amqp.Delivery) {
 	resMsg, err := json.Marshal(errRes)
 	if err != nil {
 		log.Errorf("Could not marshal error response. err: %v", err)
+		return
+	}
+
+	if replyOnReplier {
+		if err := r.replyOnReplierChannel(message, resMsg); err != nil {
+			log.Errorf("Could not publish error response. err: %v", err)
+		}
 		return
 	}
 

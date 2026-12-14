@@ -185,3 +185,38 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 - 운영 브로커의 버전과 설정(운영 접근 금지).
 - 이 변경이 RPC 지연과 구독 큐 적체를 실제로 줄이는지. 배포 뒤 재현 부하로 확인한다(브리프 5절, default 가 별도 카드로 진행).
 - 브로커의 실제 채널과 큐 churn 빈도.
+
+## 5. 구현 결과와 설계 대비 변경 (코딩 단계 기록)
+
+### 5.1 설계 확정 뒤 추가된 것
+
+- 채널 예외의 손실 기록(확정 범위 4(a)). 발행은 소켓 쓰기이므로 브로커가 채널을 오류로 닫으면 닫힘 알림이 도착하기 전에 쓴 메시지는 호출자에게 오류 없이 버려질 수 있다. 채널마다 직전 1초 구간의 발행 수를 세어 두고, 닫힘 알림에 오류가 있을 때 (1) `*_channel_error_total{code}` 를 올리고 (2) 그 수를 `rabbitmqhandler_publisher_publish_at_risk_total` 과 `rabbitmqhandler_replier_publish_at_risk_total`(label 없음)에 더하고 (3) 개수를 담은 ERROR 로그를 속도 제한 없이 남긴다. 최근 발행이 없으면 기록하지 않는다. 수치는 추정(구간 안의 발행 수)이며 정확한 소실 수가 아니다. 1782 의 기존 메트릭 이름과 label, 기존 Warn 로그(초당 1회 제한)는 바뀌지 않았고 위 두 항목이 더해졌다. 같은 코드가 asterisk-proxy 의 발행 채널에도 적용되므로 그 서비스의 다음 배포부터 채널 예외 때 같은 ERROR 로그와 카운터가 생긴다(동작 변경 없음).
+- `ErrRPCChannelClosed` 를 공개 오류 값으로 둔다(호출자가 `errors.Is` 로 구별할 수 있다).
+- 서버 응답 경로의 비공개 함수 시그니처에 `replyOnReplier` 를 더했다(2.7 의 서술대로). 기본값 false 분기는 기존 본문 그대로이며 기존 테스트는 인자만 갱신해 통과한다.
+- `SockHandler` 구현체 래퍼 `channelReuseHandler` 는 `ChannelReuser`(= `PublisherChannelPublisher` 를 포함)를 구현한다. `h` 가 `ChannelReuser` 가 아니면 `h` 를 그대로 돌려주고 Info 로그를 한 번 남긴다.
+
+### 5.2 로컬 브로커 확인 결과 (3.13.7 과 4.4.1, 일회용 컨테이너, 결과는 카드 코멘트에도 있음)
+
+`VOIPBIN_TEST_RABBITMQ_URI` 가 있을 때만 도는 `Test_rpcBroker_*` 와 `Test_publisherBroker_delayedHeaders`(CI 에서는 skip). 두 버전 모두 통과했다.
+
+| 확인 | 결과 |
+|---|---|
+| 바뀐/안 바뀐 호출자와 서버 4개 조합, 동시 30, 600건 | 모든 응답이 자기 요청에 매칭, 오매칭 0 |
+| 타임아웃 뒤 늦은 응답 | 폐기되고 `rpc_unmatched_reply_total` 1 증가, 다음 요청에 섞이지 않음 |
+| replier 채널을 닫은 뒤 | 다음 응답이 새 채널로 나가고 `replier_channel_opened_total{reason="closed"}` 증가, 이후 응답 정상 |
+| RPC 500건 뒤 브로커 채널 수 | 증가 없음(호출자 1 + 서버 응답 1 + 구독 1 정도로 고정) |
+| 브로커가 연결 전부를 닫음(`close_all_connections`) | 양쪽 재연결, RPC 재개, `connection_changed` 또는 `closed` 재오픈 기록 |
+| 브로커 컨테이너 재시작 | 대기 중이던 RPC 는 `ErrRPCChannelClosed` 로 즉시 끝나고 재연결 뒤 RPC 재개 |
+| 지연 발행 | `x-delay` 헤더와 Transient 가 브로커까지 전달됨(지연 exchange 플러그인이 없는 컨테이너라 일반 exchange 로 확인) |
+
+깨진 direct reply-to 토큰으로 replier 채널이 닫히는 것(2.5)은 이 구현의 테스트에서 재현되지 않았다(실제 토큰의 끝 4자를 바꾼 값을 3.13.7 과 4.4.1 에 보냈을 때 닫힘 알림 0). 2.5 의 서술은 설계 리뷰어의 관찰에 근거한 것이므로 깨진 형식에 따라 달라질 수 있다고 보고, 채널 닫힘 뒤 복구(위 표)와 손실 기록 테스트(mock)로 대체해 확인했다. 알람 후보 지표는 그대로 유지한다.
+
+2.2 의 처리량 표(현행 서버 약 1.6k/s, 바뀐 서버 약 30k/s)는 일회용 코드의 결과였고, 같은 구성의 저장소 테스트(`Test_rpcBroker_matrix`)의 로컬 단일 호스트 수치로 대체한다: 안 바뀐 호출자와 안 바뀐 서버가 가장 느리고, 양쪽이 바뀐 구성이 가장 빠르며 약 4배 이상 빠르게 관측되었다(3.13.7, 4.4.1 모두). 수치는 로컬 단일 호스트의 처리량이고 운영 성능의 증거가 아니다.
+
+### 5.3 계측 비용 (mock 채널, 브로커 왕복 제외)
+
+`BenchmarkRequestPublishOnRPCChannel`(병렬, 응답 즉시): 1건당 약 2.5 us, 7 할당. 잠금, 등록, 매칭, 메트릭(`WithLabelValues` 2회와 `Observe` 2회) 전부를 포함한 값이다.
+
+### 5.4 변이 확인 (scratch 복사본)
+
+`go test -race` 에서 새 테스트가 실패해야 하는 변이를 15건 적용했다. 매칭 제거, 타임아웃 때 `pend` 정리 제거, 채널 종료 때 abort 제거, 연결 교체 검사 제거, 발행 오류 때 폐기 제거, `NotifyClose` 소비 제거, `result` label 뒤바뀜, 응답 발행을 `publisher` 인스턴스로 되돌림, 재등록 때 `reg` 필드 누락, `CorrelationId` 제거, 잠금 제거(`-race`), 손실 기록 제거, `Consume` 실패 때 채널 닫기 제거, consumer cancel 때 채널 닫기 제거는 모두 실패로 잡혔다(매칭 제거와 `CorrelationId` 제거는 테스트 타임아웃으로 잡힘). 남은 한 건, 재오픈 시 `closed` 검사 제거는 등록 단계의 한 번 재획득 경로가 같은 이유로 같은 결과를 내므로 동등 변이이며 실패하지 않는다(방어가 둘 겹침).

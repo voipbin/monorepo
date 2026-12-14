@@ -41,6 +41,10 @@ graph TD
 | `models/stack` | Execution stack model for nested flows | `stack.Stack` |
 | `models/variable` | Variable substitution model | `variable.Variable` |
 
+## Channel Reuse
+
+`cmd/flow-manager` wraps the sock handler with `sockhandler.WithChannelReuse` (VOIP-1783), so its RPC requests, event and delayed publishes and RPC responses use long-lived AMQP channels and the RabbitMQ direct reply-to, instead of a channel and a response queue for each message. The wire format is the same, so callers and servers that are not changed keep working. `cmd/flow-manager-control` is not changed. See [bin-common-handler/docs/architecture.md](../../bin-common-handler/docs/architecture.md). Removing the one line in `cmd/flow-manager/main.go` goes back to the previous behavior.
+
 ## Event Publishing
 
 Both `cmd/flow-manager` and `cmd/flow-control` construct their NotifyHandler with `notifyhandler.WithGlobalTopicPublish()`. **As of VOIP-1407, this is the sole publish path** — the previous per-service fanout exchange `bin-manager.flow-manager.event` is no longer published to, and (per the operational runbook in `docs/reference/rabbitmq-queues-reference.md`) will eventually be deleted from the broker. Events publish to the global topic exchange `bin-manager.event` with the routing key `flow-manager.<resource>.<id>.<action>` — `flow-manager.flow.<flow-id>.*` for `flow_created/updated/deleted` and `flow-manager.activeflow.<activeflow-id>.*` for `activeflow_created/updated/deleted`. This service's publish-side behavior change comes entirely from `bin-common-handler/pkg/notifyhandler`'s shared library update (its own consumer-side subscribehandler code also changed separately for VOIP-1407, see the Event Subscriptions section below). The two cmds must stay in lockstep on this option — enabling it in only one would leave consumers with gaps depending on which process published. A topic publish failure now propagates to the caller as an error (previously it was swallowed silently).
