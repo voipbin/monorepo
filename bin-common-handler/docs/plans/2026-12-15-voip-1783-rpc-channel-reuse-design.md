@@ -193,6 +193,8 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 ### 5.1 구현 세부와 추가 지표
 
 - 채널 예외의 손실 기록. 발행은 소켓 쓰기이므로 브로커가 채널을 오류로 닫으면 닫힘 알림이 도착하기 전에 쓴 메시지는 호출자에게 오류 없이 버려질 수 있다. 채널마다 1초 구간(현재 구간과 직전 구간)의 발행 수를 세어 두고, 닫힘 알림에 오류가 있을 때 (1) `*_channel_error_total{code}` 를 올리고 (2) 그 수를 `rabbitmqhandler_publisher_publish_at_risk_total` 과 `rabbitmqhandler_replier_publish_at_risk_total`(label 없음)에 더하고 (3) 개수를 담은 ERROR 로그를 속도 제한 없이 남긴다. 최근 발행이 없으면 기록하지 않는다. RPC 채널의 닫힘은 `rabbitmqhandler_rpc_channel_error_total{code}` 로 센다(대기 중인 호출은 오류로 끝나므로 손실 기록 대상이 아니다). 수치는 추정(최근 1~2초의 발행 수의 상한)이며 정확한 소실 수가 아니다. 1782 의 기존 메트릭 이름과 label, 기존 Warn 로그(초당 1회 제한)는 바뀌지 않았고 위 두 항목이 더해졌다. 같은 코드가 asterisk-proxy 의 발행 채널에도 적용되므로 그 서비스의 다음 배포부터 채널 예외 때 같은 ERROR 로그와 카운터가 생긴다(동작 변경 없음).
+- VOIP-1782 발행 채널 코드를 인스턴스 공용으로 일반화했다(`publishOnPublisherChannel` 은 `publishOn`, `publisherChannelGetLocked` 는 `channelGetLocked` 로 이름과 인자가 바뀌고 `publisher` 와 `replier` 가 같은 함수를 쓴다). `EventPublishOnPublisherChannel` 의 공개 시그니처와 wire 형식은 같고, 기존 테스트는 수정 없이 통과한다. 2.7 의 "그대로" 는 이 공개 동작을 뜻한다.
+- `executeConsumeRPC` 는 `replyOnReplier` 가 true 일 때만 응답을 replier 채널로 발행하는 분기를 응답 발행 직전(`ReplyTo` 확인 뒤)에 가진다. false 일 때의 코드 경로는 변경 전과 같다.
 - `ErrRPCChannelClosed` 를 공개 오류 값으로 둔다(호출자가 `errors.Is` 로 구별할 수 있다).
 - 서버 응답 경로의 비공개 함수 시그니처에 `replyOnReplier` 를 더했다(2.7 의 서술대로). 기본값 false 분기는 기존 본문 그대로이며 기존 테스트는 인자만 갱신해 통과한다.
 - `SockHandler` 구현체 래퍼 `channelReuseHandler` 는 `ChannelReuser`(= `PublisherChannelPublisher` 를 포함)를 구현한다. `h` 가 `ChannelReuser` 가 아니면 `h` 를 그대로 돌려주고 Info 로그를 한 번 남긴다.
