@@ -1946,3 +1946,16 @@ func Test_executeConsumeRPC_errorsCarryNoBody(t *testing.T) {
 		})
 	}
 }
+
+// IsClosed and NotifyClose of the test channels. None of them is used by the tests of the
+// publisher channel (see publisher_channel_test.go), so they report an open channel.
+func (m *mockChannel) IsClosed() bool                                  { return false }
+func (m *mockChannel) NotifyClose(c chan *amqp.Error) chan *amqp.Error { return c }
+func (m *mockChannelWithConsumeCounter) IsClosed() bool                { return false }
+func (m *mockChannelWithConsumeCounter) NotifyClose(c chan *amqp.Error) chan *amqp.Error {
+	return c
+}
+func (m *closedCaptureMockChannel) IsClosed() bool { return false }
+func (m *closedCaptureMockChannel) NotifyClose(c chan *amqp.Error) chan *amqp.Error {
+	return c
+}

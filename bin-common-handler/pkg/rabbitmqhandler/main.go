@@ -54,6 +54,10 @@ type amqpChannel interface {
 	// publish on it. Added alongside the VOIP-1431 widening of amqpConnection.Channel()'s
 	// return type from *amqp.Channel to amqpChannel -- see realConnection below.
 	PublishWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp.Publishing) error
+	// IsClosed and NotifyClose are required by the publisher channel (publisher_channel.go), the
+	// only long-lived channel that is not owned by a queue.
+	IsClosed() bool
+	NotifyClose(c chan *amqp.Error) chan *amqp.Error
 }
 
 // amqpConnection is an interface for amqp.Connection operations.
@@ -126,6 +130,9 @@ type rabbit struct {
 	exchanges  map[string]*exchange
 	queueBinds map[string][]*queueBind
 	consumers  []*consumerRegistration
+
+	// publisher is the publish-only channel of EventPublishOnPublisherChannel. Its zero value is usable.
+	publisher publisherState
 }
 
 type queue struct {

@@ -302,6 +302,34 @@ func (mr *MockamqpChannelMockRecorder) ExchangeDeclare(name, kind, durable, auto
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExchangeDeclare", reflect.TypeOf((*MockamqpChannel)(nil).ExchangeDeclare), name, kind, durable, autoDelete, internal, noWait, args)
 }
 
+// IsClosed mocks base method.
+func (m *MockamqpChannel) IsClosed() bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "IsClosed")
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// IsClosed indicates an expected call of IsClosed.
+func (mr *MockamqpChannelMockRecorder) IsClosed() *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsClosed", reflect.TypeOf((*MockamqpChannel)(nil).IsClosed))
+}
+
+// NotifyClose mocks base method.
+func (m *MockamqpChannel) NotifyClose(c chan *amqp091.Error) chan *amqp091.Error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "NotifyClose", c)
+	ret0, _ := ret[0].(chan *amqp091.Error)
+	return ret0
+}
+
+// NotifyClose indicates an expected call of NotifyClose.
+func (mr *MockamqpChannelMockRecorder) NotifyClose(c any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "NotifyClose", reflect.TypeOf((*MockamqpChannel)(nil).NotifyClose), c)
+}
+
 // PublishWithContext mocks base method.
 func (m *MockamqpChannel) PublishWithContext(ctx context.Context, exchange, key string, mandatory, immediate bool, msg amqp091.Publishing) error {
 	m.ctrl.T.Helper()
