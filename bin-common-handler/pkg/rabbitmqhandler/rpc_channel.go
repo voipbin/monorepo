@@ -200,6 +200,11 @@ func (r *rabbit) RequestPublishOnRPCChannel(ctx context.Context, queueName strin
 func (r *rabbit) rpcRoundTrip(ctx context.Context, queueName string, reqMsg []byte) ([]byte, error) {
 	s := &r.rpc
 
+	// select picks at random when both are ready, so a canceled ctx is checked first.
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	waitStart := s.timeNow()
 	select {
 	case s.sem <- struct{}{}:
@@ -377,6 +382,8 @@ func rpcChannelWatch(notify <-chan *amqp.Error) {
 		if e == nil {
 			continue
 		}
+
+		promRPCChannelError.WithLabelValues(strconv.Itoa(e.Code)).Inc()
 
 		logrus.WithFields(logrus.Fields{
 			"func":    "rpcChannelWatch",

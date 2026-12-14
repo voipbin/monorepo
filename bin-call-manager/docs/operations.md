@@ -163,9 +163,10 @@ Metrics of the shared channel reuse (VOIP-1783), exported without the service pr
 | `rabbitmqhandler_rpc_channel_open_duration_seconds` | Histogram | One RPC channel open and consume (label: `reason`) |
 | `rabbitmqhandler_rpc_unmatched_reply_total` | Counter | Responses with no waiting RPC. Growth above the rate of `result="timeout"` is abnormal |
 | `rabbitmqhandler_rpc_aborted_total` | Counter | Waiting RPCs ended because the RPC channel closed |
+| `rabbitmqhandler_rpc_channel_error_total` | Counter | Closes of the RPC channel with an error by amqp code (label: `code`). Includes the connection level closes of a reconnect |
 | `rabbitmqhandler_rpc_error_total` | Counter | Failed open and publish of the RPC channel (label: `stage`). Right after a deploy a growing `open` count can mean that the broker refuses the direct reply-to |
 | `rabbitmqhandler_publisher_*`, `rabbitmqhandler_replier_*` | Histogram, Counter | Publish and channel metrics of the event channel and the response channel (labels: `result`, `reason`, `code`, `stage`) |
-| `rabbitmqhandler_publisher_publish_at_risk_total`, `rabbitmqhandler_replier_publish_at_risk_total` | Counter | Estimated publishes written in the second before a channel close with an error. They can have been discarded by the broker; each increment also writes an error log. Normal value: 0 |
+| `rabbitmqhandler_publisher_publish_at_risk_total`, `rabbitmqhandler_replier_publish_at_risk_total` | Counter | Estimated publishes written in the one to two seconds before a channel close with an error (an upper bound). They can have been discarded by the broker; each increment also writes an error log. Normal value: 0 |
 
 | Metric Name | Type | Description |
 |-------------|------|-------------|

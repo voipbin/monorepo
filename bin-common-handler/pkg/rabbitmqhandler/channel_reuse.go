@@ -47,8 +47,8 @@ func (r *rabbit) RequestPublishWithDelayOnPublisherChannel(key string, req *sock
 // channel, one long-lived channel, instead of a channel opened and closed for each response
 // (VOIP-1783). The request handling and the content of the responses are the same as ConsumeRPC.
 //
-// A ReplyTo that the broker rejects (a malformed direct reply-to token) closes the replier channel.
-// The close is counted in rabbitmqhandler_replier_channel_error_total and the next response opens
+// A ReplyTo that the broker rejects (for example a malformed direct reply-to token) may close the
+// replier channel. The close is counted in rabbitmqhandler_replier_channel_error_total and the next response opens
 // a new channel.
 func (r *rabbit) ConsumeRPCReplyOnReplierChannel(ctx context.Context, queueName string, consumerName string, exclusive bool, noLocal bool, noWait bool, numWorkers int, cbConsume sock.CbMsgRPC) error {
 	reg := &consumerRegistration{

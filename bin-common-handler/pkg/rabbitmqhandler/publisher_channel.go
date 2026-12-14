@@ -47,17 +47,23 @@ type publisherChannel struct {
 	ch        amqpChannel
 	published atomic.Int64
 
-	// The publishes of the current at-risk window. They are written with the publisher lock held
+	// The publishes of the current and the previous at-risk window. They are written with the publisher lock held
 	// and read by the close watcher, so the count is an estimate, not an exact figure.
-	winStart atomic.Int64 // unix nano of the first publish of the window
-	winCount atomic.Int64
-	lastPub  atomic.Int64 // unix nano of the last publish
+	winStart  atomic.Int64 // unix nano of the first publish of the window
+	winCount  atomic.Int64
+	prevCount atomic.Int64 // publishes of the window before, 0 when that window is not the one right before
+	lastPub   atomic.Int64 // unix nano of the last publish
 }
 
 // record counts a publish of the channel. The publisher lock must be held.
 func (pc *publisherChannel) record(nowNano int64) {
 	pc.published.Add(1)
-	if nowNano-pc.winStart.Load() >= int64(publisherAtRiskWindow) {
+	if since := nowNano - pc.winStart.Load(); since >= int64(publisherAtRiskWindow) {
+		if since < 2*int64(publisherAtRiskWindow) {
+			pc.prevCount.Store(pc.winCount.Load())
+		} else {
+			pc.prevCount.Store(0)
+		}
 		pc.winStart.Store(nowNano)
 		pc.winCount.Store(1)
 	} else {
@@ -66,13 +72,14 @@ func (pc *publisherChannel) record(nowNano int64) {
 	pc.lastPub.Store(nowNano)
 }
 
-// atRisk returns the number of publishes of the current window, 0 when the last publish is older
-// than the window.
+// atRisk returns the number of publishes of the current and the previous window, which is an upper
+// bound of the publishes of the last window length. It is 0 when the last publish is older than
+// the window.
 func (pc *publisherChannel) atRisk(nowNano int64) int64 {
 	if nowNano-pc.lastPub.Load() >= int64(publisherAtRiskWindow) {
 		return 0
 	}
-	return pc.winCount.Load()
+	return pc.winCount.Load() + pc.prevCount.Load()
 }
 
 // publisherMetrics is the set of metrics and the log names of one publisherState instance. The

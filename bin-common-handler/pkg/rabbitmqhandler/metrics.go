@@ -78,7 +78,7 @@ var (
 var promPublisherPublishAtRisk = prometheus.NewCounterVec(
 	prometheus.CounterOpts{
 		Name: "rabbitmqhandler_publisher_publish_at_risk_total",
-		Help: "Estimated count of publishes on the publisher channel written in the second before a close of the channel with an error. They can have been discarded by the broker.",
+		Help: "Estimated count of publishes on the publisher channel written in the one to two seconds before a close of the channel with an error. They can have been discarded by the broker.",
 	},
 	nil,
 )
@@ -117,7 +117,7 @@ var (
 	promReplierChannelError = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "rabbitmqhandler_replier_channel_error_total",
-			Help: "Count of close notifications with an error of the replier channel by amqp error code. A malformed ReplyTo can close the channel with code 541.",
+			Help: "Count of close notifications with an error of the replier channel by amqp error code. A ReplyTo that the broker rejects may close the channel.",
 		},
 		[]string{"code"},
 	)
@@ -133,7 +133,7 @@ var (
 	promReplierPublishAtRisk = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "rabbitmqhandler_replier_publish_at_risk_total",
-			Help: "Estimated count of responses on the replier channel written in the second before a close of the channel with an error. They can have been discarded by the broker.",
+			Help: "Estimated count of responses on the replier channel written in the one to two seconds before a close of the channel with an error. They can have been discarded by the broker.",
 		},
 		nil,
 	)
@@ -195,6 +195,14 @@ var (
 		nil,
 	)
 
+	promRPCChannelError = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "rabbitmqhandler_rpc_channel_error_total",
+			Help: "Count of close notifications with an error of the RPC channel by amqp error code. Includes the connection level closes of a reconnect.",
+		},
+		[]string{"code"},
+	)
+
 	promRPCError = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Name: "rabbitmqhandler_rpc_error_total",
@@ -226,6 +234,7 @@ func init() {
 		promRPCChannelOpenDuration,
 		promRPCUnmatchedReply,
 		promRPCAborted,
+		promRPCChannelError,
 		promRPCError,
 	)
 }

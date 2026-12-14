@@ -34,6 +34,10 @@ type rpcMockChannel struct {
 
 	// onPublish runs for each accepted publish, outside the lock. A test uses it to answer.
 	onPublish func(msg amqp.Publishing)
+
+	// keepDeliveries makes Close leave the deliveries open, so that only the code under test can
+	// end the waiting RPCs of the channel.
+	keepDeliveries bool
 }
 
 func newRPCMockChannel(t *testing.T) *rpcMockChannel {
@@ -48,7 +52,9 @@ func (c *rpcMockChannel) Close() error {
 	n := c.notify
 	c.mu.Unlock()
 	if !already {
-		c.delivOnce.Do(func() { close(c.deliveries) })
+		if !c.keepDeliveries {
+			c.delivOnce.Do(func() { close(c.deliveries) })
+		}
 		if n != nil {
 			close(n)
 		}
@@ -1013,4 +1019,109 @@ func BenchmarkRequestPublishOnRPCChannel(b *testing.B) {
 			}
 		}
 	})
+}
+
+// A failed publish ends the other RPCs that wait on the same channel at once. Here Close does not
+// close the deliveries, so only the discard itself can end them.
+func Test_RequestPublishOnRPCChannel_publishErrorEndsOtherWaiters(t *testing.T) {
+	ch1, ch2 := newRPCMockChannel(t), newRPCMockChannel(t)
+	ch1.keepDeliveries = true
+	echoOnPublish(ch2)
+	r := newPubRabbit(&rpcMockConn{channels: []*rpcMockChannel{ch1, ch2}})
+
+	waiter := make(chan error, 1)
+	go func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_, err := r.RequestPublishOnRPCChannel(ctx, "q", rpcReq())
+		waiter <- err
+	}()
+	for ch1.publishedCount() < 1 {
+		time.Sleep(time.Millisecond)
+	}
+	ch1.mu.Lock()
+	ch1.publishErr = errors.New("write failed")
+	ch1.mu.Unlock()
+
+	if _, err := r.RequestPublishOnRPCChannel(context.Background(), "q", rpcReq()); err == nil {
+		t.Fatal("Wrong match. the publish error was not returned")
+	}
+	select {
+	case err := <-waiter:
+		if !errors.Is(err, ErrRPCChannelClosed) {
+			t.Errorf("Wrong match. err=%v, want ErrRPCChannelClosed", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Wrong match. the other waiter did not end when the channel was discarded")
+	}
+}
+
+func Test_rpcChannel_registerRefusedAfterClose(t *testing.T) {
+	rc := &rpcChannel{ch: newRPCMockChannel(t), pend: make(map[string]chan rpcResult)}
+	res := make(chan rpcResult, 1)
+	if !rc.register("a", res) {
+		t.Fatal("Wrong match. an open channel refused a registration")
+	}
+	rc.fail()
+	if err := (<-res).err; !errors.Is(err, ErrRPCChannelClosed) {
+		t.Errorf("Wrong match. err=%v", err)
+	}
+	if rc.register("b", make(chan rpcResult, 1)) {
+		t.Error("Wrong match. a closed channel accepted a registration")
+	}
+	rc.fail() // idempotent
+}
+
+func Test_RequestPublishOnRPCChannel_canceledCtxDoesNotPublish(t *testing.T) {
+	ch := newRPCMockChannel(t)
+	r := newPubRabbit(&rpcMockConn{channels: []*rpcMockChannel{ch}})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	for i := 0; i < 50; i++ {
+		if _, err := r.RequestPublishOnRPCChannel(ctx, "q", rpcReq()); !errors.Is(err, context.Canceled) {
+			t.Fatalf("Wrong match. err=%v", err)
+		}
+	}
+	if ch.publishedCount() != 0 {
+		t.Errorf("Wrong match. %d requests were published with a canceled ctx", ch.publishedCount())
+	}
+}
+
+func Test_rpcChannelWatch_countsErrorCodes(t *testing.T) {
+	before := counterValue(promRPCChannelError.WithLabelValues("504"))
+	n := make(chan *amqp.Error, 2)
+	n <- &amqp.Error{Code: 504}
+	n <- &amqp.Error{Code: 504}
+	close(n)
+	rpcChannelWatch(n)
+	if d := counterValue(promRPCChannelError.WithLabelValues("504")) - before; d != 2 {
+		t.Errorf("Wrong match. delta=%v, want 2", d)
+	}
+}
+
+// The at-risk count covers the current and the previous window, so a window roll right before the
+// close does not hide the publishes just before it.
+func Test_publisherChannel_atRiskAcrossWindowRoll(t *testing.T) {
+	pc := &publisherChannel{}
+	base := time.Now().UnixNano()
+	sec := int64(time.Second)
+
+	for i := 0; i < 5; i++ {
+		pc.record(base + int64(i))
+	}
+	for i := 0; i < 3; i++ {
+		pc.record(base + sec + sec/5 + int64(i)) // 1.2 s later: the window rolled
+	}
+	if got := pc.atRisk(base + sec + sec/2); got != 8 {
+		t.Errorf("Wrong match. atRisk=%d, want 8", got)
+	}
+	// a gap of more than two windows drops the older publishes
+	pc.record(base + 4*sec)
+	if got := pc.atRisk(base + 4*sec + 1); got != 1 {
+		t.Errorf("Wrong match. atRisk after a long gap=%d, want 1", got)
+	}
+	// no recent publish
+	if got := pc.atRisk(base + 10*sec); got != 0 {
+		t.Errorf("Wrong match. atRisk without a recent publish=%d, want 0", got)
+	}
 }
