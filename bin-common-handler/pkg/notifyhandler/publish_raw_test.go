@@ -36,7 +36,15 @@ func Test_PublishEventRaw_publisherChannel(t *testing.T) {
 		publisher:   testPublisher,
 	}
 
+	timeBefore := notifyProcessTimeCount("ChannelCreated")
+	totalBefore := notifyTotalCount("ChannelCreated")
+
 	h.PublishEventRaw(context.Background(), "ChannelCreated", "application/json", []byte(`{"type":"ChannelCreated"}`))
+
+	// the existing metrics stay on the new path
+	if notifyProcessTimeCount("ChannelCreated")-timeBefore != 1 || notifyTotalCount("ChannelCreated")-totalBefore != 1 {
+		t.Errorf("Wrong match. promNotifyProcessTime and promNotifyTotal must each grow by 1")
+	}
 
 	if ps.calls != 1 {
 		t.Fatalf("Wrong match. expect 1 call on the publisher channel, got: %d", ps.calls)
