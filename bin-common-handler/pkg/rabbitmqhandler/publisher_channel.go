@@ -10,6 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/prometheus/client_golang/prometheus"
 	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/sirupsen/logrus"
 )
@@ -35,10 +36,82 @@ const (
 	publisherWarnInterval = time.Second
 )
 
+// publisherAtRiskWindow is the tumbling window of the publishes that a channel exception can still
+// destroy (VOIP-1783). A publish is a socket write. When the broker closes the channel with an
+// error, the close notification reaches the client after a round trip, and the messages written
+// in between are discarded by the broker without any error to their callers.
+const publisherAtRiskWindow = time.Second
+
 // publisherChannel is one channel of the publisher with the number of messages published on it.
 type publisherChannel struct {
 	ch        amqpChannel
 	published atomic.Int64
+
+	// The publishes of the current and the previous at-risk window. They are written with the publisher lock held
+	// and read by the close watcher, so the count is an estimate, not an exact figure.
+	winStart  atomic.Int64 // unix nano of the first publish of the window
+	winCount  atomic.Int64
+	prevCount atomic.Int64 // publishes of the window before, 0 when that window is not the one right before
+	lastPub   atomic.Int64 // unix nano of the last publish
+}
+
+// record counts a publish of the channel. The publisher lock must be held.
+func (pc *publisherChannel) record(nowNano int64) {
+	pc.published.Add(1)
+	if since := nowNano - pc.winStart.Load(); since >= int64(publisherAtRiskWindow) {
+		if since < 2*int64(publisherAtRiskWindow) {
+			pc.prevCount.Store(pc.winCount.Load())
+		} else {
+			pc.prevCount.Store(0)
+		}
+		pc.winStart.Store(nowNano)
+		pc.winCount.Store(1)
+	} else {
+		pc.winCount.Add(1)
+	}
+	pc.lastPub.Store(nowNano)
+}
+
+// atRisk returns the number of publishes of the current and the previous window, which is an upper
+// bound of the publishes of the last window length. It is 0 when the last publish is older than
+// the window.
+func (pc *publisherChannel) atRisk(nowNano int64) int64 {
+	if nowNano-pc.lastPub.Load() >= int64(publisherAtRiskWindow) {
+		return 0
+	}
+	return pc.winCount.Load() + pc.prevCount.Load()
+}
+
+// publisherMetrics is the set of metrics and the log names of one publisherState instance. The
+// publisher (events) and the replier (RPC responses, VOIP-1783) run the same code with their own set.
+type publisherMetrics struct {
+	name         string // used in log texts
+	publishTime  *prometheus.HistogramVec
+	openTime     *prometheus.HistogramVec
+	opened       *prometheus.CounterVec
+	channelError *prometheus.CounterVec
+	publishError *prometheus.CounterVec
+	atRisk       *prometheus.CounterVec // no label
+}
+
+var publisherMetricSet = &publisherMetrics{
+	name:         "publisher",
+	publishTime:  promPublisherPublishDuration,
+	openTime:     promPublisherChannelOpenDuration,
+	opened:       promPublisherChannelOpened,
+	channelError: promPublisherChannelError,
+	publishError: promPublisherPublishError,
+	atRisk:       promPublisherPublishAtRisk,
+}
+
+var replierMetricSet = &publisherMetrics{
+	name:         "replier",
+	publishTime:  promReplierPublishDuration,
+	openTime:     promReplierChannelOpenDuration,
+	opened:       promReplierChannelOpened,
+	channelError: promReplierChannelError,
+	publishError: promReplierPublishError,
+	atRisk:       promReplierPublishAtRisk,
 }
 
 // publisherState is the state of the publish-only channel (VOIP-1782). The zero value is usable.
@@ -76,25 +149,32 @@ func (r *rabbit) EventPublishOnPublisherChannel(exchange string, key string, evt
 		return err
 	}
 
-	p := &r.publisher
+	return r.publishTimed(&r.publisher, publisherMetricSet, exchange, key, amqp.Publishing{
+		ContentType:  "text/plain",
+		Body:         message,
+		DeliveryMode: amqp.Transient,
+	})
+}
+
+// publishTimed publishes on the channel of p and records the duration and the errors of m.
+func (r *rabbit) publishTimed(p *publisherState, m *publisherMetrics, exchange, key string, pub amqp.Publishing) error {
 	start := p.timeNow()
-	stage, err := r.publishOnPublisherChannel(exchange, key, message)
+	stage, err := r.publishOn(p, m, exchange, key, pub)
 	elapsed := p.timeNow().Sub(start).Seconds()
 	if err != nil {
-		promPublisherPublishError.WithLabelValues(stage).Inc()
-		promPublisherPublishDuration.WithLabelValues(publisherResultError).Observe(elapsed)
+		m.publishError.WithLabelValues(stage).Inc()
+		m.publishTime.WithLabelValues(publisherResultError).Observe(elapsed)
 		return err
 	}
-	promPublisherPublishDuration.WithLabelValues(publisherResultOK).Observe(elapsed)
+	m.publishTime.WithLabelValues(publisherResultOK).Observe(elapsed)
 
 	return nil
 }
 
-func (r *rabbit) publishOnPublisherChannel(exchange, key string, message []byte) (string, error) {
-	p := &r.publisher
-
+// publishOn publishes pub on the channel of p, opening the channel when needed.
+func (r *rabbit) publishOn(p *publisherState, m *publisherMetrics, exchange, key string, pub amqp.Publishing) (string, error) {
 	p.mu.Lock()
-	pc, err := r.publisherChannelGetLocked()
+	pc, err := r.channelGetLocked(p, m)
 	if err != nil {
 		p.mu.Unlock()
 		return publisherStageOpen, err
@@ -107,11 +187,7 @@ func (r *rabbit) publishOnPublisherChannel(exchange, key string, message []byte)
 		key,
 		false,
 		false,
-		amqp.Publishing{
-			ContentType:  "text/plain",
-			Body:         message,
-			DeliveryMode: amqp.Transient,
-		},
+		pub,
 	)
 	if err != nil {
 		p.discardLocked(publisherReasonPublishError)
@@ -122,9 +198,9 @@ func (r *rabbit) publishOnPublisherChannel(exchange, key string, message []byte)
 		if !pc.ch.IsClosed() {
 			go func() { _ = pc.ch.Close() }()
 		}
-		return publisherStagePublish, fmt.Errorf("could not send a message on the publisher channel. err: %w", err)
+		return publisherStagePublish, fmt.Errorf("could not send a message on the %s channel. err: %w", m.name, err)
 	}
-	pc.published.Add(1)
+	pc.record(p.timeNow().UnixNano())
 	p.mu.Unlock()
 
 	return "", nil
@@ -137,14 +213,12 @@ func (p *publisherState) discardLocked(reason string) {
 	p.pendingReason = reason
 }
 
-// publisherChannelGetLocked returns the open publisher channel, opening a new one when there is
+// channelGetLocked returns the open publisher channel, opening a new one when there is
 // none, it was closed or the connection was replaced. p.mu must be held.
-func (r *rabbit) publisherChannelGetLocked() (*publisherChannel, error) {
-	p := &r.publisher
-
+func (r *rabbit) channelGetLocked(p *publisherState, m *publisherMetrics) (*publisherChannel, error) {
 	conn := r.connectionGet()
 	if conn == nil {
-		return nil, fmt.Errorf("no rabbitmq connection for the publisher channel")
+		return nil, fmt.Errorf("no rabbitmq connection for the %s channel", m.name)
 	}
 
 	if p.pc != nil {
@@ -169,17 +243,22 @@ func (r *rabbit) publisherChannelGetLocked() (*publisherChannel, error) {
 	if err != nil {
 		// keep the reason for the open that succeeds
 		p.pendingReason = reason
-		return nil, fmt.Errorf("could not create a channel for the publisher. err: %w", err)
+		return nil, fmt.Errorf("could not create a channel for the %s. err: %w", m.name, err)
 	}
 
 	pc := &publisherChannel{ch: ch}
 	// The notify channel must always be drained: amqp091 v1.10.0 blocks the channel shutdown on an
 	// unread notify channel and v1.14.0 delays the notification.
 	notify := ch.NotifyClose(make(chan *amqp.Error, 1))
-	go r.publisherChannelWatch(pc, notify)
+	// The log of each instance names its own watcher function.
+	if m == replierMetricSet {
+		go r.replierChannelWatch(pc, notify)
+	} else {
+		go r.publisherChannelWatch(pc, notify)
+	}
 
-	promPublisherChannelOpenDuration.WithLabelValues(reason).Observe(p.timeNow().Sub(start).Seconds())
-	promPublisherChannelOpened.WithLabelValues(reason).Inc()
+	m.openTime.WithLabelValues(reason).Observe(p.timeNow().Sub(start).Seconds())
+	m.opened.WithLabelValues(reason).Inc()
 
 	p.conn = conn
 	p.pc = pc
@@ -191,16 +270,27 @@ func (r *rabbit) publisherChannelGetLocked() (*publisherChannel, error) {
 // publisherChannelWatch drains the close notifications of a publisher channel until the notify
 // channel is closed. A close with an error is counted and logged.
 func (r *rabbit) publisherChannelWatch(pc *publisherChannel, notify <-chan *amqp.Error) {
-	p := &r.publisher
+	r.channelWatch(&r.publisher, publisherMetricSet, "publisherChannelWatch", pc, notify)
+}
+
+// replierChannelWatch is publisherChannelWatch of the replier channel.
+func (r *rabbit) replierChannelWatch(pc *publisherChannel, notify <-chan *amqp.Error) {
+	r.channelWatch(&r.replier, replierMetricSet, "replierChannelWatch", pc, notify)
+}
+
+func (r *rabbit) channelWatch(p *publisherState, m *publisherMetrics, funcName string, pc *publisherChannel, notify <-chan *amqp.Error) {
 	for e := range notify {
 		if e == nil {
 			continue
 		}
 
-		promPublisherChannelError.WithLabelValues(strconv.Itoa(e.Code)).Inc()
+		m.channelError.WithLabelValues(strconv.Itoa(e.Code)).Inc()
+
+		now := p.timeNow().UnixNano()
+		atRisk := pc.atRisk(now)
 
 		log := logrus.WithFields(logrus.Fields{
-			"func":      "publisherChannelWatch",
+			"func":      funcName,
 			"code":      e.Code,
 			"reason":    e.Reason,
 			"server":    e.Server,
@@ -208,12 +298,19 @@ func (r *rabbit) publisherChannelWatch(pc *publisherChannel, notify <-chan *amqp
 			"published": pc.published.Load(),
 		})
 
-		now := p.timeNow().UnixNano()
 		last := p.lastWarn.Load()
 		if now-last >= int64(publisherWarnInterval) && p.lastWarn.CompareAndSwap(last, now) {
-			log.Warn("The publisher channel was closed with an error.")
+			log.Warnf("The %s channel was closed with an error.", m.name)
 		} else {
-			log.Debug("The publisher channel was closed with an error.")
+			log.Debugf("The %s channel was closed with an error.", m.name)
+		}
+
+		// The messages written to this channel just before the close can be discarded by the broker
+		// without an error to their callers (VOIP-1783). This is the one record of that loss, so it
+		// is not rate limited and it is an error.
+		if atRisk > 0 {
+			m.atRisk.WithLabelValues().Add(float64(atRisk))
+			log.WithField("at_risk", atRisk).Errorf("The %s channel was closed with an error and about %d recent publishes on it can be lost.", m.name, atRisk)
 		}
 	}
 }

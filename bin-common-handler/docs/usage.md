@@ -132,6 +132,17 @@ import "monorepo/bin-common-handler/models/outline"
 queueName := outline.QueueNameCallRequest  // "bin-manager.call-manager.request"
 ```
 
+## Reusing channels (VOIP-1783)
+
+A service that makes many RPCs or publishes many events switches to long-lived channels with one line after the sock handler is created. Services that do not call it are not changed:
+
+```go
+sockHandler := sockhandler.NewSockHandler(sock.TypeRabbitMQ, cfg.RabbitMQAddress)
+sockHandler = sockhandler.WithChannelReuse(sockHandler)
+```
+
+The RPC requests, the event and delayed publishes and the responses of `ConsumeRPC` then use long-lived channels and the RabbitMQ direct reply-to. A publish returns when the message is written to the socket, not after the broker handled it. Rolling back is removing the line. The broker must allow the direct reply-to (`amq.rabbitmq.reply-to`); a refused open makes every RPC of the service fail.
+
 ## Changing a public API
 
 When you change an exported function signature, interface method, or model field in `bin-common-handler`:

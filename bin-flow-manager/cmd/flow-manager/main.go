@@ -134,6 +134,8 @@ func runServices(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	db := dbhandler.NewHandler(sqlDB, cache)
 
 	sockHandler := sockhandler.NewSockHandler(sock.TypeRabbitMQ, config.Get().RabbitMQAddress)
+	// reuse the channels of the RPC requests, the event publishes and the RPC responses (VOIP-1783)
+	sockHandler = sockhandler.WithChannelReuse(sockHandler)
 	sockHandler.Connect()
 
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)

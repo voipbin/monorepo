@@ -148,6 +148,8 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 
 	// rabbitmq sock connect
 	sockHandler := sockhandler.NewSockHandler(sock.TypeRabbitMQ, cfg.RabbitMQAddress)
+	// reuse the channels of the RPC requests, the event publishes and the RPC responses (VOIP-1783)
+	sockHandler = sockhandler.WithChannelReuse(sockHandler)
 	sockHandler.Connect()
 
 	// create handlers

@@ -133,6 +133,14 @@ type rabbit struct {
 
 	// publisher is the publish-only channel of EventPublishOnPublisherChannel. Its zero value is usable.
 	publisher publisherState
+
+	// replier is the publish-only channel of the RPC responses of ConsumeRPCReplyOnReplierChannel
+	// (VOIP-1783). It is separate from publisher so that a channel exception of an event does not
+	// close the channel of the responses. Its zero value is usable.
+	replier publisherState
+
+	// rpc is the RPC channel of RequestPublishOnRPCChannel (VOIP-1783). Its zero value is usable.
+	rpc rpcState
 }
 
 type queue struct {
@@ -172,6 +180,11 @@ type consumerRegistration struct {
 	cType        consumerType
 	cbMessage    sock.CbMsgConsume
 	cbRPC        sock.CbMsgRPC
+
+	// replyOnReplier makes an RPC consumer publish its responses on the replier channel instead of
+	// a channel opened for each response (VOIP-1783). It is part of the registration, so that
+	// reconsumerAll keeps it after a reconnect.
+	replyOnReplier bool
 }
 
 type exchange struct {
