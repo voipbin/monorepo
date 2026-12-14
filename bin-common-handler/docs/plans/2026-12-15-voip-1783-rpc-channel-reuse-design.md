@@ -36,7 +36,7 @@
 - amqp091 v1.14.0 의 `Channel.call`(`channel.go:339-378`)은 요청 송신과 응답 수신 사이를 잠그지 않아 같은 채널에서 동기 메서드(`QueueDeclare`, `Consume`, `QueueBind` 등)를 동시에 부르면 응답이 뒤섞일 수 있다. `bin-api-manager/pkg/websockhandler/scoperefcount.go:39-48` 의 주석(v1.10.0 기준)과 `queue.go` 의 전용 채널 우회(VOIP-1431)가 같은 사실이다. `Publish`(`channel.go:1844`, `PublishWithContext` `:1886`, `PublishWithDeferredConfirm` `:1901-1955` 가 `ch.send` 만 부름)는 `call` 을 쓰지 않는 비동기 송신이라 공유해도 이 문제가 없다. 따라서 재사용하는 채널에는 동기 메서드를 채널을 공유하기 전 한 번만 부르고 이후에는 `Publish` 만 부른다는 것이 설계 제약이다(설계 2.3).
 - "호출자만 바꾸면 서버 호환" 은 `CorrelationId` 를 서버가 되돌려 주는 것(위 5)에 의존한다. 서버 두 경로 모두 되돌려 준다.
 - direct reply-to 가 "현재 RabbitMQ 버전과 서버 응답 방식에서 동작하는가" 는 사전에 확인되지 않은 항목이었다. 일회용 로컬 컨테이너로 확인했다(2.2 의 확인 결과 표). 운영 브로커의 버전과 설정은 이 작업에서 확인하지 않았다.
-- 초기 추정의 churn 수치(채널 open/close 초당 약 5,000회, 임시 큐 declare/delete 초당 약 1,000회)는 추정이며 이 문서는 인용하지 않는다. 확인하지 못한 것: 브로커의 실제 churn, 이 변경으로 RPC 지연과 구독 큐 적체가 줄어드는지(배포 뒤 재현 부하로 확인).
+- 브로커의 채널과 큐 churn 은 이 문서에서 수치로 다루지 않는다. 확인하지 못한 것: 브로커의 실제 churn, 이 변경으로 RPC 지연과 구독 큐 적체가 줄어드는지(배포 뒤 재현 부하로 확인).
 
 ## 2. 설계
 
@@ -160,11 +160,11 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 
 | 안 | 대상 | 근거 | 영향 |
 |---|---|---|---|
-| A | `bin-call-manager` | 병목 경로의 호출자. 호출자 쪽 효과(큐 declare, 채널 수명주기 제거)는 call-manager 의 RPC 전부(콜당 약 20회)와 이벤트와 지연 발행(콜당 지연 3회)에 적용 | 서버 쪽 응답은 현행(응답마다 채널) |
-| **B (선택)** | A + `bin-flow-manager` | call-manager 가 부르는 서버 중 호출 수가 가장 많다(콜당 StasisStart 3회 + 종료 1회, 그 안의 중첩 호출은 flow-manager 가 호출자). 서버 응답 효과와 호출자 효과를 둘 다 측정할 수 있다 | 배포 단위 2개 |
+| A | `bin-call-manager` | 병목 경로의 호출자. 호출자 쪽 효과(큐 declare, 채널 수명주기 제거)는 call-manager 의 RPC 전부와 이벤트와 지연 발행에 적용 | 서버 쪽 응답은 현행(응답마다 채널) |
+| **B (선택)** | A + `bin-flow-manager` | call-manager 가 부르는 서버 중 호출 수가 가장 많다(통화 시작과 종료 처리에서 반복 호출되고, 그 안의 중첩 호출은 flow-manager 가 호출자). 서버 응답 효과와 호출자 효과를 둘 다 측정할 수 있다 | 배포 단위 2개 |
 | C | B + `bin-billing-manager`, `bin-number-manager`, `bin-customer-manager`, `bin-agent-manager`, `bin-webhook-manager` | call-manager 의 아웃바운드 RPC 대상 전부(분석에서 대상 5곳과 지연 증가가 같은 배율). 응답 쪽 효과를 한 번에 극대화 | 배포 단위 7개, 되돌림도 각각 |
 
-선택 근거: 실측 신호가 없는 선제적 확장을 피한다. 변경 서비스를 늘릴수록 한 번의 PR 로 자동 배포되는 서비스가 늘어 되돌림과 원인 분리가 어렵다. B 로 호출자 효과와 서버 응답 효과를 분리해 측정할 수 있으며 나머지 서버는 `main.go` 한 줄씩의 후속 변경이다. `voip-asterisk-proxy` 는 자동 배포 대상이 아니며 call-manager 가 콜당 4회 부르는 큰 대상이므로 후속 후보로 한 줄 제안한다.
+선택 근거: 실측 신호가 없는 선제적 확장을 피한다. 변경 서비스를 늘릴수록 한 번의 PR 로 자동 배포되는 서비스가 늘어 되돌림과 원인 분리가 어렵다. B 로 호출자 효과와 서버 응답 효과를 분리해 측정할 수 있으며 나머지 서버는 `main.go` 한 줄씩의 후속 변경이다. `voip-asterisk-proxy` 는 자동 배포 대상이 아니며 call-manager 가 자주 부르는 대상이므로 후속 후보로 한 줄 제안한다.
 
 ### 2.10 (g) 오버엔지니어링 금지와 트리거
 

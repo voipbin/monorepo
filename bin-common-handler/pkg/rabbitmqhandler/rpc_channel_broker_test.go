@@ -378,12 +378,13 @@ func Test_rpcBroker_brokerRestart(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// a request that is waiting while the broker stops ends by ErrRPCChannelClosed or its timeout, never hangs
+	// A request that waits while the broker stops ends with ErrRPCChannelClosed long before its ctx
+	// ends (the queue has no consumer, so nobody answers).
 	waiting := make(chan error, 1)
+	waitStart := time.Now()
 	go func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 		defer cancel()
-		// the queue has no consumer after the restart begins, so nobody answers
 		_, err := caller.RequestPublishOnRPCChannel(ctx, queue+".nobody", req())
 		waiting <- err
 	}()
@@ -392,10 +393,12 @@ func Test_rpcBroker_brokerRestart(t *testing.T) {
 	if out, err := exec.Command("docker", "restart", "-t", "2", container).CombinedOutput(); err != nil {
 		t.Fatalf("restart: %v: %s", err, out)
 	}
-	if err := <-waiting; err == nil || (!errors.Is(err, ErrRPCChannelClosed) && !errors.Is(err, context.DeadlineExceeded)) {
-		t.Errorf("Wrong match. the waiting RPC ended with %v", err)
-	} else {
-		t.Logf("the RPC waiting during the restart ended with: %v", err)
+	err := <-waiting
+	if !errors.Is(err, ErrRPCChannelClosed) {
+		t.Errorf("Wrong match. the waiting RPC ended with %v, want ErrRPCChannelClosed", err)
+	}
+	if time.Since(waitStart) > 40*time.Second {
+		t.Errorf("Wrong match. the waiting RPC ended after %v, it must not wait for its ctx", time.Since(waitStart))
 	}
 
 	// the volatile queue and the exchange state are redeclared by the reconnector, and the RPCs resume
