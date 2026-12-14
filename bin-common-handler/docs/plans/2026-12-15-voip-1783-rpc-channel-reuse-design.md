@@ -71,7 +71,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 | 4.4.1 | 응답마다 새 채널(현행 서버) | 약 1.8k/s | 0 |
 | 4.4.1 | 장수 채널(바뀐 서버) | 약 51k/s | 0 |
 
-- 첫 두 행은 호출자만 바뀌고 서버는 안 바뀐 구성(호환 확인), 나머지는 양쪽이 바뀐 구성이다. 서버 응답 채널의 open/close 가 처리량을 지배한다는 점이 서버 쪽 변경의 근거다. 호출자 쪽 효과(큐 declare 와 채널 수명주기 제거)는 이 probe 가 아니라 구현 뒤 벤치마크로 쓴다.
+- "응답마다 새 채널" 행은 호출자만 바뀌고 서버는 안 바뀐 구성(호환 확인), "장수 채널" 행은 양쪽이 바뀐 구성이다. 서버 응답 채널의 open/close 가 처리량을 지배한다는 점이 서버 쪽 변경의 근거다. 호출자 쪽 효과(큐 declare 와 채널 수명주기 제거)는 이 probe 가 아니라 구현 뒤 벤치마크로 쓴다.
 - 4.x 는 비배타 일시 큐 선언을 거부하므로(probe 의 서버 큐를 배타로 바꿔 해결) 이 코드는 해당 없다. 호출자 쪽 임시 큐는 기존에도 배타다.
 - 확인하지 못한 것: 운영 브로커의 버전과 설정. 운영 접근 금지라 확인하지 않는다. 배포 전 default 가 버전을 확인하도록 사람 확인 보고에 적는다.
 
@@ -109,7 +109,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 - 채널 오류, 연결 끊김, 브로커 재시작: 2.3 의 6 에서 진행 중 RPC 가 즉시 오류로 끝난다. 다음 호출이 `closed` 또는 `connection_changed` 로 채널을 다시 열고 `reconnector` 와 `healthChecker` 의 `connect()` 교체를 `connectionGet()` 의 연결 비교로 감지한다(재연결 중에는 이전 연결이 닫혀 있어 `Channel()` 이 즉시 `ErrClosed`, 호출은 오류로 끝나고 블로킹하지 않는다).
 - 재오픈 실패: 오류를 돌려주고 대기 이유를 보관해 성공한 open 에서 기록한다(1782 와 같음).
 - 조용한 소실 없음: (1) 발행 오류는 호출자에게 보인다. (2) 발행은 성공했는데 채널이 죽은 경우 대기 중인 요청은 디스패처 종료로 `ErrRPCChannelClosed` 를 받는다. (3) 서버가 처리했는데 응답이 소실된 경우는 현재와 같이 호출자의 타임아웃이다(응답은 기본 exchange 로 보내져 `mandatory=false` 이므로 서버는 알 수 없음, 현행과 같음).
-- direct reply-to 가 운영에서 쓸 수 없는 경우(consume 거부 등)에는 채널 open 이 `channel_open_error` 로 실패해 RPC 가 모두 오류로 끝난다. 숨은 폴백을 두지 않는다. 트리거: 이 오류가 배포 직후 관측되면 되돌리고(2.7) (A) 고정 응답 큐를 새 설계로 검토한다.
+- direct reply-to 가 운영에서 쓸 수 없는 경우(consume 거부 등)에는 채널 open 이 실패(`rpc_error_total{stage="open"}` 증가)해 RPC 가 모두 오류로 끝난다. 숨은 폴백을 두지 않는다. 트리거: 이 오류가 배포 직후 관측되면 되돌리고(2.7) (A) 고정 응답 큐를 새 설계로 검토한다.
 - 발행 채널 분리: 서버 응답을 이벤트와 같은 발행 채널에 두면 이벤트 발행의 채널 예외(exchange 부재 404 등)가 같은 채널의 응답 발행을 함께 닫아 호출자의 타임아웃과 서킷 브레이커 기록으로 번질 수 있다. 응답은 기본 exchange 로 가므로 응답 자체는 채널 예외를 만들지 않는다. 그래서 `publisherState` 를 인스턴스 둘로 쓴다: `publisher`(이벤트, 지연 발행, 1782 그대로)와 `replier`(응답). 코드는 같은 함수를 쓰고 인스턴스만 다르다(새 구조 아님). 1782 의 메트릭 5개에 `channel`(`event`, `reply`) label 을 추가한다. 이름은 바뀌지 않아 기존 `sum`, `rate`, `{result=...}` 선택자는 그대로 동작한다. 1782 의 asterisk-proxy 쪽이 label 없는 시리즈를 참조하는 대시보드나 알람이 이 저장소에 없음을 `git grep` 으로 확인한다(구현 때). `ErrClosed` 재시도는 1782 와 같이 하지 않는다.
 - 서버 응답 의미 보존: `res == nil` 이면 응답하지 않음, 핸들러 오류이면 500 응답, 마샬 실패 시 응답 없음은 그대로다. 달라지는 점은 응답 발행이 `replier` 채널에서 소켓 쓰기까지로 끝나고 close-ok 배리어가 없다는 것뿐이며 호출자는 응답 발행의 반환을 쓰지 않는다. 재시도 재발행(`consume.go:169`)은 발행 오류가 `Nack` 폴백의 입력이므로 `publishExchange` 를 그대로 둔다(범위 밖, 한 줄 제안).
 
@@ -133,7 +133,7 @@ direct reply-to 를 고른 근거와 대안 기각 이유:
 - `sockhandler` 의 새 선택 인터페이스 `ChannelReuser`(위 메서드들)와 `WithChannelReuse(h SockHandler) SockHandler`. 래퍼는 `SockHandler` 전체를 구현하고 `RequestPublish`, `EventPublish`, `EventPublishWithDelay`, `RequestPublishWithDelay`, `ConsumeRPC` 만 새 메서드로 보내고 나머지는 위임한다. `h` 가 `ChannelReuser` 가 아니면 래퍼를 만들지 않고 `h` 를 그대로 돌려주며 Info 로그를 한 번 남긴다(대체 경로는 현행 동작, 타입 단언의 한계는 1782 와 같이 `sockhandler` 테스트가 기본 factory 결과의 단언 성공을 검사해 보완). `SockHandler` 인터페이스와 `mock_sockhandler.go` 는 바뀌지 않는다.
 - 서비스 쪽 변경: `main.go` 에서 `sockHandler := sockhandler.NewSockHandler(...)` 뒤 `sockHandler = sockhandler.WithChannelReuse(sockHandler)` 한 줄. 새 설정 키와 전역 플래그는 없다(코드가 바뀐 서비스만 켜짐).
 - 호환(d): 바뀐 호출자 -> 바뀌지 않은 서버는 2.2 로 확인(서버는 `ReplyTo` 로 기본 exchange 에 발행, `CorrelationId` 되돌림, 같은 채널 consume 제약은 호출자 쪽 RPC 채널이 지킴). 바뀌지 않은 호출자 -> 바뀐 서버: 응답을 `replier` 채널에서 기본 exchange 에 같은 키로 발행하므로 같음(임시 큐 이름으로의 발행, 2.2 의 장수 채널 행이 이 구성의 서버 쪽). 두 변경이 서로 독립이라 배포 순서가 필요 없다.
-- 이번 PR 로 즉시 새 방식이 켜지는 서비스: 권고안 기준 `bin-call-manager`, `bin-flow-manager`(둘 다 자동 배포이고 PR 이 이 디렉터리를 바꾸므로 머지 즉시 배포). 잠재 적용 서비스: 없음. `bin-common-handler` 를 replace 하는 나머지 37개 모듈(자동 배포 33개, proxy 3개, `bin-common-handler` 자신 제외)은 새 코드를 컴파일하지만 호출 지점이 없고 기존 함수 본문이 같다. 변경 없는 서비스의 동작이 같은 근거: (1) 기존 함수 본문 불변(diff 로 확인), (2) 새 메트릭은 모두 vec 이라 관측 전 시리즈 없음, (3) 새 goroutine 은 새 메서드를 부른 서비스에서만 생김, (4) `publisherState` 의 label 추가는 1782 경로를 쓰는 서비스(asterisk-proxy 한 곳)의 `/metrics` 에만 나타남. voip-asterisk-proxy 는 승인 클릭 배포이고 이 PR 로 바뀌지 않으며, proxy 가 `ConsumeRPC` 로 받는 서버 응답은 이 PR 에서 현행이다(proxy 서버 쪽 적용은 voip 카드 몫, 한 줄 제안).
+- 이번 PR 로 즉시 새 방식이 켜지는 서비스: 권고안 기준 `bin-call-manager`, `bin-flow-manager`(둘 다 자동 배포이고 PR 이 이 디렉터리를 바꾸므로 머지 즉시 배포). 잠재 적용 서비스: 없음. `bin-common-handler` 를 replace 하는 나머지 37개 모듈(자동 배포 33개, proxy 3개, `bin-common-handler` 자신)은 새 코드를 컴파일하지만 호출 지점이 없고 기존 함수 본문이 같다. 변경 없는 서비스의 동작이 같은 근거: (1) 기존 함수 본문 불변(diff 로 확인), (2) 새 메트릭은 모두 vec 이라 관측 전 시리즈 없음, (3) 새 goroutine 은 새 메서드를 부른 서비스에서만 생김, (4) `publisherState` 의 label 추가는 1782 경로를 쓰는 서비스(asterisk-proxy 한 곳)의 `/metrics` 에만 나타남. voip-asterisk-proxy 는 승인 클릭 배포이고 이 PR 로 바뀌지 않으며, proxy 가 `ConsumeRPC` 로 받는 서버 응답은 이 PR 에서 현행이다(proxy 서버 쪽 적용은 voip 카드 몫, 한 줄 제안).
 - 되돌림: 서비스 `main.go` 의 한 줄을 지우는 PR 을 되돌리거나(해당 서비스만) 이전 이미지 태그(`:$CIRCLE_SHA1`)로 재배포한다. 공용 코드만 되돌릴 필요는 없다.
 
 ### 2.8 (f) 계측
