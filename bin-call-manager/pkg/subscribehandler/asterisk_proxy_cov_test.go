@@ -17,17 +17,22 @@ import (
 func Test_processEventAsteriskProxy_cov(t *testing.T) {
 	bridgeCreated := []byte(`{"type":"BridgeCreated","timestamp":"2020-05-09T12:41:43.591+0000","bridge":{"id":"4625f6e6-6330-48ea-9d93-5cca714322b3"},"asterisk_id":"ast-1","application":"voipbin"}`)
 
+	stasisStart := []byte(`{"type":"StasisStart","timestamp":"2020-05-09T12:41:43.591+0000","channel":{"id":"ch-1"},"asterisk_id":"ast-1","application":"voipbin"}`)
+
 	tests := []struct {
 		name string
 		data []byte
 
 		expectHandler bool
+		expectStasis  bool // the handler is EventHandlerStasisStart instead of EventHandlerBridgeCreated
 		handlerErr    error
 		expectErr     bool
 	}{
 		{name: "invalid json", data: []byte(`{invalid`), expectErr: true},
 		{name: "event without handler", data: []byte(`{"type":"ChannelHangupRequest","asterisk_id":"ast-1"}`)},
 		{name: "handler error is swallowed", data: bridgeCreated, expectHandler: true, handlerErr: errors.New("handler")},
+		// a failed StasisStart is final: the error is not returned, so the message is acknowledged and never redelivered.
+		{name: "StasisStart handler error is swallowed", data: stasisStart, expectStasis: true, handlerErr: errors.New("handler")},
 	}
 
 	for _, tt := range tests {
@@ -40,6 +45,9 @@ func Test_processEventAsteriskProxy_cov(t *testing.T) {
 
 			if tt.expectHandler {
 				mockARI.EXPECT().EventHandlerBridgeCreated(gomock.Any(), gomock.Any()).Return(tt.handlerErr)
+			}
+			if tt.expectStasis {
+				mockARI.EXPECT().EventHandlerStasisStart(gomock.Any(), gomock.Any()).Return(tt.handlerErr)
 			}
 
 			err := h.processEventAsteriskProxy(context.Background(), &sock.Event{Publisher: "asterisk-proxy", Data: tt.data})
