@@ -54,7 +54,7 @@ func Test_Run(t *testing.T) {
 
 			consumed := make(chan struct{})
 			if tt.expectConsume {
-				mockSock.EXPECT().ConsumeRPC(gomock.Any(), "test-queue", "webhook-manager", false, false, false, 10, gomock.Any()).DoAndReturn(
+				mockSock.EXPECT().ConsumeRPC(gomock.Any(), "test-queue", "webhook-manager", false, false, false, ConsumerWorkers, gomock.Any()).DoAndReturn(
 					func(_ context.Context, _, _ string, _, _, _ bool, _ int, _ sock.CbMsgRPC) error {
 						close(consumed)
 						return tt.consumeErr

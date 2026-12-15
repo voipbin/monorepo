@@ -23,6 +23,7 @@ import (
 	"monorepo/bin-webhook-manager/internal/config"
 	"monorepo/bin-webhook-manager/models/account"
 	"monorepo/bin-webhook-manager/pkg/cachehandler"
+	"monorepo/bin-webhook-manager/pkg/listenhandler"
 )
 
 const (
@@ -123,7 +124,7 @@ func expectStartup(mock *sockhandler.MockSockHandler, fail failPoint) (rpcStarte
 		return rpcStarted, msgStarted
 	}
 
-	mock.EXPECT().ConsumeRPC(gomock.Any(), string(commonoutline.QueueNameWebhookRequest), gomock.Any(), false, false, false, 10, gomock.Any()).
+	mock.EXPECT().ConsumeRPC(gomock.Any(), string(commonoutline.QueueNameWebhookRequest), gomock.Any(), false, false, false, listenhandler.ConsumerWorkers, gomock.Any()).
 		DoAndReturn(func(context.Context, string, string, bool, bool, bool, int, sock.CbMsgRPC) error {
 			close(rpcStarted)
 			return nil

@@ -30,6 +30,11 @@ const (
 	constCosumerName = "webhook-manager"
 )
 
+// ConsumerWorkers is the number of workers that consume the request queue in one instance. Each
+// worker handles one request at a time, and a request may wait for downstream RPCs and Redis
+// commands, so it bounds the concurrent handling of requests of one instance.
+const ConsumerWorkers = 20
+
 // ListenHandler interface
 type ListenHandler interface {
 	Run(queue, exchangeDelay string) error
@@ -130,7 +135,7 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 	// receive requests
 	go func() {
 		// consume the request
-		if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, constCosumerName, false, false, false, 10, h.processRequest); errConsume != nil {
+		if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, constCosumerName, false, false, false, ConsumerWorkers, h.processRequest); errConsume != nil {
 			logrus.Errorf("Could not consume the request message correctly. err: %v", errConsume)
 		}
 	}()

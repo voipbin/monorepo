@@ -31,6 +31,12 @@ All flags support equivalent `UPPER_SNAKE_CASE` environment variables.
 | `prometheus_endpoint` | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `prometheus_listen_address` | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
 
+## Concurrency
+
+The request queue (`bin-manager.webhook-manager.request`) is consumed by `listenhandler.ConsumerWorkers` workers in each instance. It is a constant, not a setting. A worker handles one request at a time and a request can wait for Redis commands and for RPCs to other services (the per-activeflow destination lookup, the customer lookup, and the participant and conversation lookups for routing keys), so the worker count bounds the concurrent requests, and with them the concurrent downstream calls, of one instance. The HTTP deliveries to customer endpoints run in goroutines that outlive the response and are not counted by the worker count.
+
+The event subscription is consumed by a fixed number of workers that only hand each event to a goroutine, so its worker count is not a concurrency limit.
+
 ## Prometheus Metrics
 
 Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metrics`).
