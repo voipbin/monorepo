@@ -67,6 +67,17 @@ func main() {
 	}
 }
 
+// databasePool is the connection pool setting of one call-manager instance.
+// The open limit stays above the number of concurrent transaction holders (RPC workers) so that a
+// transaction waiting for a second connection cannot deadlock, and the idle limit covers the
+// worker concurrency so that connections are not closed and reopened under load.
+var databasePool = commondatabasehandler.PoolConfig{
+	MaxOpenConns:    48,
+	MaxIdleConns:    32,
+	ConnMaxLifetime: 30 * time.Minute,
+	ConnMaxIdleTime: 10 * time.Minute,
+}
+
 func runCommand(cmd *cobra.Command, args []string) error {
 	config.LoadGlobalConfig()
 	cfg := config.Get()
@@ -80,7 +91,7 @@ func runCommand(cmd *cobra.Command, args []string) error {
 	initProm(cfg.PrometheusEndpoint, cfg.PrometheusListenAddress)
 
 	// connect to database
-	sqlDB, err := commondatabasehandler.Connect(cfg.DatabaseDSN)
+	sqlDB, err := commondatabasehandler.ConnectWithPool(cfg.DatabaseDSN, databasePool)
 	if err != nil {
 		log.Errorf("Could not access to database. err: %v", err)
 		return errors.Wrapf(err, "could not connect to database")

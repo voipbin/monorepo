@@ -29,7 +29,7 @@ Shared Go library used by every `bin-*-manager` service in the monorepo. Provide
 | `pkg/sockhandler` | Abstract message-broker interface (backed by RabbitMQ) |
 | `pkg/rabbitmqhandler` | Low-level RabbitMQ connection/channel management (internal) |
 | `pkg/circuitbreakerhandler` | Per-target CB; 5 failures → 30s open; integrated into every RPC |
-| `pkg/databasehandler` | SQL helpers: `PrepareFields`, `GetDBFields`, `ScanRow` |
+| `pkg/databasehandler` | SQL helpers: `PrepareFields`, `GetDBFields`, `ScanRow`; `Connect` (database/sql default pool) and opt-in `ConnectWithPool(dsn, PoolConfig)` |
 | `pkg/migrationhandler` | Startup schema migrations for services that own their tables: `Run`, `Migrator`, `NewMigrateCommand` (recovery command) and `migrationcheck.Check` (structure check of the migration files). Public API is frozen: additions only; a behavior change needs the two engine run of `scripts/verify-service-migrations.sh` (see [docs/workflows/service-owned-migrations.md](../docs/workflows/service-owned-migrations.md)) |
 | `pkg/secretcrypto` | AES-256-GCM envelope for customer owned secrets stored at rest (bin-ai-manager is the only service user): versioned master key list, no associated data, adapters for the older ciphertext layouts. Errors never hold a key or a plaintext |
 | `pkg/envsecret` | `Lookup(name)` of a platform secret variable: trimmed value and state (`Unset`, `Set`, `Placeholder`). A value that starts with `[[` is an unresolved deployment placeholder and counts as not configured. Used by ai, billing, email, message, number, transcribe and tts |

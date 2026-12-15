@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"strings"
 	"sync/atomic"
+	"time"
 
 	"github.com/Masterminds/squirrel"
 	_ "github.com/go-sql-driver/mysql"
@@ -15,43 +16,96 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
+// PoolConfig is the connection pool setting of the sql.DB that ConnectWithPool opens.
+// A field with the zero value is not applied and keeps the database/sql default.
+// A negative value is rejected, because database/sql reads it as a different setting
+// (unlimited open connections, no idle connection, or no time limit).
+// A MaxIdleConns above MaxOpenConns is not an error: database/sql lowers the idle limit to the open limit.
+type PoolConfig struct {
+	MaxOpenConns    int
+	MaxIdleConns    int
+	ConnMaxLifetime time.Duration
+	ConnMaxIdleTime time.Duration
+}
+
+func (p PoolConfig) validate() error {
+	if p.MaxOpenConns < 0 || p.MaxIdleConns < 0 || p.ConnMaxLifetime < 0 || p.ConnMaxIdleTime < 0 {
+		return fmt.Errorf("invalid pool config: negative value. pool: %+v", p)
+	}
+	return nil
+}
+
 // connectFunc opens the database connection. Tests replace it with SetConnectFunc.
-var connectFunc atomic.Pointer[func(dsn string) (*sql.DB, error)]
+var connectFunc atomic.Pointer[func(dsn string, pool PoolConfig) (*sql.DB, error)]
 
 func init() {
 	SetConnectFunc(nil)
 }
 
-func defaultConnect(dsn string) (*sql.DB, error) {
-	res, err := sql.Open("mysql", dsn)
+func defaultConnect(dsn string, pool PoolConfig) (*sql.DB, error) {
+	return connectWith(func() (*sql.DB, error) { return sql.Open("mysql", dsn) }, pool)
+}
+
+// connectWith opens the database with open, applies the pool setting and pings.
+// The pool setting is validated before open is called and applied before the ping,
+// so the ping connection follows the limits too.
+func connectWith(open func() (*sql.DB, error), pool PoolConfig) (*sql.DB, error) {
+	if err := pool.validate(); err != nil {
+		return nil, err
+	}
+
+	res, err := open()
 	if err != nil {
 		return nil, errors.Wrap(err, "database open error")
 	}
 
+	if pool.MaxOpenConns > 0 {
+		res.SetMaxOpenConns(pool.MaxOpenConns)
+	}
+	if pool.MaxIdleConns > 0 {
+		res.SetMaxIdleConns(pool.MaxIdleConns)
+	}
+	if pool.ConnMaxLifetime > 0 {
+		res.SetConnMaxLifetime(pool.ConnMaxLifetime)
+	}
+	if pool.ConnMaxIdleTime > 0 {
+		res.SetConnMaxIdleTime(pool.ConnMaxIdleTime)
+	}
+
 	if err := res.PingContext(context.Background()); err != nil {
+		_ = res.Close()
 		return nil, errors.Wrap(err, "database ping error")
 	}
 
 	return res, nil
 }
 
-// SetConnectFunc replaces the function that Connect uses to open the connection and returns a
-// function that puts the previous one back. A nil f installs the default.
+// SetConnectFunc replaces the function that Connect and ConnectWithPool use to open the connection
+// and returns a function that puts the previous one back. A nil f installs the default.
+// The injected function does not receive the pool setting, so a test database (for example an
+// in-memory sqlite) is never limited by it.
 // It is meant for tests: call the returned function with defer or t.Cleanup, in reverse order of
 // the calls, and do not run such a test in parallel with a test that expects the default.
 func SetConnectFunc(f func(dsn string) (*sql.DB, error)) (restore func()) {
-	if f == nil {
-		f = defaultConnect
+	g := defaultConnect
+	if f != nil {
+		g = func(dsn string, _ PoolConfig) (*sql.DB, error) { return f(dsn) }
 	}
 
-	prev := connectFunc.Swap(&f)
+	prev := connectFunc.Swap(&g)
 	return func() {
 		connectFunc.Store(prev)
 	}
 }
 
+// Connect opens the database with the database/sql default pool setting.
 func Connect(dsn string) (*sql.DB, error) {
-	return (*connectFunc.Load())(dsn)
+	return (*connectFunc.Load())(dsn, PoolConfig{})
+}
+
+// ConnectWithPool opens the database and applies the pool setting.
+func ConnectWithPool(dsn string, pool PoolConfig) (*sql.DB, error) {
+	return (*connectFunc.Load())(dsn, pool)
 }
 
 func Close(db *sql.DB) {
