@@ -25,6 +25,7 @@ import (
 	"monorepo/bin-webhook-manager/pkg/activeflowhandler"
 	"monorepo/bin-webhook-manager/pkg/cachehandler"
 	"monorepo/bin-webhook-manager/pkg/dbhandler"
+	"monorepo/bin-webhook-manager/pkg/listenhandler"
 )
 
 func Test_runListen(t *testing.T) {
@@ -70,7 +71,7 @@ func Test_runListen(t *testing.T) {
 
 			consumed := make(chan struct{})
 			if tt.expectConsume {
-				mockSock.EXPECT().ConsumeRPC(gomock.Any(), queue, "webhook-manager", false, false, false, 10, gomock.Any()).DoAndReturn(
+				mockSock.EXPECT().ConsumeRPC(gomock.Any(), queue, "webhook-manager", false, false, false, listenhandler.ConsumerWorkers, gomock.Any()).DoAndReturn(
 					func(_ interface{}, _, _ string, _, _, _ bool, _ int, _ sock.CbMsgRPC) error {
 						close(consumed)
 						return tt.consumeErr

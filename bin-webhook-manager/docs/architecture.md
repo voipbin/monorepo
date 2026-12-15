@@ -42,6 +42,8 @@ ListenHandler routes over `bin-manager.webhook-manager.request`:
 | `POST /v1/webhooks` (send-to-uri) | Dispatch to a caller-specified URI/method override |
 | `/v1/webhook_destinations` | Webhook destination CRUD |
 
+The request queue is consumed by `listenhandler.ConsumerWorkers` workers per instance.
+
 ## Event Subscriptions
 
 SubscribeHandler consumes from the global topic exchange `bin-manager.event` (VOIP-1406):
