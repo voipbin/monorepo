@@ -156,10 +156,9 @@ func (h *handler) ActiveflowGet(ctx context.Context, id uuid.UUID) (*activeflow.
 // ActiveflowGetWithLock returns activeflow.
 func (h *handler) ActiveflowGetWithLock(ctx context.Context, id uuid.UUID) (*activeflow.Activeflow, error) {
 
-	// get data from the cache
-	_, err := h.activeflowGetFromCache(ctx, id)
-	if err == nil {
-		// if not exist in the cache, update it to the cahce
+	// the locked read is done from the cache, so the entry must exist before taking the lock.
+	if _, err := h.activeflowGetFromCache(ctx, id); err != nil {
+		// not exist in the cache. fill it from the db.
 		if errUpdate := h.activeflowUpdateToCache(ctx, id); errUpdate != nil {
 			return nil, errUpdate
 		}

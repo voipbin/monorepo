@@ -179,47 +179,6 @@ func Test_activeflow_sqlDependencyError_coverage90(t *testing.T) {
 			expectIs: errCoverage90Boom,
 		},
 		{
-			name: "get with lock updates the cache then fails on a db error",
-			setup: func(e *coverage90Env) {
-				e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(&activeflow.Activeflow{}, nil)
-				e.sqlMock.ExpectQuery("SELECT").WillReturnError(errCoverage90Boom)
-			},
-			call: func(e *coverage90Env) error {
-				res, err := e.h.ActiveflowGetWithLock(ctx, coverage90ID)
-				if res != nil {
-					t.Errorf("no activeflow is expected with the error. res: %v", res)
-				}
-				return err
-			},
-			expectIs: errCoverage90Boom,
-		},
-		{
-			name: "get with lock returns the lock error after a cache refresh",
-			setup: func(e *coverage90Env) {
-				e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(&activeflow.Activeflow{}, nil)
-				e.sqlMock.ExpectQuery("SELECT").WillReturnRows(coverage90ValidRows(columns))
-				e.mockCache.EXPECT().ActiveflowSet(ctx, gomock.Any()).Return(nil)
-				e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(nil, errCoverage90Boom)
-			},
-			call: func(e *coverage90Env) error {
-				_, err := e.h.ActiveflowGetWithLock(ctx, coverage90ID)
-				return err
-			},
-			expectIs: errCoverage90Boom,
-		},
-		{
-			name: "get with lock returns the lock error on a cache miss",
-			setup: func(e *coverage90Env) {
-				e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(nil, errCoverage90Boom)
-				e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(nil, errCoverage90Boom)
-			},
-			call: func(e *coverage90Env) error {
-				_, err := e.h.ActiveflowGetWithLock(ctx, coverage90ID)
-				return err
-			},
-			expectIs: errCoverage90Boom,
-		},
-		{
 			name: "list query error",
 			setup: func(e *coverage90Env) {
 				e.sqlMock.ExpectQuery("SELECT").WillReturnError(errCoverage90Boom)
@@ -329,27 +288,132 @@ func Test_activeflow_cacheHit_coverage90(t *testing.T) {
 	e.assertExpectations(t)
 }
 
-func Test_activeflow_getWithLock_success_coverage90(t *testing.T) {
+// coverage90ActiveflowIDMatcher matches an activeflow that carries the given id.
+func coverage90ActiveflowIDMatcher(id uuid.UUID) gomock.Matcher {
+	return gomock.Cond(func(x any) bool {
+		af, ok := x.(*activeflow.Activeflow)
+		return ok && af != nil && af.ID == id
+	})
+}
+
+func Test_activeflow_getWithLock_coverage90(t *testing.T) {
 	ctx := context.Background()
 	columns := commondatabasehandler.GetDBFields(&activeflow.Activeflow{})
-	e := newCoverage90Env(t)
+
+	errDB := errors.New("simulated db failure")
+	errCacheSet := errors.New("simulated cache set failure")
+	errLock := errors.New("simulated lock failure")
 
 	locked := &activeflow.Activeflow{}
 	locked.ID = coverage90ID
 
-	e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(&activeflow.Activeflow{}, nil)
-	e.sqlMock.ExpectQuery("SELECT").WillReturnRows(coverage90ValidRows(columns))
-	e.mockCache.EXPECT().ActiveflowSet(ctx, gomock.Any()).Return(nil)
-	e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(locked, nil)
+	tests := []struct {
+		name string
 
-	res, err := e.h.ActiveflowGetWithLock(ctx, coverage90ID)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
+		setup func(e *coverage90Env)
+
+		expectRes *activeflow.Activeflow
+		expectErr error
+	}{
+		{
+			// a hit must not read the db nor write the cache, so no sql or ActiveflowSet expectation is registered.
+			name: "hit gets the locked value without touching the db or the cache write",
+			setup: func(e *coverage90Env) {
+				gomock.InOrder(
+					e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(&activeflow.Activeflow{}, nil),
+					e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(locked, nil),
+				)
+			},
+			expectRes: locked,
+		},
+		{
+			name: "hit returns the lock error",
+			setup: func(e *coverage90Env) {
+				gomock.InOrder(
+					e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(&activeflow.Activeflow{}, nil),
+					e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(nil, errLock),
+				)
+			},
+			expectErr: errLock,
+		},
+		{
+			name: "miss fills the cache from the db then gets the locked value",
+			setup: func(e *coverage90Env) {
+				e.sqlMock.ExpectQuery("SELECT").WithArgs(coverage90ID.Bytes()).WillReturnRows(coverage90ValidRows(columns))
+				gomock.InOrder(
+					e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(nil, errCoverage90Boom),
+					e.mockCache.EXPECT().ActiveflowSet(ctx, coverage90ActiveflowIDMatcher(coverage90ID)).Return(nil),
+					e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(locked, nil),
+				)
+			},
+			expectRes: locked,
+		},
+		{
+			name: "miss returns the lock error after the fill",
+			setup: func(e *coverage90Env) {
+				e.sqlMock.ExpectQuery("SELECT").WithArgs(coverage90ID.Bytes()).WillReturnRows(coverage90ValidRows(columns))
+				gomock.InOrder(
+					e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(nil, errCoverage90Boom),
+					e.mockCache.EXPECT().ActiveflowSet(ctx, coverage90ActiveflowIDMatcher(coverage90ID)).Return(nil),
+					e.mockCache.EXPECT().ActiveflowGetWithLock(ctx, coverage90ID).Return(nil, errLock),
+				)
+			},
+			expectErr: errLock,
+		},
+		{
+			// the lock must not be taken when the fill fails.
+			name: "miss returns the db error without taking the lock",
+			setup: func(e *coverage90Env) {
+				e.sqlMock.ExpectQuery("SELECT").WithArgs(coverage90ID.Bytes()).WillReturnError(errDB)
+				e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(nil, errCoverage90Boom)
+			},
+			expectErr: errDB,
+		},
+		{
+			name: "miss returns not found without taking the lock",
+			setup: func(e *coverage90Env) {
+				e.sqlMock.ExpectQuery("SELECT").WithArgs(coverage90ID.Bytes()).WillReturnRows(sqlmock.NewRows(columns))
+				e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(nil, errCoverage90Boom)
+			},
+			expectErr: ErrNotFound,
+		},
+		{
+			name: "miss returns the cache write error without taking the lock",
+			setup: func(e *coverage90Env) {
+				e.sqlMock.ExpectQuery("SELECT").WithArgs(coverage90ID.Bytes()).WillReturnRows(coverage90ValidRows(columns))
+				gomock.InOrder(
+					e.mockCache.EXPECT().ActiveflowGet(ctx, coverage90ID).Return(nil, errCoverage90Boom),
+					e.mockCache.EXPECT().ActiveflowSet(ctx, coverage90ActiveflowIDMatcher(coverage90ID)).Return(errCacheSet),
+				)
+			},
+			expectErr: errCacheSet,
+		},
 	}
-	if res != locked {
-		t.Errorf("the locked activeflow must be returned. got: %v", res)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newCoverage90Env(t)
+			tt.setup(e)
+
+			res, err := e.h.ActiveflowGetWithLock(ctx, coverage90ID)
+			if tt.expectErr != nil {
+				if !errors.Is(err, tt.expectErr) {
+					t.Errorf("wrong error.\nexpect: %v\ngot: %v", tt.expectErr, err)
+				}
+				if res != nil {
+					t.Errorf("no activeflow is expected with the error. res: %v", res)
+				}
+			} else {
+				if err != nil {
+					t.Fatalf("unexpected error: %v", err)
+				}
+				if res != tt.expectRes {
+					t.Errorf("the locked activeflow must be returned. got: %v", res)
+				}
+			}
+			e.assertExpectations(t)
+		})
 	}
-	e.assertExpectations(t)
 }
 
 func Test_flow_sqlDependencyError_coverage90(t *testing.T) {
