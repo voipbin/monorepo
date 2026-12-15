@@ -47,11 +47,10 @@ that landed with it, are not gated (no code, no deploy).
    deployed — pools are unbounded, so doubling replicas doubles the
    theoretical draw on the shared MariaDB. On 2026-08-28 the maintainer decided
    to skip the app-side cap entirely. The replacement gate, measured
-   the same day: `max_connections=220` with a 7-day peak of 61
-   connections (current 39, 24h avg ~37) — a full 2x of the whole
-   fleet's peak lands at ~122/220 (55%), and the deployed
-   `MySQLConnectionsHigh` (>80% warn, 5m) / `MySQLConnectionsCritical`
-   (>90% crit, 2m) → Discord alarm chain catches runaway growth. This
+   the same day: a full 2x of the whole fleet's 7-day peak connection
+   count stays within the server's connection limit, and the deployed
+   MySQL connection-usage alerts (warning and critical) → Discord
+   alarm chain catches runaway growth. This
    unblocks the full-fleet P11 rollout; connection headroom is now a
    monitored budget, not a code precondition.
 2. **Advisory — a 1-of-2 degradation alert lands WITH the P11 rollout
