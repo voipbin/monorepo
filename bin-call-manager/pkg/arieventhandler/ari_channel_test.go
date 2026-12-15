@@ -2,11 +2,15 @@ package arieventhandler
 
 import (
 	"context"
+	"errors"
+	"strings"
 	"testing"
 
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
+	"github.com/sirupsen/logrus"
+	logrustest "github.com/sirupsen/logrus/hooks/test"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-call-manager/models/ari"
@@ -146,6 +150,65 @@ func Test_EventHandlerChannelCreated(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
+	}
+}
+
+func Test_EventHandlerChannelCreated_createFails(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	hook := logrustest.NewLocal(logrus.StandardLogger())
+	t.Cleanup(func() {
+		logrus.StandardLogger().ReplaceHooks(make(logrus.LevelHooks))
+	})
+
+	mockChannel := channelhandler.NewMockChannelHandler(mc)
+	h := eventHandler{
+		channelHandler: mockChannel,
+	}
+
+	ctx := context.Background()
+	event := &ari.ChannelCreated{
+		Event: ari.Event{
+			Type:       ari.EventTypeChannelCreated,
+			AsteriskID: "42:01:0a:a4:00:05",
+		},
+		Channel: ari.Channel{
+			ID:   "1587307080.49",
+			Name: "PJSIP/in-voipbin-00000030",
+		},
+	}
+	errCreate := errors.New("create failed")
+
+	// Create returns a nil channel together with the error.
+	mockChannel.EXPECT().Create(
+		ctx,
+		event.Channel.ID,
+		event.AsteriskID,
+		event.Channel.Name,
+		channel.TypeNone,
+		channel.TechPJSIP,
+		"",
+		"",
+		"",
+		"",
+		event.Channel.State,
+	).Return(nil, errCreate)
+
+	res := h.EventHandlerChannelCreated(ctx, event)
+	if !errors.Is(res, errCreate) {
+		t.Errorf("Wrong match. expect: %v, got: %v", errCreate, res)
+	}
+
+	// the error log must name the event's channel id and the cause.
+	found := false
+	for _, entry := range hook.AllEntries() {
+		if entry.Level == logrus.ErrorLevel && strings.Contains(entry.Message, event.Channel.ID) && strings.Contains(entry.Message, errCreate.Error()) {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("Wrong match. expect an error log with the channel id and the cause, got: %v", hook.AllEntries())
 	}
 }
 

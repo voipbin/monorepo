@@ -41,7 +41,7 @@ func (h *eventHandler) EventHandlerChannelCreated(ctx context.Context, evt inter
 		e.Channel.State,
 	)
 	if err != nil {
-		log.Errorf("Could not create a channel info. channel_id: %s, err: %v", cn.ID, err)
+		log.Errorf("Could not create a channel info. channel_id: %s, err: %v", e.Channel.ID, err)
 		return err
 	}
 	logChannel := *cn
