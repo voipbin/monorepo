@@ -30,12 +30,13 @@ func Test_EventHandlerStasisStart_cov(t *testing.T) {
 		expectCall  bool
 		expectConf  bool
 		expectHang  bool // HangingUp after handler failure
+		expectAst   bool // HangingUpWithAsteriskID after the channel handler failure
 		expectErr   bool
 	}{
 		{name: "call normal", stasisResp: callCh, expectStart: true, expectCall: true},
 		{name: "confbridge normal", stasisResp: confCh, expectStart: true, expectConf: true},
 		{name: "channel not found", getErr: errors.New("nf"), expectErr: true},
-		{name: "channel handler failure", stasisErr: errors.New("stasis"), expectStart: true, expectErr: true},
+		{name: "channel handler failure", stasisErr: errors.New("stasis"), expectStart: true, expectAst: true, expectErr: true},
 		{name: "unknown context type", stasisResp: unknownCh, expectStart: true, expectHang: true, expectErr: true},
 		{name: "call handler failure", stasisResp: callCh, expectStart: true, expectCall: true, handlerErr: errors.New("call"), expectHang: true, expectErr: true},
 		{name: "confbridge handler failure", stasisResp: confCh, expectStart: true, expectConf: true, handlerErr: errors.New("conf"), expectHang: true, expectErr: true},
@@ -74,6 +75,9 @@ func Test_EventHandlerStasisStart_cov(t *testing.T) {
 			}
 			if tt.expectHang {
 				mockChannel.EXPECT().HangingUp(ctx, "ch-1", ari.ChannelCauseNoRouteDestination).Return(nil, nil)
+			}
+			if tt.expectAst {
+				mockChannel.EXPECT().HangingUpWithAsteriskID(ctx, "ast-1", "ch-1", ari.ChannelCauseInterworking).Return(nil)
 			}
 
 			err := h.EventHandlerStasisStart(ctx, e)

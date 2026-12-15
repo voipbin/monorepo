@@ -31,6 +31,9 @@ func (h *eventHandler) EventHandlerStasisStart(ctx context.Context, evt interfac
 	cn, err := h.channelHandler.ARIStasisStart(ctx, e)
 	if err != nil {
 		log.Errorf("The channel handler could not handle the event. err: %v", err)
+		// nothing continues this channel after this point, and the database may be the reason of the failure.
+		// so the hangup request goes to the asterisk without reading the channel.
+		h.hangupFailSafe(ctx, e, ari.ChannelCauseInterworking)
 		return errors.Wrap(err, "the channel handler could not handle the event")
 	}
 	log.WithField("channel", cn).Debugf("Updated channel info. channel_id: %s", cn.ID)
@@ -50,10 +53,24 @@ func (h *eventHandler) EventHandlerStasisStart(ctx context.Context, evt interfac
 	}
 	if err != nil {
 		log.Errorf("Could not handle the event correctly. err: %v", err)
-		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination)
+		if _, errHangup := h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination); errHangup != nil {
+			// HangingUp reads the channel first. it fails when the read fails (e.g. the database is down).
+			log.Errorf("Could not hang up the channel. Sending the request without the channel info. err: %v", errHangup)
+			h.hangupFailSafe(ctx, e, ari.ChannelCauseNoRouteDestination)
+		}
 		return err
 	}
 	return nil
+}
+
+// hangupFailSafe asks the asterisk to hang up the channel of the given event without reading the channel info.
+func (h *eventHandler) hangupFailSafe(ctx context.Context, e *ari.StasisStart, cause ari.ChannelCause) {
+	if errHangup := h.channelHandler.HangingUpWithAsteriskID(ctx, e.AsteriskID, e.Channel.ID, cause); errHangup != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":       "hangupFailSafe",
+			"channel_id": e.Channel.ID,
+		}).Errorf("Could not send the fail-safe hangup request. err: %v", errHangup)
+	}
 }
 
 // EventHandlerStasisEnd handles StasisEnd ARI event
