@@ -30,6 +30,12 @@ const (
 	PageToken = "page_token"
 )
 
+// ConsumerWorkers is the number of workers that consume the request queue in one instance.
+// The prefetch of the queue follows the same value, so an instance holds at most this many
+// requests in process and this many received but not yet started. See
+// docs/plans/2026-12-16-voip-1790-rpc-worker-count-design.md for the sizing and the revert signals.
+const ConsumerWorkers = 20
+
 // ListenHandler interface
 type ListenHandler interface {
 	Run(queue, exchangeDelay string) error
@@ -179,7 +185,7 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 
 	// process the received request
 	go func() {
-		if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, "flow-manager", false, false, false, 10, h.processRequest); errConsume != nil {
+		if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, "flow-manager", false, false, false, ConsumerWorkers, h.processRequest); errConsume != nil {
 			log.Errorf("Could not consume the request message correctly. err: %v", errConsume)
 		}
 	}()

@@ -281,7 +281,7 @@ func Test_Run_coverage90(t *testing.T) {
 		waiter := newLogWaiter(t, "Could not consume the request message correctly")
 
 		mockSock.EXPECT().QueueCreate("synthetic-queue", "normal").Return(nil)
-		mockSock.EXPECT().ConsumeRPC(gomock.Any(), "synthetic-queue", "flow-manager", false, false, false, 10, gomock.Any()).Return(errSynthetic)
+		mockSock.EXPECT().ConsumeRPC(gomock.Any(), "synthetic-queue", "flow-manager", false, false, false, ConsumerWorkers, gomock.Any()).Return(errSynthetic)
 
 		if err := h.Run("synthetic-queue", "synthetic-delay"); err != nil {
 			t.Fatalf("unexpected error: %v", err)

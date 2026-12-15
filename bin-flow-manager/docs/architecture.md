@@ -65,7 +65,7 @@ As of VOIP-1407 this topic-pattern binding is the **sole intake mechanism**; the
 
 ## Request Routing
 
-Requests arrive via RabbitMQ queue `bin-manager.flow-manager.request`. The `listenhandler` matches each request's URI against regex patterns and dispatches to the appropriate handler function.
+Requests arrive via RabbitMQ queue `bin-manager.flow-manager.request`. The `listenhandler` matches each request's URI against regex patterns and dispatches to the appropriate handler function. The request queue is consumed by `listenhandler.ConsumerWorkers` workers per instance, and the queue prefetch follows the same value.
 
 | Route Pattern | Method | Description |
 |---------------|--------|-------------|
