@@ -151,7 +151,7 @@ Call recovery always runs (no on/off setting). A recovered call logs `Switched t
 
 ## Prometheus Metrics
 
-All metric names are prefixed with `call_manager_` at runtime.
+All metric names are prefixed with `call_manager_` at runtime, except the shared channel reuse metrics and the DB pool metrics below.
 
 | Metric Name | Type | Description |
 |-------------|------|-------------|
@@ -199,6 +199,18 @@ Metrics of the shared channel reuse (VOIP-1783), exported without the service pr
 | `rabbitmqhandler_rpc_error_total` | Counter | Failed open and publish of the RPC channel (label: `stage`). Right after a deploy a growing `open` count can mean that the broker refuses the direct reply-to |
 | `rabbitmqhandler_publisher_*`, `rabbitmqhandler_replier_*` | Histogram, Counter | Publish and channel metrics of the event channel and the response channel (labels: `result`, `reason`, `code`, `stage`) |
 | `rabbitmqhandler_publisher_publish_at_risk_total`, `rabbitmqhandler_replier_publish_at_risk_total` | Counter | Estimated publishes written in the one to two seconds before a channel close with an error (an upper bound). They can have been discarded by the broker; each increment also writes an error log. Normal value: 0 |
+
+### DB pool metrics and sizing
+
+The connection pool statistics of the database are exported as `go_sql_*` metrics (no `call_manager_` prefix, constant label `db_name="call-manager"`) by the standard Prometheus database collector.
+
+| Metric Name | Type | Description |
+|-------------|------|-------------|
+| `go_sql_max_open_connections`, `go_sql_open_connections`, `go_sql_in_use_connections`, `go_sql_idle_connections` | Gauge | Pool limit, open, in use and idle connections |
+| `go_sql_wait_count_total`, `go_sql_wait_duration_seconds_total` | Counter | Number and total time of waits for a free connection. Growth means the pool is saturated |
+| `go_sql_max_idle_closed_total`, `go_sql_max_idle_time_closed_total`, `go_sql_max_lifetime_closed_total` | Counter | Connections closed by the idle limit, the idle time and the lifetime |
+
+The pool (`databasePool` in `cmd/call-manager/main.go`) is sized from the worker counts: the open limit covers the subscribe workers (`subscribehandler.ConsumerWorkers`, one connection each) plus the RPC workers (`listenhandler.ConsumerWorkers`, two connections each when a worker holds a transaction), and the idle limit is the two worker counts plus a spare. `Test_databasePool_sizing` pins these relations, so change the worker counts and the pool together. The subscribe queue prefetch equals the subscribe worker count (the shared consumer sets the prefetch to the worker count), so the number of unacknowledged messages of one instance is bounded by it. The worker occupation of the event queue and of the RPC listen queue mentioned under the bridge row lifecycle below is the occupation of these workers.
 
 ## Bridge row lifecycle and leftovers
 

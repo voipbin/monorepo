@@ -38,6 +38,10 @@ const (
 	PageToken = "page_token"
 )
 
+// ConsumerWorkers is the number of workers that consume the request queue in one instance. Each
+// worker can hold a transaction, so the database pool in cmd/call-manager is sized from it.
+const ConsumerWorkers = 10
+
 // ListenHandler interface
 type ListenHandler interface {
 	Run(queue, exchangeDelay string) error
@@ -250,7 +254,7 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 
 	// process requests
 	go func() {
-		if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, string(common.Servicename), false, false, false, 10, h.processRequest); errConsume != nil {
+		if errConsume := h.sockHandler.ConsumeRPC(context.Background(), queue, string(common.Servicename), false, false, false, ConsumerWorkers, h.processRequest); errConsume != nil {
 			logrus.Errorf("Could not consume the request message correctly. err: %v", errConsume)
 		}
 	}()

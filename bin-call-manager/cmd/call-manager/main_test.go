@@ -18,6 +18,7 @@ import (
 	"monorepo/bin-call-manager/pkg/confbridgehandler"
 	"monorepo/bin-call-manager/pkg/externalmediahandler"
 	"monorepo/bin-call-manager/pkg/groupcallhandler"
+	"monorepo/bin-call-manager/pkg/listenhandler"
 	"monorepo/bin-call-manager/pkg/outboundconfighandler"
 	"monorepo/bin-call-manager/pkg/pushringhandler"
 	"monorepo/bin-call-manager/pkg/recordinghandler"
@@ -96,7 +97,7 @@ func Test_runRequestListen(t *testing.T) {
 		consumed := make(chan string, 1)
 
 		mockSock.EXPECT().QueueCreate(string(commonoutline.QueueNameCallRequest), "normal").Return(nil)
-		mockSock.EXPECT().ConsumeRPC(gomock.Any(), string(commonoutline.QueueNameCallRequest), gomock.Any(), false, false, false, 10, gomock.Any()).
+		mockSock.EXPECT().ConsumeRPC(gomock.Any(), string(commonoutline.QueueNameCallRequest), gomock.Any(), false, false, false, listenhandler.ConsumerWorkers, gomock.Any()).
 			DoAndReturn(func(_ context.Context, queue, _ string, _, _, _ bool, _ int, _ any) error {
 				consumed <- queue
 				return nil

@@ -88,7 +88,7 @@ func Test_listenHandler_Run(t *testing.T) {
 		consumed := make(chan string, 1)
 
 		mockSock.EXPECT().QueueCreate("test.queue", "normal").Return(nil)
-		mockSock.EXPECT().ConsumeRPC(gomock.Any(), "test.queue", gomock.Any(), false, false, false, 10, gomock.Any()).
+		mockSock.EXPECT().ConsumeRPC(gomock.Any(), "test.queue", gomock.Any(), false, false, false, ConsumerWorkers, gomock.Any()).
 			DoAndReturn(func(_ context.Context, queue, _ string, _, _, _ bool, _ int, _ any) error {
 				consumed <- queue
 				return nil

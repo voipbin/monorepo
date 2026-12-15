@@ -32,6 +32,11 @@ type SubscribeHandler interface {
 	Run() error
 }
 
+// ConsumerWorkers is the number of workers that consume the subscribe queue in one instance. The
+// prefetch of the queue follows this value. The database pool in cmd/call-manager is sized from it
+// (see databasePool), so change both together.
+const ConsumerWorkers = 24
+
 // topicPatterns is this service's bind set on the global topic exchange
 // `bin-manager.event` (VOIP-1406): one pattern per dispatch pair handled in
 // processEvent. The asterisk-proxy leg is deliberately NOT here --
@@ -166,7 +171,7 @@ func (h *subscribeHandler) Run() error {
 
 	// receive subscribe events
 	go func() {
-		if errConsume := h.sockHandler.ConsumeMessage(context.Background(), string(h.subscribeQueue), string(common.Servicename), false, false, false, 20, h.processEventRun); errConsume != nil {
+		if errConsume := h.sockHandler.ConsumeMessage(context.Background(), string(h.subscribeQueue), string(common.Servicename), false, false, false, ConsumerWorkers, h.processEventRun); errConsume != nil {
 			logrus.Errorf("Could not consume the subscribed evnet message correctly. err: %v", errConsume)
 		}
 	}()

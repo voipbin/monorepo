@@ -38,7 +38,7 @@ func Test_Run(t *testing.T) {
 	}
 	gomock.InOrder(calls...)
 
-	mockSock.EXPECT().ConsumeMessage(gomock.Any(), string(subscribeQueue), gomock.Any(), false, false, false, 20, gomock.Any()).Return(nil).AnyTimes()
+	mockSock.EXPECT().ConsumeMessage(gomock.Any(), string(subscribeQueue), gomock.Any(), false, false, false, ConsumerWorkers, gomock.Any()).Return(nil).AnyTimes()
 
 	if err := h.Run(); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)

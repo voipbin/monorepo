@@ -48,7 +48,7 @@ func Test_Run_cov2_consumeError(t *testing.T) {
 	mockSock.EXPECT().QueueSubscribe("test-queue", string(commonoutline.QueueNameAsteriskEventAll)).Return(nil)
 	mockSock.EXPECT().TopicCreateWithKind(string(commonoutline.QueueNameEvent), "topic").Return(nil)
 	mockSock.EXPECT().QueueBind("test-queue", gomock.Any(), string(commonoutline.QueueNameEvent), false, nil).Return(nil).Times(len(topicPatterns))
-	mockSock.EXPECT().ConsumeMessage(gomock.Any(), "test-queue", gomock.Any(), false, false, false, 20, gomock.Any()).Return(errors.New("consume failed"))
+	mockSock.EXPECT().ConsumeMessage(gomock.Any(), "test-queue", gomock.Any(), false, false, false, ConsumerWorkers, gomock.Any()).Return(errors.New("consume failed"))
 
 	if err := h.Run(); err != nil {
 		t.Fatalf("Wrong match. expect: nil, got: %v", err)

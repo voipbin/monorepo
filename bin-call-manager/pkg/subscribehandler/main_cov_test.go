@@ -144,7 +144,7 @@ func Test_Run_cov(t *testing.T) {
 			var wg sync.WaitGroup
 			if tt.expectConsume {
 				wg.Add(1)
-				mockSock.EXPECT().ConsumeMessage(gomock.Any(), "queue-cov", gomock.Any(), false, false, false, 20, gomock.Any()).DoAndReturn(
+				mockSock.EXPECT().ConsumeMessage(gomock.Any(), "queue-cov", gomock.Any(), false, false, false, ConsumerWorkers, gomock.Any()).DoAndReturn(
 					func(context.Context, string, string, bool, bool, bool, int, sock.CbMsgConsume) error {
 						wg.Done()
 						return nil
