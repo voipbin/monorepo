@@ -17,6 +17,8 @@ import (
 	_ "github.com/go-sql-driver/mysql"
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
@@ -68,14 +70,22 @@ func main() {
 }
 
 // databasePool is the connection pool setting of one call-manager instance.
-// The open limit stays above the number of concurrent transaction holders (RPC workers) so that a
-// transaction waiting for a second connection cannot deadlock, and the idle limit covers the
-// worker concurrency so that connections are not closed and reopened under load.
+// The open limit stays above the worst case use of subscribe workers (one connection each) plus RPC
+// workers that hold a transaction (two connections each), so that a transaction waiting for a
+// second connection cannot deadlock, and the idle limit covers both worker counts plus a spare so
+// that connections are not closed and reopened under load. Test_databasePool_sizing pins these
+// relations; change the worker counts and the pool together.
 var databasePool = commondatabasehandler.PoolConfig{
 	MaxOpenConns:    48,
-	MaxIdleConns:    32,
+	MaxIdleConns:    36,
 	ConnMaxLifetime: 30 * time.Minute,
 	ConnMaxIdleTime: 10 * time.Minute,
+}
+
+// registerDBStats exposes the connection pool statistics of the database (in use, idle, wait count
+// and wait duration, closed by the limits) as go_sql_* metrics with the db_name label.
+func registerDBStats(reg prometheus.Registerer, db *sql.DB) {
+	reg.MustRegister(collectors.NewDBStatsCollector(db, "call-manager"))
 }
 
 func runCommand(cmd *cobra.Command, args []string) error {
@@ -97,6 +107,7 @@ func runCommand(cmd *cobra.Command, args []string) error {
 		return errors.Wrapf(err, "could not connect to database")
 	}
 	defer commondatabasehandler.Close(sqlDB)
+	registerDBStats(prometheus.DefaultRegisterer, sqlDB)
 
 	// apply the schema migrations of the owned tables before the cache and anything else use them
 	if errMigrate := migrationhandler.Run(cfg.DatabaseDSN, migrations.FS, migrations.VersionTable); errMigrate != nil {

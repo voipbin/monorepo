@@ -175,7 +175,7 @@ func Test_Run_cov2(t *testing.T) {
 		defer restore()
 
 		mockSock.EXPECT().QueueCreate("test-queue", "normal").Return(nil)
-		mockSock.EXPECT().ConsumeRPC(gomock.Any(), "test-queue", gomock.Any(), false, false, false, 10, gomock.Any()).Return(errors.New("consume failed"))
+		mockSock.EXPECT().ConsumeRPC(gomock.Any(), "test-queue", gomock.Any(), false, false, false, ConsumerWorkers, gomock.Any()).Return(errors.New("consume failed"))
 
 		if err := h.Run("test-queue", ""); err != nil {
 			t.Fatalf("Wrong match. expect: nil, got: %v", err)

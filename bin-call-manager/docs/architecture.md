@@ -59,7 +59,7 @@ graph TD
 
 ## Request Routing
 
-Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `listenhandler` matches each request's URI against regex patterns and dispatches to the appropriate handler function.
+Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `listenhandler` matches each request's URI against regex patterns and dispatches to the appropriate handler function. The queue is consumed by `listenhandler.ConsumerWorkers` workers per instance (the prefetch follows this value); each worker can hold a database transaction, so the connection pool in `cmd/call-manager` is sized from it.
 
 | Route Pattern | Method | Description |
 |---------------|--------|-------------|
@@ -148,7 +148,7 @@ Separately, the `asterisk.all.event` fanout subscription is permanently retained
 |--------------------------|--------------------|
 | `asterisk.all.event` | Asterisk media server (via asterisk-proxy) |
 
-Inside `Run()`, the asterisk fanout subscribe (above) runs first, as a standalone statement. Then the topic-exchange migration block runs synchronously, before `ConsumeMessage`: an idempotent declare of `bin-manager.event`, followed by an unconditional bind of every `topicPatterns` entry. The old fanout `QueueSubscribe` calls for `bin-manager.customer-manager.event`, `bin-manager.flow-manager.event`, and `bin-manager.sentinel-manager.event`, along with the fanout-unbind step that used to follow a successful topic bind, have been **removed from `Run()` entirely (VOIP-1407)**. A topic declare or bind failure now returns a fatal error from `Run()` immediately; there is no fanout fallback left to degrade to for these three publishers. (The now-obsolete `TopicCreate` guard that used to declare `bin-manager.sentinel-manager.event` ahead of a fanout `QueueSubscribe`, for non-Kubernetes deployments where sentinel-manager is never running, was removed along with that fanout loop — the topic exchange `bin-manager.event` is declared unconditionally by `Run()` regardless of which publishers are deployed, so no equivalent guard is needed for the topic-pattern bind.)
+Inside `Run()`, the asterisk fanout subscribe (above) runs first, as a standalone statement. Then the topic-exchange migration block runs synchronously, before `ConsumeMessage` (consumed by `subscribehandler.ConsumerWorkers` workers per instance; the prefetch of the queue follows this value, and the connection pool in `cmd/call-manager` is sized from it, see Operations): an idempotent declare of `bin-manager.event`, followed by an unconditional bind of every `topicPatterns` entry. The old fanout `QueueSubscribe` calls for `bin-manager.customer-manager.event`, `bin-manager.flow-manager.event`, and `bin-manager.sentinel-manager.event`, along with the fanout-unbind step that used to follow a successful topic bind, have been **removed from `Run()` entirely (VOIP-1407)**. A topic declare or bind failure now returns a fatal error from `Run()` immediately; there is no fanout fallback left to degrade to for these three publishers. (The now-obsolete `TopicCreate` guard that used to declare `bin-manager.sentinel-manager.event` ahead of a fanout `QueueSubscribe`, for non-Kubernetes deployments where sentinel-manager is never running, was removed along with that fanout loop — the topic exchange `bin-manager.event` is declared unconditionally by `Run()` regardless of which publishers are deployed, so no equivalent guard is needed for the topic-pattern bind.)
 
 ## Channel Reuse
 
