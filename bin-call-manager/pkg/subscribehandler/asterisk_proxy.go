@@ -60,6 +60,7 @@ func (h *subscribeHandler) processEventAsteriskProxy(ctx context.Context, m *soc
 	}
 	elapsed := time.Since(start)
 	promARIProcessTime.WithLabelValues(event.AsteriskID, string(event.Type)).Observe(float64(elapsed.Milliseconds()))
+	promARIProcessSeconds.WithLabelValues(event.AsteriskID, string(event.Type)).Observe(elapsed.Seconds())
 
 	return nil
 }

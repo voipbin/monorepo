@@ -85,7 +85,7 @@ func (h *handler) OutboundConfigCreate(ctx context.Context, c *outboundconfig.Ou
 		return fmt.Errorf("could not build query. OutboundConfigCreate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		log.Errorf("Could not create outbound_config. err: %v", err)
 		return err
 	}
@@ -108,7 +108,7 @@ func (h *handler) OutboundConfigDelete(ctx context.Context, id uuid.UUID) error 
 		return fmt.Errorf("could not build query. OutboundConfigDelete. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		log.Errorf("Could not delete outbound_config. err: %v", err)
 		return err
 	}
@@ -133,7 +133,7 @@ func (h *handler) outboundConfigGetBy(ctx context.Context, funcName string, pred
 		return nil, fmt.Errorf("could not build query. %s. err: %w", funcName, err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		log.Errorf("Could not get outbound_config. err: %v", err)
 		return nil, err
@@ -220,7 +220,7 @@ func (h *handler) OutboundConfigUpdate(ctx context.Context, id uuid.UUID, req *o
 		return nil, fmt.Errorf("could not build query. OutboundConfigUpdate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		log.Errorf("Could not update outbound_config. err: %v", err)
 		return nil, err
 	}
@@ -252,7 +252,7 @@ func (h *handler) OutboundConfigList(ctx context.Context, customerID uuid.UUID, 
 		return nil, fmt.Errorf("could not build query. OutboundConfigList. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		log.Errorf("Could not list call_outbound_configs. err: %v", err)
 		return nil, err

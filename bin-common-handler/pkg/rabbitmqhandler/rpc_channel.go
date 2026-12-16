@@ -172,8 +172,9 @@ func (r *rabbit) RequestPublishOnRPCChannel(ctx context.Context, queueName strin
 	s := &r.rpc
 	s.init()
 
+	publishedAt := time.Now().UnixNano() // taken before the semaphore wait and a channel open, so the sojourn contains them (VOIP-1794)
 	start := s.timeNow()
-	body, err := r.rpcRoundTrip(ctx, queueName, reqMsg)
+	body, err := r.rpcRoundTrip(ctx, queueName, reqMsg, publishedAt)
 	if err == nil {
 		var response sock.Response
 		if errUnmarshal := json.Unmarshal(body, &response); errUnmarshal != nil {
@@ -197,7 +198,7 @@ func (r *rabbit) RequestPublishOnRPCChannel(ctx context.Context, queueName strin
 }
 
 // rpcRoundTrip publishes the request on the RPC channel and waits for the response body.
-func (r *rabbit) rpcRoundTrip(ctx context.Context, queueName string, reqMsg []byte) ([]byte, error) {
+func (r *rabbit) rpcRoundTrip(ctx context.Context, queueName string, reqMsg []byte, publishedAt int64) ([]byte, error) {
 	s := &r.rpc
 
 	// select picks at random when both are ready, so a canceled ctx is checked first.
@@ -218,7 +219,7 @@ func (r *rabbit) rpcRoundTrip(ctx context.Context, queueName string, reqMsg []by
 	id := s.nextID()
 	res := make(chan rpcResult, 1)
 
-	rc, err := r.rpcRegisterAndPublishLocked(queueName, reqMsg, id, res) //nolint:contextcheck // the publish intentionally ignores ctx, which bounds the lock wait and the response wait
+	rc, err := r.rpcRegisterAndPublishLocked(queueName, reqMsg, id, publishedAt, res) //nolint:contextcheck // the publish intentionally ignores ctx, which bounds the lock wait and the response wait
 	<-s.sem
 	if err != nil {
 		return nil, err
@@ -239,7 +240,7 @@ func (r *rabbit) rpcRoundTrip(ctx context.Context, queueName string, reqMsg []by
 
 // rpcRegisterAndPublishLocked gets the channel, registers the waiting RPC on it and publishes the
 // request on the same channel. The sem must be held.
-func (r *rabbit) rpcRegisterAndPublishLocked(queueName string, reqMsg []byte, id string, res chan rpcResult) (*rpcChannel, error) {
+func (r *rabbit) rpcRegisterAndPublishLocked(queueName string, reqMsg []byte, id string, publishedAt int64, res chan rpcResult) (*rpcChannel, error) {
 	s := &r.rpc
 
 	rc, err := r.rpcChannelGetLocked()
@@ -277,6 +278,7 @@ func (r *rabbit) rpcRegisterAndPublishLocked(queueName string, reqMsg []byte, id
 			ReplyTo:       replyToDirect,
 			CorrelationId: id,
 			Body:          reqMsg,
+			Headers:       publishedAtHeaders(publishedAt),
 		},
 	)
 	if err != nil {

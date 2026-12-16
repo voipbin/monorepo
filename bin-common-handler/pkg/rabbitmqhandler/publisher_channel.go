@@ -149,9 +149,11 @@ func (r *rabbit) EventPublishOnPublisherChannel(exchange string, key string, evt
 		return err
 	}
 
+	// the publish time is taken before the channel lock and a channel open, so the sojourn contains them (VOIP-1794).
 	return r.publishTimed(&r.publisher, publisherMetricSet, exchange, key, amqp.Publishing{
 		ContentType:  "text/plain",
 		Body:         message,
+		Headers:      publishedAtHeaders(time.Now().UnixNano()),
 		DeliveryMode: amqp.Transient,
 	})
 }

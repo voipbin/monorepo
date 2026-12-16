@@ -83,7 +83,7 @@ func (h *handler) ConfbridgeCreate(ctx context.Context, cb *confbridge.Confbridg
 		return fmt.Errorf("could not build query. ConfbridgeCreate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		return fmt.Errorf("could not execute. ConfbridgeCreate. err: %w", err)
 	}
 
@@ -115,7 +115,7 @@ func (h *handler) confbridgeGetFromDB(ctx context.Context, id uuid.UUID) (*confb
 		return nil, fmt.Errorf("could not build sql. confbridgeGetFromDB. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. ConfbridgeGetFromDB. err: %w", err)
 	}
@@ -193,7 +193,7 @@ func (h *handler) ConfbridgeGetByBridgeID(ctx context.Context, bridgeID string) 
 		return nil, fmt.Errorf("could not build sql. ConfbridgeGetByBridgeID. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. ConfbridgeGetByBridgeID. err: %w", err)
 	}
@@ -241,7 +241,7 @@ func (h *handler) ConfbridgeList(ctx context.Context, size uint64, token string,
 		return nil, fmt.Errorf("could not build query. ConfbridgeGets. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. ConfbridgeGets. err: %w", err)
 	}
@@ -287,7 +287,7 @@ func (h *handler) ConfbridgeUpdate(ctx context.Context, id uuid.UUID, fields map
 		return fmt.Errorf("ConfbridgeUpdate: build SQL failed: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err := execContext(ctx, h.db, sqlStr, args...); err != nil {
 		return fmt.Errorf("ConfbridgeUpdate: exec failed: %w", err)
 	}
 
@@ -340,7 +340,7 @@ func (h *handler) ConfbridgeAddRecordingIDs(ctx context.Context, id uuid.UUID, r
 		return fmt.Errorf("could not build query. ConfbridgeAddRecordingIDs. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. ConfbridgeAddRecordingIDs. err: %w", err)
 	}
 
@@ -368,7 +368,7 @@ func (h *handler) ConfbridgeAddExternalMediaID(ctx context.Context, id, external
 		return fmt.Errorf("could not build query. ConfbridgeAddExternalMediaID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. ConfbridgeAddExternalMediaID. err: %w", err)
 	}
 
@@ -397,7 +397,7 @@ func (h *handler) ConfbridgeRemoveExternalMediaID(ctx context.Context, id, exter
 		return fmt.Errorf("could not build query. ConfbridgeRemoveExternalMediaID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. ConfbridgeRemoveExternalMediaID. err: %w", err)
 	}
 
@@ -431,7 +431,7 @@ func (h *handler) ConfbridgeAddChannelCallID(ctx context.Context, id uuid.UUID, 
 		return fmt.Errorf("could not build query. ConfbridgeAddChannelCallID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. ConfbridgeAddChannelCallID. err: %w", err)
 	}
 
@@ -464,7 +464,7 @@ func (h *handler) ConfbridgeRemoveChannelCallID(ctx context.Context, id uuid.UUI
 		return fmt.Errorf("could not build query. ConfbridgeRemoveChannelCallID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. ConfbridgeRemoveChannelCallID. err: %w", err)
 	}
 

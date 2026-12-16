@@ -69,7 +69,7 @@ func (h *handler) CallDialrouteStats(ctx context.Context, ids []uuid.UUID, start
 		return nil, fmt.Errorf("could not build query. CallDialrouteStats. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. CallDialrouteStats. err: %w", err)
 	}

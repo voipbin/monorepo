@@ -6,9 +6,16 @@ import (
 	"fmt"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 )
+
+// publishedAtHeaders returns the headers that carry the publish time of a message (VOIP-1794). The consumer reads
+// the time to observe the queue sojourn. Only the publishes that do not wait on purpose carry it.
+func publishedAtHeaders(publishedAt int64) amqp.Table {
+	return amqp.Table{headerPublishedAt: publishedAt}
+}
 
 // PublishMessage sends a message to rabbitmq
 func (r *rabbit) publishExchange(exchange, key string, message []byte, headers amqp.Table, deliveryMode uint8) error {
@@ -45,6 +52,7 @@ func (r *rabbit) publishExchange(exchange, key string, message []byte, headers a
 
 // RequestPublish publishes request message and returns response.
 func (r *rabbit) RequestPublish(ctx context.Context, queueName string, req *sock.Request) (*sock.Response, error) {
+	publishedAt := time.Now().UnixNano() // taken before the channel open, so the sojourn contains it
 
 	reqMsg, err := json.Marshal(req)
 	if err != nil {
@@ -101,6 +109,7 @@ func (r *rabbit) RequestPublish(ctx context.Context, queueName string, req *sock
 			ContentType: "text/plain",
 			ReplyTo:     resQueue.Name,
 			Body:        reqMsg,
+			Headers:     publishedAtHeaders(publishedAt),
 		},
 	)
 	if err != nil {
@@ -121,6 +130,8 @@ func (r *rabbit) RequestPublish(ctx context.Context, queueName string, req *sock
 
 // EventPublish sends a message to rabbitmq
 func (r *rabbit) EventPublish(exchange string, key string, evt *sock.Event) error {
+	publishedAt := time.Now().UnixNano() // taken before the channel open, so the sojourn contains it
+
 	message, err := json.Marshal(evt)
 	if err != nil {
 		return err
@@ -130,7 +141,7 @@ func (r *rabbit) EventPublish(exchange string, key string, evt *sock.Event) erro
 	// here -- durability of the platform's general event-publish path is a
 	// separate, pre-existing gap tracked outside VOIP-1233 (see design doc
 	// docs/plans/2026-07-12-voip-1233-rabbitmq-ack-after-process-design.md §4.2).
-	return r.publishExchange(exchange, key, message, nil, amqp.Transient)
+	return r.publishExchange(exchange, key, message, publishedAtHeaders(publishedAt), amqp.Transient)
 }
 
 // RequestPublishWithDelay sends a delayed request to the rabbitmq exchange

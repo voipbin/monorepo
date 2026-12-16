@@ -7,6 +7,7 @@ import (
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	"strconv"
+	"time"
 
 	amqp "github.com/rabbitmq/amqp091-go"
 	"github.com/sirupsen/logrus"
@@ -63,7 +64,7 @@ func (r *rabbit) startConsumers(reg *consumerRegistration) error {
 		case consumerTypeMessage:
 			go r.consumeMessageWorker(messages, reg.queueName, reg.cbMessage)
 		case consumerTypeRPC:
-			go r.consumeRPCWorker(messages, reg.cbRPC, reg.replyOnReplier)
+			go r.consumeRPCWorker(messages, reg.queueName, reg.cbRPC, reg.replyOnReplier)
 		}
 	}
 
@@ -121,9 +122,55 @@ func (r *rabbit) registerConsumer(reg *consumerRegistration) error {
 
 func (r *rabbit) consumeMessageWorker(messages <-chan amqp.Delivery, queueName string, messageConsume sock.CbMsgConsume) {
 	for message := range messages {
-		err := r.executeConsumeMessage(message, messageConsume)
-		r.ackOrRetry(message, queueName, err)
+		r.consumeOne(message, queueName, messageConsume)
 	}
+}
+
+// consumeOne handles one delivery of an event worker and observes the worker side metrics (VOIP-1794): the queue
+// sojourn, the inflight gauge and the time the worker is occupied by the message.
+func (r *rabbit) consumeOne(message amqp.Delivery, queueName string, messageConsume sock.CbMsgConsume) {
+	taken := time.Now()
+	sojournObserve(queueName, message, taken)
+
+	promConsumeInflight.WithLabelValues(queueName).Inc()
+	defer func() {
+		promConsumeInflight.WithLabelValues(queueName).Dec()
+		promConsumeTotal.WithLabelValues(queueName).Observe(time.Since(taken).Seconds())
+	}()
+
+	err := r.executeConsumeMessage(message, queueName, taken, messageConsume)
+	r.ackOrRetry(message, queueName, err)
+}
+
+// sojournObserve observes the time between the publish of the message and now (the moment a worker took it) in
+// promConsumeSojourn. A delivery that cannot give a reliable value is counted in promConsumeSojournSkipped instead.
+func sojournObserve(queueName string, message amqp.Delivery, now time.Time) {
+	if message.Redelivered {
+		// the original header stays on a redelivery, so the value would contain the time of the failed delivery.
+		promConsumeSojournSkipped.WithLabelValues(queueName, sojournSkipRedelivery).Inc()
+		return
+	}
+
+	v, ok := message.Headers[headerPublishedAt]
+	if !ok {
+		promConsumeSojournSkipped.WithLabelValues(queueName, sojournSkipMissing).Inc()
+		return
+	}
+
+	publishedAt, ok := v.(int64)
+	if !ok {
+		promConsumeSojournSkipped.WithLabelValues(queueName, sojournSkipInvalid).Inc()
+		return
+	}
+
+	sojourn := now.UnixNano() - publishedAt
+	if sojourn < 0 {
+		// the clock of the publisher host is ahead of this host.
+		promConsumeSojournSkipped.WithLabelValues(queueName, sojournSkipFuture).Inc()
+		return
+	}
+
+	promConsumeSojourn.WithLabelValues(queueName).Observe(float64(sojourn) / float64(time.Second))
 }
 
 // ackOrRetry acknowledges a successfully processed event message, or applies
@@ -132,6 +179,13 @@ func (r *rabbit) consumeMessageWorker(messages <-chan amqp.Delivery, queueName s
 // for the full design rationale.
 func (r *rabbit) ackOrRetry(message amqp.Delivery, queueName string, processErr error) {
 	log := logrus.WithFields(logrus.Fields{"func": "ackOrRetry", "queue": queueName})
+
+	// every return path observes the time once with the kind of the path taken (VOIP-1794).
+	kind := ackKindAck
+	start := time.Now()
+	defer func() {
+		promConsumeAckOrRetry.WithLabelValues(queueName, kind).Observe(time.Since(start).Seconds())
+	}()
 
 	if processErr == nil {
 		if err := message.Ack(false); err != nil {
@@ -143,6 +197,7 @@ func (r *rabbit) ackOrRetry(message amqp.Delivery, queueName string, processErr 
 	retryCount := getRetryCount(message.Headers) // 0 if header absent/malformed
 
 	if retryCount >= maxEventRetries {
+		kind = ackKindDrop
 		log.Errorf("Message processing failed after %d retries, dropping. err: %v", maxEventRetries, processErr)
 		promEventDropped.WithLabelValues(queueName).Inc()
 		if err := message.Ack(false); err != nil {
@@ -157,6 +212,8 @@ func (r *rabbit) ackOrRetry(message amqp.Delivery, queueName string, processErr 
 	// retry instead of a backed-off one -- never silent loss.
 	headers := cloneHeaders(message.Headers)
 	headers[headerRetryCount] = retryCount + 1
+	// the retry copy waits on purpose, so it must not carry the publish time of the original (the wait is not a queue sojourn).
+	delete(headers, headerPublishedAt)
 	delayMs := retryBackoff[retryCount]
 
 	log.Warnf("Message processing failed, scheduling retry %d/%d in %dms. err: %v", retryCount+1, maxEventRetries, delayMs, processErr)
@@ -166,19 +223,25 @@ func (r *rabbit) ackOrRetry(message amqp.Delivery, queueName string, processErr 
 	// internal wait state for up to 120s (the longest backoff step). Without
 	// explicit persistence it would be transient and could be silently lost
 	// on a broker restart during that window, defeating the point of this fix.
-	if errPub := r.publishExchange(string(commonoutline.QueueNameDelay), queueName, message.Body, headers, amqp.Persistent); errPub != nil {
+	publish := r.publishExchange
+	if r.publishDelayed != nil {
+		publish = r.publishDelayed // test seam
+	}
+	if errPub := publish(string(commonoutline.QueueNameDelay), queueName, message.Body, headers, amqp.Persistent); errPub != nil {
 		// Fall back to an immediate Nack(requeue=true): note this is NOT
 		// counted as a scheduled retry (no promEventRetried increment) --
 		// it's an untimed immediate requeue, distinct from the backed-off
 		// retry this metric is meant to track. Counting it here would
 		// over-report scheduled-retry volume during a broker/publish outage
 		// (PR review round-1 finding).
+		kind = ackKindRequeue
 		log.Errorf("Could not schedule delayed retry, falling back to immediate requeue. err: %v", errPub)
 		if err := message.Nack(false, true); err != nil {
 			log.Errorf("Error nacking (fallback requeue) message: %v", err)
 		}
 		return
 	}
+	kind = ackKindRetry
 	promEventRetried.WithLabelValues(queueName, strconv.Itoa(retryCount+1)).Inc()
 
 	if err := message.Ack(false); err != nil {
@@ -213,14 +276,18 @@ func cloneHeaders(h amqp.Table) amqp.Table {
 	return out
 }
 
-// executeConsumeMessage runs the callback with the given amqp message
-func (r *rabbit) executeConsumeMessage(message amqp.Delivery, messageConsume sock.CbMsgConsume) error {
+// executeConsumeMessage runs the callback with the given amqp message. taken is the moment the worker took the delivery.
+func (r *rabbit) executeConsumeMessage(message amqp.Delivery, queueName string, taken time.Time, messageConsume sock.CbMsgConsume) error {
 	var event sock.Event
 
-	if err := json.Unmarshal(message.Body, &event); err != nil {
-		return fmt.Errorf("could out unmarshal the message. err: %w", err)
+	unmarshalStart := time.Now()
+	errUnmarshal := json.Unmarshal(message.Body, &event)
+	promConsumeUnmarshal.WithLabelValues(queueName).Observe(time.Since(unmarshalStart).Seconds())
+	if errUnmarshal != nil {
+		return fmt.Errorf("could out unmarshal the message. err: %w", errUnmarshal)
 	}
 
+	promConsumeDeliverToStart.WithLabelValues(queueName).Observe(time.Since(taken).Seconds())
 	if err := messageConsume(&event); err != nil {
 		return fmt.Errorf("message consumer returns error. err: %w", err)
 	}
@@ -253,12 +320,13 @@ func (r *rabbit) ConsumeRPC(ctx context.Context, queueName string, consumerName 
 	return nil
 }
 
-func (r *rabbit) consumeRPCWorker(messages <-chan amqp.Delivery, cbConsume sock.CbMsgRPC, replyOnReplier bool) {
+func (r *rabbit) consumeRPCWorker(messages <-chan amqp.Delivery, queueName string, cbConsume sock.CbMsgRPC, replyOnReplier bool) {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "consumeMessageWorker",
 	})
 
 	for message := range messages {
+		sojournObserve(queueName, message, time.Now())
 
 		// note: The RPC path intentionally keeps ack-before-process. Unlike
 		// the event path, RPC failures are already observable to the caller

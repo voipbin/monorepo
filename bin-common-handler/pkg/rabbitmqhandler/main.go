@@ -141,6 +141,10 @@ type rabbit struct {
 
 	// rpc is the RPC channel of RequestPublishOnRPCChannel (VOIP-1783). Its zero value is usable.
 	rpc rpcState
+
+	// publishDelayed replaces publishExchange for the delayed retry copy of ackOrRetry. It is a test seam (VOIP-1794);
+	// nil means publishExchange.
+	publishDelayed func(exchange, key string, message []byte, headers amqp.Table, deliveryMode uint8) error
 }
 
 type queue struct {

@@ -70,7 +70,7 @@ func (h *handler) RecordingCreate(ctx context.Context, c *recording.Recording) e
 		return fmt.Errorf("could not build query. RecordingCreate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		return fmt.Errorf("could not execute query. RecordingCreate. err: %w", err)
 	}
 
@@ -102,7 +102,7 @@ func (h *handler) recordingGetFromDB(ctx context.Context, id uuid.UUID) (*record
 		return nil, fmt.Errorf("could not build sql. recordingGetFromDB. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. recordingGetFromDB. err: %w", err)
 	}
@@ -178,7 +178,7 @@ func (h *handler) RecordingGetByRecordingName(ctx context.Context, recordingName
 		return nil, fmt.Errorf("could not build sql. RecordingGetByRecordingName. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. RecordingGetByRecordingName. err: %w", err)
 	}
@@ -226,7 +226,7 @@ func (h *handler) RecordingList(ctx context.Context, size uint64, token string, 
 		return nil, fmt.Errorf("could not build query. RecordingGets. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. RecordingGets. err: %w", err)
 	}
@@ -275,7 +275,7 @@ func (h *handler) RecordingUpdate(ctx context.Context, id uuid.UUID, fields map[
 		return fmt.Errorf("RecordingUpdate: build SQL failed: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err := execContext(ctx, h.db, sqlStr, args...); err != nil {
 		return fmt.Errorf("RecordingUpdate: exec failed: %w", err)
 	}
 
@@ -352,7 +352,7 @@ func (h *handler) RecordingSetStatusStoppingIfActive(ctx context.Context, id uui
 		return false, fmt.Errorf("RecordingSetStatusStoppingIfActive: build SQL failed: %w", err)
 	}
 
-	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	result, err := execContext(ctx, h.db, sqlStr, args...)
 	if err != nil {
 		return false, fmt.Errorf("RecordingSetStatusStoppingIfActive: exec failed: %w", err)
 	}

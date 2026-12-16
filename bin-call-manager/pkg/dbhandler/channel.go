@@ -74,7 +74,7 @@ func (h *handler) channelUpdate(ctx context.Context, id string, fields map[chann
 		return fmt.Errorf("channelUpdate: build SQL failed: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("channelUpdate: exec failed: %w", err)
 	}
 
@@ -114,7 +114,7 @@ func (h *handler) ChannelCreate(ctx context.Context, c *channel.Channel) error {
 		return fmt.Errorf("ChannelCreate: could not build query. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		return fmt.Errorf("ChannelCreate: Could not execute query. err: %w", err)
 	}
 
@@ -191,7 +191,7 @@ func (h *handler) ChannelSetDataItem(ctx context.Context, id string, key string,
 		return fmt.Errorf("could not build query. ChannelSetDataItem. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. ChannelSetDataItem. err: %w", err)
 	}
 
@@ -328,7 +328,7 @@ func (h *handler) channelGetFromDB(ctx context.Context, id string) (*channel.Cha
 		return nil, fmt.Errorf("could not build sql. channelGetFromDB. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. ChannelGet. err: %w", err)
 	}
@@ -428,7 +428,7 @@ func (h *handler) ChannelList(ctx context.Context, size uint64, token string, fi
 		return nil, fmt.Errorf("could not build query. ChannelList. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not query. ChannelList. query: %s, err: %v", query, err)
 	}
@@ -481,7 +481,7 @@ func (h *handler) ChannelGetsForRecovery(
 		return nil, fmt.Errorf("could not build query. ChannelGetsForRecovery. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not query. query: %s, err: %v", query, err)
 	}

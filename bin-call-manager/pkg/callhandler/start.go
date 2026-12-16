@@ -27,6 +27,7 @@ import (
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/common"
 	"monorepo/bin-call-manager/pkg/dbhandler"
+	"monorepo/bin-call-manager/pkg/stasismetric"
 )
 
 // list of application name
@@ -239,7 +240,9 @@ func (h *callHandler) startContextIncomingCall(ctx context.Context, cn *channel.
 	log.Infof("Executing startHandlerContextIncomingCall. data: %v", cn.StasisData)
 
 	// set the call durationtimeout
+	stage := stasismetric.Start(stasismetric.StageDelayedHangupSet)
 	_, err := h.channelHandler.HangingUpWithDelay(ctx, cn.ID, ari.ChannelCauseCallDurationTimeout, defaultTimeoutCallDuration)
+	stage.Done()
 	if err != nil {
 		// could not send the delayed hangup request.
 		// but we don't do anything here. just write log.
@@ -291,7 +294,9 @@ func (h *callHandler) startContextOutgoingCall(ctx context.Context, cn *channel.
 	log = log.WithField("call_id", callID.String())
 
 	// set the call durationtimeout
+	stage := stasismetric.Start(stasismetric.StageDelayedHangupSet)
 	_, err := h.channelHandler.HangingUpWithDelay(ctx, cn.ID, ari.ChannelCauseCallDurationTimeout, defaultTimeoutCallDuration)
+	stage.Done()
 	if err != nil {
 		// could not send the delayed hangup request.
 		// but we don't do anything here. just write log.
@@ -299,14 +304,19 @@ func (h *callHandler) startContextOutgoingCall(ctx context.Context, cn *channel.
 	}
 
 	// create call bridge
+	stage = stasismetric.Start(stasismetric.StageBridgeAdd)
 	bridgeID, err := h.addCallBridge(ctx, cn, callID, h.utilHandler.UUIDCreate().String())
+	stage.Done()
 	if err != nil {
 		log.Errorf("Could not add the channel to the join bridge. err: %v", err)
 		_, _ = h.HangingUp(ctx, callID, call.HangupReasonNormal)
 		return errors.Wrap(err, "could not add the channel to the join bridge")
 	}
 
-	if errSet := h.db.CallSetBridgeID(ctx, callID, bridgeID); errSet != nil {
+	stage = stasismetric.Start(stasismetric.StageBridgeIDSet)
+	errSet := h.db.CallSetBridgeID(ctx, callID, bridgeID)
+	stage.Done()
+	if errSet != nil {
 		log.Errorf("Could not set call bridge id. err: %v", errSet)
 		// the call does not know the bridge, so the hangup cannot destroy it.
 		_ = h.bridgeHandler.Destroy(ctx, bridgeID)
@@ -315,7 +325,10 @@ func (h *callHandler) startContextOutgoingCall(ctx context.Context, cn *channel.
 	}
 
 	// dial
-	if errDial := h.channelHandler.Dial(ctx, cn.ID, cn.ID, defaultDialTimeout); errDial != nil {
+	stage = stasismetric.Start(stasismetric.StageDial)
+	errDial := h.channelHandler.Dial(ctx, cn.ID, cn.ID, defaultDialTimeout)
+	stage.Done()
+	if errDial != nil {
 		log.Errorf("Could not dial the channel. err: %v", errDial)
 		_, _ = h.HangingUp(ctx, callID, call.HangupReasonNormal)
 		return errors.Wrap(errDial, "could not dial the channel")
@@ -601,7 +614,9 @@ func (h *callHandler) startIncomingDomainTypePSTN(ctx context.Context, cn *chann
 		nmnumber.FieldNumber:  destination.Target,
 		nmnumber.FieldDeleted: false,
 	}
+	stage := stasismetric.Start(stasismetric.StageNumberLookup)
 	numbs, err := h.reqHandler.NumberV1NumberList(ctx, "", 1, filters)
+	stage.Done()
 	if err != nil {
 		log.Errorf("Could not get numbers info. err: %v", err)
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination) // return 404. destination not found
@@ -644,7 +659,9 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	id := h.utilHandler.UUIDCreate()
 
 	// validate customer status
+	stage := stasismetric.Start(stasismetric.StageCustomerValidate)
 	cs, validStatus := h.ValidateCustomerStatusIncoming(ctx, customerID)
+	stage.Done()
 	if !validStatus {
 		log.Errorf("Customer account is not active. Rejecting incoming call. customer_id: %s", customerID)
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseCallRejected) // return 403. policy rejection
@@ -653,14 +670,19 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	log.WithField("customer_id", customerID).Debugf("Retrieved customer info. customer_id: %s", customerID)
 
 	// validate balance
-	if validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionIncoming, *source, *destination); !validBalance {
+	stage = stasismetric.Start(stasismetric.StageBalanceValidate)
+	validBalance := h.ValidateCustomerBalance(ctx, id, customerID, call.DirectionIncoming, *source, *destination)
+	stage.Done()
+	if !validBalance {
 		log.Errorf("Could not pass the balance validation. customer_id: %s", customerID)
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNetworkOutOfOrder) // return 500. server error
 		return
 	}
 
 	// create call bridge
+	stage = stasismetric.Start(stasismetric.StageBridgeAdd)
 	callBridgeID, err := h.addCallBridge(ctx, cn, id, h.utilHandler.UUIDCreate().String())
+	stage.Done()
 	if err != nil {
 		log.Errorf("Could not add the channel to the join bridge. err: %v", err)
 		_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNetworkOutOfOrder) // return 500. server error
@@ -673,14 +695,18 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 		ownerType, ownerID = owner.ownerType, owner.ownerID
 	} else {
 		var errOwner error
+		stage = stasismetric.Start(stasismetric.StageOwnerResolve)
 		ownerType, ownerID, errOwner = h.getAddressOwner(ctx, customerID, source)
+		stage.Done()
 		if errOwner != nil {
 			log.Errorf("Could not get the address owner. err: %v", errOwner)
 		}
 	}
 
 	// create activeflow
+	stage = stasismetric.Start(stasismetric.StageActiveflowCreate)
 	af, err := h.reqHandler.FlowV1ActiveflowCreate(ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeCall, id, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone)
+	stage.Done()
 	if err != nil {
 		log.Errorf("Could not create an activeflow. err: %v", err)
 		// no call exists yet, so the hangup of the channel cannot destroy the call bridge.
@@ -712,6 +738,7 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	}
 
 	status := call.GetStatusByChannelState(cn.State)
+	stage = stasismetric.Start(stasismetric.StageCallCreate)
 	c, err := h.Create(
 		ctx,
 
@@ -744,6 +771,7 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 
 		callMetadata,
 	)
+	stage.Done()
 	if err != nil {
 		log.Errorf("Could not create a call info. call_id: %s, err: %v", id, err)
 		// no call exists, so the hangup of the channel cannot destroy the call bridge.
@@ -761,7 +789,10 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	}
 
 	// set variables
-	if errVariables := h.setVariablesCall(ctx, c); errVariables != nil {
+	stage = stasismetric.Start(stasismetric.StageVariablesSet)
+	errVariables := h.setVariablesCall(ctx, c)
+	stage.Done()
+	if errVariables != nil {
 		log.Errorf("Could not set variables. err: %v", errVariables)
 		// we are hanging up the call here. Because we've created a call above.
 		// hangup the call with ari.ChannelCauseNetworkOutOfOrder.
@@ -771,7 +802,10 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 	}
 
 	// execute the action
-	if errNext := h.ActionNext(ctx, c); errNext != nil {
+	stage = stasismetric.Start(stasismetric.StageActionNext)
+	errNext := h.ActionNext(ctx, c)
+	stage.Done()
+	if errNext != nil {
 		// failed execute the action. hanging up the call with the given cause code
 		_, _ = h.hangingUpWithCause(ctx, c.ID, ari.ChannelCauseNetworkOutOfOrder) // return 500. server error
 		return

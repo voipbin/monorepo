@@ -109,6 +109,8 @@ func NewHandler(addr string, password string, db int) CacheHandler {
 		DB:       db,
 	})
 
+	cache.AddHook(metricsHook{})
+
 	h := &handler{
 		Addr:     addr,
 		Password: password,
