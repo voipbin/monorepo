@@ -132,3 +132,32 @@ annotations:
   prometheus.io/port: "2112"
   prometheus.io/path: "/metrics"
 ```
+
+### Publish timestamp header (`x-published-at-ns`)
+
+Every ARI event the proxy publishes carries the AMQP message header `x-published-at-ns`: the publish time as an int64 of unix nanoseconds, taken from the proxy host clock. On the publisher channel path (`EventPublishOnPublisherChannel`) the time is taken after the JSON marshal and before the channel lock and open, so it contains the lock wait and a channel open. On the fallback path (`EventPublish`) it is taken at entry, before the marshal. The AMQP timestamp property is not used, because its resolution is one second. The header is added by `bin-common-handler` (`EventPublishOnPublisherChannel`, and `EventPublish` on the fallback path), so the proxy source has no code for it. An image carries the header only if it was built after VOIP-1794, and `bin-common-handler` changes alone do not trigger a proxy build (see [Rebuilding the image](#rebuilding-the-image)).
+
+Consumers use it to measure how long an event waited between the publish and the moment a worker took it (the broker, the network and the wait in the client delivery buffer). Metrics of the consuming service (for example the call-manager subscribe queue, `queue="bin-manager.call-manager.subscribe"`):
+
+| Metric | Labels | Meaning |
+|--------|--------|---------|
+| `rabbitmqhandler_consume_queue_sojourn_seconds` | `queue` | Seconds from the publish time in the header to the moment a worker took the delivery |
+| `rabbitmqhandler_consume_sojourn_skipped_total` | `queue`, `reason` | Deliveries not observed: `missing` (no header), `invalid` (the header is not an int64), `future` (the publish time is later than the consumer clock) or `redelivered` |
+
+Reading the values:
+
+- The value is the difference of two wall clocks, exact only if the Asterisk host and the consumer host are time synchronized. A publisher clock ahead of the consumer gives a negative value, which is counted as `future` and left out, so the lower part of the distribution is cut. Read the distribution only when the `future` share is low. A publisher clock behind the consumer inflates the values.
+- `missing` stays above zero by design: messages published with a delay and the delayed retry copy of a failed message carry no header (they wait on purpose). A proxy whose image was built before the header existed makes every ARI event `missing`.
+- The proxy also consumes its own request queues through `ConsumeRPC`, so its `/metrics` shows the same two series for its request queues (`queue` is the request queue name). The value is observed only for requests whose caller sends the header.
+
+Publisher side health after the header (`bin-common-handler`):
+
+| Metric | Labels | Meaning |
+|--------|--------|---------|
+| `rabbitmqhandler_publisher_publish_at_risk_total` | none | Estimated publishes written in the one to two seconds before a close of the publisher channel with an error. They may have been discarded by the broker. Expected to stay flat |
+
+Together with `rabbitmqhandler_publisher_publish_error_total` and `rabbitmqhandler_publisher_channel_error_total`, a rise of this counter is the signal to look at the broker connection first.
+
+## Rebuilding the image
+
+`.circleci/config.yml` maps a path to the workflow it enables. `voip-asterisk-proxy/.*` enables the `voip-asterisk-proxy` workflow, and `bin-common-handler/.*` does not, although the proxy binary compiles `bin-common-handler`. A shared-library change therefore reaches the proxy image only after a change under `voip-asterisk-proxy/` (a documentation change is enough) and the approval of its `build-approval` job. The image is pushed with the commit SHA tag, and `latest` is pushed on main only. The production compose files pin the image by digest, so a new build reaches production only through a digest change in `monorepo-voip`. To find what a rebuild brings in, list the closure with `go list -deps ./cmd/...` in this directory and diff the monorepo packages in it between the commit of the running image and the commit to build.
