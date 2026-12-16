@@ -24,7 +24,7 @@ func (h *subscribeHandler) processEventAsteriskProxy(ctx context.Context, m *soc
 		log.Errorf("Could not parse the ari event. err: %v", err)
 		return errors.Wrapf(err, "Could not parse the message")
 	}
-	promARIEventTotal.WithLabelValues(event.AsteriskID, string(event.Type)).Inc()
+	promARIEventTotal.WithLabelValues(string(event.Type), event.AsteriskID).Inc()
 
 	// mapProcess maps ARIEvent name and event handler.
 	var mapProcess = map[ari.EventType]func(context.Context, interface{}) error{
