@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
+
 	joonix "github.com/joonix/log"
 	"github.com/pkg/errors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -250,6 +252,7 @@ func initProm(endpoint, listen string) {
 		"listen":   listen,
 	})
 
+	runtimemetrics.Register()
 	http.Handle(endpoint, promhttp.Handler())
 	go func() {
 		for {
