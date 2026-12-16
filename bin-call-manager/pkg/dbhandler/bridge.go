@@ -62,7 +62,7 @@ func (h *handler) BridgeCreate(ctx context.Context, b *bridge.Bridge) error {
 		return fmt.Errorf("could not build query. BridgeCreate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		return fmt.Errorf("could not execute. BridgeCreate. err: %w", err)
 	}
 
@@ -85,7 +85,7 @@ func (h *handler) bridgeGetFromDB(ctx context.Context, id string) (*bridge.Bridg
 		return nil, fmt.Errorf("could not build sql. bridgeGetFromDB. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. bridgeGetFromDB. err: %w", err)
 	}
@@ -178,7 +178,7 @@ func (h *handler) BridgeEnd(ctx context.Context, id string) error {
 		return fmt.Errorf("could not build query. BridgeEnd. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. BridgeEnd. err: %w", err)
 	}
 
@@ -217,7 +217,7 @@ func (h *handler) BridgeAddChannelID(ctx context.Context, id, channelID string) 
 		return fmt.Errorf("could not build query. BridgeAddChannelID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. BridgeAddChannelID. err: %w", err)
 	}
 
@@ -254,7 +254,7 @@ func (h *handler) BridgeRemoveChannelID(ctx context.Context, id, channelID strin
 		return fmt.Errorf("could not build query. BridgeRemoveChannelID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. BridgeRemoveChannelID. err: %w", err)
 	}
 
@@ -285,7 +285,7 @@ func (h *handler) BridgeEndIfOpen(ctx context.Context, id string) (bool, error) 
 		return false, fmt.Errorf("could not build query. BridgeEndIfOpen. err: %w", err)
 	}
 
-	res, err := h.db.ExecContext(ctx, q, args...)
+	res, err := execContext(ctx, h.db, q, args...)
 	if err != nil {
 		return false, fmt.Errorf("could not execute. BridgeEndIfOpen. err: %w", err)
 	}
@@ -339,7 +339,7 @@ func (h *handler) BridgeUpdateReported(ctx context.Context, id string, asteriskI
 		return nil, fmt.Errorf("could not build query. BridgeUpdateReported. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return nil, fmt.Errorf("could not execute. BridgeUpdateReported. err: %w", err)
 	}
 

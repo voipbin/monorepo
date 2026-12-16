@@ -84,7 +84,7 @@ func (h *handler) GroupcallCreate(ctx context.Context, c *groupcall.Groupcall) e
 		return fmt.Errorf("could not build query. GroupcallCreate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		return errors.Wrap(err, "could not execute. GroupcallCreate.")
 	}
 
@@ -137,7 +137,7 @@ func (h *handler) GroupcallList(ctx context.Context, size uint64, token string, 
 		return nil, fmt.Errorf("could not build query. GroupcallGets. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. GroupcallGets. err: %w", err)
 	}
@@ -183,7 +183,7 @@ func (h *handler) GroupcallUpdate(ctx context.Context, id uuid.UUID, fields map[
 		return fmt.Errorf("GroupcallUpdate: build SQL failed: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err := execContext(ctx, h.db, sqlStr, args...); err != nil {
 		return fmt.Errorf("GroupcallUpdate: exec failed: %w", err)
 	}
 
@@ -227,7 +227,7 @@ func (h *handler) groupcallGetFromDB(ctx context.Context, id uuid.UUID) (*groupc
 		return nil, fmt.Errorf("could not build sql. groupcallGetFromDB. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. groupcallGetFromDB. err: %w", err)
 	}
@@ -310,7 +310,7 @@ func (h *handler) groupcallDecreaseCount(ctx context.Context, column string, id 
 		return fmt.Errorf("could not build query. %s. err: %w", funcName, err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. %s. err: %w", funcName, err)
 	}
 

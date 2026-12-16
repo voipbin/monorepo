@@ -2,6 +2,28 @@ package rabbitmqhandler
 
 import "github.com/prometheus/client_golang/prometheus"
 
+// headerPublishedAt is the message header that carries the publish time (unix nanoseconds, int64) of a message
+// (VOIP-1794). The amqp Timestamp property has a resolution of one second, which cannot show a queue sojourn in
+// the millisecond range. A message without the header (a publisher that is not upgraded, a delayed publish, a
+// retry copy) is not observed by the consumer.
+const headerPublishedAt = "x-published-at-ns"
+
+// Reasons of promConsumeSojournSkipped.
+const (
+	sojournSkipMissing    = "missing"
+	sojournSkipInvalid    = "invalid"
+	sojournSkipFuture     = "future"
+	sojournSkipRedelivery = "redelivered"
+)
+
+// Kinds of promConsumeAckOrRetry: the path that ackOrRetry took.
+const (
+	ackKindAck     = "ack"
+	ackKindRetry   = "retry"
+	ackKindDrop    = "drop"
+	ackKindRequeue = "requeue"
+)
+
 // Prometheus metrics for the ack-after-process retry mechanism (VOIP-1233).
 // Registered via a real Go func init() below (not an explicit call from
 // NewRabbit()) so registration safety does not depend on how many times
@@ -212,8 +234,89 @@ var (
 	)
 )
 
+// Prometheus metrics of the consume workers of the event queues and of the queue sojourn (VOIP-1794). The sojourn is
+// observed for the event workers and for the RPC workers; the others only for the event workers.
+var (
+	promConsumeDeliverToStart = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name:    "rabbitmqhandler_consume_deliver_to_start_seconds",
+			Help:    "Time from the moment an event worker took a delivery to the start of the callback. It contains the unmarshal.",
+			Buckets: consumeStageBuckets,
+		},
+		[]string{"queue"},
+	)
+
+	promConsumeUnmarshal = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name:    "rabbitmqhandler_consume_unmarshal_seconds",
+			Help:    "Time of the json unmarshal of an event message body in an event worker.",
+			Buckets: consumeStageBuckets,
+		},
+		[]string{"queue"},
+	)
+
+	promConsumeAckOrRetry = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name:    "rabbitmqhandler_consume_ack_or_retry_seconds",
+			Help:    "Time of ackOrRetry of one event message by kind: ack and drop are the Ack write, retry and requeue also hold the delayed republish or the Nack.",
+			Buckets: consumeStageBuckets,
+		},
+		[]string{"queue", "kind"},
+	)
+
+	promConsumeInflight = prometheus.NewGaugeVec(
+		prometheus.GaugeOpts{
+			Name: "rabbitmqhandler_consume_inflight",
+			Help: "Number of event messages that the workers of the queue hold: taken from the delivery channel and not yet finished with ackOrRetry.",
+		},
+		[]string{"queue"},
+	)
+
+	promConsumeTotal = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name: "rabbitmqhandler_consume_total_seconds",
+			Help: "Time an event worker is occupied by one message: from taking the delivery to the end of ackOrRetry.",
+			Buckets: []float64{
+				0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 3,
+			},
+		},
+		[]string{"queue"},
+	)
+
+	promConsumeSojourn = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Name: "rabbitmqhandler_consume_queue_sojourn_seconds",
+			Help: "Time from the publish of a message to the moment a worker took it: broker residence, network and the wait in the client delivery buffer. " +
+				"It is the difference of the wall clocks of the publisher host and the consumer host, exact only if they are synchronized.",
+			Buckets: []float64{
+				0.0005, 0.001, 0.0025, 0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10,
+			},
+		},
+		[]string{"queue"},
+	)
+
+	promConsumeSojournSkipped = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Name: "rabbitmqhandler_consume_sojourn_skipped_total",
+			Help: "Count of deliveries that were not observed in the queue sojourn by reason: missing (no publish time header, including messages that carry none by design), " +
+				"invalid (the header is not an int64), future (the publish time is later than now, a clock offset) or redelivered.",
+		},
+		[]string{"queue", "reason"},
+	)
+)
+
+// consumeStageBuckets are the buckets of the stages of one event message in a worker.
+var consumeStageBuckets = []float64{0.0002, 0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1}
+
 func init() {
 	prometheus.MustRegister(
+		promConsumeDeliverToStart,
+		promConsumeUnmarshal,
+		promConsumeAckOrRetry,
+		promConsumeInflight,
+		promConsumeTotal,
+		promConsumeSojourn,
+		promConsumeSojournSkipped,
 		promEventRetried,
 		promEventDropped,
 		promPublisherPublishDuration,

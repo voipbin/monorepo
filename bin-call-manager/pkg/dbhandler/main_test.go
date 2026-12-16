@@ -49,7 +49,15 @@ func TestMain(m *testing.M) {
 		_ = dbTest.Close()
 	}()
 
-	os.Exit(m.Run())
+	code := m.Run()
+	// VOIP-1794: a statement of the package that opName does not recognize is observed as "other". The existing tests
+	// run the statements of the package, so one "other" means a statement that the parser cannot read. The check
+	// covers the call sites that the tests execute.
+	if code == 0 && dbOtherOpObserved() {
+		fmt.Fprintln(os.Stderr, "FAIL: a statement was observed as op=other in call_manager_db_query_seconds")
+		code = 1
+	}
+	os.Exit(code)
 }
 
 // resetTestDB deletes every row of every table in the shared test database so

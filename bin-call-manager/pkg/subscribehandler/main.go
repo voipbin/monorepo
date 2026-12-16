@@ -99,11 +99,43 @@ var (
 	)
 )
 
+// processSecondsBuckets are the buckets (seconds) of the process time histograms below. They start at 0.5 ms, which
+// the millisecond histograms above cannot show.
+var processSecondsBuckets = []float64{
+	0.0005, 0.001, 0.002, 0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1, 3,
+}
+
+// The *_seconds histograms (VOIP-1794) observe the same intervals as the millisecond histograms above, as a float in
+// seconds. The millisecond histograms stay as they are for the dashboards and the alerts that read them.
+var (
+	promSubscribeProcessSeconds = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Namespace: metricsNamespace,
+			Name:      "subscribe_event_process_seconds",
+			Help:      "Process time of subscribed events in seconds. Same interval as subscribe_event_process_time.",
+			Buckets:   processSecondsBuckets,
+		},
+		[]string{"publisher", "type"},
+	)
+
+	promARIProcessSeconds = prometheus.NewHistogramVec(
+		prometheus.HistogramOpts{
+			Namespace: metricsNamespace,
+			Name:      "ari_event_listen_process_seconds",
+			Help:      "Process time of the handler of received ARI events in seconds. Same interval as ari_event_listen_process_time.",
+			Buckets:   processSecondsBuckets,
+		},
+		[]string{"asterisk_id", "type"},
+	)
+)
+
 func init() {
 	prometheus.MustRegister(
 		promSubscribeProcessTime,
 		promARIEventTotal,
 		promARIProcessTime,
+		promSubscribeProcessSeconds,
+		promARIProcessSeconds,
 	)
 }
 
@@ -231,6 +263,7 @@ func (h *subscribeHandler) processEvent(m *sock.Event) error {
 
 	elapsed := time.Since(start)
 	promSubscribeProcessTime.WithLabelValues(m.Publisher, m.Type).Observe(float64(elapsed.Milliseconds()))
+	promSubscribeProcessSeconds.WithLabelValues(m.Publisher, m.Type).Observe(elapsed.Seconds())
 
 	if err != nil {
 		log.Errorf("Could not handle the subscribed event correctly. err: %v", err)

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/Masterminds/squirrel"
 	uuid "github.com/gofrs/uuid"
@@ -102,7 +103,7 @@ func (h *handler) CallCreate(ctx context.Context, c *call.Call) error {
 		return fmt.Errorf("could not build query. CallCreate. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, query, args...); err != nil {
+	if _, err := execContext(ctx, h.db, query, args...); err != nil {
 		return fmt.Errorf("could not execute query. CallCreate. err: %w", err)
 	}
 
@@ -143,7 +144,7 @@ func (h *handler) CallGetByChannelID(ctx context.Context, channelID string) (*ca
 		return nil, fmt.Errorf("could not build sql. CallGetByChannelID. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. CallGetByChannelID. err: %w", err)
 	}
@@ -191,7 +192,7 @@ func (h *handler) CallList(ctx context.Context, size uint64, token string, filte
 		return nil, fmt.Errorf("could not build query. CallGets. err: %w", err)
 	}
 
-	rows, err := h.db.QueryContext(ctx, query, args...)
+	rows, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. CallGets. err: %w", err)
 	}
@@ -240,7 +241,7 @@ func (h *handler) CallUpdate(ctx context.Context, id uuid.UUID, fields map[call.
 		return fmt.Errorf("CallUpdate: build SQL failed: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err := execContext(ctx, h.db, sqlStr, args...); err != nil {
 		return fmt.Errorf("CallUpdate: exec failed: %w", err)
 	}
 
@@ -338,7 +339,7 @@ func (h *handler) callGetFromDB(ctx context.Context, id uuid.UUID) (*call.Call, 
 		return nil, fmt.Errorf("could not build sql. callGetFromDB. err: %w", err)
 	}
 
-	row, err := h.db.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, h.db, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("could not query. callGetFromDB. err: %w", err)
 	}
@@ -404,7 +405,7 @@ func (h *handler) CallAddChainedCallID(ctx context.Context, id, chainedCallID uu
 		return fmt.Errorf("could not build query. CallAddChainedCallID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallAddChainedCallID. err: %w", err)
 	}
 
@@ -436,7 +437,7 @@ func (h *handler) CallRemoveChainedCallID(ctx context.Context, id, chainedCallID
 		return fmt.Errorf("could not build query. CallRemoveChainedCallID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallRemoveChainedCallID. err: %w", err)
 	}
 
@@ -480,7 +481,7 @@ func (h *handler) CallAddExternalMediaID(ctx context.Context, id, externalMediaI
 		return fmt.Errorf("could not build query. CallAddExternalMediaID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallAddExternalMediaID. err: %w", err)
 	}
 
@@ -510,7 +511,7 @@ func (h *handler) CallRemoveExternalMediaID(ctx context.Context, id, externalMed
 		return fmt.Errorf("could not build query. CallRemoveExternalMediaID. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallRemoveExternalMediaID. err: %w", err)
 	}
 
@@ -548,7 +549,7 @@ func (h *handler) CallAddRecordingIDs(ctx context.Context, id uuid.UUID, recordI
 		return fmt.Errorf("could not build query. CallAddRecordingIDs. err: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, h.db, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallAddRecordingIDs. err: %w", err)
 	}
 
@@ -559,7 +560,9 @@ func (h *handler) CallAddRecordingIDs(ctx context.Context, id uuid.UUID, recordI
 }
 
 func (h *handler) CallTXStart(ctx context.Context, id uuid.UUID) (*sql.Tx, *call.Call, error) {
+	beginStart := time.Now()
 	tx, err := h.db.BeginTx(ctx, nil)
+	observeDB(opTxBegin, beginStart, err)
 	if err != nil {
 		return nil, nil, fmt.Errorf("could not get transaction. CallTXStart. err: %w", err)
 	}
@@ -574,13 +577,13 @@ func (h *handler) CallTXStart(ctx context.Context, id uuid.UUID) (*sql.Tx, *call
 
 	query, args, err := sb.ToSql()
 	if err != nil {
-		_ = tx.Rollback()
+		txRollback(tx)
 		return nil, nil, fmt.Errorf("could not build query. CallTXStart. err: %w", err)
 	}
 
-	row, err := tx.QueryContext(ctx, query, args...)
+	row, err := queryContext(ctx, tx, query, args...)
 	if err != nil {
-		_ = tx.Rollback()
+		txRollback(tx)
 		return nil, nil, fmt.Errorf("could not query. CallTXStart. err: %w", err)
 	}
 	defer func() {
@@ -590,7 +593,7 @@ func (h *handler) CallTXStart(ctx context.Context, id uuid.UUID) (*sql.Tx, *call
 	if !row.Next() {
 		// read the cause before the rollback closes the rows
 		iterErr := row.Err()
-		_ = tx.Rollback()
+		txRollback(tx)
 		if iterErr != nil {
 			return nil, nil, fmt.Errorf("could not iterate the rows. CallTXStart. err: %w", iterErr)
 		}
@@ -599,7 +602,7 @@ func (h *handler) CallTXStart(ctx context.Context, id uuid.UUID) (*sql.Tx, *call
 
 	res, err := h.callGetFromRow(row)
 	if err != nil {
-		_ = tx.Rollback()
+		txRollback(tx)
 		return nil, nil, fmt.Errorf("could not get call. CallTXStart, err: %w", err)
 	}
 
@@ -608,11 +611,11 @@ func (h *handler) CallTXStart(ctx context.Context, id uuid.UUID) (*sql.Tx, *call
 
 func (h *handler) CallTXFinish(tx *sql.Tx, commit bool) {
 	if commit {
-		if err := tx.Commit(); err != nil {
+		if err := txCommit(tx); err != nil {
 			logrus.WithField("func", "CallTXFinish").WithError(err).Error("Could not commit the transaction.")
 		}
 	} else {
-		_ = tx.Rollback()
+		txRollback(tx)
 	}
 }
 
@@ -623,7 +626,7 @@ func (h *handler) CallTXAddChainedCallID(ctx context.Context, tx *sql.Tx, id, ch
 		return fmt.Errorf("could not build query. CallTXAddChainedCallID. err: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, tx, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallAddChainedCallID. err: %w", err)
 	}
 
@@ -640,7 +643,7 @@ func (h *handler) CallTXRemoveChainedCallID(ctx context.Context, tx *sql.Tx, id,
 		return fmt.Errorf("could not build query. CallTXRemoveChainedCallID. err: %w", err)
 	}
 
-	if _, err := tx.ExecContext(ctx, q, args...); err != nil {
+	if _, err := execContext(ctx, tx, q, args...); err != nil {
 		return fmt.Errorf("could not execute. CallRemoveChainedCallID. err: %w", err)
 	}
 
@@ -681,7 +684,7 @@ func (h *handler) CallDelete(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("CallDelete: build SQL failed: %w", err)
 	}
 
-	if _, err := h.db.ExecContext(ctx, sqlStr, args...); err != nil {
+	if _, err := execContext(ctx, h.db, sqlStr, args...); err != nil {
 		return fmt.Errorf("CallDelete: exec failed: %w", err)
 	}
 
@@ -760,7 +763,7 @@ func (h *handler) callUpdateWhere(ctx context.Context, id uuid.UUID, fields map[
 		return false, fmt.Errorf("callUpdateWhere: build SQL failed: %w", err)
 	}
 
-	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	result, err := execContext(ctx, h.db, sqlStr, args...)
 	if err != nil {
 		return false, fmt.Errorf("callUpdateWhere: exec failed: %w", err)
 	}
@@ -806,7 +809,7 @@ func (h *handler) CallUnsetRecordingIDIfMatch(ctx context.Context, id uuid.UUID,
 		return false, fmt.Errorf("CallUnsetRecordingIDIfMatch: build SQL failed: %w", err)
 	}
 
-	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	result, err := execContext(ctx, h.db, sqlStr, args...)
 	if err != nil {
 		return false, fmt.Errorf("CallUnsetRecordingIDIfMatch: exec failed: %w", err)
 	}

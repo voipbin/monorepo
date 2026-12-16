@@ -502,9 +502,11 @@ func Test_StartCallHandle_IncomingTypeFlow(t *testing.T) {
 			mockDB.EXPECT().CallSetActionNextHold(ctx, gomock.Any(), gomock.Any()).Return(nil)
 			mockReq.EXPECT().FlowV1ActiveflowGetNextAction(ctx, gomock.Any(), fmaction.IDStart).Return(nil, fmt.Errorf(""))
 
+			stagesBefore := stageSnapshot(t)
 			if err := h.Start(ctx, tt.channel); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
+			assertStageDelta(t, stagesBefore, map[string]uint64{"delayed_hangup_set": 1, "number_lookup": 1, "customer_validate": 1, "balance_validate": 1, "bridge_add": 1, "owner_resolve": 1, "activeflow_create": 1, "call_create": 1, "variables_set": 1, "action_next": 1})
 		})
 	}
 }
@@ -1000,9 +1002,11 @@ func Test_StartCallHandle_Outgoing(t *testing.T) {
 			mockDB.EXPECT().CallSetBridgeID(ctx, tt.expectCallID, gomock.Any()).Return(nil)
 			mockChannel.EXPECT().Dial(ctx, tt.channel.ID, tt.channel.ID, defaultDialTimeout).Return(nil)
 
+			stagesBefore := stageSnapshot(t)
 			if err := h.Start(ctx, tt.channel); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
+			assertStageDelta(t, stagesBefore, map[string]uint64{"delayed_hangup_set": 1, "bridge_add": 1, "bridge_id_set": 1, "dial": 1})
 		})
 	}
 }

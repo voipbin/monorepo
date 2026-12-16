@@ -182,6 +182,22 @@ All metric names are prefixed with `call_manager_` at runtime, except the shared
 | `recording_end_total` | Counter | Total recordings ended |
 | `recording_start_total` | Counter | Total recordings started |
 | `subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |
+| `subscribe_event_process_seconds` | Histogram | Same interval as `subscribe_event_process_time`, in seconds, buckets from 0.5 ms (labels: `publisher`, `type`) |
+| `ari_event_listen_process_seconds` | Histogram | Same interval as `ari_event_listen_process_time`, in seconds, buckets from 0.5 ms (labels: `asterisk_id`, `type`) |
+| `db_query_seconds` | Histogram | Time of one database statement (labels: `op`, `result`) |
+| `cache_op_seconds` | Histogram | Time of one Redis command (labels: `op`, `result`) |
+| `stasis_start_stage_seconds` | Histogram | Time of one stage of the StasisStart handling (labels: `level`, `stage`) |
+
+### Subscribe event processing metrics (VOIP-1794)
+
+These metrics split the time of one subscribed event into the parts that the older `*_process_time` histograms cannot show. Design: [plans/2026-12-16-voip-1794-subscribe-event-instrumentation-design.md](../../docs/plans/2026-12-16-voip-1794-subscribe-event-instrumentation-design.md).
+
+- `subscribe_event_process_seconds` and `ari_event_listen_process_seconds` observe the same intervals as the millisecond histograms. The first one covers the whole `processEventAsteriskProxy` for ARI events (the ARI parse included) and the second one only the handler call, so for `publisher="asterisk-proxy"` over a window where the two counts are equal the difference of the sums is the parse and dispatch preparation. An ignored event (publisher or type not matched) is observed by neither metric. An ARI type without a handler is observed by the subscribe metric only (as before). The handler error is logged and swallowed, so there is no `result` label.
+- `db_query_seconds{op,result}`: `op` is `<verb>.<table>` (`select`, `insert`, `update`, `delete` on the seven tables of the service, for example `select.call_calls`), `tx_begin`, `tx_commit`, `tx_rollback` or `other` (a statement that the parser does not recognize; the test run fails when the existing tests produce one). The time contains the wait for a pool connection and the round trip, and ends when the rows are available (the row scan is not included). The time that a transaction holds its row locks is not an observation.
+- `cache_op_seconds{op,result}`: `op` is the Redis command (`get`, `set`, `setnx`, `del`, `hget`, `hgetall`, `hmget`, `mget`, `ping`, `hset`, `expire`, `eval`, `evalsha`), `pipeline`, `tx_pipeline` or `other`. The time contains the pool wait and the client retries. A missing key is `ok`. A `NOSCRIPT` answer of `evalsha` is `ok` and is followed by an `eval` observation (after a Redis or process restart one script call can appear as two observations).
+- `stasis_start_stage_seconds{level,stage}`: level `top` stages (`channel_get`, `channel_update`, `context_start`, `error_hangup`) do not overlap each other. Level `sub` stages run inside `context_start` and do not overlap each other: `delayed_hangup_set`, `number_lookup`, `customer_validate`, `balance_validate`, `bridge_add`, `owner_resolve`, `activeflow_create`, `call_create`, `variables_set`, `action_next`, `bridge_id_set`, `dial`. `context_start` minus the sum of the sub stages is the part that is not explained by them: the lookups of the domain types other than PSTN, the error hangups inside the call handler and the other contexts (service, recording, external media, join, application, recovery). `action_next` runs the first flow action synchronously and can be the longest sub stage. A stage is observed each time it is reached.
+
+The queue side metrics of the subscribe queue (`rabbitmqhandler_consume_*`) are in the shared metrics below.
 
 ### Shared channel reuse metrics
 
@@ -197,6 +213,10 @@ Metrics of the shared channel reuse (VOIP-1783), exported without the service pr
 | `rabbitmqhandler_rpc_aborted_total` | Counter | Waiting RPCs ended because the RPC channel closed |
 | `rabbitmqhandler_rpc_channel_error_total` | Counter | Closes of the RPC channel with an error by amqp code (label: `code`). Includes the connection level closes of a reconnect |
 | `rabbitmqhandler_rpc_error_total` | Counter | Failed open and publish of the RPC channel (label: `stage`). Right after a deploy a growing `open` count can mean that the broker refuses the direct reply-to |
+| `rabbitmqhandler_consume_deliver_to_start_seconds`, `rabbitmqhandler_consume_unmarshal_seconds`, `rabbitmqhandler_consume_ack_or_retry_seconds`, `rabbitmqhandler_consume_total_seconds` | Histogram | Event worker stages of one message (label: `queue`; `ack_or_retry` also has `kind` = `ack`, `retry`, `drop`, `requeue`). `total` is the time a worker is occupied by one message (taken until `ackOrRetry` returns). The event workers only, VOIP-1794 |
+| `rabbitmqhandler_consume_inflight` | Gauge | Messages held by the event workers of the queue (taken, not yet finished). Read it against the configured worker count of the queue, which is not a metric |
+| `rabbitmqhandler_consume_queue_sojourn_seconds` | Histogram | Time from the publish of a message to the moment a worker took it, event and RPC workers (label: `queue`). The publish time travels in the header `x-published-at-ns`; it is the difference of two wall clocks, exact only if the clocks of the publisher host and this host are synchronized. A message without the header (a publisher that is not upgraded, a delayed publish, a retry copy) is not observed |
+| `rabbitmqhandler_consume_sojourn_skipped_total` | Counter | Deliveries not observed in the sojourn (labels: `queue`, `reason` = `missing`, `invalid`, `future`, `redelivered`). `missing` counts both a publisher that is not upgraded and the messages that carry no header by design. `future` means the clock of the publisher is ahead of this host: the short end of the distribution is cut |
 | `rabbitmqhandler_publisher_*`, `rabbitmqhandler_replier_*` | Histogram, Counter | Publish and channel metrics of the event channel and the response channel (labels: `result`, `reason`, `code`, `stage`) |
 | `rabbitmqhandler_publisher_publish_at_risk_total`, `rabbitmqhandler_replier_publish_at_risk_total` | Counter | Estimated publishes written in the one to two seconds before a channel close with an error (an upper bound). They can have been discarded by the broker; each increment also writes an error log. Normal value: 0 |
 
