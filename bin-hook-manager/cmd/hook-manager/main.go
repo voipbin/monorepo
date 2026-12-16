@@ -11,6 +11,7 @@ import (
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
 	"monorepo/bin-common-handler/pkg/requesthandler"
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
 	"github.com/gin-contrib/cors"
@@ -158,6 +159,7 @@ func initProm(endpoint, listen string) {
 		"listen":   listen,
 	})
 
+	runtimemetrics.Register()
 	http.Handle(endpoint, promhttp.Handler())
 	go func() {
 		for {

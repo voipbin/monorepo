@@ -25,6 +25,7 @@ import (
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
 	"github.com/pkg/errors"
@@ -94,6 +95,7 @@ func initSignal() {
 }
 
 func initProm(endpoint, listen string) {
+	runtimemetrics.Register()
 	http.Handle(endpoint, promhttp.Handler())
 	go func() {
 		logrus.Infof("Prometheus metrics server starting on %s%s", listen, endpoint)

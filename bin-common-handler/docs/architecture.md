@@ -21,6 +21,7 @@ bin-common-handler/
     ├── circuitbreakerhandler/  — per-target circuit breaker
     ├── databasehandler/        — DB utilities (PrepareFields, GetDBFields, ScanRow)
     ├── migrationhandler/       — startup schema migrations of services that own their tables (golang-migrate), migrate recovery command, migration file structure check
+    ├── runtimemetrics/         — Go runtime scheduler metrics (go_sched_*) on the default Prometheus registry
     └── utilhandler/            — general utilities (UUID, hashing, time, email, URL)
 ```
 
@@ -103,6 +104,9 @@ Schema migrations for a service that owns its tables (see [docs/workflows/servic
 - `SetEngineFunc(f)` / `Engine` — test seam of `New` (and so of `Run` and the `open` of the recovery command): replaces the factory of the migration engine and returns a restore function (nil installs the default)
 - `NewMigrateCommand(use, open)` — cobra command `status`, `up`, `down`, `force <version>` for the service control binary
 - `migrationcheck.Check(fsys, opt)` — structure check of the migration files (pairs, contiguous numbers, one statement per file, baseline rules, table option allow list, declared column charsets)
+
+### pkg/runtimemetrics
+`Register()` swaps the default Go collector of `prometheus.DefaultRegisterer` for one that also exports the scheduler metrics (`^/sched/.*` of `runtime/metrics`): `go_sched_latencies_seconds`, `go_sched_pauses_{stopping,total}_{gc,other}_seconds`, `go_sched_goroutines_*` and `go_sched_threads_total_threads`. The names and labels of the metrics the default collector already exported do not change. It can be called more than once and on a replaced registry; an error is logged, not fatal. Each service calls it right before its `promhttp.Handler()` registration.
 
 ### pkg/utilhandler
 General-purpose utilities:

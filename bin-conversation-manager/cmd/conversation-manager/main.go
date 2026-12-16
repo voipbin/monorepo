@@ -16,6 +16,7 @@ import (
 	"monorepo/bin-common-handler/models/sock"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
 
 	_ "github.com/go-sql-driver/mysql"
 	joonix "github.com/joonix/log"
@@ -217,6 +218,7 @@ func initSignal() {
 
 // initProm inits prometheus settings
 func initProm(endpoint, listen string) {
+	runtimemetrics.Register()
 	http.Handle(endpoint, promhttp.Handler())
 	go func() {
 		for {

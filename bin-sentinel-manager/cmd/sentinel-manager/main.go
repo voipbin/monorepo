@@ -22,6 +22,7 @@ import (
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 	"monorepo/bin-sentinel-manager/internal/config"
@@ -225,6 +226,7 @@ func signalHandler(cancel context.CancelFunc) {
 
 // initProm inits prometheus settings
 func initProm(endpoint, listen string) {
+	runtimemetrics.Register()
 	http.Handle(endpoint, promhttp.Handler())
 	go func() {
 		for {

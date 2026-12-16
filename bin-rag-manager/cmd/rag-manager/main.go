@@ -14,6 +14,7 @@ import (
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
 	"github.com/golang-migrate/migrate/v4"
@@ -220,6 +221,7 @@ const promReadHeaderTimeout = 10 * time.Second
 
 // initProm initializes prometheus settings
 func initProm(endpoint, listen string) {
+	runtimemetrics.Register()
 	http.Handle(endpoint, promhttp.Handler())
 	go func() {
 		for {

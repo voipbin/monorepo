@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"monorepo/bin-common-handler/pkg/runtimemetrics"
+
 	joonix "github.com/joonix/log"
 	"github.com/pkg/errors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -543,6 +545,7 @@ func InitPrometheus() {
 		return
 	}
 
+	runtimemetrics.Register()
 	http.Handle(cfg.PrometheusEndpoint, promhttp.Handler())
 	go func() {
 		logrus.Infof("Prometheus metrics server starting on %s%s", cfg.PrometheusListenAddress, cfg.PrometheusEndpoint)
