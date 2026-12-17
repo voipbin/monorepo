@@ -127,7 +127,9 @@ A code is a map hit and at most a few `HasPrefix` calls per byte. Phone numbers 
 Korean numbers) where they shared a 6 byte prefix before, so with a registry full of phone numbers a text that contains
 `+821` calls `HasPrefix` up to 4096 times per hit (the registry holds at most 4096 values). Measure, do not guess: the
 existing `Benchmark_Fire_*` and a new benchmark with 4096 phone numbers of one country and a log text that contains the
-prefix are run before and after, and the numbers go in the PR. Acceptance: the new worst case stays under 1 ms per entry;
+prefix are run before and after, and the numbers go in the PR. One entry is one `Fire` call on one log entry whose message is about 200 characters and
+contains `+821` once; the registry holds 4096 values (2,048 normalized numbers and their 2,048 raw forms of one country
+code, because both forms are registered). Acceptance: the worst case stays under 1 ms per entry in absolute terms;
 if it does not, the work is blocked and reported to the coordinator instead of changing the design during the
 implementation. The visitor message variable that is 4 to 8 digits only is
 masked in the variable logs (it was 6 digits).
@@ -143,8 +145,10 @@ New `IssueReason` `invalid_code_length`. Documented in the RST, OpenAPI descript
 
 ### 3.8 Short codes
 
-A 4 digit code is guessed with probability 3 in 10,000 per issued code (3 attempts); one conversation can issue 5 codes
-(`ConversationMax`), so at most 15 guesses (0.15%). The limits (3 attempts, cooldown, per-number and per-widget issue
+A 4 digit code is guessed with probability 3 in 10,000 per issued code (3 attempts). Per conversation at most 5 codes can
+be issued (`ConversationMax`, 15 guesses, 0.15%), and per customer and phone number at most 10 codes in 24 hours
+(`Number24hMax`, which holds across conversations: 30 guesses, 0.3%). The bound that is written in the docs is the second
+one. The limits (3 attempts, cooldown, per-number and per-widget issue
 caps) are unchanged and are the mitigation. This is written in the RST and OpenAPI description.
 
 ## 4. Message length
@@ -162,7 +166,8 @@ bin-flow-manager: `models/action/option.go` (field, comment), `models/action/opt
 `pkg/cachehandler/verification.go`, `pkg/logredact/main.go`, tests, `docs/domain.md` (a line for `code_length` and the reason `invalid_code_length`), `docs/operations.md`,
 `docs/examples/sms-code-verification-flow.json`. bin-ai-manager: `pkg/actioncatalog/main.go`. bin-openapi-manager:
 `openapi/openapi.yaml` (the option schema gets the property `code_length`: integer, `minimum: 4`, `maximum: 8`, `default: 6`, with a
-description that omitting it means 6 and that 0 is treated as omitted; the descriptions of the issue option, the message
+description that omitting it means 6 and that 0 is accepted as omitted; the schema of the action option is documentation only
+(`option` is `additionalProperties: true` and no request validator enforces it), so `minimum` does not reject 0; the descriptions of the issue option, the message
 length example and the verify `code` change; `invalid_code_length` is added to the reasons text) and `gens`. bin-api-manager: `gens`, `docsdev/source` (flow_struct_action.rst,
 flow_tutorial_scenario.rst, variable_variable.rst if it names the 6 digits) and the rebuilt `docsdev/build`.
 `pkg/actionhandler/example_flow_test.go` runs the example json through `ValidateActions`; the example gets `code_length`
@@ -196,13 +201,12 @@ Out of scope: square-admin (SQUARE-162), install.
 3. Store (miniredis): 4 digit issued, 4 digit right code is success; 5 digit text is `invalid_format` with the attempts
    unchanged; 4 digit wrong is `mismatch` and decrements; legacy state (a hash written directly with `HSET` in the shape the previous version wrote: state, phone, code, attempts, issue_id, issued_ms, expire_ms; the new reserve helper is not used) verifies with 6;
    a 4 digit text against a 6 digit state, a 6 digit text against a 4 digit state, and a 7 digit text against an 8 digit
-   state are `invalid_format`; with 1 attempt left a text of another length is still `invalid_format` and does not lock; expired and already_verified still come first; the
-   a pending hash without a `code` field gives `invalid_format` with the attempts unchanged (no script error); a concurrent mix of n wrong codes of the right length and other-length texts decrements exactly n; the existing concurrency tests are repeated with a 4 and an 8 digit code (n parallel wrong codes decrement exactly n,
+   state are `invalid_format`; with 1 attempt left a text of another length is still `invalid_format` and does not lock; expired and already_verified still come first; a pending hash without a `code` field gives `invalid_format` with the attempts unchanged (no script error); a concurrent mix of n wrong codes of the right length and other-length texts decrements exactly n; the existing concurrency tests are repeated with a 4 and an 8 digit code (n parallel wrong codes decrement exactly n,
    one right code wins once).
 4. Logs and storage: for 4, 5, 6, 7 and 8 digit codes, a real log capture (Debug, hook installed) of issue and of verify
    with a right code, a wrong code of the same length (`mismatch`) and a code of another length (`invalid_format`) has
    none of the issued code, the entered code or the body; the saved option, the activeflow variables and the
-   activeflow event that the webhook sends (the `PublishWebhookEvent` call with `EventTypeActiveflowUpdated` that the existing test captures, parsed as text) hold no code (the existing `codeStaysInTheHandler` test is run for each length); `logredact` unit tests for 4 and 5 digit registration, the boundary rule and the shape; the whole `logredact` test file is read
+   activeflow event that the webhook sends (the `PublishWebhookEvent` call with `EventTypeActiveflowUpdated` that the existing test captures, parsed as text) hold no code (the existing `codeStaysInTheHandler` test is run for each length, and also asserts that the option of the current action in the saved activeflow holds no code); `logredact` unit tests for 4 and 5 digit registration, the boundary rule and the shape; the whole `logredact` test file is read
    and every assertion that assumed the minimum of 6 is changed to 4.
 5. The `bin-ai-manager` catalog test (names of the option fields) is run before the catalog edit (it fails on the new
    field) and after (it passes). The `logredact` benchmarks are run before and after. Verification workflow of each
