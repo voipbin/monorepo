@@ -84,7 +84,7 @@ transcribe_start        Start real-time speech-to-text transcription of the call
 transcribe_stop         Stop real-time transcription.
 transcribe_recording    Transcribe call recordings (post-call) and send results to webhook.
 variable_set            Set a custom variable value for use in subsequent actions.
-webhook_send            Send an HTTP request to an external URL. Can be sync (wait for response) or async.
+webhook_send            Send an HTTP request to an external URL. With ``sync``, waits until the request is queued. The response is never returned to the flow.
 ======================= ==========================================================================
 
 .. note::
@@ -595,7 +595,7 @@ Parameters
     }
 
 * ``condition`` (enum string): Comparison operator. One of ``==``, ``!=``, ``>``, ``>=``, ``<``, ``<=``. Any other value makes the condition false.
-* ``variable`` (String): The variable written as a reference, ``${name}`` (for example ``${voipbin.call.digits}``). The reference is replaced with the variable's value before the comparison, and an undefined variable becomes an empty string. A bare name without ``${}`` is compared as literal text, so it never matches the variable's value. This differs from :ref:`branch <flow-struct-action-branch>`, whose ``variable`` takes the bare name. Available variables are listed :ref:`here <variable-variable>`.
+* ``variable`` (String): The variable written as a reference, ``${name}`` (for example ``${voipbin.call.digits}``). The reference is replaced with the variable's value before the comparison, and an undefined variable becomes an empty string. A bare name without ``${}`` is compared as literal text, so it never matches the variable's value (for example, a ``!=`` check against an empty string always passes). This differs from :ref:`branch <flow-struct-action-branch>`, whose ``variable`` takes the bare name. Available variables are listed :ref:`here <variable-variable>`.
 * ``value_type`` (enum string): Type of comparison value. One of ``string``, ``number``, ``length``. Any other value makes the condition false.
 * ``value_string`` (String): Comparison value when ``value_type`` is ``string``.
 * ``value_number`` (Number): Comparison value when ``value_type`` is ``number``. The variable's value is read as a number; if it is not a number, the condition is false.

@@ -393,7 +393,7 @@ Integrate AI for natural language interactions:
       ]
     }
 
-The AI must have ``set_variables`` enabled in its ``tool_names`` (by name or through ``["all"]``), and its prompt must tell it to save the classification with that tool using one of the keys in ``target_ids`` (for example ``{"issue_category": "billing"}``). ``branch`` then reads ``issue_category`` by its bare name. If the variable is not set or its value is not a key in ``target_ids``, the call goes to ``default_target_id``.
+The AI must have ``set_variables`` enabled in its ``tool_names`` (by name or through ``["all"]``), and its prompt must tell it to save the classification with that tool using one of the keys in ``target_ids`` (for example ``{"issue_category": "billing"}``). ``branch`` then reads ``issue_category`` by its bare name. If the variable is not set or its value is not a key in ``target_ids``, the call goes to ``default_target_id``. The prompt must also tell the AI to end the conversation with ``stop_service``, which lets the flow continue to ``branch``. ``stop_flow`` ends the whole flow, so ``branch`` never runs.
 
 
 Call Recording with Consent
