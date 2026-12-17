@@ -52,7 +52,9 @@ var (
 	// contains digits can not become a number.
 	smsCodePhoneInputRegex = regexp.MustCompile(`^\+[0-9][0-9 \-]{5,30}$`)
 
-	smsCodeCodeRegex = regexp.MustCompile(`^[0-9]{6}$`)
+	// smsCodeCodeRegex is the format of a code of any supported length. The length of the issued code is checked
+	// against the store, where it is known.
+	smsCodeCodeRegex = regexp.MustCompile(`^[0-9]{4,8}$`)
 
 	// smsCodeRandReader and smsCodeNow are replaced by the tests.
 	smsCodeRandReader io.Reader = rand.Reader
@@ -126,10 +128,21 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		}
 	}
 
+	// a code length that the validation of the flow did not see (a flow that was saved before, an action that was
+	// fetched) is refused here, before anything is generated, reserved or sent.
+	if errLen := action.ValidateSMSCodeLength(af.CurrentAction.Option); errLen != nil {
+		log.Errorf("The sms_code_issue code_length is not valid. err: %v", errLen)
+		return fail(verification.ReasonInvalidCodeLen)
+	}
+
 	var opt action.OptionSMSCodeIssue
 	if errOpt := smsCodeParseOption(af.CurrentAction.Option, &opt); errOpt != nil {
 		log.Errorf("Could not parse the sms_code_issue option. err: %v", errOpt)
 		return fail(verification.ReasonInternal)
+	}
+	codeLength := opt.CodeLength
+	if codeLength == 0 {
+		codeLength = verification.CodeLengthDefault
 	}
 	// the shared debug logs print the substituted options and the variables. The values of this
 	// action are registered so the log hook removes them (see pkg/logredact). The visitor text is
@@ -161,7 +174,7 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 	logredact.Register(phone, opt.PhoneNumber)
 	log = log.WithField("phone", smsCodeMaskPhone(phone))
 
-	code, errCode := smsCodeGenerate()
+	code, errCode := smsCodeGenerate(codeLength)
 	if errCode != nil {
 		log.Errorf("Could not generate the code. err: %v", errCode)
 		return fail(verification.ReasonInternal)
@@ -305,7 +318,8 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 		return only(verification.ResultNotSupported, verification.StateNone)
 	}
 
-	// the code is never sent to the store when it is not 6 digits.
+	// the code is never sent to the store when it is not 4 to 8 digits. The length that was issued is checked
+	// by the store, in the same step as the comparison.
 	code := strings.TrimSpace(opt.Code)
 	formatOK := smsCodeCodeRegex.MatchString(code)
 	if !formatOK {
@@ -381,14 +395,19 @@ func smsCodeNormalizePhone(input string) (string, bool) {
 	return phone, true
 }
 
-// smsCodeGenerate returns a uniformly random 6 digit code (leading zeros are kept).
-func smsCodeGenerate() (string, error) {
-	n, err := rand.Int(smsCodeRandReader, big.NewInt(1000000))
+// smsCodeGenerate returns a uniformly random code of the given number of digits, 4 to 8 (leading zeros are kept).
+func smsCodeGenerate(length int) (string, error) {
+	if length < verification.CodeLengthMin || length > verification.CodeLengthMax {
+		return "", fmt.Errorf("the code length is out of range. length: %d", length)
+	}
+
+	limit := new(big.Int).Exp(big.NewInt(10), big.NewInt(int64(length)), nil)
+	n, err := rand.Int(smsCodeRandReader, limit)
 	if err != nil {
 		return "", errors.Wrap(err, "could not read the random number")
 	}
 
-	return fmt.Sprintf("%06d", n.Int64()), nil
+	return fmt.Sprintf("%0*d", length, n.Int64()), nil
 }
 
 // smsCodeBuildBody returns the text that is sent. The message is the option message after the general

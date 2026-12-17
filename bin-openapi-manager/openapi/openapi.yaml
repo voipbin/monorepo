@@ -6388,11 +6388,12 @@ components:
     FlowManagerActionOptionSMSCodeIssue:
       type: object
       description: >-
-        Option of `sms_code_issue`. Sends a 6 digit verification code by SMS to the given phone number and keeps it
-        for the webchat conversation for 5 minutes. The action runs in webchat conversations only and never stops the
+        Option of `sms_code_issue`. Sends a numeric verification code (6 digits unless `code_length` is set) by SMS to the
+        given phone number and keeps it for the webchat conversation for 5 minutes. The action runs in webchat conversations only and never stops the
         flow: the result is written to the variables `verify.issue_result` (`sent` or `failed`), `verify.issue_reason`,
         `verify.state`, `verify.expire_at` and `verify.sender_note`. `sent` means the message service accepted the SMS;
-        it does not mean the phone received it.
+        it does not mean the phone received it. A `code_length` that is not accepted when the flow is saved, and one that
+        reaches the action in another way, makes `verify.issue_reason` `invalid_code_length` and nothing is sent.
       properties:
         phone_number:
           type: string
@@ -6406,6 +6407,20 @@ components:
           description: >-
             Optional. Sender number, a normal, active number of the customer in E.164 format. When omitted, the default
             outgoing source number of the customer's outbound config is used.
+        code_length:
+          type: integer
+          minimum: 4
+          maximum: 8
+          default: 6
+          description: >-
+            Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits (0 is
+            accepted and means the same). A value outside 4 to 8, a fraction, or a value that is not a number is refused
+            when the Flow is created or updated, and when actions are pushed or added to an activeflow. The code is
+            random, with leading zeros kept (for example `0042`). `sms_code_verify` accepts a code that has the issued
+            number of digits; a text of another length is `invalid_format` and does not use an attempt. A shorter code is
+            easier to guess: with 3 wrong tries per code and at most 10 codes per customer and phone number in 24 hours,
+            a 4 digit code is guessed in about 0.3% of the cases at most, a 6 digit code in about 0.003%.
+          example: 6
         message:
           type: string
           maxLength: 300
@@ -6415,8 +6430,8 @@ components:
             or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action.
             The placeholder is not a variable: it is not stored and works only here. The SMS after the substitution must
             be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is
-            `message_too_long`; a text without the token fails from 294 characters because a space and the 6 digits are
-            added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template
+            `message_too_long`; a text without the token fails from `300 - code_length` characters (294 for the default 6 digits) because a space and
+            the digits of the code are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template
             with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any
             non-GSM-7 character) is sent as several billed segments.
           example: "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
@@ -6434,7 +6449,10 @@ components:
       properties:
         code:
           type: string
-          description: The 6 digit code that the visitor entered. Any other value results in `invalid_format`.
+          description: >-
+            The code that the visitor entered. It has the number of digits that `sms_code_issue` issued (6 by default, see
+            `code_length`). Any other value, including digits of another length, results in `invalid_format` and does not
+            use an attempt.
           example: "482913"
       required:
         - code

@@ -44,6 +44,7 @@ const (
 	ReasonDestNotAllowed  IssueReason = "destination_not_allowed"
 	ReasonSendRejected    IssueReason = "send_rejected"
 	ReasonMessageTooLong  IssueReason = "message_too_long"
+	ReasonInvalidCodeLen  IssueReason = "invalid_code_length"
 	ReasonInternal        IssueReason = "internal"
 )
 
@@ -95,6 +96,13 @@ const CodePlaceholder = "${" + VariableCode + "}"
 
 // VariableCode is the name inside the placeholder. No variable of this name is ever set.
 const VariableCode = VariablePrefix + "code"
+
+// The length of the issued code (the option code_length of sms_code_issue). 0 or no value means CodeLengthDefault.
+const (
+	CodeLengthDefault = 6
+	CodeLengthMin     = 4
+	CodeLengthMax     = 8
+)
 
 // MessageMaxLength is the limit of the sent message of sms_code_issue, counted in UTF-16 code units.
 const MessageMaxLength = 300

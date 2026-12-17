@@ -247,7 +247,7 @@ const (
 	// required media: call
 	TypeSleep Type = "sleep"
 
-	// TypeSMSCodeIssue issues a 6 digit verification code for a webchat conversation and sends it
+	// TypeSMSCodeIssue issues a verification code (6 digits by default, see the option code_length) for a webchat conversation and sends it
 	// to the given E.164 phone number by SMS. Failures never stop the flow; the result is written
 	// to the verify.* variables.
 	// message-manager

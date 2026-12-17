@@ -1,5 +1,7 @@
 # VOIP-1807 웹챗 SMS 인증번호 액션
 
+> The length of the code is no longer fixed at 6 digits: see `VOIP-1807-sms-code-length-design.md` (option `code_length`, 4 to 8). Statements in this document that say 6 digits are the default.
+
 기준: origin/main `25b27ff8e`. 공개 저장소 문서이므로 내부 주소, 비밀값, 인스턴스 수, 내부 절차는 쓰지 않는다.
 문서는 세 단계로 쓴다. 1장 이슈 확인/분석, 2장 디자인(무엇을 어디에 둘지), 3장 설계(구체 구조와 수치).
 

@@ -52,6 +52,14 @@ func (h *actionHandler) ValidateActions(actions []action.Action) error {
 					)
 				}
 			}
+		case action.TypeSMSCodeIssue:
+			if err := action.ValidateSMSCodeLength(a.Option); err != nil {
+				return cerrors.InvalidArgument(
+					commonoutline.ServiceNameFlowManager,
+					"INVALID_SMS_CODE_LENGTH",
+					fmt.Sprintf("invalid code_length for sms_code_issue action: %v", err),
+				)
+			}
 		case action.TypeConnect:
 			var opt action.OptionConnect
 			if err := action.ParseOption(a.Option, &opt); err != nil {

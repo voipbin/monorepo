@@ -1,5 +1,7 @@
 # VOIP-1809: sms_code_issue message template with the `${verify.code}` placeholder
 
+> The length of the code is no longer fixed at 6 digits: see `VOIP-1807-sms-code-length-design.md` (option `code_length`, 4 to 8). Statements in this document that say 6 digits are the default.
+
 Follow-up of `VOIP-1807-webchat-sms-verification-design.md`. This document replaces the parts of that design that
 describe a fixed message text and the `brand` option (see "Superseded items" at the end).
 

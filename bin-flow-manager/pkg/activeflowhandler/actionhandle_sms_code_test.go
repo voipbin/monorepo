@@ -557,14 +557,38 @@ func Test_actionHandleSMSCodeVerify(t *testing.T) {
 			expectVariables:  map[string]string{"verify.result": "invalid_format", "verify.remaining_attempts": "3", "verify.state": "pending", "verify.phone_number": ""},
 		},
 		{
-			name: "five digits is not a code", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "12345"},
+			name: "five digits is a code format, the store checks the issued length", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "12345"},
+			expectVerifyCall: true, expectCode: "12345", expectFormatOK: true,
+			responseVerified: &verification.Verified{Result: verification.ResultInvalidFormat, RemainingAttempts: 3},
+			expectVariables:  map[string]string{"verify.result": "invalid_format", "verify.remaining_attempts": "3", "verify.state": "pending", "verify.phone_number": ""},
+		},
+		{
+			name: "seven digits is a code format, the store checks the issued length", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "1234567"},
+			expectVerifyCall: true, expectCode: "1234567", expectFormatOK: true,
+			responseVerified: &verification.Verified{Result: verification.ResultInvalidFormat, RemainingAttempts: 3},
+			expectVariables:  map[string]string{"verify.result": "invalid_format", "verify.remaining_attempts": "3", "verify.state": "pending", "verify.phone_number": ""},
+		},
+		{
+			name: "three digits is not a code", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "123"},
 			expectVerifyCall: true, expectCode: "", expectFormatOK: false,
 			responseVerified: &verification.Verified{Result: verification.ResultInvalidFormat, RemainingAttempts: 3},
 			expectVariables:  map[string]string{"verify.result": "invalid_format", "verify.remaining_attempts": "3", "verify.state": "pending", "verify.phone_number": ""},
 		},
 		{
-			name: "seven digits is not a code", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "1234567"},
+			name: "nine digits is not a code", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "123456789"},
 			expectVerifyCall: true, expectCode: "", expectFormatOK: false,
+			responseVerified: &verification.Verified{Result: verification.ResultInvalidFormat, RemainingAttempts: 3},
+			expectVariables:  map[string]string{"verify.result": "invalid_format", "verify.remaining_attempts": "3", "verify.state": "pending", "verify.phone_number": ""},
+		},
+		{
+			name: "four digits is a code format", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "0042"},
+			expectVerifyCall: true, expectCode: "0042", expectFormatOK: true,
+			responseVerified: &verification.Verified{Result: verification.ResultMismatch, RemainingAttempts: 2},
+			expectVariables:  map[string]string{"verify.result": "mismatch", "verify.remaining_attempts": "2", "verify.state": "pending", "verify.phone_number": ""},
+		},
+		{
+			name: "eight digits is a code format", refType: activeflow.ReferenceTypeConversation, option: map[string]any{"code": "00000042"},
+			expectVerifyCall: true, expectCode: "00000042", expectFormatOK: true,
 			responseVerified: &verification.Verified{Result: verification.ResultInvalidFormat, RemainingAttempts: 3},
 			expectVariables:  map[string]string{"verify.result": "invalid_format", "verify.remaining_attempts": "3", "verify.state": "pending", "verify.phone_number": ""},
 		},
@@ -692,7 +716,7 @@ func Test_smsCodeGenerate(t *testing.T) {
 		smsTestFixedRand(t)
 		smsCodeRandReader = bytes.NewReader([]byte{0x00, 0x00, 0x2A}) // 42
 
-		got, err := smsCodeGenerate()
+		got, err := smsCodeGenerate(6)
 		if err != nil || got != "000042" {
 			t.Errorf("Wrong match. expect: 000042, got: %q, %v", got, err)
 		}
@@ -700,7 +724,7 @@ func Test_smsCodeGenerate(t *testing.T) {
 
 	t.Run("fixed bytes", func(t *testing.T) {
 		smsTestFixedRand(t)
-		got, err := smsCodeGenerate()
+		got, err := smsCodeGenerate(6)
 		if err != nil || got != smsTestCode {
 			t.Errorf("Wrong match. expect: %s, got: %q, %v", smsTestCode, got, err)
 		}
@@ -720,7 +744,7 @@ func Test_smsCodeGenerate(t *testing.T) {
 	t.Run("error", func(t *testing.T) {
 		smsTestFixedRand(t)
 		smsCodeRandReader = errReader{}
-		if _, err := smsCodeGenerate(); err == nil {
+		if _, err := smsCodeGenerate(6); err == nil {
 			t.Errorf("Wrong match. expect: error")
 		}
 	})
@@ -729,7 +753,7 @@ func Test_smsCodeGenerate(t *testing.T) {
 func Test_smsCodeGenerate_production(t *testing.T) {
 	// the production reader is crypto/rand. 6 digits every time.
 	for i := 0; i < 200; i++ {
-		got, err := smsCodeGenerate()
+		got, err := smsCodeGenerate(6)
 		if err != nil || !smsCodeCodeRegex.MatchString(got) {
 			t.Fatalf("Wrong match. expect: 6 digits, got: %q, %v", got, err)
 		}

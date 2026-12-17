@@ -76,6 +76,10 @@ return 1
 // verifyScript checks the code. The result array is {result, ...}: none, expired, locked,
 // mismatch and invalid_format have 2 elements; already_verified and success have 4.
 //
+// The length of the issued code is the length of the stored code (the code keeps its leading zeros), so no
+// separate length is stored and a state of the version before the option (6 digits) is 6. A text whose length
+// is not the issued length is invalid_format and does not use an attempt, as a text that is not a code.
+//
 // KEYS: 1 state. ARGV: 1 now_ms, 2 code, 3 format_ok ('1' or '0'), 4 verified_ttl_ms,
 // 5 verified_expire_ms.
 var verifyScript = redis.NewScript(`
@@ -89,8 +93,9 @@ if tonumber(ARGV[1]) >= tonumber(redis.call('HGET', KEYS[1], 'expire_ms')) then
   return {'expired', '0'}
 end
 local left = redis.call('HGET', KEYS[1], 'attempts')
-if ARGV[3] ~= '1' then return {'invalid_format', left} end
-if redis.call('HGET', KEYS[1], 'code') == ARGV[2] then
+local stored = redis.call('HGET', KEYS[1], 'code') or ''
+if ARGV[3] ~= '1' or #ARGV[2] ~= #stored then return {'invalid_format', left} end
+if stored == ARGV[2] then
   local phone = redis.call('HGET', KEYS[1], 'phone')
   redis.call('DEL', KEYS[1])
   redis.call('HSET', KEYS[1], 'state', 'verified', 'phone', phone, 'issued_ms', ARGV[1], 'expire_ms', ARGV[5])

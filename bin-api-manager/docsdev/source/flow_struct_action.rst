@@ -76,7 +76,7 @@ queue_join              Join the caller to a queue. Nested action -- flow forks 
 recording_start         Start recording the call audio. Sets ``voipbin.recording.id`` variable.
 recording_stop          Stop the current call recording.
 sleep                   Pause flow execution for a specified duration (milliseconds).
-sms_code_issue          Send a 6 digit verification code by SMS to a phone number that a webchat visitor entered.
+sms_code_issue          Send a numeric verification code by SMS to a phone number that a webchat visitor entered.
 sms_code_verify         Check the verification code that the webchat visitor entered.
 stop                    Stop the flow execution immediately.
 stream_echo             Echo the RTP stream including DTMF digit reception.
@@ -1382,7 +1382,7 @@ Parameters
 
 SMS code issue
 --------------
-Send a 6 digit verification code by SMS to a phone number that a webchat visitor entered, and keep the code for the webchat conversation. Use it together with ``sms_code_verify`` to learn that the visitor of the chat owns the phone number.
+Send a numeric verification code (6 digits by default, 4 to 8 with ``code_length``) by SMS to a phone number that a webchat visitor entered, and keep the code for the webchat conversation. Use it together with ``sms_code_verify`` to learn that the visitor of the chat owns the phone number.
 
 The action runs in flows that are triggered by a webchat conversation (the flow of a webchat widget). In any other flow it does nothing but write ``verify.issue_reason`` = ``not_supported``. It never stops the flow: a failure is a normal result that the flow branches on.
 
@@ -1397,13 +1397,15 @@ Parameters
             "source": {
                 ...
             },
+            "code_length": <integer>,
             "message": "<string>"
         }
     }
 
 * ``phone_number`` (String): The destination phone number in E.164 format: ``+`` and the country code, for example ``+14155550123``. Spaces and hyphens between the digits are allowed. Supports ``${variable}`` substitution, so the text that the visitor sent can be used (``${voipbin.conversation_message.text}``). The number is not converted: a national number such as ``010...`` or a text that contains other words is refused with ``invalid_number``. Tell the visitor to enter the country code, without the ``0`` that some countries put after it.
 * ``source`` (Object, optional): The sender number. See :ref:`Address <common-struct-address-address>`. When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config). When given, it must be a normal, active number you own, in E.164 format.
-* ``message`` (String, optional): The text of the SMS, in any language. ``${verify.code}`` is replaced by the code (every occurrence). Only this exact token is the placeholder: ``${Verify.Code}`` or ``${ verify.code }`` are not. When the text has no placeholder, the code is added to the end after a space. When the text is empty or has only white space, the SMS is the code alone. Other ``${variable}`` tokens are substituted as in any action. After the substitution the SMS must be at most 300 characters (a character outside the basic plane, such as an emoji, counts as 2); a longer text is not sent and ``verify.issue_reason`` is ``message_too_long``. A text without the placeholder fails from 294 characters, because a space and the 6 digits are added.
+* ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8. When left out (or 0) the code has 6 digits. A value that is not a whole number from 4 to 8 (for example 3, 9, 6.5 or a text) is refused with the reason ``INVALID_SMS_CODE_LENGTH`` when the flow is created or updated and when actions are pushed or added to an activeflow, and it cannot be a ``${variable}``. If such a value still reaches the action (a flow that was saved before, or actions that were fetched), nothing is sent and ``verify.issue_reason`` is ``invalid_code_length``. The code is random, with leading zeros kept (for example ``0042``). ``sms_code_verify`` accepts the number of digits that was issued. A shorter code is easier to guess: a visitor has 3 wrong tries per code and at most 10 codes per number and account in 24 hours, so a 4 digit code is guessed in about 0.3% of the cases at most, a 6 digit code in about 0.003%. Use 6 or more digits for anything that matters.
+* ``message`` (String, optional): The text of the SMS, in any language. ``${verify.code}`` is replaced by the code (every occurrence). Only this exact token is the placeholder: ``${Verify.Code}`` or ``${ verify.code }`` are not. When the text has no placeholder, the code is added to the end after a space. When the text is empty or has only white space, the SMS is the code alone. Other ``${variable}`` tokens are substituted as in any action. After the substitution the SMS must be at most 300 characters (a character outside the basic plane, such as an emoji, counts as 2); a longer text is not sent and ``verify.issue_reason`` is ``message_too_long``. A text without the placeholder fails from ``300 - code_length`` characters (294 for the default 6 digits), because a space and the digits of the code are added. Each placeholder is replaced by the code, so a placeholder of 14 characters is replaced by ``code_length`` characters.
 
 The placeholder ``${verify.code}`` is not a variable: it works only inside the ``message`` of ``sms_code_issue``, the code is not stored as a variable, and it is not shown in the stored action or in the webhooks. In any other place ``${verify.code}`` is an empty string. Example: ``Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.``
 
@@ -1428,6 +1430,7 @@ The result is written to these variables.
   * ``source_not_owned``: The ``source`` is not an active number of the account.
   * ``source_invalid``: The ``source`` or the default outgoing source number is not usable.
   * ``message_too_long``: The text of the SMS after the substitution is longer than 300 characters. Nothing is sent and no counter is used.
+  * ``invalid_code_length``: The ``code_length`` is not a whole number from 4 to 8. Nothing is sent and no counter is used.
   * ``send_rejected``: The message service refused the message, for example because of the balance or the identity verification of the account.
   * ``internal``: Any other failure. The code is not valid in this case; the visitor has to ask again.
 
@@ -1458,7 +1461,7 @@ Parameters
         }
     }
 
-* ``code`` (String): The 6 digit code that the visitor entered. Supports ``${variable}`` substitution, for example ``${voipbin.conversation_message.text}``. Any text that is not exactly 6 digits results in ``invalid_format`` and does not use an attempt.
+* ``code`` (String): The code that the visitor entered, with the number of digits that ``sms_code_issue`` issued (``code_length``, 6 by default). Supports ``${variable}`` substitution, for example ``${voipbin.conversation_message.text}``. Any text that is not made of exactly that number of digits results in ``invalid_format`` and does not use an attempt. A code that was issued before ``code_length`` existed has 6 digits.
 
 The text that the visitor entered stays in the conversation history, in the webhooks of the conversation messages and in the executed actions of the activeflow. A code can be used once and is void after 3 wrong tries or 5 minutes.
 
@@ -1474,7 +1477,7 @@ The result is written to these variables. The action reads the stored state each
   * ``expired``: The code was issued more than 5 minutes ago.
   * ``already_verified``: The conversation is already verified (also for an empty or wrong input). ``verify.phone_number`` has the verified number.
   * ``none``: There is no issued code (never issued, expired a while ago, or void).
-  * ``invalid_format``: The input is not 6 digits.
+  * ``invalid_format``: The input is not made of the number of digits of the issued code. No attempt is used.
   * ``not_supported``: The flow is not run by a conversation.
   * ``error``: The result is not known because of a failure of the service. Ask the visitor to try again.
 
