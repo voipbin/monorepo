@@ -348,6 +348,15 @@ func (h *activeflowHandler) executeAction(ctx context.Context, af *activeflow.Ac
 		h.actionHandleSMSCodeVerify(ctx, af)
 		return &action.ActionNext, nil
 
+	case action.TypeSMSVerification:
+		// the gate of a verification is closed with an error when the handler can not close it, so a visitor who is
+		// not verified never reaches the next action.
+		if err := h.actionHandleSMSVerification(ctx, af); err != nil {
+			log.Errorf("Could not close the sms_verification gate. err: %v", err)
+			return nil, err
+		}
+		return &action.ActionNext, nil
+
 	case action.TypeWebhookSend:
 		if err := h.actionHandleWebhookSend(ctx, af); err != nil {
 			log.Errorf("Could not handle the webhook_send. err: %v", err)

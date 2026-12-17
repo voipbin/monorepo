@@ -107,3 +107,49 @@ func Test_exampleFlow_smsCodeVerification(t *testing.T) {
 		}
 	}
 }
+
+// Test_exampleFlow_smsVerification keeps the one action example (docs/examples) valid: the action is the first one,
+// its option parses and passes the validation of the flow, and its failure target is an action of the flow.
+func Test_exampleFlow_smsVerification(t *testing.T) {
+	data, err := os.ReadFile("../../docs/examples/sms-verification-flow.json")
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	data = []byte(strings.ReplaceAll(string(data), "${voipbin.conversation.id}", "11111111-0000-11f0-8000-000000000001"))
+	data = regexp.MustCompile(`\$\{(verify\.phone_number)\}`).ReplaceAll(data, []byte("x"))
+
+	var flow struct {
+		Actions []action.Action `json:"actions"`
+	}
+	if errUnmarshal := json.Unmarshal(data, &flow); errUnmarshal != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", errUnmarshal)
+	}
+
+	h := &actionHandler{}
+	if errValidate := h.ValidateActions(flow.Actions); errValidate != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", errValidate)
+	}
+
+	if len(flow.Actions) == 0 || flow.Actions[0].Type != action.TypeSMSVerification {
+		t.Fatalf("Wrong match. expect: sms_verification is the first action")
+	}
+
+	var opt action.OptionSMSVerification
+	raw, _ := json.Marshal(flow.Actions[0].Option)
+	dec := json.NewDecoder(strings.NewReader(string(raw)))
+	dec.DisallowUnknownFields()
+	if errDecode := dec.Decode(&opt); errDecode != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
+	}
+
+	found := false
+	for _, a := range flow.Actions[1:] {
+		if a.ID == opt.FailureTargetID {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("Wrong match. expect: the failure target is an action of the flow")
+	}
+}

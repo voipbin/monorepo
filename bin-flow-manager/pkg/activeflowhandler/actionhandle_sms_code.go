@@ -149,32 +149,88 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 	// registered only after it is a phone number; any other text is not a secret of this action.
 
 	// the verification is for webchat conversations only.
+	widgetID, reason := h.smsCodeResolveConversation(ctx, log, af)
+	if reason != "" {
+		return fail(reason)
+	}
+
+	res := h.smsCodeIssueRun(ctx, log, af, widgetID, &smsCodeIssueInput{
+		PhoneNumber: opt.PhoneNumber,
+		Source:      opt.Source,
+		Message:     opt.Message,
+		CodeLength:  codeLength,
+	}, true)
+
+	return res.Reason, res.Vars
+}
+
+// smsCodeIssueInput is the input of smsCodeIssueRun. MaxAttempts and ConversationLimit are 0 (the system limits)
+// for sms_code_issue.
+type smsCodeIssueInput struct {
+	PhoneNumber       string
+	Source            *commonaddress.Address
+	Message           string
+	CodeLength        int
+	MaxAttempts       int
+	ConversationLimit int
+}
+
+// smsCodeIssueResult is the result of smsCodeIssueRun.
+type smsCodeIssueResult struct {
+	Reason verification.IssueReason // "" on success
+	Detail string                   // the limit of a rate_limited reason of the reserve (cooldown, conversation, number_10m, number_24h)
+	Vars   map[string]string
+	Phone  string // the normalized number, "" when the input was not a number
+}
+
+// smsCodeResolveConversation checks that the activeflow is for a webchat conversation of the customer and returns the
+// widget id of the conversation. The reason is "" when it is.
+func (h *activeflowHandler) smsCodeResolveConversation(ctx context.Context, log *logrus.Entry, af *activeflow.Activeflow) (uuid.UUID, verification.IssueReason) {
 	if af.ReferenceType != activeflow.ReferenceTypeConversation {
-		return fail(verification.ReasonNotSupported)
+		return uuid.Nil, verification.ReasonNotSupported
 	}
 	cv, errGet := h.reqHandler.ConversationV1ConversationGet(ctx, af.ReferenceID)
 	if errGet != nil {
 		log.Errorf("Could not get the conversation. err: %v", errGet)
-		return fail(verification.ReasonInternal)
+		return uuid.Nil, verification.ReasonInternal
 	}
 	if cv.CustomerID != af.CustomerID || cv.Type != cvconversation.TypeWebchat {
-		return fail(verification.ReasonNotSupported)
+		return uuid.Nil, verification.ReasonNotSupported
 	}
 	widgetID := uuid.FromStringOrNil(cv.Self.Target)
 	if widgetID == uuid.Nil {
 		log.Errorf("Could not parse the widget id of the conversation. conversation_id: %s", cv.ID)
-		return fail(verification.ReasonInternal)
+		return uuid.Nil, verification.ReasonInternal
+	}
+
+	return widgetID, ""
+}
+
+// smsCodeIssueRun issues a code for the conversation: it normalizes the number, generates the code, reserves the
+// issue and sends the sms, and cancels the issue when the send fails. withStoredState adds verify.state and
+// verify.expire_at of the store to the variables of a failure after the store was used.
+func (h *activeflowHandler) smsCodeIssueRun(ctx context.Context, log *logrus.Entry, af *activeflow.Activeflow, widgetID uuid.UUID, in *smsCodeIssueInput, withStoredState bool) *smsCodeIssueResult {
+	out := &smsCodeIssueResult{}
+	fail := func(reason verification.IssueReason) *smsCodeIssueResult {
+		out.Reason = reason
+		out.Vars = map[string]string{
+			verification.VariableIssueResult: string(verification.IssueResultFailed),
+			verification.VariableIssueReason: string(reason),
+			verification.VariableSenderNote:  "",
+		}
+		return out
 	}
 
 	// the phone number
-	phone, ok := smsCodeNormalizePhone(opt.PhoneNumber)
+	phone, ok := smsCodeNormalizePhone(in.PhoneNumber)
 	if !ok {
 		return fail(verification.ReasonInvalidNumber)
 	}
-	logredact.Register(phone, opt.PhoneNumber)
+	out.Phone = phone
+	logredact.Register(phone, in.PhoneNumber)
 	log = log.WithField("phone", smsCodeMaskPhone(phone))
 
-	code, errCode := smsCodeGenerate(codeLength)
+	code, errCode := smsCodeGenerate(in.CodeLength)
 	if errCode != nil {
 		log.Errorf("Could not generate the code. err: %v", errCode)
 		return fail(verification.ReasonInternal)
@@ -183,26 +239,30 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 
 	// the sent text. It is built here and is not written back to the option or to any variable. A text that is
 	// too long is refused before the counters are used.
-	body := smsCodeBuildBody(opt.Message, code)
+	body := smsCodeBuildBody(in.Message, code)
 	if smsCodeBodyLength(body) > verification.MessageMaxLength {
 		return fail(verification.ReasonMessageTooLong)
 	}
 
 	params := &verification.ReserveParams{
-		ConversationID: af.ReferenceID,
-		CustomerID:     af.CustomerID,
-		WidgetID:       widgetID,
-		Phone:          phone,
-		Code:           code,
-		IssueID:        uuid.Must(uuid.NewV4()).String(),
-		Now:            smsCodeNow().UTC(),
+		ConversationID:    af.ReferenceID,
+		CustomerID:        af.CustomerID,
+		WidgetID:          widgetID,
+		Phone:             phone,
+		Code:              code,
+		IssueID:           uuid.Must(uuid.NewV4()).String(),
+		Now:               smsCodeNow().UTC(),
+		MaxAttempts:       in.MaxAttempts,
+		ConversationLimit: in.ConversationLimit,
 	}
 
 	// from here on the store may be changed, so a failure writes the state of the store.
-	failStored := func(reason verification.IssueReason) (verification.IssueReason, map[string]string) {
-		res, vars := fail(reason)
-		h.smsCodeAddStoredState(ctx, log, af.ReferenceID, vars)
-		return res, vars
+	failStored := func(reason verification.IssueReason) *smsCodeIssueResult {
+		fail(reason)
+		if withStoredState {
+			h.smsCodeAddStoredState(ctx, log, af.ReferenceID, out.Vars)
+		}
+		return out
 	}
 
 	reserved, errReserve := h.db.VerificationReserve(ctx, params)
@@ -220,6 +280,7 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 
 	case verification.ReserveRateLimited:
 		log.Infof("The verification issue is rate limited. limit: %s", reserved.Detail)
+		out.Detail = reserved.Detail
 		return failStored(verification.ReasonRateLimited)
 
 	case verification.ReserveDailyCap:
@@ -236,8 +297,8 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 
 	// send the sms. The body was built above from the message of the customer and the code.
 	var source *commonaddress.Address
-	if opt.Source != nil && opt.Source.Target != "" {
-		tmp := *opt.Source
+	if in.Source != nil && in.Source.Target != "" {
+		tmp := *in.Source
 		if tmp.Type == commonaddress.TypeNone {
 			tmp.Type = commonaddress.TypeTel
 		}
@@ -259,13 +320,15 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		return failStored(reason)
 	}
 
-	return "", map[string]string{
+	out.Reason = ""
+	out.Vars = map[string]string{
 		verification.VariableState:       string(verification.StatePending),
 		verification.VariableExpireAt:    params.Now.Add(verification.CodeTTL).Format(time.RFC3339),
 		verification.VariableIssueResult: string(verification.IssueResultSent),
 		verification.VariableIssueReason: "",
 		verification.VariableSenderNote:  smsCodeSenderNote(phone),
 	}
+	return out
 }
 
 // smsCodeAddStoredState adds verify.state and verify.expire_at of the store to the variables.
@@ -318,9 +381,25 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 		return only(verification.ResultNotSupported, verification.StateNone)
 	}
 
+	return h.smsCodeVerifyCode(ctx, log, af.ReferenceID, opt.Code)
+}
+
+// smsCodeVerifyCode checks the code against the store and returns the result with the variables to set. The code is
+// registered for the log hook when it is a code.
+func (h *activeflowHandler) smsCodeVerifyCode(ctx context.Context, log *logrus.Entry, conversationID uuid.UUID, input string) (verification.VerifyResult, map[string]string) {
+	only := func(result verification.VerifyResult, state verification.State) (verification.VerifyResult, map[string]string) {
+		return result, map[string]string{
+			verification.VariableResult:            string(result),
+			verification.VariableRemainingAttempts: "0",
+			verification.VariableState:             string(state),
+			verification.VariableExpireAt:          "",
+			verification.VariablePhoneNumber:       "",
+		}
+	}
+
 	// the code is never sent to the store when it is not 4 to 8 digits. The length that was issued is checked
 	// by the store, in the same step as the comparison.
-	code := strings.TrimSpace(opt.Code)
+	code := strings.TrimSpace(input)
 	formatOK := smsCodeCodeRegex.MatchString(code)
 	if !formatOK {
 		code = ""
@@ -328,7 +407,7 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 		logredact.Register(code)
 	}
 
-	res, errVerify := h.db.VerificationVerify(ctx, af.ReferenceID, code, formatOK, smsCodeNow().UTC())
+	res, errVerify := h.db.VerificationVerify(ctx, conversationID, code, formatOK, smsCodeNow().UTC())
 	if errVerify != nil {
 		log.Errorf("Could not verify the code. err: %v", errVerify)
 		return only(verification.ResultError, verification.StateNone)
@@ -441,12 +520,20 @@ func smsCodeBodyLength(body string) int {
 }
 
 // substituteActionOption substitutes the variables of the option of the action. It is the same as
-// SubstituteOption of the variable handler, except for the message of sms_code_issue: the code
-// placeholder must survive the substitution, because the code exists only inside the handler. The
-// message is substituted with a copy of the variables in which the placeholder variable is the
-// placeholder itself, so a variable of that name that was injected from outside is never used and
-// the stored variables do not change.
+// SubstituteOption of the variable handler, except for the text keys of the sms actions: the code
+// placeholder must survive the substitution, because the code exists only inside the handler.
+//   - sms_code_issue: the message is substituted with a copy of the variables in which the placeholder variable is
+//     the placeholder itself, so a variable of that name that was injected from outside is never used and the
+//     stored variables do not change.
+//   - sms_verification: the same for the message, and the variable of the text of the visitor is empty in every field
+//     of the option, so a text that the visitor controls does not become the sms of the customer or a stored value. The prompts are not substituted here:
+//     they stay templates in the stored option and the handler substitutes them when it sends them.
 func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
+	if act.Type == action.TypeSMSVerification {
+		h.substituteSMSVerificationOption(ctx, act, vars)
+		return
+	}
+
 	msg, ok := act.Option[smsCodeOptionMessage].(string)
 	if act.Type != action.TypeSMSCodeIssue || !ok {
 		h.variableHandler.SubstituteOption(ctx, act.Option, vars)
@@ -465,6 +552,39 @@ func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *act
 	tmp := map[string]any{smsCodeOptionMessage: msg}
 	h.variableHandler.SubstituteOption(ctx, tmp, cp)
 	act.Option[smsCodeOptionMessage] = tmp[smsCodeOptionMessage]
+}
+
+// substituteSMSVerificationOption substitutes the option of sms_verification. See substituteActionOption.
+func (h *activeflowHandler) substituteSMSVerificationOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
+	held := map[string]any{}
+	for _, key := range []string{smsCodeOptionMessage, smsVerificationOptionPrompts} {
+		if val, ok := act.Option[key]; ok {
+			held[key] = val
+			delete(act.Option, key)
+		}
+	}
+
+	// the text of the visitor is empty in every field of the option (the source, the target), so it is not stored.
+	blank := &variable.Variable{ID: vars.ID, Variables: make(map[string]string, len(vars.Variables)+2)}
+	for k, v := range vars.Variables {
+		blank.Variables[k] = v
+	}
+	blank.Variables[smsVerificationVariableText] = ""
+	blank.Variables[verification.VariableCode] = ""
+
+	h.variableHandler.SubstituteOption(ctx, act.Option, blank)
+
+	if msg, ok := held[smsCodeOptionMessage].(string); ok {
+		blank.Variables[verification.VariableCode] = verification.CodePlaceholder
+
+		tmp := map[string]any{smsCodeOptionMessage: msg}
+		h.variableHandler.SubstituteOption(ctx, tmp, blank)
+		held[smsCodeOptionMessage] = tmp[smsCodeOptionMessage]
+	}
+
+	for key, val := range held {
+		act.Option[key] = val
+	}
 }
 
 // smsCodeSenderNote returns the note about how the sender number is shown at the destination.

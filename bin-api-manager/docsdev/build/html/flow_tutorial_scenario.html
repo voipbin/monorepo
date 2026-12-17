@@ -679,7 +679,7 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>              <span class="n">Start</span>
                 <span class="o">|</span>
                 <span class="o">|</span>
-<span class="o">------------&gt;</span>  <span class="n">Talk</span><span class="p">(</span><span class="s2">"Press 1 for show must go on. Press 2 for bohemian rhapsody. Press 3 for another one bites the dust"</span><span class="p">)</span>
+<span class="o">------------&gt;</span>  <span class="n">Talk</span><span class="p">(</span><span class="s2">&quot;Press 1 for show must go on. Press 2 for bohemian rhapsody. Press 3 for another one bites the dust&quot;</span><span class="p">)</span>
 <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>              <span class="n">Digit</span><span class="p">(</span><span class="n">DTMF</span><span class="p">)</span> <span class="n">receive</span>
@@ -687,7 +687,7 @@
 <span class="o">|</span>               <span class="o">|</span>
 <span class="o">|</span>       <span class="o">-----------------------------------------------</span>
 <span class="o">|</span>       <span class="o">|</span>           <span class="o">|</span>                <span class="o">|</span>                <span class="o">|</span>
-<span class="o">|</span>     <span class="n">default</span>      <span class="s2">"1"</span>              <span class="s2">"2"</span>              <span class="s2">"3"</span>
+<span class="o">|</span>     <span class="n">default</span>      <span class="s2">&quot;1&quot;</span>              <span class="s2">&quot;2&quot;</span>              <span class="s2">&quot;3&quot;</span>
 <span class="o">|</span>       <span class="o">|</span>           <span class="o">|</span>                <span class="o">|</span>                <span class="o">|</span>
 <span class="o">|</span>       <span class="o">|</span>           <span class="o">|</span>                <span class="o">|</span>                <span class="o">|</span>
 <span class="o">|</span>       <span class="o">|</span>          <span class="n">Talk</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>        <span class="n">Talk</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>        <span class="n">Talk</span><span class="p">(</span><span class="o">...</span><span class="p">)</span>
@@ -708,90 +708,90 @@
 </pre></div>
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"b8781e56-c524-11ec-889f-d37b0dbb7eb8"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Hello. This is branch test. Press 1 for show must go on. Press 2 for bohemian rhapsody. Press 3 for another one bites the dust"</span><span class="p">,</span>
-                <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;b8781e56-c524-11ec-889f-d37b0dbb7eb8&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello. This is branch test. Press 1 for show must go on. Press 2 for bohemian rhapsody. Press 3 for another one bites the dust&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"digits_receive"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">5000</span><span class="p">,</span>
-                <span class="s2">"length"</span><span class="p">:</span> <span class="mi">1</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">5000</span><span class="p">,</span>
+                <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">1</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"branch"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"default_target_id"</span><span class="p">:</span> <span class="s2">"ed9705ca-c524-11ec-a3fb-8feb7731ad45"</span><span class="p">,</span>
-                <span class="s2">"target_ids"</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">"1"</span><span class="p">:</span> <span class="s2">"c3eb8e62-c524-11ec-94c5-abafec8af561"</span><span class="p">,</span>
-                    <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"dc87123e-c524-11ec-89c6-5fb18da14034"</span><span class="p">,</span>
-                    <span class="s2">"3"</span><span class="p">:</span> <span class="s2">"e70fb030-c524-11ec-b657-ebec72f097ef"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;ed9705ca-c524-11ec-a3fb-8feb7731ad45&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;c3eb8e62-c524-11ec-94c5-abafec8af561&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;dc87123e-c524-11ec-89c6-5fb18da14034&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;e70fb030-c524-11ec-b657-ebec72f097ef&quot;</span>
                 <span class="p">}</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"c3eb8e62-c524-11ec-94c5-abafec8af561"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Empty spaces, what are we living for? Abandoned places, I guess we know the score, on and on. Does anybody know what we are looking for? Another hero, another mindless crime. Behind the curtain, in the pantomime"</span><span class="p">,</span>
-                <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;c3eb8e62-c524-11ec-94c5-abafec8af561&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Empty spaces, what are we living for? Abandoned places, I guess we know the score, on and on. Does anybody know what we are looking for? Another hero, another mindless crime. Behind the curtain, in the pantomime&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"dc87123e-c524-11ec-89c6-5fb18da14034"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Mama, Just killed a man. Put a gun against his head, pulled my trigger. Now he's dead. Mama, life had just begun, But now I've gone and thrown it all away."</span><span class="p">,</span>
-                <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;dc87123e-c524-11ec-89c6-5fb18da14034&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Mama, Just killed a man. Put a gun against his head, pulled my trigger. Now he&#39;s dead. Mama, life had just begun, But now I&#39;ve gone and thrown it all away.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"e70fb030-c524-11ec-b657-ebec72f097ef"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Steve walks warily down the street. With his brim pulled way down low. Ain't no sound but the sound of his feet. Machine guns ready to go. Are you ready hey are you ready for this?"</span><span class="p">,</span>
-                <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e70fb030-c524-11ec-b657-ebec72f097ef&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Steve walks warily down the street. With his brim pulled way down low. Ain&#39;t no sound but the sound of his feet. Machine guns ready to go. Are you ready hey are you ready for this?&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"ed9705ca-c524-11ec-a3fb-8feb7731ad45"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"You didn't choose the correct number. Default selected."</span><span class="p">,</span>
-                <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;ed9705ca-c524-11ec-a3fb-8feb7731ad45&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;You didn&#39;t choose the correct number. Default selected.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"goto"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"target_id"</span><span class="p">:</span> <span class="s2">"b8781e56-c524-11ec-889f-d37b0dbb7eb8"</span><span class="p">,</span>
-                <span class="s2">"loop_count"</span><span class="p">:</span> <span class="mi">2</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b8781e56-c524-11ec-889f-d37b0dbb7eb8&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Loop over. Hangup the call. Thank you, good bye."</span><span class="p">,</span>
-                <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Loop over. Hangup the call. Thank you, good bye.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -811,29 +811,29 @@
 </pre></div>
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"message_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                    <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000001"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;message_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span>
                 <span class="p">},</span>
-                <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
                     <span class="p">{</span>
-                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000002"</span>
+                        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000002&quot;</span>
                     <span class="p">},</span>
                     <span class="p">{</span>
-                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000003"</span>
+                        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000003&quot;</span>
                     <span class="p">},</span>
                     <span class="p">{</span>
-                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000004"</span>
+                        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000004&quot;</span>
                     <span class="p">}</span>
                 <span class="p">],</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"hello, this is test message."</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;hello, this is test message.&quot;</span>
             <span class="p">}</span>
         <span class="p">}</span>
     <span class="p">]</span>
@@ -860,42 +860,42 @@
 </pre></div>
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"message_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                    <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000001"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;message_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span>
                 <span class="p">},</span>
-                <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
                     <span class="p">{</span>
-                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000002"</span>
+                        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000002&quot;</span>
                     <span class="p">}</span>
                 <span class="p">],</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"hello, this is test message."</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;hello, this is test message.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"call"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                    <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000001"</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span>
                 <span class="p">},</span>
-                <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
                     <span class="p">{</span>
-                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-                        <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000003"</span>
+                        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000003&quot;</span>
                     <span class="p">}</span>
                 <span class="p">],</span>
-                <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
                     <span class="p">{</span>
-                        <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-                        <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                            <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"hello, this is test message."</span><span class="p">,</span>
-                            <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
+                        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
+                        <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                            <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;hello, this is test message.&quot;</span><span class="p">,</span>
+                            <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
                         <span class="p">}</span>
                     <span class="p">}</span>
                 <span class="p">]</span>
@@ -926,331 +926,391 @@
 <li><p>The example reply for <code class="docutils literal notranslate"><span class="pre">verified</span></code> is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Webchat SMS verification"</span><span class="p">,</span>
-    <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"Verifies the phone number of a webchat visitor with an SMS code."</span><span class="p">,</span>
-    <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Webchat SMS verification&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Verifies the phone number of a webchat visitor with an SMS code.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"e088c4f2-5a64-5840-864a-0f44db23feaf"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.state}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"verified"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"ab23b3fd-74fc-520d-acaa-ced6de21e9f8"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e088c4f2-5a64-5840-864a-0f44db23feaf&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.state}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;verified&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;ab23b3fd-74fc-520d-acaa-ced6de21e9f8&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"650d9f29-a794-55ba-92f6-f67359d7aa48"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Your phone number $</span><span class="si">{verify.phone_number}</span><span class="s2"> is verified in this chat. Your request can continue here."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;650d9f29-a794-55ba-92f6-f67359d7aa48&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Your phone number $</span><span class="si">{verify.phone_number}</span><span class="s2"> is verified in this chat. Your request can continue here.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"e86339da-0d89-582f-92bb-dbb09edf54ac"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e86339da-0d89-582f-92bb-dbb09edf54ac&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"ab23b3fd-74fc-520d-acaa-ced6de21e9f8"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.state}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"pending"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;ab23b3fd-74fc-520d-acaa-ced6de21e9f8&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.state}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"8a89cbcd-d589-5cf1-9ec3-8d2508d79c53"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"sms_code_verify"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"code"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation_message.text}</span><span class="s2">"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;8a89cbcd-d589-5cf1-9ec3-8d2508d79c53&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_verify&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;code&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation_message.text}</span><span class="s2">&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"dd3349ed-2fe7-59c8-8d2c-ae8fd27feec6"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.result}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"success"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"c3eebcba-7ba1-5f06-8d8c-a24f9370b60a"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;dd3349ed-2fe7-59c8-8d2c-ae8fd27feec6&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.result}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;success&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;c3eebcba-7ba1-5f06-8d8c-a24f9370b60a&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"798014f9-4ffa-5f0d-bf2c-f97178c0015f"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Thank you. Your phone number $</span><span class="si">{verify.phone_number}</span><span class="s2"> is verified."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;798014f9-4ffa-5f0d-bf2c-f97178c0015f&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you. Your phone number $</span><span class="si">{verify.phone_number}</span><span class="s2"> is verified.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"4673c936-8d26-5a84-9775-39a6f54f7d2c"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;4673c936-8d26-5a84-9775-39a6f54f7d2c&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"c3eebcba-7ba1-5f06-8d8c-a24f9370b60a"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.result}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"mismatch"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"425caee6-f5a9-5243-b6d9-9fc586c5f8c7"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;c3eebcba-7ba1-5f06-8d8c-a24f9370b60a&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.result}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;mismatch&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;425caee6-f5a9-5243-b6d9-9fc586c5f8c7&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"af9c9ecd-b08d-5321-924e-e61333692f73"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"That code is not correct. You have $</span><span class="si">{verify.remaining_attempts}</span><span class="s2"> attempts left."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;af9c9ecd-b08d-5321-924e-e61333692f73&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;That code is not correct. You have $</span><span class="si">{verify.remaining_attempts}</span><span class="s2"> attempts left.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"5b8aa8e4-7491-56d3-b185-5cff44c0474e"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;5b8aa8e4-7491-56d3-b185-5cff44c0474e&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"425caee6-f5a9-5243-b6d9-9fc586c5f8c7"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.result}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"invalid_format"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"cfb62612-b7db-5f09-ad1d-63c87ddaec01"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;425caee6-f5a9-5243-b6d9-9fc586c5f8c7&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.result}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid_format&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;cfb62612-b7db-5f09-ad1d-63c87ddaec01&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"24265dfa-e4b9-5337-aaf5-9fc8ff57d741"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"goto"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"target_id"</span><span class="p">:</span> <span class="s2">"5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e"</span><span class="p">,</span>
-                <span class="s2">"loop_count"</span><span class="p">:</span> <span class="mi">1</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;24265dfa-e4b9-5337-aaf5-9fc8ff57d741&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">1</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"cfb62612-b7db-5f09-ad1d-63c87ddaec01"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.result}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"locked"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"76c4fc4a-5407-50c9-8e1d-1bb915a4269b"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;cfb62612-b7db-5f09-ad1d-63c87ddaec01&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.result}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;locked&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;76c4fc4a-5407-50c9-8e1d-1bb915a4269b&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"65189985-5a6f-585b-bc03-1979316cb8e6"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Too many wrong codes. Please send your phone number again to get a new code."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;65189985-5a6f-585b-bc03-1979316cb8e6&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Too many wrong codes. Please send your phone number again to get a new code.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"1fde9c92-7082-5b28-a390-55fc6b3b72eb"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;1fde9c92-7082-5b28-a390-55fc6b3b72eb&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"76c4fc4a-5407-50c9-8e1d-1bb915a4269b"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.result}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"expired"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"7d8c1028-8c7a-5fda-b9b9-e72fdcce48ae"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;76c4fc4a-5407-50c9-8e1d-1bb915a4269b&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.result}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;expired&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7d8c1028-8c7a-5fda-b9b9-e72fdcce48ae&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"f82d7ed4-9728-5d18-88f2-efecd9ab831d"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"The code has expired. Please send your phone number again to get a new code."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f82d7ed4-9728-5d18-88f2-efecd9ab831d&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;The code has expired. Please send your phone number again to get a new code.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"fb9b7071-96f4-5c6f-a5ae-410a6143b038"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;fb9b7071-96f4-5c6f-a5ae-410a6143b038&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"7d8c1028-8c7a-5fda-b9b9-e72fdcce48ae"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Please send your phone number again to get a new code."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7d8c1028-8c7a-5fda-b9b9-e72fdcce48ae&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Please send your phone number again to get a new code.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"960614ad-0707-5adc-881f-a3b471ca3bb6"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;960614ad-0707-5adc-881f-a3b471ca3bb6&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"sms_code_issue"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"phone_number"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation_message.text}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"code_length"</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span>
-                <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 5 minutes."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_issue&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;phone_number&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation_message.text}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span>
+                <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 5 minutes.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"611455c3-db7c-5b41-8139-04e61fe50ba6"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.issue_result}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"sent"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"77a79ffb-270c-5bd4-ae4f-200952393eef"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;611455c3-db7c-5b41-8139-04e61fe50ba6&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.issue_result}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;sent&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;77a79ffb-270c-5bd4-ae4f-200952393eef&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"4bce3817-02bf-5f7a-b382-f906dfdc9351"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"I sent a 6 digit code to your phone number. $</span><span class="si">{verify.sender_note}</span><span class="s2"> Please enter the code here. If it does not arrive in a few minutes, send your phone number again."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;4bce3817-02bf-5f7a-b382-f906dfdc9351&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;I sent a 6 digit code to your phone number. $</span><span class="si">{verify.sender_note}</span><span class="s2"> Please enter the code here. If it does not arrive in a few minutes, send your phone number again.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"f8f4c0c3-5228-5069-b7e4-da138514f6ba"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f8f4c0c3-5228-5069-b7e4-da138514f6ba&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"77a79ffb-270c-5bd4-ae4f-200952393eef"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.issue_reason}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"invalid_number"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"5d2e8b1a-6c41-5f0e-9a73-1b4c8e2d7f10"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;77a79ffb-270c-5bd4-ae4f-200952393eef&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.issue_reason}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;invalid_number&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5d2e8b1a-6c41-5f0e-9a73-1b4c8e2d7f10&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"da856cd7-03c7-50bc-babe-66be3d0039ec"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Please send your phone number with the country code, starting with + (for example +1 415 555 0123). Leave out the 0 that some countries put after the country code."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;da856cd7-03c7-50bc-babe-66be3d0039ec&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Please send your phone number with the country code, starting with + (for example +1 415 555 0123). Leave out the 0 that some countries put after the country code.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"294cbfb0-243e-5a5a-a1b7-1977f01f8ffd"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;294cbfb0-243e-5a5a-a1b7-1977f01f8ffd&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"5d2e8b1a-6c41-5f0e-9a73-1b4c8e2d7f10"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.issue_reason}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"destination_not_allowed"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"d120c190-7f71-5bb3-9bd6-b070687ac080"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;5d2e8b1a-6c41-5f0e-9a73-1b4c8e2d7f10&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.issue_reason}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;destination_not_allowed&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d120c190-7f71-5bb3-9bd6-b070687ac080&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"9a7c3e52-0b8d-5e64-8f21-c5d6a4b7e390"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Sorry, verification codes cannot be sent to this phone number. Please use another number."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9a7c3e52-0b8d-5e64-8f21-c5d6a4b7e390&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Sorry, verification codes cannot be sent to this phone number. Please use another number.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"e1f4a6c8-2d3b-5a79-b0c1-7d8e9f203a4b"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e1f4a6c8-2d3b-5a79-b0c1-7d8e9f203a4b&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"d120c190-7f71-5bb3-9bd6-b070687ac080"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.issue_reason}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"rate_limited"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"f42a3388-a2b2-55ee-9bd4-06b6ec539b44"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;d120c190-7f71-5bb3-9bd6-b070687ac080&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.issue_reason}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;rate_limited&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;f42a3388-a2b2-55ee-9bd4-06b6ec539b44&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"7ab7a207-6890-5960-9172-adcb86c021e9"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Too many codes were requested. Please wait a while and try again."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7ab7a207-6890-5960-9172-adcb86c021e9&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Too many codes were requested. Please wait a while and try again.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"73d56e98-43d0-5ed2-b851-89b403af2e6d"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;73d56e98-43d0-5ed2-b851-89b403af2e6d&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"f42a3388-a2b2-55ee-9bd4-06b6ec539b44"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.issue_reason}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"daily_cap"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"34c672d0-56f7-54a1-a2b9-0c8ab8a9833e"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f42a3388-a2b2-55ee-9bd4-06b6ec539b44&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.issue_reason}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;daily_cap&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;34c672d0-56f7-54a1-a2b9-0c8ab8a9833e&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"5ce9673f-8b0f-5eaa-9117-f9c6824874b5"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Verification is not available right now. Please try again later."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;5ce9673f-8b0f-5eaa-9117-f9c6824874b5&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Verification is not available right now. Please try again later.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"f3c825c2-89e5-54ba-b98f-84b9bd8885ff"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f3c825c2-89e5-54ba-b98f-84b9bd8885ff&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"34c672d0-56f7-54a1-a2b9-0c8ab8a9833e"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-                <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{verify.issue_reason}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-                <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"already_verified"</span><span class="p">,</span>
-                <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"06a49603-5218-5286-a600-f7a0c05cf892"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;34c672d0-56f7-54a1-a2b9-0c8ab8a9833e&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{verify.issue_reason}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;already_verified&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;06a49603-5218-5286-a600-f7a0c05cf892&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"f4cf88f5-6dee-5793-a0d1-7aa5730b0c57"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Your phone number is already verified in this chat."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;f4cf88f5-6dee-5793-a0d1-7aa5730b0c57&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Your phone number is already verified in this chat.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"4e260185-18fa-581c-8948-bd88b4dcd9df"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;4e260185-18fa-581c-8948-bd88b4dcd9df&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"06a49603-5218-5286-a600-f7a0c05cf892"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
-            <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">"</span><span class="p">,</span>
-                <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Verification is not available right now. Please contact us another way."</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;06a49603-5218-5286-a600-f7a0c05cf892&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Verification is not available right now. Please contact us another way.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"3872c3ad-9727-5f54-88eb-6c20a42563e3"</span><span class="p">,</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stop"</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3872c3ad-9727-5f54-88eb-6c20a42563e3&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
+<section id="webchat-phone-number-verification-by-one-action">
+<span id="flow-tutorial-scenario-webchat-sms-verification-one-action"></span><h3>Webchat phone number verification by one action<a class="headerlink" href="#webchat-phone-number-verification-by-one-action" title="Link to this heading">¶</a></h3>
+<p>The same verification with one action, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. Attach the flow to the webchat widget and put the action first. For every message of the visitor the action does one step and ends the run, and when the visitor is verified the flow goes on with the next action.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">visitor</span><span class="p">:</span> <span class="n">hello</span>                     <span class="o">--&gt;</span> <span class="s2">&quot;Please enter your phone number ...&quot;</span>          <span class="p">(</span><span class="n">ask_phone</span><span class="p">)</span>
+<span class="n">visitor</span><span class="p">:</span> <span class="o">+</span><span class="mi">15550100123</span>              <span class="o">--&gt;</span> <span class="n">SMS</span> <span class="n">sent</span><span class="p">,</span> <span class="s2">&quot;We sent a verification code ...&quot;</span>   <span class="p">(</span><span class="n">code_sent</span><span class="p">)</span>
+<span class="n">visitor</span><span class="p">:</span> <span class="mi">123</span> <span class="mi">456</span> <span class="p">(</span><span class="n">wrong</span> <span class="n">code</span><span class="p">)</span>      <span class="o">--&gt;</span> <span class="s2">&quot;That is not a valid code ...&quot;</span>                <span class="p">(</span><span class="n">wrong_code</span><span class="p">)</span>
+<span class="n">visitor</span><span class="p">:</span> <span class="o">+</span><span class="mi">15550100123</span> <span class="p">(</span><span class="n">again</span><span class="p">)</span>      <span class="o">--&gt;</span> <span class="n">a</span> <span class="n">new</span> <span class="n">code</span><span class="p">,</span> <span class="n">after</span> <span class="n">at</span> <span class="n">least</span> <span class="mi">30</span> <span class="n">seconds</span>         <span class="p">(</span><span class="n">code_sent</span><span class="p">)</span>
+<span class="n">visitor</span><span class="p">:</span> <span class="mi">654</span> <span class="mi">321</span> <span class="p">(</span><span class="n">right</span> <span class="n">code</span><span class="p">)</span>      <span class="o">--&gt;</span> <span class="s2">&quot;Thank you ...&quot;</span> <span class="p">(</span><span class="n">verified</span><span class="p">),</span> <span class="nb">next</span> <span class="n">action</span> <span class="n">runs</span>
+</pre></div>
+</div>
+<p>Notes:</p>
+<ul class="simple">
+<li><p>The visitor asks for the code again by sending the phone number again. There is no keyword.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> is the number of sends after the first one (2 by default, so 3 sends). When a visitor has used all of them, the next message goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code>, here a message that a person will help. Use an <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> or a queue action there to hand the visitor over.</p></li>
+<li><p>The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up. <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> is the place to help that visitor.</p></li>
+<li><p>A phone number with the country code and a code of 4 to 8 digits are told apart by the <code class="docutils literal notranslate"><span class="pre">+</span></code>, so a number of 9 digits or more typed without <code class="docutils literal notranslate"><span class="pre">+</span></code> is answered with <code class="docutils literal notranslate"><span class="pre">invalid_number</span></code>. A short number of 4 to 8 digits without <code class="docutils literal notranslate"><span class="pre">+</span></code> is read as a code.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> is billed like <code class="docutils literal notranslate"><span class="pre">message_send</span></code> for every sent code. Do not use it together with <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> or <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> in the same flow.</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Webchat SMS verification (one action)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Verifies the phone number of a webchat visitor with one sms_verification action.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_verification&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 5 minutes.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+                <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;2a8e4c6d-9b1f-4d37-a5c2-3e7f0b8d1a64&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Your phone number $</span><span class="si">{verify.phone_number}</span><span class="s2"> is verified in this chat. Your request can continue here.&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;c4d2f0a8-1e6b-4a93-b7d5-8f3a1c9e5b27&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We could not verify your phone number in this chat. Our support team will help you.&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e5a7b3c1-2d8f-4b60-9a14-6c0e7d2f8a39&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
 <span class="p">}</span>
@@ -1324,6 +1384,7 @@
 <li><a class="reference internal" href="#simple-message-send">Simple message send</a></li>
 <li><a class="reference internal" href="#simple-message-send-and-make-a-new-outbound-call">Simple message send and make a new outbound call</a></li>
 <li><a class="reference internal" href="#webchat-phone-number-verification-by-sms">Webchat phone number verification by SMS</a></li>
+<li><a class="reference internal" href="#webchat-phone-number-verification-by-one-action">Webchat phone number verification by one action</a></li>
 </ul>
 </li>
 </ul>

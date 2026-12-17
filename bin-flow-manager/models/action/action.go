@@ -260,6 +260,14 @@ const (
 	// required media: non_rtc
 	TypeSMSCodeVerify Type = "sms_code_verify"
 
+	// TypeSMSVerification runs the whole webchat SMS verification (ask for the phone number, send the code, check
+	// the code, answer a wrong code, send again) in one action. It handles one step per visitor message and ends the
+	// run until the visitor is verified. It is for webchat conversations; in any other reference it is closed
+	// with the reason not_supported, it is never skipped.
+	// message-manager
+	// required media: none
+	TypeSMSVerification Type = "sms_verification"
+
 	// TypeStop stops the flow.
 	// flow-manager
 	// required media: none
@@ -343,6 +351,7 @@ var TypeListAll []Type = []Type{
 	TypeSleep,
 	TypeSMSCodeIssue,
 	TypeSMSCodeVerify,
+	TypeSMSVerification,
 	TypeStop,
 	TypeStreamEcho,
 	TypeTalk,
@@ -403,6 +412,7 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeSleep:               {MediaTypeRealTimeCommunication},
 	TypeSMSCodeIssue:        {MediaTypeNonRealTimeCommunication},
 	TypeSMSCodeVerify:       {MediaTypeNonRealTimeCommunication},
+	TypeSMSVerification:     {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler closes it
 	TypeStop:                {MediaTypeNone},
 	TypeStreamEcho:          {MediaTypeRealTimeCommunication},
 	TypeTalk:                {MediaTypeRealTimeCommunication},

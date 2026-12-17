@@ -31,3 +31,8 @@ func (h *handler) VerificationVerify(ctx context.Context, conversationID uuid.UU
 func (h *handler) VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error) {
 	return h.cache.VerificationStatusGet(ctx, conversationID, now)
 }
+
+// VerificationProgressGet returns the stored state of the conversation with the issue count.
+func (h *handler) VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error) {
+	return h.cache.VerificationProgressGet(ctx, conversationID, now)
+}

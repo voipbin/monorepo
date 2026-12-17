@@ -136,6 +136,12 @@ func Test_Fire_actions(t *testing.T) {
 			wantGone: []string{"Acme code", "+120****0123"},
 		},
 		{
+			name:     "sms_verification message is masked as a whole, the prompts are templates and stay",
+			act:      action.Action{Type: action.TypeSMSVerification, Option: map[string]any{"message": "Acme code ${verify.code}", "prompts": map[string]any{"ask_phone": "Number please"}}},
+			wantGone: []string{"Acme code"},
+			wantStay: []string{"Number please"},
+		},
+		{
 			name:     "message of another action is not masked",
 			act:      action.Action{Type: action.TypeSleep, Option: map[string]any{"message": "plain text of another action"}},
 			wantStay: []string{"plain text of another action"},

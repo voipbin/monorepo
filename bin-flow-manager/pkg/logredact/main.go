@@ -29,8 +29,9 @@ const (
 	keyVerifyPhoneNumber = "verify.phone_number"
 	keyMessageText       = "voipbin.conversation_message.text"
 
-	typeSMSCodeIssue  = "sms_code_issue"
-	typeSMSCodeVerify = "sms_code_verify"
+	typeSMSCodeIssue    = "sms_code_issue"
+	typeSMSCodeVerify   = "sms_code_verify"
+	typeSMSVerification = "sms_verification"
 
 	optionPhoneNumber = "phone_number"
 	optionCode        = "code"
@@ -57,6 +58,7 @@ var markers = [][]byte{
 	[]byte(keyMessageText),
 	[]byte(typeSMSCodeIssue),
 	[]byte(typeSMSCodeVerify),
+	[]byte(typeSMSVerification),
 }
 
 var (
@@ -334,7 +336,7 @@ func walk(node any, snap *snapshot) (any, bool) {
 		}
 
 		isSMSCodeAction := false
-		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify) {
+		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify || typ == typeSMSVerification) {
 			isSMSCodeAction = true
 		}
 

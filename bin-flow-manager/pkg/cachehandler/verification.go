@@ -144,12 +144,23 @@ func verifyReserveKeys(p *verification.ReserveParams) []string {
 // VerificationReserve checks the limits and, when all pass, stores a new pending state.
 func (h *handler) VerificationReserve(ctx context.Context, p *verification.ReserveParams) (*verification.Reserved, error) {
 	now := p.Now.UnixMilli()
+
+	// a value that is not in 1..constant is the constant: a call can lower the limits, never raise them.
+	conversationMax := verification.ConversationMax
+	if p.ConversationLimit > 0 && p.ConversationLimit < conversationMax {
+		conversationMax = p.ConversationLimit
+	}
+	attempts := verification.MaxAttempts
+	if p.MaxAttempts > 0 && p.MaxAttempts < attempts {
+		attempts = p.MaxAttempts
+	}
+
 	args := []any{
 		p.IssueID,
 		p.Phone,
 		p.Code,
 		verification.Cooldown.Milliseconds(),
-		verification.ConversationMax,
+		conversationMax,
 		verification.Number10mMax,
 		verification.Number24hMax,
 		verification.WidgetDailyMax,
@@ -158,7 +169,7 @@ func (h *handler) VerificationReserve(ctx context.Context, p *verification.Reser
 		int64(num10mKeyTTL.Seconds()),
 		int64(num24hKeyTTL.Seconds()),
 		int64(widgetKeyTTL.Seconds()),
-		verification.MaxAttempts,
+		attempts,
 		now,
 		p.Now.Add(verification.CodeTTL).UnixMilli(),
 		(verification.CodeTTL + verification.StateGrace).Milliseconds(),
@@ -237,6 +248,41 @@ func (h *handler) VerificationVerify(ctx context.Context, conversationID uuid.UU
 	return out, nil
 }
 
+// verificationStatusFromValues builds the status of the values of the HMGET of the state hash (state, phone,
+// expire_ms). pendingPhone is the number of a pending code that has not expired.
+func verificationStatusFromValues(vals []any, now time.Time) (out *verification.Status, pendingPhone string, err error) {
+	out = &verification.Status{State: verification.StateNone}
+	if len(vals) < 3 || vals[0] == nil {
+		return out, "", nil
+	}
+
+	state, _ := vals[0].(string)
+	expireStr, _ := vals[2].(string)
+	expireMS, errParse := strconv.ParseInt(expireStr, 10, 64)
+	if errParse != nil {
+		return nil, "", errors.Wrap(errParse, "could not parse the expire time of the verification state")
+	}
+	expireAt := time.UnixMilli(expireMS).UTC()
+
+	switch verification.State(state) {
+	case verification.StatePending:
+		if !now.Before(expireAt) {
+			return out, "", nil
+		}
+		out.State = verification.StatePending
+		out.ExpireAt = expireAt
+		pendingPhone, _ = vals[1].(string)
+
+	case verification.StateVerified:
+		phone, _ := vals[1].(string)
+		out.State = verification.StateVerified
+		out.PhoneNumber = phone
+		out.ExpireAt = expireAt
+	}
+
+	return out, pendingPhone, nil
+}
+
 // VerificationStatusGet returns the stored state of the conversation. A pending state whose code
 // has expired is reported as none. The read is not atomic with the writers on purpose: the result
 // is a snapshot for a new activeflow, and the actions read the store again.
@@ -246,32 +292,42 @@ func (h *handler) VerificationStatusGet(ctx context.Context, conversationID uuid
 		return nil, errors.Wrap(err, "could not get the verification state")
 	}
 
-	out := &verification.Status{State: verification.StateNone}
-	if len(vals) < 3 || vals[0] == nil {
-		return out, nil
+	out, _, errStatus := verificationStatusFromValues(vals, now)
+	if errStatus != nil {
+		return nil, errStatus
 	}
 
-	state, _ := vals[0].(string)
-	expireStr, _ := vals[2].(string)
-	expireMS, errParse := strconv.ParseInt(expireStr, 10, 64)
-	if errParse != nil {
-		return nil, errors.Wrap(errParse, "could not parse the expire time of the verification state")
+	return out, nil
+}
+
+// VerificationProgressGet returns the stored state of the conversation with the number of the pending code and the
+// count of the issues of the conversation. The two reads are not atomic with each other nor with the writers.
+func (h *handler) VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error) {
+	vals, err := h.Cache.HMGet(ctx, verifyStateKey(conversationID), "state", "phone", "expire_ms").Result()
+	if err != nil {
+		return nil, errors.Wrap(err, "could not get the verification state")
 	}
-	expireAt := time.UnixMilli(expireMS).UTC()
 
-	switch verification.State(state) {
-	case verification.StatePending:
-		if !now.Before(expireAt) {
-			return out, nil
-		}
-		out.State = verification.StatePending
-		out.ExpireAt = expireAt
+	status, pendingPhone, errStatus := verificationStatusFromValues(vals, now)
+	if errStatus != nil {
+		return nil, errStatus
+	}
 
-	case verification.StateVerified:
-		phone, _ := vals[1].(string)
-		out.State = verification.StateVerified
-		out.PhoneNumber = phone
-		out.ExpireAt = expireAt
+	out := &verification.Progress{
+		State:        status.State,
+		PendingPhone: pendingPhone,
+		PhoneNumber:  status.PhoneNumber,
+		ExpireAt:     status.ExpireAt,
+	}
+
+	count, errCount := h.Cache.Get(ctx, fmt.Sprintf("verify:conv:%s", conversationID)).Int()
+	switch {
+	case errCount == nil:
+		out.ConversationIssues = count
+	case errors.Is(errCount, redis.Nil):
+		out.ConversationIssues = 0
+	default:
+		return nil, errors.Wrap(errCount, "could not get the issue count of the conversation")
 	}
 
 	return out, nil

@@ -620,3 +620,68 @@ Notes:
             }
         ]
     }
+
+.. _flow-tutorial-scenario-webchat_sms_verification_one_action:
+
+Webchat phone number verification by one action
+-----------------------------------------------
+
+The same verification with one action, :ref:`sms_verification <flow-struct-action-sms_verification>`. Attach the flow to the webchat widget and put the action first. For every message of the visitor the action does one step and ends the run, and when the visitor is verified the flow goes on with the next action.
+
+.. code::
+
+    visitor: hello                     --> "Please enter your phone number ..."          (ask_phone)
+    visitor: +15550100123              --> SMS sent, "We sent a verification code ..."   (code_sent)
+    visitor: 123 456 (wrong code)      --> "That is not a valid code ..."                (wrong_code)
+    visitor: +15550100123 (again)      --> a new code, after at least 30 seconds         (code_sent)
+    visitor: 654 321 (right code)      --> "Thank you ..." (verified), next action runs
+
+Notes:
+
+* The visitor asks for the code again by sending the phone number again. There is no keyword.
+* ``max_retries`` is the number of sends after the first one (2 by default, so 3 sends). When a visitor has used all of them, the next message goes to ``failure_target_id``, here a message that a person will help. Use an ``ai_talk`` or a queue action there to hand the visitor over.
+* The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up. ``failure_target_id`` is the place to help that visitor.
+* A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``, so a number of 9 digits or more typed without ``+`` is answered with ``invalid_number``. A short number of 4 to 8 digits without ``+`` is read as a code.
+* ``sms_verification`` is billed like ``message_send`` for every sent code. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
+
+.. code::
+
+    {
+        "name": "Webchat SMS verification (one action)",
+        "detail": "Verifies the phone number of a webchat visitor with one sms_verification action.",
+        "actions": [
+            {
+                "id": "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12",
+                "type": "sms_verification",
+                "option": {
+                    "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.",
+                    "max_retries": 2,
+                    "failure_target_id": "b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80"
+                }
+            },
+            {
+                "id": "2a8e4c6d-9b1f-4d37-a5c2-3e7f0b8d1a64",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Your phone number ${verify.phone_number} is verified in this chat. Your request can continue here."
+                }
+            },
+            {
+                "id": "c4d2f0a8-1e6b-4a93-b7d5-8f3a1c9e5b27",
+                "type": "stop"
+            },
+            {
+                "id": "b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "We could not verify your phone number in this chat. Our support team will help you."
+                }
+            },
+            {
+                "id": "e5a7b3c1-2d8f-4b60-9a14-6c0e7d2f8a39",
+                "type": "stop"
+            }
+        ]
+    }
