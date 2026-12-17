@@ -169,7 +169,7 @@
 | SMS 본문이 message-manager 의 메시지 레코드와 `message_created` 이벤트, 고객 웹훅에 남음 | 수용한다. 메시지 본문은 고객 자신의 과금 대상 발송 기록이고 마스킹은 message-manager 공용 코드 변경이 필요해 이 작업 범위가 아니다. |
 | 방문자가 입력한 코드가 conversation 이력, 웹훅, 상담원 화면에 남음 | 수용한다. 일회성이며 5분 만료, 3회 제한이라 확인 뒤에는 쓸 수 없다. 마스킹은 conversation-manager 와 webchat-manager 변경이 필요해 범위 밖이다. 완료 보고에 제안으로 적는다. |
 | 확인 액션의 `code` 옵션이 `executed_actions` 로 고객 API 와 웹훅에 노출 | 수용한다. 위와 같은 이유이며 노출 대상은 이미 같은 입력 메시지를 받는 고객이다. |
-| 기존 공용 Debug 로그(치환된 옵션과 변수 전체) | 수용하지 않는다. 서비스 로그 수준은 `internal/config/main.go` 의 `initLog` 가 무조건 Debug 로 두므로(QA-1 확인) "운영 로그 수준이 Debug 가 아니면 남지 않는다" 는 전제는 틀렸다. 로그 수준과 공용 경로의 로그 호출은 바꾸지 않고, flow-manager 의 logrus hook(`pkg/logredact`)이 이 기능의 값을 출력 직전에 가린다(3.11). |
+| 기존 공용 Debug 로그(치환된 옵션과 변수 전체) | 수용하지 않는다. 서비스 로그 수준은 `internal/config/main.go` 의 `initLog` 가 무조건 Debug 로 두므로 "운영 로그 수준이 Debug 가 아니면 남지 않는다" 는 전제는 틀렸다. 로그 수준과 공용 경로의 로그 호출은 바꾸지 않고, flow-manager 의 logrus hook(`pkg/logredact`)이 이 기능의 값을 출력 직전에 가린다(3.11). |
 | 상담원 전환 후 | 상담원 소유 conversation 은 Flow 가 실행되지 않으므로 발급과 확인이 동작하지 않는다. 저장된 상태는 TTL 로 사라진다. 상담원 화면 표시는 하지 않는다. |
 
 ### 2.8 위협과 완화
@@ -192,7 +192,7 @@ ReferenceTypeConversation 인 activeflow 를 만들 때 `verify.state`, `verify.
 
 ### 2.10 하지 않는 것
 
-country 옵션과 국내 형식 변환, 방문자 IP 제한, 고객 웹훅 알림, conversation-manager 와 message-manager 와 webchat-manager 변경, DB 마이그레이션, 전역 on/off 플래그, 공급자 미설정 감지, 수신 국가 검사.
+country 옵션과 국내 형식 변환, 방문자 IP 제한, 고객 웹훅 알림, conversation-manager 와 message-manager 와 webchat-manager 변경, DB 마이그레이션, 전역 on/off 플래그, 공급자 미설정 감지, flow-manager 자체의 수신 국가 검사(message-manager 의 거절 코드 매핑만 한다).
 
 ### 2.11 verify 항목(설계 단계 산출)
 
