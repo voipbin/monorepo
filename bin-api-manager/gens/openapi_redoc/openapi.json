@@ -34950,7 +34950,7 @@
             "minimum": 4,
             "maximum": 8,
             "default": 6,
-            "description": "Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits (0 is accepted and means the same). A value outside 4 to 8, a fraction, or a value that is not a number is refused when the Flow is created or updated, and when actions are pushed or added to an activeflow. The code is random, with leading zeros kept (for example `0042`). `sms_code_verify` accepts a code that has the issued number of digits; a text of another length is `invalid_format` and does not use an attempt. A shorter code is easier to guess: with 3 wrong tries per code and at most 10 codes per customer and phone number in 24 hours, a 4 digit code is guessed in about 0.3% of the cases at most, a 6 digit code in about 0.003%.",
+            "description": "Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits (0 is accepted and means the same). A value outside 4 to 8, a fraction, or a value that is not a number is refused when the Flow is created or updated, and when actions are pushed or added to an activeflow. The code is random, with leading zeros kept (for example `0042`). `sms_code_verify` accepts a code that has the issued number of digits; a text of another length is `invalid_format` and does not use an attempt. A shorter code is easier to guess: with 3 wrong tries per code and at most 10 codes per customer and phone number in 24 hours, a 4 digit code is guessed in about 0.3% of the cases, a 6 digit code in about 0.003% (the 24 hour limit is a fixed window, so up to twice that around the edge of a window).",
             "example": 6
           },
           "message": {

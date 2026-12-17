@@ -44,11 +44,12 @@ func ValidateSMSCodeLength(option map[string]any) error {
 	case uint64:
 		f = float64(t)
 	case json.Number:
-		parsed, err := t.Float64()
+		// the struct that the handler parses the option into takes an integer only, so the same rule is used here.
+		parsed, err := t.Int64()
 		if err != nil {
-			return fmt.Errorf("code_length is not a number")
+			return fmt.Errorf("code_length is not a whole number")
 		}
-		f = parsed
+		f = float64(parsed)
 	default:
 		return fmt.Errorf("code_length is not a number")
 	}

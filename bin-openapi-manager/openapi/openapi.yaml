@@ -6419,7 +6419,7 @@ components:
             random, with leading zeros kept (for example `0042`). `sms_code_verify` accepts a code that has the issued
             number of digits; a text of another length is `invalid_format` and does not use an attempt. A shorter code is
             easier to guess: with 3 wrong tries per code and at most 10 codes per customer and phone number in 24 hours,
-            a 4 digit code is guessed in about 0.3% of the cases at most, a 6 digit code in about 0.003%.
+            a 4 digit code is guessed in about 0.3% of the cases, a 6 digit code in about 0.003% (the 24 hour limit is a fixed window, so up to twice that around the edge of a window).
           example: 6
         message:
           type: string

@@ -26,7 +26,8 @@ func Test_ValidateSMSCodeLength(t *testing.T) {
 		{"6 as int64", map[string]any{"code_length": int64(6)}, true},
 		{"6 as uint8", map[string]any{"code_length": uint8(6)}, true},
 		{"6 as json.Number", map[string]any{"code_length": json.Number("6")}, true},
-		{"6.0 as json.Number", map[string]any{"code_length": json.Number("6.0")}, true},
+		{"6.0 as json.Number is refused, the option struct takes an integer", map[string]any{"code_length": json.Number("6.0")}, false},
+		{"4e0 as json.Number is refused", map[string]any{"code_length": json.Number("4e0")}, false},
 
 		{"3 is too short", map[string]any{"code_length": float64(3)}, false},
 		{"9 is too long", map[string]any{"code_length": float64(9)}, false},

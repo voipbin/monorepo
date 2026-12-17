@@ -202,10 +202,7 @@ func Test_Verification_concurrentMixedLengths(t *testing.T) {
 
 			const n, m = 10, 10
 			wrong := fmt.Sprintf("%0*d", length, 1)
-			other := "123456"
-			if length == 6 {
-				other = "1234"
-			}
+			other := "123456" // another length than 4 and 8
 
 			var wg sync.WaitGroup
 			results := make(chan verification.VerifyResult, n+m)

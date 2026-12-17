@@ -147,7 +147,7 @@ New `IssueReason` `invalid_code_length`. Documented in the RST, OpenAPI descript
 
 A 4 digit code is guessed with probability 3 in 10,000 per issued code (3 attempts). Per conversation at most 5 codes can
 be issued (`ConversationMax`, 15 guesses, 0.15%), and per customer and phone number at most 10 codes in 24 hours
-(`Number24hMax`, which holds across conversations: 30 guesses, 0.3%). The bound that is written in the docs is the second
+(`Number24hMax`, which holds across conversations: 30 guesses, 0.3%; the window is a fixed day bucket, so up to twice that around the edge of a bucket). The bound that is written in the docs is the second
 one. The limits (3 attempts, cooldown, per-number and per-widget issue
 caps) are unchanged and are the mitigation. This is written in the RST and OpenAPI description.
 
