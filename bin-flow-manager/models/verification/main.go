@@ -46,6 +46,9 @@ const (
 	ReasonMessageTooLong  IssueReason = "message_too_long"
 	ReasonInvalidCodeLen  IssueReason = "invalid_code_length"
 	ReasonInternal        IssueReason = "internal"
+
+	// ReasonRetriesExhausted is a reason of sms_verification only: the visitor used every send of the action.
+	ReasonRetriesExhausted IssueReason = "retries_exhausted"
 )
 
 // VerifyResult is the value of the verify.result variable.
@@ -107,6 +110,43 @@ const (
 // MessageMaxLength is the limit of the sent message of sms_code_issue, counted in UTF-16 code units.
 const MessageMaxLength = 300
 
+// The limits of the options of sms_verification.
+const (
+	MaxAttemptsMin     = 1
+	MaxRetriesDefault  = 2 // sends again after the first send, when the option is left out
+	MaxRetriesMax      = 4 // the first send and 4 more are the 5 sends of ConversationMax
+	PromptMaxLength    = MessageMaxLength
+	PromptKeyAskPhone  = "ask_phone"
+	PromptKeyCodeSent  = "code_sent"
+	PromptKeyInvalid   = "invalid_number"
+	PromptKeyWrongCode = "wrong_code"
+	PromptKeyRetry     = "retry"
+	PromptKeyFailed    = "failed"
+	PromptKeyVerified  = "verified"
+)
+
+// PromptKeys are the keys of the prompts option of sms_verification.
+var PromptKeys = []string{
+	PromptKeyAskPhone,
+	PromptKeyCodeSent,
+	PromptKeyInvalid,
+	PromptKeyWrongCode,
+	PromptKeyRetry,
+	PromptKeyFailed,
+	PromptKeyVerified,
+}
+
+// DefaultPrompts are the texts that are sent when a key of the prompts option is left out.
+var DefaultPrompts = map[string]string{
+	PromptKeyAskPhone:  "Please enter your phone number with the country code, for example +15550100123.",
+	PromptKeyCodeSent:  "We sent a verification code by SMS. Please enter it here. If you did not receive it, send your phone number again.",
+	PromptKeyInvalid:   "That phone number is not valid. Please enter it with + and the country code, for example +15550100123.",
+	PromptKeyWrongCode: "That is not a valid code. Please check the SMS we sent and enter the code again.",
+	PromptKeyRetry:     "We could not complete this step. Please wait a moment, then send your phone number again to get a new code.",
+	PromptKeyFailed:    "We could not verify your phone number. Please try again later.",
+	PromptKeyVerified:  "Thank you. Your phone number is verified.",
+}
+
 // limits. They are constants on purpose: no configuration and no flag.
 const (
 	CodeTTL         = 5 * time.Minute  // life of an issued code
@@ -136,6 +176,11 @@ type ReserveParams struct {
 	Code           string
 	IssueID        string
 	Now            time.Time
+
+	// MaxAttempts is the wrong codes that the issued code accepts, and ConversationLimit is the issues that a
+	// conversation may have. 0 is MaxAttempts and ConversationMax of this package. A larger value is cut to them.
+	MaxAttempts       int
+	ConversationLimit int
 }
 
 // Reserved is the result of the reserve operation.
@@ -157,4 +202,14 @@ type Status struct {
 	State       State
 	PhoneNumber string // only for the verified state
 	ExpireAt    time.Time
+}
+
+// Progress is the stored state of a conversation with the data that sms_verification needs. It is a snapshot
+// that is not atomic with the writers.
+type Progress struct {
+	State              State
+	PendingPhone       string // the number of the pending code
+	PhoneNumber        string // the verified number
+	ExpireAt           time.Time
+	ConversationIssues int // the codes that were issued in the life of the counter of the conversation
 }

@@ -306,6 +306,21 @@ func (mr *MockDBHandlerMockRecorder) VerificationCancel(ctx, p, refund any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationCancel", reflect.TypeOf((*MockDBHandler)(nil).VerificationCancel), ctx, p, refund)
 }
 
+// VerificationProgressGet mocks base method.
+func (m *MockDBHandler) VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationProgressGet", ctx, conversationID, now)
+	ret0, _ := ret[0].(*verification.Progress)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationProgressGet indicates an expected call of VerificationProgressGet.
+func (mr *MockDBHandlerMockRecorder) VerificationProgressGet(ctx, conversationID, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationProgressGet", reflect.TypeOf((*MockDBHandler)(nil).VerificationProgressGet), ctx, conversationID, now)
+}
+
 // VerificationReserve mocks base method.
 func (m *MockDBHandler) VerificationReserve(ctx context.Context, p *verification.ReserveParams) (*verification.Reserved, error) {
 	m.ctrl.T.Helper()

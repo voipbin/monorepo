@@ -2448,6 +2448,7 @@ const (
 	FlowManagerActionTypeRecordingStop       FlowManagerActionType = "recording_stop"
 	FlowManagerActionTypeSMSCodeIssue        FlowManagerActionType = "sms_code_issue"
 	FlowManagerActionTypeSMSCodeVerify       FlowManagerActionType = "sms_code_verify"
+	FlowManagerActionTypeSMSVerification     FlowManagerActionType = "sms_verification"
 	FlowManagerActionTypeSleep               FlowManagerActionType = "sleep"
 	FlowManagerActionTypeStop                FlowManagerActionType = "stop"
 	FlowManagerActionTypeStreamEcho          FlowManagerActionType = "stream_echo"
@@ -2533,6 +2534,8 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeSMSCodeIssue:
 		return true
 	case FlowManagerActionTypeSMSCodeVerify:
+		return true
+	case FlowManagerActionTypeSMSVerification:
 		return true
 	case FlowManagerActionTypeSleep:
 		return true
@@ -7035,6 +7038,7 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep
 	// - For `FlowManagerActionTypeSMSCodeIssue`: see FlowManagerActionOptionSMSCodeIssue
 	// - For `FlowManagerActionTypeSMSCodeVerify`: see FlowManagerActionOptionSMSCodeVerify
+	// - For `FlowManagerActionTypeSMSVerification`: see FlowManagerActionOptionSMSVerification
 	// - For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho
 	// - For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk
 	// - For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart
@@ -7468,6 +7472,51 @@ type FlowManagerActionOptionSMSCodeIssue struct {
 type FlowManagerActionOptionSMSCodeVerify struct {
 	// Code The code that the visitor entered. It has the number of digits that `sms_code_issue` issued (6 by default, see `code_length`). Any other value, including digits of another length, results in `invalid_format` and does not use an attempt.
 	Code string `json:"code"`
+}
+
+// FlowManagerActionOptionSMSVerification Option of `sms_verification`. One action that runs the whole webchat SMS verification: it asks the visitor for a phone number, sends a numeric code by SMS, checks the code, answers a wrong code and sends again. Place it first in the Flow. Every message of the visitor starts a new run of the Flow, and the action handles one step of it (a text that starts with `+` is a phone number, 4 to 8 digits (spaces and hyphens are allowed) are a code, any other text gets the prompt of the state) and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The action runs in webchat conversations; in any other reference it is closed with `verify.issue_reason` `not_supported` and the Flow goes to `failure_target_id`, or ends when it is not set. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue` and `retries_exhausted`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. Do not use it in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.
+type FlowManagerActionOptionSMSVerification struct {
+	// CodeLength Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits. A shorter code is easier to guess, so use 6 or more digits for anything that matters.
+	CodeLength *int `json:"code_length,omitempty"`
+
+	// FailureTargetId Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification can not be completed: the sends are used (`verify.issue_reason` `retries_exhausted`), the number is rate limited, the send is refused (except an invalid destination, which gets the `invalid_number` text), or the action is used outside a webchat conversation. Without it the `failed` prompt is sent and the run ends. The action can not be its own target. A value that is not the id of an action is refused when the Flow is saved. An empty string is read as left out.
+	FailureTargetId *openapi_types.UUID `json:"failure_target_id,omitempty"`
+
+	// MaxAttempts Optional. The wrong codes that one code accepts before it is void, from 1 to 3. When omitted it is 3 (a stored action with 0 is read as 3). It can not be raised above the system limit of 3.
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+
+	// MaxRetries Optional. How many times the code can be sent again after the first send, from 0 to 4. When omitted (or `null`) it is 2. `0` means no send again and is different from leaving it out: send `0` only when it is meant. A client that shows an empty field must leave the key out. The system limit of 5 sends per conversation is never raised, and the limit of 3 sends per phone number in 10 minutes can end the sends before this number. The sends are counted for 24 hours per conversation, also after the visitor is verified.
+	MaxRetries *int `json:"max_retries,omitempty"`
+
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without the token the code is added to the end after a space; an empty text sends the code alone. The text after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it.
+	Message *string `json:"message,omitempty"`
+
+	// Prompts Optional. The texts that are sent to the visitor in each step. A key that is left out (or `null`) is the default English text, an empty string sends nothing in that step. Each text is at most 300 characters after the substitution; a longer one is replaced by the default text. `${verify.code}` and `${voipbin.conversation_message.text}` are empty strings in a prompt, other `${variable}` tokens are substituted when the text is sent.
+	Prompts *struct {
+		// AskPhone Asks for the phone number (no number is known).
+		AskPhone *string `json:"ask_phone,omitempty"`
+
+		// CodeSent The code was sent, or a code that was sent before is still valid for that number.
+		CodeSent *string `json:"code_sent,omitempty"`
+
+		// Failed The verification can not be completed and there is no `failure_target_id` to go to.
+		Failed *string `json:"failed,omitempty"`
+
+		// InvalidNumber The text looks like a phone number but can not be used, or the destination was refused.
+		InvalidNumber *string `json:"invalid_number,omitempty"`
+
+		// Retry The code is void or expired, or a new code could not be sent yet; the visitor sends the phone number again.
+		Retry *string `json:"retry,omitempty"`
+
+		// Verified The phone number was just verified. It is sent once, in the run where the code was accepted.
+		Verified *string `json:"verified,omitempty"`
+
+		// WrongCode A wrong code, or a text that is not a code while a code is waiting.
+		WrongCode *string `json:"wrong_code,omitempty"`
+	} `json:"prompts,omitempty"`
+
+	// Source Contains source or destination detail info.
+	Source *CommonAddress `json:"source,omitempty"`
 }
 
 // FlowManagerActionOptionSleep defines model for FlowManagerActionOptionSleep.

@@ -51,6 +51,7 @@ type CacheHandler interface {
 	VerificationCancel(ctx context.Context, p *verification.ReserveParams, refund bool) (bool, error)
 	VerificationVerify(ctx context.Context, conversationID uuid.UUID, code string, formatOK bool, now time.Time) (*verification.Verified, error)
 	VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error)
+	VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error)
 }
 
 // NewHandler creates DBHandler

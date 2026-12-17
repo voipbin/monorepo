@@ -60,6 +60,14 @@ func (h *actionHandler) ValidateActions(actions []action.Action) error {
 					fmt.Sprintf("invalid code_length for sms_code_issue action: %v", err),
 				)
 			}
+		case action.TypeSMSVerification:
+			if err := action.ValidateSMSVerification(a.Option, a.ID); err != nil {
+				return cerrors.InvalidArgument(
+					commonoutline.ServiceNameFlowManager,
+					"INVALID_SMS_VERIFICATION_OPTION",
+					fmt.Sprintf("invalid option for sms_verification action: %v", err),
+				)
+			}
 		case action.TypeConnect:
 			var opt action.OptionConnect
 			if err := action.ParseOption(a.Option, &opt); err != nil {

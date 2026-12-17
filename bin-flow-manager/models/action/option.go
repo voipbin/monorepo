@@ -413,6 +413,29 @@ type OptionSMSCodeVerify struct {
 	Code string `json:"code,omitempty"` // the verification code that the visitor entered. It has the number of digits of the issued code.
 }
 
+// OptionSMSVerification defines action sms_verification's option.
+type OptionSMSVerification struct {
+	Source          *commonaddress.Address        `json:"source,omitempty" ref:"address"`           // sender number. If it is not set, the default outgoing source number of the customer is used.
+	Message         string                        `json:"message,omitempty"`                        // text of the SMS. ${verify.code} is replaced by the code; without it the code is added to the end. Up to 300 characters after the substitution.
+	CodeLength      int                           `json:"code_length,omitempty"`                    // number of digits of the code, 4 to 8. Omitted or 0 is 6.
+	MaxAttempts     int                           `json:"max_attempts,omitempty"`                   // wrong codes accepted per code, 1 to 3. Omitted or 0 is 3.
+	MaxRetries      *int                          `json:"max_retries,omitempty"`                    // sends again after the first send, 0 to 4. Omitted is 2, 0 is no send again.
+	Prompts         *OptionSMSVerificationPrompts `json:"prompts,omitempty"`                        // texts that are sent to the visitor. A key that is left out is the default text, an empty string sends nothing.
+	FailureTargetID uuid.UUID                     `json:"failure_target_id,omitempty" ref:"action"` // action to go to when the verification can not be completed. Without it the failed text is sent and the run ends.
+}
+
+// OptionSMSVerificationPrompts defines the prompts of action sms_verification. nil is the default text, an
+// empty string sends nothing in that step.
+type OptionSMSVerificationPrompts struct {
+	AskPhone      *string `json:"ask_phone,omitempty"`
+	CodeSent      *string `json:"code_sent,omitempty"`
+	InvalidNumber *string `json:"invalid_number,omitempty"`
+	WrongCode     *string `json:"wrong_code,omitempty"`
+	Retry         *string `json:"retry,omitempty"`
+	Failed        *string `json:"failed,omitempty"`
+	Verified      *string `json:"verified,omitempty"`
+}
+
 // OptionStreamEcho defines action stream_echo's option.
 type OptionStreamEcho struct {
 	Duration int `json:"duration,omitempty"`

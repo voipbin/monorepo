@@ -53,6 +53,7 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("sleep"), ExposureCore, FlowKindContinue},
 		{Type("sms_code_issue"), ExposureSensitive, FlowKindContinue},
 		{Type("sms_code_verify"), ExposureCore, FlowKindContinue},
+		{Type("sms_verification"), ExposureSensitive, FlowKindContinue},
 		{Type("stop"), ExposureCore, FlowKindTerminate},
 		{Type("stream_echo"), ExposureInternal, FlowKindContinue},
 		{Type("talk"), ExposureCore, FlowKindContinue},
