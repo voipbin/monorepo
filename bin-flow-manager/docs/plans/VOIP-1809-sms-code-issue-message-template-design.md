@@ -1,0 +1,124 @@
+# VOIP-1809: sms_code_issue message template with the `${verify.code}` placeholder
+
+Follow-up of `VOIP-1807-webchat-sms-verification-design.md`. This document replaces the parts of that design that
+describe a fixed message text and the `brand` option (see "Superseded items" at the end).
+
+## 1. Ticket review
+
+- Reviewed against origin/main (56b9fa03d, the VOIP-1807 merge). `sms_code_issue` has no `message` option; the body is
+  built by `smsCodeBuildBody` and `brand` is the only variable part. No open or merged PR touches these files after
+  VOIP-1807.
+- No saved flow or activeflow uses `sms_code_issue` with `brand` (checked by a read-only count), so the option is
+  removed instead of being kept as an alias.
+- Not refuted: the general substitution runs before the handler (`updateNextAction`, `db.go`), so an unknown
+  `${...}` is already an empty string when the handler runs (`variablehandler/substitute.go`).
+
+## 2. Requirement
+
+- Option `message` (string, optional, any text including Korean) replaces `brand`.
+- `${verify.code}` in the message is replaced by the issued code. Every occurrence is replaced. The match is exact:
+  `${ verify.code }`, `${Verify.Code}` and similar are not the placeholder (the general substitution turns them into an
+  empty string).
+- No placeholder: the code is appended to the end of the message. Empty or whitespace-only message: the code alone is
+  sent.
+- The general `${...}` substitution of the message stays. The placeholder check is made on the string after that
+  substitution.
+- The placeholder is not a variable: the code is not stored in the activeflow variables, the option, the database or a
+  webhook. A variable named `verify.code` that is injected from outside is never used for the substitution. In every
+  other action `${verify.code}` stays an empty string as before.
+
+## 3. Design
+
+### 3.1 Keeping the placeholder through the general substitution
+
+`updateNextAction` calls `SubstituteOption` for the whole option. For an action of type `sms_code_issue` the `message`
+key is substituted separately, with a copy of the variables in which `verify.code` is mapped to the literal
+`${verify.code}` (the substitution is a single pass, so the result is not substituted again). The other keys are
+substituted with the normal variables. Everything else, including every other action type, is unchanged.
+
+Chosen over: (a) a change of `SubstituteOption` or `VariableHandler` (interface and mock change for one action),
+(b) a new placeholder syntax (the name follows the existing `verify.*` variables), (c) re-reading the stored option in the handler
+and substituting again (two substitutions, and the stored option is the saved action).
+The copy of the variables overrides an injected `verify.code`, so the placeholder can not be forged or filled from
+outside. The copy is local and is never stored.
+
+### 3.2 Handler
+
+`smsCodeBuildBody(message, code)` builds the string that is sent and returns it. The handler does not write it into the
+option (`af.CurrentAction.Option` keeps the template with the `${verify.code}` token only).
+
+- empty after trimming whitespace: body is the code;
+- contains `${verify.code}`: every occurrence is replaced by the code;
+- otherwise: the message without trailing whitespace, one space, the code.
+
+The second replacement runs on the text after the general substitution. A visitor-supplied value that contains the
+literal `${verify.code}` and was put into the message by the customer through a variable is therefore replaced by the
+code too. The recipient of the message is the number that the visitor entered, so this does not send the code to a
+third party; the only effect is that the code is not appended at the end. No other token of a visitor value is
+substituted again.
+
+### 3.3 Length limit
+
+- Unit: UTF-16 code units, the unit of the SMS UCS-2 segmentation (a Korean character is 1, an emoji is 2). Limit 300.
+  300 is at most 5 UCS-2 segments (67 each) and 2 GSM-7 segments.
+- When: on the final body (message after substitution, with the code in place), because that is what is sent and billed.
+  It is checked after the code is generated and before the reservation, so a rejected message does not use the rate
+  counters.
+- Over the limit: no message is sent and the action writes `verify.issue_result` = `failed`, `verify.issue_reason` =
+  `message_too_long` (new reason, documented in the RST and the catalog). The flow continues.
+- At flow creation nothing is validated (the only creation-time option checks are for call and connect anonymous
+  addresses; the final length depends on the variables). The OpenAPI schema documents `maxLength: 300` for the
+  template as the guide for the customer.
+
+### 3.4 Logs and storage
+
+- The code is generated and registered with `logredact.Register` before the body is built, as before. The handler does
+  not log the body or the message.
+- Stored option and webhook: the template with the `${verify.code}` token. No code.
+- `maskOption` masks the `message` key of an `sms_code_issue` option as a whole in the shared debug logs, because the
+  message may hold substituted variable values (a phone number, a visitor text) that the key-based masking can not
+  recognise. The substituted message still is in the stored `CurrentAction`/`ExecutedActions`, in the
+  `activeflow_updated` webhook and in the activeflow GET response. That is the value the customer wrote into the
+  message, and it is covered by the documentation warning (section 5).
+- Tests capture the real log output of the `updateNextAction` path with the hook installed and assert the code is not in
+  it, and assert the saved option and the webhook payload do not hold it.
+
+### 3.5 Policy change
+
+VOIP-1807 guaranteed that visitor input never is in the body. Now the customer decides: a message that does not contain a
+visitor-input variable never has visitor input in it (this stays tested). A customer that puts a visitor-input variable in
+the message accepts that it is sent.
+
+## 4. Threat table
+
+| Threat | Before | Now | Remaining mitigation |
+|---|---|---|---|
+| Fixed text control (phishing text sent to a number chosen by a visitor) | fixed text, validated brand | customer text | customer responsibility; `ReserveRateLimited`, `ReserveDailyCap`, VOIP-1806 destination country limit, widget-level cap |
+| Visitor input in the body | impossible | only if the customer puts a visitor variable in the message | documentation warning |
+| Code leak (log, DB, webhook, API) | not stored | not stored (tested) | `logredact`, no write-back |
+| Cost (long messages are split per segment) | 1 segment | up to the limit | limit 300, `message_too_long` |
+| Forged placeholder through an injected variable | n/a | override in 3.1 | test |
+
+## 5. Documentation
+
+OpenAPI `message`, RST (`flow_struct_action.rst`, `flow_tutorial_scenario.rst`, `variable_variable.rst`), AI catalog,
+`domain.md`, example flow. Warnings: do not put a variable holding visitor input in the message (a visitor can enter
+someone else's number, and the message would be sent to that number); an empty message sends a bare number that the
+recipient may not trust; more than 70 Korean characters (or a character outside GSM-7) is sent as several segments and
+billed per segment; `brand` is no longer used and is ignored in saved flows.
+
+## 6. Verify plan (written before the code)
+
+1. Unit: placeholder once, several times, none (appended), empty, whitespace only, Korean, case and space variants,
+   injected `verify.code` ignored, other action types keep an empty string, general variables kept, length limit
+   (exactly 300 passes, 301 fails, emoji counted twice), failure does not use the counters.
+2. Leak: real log capture of `updateNextAction` + handler, saved option, webhook payload, activeflow variables.
+3. `logredact`: `message` masked.
+4. `TestActionCatalogFieldsMatchOptionStructs`, example flow test, `go test -race ./...` of bin-flow-manager,
+   bin-ai-manager catalog test, openapi regeneration builds in bin-api-manager.
+
+## 7. Superseded items of VOIP-1807 design
+
+The fixed text and brand rules (VOIP-1807 design, the sections about the `brand` validation, the ASCII-only one segment
+guarantee and the body length test) are replaced by this document. That document keeps its text and carries a note at
+each place.
