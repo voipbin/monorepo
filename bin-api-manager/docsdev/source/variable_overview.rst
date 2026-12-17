@@ -143,11 +143,10 @@ Each application in VoIPBin can expose its own set of variables, which can be us
 * Call Application: Sets variables like caller name, number, codec, and session info.
 * SMS Application: Sets sender/receiver numbers and message content.
 * AI and Chatbot Actions: Store extracted entities, intent, and raw responses.
-* Webhook Application: Allows injection of third-party data as variables.
 
 Email, Recording, or Summary Services: Can expose post-processing data such as email status or transcription content.
 
-Variables act as a shared communication layer between applications. This allows a webhook that receives CRM data to feed into an AI chatbot, or enables a transcription result to be emailed after a call ends—all within the same flow logic.
+Variables act as a shared communication layer between applications. This allows, for example, a transcription result to be emailed after a call ends, all within the same flow logic.
 
 .. _variable-overview-best_practices:
 

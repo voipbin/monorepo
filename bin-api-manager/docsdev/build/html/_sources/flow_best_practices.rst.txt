@@ -254,14 +254,10 @@ Use Async Webhooks When Possible
     +------------------------------------------------------------------+
     |                     Sync (sync: true)                            |
     +------------------------------------------------------------------+
-    | Flow waits for response before continuing                        |
+    | Flow waits until the request is queued for delivery              |
     |                                                                  |
     | Use when:                                                        |
-    | - You need data from the response                                |
-    | - Response sets variables for branching                          |
-    | - Order of operations matters                                    |
-    |                                                                  |
-    | Example: Customer lookup before greeting                         |
+    | - The request must be queued before the next action runs         |
     +------------------------------------------------------------------+
 
     +------------------------------------------------------------------+
@@ -271,11 +267,12 @@ Use Async Webhooks When Possible
     |                                                                  |
     | Use when:                                                        |
     | - Just logging/notification                                      |
-    | - Response data not needed                                       |
     | - Background processing (analytics, etc.)                        |
     |                                                                  |
     | Example: Logging call events for analytics                       |
     +------------------------------------------------------------------+
+
+Neither mode returns the remote server's response to the flow, so ``webhook_send`` cannot set flow variables.
 
 
 Optimize Audio Prompts
@@ -345,78 +342,6 @@ Keep Variable Names Short
 Error Handling Patterns
 -----------------------
 
-Graceful Degradation
-++++++++++++++++++++
-
-.. code::
-
-    Fallback Pattern:
-
-    +------------------------------------------------------------------+
-    |                     Handle Service Failures                      |
-    +------------------------------------------------------------------+
-
-    {
-      "name": "Resilient Flow",
-      "actions": [
-        {
-          "type": "answer"
-        },
-        {
-          "id": "try-personalization",
-          "type": "webhook_send",
-          "option": {
-            "sync": true,
-            "uri": "https://your-api.com/customer",
-            "method": "POST",
-            "data_type": "application/json",
-            "data": "{\"phone\": \"${voipbin.call.source.target}\"}"
-          }
-        },
-        {
-          "type": "condition_variable",
-          "option": {
-            "condition": "!=",
-            "variable": "customer.name",
-            "value_type": "string",
-            "value_string": "",
-            "false_target_id": "generic-greeting"
-          }
-        },
-        {
-          "id": "personalized-greeting",
-          "type": "talk",
-          "option": {
-            "text": "Hello ${customer.name}, welcome back.",
-            "language": "en-US"
-          }
-        },
-        {
-          "type": "goto",
-          "option": {
-            "target_id": "main-menu"
-          }
-        },
-        {
-          "id": "generic-greeting",
-          "type": "talk",
-          "option": {
-            "text": "Hello, welcome to our service.",
-            "language": "en-US"
-          }
-        },
-        {
-          "id": "main-menu",
-          "type": "talk",
-          "option": {
-            "text": "Press 1 for sales, 2 for support.",
-            "language": "en-US"
-          }
-        }
-      ]
-    }
-
-
 Timeout Handling
 ++++++++++++++++
 
@@ -449,7 +374,7 @@ Timeout Handling
           "type": "condition_variable",
           "option": {
             "condition": "!=",
-            "variable": "voipbin.call.digits",
+            "variable": "${voipbin.call.digits}",
             "value_type": "string",
             "value_string": "",
             "false_target_id": "no-input"
@@ -607,42 +532,6 @@ Test in Isolation
 
 Security Best Practices
 -----------------------
-
-Validate External Data
-++++++++++++++++++++++
-
-.. code::
-
-    Input Validation:
-
-    +------------------------------------------------------------------+
-    |                     Validate Webhook Responses                   |
-    +------------------------------------------------------------------+
-
-    When using data from webhook_send responses:
-
-    BAD:
-    {
-      "type": "talk",
-      "option": {
-        "text": "Calling ${customer.phone}",   <- Could be anything!
-        "language": "en-US"
-      }
-    }
-
-    GOOD:
-    {
-      "type": "condition_variable",
-      "option": {
-        "condition": "!=",
-        "variable": "customer.phone",
-        "value_type": "string",
-        "value_string": "",
-        "false_target_id": "no-phone-error"
-      }
-    }
-    ... then use customer.phone
-
 
 Protect Sensitive Data
 ++++++++++++++++++++++

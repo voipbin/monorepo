@@ -911,140 +911,6 @@
 <p>A single pair of <code class="docutils literal notranslate"><span class="pre">condition_datetime</span></code> actions cannot express a weekday restriction, a start or end time on a minute other than <code class="docutils literal notranslate"><span class="pre">:00</span></code>, or a range that crosses UTC midnight. The <code class="docutils literal notranslate"><span class="pre">weekdays</span></code> option cannot be used at the moment: a non-empty array makes the action fail at execution time, so leave it out.</p>
 </div>
 </section>
-<section id="dynamic-flow-with-external-data">
-<h3>Dynamic Flow with External Data<a class="headerlink" href="#dynamic-flow-with-external-data" title="Link to this heading">¶</a></h3>
-<p>Fetch customer data from your API to personalize the experience:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>External Data Integration:
-
-+------------------------------------------------------------------+
-|                     Dynamic Flow Pattern                         |
-+------------------------------------------------------------------+
-
-1. Call arrives
-+----------------+
-| answer         |
-+----------------+
-       |
-       v
-2. Fetch customer data from your API
-+----------------+     +---------------------------+
-| fetch          |----&gt;| Your API:                 |
-| (sync: true)   |     | GET /customers?phone=...  |
-+----------------+     +---------------------------+
-       |                          |
-       |     Response: {"name": "John", "tier": "premium"}
-       |                          |
-       v                          v
-3. Variables are set from response
-+------------------------------------------+
-| customer.name = "John"                   |
-| customer.tier = "premium"                |
-+------------------------------------------+
-       |
-       v
-4. Personalize the flow
-+------------------------------------------+
-| talk: "Hello ${customer.name}..."        |
-| branch on ${customer.tier}               |
-+------------------------------------------+
-</pre></div>
-</div>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Implementation</span> <span class="k">with</span> <span class="n">webhook_send</span><span class="p">:</span>
-
-<span class="p">{</span>
-  <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Personalized Greeting"</span><span class="p">,</span>
-  <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"answer"</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"fetch-customer"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"webhook_send"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"sync"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-        <span class="s2">"uri"</span><span class="p">:</span> <span class="s2">"https://your-api.com/customer-lookup"</span><span class="p">,</span>
-        <span class="s2">"method"</span><span class="p">:</span> <span class="s2">"POST"</span><span class="p">,</span>
-        <span class="s2">"data_type"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">,</span>
-        <span class="s2">"data"</span><span class="p">:</span> <span class="s2">"{</span><span class="se">\"</span><span class="s2">phone</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">$</span><span class="si">{voipbin.call.source.target}</span><span class="se">\"</span><span class="s2">}"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Hello $</span><span class="si">{customer.name}</span><span class="s2">. Welcome back to our service."</span><span class="p">,</span>
-        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"tier-check"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"branch"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"customer.tier"</span><span class="p">,</span>
-        <span class="s2">"default_target_id"</span><span class="p">:</span> <span class="s2">"standard-service"</span><span class="p">,</span>
-        <span class="s2">"target_ids"</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">"premium"</span><span class="p">:</span> <span class="s2">"premium-service"</span><span class="p">,</span>
-          <span class="s2">"vip"</span><span class="p">:</span> <span class="s2">"vip-service"</span>
-        <span class="p">}</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"premium-service"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"As a premium member, you're being connected to our priority support line."</span><span class="p">,</span>
-        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"queue_join"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"queue_id"</span><span class="p">:</span> <span class="s2">"premium-queue-id"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"vip-service"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"connect"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-          <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.call.destination.target}</span><span class="s2">"</span>
-        <span class="p">},</span>
-        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
-          <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+15551234567"</span>
-          <span class="p">}</span>
-        <span class="p">]</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"standard-service"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Please hold while we connect you."</span><span class="p">,</span>
-        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"queue_join"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"queue_id"</span><span class="p">:</span> <span class="s2">"standard-queue-id"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
-    <span class="p">}</span>
-  <span class="p">]</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-</section>
 <section id="ai-powered-conversational-flow">
 <h3>AI-Powered Conversational Flow<a class="headerlink" href="#ai-powered-conversational-flow" title="Link to this heading">¶</a></h3>
 <p>Integrate AI for natural language interactions:</p>
@@ -1096,7 +962,7 @@
       <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"post-ai-branch"</span><span class="p">,</span>
       <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"branch"</span><span class="p">,</span>
       <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"voipbin.aicall.status"</span><span class="p">,</span>
+        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"issue_category"</span><span class="p">,</span>
         <span class="s2">"default_target_id"</span><span class="p">:</span> <span class="s2">"transfer-support"</span><span class="p">,</span>
         <span class="s2">"target_ids"</span><span class="p">:</span> <span class="p">{</span>
           <span class="s2">"billing"</span><span class="p">:</span> <span class="s2">"transfer-billing"</span><span class="p">,</span>
@@ -1168,6 +1034,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
+<p>The AI must have <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> enabled in its <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> (by name or through <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code>), and its prompt must tell it to save the classification with that tool using one of the keys in <code class="docutils literal notranslate"><span class="pre">target_ids</span></code> (for example <code class="docutils literal notranslate"><span class="pre">{&quot;issue_category&quot;:</span> <span class="pre">&quot;billing&quot;}</span></code>). <code class="docutils literal notranslate"><span class="pre">branch</span></code> then reads <code class="docutils literal notranslate"><span class="pre">issue_category</span></code> by its bare name. If the variable is not set or its value is not a key in <code class="docutils literal notranslate"><span class="pre">target_ids</span></code>, the call goes to <code class="docutils literal notranslate"><span class="pre">default_target_id</span></code>.</p>
 </section>
 <section id="call-recording-with-consent">
 <h3>Call Recording with Consent<a class="headerlink" href="#call-recording-with-consent" title="Link to this heading">¶</a></h3>
@@ -1409,7 +1276,7 @@
       <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
       <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"voipbin.call.digits"</span><span class="p">,</span>
+        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.call.digits}</span><span class="s2">"</span><span class="p">,</span>
         <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
         <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"#"</span><span class="p">,</span>
         <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"custom-number"</span>
@@ -1598,145 +1465,6 @@
           <span class="p">}</span>
         <span class="p">]</span>
       <span class="p">}</span>
-    <span class="p">}</span>
-  <span class="p">]</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-</section>
-<section id="failover-and-redundancy">
-<h3>Failover and Redundancy<a class="headerlink" href="#failover-and-redundancy" title="Link to this heading">¶</a></h3>
-<p>Handle failures gracefully with fallback options:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Failover Pattern:
-
-+------------------------------------------------------------------+
-|                     Multi-Destination Failover                   |
-+------------------------------------------------------------------+
-
-Primary:     connect to Agent 1
-                   |
-             +-----------+
-             | answered? |
-             +-----+-----+
-                   |
-        +----------+----------+
-        |                     |
-       Yes                   No
-        |                     |
-        v                     v
-+-------------+       Secondary: connect to Agent 2
-| Continue    |               |
-+-------------+         +-----------+
-                        | answered? |
-                        +-----+-----+
-                              |
-                   +----------+----------+
-                   |                     |
-                  Yes                   No
-                   |                     |
-                   v                     v
-           +-------------+       Tertiary: connect to Queue
-           | Continue    |               |
-           +-------------+               v
-                                 +-------------+
-                                 | queue_join  |
-                                 +-------------+
-</pre></div>
-</div>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-  <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"Failover Flow"</span><span class="p">,</span>
-  <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"answer"</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Please hold while we connect you."</span><span class="p">,</span>
-        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"try-primary"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"connect"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-          <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+15551234567"</span>
-        <span class="p">},</span>
-        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
-          <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+15559876543"</span>
-          <span class="p">}</span>
-        <span class="p">]</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"voipbin.call.status"</span><span class="p">,</span>
-        <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-        <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"progressing"</span><span class="p">,</span>
-        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"try-secondary"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"try-secondary"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Agent unavailable. Trying alternate contact."</span><span class="p">,</span>
-        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"connect"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
-          <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-          <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+15551234567"</span>
-        <span class="p">},</span>
-        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
-          <span class="p">{</span>
-            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
-            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+15551112222"</span>
-          <span class="p">}</span>
-        <span class="p">]</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
-        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"voipbin.call.status"</span><span class="p">,</span>
-        <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
-        <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"progressing"</span><span class="p">,</span>
-        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"try-queue"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"try-queue"</span><span class="p">,</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"All direct contacts unavailable. Placing you in the support queue."</span><span class="p">,</span>
-        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"queue_join"</span><span class="p">,</span>
-      <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"queue_id"</span><span class="p">:</span> <span class="s2">"support-queue-id"</span>
-      <span class="p">}</span>
-    <span class="p">},</span>
-    <span class="p">{</span>
-      <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
     <span class="p">}</span>
   <span class="p">]</span>
 <span class="p">}</span>
@@ -2094,12 +1822,10 @@ Primary:     connect to Agent 1
 <li><a class="reference internal" href="#prerequisites">Prerequisites</a><ul>
 <li><a class="reference internal" href="#multi-level-ivr-with-sub-menus">Multi-Level IVR with Sub-Menus</a></li>
 <li><a class="reference internal" href="#business-hours-routing">Business Hours Routing</a></li>
-<li><a class="reference internal" href="#dynamic-flow-with-external-data">Dynamic Flow with External Data</a></li>
 <li><a class="reference internal" href="#ai-powered-conversational-flow">AI-Powered Conversational Flow</a></li>
 <li><a class="reference internal" href="#call-recording-with-consent">Call Recording with Consent</a></li>
 <li><a class="reference internal" href="#callback-request-pattern">Callback Request Pattern</a></li>
 <li><a class="reference internal" href="#survey-after-call">Survey After Call</a></li>
-<li><a class="reference internal" href="#failover-and-redundancy">Failover and Redundancy</a></li>
 <li><a class="reference internal" href="#language-selection">Language Selection</a></li>
 <li><a class="reference internal" href="#parallel-call-attempts-ring-all">Parallel Call Attempts (Ring All)</a></li>
 <li><a class="reference internal" href="#real-time-transcription-with-keyword-detection">Real-Time Transcription with Keyword Detection</a></li>

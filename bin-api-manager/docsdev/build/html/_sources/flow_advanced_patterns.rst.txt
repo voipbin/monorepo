@@ -265,145 +265,6 @@ How the example works:
 .. note:: A single pair of ``condition_datetime`` actions cannot express a weekday restriction, a start or end time on a minute other than ``:00``, or a range that crosses UTC midnight. The ``weekdays`` option cannot be used at the moment: a non-empty array makes the action fail at execution time, so leave it out.
 
 
-Dynamic Flow with External Data
--------------------------------
-
-Fetch customer data from your API to personalize the experience:
-
-.. code::
-
-    External Data Integration:
-
-    +------------------------------------------------------------------+
-    |                     Dynamic Flow Pattern                         |
-    +------------------------------------------------------------------+
-
-    1. Call arrives
-    +----------------+
-    | answer         |
-    +----------------+
-           |
-           v
-    2. Fetch customer data from your API
-    +----------------+     +---------------------------+
-    | fetch          |---->| Your API:                 |
-    | (sync: true)   |     | GET /customers?phone=...  |
-    +----------------+     +---------------------------+
-           |                          |
-           |     Response: {"name": "John", "tier": "premium"}
-           |                          |
-           v                          v
-    3. Variables are set from response
-    +------------------------------------------+
-    | customer.name = "John"                   |
-    | customer.tier = "premium"                |
-    +------------------------------------------+
-           |
-           v
-    4. Personalize the flow
-    +------------------------------------------+
-    | talk: "Hello ${customer.name}..."        |
-    | branch on ${customer.tier}               |
-    +------------------------------------------+
-
-
-.. code::
-
-    Implementation with webhook_send:
-
-    {
-      "name": "Personalized Greeting",
-      "actions": [
-        {
-          "type": "answer"
-        },
-        {
-          "id": "fetch-customer",
-          "type": "webhook_send",
-          "option": {
-            "sync": true,
-            "uri": "https://your-api.com/customer-lookup",
-            "method": "POST",
-            "data_type": "application/json",
-            "data": "{\"phone\": \"${voipbin.call.source.target}\"}"
-          }
-        },
-        {
-          "type": "talk",
-          "option": {
-            "text": "Hello ${customer.name}. Welcome back to our service.",
-            "language": "en-US"
-          }
-        },
-        {
-          "id": "tier-check",
-          "type": "branch",
-          "option": {
-            "variable": "customer.tier",
-            "default_target_id": "standard-service",
-            "target_ids": {
-              "premium": "premium-service",
-              "vip": "vip-service"
-            }
-          }
-        },
-        {
-          "id": "premium-service",
-          "type": "talk",
-          "option": {
-            "text": "As a premium member, you're being connected to our priority support line.",
-            "language": "en-US"
-          }
-        },
-        {
-          "type": "queue_join",
-          "option": {
-            "queue_id": "premium-queue-id"
-          }
-        },
-        {
-          "type": "hangup"
-        },
-        {
-          "id": "vip-service",
-          "type": "connect",
-          "option": {
-            "source": {
-              "type": "tel",
-              "target": "${voipbin.call.destination.target}"
-            },
-            "destinations": [
-              {
-                "type": "tel",
-                "target": "+15551234567"
-              }
-            ]
-          }
-        },
-        {
-          "type": "hangup"
-        },
-        {
-          "id": "standard-service",
-          "type": "talk",
-          "option": {
-            "text": "Please hold while we connect you.",
-            "language": "en-US"
-          }
-        },
-        {
-          "type": "queue_join",
-          "option": {
-            "queue_id": "standard-queue-id"
-          }
-        },
-        {
-          "type": "hangup"
-        }
-      ]
-    }
-
-
 AI-Powered Conversational Flow
 ------------------------------
 
@@ -461,7 +322,7 @@ Integrate AI for natural language interactions:
           "id": "post-ai-branch",
           "type": "branch",
           "option": {
-            "variable": "voipbin.aicall.status",
+            "variable": "issue_category",
             "default_target_id": "transfer-support",
             "target_ids": {
               "billing": "transfer-billing",
@@ -531,6 +392,8 @@ Integrate AI for natural language interactions:
         }
       ]
     }
+
+The AI must have ``set_variables`` enabled in its ``tool_names`` (by name or through ``["all"]``), and its prompt must tell it to save the classification with that tool using one of the keys in ``target_ids`` (for example ``{"issue_category": "billing"}``). ``branch`` then reads ``issue_category`` by its bare name. If the variable is not set or its value is not a key in ``target_ids``, the call goes to ``default_target_id``.
 
 
 Call Recording with Consent
@@ -784,7 +647,7 @@ Allow customers to request a callback instead of waiting:
           "type": "condition_variable",
           "option": {
             "condition": "==",
-            "variable": "voipbin.call.digits",
+            "variable": "${voipbin.call.digits}",
             "value_type": "string",
             "value_string": "#",
             "false_target_id": "custom-number"
@@ -978,150 +841,6 @@ Using on_complete_flow_id for post-call surveys:
               }
             ]
           }
-        }
-      ]
-    }
-
-
-Failover and Redundancy
------------------------
-
-Handle failures gracefully with fallback options:
-
-.. code::
-
-    Failover Pattern:
-
-    +------------------------------------------------------------------+
-    |                     Multi-Destination Failover                   |
-    +------------------------------------------------------------------+
-
-    Primary:     connect to Agent 1
-                       |
-                 +-----------+
-                 | answered? |
-                 +-----+-----+
-                       |
-            +----------+----------+
-            |                     |
-           Yes                   No
-            |                     |
-            v                     v
-    +-------------+       Secondary: connect to Agent 2
-    | Continue    |               |
-    +-------------+         +-----------+
-                            | answered? |
-                            +-----+-----+
-                                  |
-                       +----------+----------+
-                       |                     |
-                      Yes                   No
-                       |                     |
-                       v                     v
-               +-------------+       Tertiary: connect to Queue
-               | Continue    |               |
-               +-------------+               v
-                                     +-------------+
-                                     | queue_join  |
-                                     +-------------+
-
-
-.. code::
-
-    {
-      "name": "Failover Flow",
-      "actions": [
-        {
-          "type": "answer"
-        },
-        {
-          "type": "talk",
-          "option": {
-            "text": "Please hold while we connect you.",
-            "language": "en-US"
-          }
-        },
-        {
-          "id": "try-primary",
-          "type": "connect",
-          "option": {
-            "source": {
-              "type": "tel",
-              "target": "+15551234567"
-            },
-            "destinations": [
-              {
-                "type": "tel",
-                "target": "+15559876543"
-              }
-            ]
-          }
-        },
-        {
-          "type": "condition_variable",
-          "option": {
-            "condition": "==",
-            "variable": "voipbin.call.status",
-            "value_type": "string",
-            "value_string": "progressing",
-            "false_target_id": "try-secondary"
-          }
-        },
-        {
-          "type": "hangup"
-        },
-        {
-          "id": "try-secondary",
-          "type": "talk",
-          "option": {
-            "text": "Agent unavailable. Trying alternate contact.",
-            "language": "en-US"
-          }
-        },
-        {
-          "type": "connect",
-          "option": {
-            "source": {
-              "type": "tel",
-              "target": "+15551234567"
-            },
-            "destinations": [
-              {
-                "type": "tel",
-                "target": "+15551112222"
-              }
-            ]
-          }
-        },
-        {
-          "type": "condition_variable",
-          "option": {
-            "condition": "==",
-            "variable": "voipbin.call.status",
-            "value_type": "string",
-            "value_string": "progressing",
-            "false_target_id": "try-queue"
-          }
-        },
-        {
-          "type": "hangup"
-        },
-        {
-          "id": "try-queue",
-          "type": "talk",
-          "option": {
-            "text": "All direct contacts unavailable. Placing you in the support queue.",
-            "language": "en-US"
-          }
-        },
-        {
-          "type": "queue_join",
-          "option": {
-            "queue_id": "support-queue-id"
-          }
-        },
-        {
-          "type": "hangup"
         }
       ]
     }

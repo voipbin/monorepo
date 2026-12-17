@@ -244,9 +244,12 @@ For more complex logic, use condition actions:
     +-------------------------------------------------------------------+
 
 Available conditions:
-- ``equal``, ``not_equal``
-- ``greater``, ``less``
-- ``greater_equal``, ``less_equal``
+
+- ``==``, ``!=``
+- ``>``, ``<``
+- ``>=``, ``<=``
+
+Write the variable as ``${name}``. Its value is substituted before the comparison. This differs from ``branch``, which takes the bare variable name.
 
 
 The Variable System
