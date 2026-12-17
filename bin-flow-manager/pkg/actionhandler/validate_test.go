@@ -93,6 +93,46 @@ func Test_ValidateActions(t *testing.T) {
 
 			expectedReason: "INVALID_ACTION_TYPE",
 		},
+		{
+			name:    "sms_code_issue without code_length",
+			actions: []action.Action{{Type: action.TypeSMSCodeIssue, Option: map[string]any{"phone_number": "+15550100001"}}},
+		},
+		{
+			name:    "sms_code_issue with code_length 4",
+			actions: []action.Action{{Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": float64(4)}}},
+		},
+		{
+			name:    "sms_code_issue with code_length 8 and 0",
+			actions: []action.Action{{Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": float64(8)}}, {Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": float64(0)}}},
+		},
+		{
+			name:           "sms_code_issue with code_length 3 is rejected",
+			actions:        []action.Action{{Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": float64(3)}}},
+			expectedReason: "INVALID_SMS_CODE_LENGTH",
+			expectedInMsg:  "code_length",
+		},
+		{
+			name:           "sms_code_issue with code_length 9 is rejected",
+			actions:        []action.Action{{Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": float64(9)}}},
+			expectedReason: "INVALID_SMS_CODE_LENGTH",
+			expectedInMsg:  "code_length",
+		},
+		{
+			name:           "sms_code_issue with a string, a fraction or a template code_length is rejected",
+			actions:        []action.Action{{Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": "${n}"}}},
+			expectedReason: "INVALID_SMS_CODE_LENGTH",
+			expectedInMsg:  "code_length",
+		},
+		{
+			name:           "a bad code_length after good actions is rejected",
+			actions:        []action.Action{{Type: action.TypeAnswer}, {Type: action.TypeSMSCodeIssue, Option: map[string]any{"code_length": 4.5}}},
+			expectedReason: "INVALID_SMS_CODE_LENGTH",
+			expectedInMsg:  "code_length",
+		},
+		{
+			name:    "sms_code_verify has no code_length to check",
+			actions: []action.Action{{Type: action.TypeSMSCodeVerify, Option: map[string]any{"code": "1234", "code_length": 99}}},
+		},
 	}
 
 	for _, tt := range tests {

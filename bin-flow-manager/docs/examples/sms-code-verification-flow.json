@@ -171,6 +171,7 @@
             "type": "sms_code_issue",
             "option": {
                 "phone_number": "${voipbin.conversation_message.text}",
+                "code_length": 6,
                 "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
             }
         },

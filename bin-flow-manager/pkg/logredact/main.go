@@ -38,16 +38,16 @@ const (
 
 	registryTTL     = 2 * time.Hour
 	registryMaxSize = 4096
-	minLiteralLen   = 6  // it is also the length of the prefix that the scan looks up
+	minLiteralLen   = 4  // the shortest code (4 digits). It is also the length of the prefix that the scan looks up
 	maxLiteralLen   = 64 // a value longer than a phone number or a code is not one of them
 )
 
 var (
 	// shapes of the visitor message text that the actions consume: a phone number (with or without
-	// the country code and separators, at least 7 digits) or a 6 digit code. Other message texts
+	// the country code and separators, at least 7 digits) or a code of 4 to 8 digits. Other message texts
 	// are not touched.
 	regexPhoneShape = regexp.MustCompile(`^\s*\+?[\d\s\-().]{7,24}\s*$`)
-	regexCodeShape  = regexp.MustCompile(`^\s*\d{6}\s*$`)
+	regexCodeShape  = regexp.MustCompile(`^\s*\d{4,8}\s*$`)
 	regexDigit      = regexp.MustCompile(`\d`)
 )
 
@@ -68,7 +68,7 @@ var (
 )
 
 // snapshot is the registered values in a form that is cheap to search: the values are indexed by
-// their first 6 bytes, so a text is scanned once whatever the number of the values is.
+// their first 4 bytes, so a text is scanned once whatever the number of the values is.
 type snapshot struct {
 	plain map[string][]string // prefix -> values
 	esc   map[string][]string // prefix -> JSON escaped values that differ from the plain ones
@@ -76,7 +76,7 @@ type snapshot struct {
 }
 
 // Register makes the given values redacted wherever they appear in a log entry for a while. Values
-// shorter than 6 or longer than 64 characters are ignored. When the registry is full the values that
+// shorter than 4 or longer than 64 characters are ignored. When the registry is full the values that
 // expire first are dropped.
 func Register(values ...string) {
 	muRegistry.Lock()

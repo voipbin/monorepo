@@ -405,11 +405,12 @@ type OptionSMSCodeIssue struct {
 	PhoneNumber string                 `json:"phone_number,omitempty"`         // destination phone number in E.164 format (+ and the country code). Digits may be separated by spaces or hyphens.
 	Source      *commonaddress.Address `json:"source,omitempty" ref:"address"` // sender number. If it is not set, the default outgoing source number of the customer is used.
 	Message     string                 `json:"message,omitempty"`              // optional message text. ${verify.code} is replaced by the code; without it the code is added to the end; empty sends the code only. Up to 300 characters after the substitution.
+	CodeLength  int                    `json:"code_length,omitempty"`          // optional number of digits of the code, 4 to 8. Omitted or 0 is 6.
 }
 
 // OptionSMSCodeVerify defines action sms_code_verify's option.
 type OptionSMSCodeVerify struct {
-	Code string `json:"code,omitempty"` // the 6 digit verification code that the visitor entered.
+	Code string `json:"code,omitempty"` // the verification code that the visitor entered. It has the number of digits of the issued code.
 }
 
 // OptionStreamEcho defines action stream_echo's option.

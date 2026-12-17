@@ -382,7 +382,7 @@ Send the message to the destination and start a new outbound call with talk acti
 Webchat phone number verification by SMS
 ----------------------------------------
 
-Learn that the visitor of a webchat owns a phone number. The visitor sends the phone number, receives a 6 digit code by SMS, and sends the code back in the chat. The flow is attached to the webchat widget, so it runs for every message of the visitor, and it starts by looking at ``verify.state``.
+Learn that the visitor of a webchat owns a phone number. The visitor sends the phone number, receives a code of 6 digits by SMS (4 to 8 with ``code_length``), and sends the code back in the chat. The flow is attached to the webchat widget, so it runs for every message of the visitor, and it starts by looking at ``verify.state``.
 
 .. code::
 
@@ -396,7 +396,8 @@ Notes:
 
 * The phone number must be entered in E.164 format with the country code, for example ``+14155550123``. The flow tells the visitor when it is not.
 * The flow replies with ``conversation_send`` and ends with ``stop``, so each reply is the end of that branch.
-* While a code is pending, the text of the visitor is first checked as a code. A text that is not 6 digits (a corrected phone number, for example) does not use an attempt and is sent to ``sms_code_issue``, which makes the previous code void.
+* While a code is pending, the text of the visitor is first checked as a code. A text that is not made of the number of digits of the issued code (a corrected phone number, for example) does not use an attempt and is sent to ``sms_code_issue``, which makes the previous code void.
+* The reply text of the example says "6 digit" because the example uses ``code_length`` 6. Change the text when you change ``code_length``.
 * ``sms_code_issue`` is billed like ``message_send``. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
 * The example reply for ``verified`` is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.
 
@@ -575,6 +576,7 @@ Notes:
                 "type": "sms_code_issue",
                 "option": {
                     "phone_number": "${voipbin.conversation_message.text}",
+                    "code_length": 6,
                     "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
                 }
             },

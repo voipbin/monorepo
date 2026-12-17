@@ -1016,7 +1016,7 @@
 </section>
 <section id="webchat-phone-number-verification-by-sms">
 <span id="flow-tutorial-scenario-webchat-sms-verification"></span><h3>Webchat phone number verification by SMS<a class="headerlink" href="#webchat-phone-number-verification-by-sms" title="Link to this heading">¶</a></h3>
-<p>Learn that the visitor of a webchat owns a phone number. The visitor sends the phone number, receives a 6 digit code by SMS, and sends the code back in the chat. The flow is attached to the webchat widget, so it runs for every message of the visitor, and it starts by looking at <code class="docutils literal notranslate"><span class="pre">verify.state</span></code>.</p>
+<p>Learn that the visitor of a webchat owns a phone number. The visitor sends the phone number, receives a code of 6 digits by SMS (4 to 8 with <code class="docutils literal notranslate"><span class="pre">code_length</span></code>), and sends the code back in the chat. The flow is attached to the webchat widget, so it runs for every message of the visitor, and it starts by looking at <code class="docutils literal notranslate"><span class="pre">verify.state</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">verify</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="n">verified</span> <span class="o">---------------------------&gt;</span> <span class="n">reply</span><span class="p">,</span> <span class="n">the</span> <span class="n">request</span> <span class="n">can</span> <span class="k">continue</span>
 <span class="n">verify</span><span class="o">.</span><span class="n">state</span> <span class="o">=</span> <span class="n">pending</span>  <span class="o">--&gt;</span> <span class="n">sms_code_verify</span> <span class="o">-------&gt;</span> <span class="n">success</span> <span class="o">/</span> <span class="n">mismatch</span> <span class="o">/</span> <span class="n">locked</span> <span class="o">/</span> <span class="n">expired</span>
                                 <span class="o">|</span>
@@ -1028,7 +1028,8 @@
 <ul class="simple">
 <li><p>The phone number must be entered in E.164 format with the country code, for example <code class="docutils literal notranslate"><span class="pre">+14155550123</span></code>. The flow tells the visitor when it is not.</p></li>
 <li><p>The flow replies with <code class="docutils literal notranslate"><span class="pre">conversation_send</span></code> and ends with <code class="docutils literal notranslate"><span class="pre">stop</span></code>, so each reply is the end of that branch.</p></li>
-<li><p>While a code is pending, the text of the visitor is first checked as a code. A text that is not 6 digits (a corrected phone number, for example) does not use an attempt and is sent to <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, which makes the previous code void.</p></li>
+<li><p>While a code is pending, the text of the visitor is first checked as a code. A text that is not made of the number of digits of the issued code (a corrected phone number, for example) does not use an attempt and is sent to <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, which makes the previous code void.</p></li>
+<li><p>The reply text of the example says “6 digit” because the example uses <code class="docutils literal notranslate"><span class="pre">code_length</span></code> 6. Change the text when you change <code class="docutils literal notranslate"><span class="pre">code_length</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> is billed like <code class="docutils literal notranslate"><span class="pre">message_send</span></code>. See <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-code-issue"><span class="std std-ref">SMS code issue</span></a> for the limits and the failure reasons.</p></li>
 <li><p>The example reply for <code class="docutils literal notranslate"><span class="pre">verified</span></code> is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.</p></li>
 </ul>
@@ -1205,6 +1206,7 @@
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_issue&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;phone_number&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation_message.text}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span>
                 <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 5 minutes.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
