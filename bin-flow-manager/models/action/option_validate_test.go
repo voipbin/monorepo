@@ -24,7 +24,8 @@ func Test_ValidateSMSCodeLength(t *testing.T) {
 		{"4.0 is 4", map[string]any{"code_length": 4.0}, true},
 		{"6 as int", map[string]any{"code_length": 6}, true},
 		{"6 as int64", map[string]any{"code_length": int64(6)}, true},
-		{"6 as uint8", map[string]any{"code_length": uint8(6)}, true},
+		{"6 as int32", map[string]any{"code_length": int32(6)}, true},
+		{"6 as float32", map[string]any{"code_length": float32(6)}, true},
 		{"6 as json.Number", map[string]any{"code_length": json.Number("6")}, true},
 		{"6.0 as json.Number is refused, the option struct takes an integer", map[string]any{"code_length": json.Number("6.0")}, false},
 		{"4e0 as json.Number is refused", map[string]any{"code_length": json.Number("4e0")}, false},
@@ -43,7 +44,8 @@ func Test_ValidateSMSCodeLength(t *testing.T) {
 		{"object", map[string]any{"code_length": map[string]any{"a": 1}}, false},
 		{"json.Number that is not a number", map[string]any{"code_length": json.Number("abc")}, false},
 		{"json.Number out of range", map[string]any{"code_length": json.Number("9")}, false},
-		{"uint64 out of range", map[string]any{"code_length": uint64(9)}, false},
+		{"int64 out of range", map[string]any{"code_length": int64(9)}, false},
+		{"a type that no decode produces", map[string]any{"code_length": uint8(6)}, false},
 	}
 
 	for _, tt := range tests {

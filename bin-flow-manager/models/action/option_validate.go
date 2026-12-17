@@ -17,6 +17,8 @@ func ValidateSMSCodeLength(option map[string]any) error {
 		return nil
 	}
 
+	// the types that the option map holds: a number of a JSON decode is float64, the other types are for the
+	// values that Go code puts in the map.
 	var f float64
 	switch t := v.(type) {
 	case float64:
@@ -25,23 +27,9 @@ func ValidateSMSCodeLength(option map[string]any) error {
 		f = float64(t)
 	case int:
 		f = float64(t)
-	case int8:
-		f = float64(t)
-	case int16:
-		f = float64(t)
 	case int32:
 		f = float64(t)
 	case int64:
-		f = float64(t)
-	case uint:
-		f = float64(t)
-	case uint8:
-		f = float64(t)
-	case uint16:
-		f = float64(t)
-	case uint32:
-		f = float64(t)
-	case uint64:
 		f = float64(t)
 	case json.Number:
 		// the struct that the handler parses the option into takes an integer only, so the same rule is used here.

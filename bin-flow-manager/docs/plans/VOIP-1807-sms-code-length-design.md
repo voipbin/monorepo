@@ -64,7 +64,7 @@ Follow-up of `VOIP-1807-webchat-sms-verification-design.md` and `VOIP-1809-sms-c
 wrong type is also caught) with `action.ValidateSMSCodeLength(option)`: absent or `null` is ok; a number that is a whole
 number is ok when it is 0 or in 4..8; any other value (a string including `${...}`, a fraction, a bool, 1..3, 9+, a
 negative number) is `cerrors.InvalidArgument(flow-manager, "INVALID_SMS_CODE_LENGTH", ...)`. Values arrive as `float64`
-(JSON), `json.Number` or Go integers. Every numeric type is converted to `float64` and accepted only when it is finite,
+(JSON), `json.Number` or Go integers. `float64`, `float32`, `int`, `int32` and `int64` are converted to `float64` (no JSON decode produces another type; any other type is refused), a `json.Number` must be an integer (the option struct takes an integer only), and the value is accepted only when it is finite,
 whole (so `4.0` is 4, `4.5` is refused) and 0 or in 4..8 (`1e20`, NaN and infinity are refused). This is stricter than the anonymous check of call and connect (which only warns when the option cannot be parsed):
 here the raw map is read, so a wrong type is an error. A template is refused on purpose: the length is part of the stored
 Flow and the runtime check must not depend on a variable.
