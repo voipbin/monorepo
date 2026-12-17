@@ -128,8 +128,8 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		return fail(verification.ReasonInternal)
 	}
 	// the shared debug logs print the substituted options and the variables. The values of this
-	// action are registered so the log hook removes them (see pkg/logredact).
-	logredact.Register(opt.PhoneNumber)
+	// action are registered so the log hook removes them (see pkg/logredact). The visitor text is
+	// registered only after it is a phone number; any other text is not a secret of this action.
 
 	// the verification is for webchat conversations only.
 	if af.ReferenceType != activeflow.ReferenceTypeConversation {
@@ -154,7 +154,7 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 	if !ok {
 		return fail(verification.ReasonInvalidNumber)
 	}
-	logredact.Register(phone)
+	logredact.Register(phone, opt.PhoneNumber)
 	log = log.WithField("phone", smsCodeMaskPhone(phone))
 
 	code, errCode := smsCodeGenerate()
@@ -433,8 +433,15 @@ func smsCodeMapSendError(err error) (verification.IssueReason, bool) {
 			return verification.ReasonSourceNotOwned, true
 		case "SOURCE_INVALID", "DEFAULT_SOURCE_INVALID":
 			return verification.ReasonSourceInvalid, true
-		case "SOURCE_LOOKUP_FAILED":
+		case "SOURCE_LOOKUP_FAILED", "DESTINATION_LOOKUP_FAILED":
 			return verification.ReasonInternal, false
+
+		// the destination checks of message-manager. They depend on the destination, so the
+		// counters are not given back (a refund would let a visitor probe the allowed countries).
+		case "DESTINATION_NOT_WHITELISTED":
+			return verification.ReasonDestNotAllowed, false
+		case "DESTINATION_INVALID", "DESTINATION_TYPE_INVALID":
+			return verification.ReasonInvalidNumber, false
 		}
 
 		switch ve.Status {

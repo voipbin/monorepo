@@ -117,7 +117,7 @@
 5. 발송이 실패하면(어떤 오류든) 취소(Lua): 상태가 pending 이고 발급 id 가 같을 때만 pending 을 제거한다(그 사이 다른 발급이 상태를 바꿨거나 방문자가 먼저 확인에 성공해 verified 가 되었다면 건드리지 않는다. verified 해시에는 발급 id 를 두지 않는다). 발송 결과를 알 수 없는 오류(타임아웃, 일반 오류)에서도 발송됐을 수 있지만 pending 을 취소한다(발송됐다면 방문자가 재요청해야 하는 드문 불편을 안전을 위해 수용한다). 카운터 환원은 허용 목록의 오류에만 한다: SOURCE_REQUIRED, SOURCE_NOT_OWNED, SOURCE_INVALID, DEFAULT_SOURCE_INVALID(고객 설정 오류이며 메시지가 만들어지지 않고 목적지와 무관). 그 밖의 거절(수신 국가 제한, 잔액, 신원 확인, 일반 오류, 전송 오류)은 환원하지 않는다. 그래서 거절되는 목적지로 반복해도 제한을 소모한다. 환원은 발급 id 가 일치할 때 한 번만 하며 0 아래로 내려가지 않는다. 고정 창 키가 예약과 환원 사이에 만료되어 다른 발급이 새 창을 만든 경우 환원이 새 창의 카운터를 1 깎는 경계가 있다. 3장에서 예약 때 쓴 시각으로 같은 창 키를 다시 계산해 환원하는 방식으로 막는다(영향은 환원 1회당 최대 1이며 환원 대상이 고객 설정 오류뿐이라 악용 여지는 작다).
 6. 변수: `verify.state`, `verify.expire_at`, `verify.issue_result`(sent 또는 failed), `verify.issue_reason`, `verify.sender_note`. 코드는 변수에 두지 않는다.
 
-실패 사유 → 변수: `invalid_number`, `rate_limited`, `daily_cap`, `already_verified`, `not_supported`, `source_required`(SOURCE_REQUIRED), `source_not_owned`(SOURCE_NOT_OWNED), `source_invalid`(SOURCE_INVALID, DEFAULT_SOURCE_INVALID), `send_rejected`(그 밖의 typed 거절, 잔액, 신원 확인 등 구분 불가한 일반 오류 포함), `internal`(SOURCE_LOOKUP_FAILED, 전송 오류, 저장소 오류). 수신 국가 제한은 별도 작업이 SMS 전체에 적용하며 그 거절은 `send_rejected` 로 나온다. 공급자 미설정은 접수 뒤 비동기로 실패하므로 구분하지 않는다(1.1).
+실패 사유 → 변수: `invalid_number`(DESTINATION_INVALID, DESTINATION_TYPE_INVALID 포함), `destination_not_allowed`(DESTINATION_NOT_WHITELISTED), `rate_limited`, `daily_cap`, `already_verified`, `not_supported`, `source_required`(SOURCE_REQUIRED), `source_not_owned`(SOURCE_NOT_OWNED), `source_invalid`(SOURCE_INVALID, DEFAULT_SOURCE_INVALID), `send_rejected`(그 밖의 typed 거절, 잔액, 신원 확인 등 구분 불가한 일반 오류 포함), `internal`(SOURCE_LOOKUP_FAILED, DESTINATION_LOOKUP_FAILED, 전송 오류, 저장소 오류). 수신 국가 제한은 VOIP-1806 이 SMS 전체에 적용했고(머지됨) 그 거절 코드는 origin/main 의 `bin-message-manager/pkg/messagehandler/destination.go` 의 `DESTINATION_NOT_WHITELISTED`(403, 목록 없음, 빈 목록, 국가 불일치, 국가 판정 불가), `DESTINATION_INVALID`(400, E.164 아님), `DESTINATION_TYPE_INVALID`(400), `DESTINATION_LOOKUP_FAILED`(500, fail closed)이다. 공급자 미설정은 접수 뒤 비동기로 실패하므로 구분하지 않는다(1.1).
 
 `verify.sender_note`: 목적지 국가번호별 고정 안내 문구. 이 작업에서는 근거가 있는 `+82`(발신번호에 국제 식별번호가 붙어 보일 수 있음)만 정의하고, 나머지는 빈 문자열이다.
 
@@ -369,7 +369,9 @@ code := fmt.Sprintf("%06d", n)
 | SOURCE_REQUIRED | `source_required` | 예 |
 | SOURCE_NOT_OWNED | `source_not_owned` | 예 |
 | SOURCE_INVALID, DEFAULT_SOURCE_INVALID | `source_invalid` | 예 |
-| SOURCE_LOOKUP_FAILED | `internal` | 아니오 |
+| SOURCE_LOOKUP_FAILED, DESTINATION_LOOKUP_FAILED | `internal` | 아니오 |
+| DESTINATION_NOT_WHITELISTED | `destination_not_allowed` | 아니오(수신 국가에 따라 달라지므로 환원하면 방문자가 허용 국가를 탐색할 수 있다) |
+| DESTINATION_INVALID, DESTINATION_TYPE_INVALID | `invalid_number` | 아니오(핸들러가 이미 E.164 로 정규화하므로 정상 경로에서는 나오지 않는다) |
 | 그 밖의 typed 중 Internal, Unavailable 이 아닌 것 | `send_rejected` | 아니오 |
 | typed Internal, Unavailable | `internal` | 아니오 |
 | typed 가 아니고 `errors.Is(err, requesthandler.ErrBadRequest)` | `send_rejected`(신원 확인 미완료, 잔액 부족 등) | 아니오 |
@@ -407,6 +409,7 @@ code := fmt.Sprintf("%06d", n)
 - 공용 Debug 로그(`pkg/activeflowhandler/db.go:121`, `:322-327`, `actionhandle*.go` 의 `log.WithField("action", ...)`, `pkg/variablehandler/variable.go:74`, `execute.go:63`, `:118` 등)는 치환된 액션 옵션과 변수 전체를 남기고, 서비스는 로그 수준을 무조건 Debug 로 둔다(`internal/config/main.go` `initLog`). 이 값(전체 번호, 발급 코드, 방문자 입력 코드)이 어떤 로그 경로로도 남지 않도록 `pkg/logredact` 의 logrus hook 을 `initLog` 에서 등록한다. 로그 수준, 전역 플래그, 공용 로그 호출 코드, 공용 메시지 소비자는 바꾸지 않는다.
   - 가림 규칙: (a) 변수 맵의 `verify.phone_number` 값. (b) `sms_code_issue` 의 `phone_number` 와 `sms_code_verify` 의 `code` 옵션 값(`${...}` 템플릿은 비밀이 아니므로 그대로 둔다). (c) 변수 `voipbin.conversation_message.text` 의 값이 전화번호 모양(숫자 7자리 이상, `+`, 공백, `-`, `(`, `)`, `.` 만 사용, 국내 형식 포함)이거나 6자리 숫자일 때만(방문자가 이 액션에 넣는 모양). 옵션의 `phone_number` 와 `code` 는 문자열이든 숫자든 가린다. 그 밖의 문구와 다른 모든 변수의 로그는 그대로다. (d) 핸들러가 처리 중인 값(옵션의 번호, 정규화한 번호, 발급 코드, 방문자 코드, 확인된 번호, 확인된 상태로 새 activeflow 에 들어가는 번호)을 `logredact.Register` 로 등록하면 이후 2시간 동안 어떤 로그 항목의 메시지, 필드, 오류 문구에서도 단어 경계를 지켜 `[REDACTED]` 로 바꾼다(`verify.phone_number` 를 치환해 넣은 다른 액션의 옵션 포함). 6자 미만 값은 등록하지 않는다.
   - hook 은 logrus 가 로그 호출마다 만든 항목 사본만 고치므로 호출자의 변수 맵과 액션 객체는 바뀌지 않는다. 필드 값은 JSON 으로 바꿔 검사하며, 가릴 것이 없으면 원래 값을 그대로 둔다.
+  - 등록 대상: 방문자 원문은 정규화에 성공한 전화번호 모양일 때만 등록한다(임의 텍스트를 등록하면 그 단어가 모든 로그에서 가려진다). 스냅샷은 등록 직후 첫 로그에서 한 번 다시 만들어지며 그 비용은 등록 값 수에 비례하고(최대 4096개) 레지스트리 락 아래에서 일어난다.
   - 비용: 등록 값은 앞 6바이트로 색인해 한 번만 훑으므로 등록 값 수에 비례하지 않는다. 가릴 것이 없는 일반 액션 항목은 약 3 마이크로초, 할당 14회이며 등록 값이 4096개여도 같은 수준이다(`Benchmark_Fire_plainAction`, `Benchmark_Fire_plainAction_fullRegistry`). 등록 값은 최대 4096개, 길이는 6자 이상 64자 이하만 등록하고 가득 차면 만료가 이른 값부터 4분의 1을 버린다. 확인 액션의 코드는 6자리 숫자일 때만 등록한다.
   - 경계 규칙: 숫자만으로 된 값(코드)은 글자, 숫자, 소수점 숫자에 붙어 있으면 다른 값(id, 숫자)의 일부로 보고 가리지 않는다. `+` 나 구분자가 있는 값(전화번호)은 숫자가 붙어 있을 때만 제외하고 글자가 붙어 있어도(`tel:+...x`, 조사) 가린다.
   - 과가림(수용): 규칙 (c) 때문에 어떤 conversation 이든 방문자 메시지가 전화번호 모양(숫자 7자리 이상)이거나 정확히 6자리 숫자이면 그 변수 값이 로그에서 `[REDACTED]` 가 된다(예: 방문자가 숫자만 쓴 주문번호를 보낸 경우). 액션이 소비하는 모양만 가리려는 최소 범위이며, 다른 문구와 다른 변수에는 영향이 없다.
@@ -418,7 +421,7 @@ code := fmt.Sprintf("%06d", n)
 
 ### 3.13 예제 Flow 와 문서
 
-- 예제는 RST 에 JSON 으로 싣고 같은 JSON 을 `bin-flow-manager/docs/examples/sms-code-verification-flow.json` 로 둔다. 구조: (1) `condition_variable`(`verify.state` == `verified`) → 업무 단계, (2) `verify.state` == `pending` → 확인 액션, 결과 변수별 응답(success, mismatch/locked/expired/invalid_format), (3) 그 밖(none) → 번호 입력 안내 후 발급 액션, 사유별 응답(`invalid_number`, `rate_limited`, `daily_cap`, `source_*`, `already_verified`, 그 밖). 응답은 `conversation_send`. pending 일 때는 먼저 확인 액션을 부르고 결과가 `invalid_format`(시도를 소진하지 않음)이면 발급 액션으로 보낸다(`condition_variable` 에는 접두 검사가 없다, `common.go:17-22`). 방문자 입력은 `voipbin.conversation_message.text` 변수를 쓴다. 발송 성공 응답에는 `verify.sender_note` 를 넣고 "코드가 오지 않으면 다시 요청" 안내를 넣는다. 고위험 업무는 이 인증만으로 허용하지 말라는 주의를 쓴다.
+- 예제는 RST 에 JSON 으로 싣고 같은 JSON 을 `bin-flow-manager/docs/examples/sms-code-verification-flow.json` 로 둔다. 구조: (1) `condition_variable`(`verify.state` == `verified`) → 업무 단계, (2) `verify.state` == `pending` → 확인 액션, 결과 변수별 응답(success, mismatch/locked/expired/invalid_format), (3) 그 밖(none) → 번호 입력 안내 후 발급 액션, 사유별 응답(`invalid_number`, `destination_not_allowed`, `rate_limited`, `daily_cap`, `source_*`, `already_verified`, 그 밖). 응답은 `conversation_send`. pending 일 때는 먼저 확인 액션을 부르고 결과가 `invalid_format`(시도를 소진하지 않음)이면 발급 액션으로 보낸다(`condition_variable` 에는 접두 검사가 없다, `common.go:17-22`). 방문자 입력은 `voipbin.conversation_message.text` 변수를 쓴다. 발송 성공 응답에는 `verify.sender_note` 를 넣고 "코드가 오지 않으면 다시 요청" 안내를 넣는다. 고위험 업무는 이 인증만으로 허용하지 말라는 주의를 쓴다.
 - RST: `flow_struct_action.rst` 의 액션 타입 목록과 두 액션 절(옵션, 변수, 사유, 한계), `flow_overview.rst` 의 표, 튜토리얼 절 하나. 문서는 SMS 가 접수 성공이며 단말 전달과 공급자 미설정은 판정하지 않는다는 점, 방문자 단위 제한이 없다는 점, `verify.*` 변수를 신뢰 근거로 쓰지 말고 확인 액션의 결과를 쓰라는 점, 코드가 conversation 이력과 웹훅에 남는다는 점을 적는다.
 - OpenAPI: 액션 타입 enum 에 두 값, 옵션 스키마 `FlowManagerActionOptionSmsCodeIssue`(`phone_number` 필수 문자열, `source` 선택 `CommonAddress`, `brand` 선택 문자열 maxLength 30), `FlowManagerActionOptionSmsCodeVerify`(`code` 필수), 현재 옵션 `oneOf` 목록에 연결. 각 필드는 현실적인 예시를 쓴다.
 

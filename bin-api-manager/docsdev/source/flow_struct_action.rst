@@ -1415,6 +1415,7 @@ The result is written to these variables.
 * ``verify.issue_reason``: The reason when ``verify.issue_result`` is ``failed``, otherwise empty.
 
   * ``invalid_number``: The ``phone_number`` is not in E.164 format.
+  * ``destination_not_allowed``: The account does not allow SMS to this destination: the outbound ``destination_whitelist`` of the account is not set or empty, or it does not have the country of the number. The counters of the number are not given back.
   * ``rate_limited``: A limit was reached: at least 30 seconds between two codes of a conversation, 5 codes per conversation, and, per number and account, 3 codes in 10 minutes and 10 codes in 24 hours.
   * ``daily_cap``: The widget reached its daily limit of 300 codes (UTC day).
   * ``already_verified``: The conversation already has a verified number. The number cannot be changed in the same chat; a new chat session verifies again.

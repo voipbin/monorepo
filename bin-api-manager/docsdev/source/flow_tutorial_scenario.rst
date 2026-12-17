@@ -390,7 +390,7 @@ Learn that the visitor of a webchat owns a phone number. The visitor sends the p
     verify.state = pending  --> sms_code_verify -------> success / mismatch / locked / expired
                                     |
                                     +-- invalid_format --> (the text is a phone number) sms_code_issue
-    verify.state = none     --> sms_code_issue --------> sent / invalid_number / rate_limited / ...
+    verify.state = none     --> sms_code_issue --------> sent / invalid_number / destination_not_allowed / rate_limited / ...
 
 Notes:
 
@@ -609,7 +609,7 @@ Notes:
                     "variable": "${verify.issue_reason}",
                     "value_type": "string",
                     "value_string": "invalid_number",
-                    "false_target_id": "d120c190-7f71-5bb3-9bd6-b070687ac080"
+                    "false_target_id": "5d2e8b1a-6c41-5f0e-9a73-1b4c8e2d7f10"
                 }
             },
             {
@@ -622,6 +622,29 @@ Notes:
             },
             {
                 "id": "294cbfb0-243e-5a5a-a1b7-1977f01f8ffd",
+                "type": "stop"
+            },
+            {
+                "id": "5d2e8b1a-6c41-5f0e-9a73-1b4c8e2d7f10",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.issue_reason}",
+                    "value_type": "string",
+                    "value_string": "destination_not_allowed",
+                    "false_target_id": "d120c190-7f71-5bb3-9bd6-b070687ac080"
+                }
+            },
+            {
+                "id": "9a7c3e52-0b8d-5e64-8f21-c5d6a4b7e390",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Sorry, verification codes cannot be sent to this phone number. Please use another number."
+                }
+            },
+            {
+                "id": "e1f4a6c8-2d3b-5a79-b0c1-7d8e9f203a4b",
                 "type": "stop"
             },
             {

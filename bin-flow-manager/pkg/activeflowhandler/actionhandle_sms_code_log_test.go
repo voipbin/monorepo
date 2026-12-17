@@ -142,6 +142,9 @@ func Test_smsCode_debugLogsHaveNoSecrets(t *testing.T) {
 	}
 	logrus.WithField("variable", created).Debugf("Created a new variable. variable_id: %s", created.ID)
 
+	// 5. the values in free text, as a log of any other path would print them.
+	logrus.WithField("text", "sent code "+smsTestCode+" to "+fullPhone).Debugf("wrong try %s, typed %s", wrongCode, visitorCode)
+
 	out := buf.String()
 	if !strings.Contains(out, "Setting a variable.") || !strings.Contains(out, "Substituted the action option.") {
 		t.Fatalf("Wrong match. expect: the debug logs of the shared paths are emitted, got: %s", out)
@@ -153,5 +156,32 @@ func Test_smsCode_debugLogsHaveNoSecrets(t *testing.T) {
 	}
 	if !strings.Contains(out, "other-value-stays") {
 		t.Errorf("Wrong match. expect: the other variables are logged as before, got: %s", out)
+	}
+}
+
+// Test_smsCode_freeTextIsNotRegistered checks that a visitor text that is not a phone number is
+// not registered, so no other log is changed by it.
+func Test_smsCode_freeTextIsNotRegistered(t *testing.T) {
+	logredact.Reset()
+	t.Cleanup(logredact.Reset)
+
+	smsTestFixedRand(t)
+	m := smsTestSetup(t)
+	ctx := context.Background()
+
+	af := smsTestActiveflow(activeflow.ReferenceTypeConversation, action.TypeSMSCodeIssue, map[string]any{"phone_number": "Substituted the action option"})
+	m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
+	m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, gomock.Any()).Return(nil)
+	m.h.actionHandleSMSCodeIssue(ctx, af)
+
+	buf := &bytes.Buffer{}
+	l := logrus.New()
+	l.SetOutput(buf)
+	l.SetLevel(logrus.DebugLevel)
+	l.AddHook(logredact.New())
+	l.Debug("Substituted the action option. other customer")
+
+	if !strings.Contains(buf.String(), "Substituted the action option") {
+		t.Errorf("Wrong match. expect: an unrelated log is not changed, got: %s", buf.String())
 	}
 }

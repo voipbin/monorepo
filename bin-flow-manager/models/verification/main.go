@@ -41,6 +41,7 @@ const (
 	ReasonSourceRequired  IssueReason = "source_required"
 	ReasonSourceNotOwned  IssueReason = "source_not_owned"
 	ReasonSourceInvalid   IssueReason = "source_invalid"
+	ReasonDestNotAllowed  IssueReason = "destination_not_allowed"
 	ReasonSendRejected    IssueReason = "send_rejected"
 	ReasonInternal        IssueReason = "internal"
 )
