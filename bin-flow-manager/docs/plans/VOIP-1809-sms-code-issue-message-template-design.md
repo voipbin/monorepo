@@ -8,8 +8,11 @@ describe a fixed message text and the `brand` option (see "Superseded items" at 
 - Reviewed against origin/main (56b9fa03d, the VOIP-1807 merge). `sms_code_issue` has no `message` option; the body is
   built by `smsCodeBuildBody` and `brand` is the only variable part. No open or merged PR touches these files after
   VOIP-1807.
-- No saved flow or activeflow uses `sms_code_issue` with `brand` (checked by a read-only count), so the option is
-  removed instead of being kept as an alias.
+- No saved flow or activeflow uses `sms_code_issue` at all (checked by a read-only count over every flow, deleted flow
+  and activeflow, not only over `brand`), so neither the removal of `brand` nor the new body (a flow without `message`
+  now sends the bare code instead of the fixed sentence) changes an existing flow. `brand` is therefore removed instead
+  of being kept as an alias. A saved `brand` key is ignored by the handler (`json.Unmarshal` without
+  `DisallowUnknownFields`); the AI flow builder drops it as an invalid option.
 - Not refuted: the general substitution runs before the handler (`updateNextAction`, `db.go`), so an unknown
   `${...}` is already an empty string when the handler runs (`variablehandler/substitute.go`).
 
@@ -36,7 +39,8 @@ describe a fixed message text and the `brand` option (see "Superseded items" at 
 an empty string. For an action of type `sms_code_issue` whose `message` is a string, the order is: (1) take `message`
 out of the option map, (2) `SubstituteOption` on the rest of the option with the normal variables, (3) put `message`
 into a temporary map and call `SubstituteOption` on it with a copy of the variables (a new map with all entries copied,
-then `verify.code` set to the literal `${verify.code}`; the original variable map is not touched), (4) write the result
+then `verify.code` set to the literal `${verify.code}`; the `Variable` struct is copied as a whole, `ID` included,
+because the dynamic variables use it; the original is not touched), (4) write the result
 back into the option map. The option map is the one that `updateNextAction` already changes in place today, so the saved
 stack map keeps the original (the saved action is re-read in `updateCurrentAction`). The substitution is a single
 pass, so the literal is not substituted again. Everything else, including every other action type, is unchanged.
@@ -92,6 +96,8 @@ substituted again.
 - The code is registered with `logredact`, whose value matching skips a digit-only value that has a letter or digit
   next to it. A customer text such as `code123456is` (no space) would not be recognised if the body were ever logged.
   The handler never logs the body, the message or an error that holds the body, and a test pins that rule.
+- A test with a Korean template (`인증번호 ${verify.code}입니다`) and an error mock of the send pins that the error log does
+  not carry the body.
 - `maskOption` masks the `message` key of an `sms_code_issue` option as a whole in the shared debug logs (the existing exemption for values that contain `${` is not applied to this key,
   so a template is masked too), because the
   message may hold substituted variable values (a phone number, a visitor text) that the key-based masking can not
@@ -100,8 +106,12 @@ substituted again.
   message, and it is covered by the documentation warning (section 5).
 - The shared log hook works on the `option` of an action whose `type` is `sms_code_issue`; no path logs the option map
   alone, and a test pins it.
-- Tests capture the real log output of the `updateNextAction` path with the hook installed and assert the code is not in
-  it, and assert the saved option and the webhook payload do not hold it.
+- Leak tests call the real `updateNextAction` (not a copy of its logging, as `actionhandle_sms_code_log_test.go` does
+  today; that file is changed to call it): the handler is built like `newDBErrorTestHandler` but with the real
+  `variablehandler`; `ActiveflowGetWithLock` and `ActiveflowGet` return different instances (a shared pointer would hide
+  the in-place change); the saved option is captured from the `ActiveflowUpdate` argument and the webhook from the
+  `PublishWebhookEvent` argument; the log output is captured with the hook installed. A mutation check removes the
+  helper call and the tests must fail.
 
 ### 3.5 Policy change
 
@@ -124,11 +134,13 @@ the message accepts that it is sent.
 OpenAPI `message`, RST (`flow_struct_action.rst`, `flow_tutorial_scenario.rst`, `variable_variable.rst`), AI catalog,
 `domain.md`, example flow. Warnings: do not put a variable holding visitor input in the message (a visitor can enter
 someone else's number, and the message would be sent to that number); an empty message sends a bare number that the
-recipient may not trust; more than 70 Korean characters (or a character outside GSM-7) is sent as several segments and
+recipient may not trust (a flow without `message` sends the bare code, not the former fixed sentence); more than 70 Korean characters (or a character outside GSM-7) is sent as several segments and
 billed per segment; `brand` is no longer used and is ignored in saved flows.
 
 ## 6. Verify plan (written before the code)
 
+0. Helper tests use the real `variablehandler` (the mock does not change the option). Edge cases: `${a${verify.code}}`,
+   a newline inside `${...}`, an unclosed `${verify.code`.
 1. Unit: placeholder once, several times, none (appended), empty, whitespace only, Korean, case and space variants,
    injected `verify.code` ignored, other action types keep an empty string, general variables kept, length limit
    (exactly 300 passes, 301 fails, emoji counted twice), failure does not use the counters.
@@ -157,13 +169,15 @@ bin-flow-manager
 - `pkg/activeflowhandler/actionhandle_sms_code.go`: remove `smsCodeBrandRegex`; `smsCodeBuildBody(message, code)`;
   `smsCodeBodyLength`; the length check after the code is generated and before the reservation; comments.
 - `pkg/logredact/main.go`: `maskOption` masks `message` as a whole.
-- Tests: `actionhandle_sms_code_test.go` (build body table, length, visitor-input tests rewritten as described in
+- Tests: `actionhandle_sms_code_test.go` (the success table with the brand case, `Test_smsCodeBuildBody` with its brand
+  table and the 160 character check, and the visitor text test are rewritten; build body table, length, visitor-input tests rewritten as described in
   section 3.5, leak tests with a captured log), `db_test.go` (the helper: token kept, injected variable ignored, other
   action types, non-string message, general variables), `logredact/main_test.go`, `pkg/actionhandler/example_flow_test.go`.
 - Docs: `docs/domain.md`, `docs/examples/sms-code-verification-flow.json`, the VOIP-1807 design notes.
 
 Other services
-- `bin-openapi-manager/openapi/openapi.yaml` (`message`, `maxLength: 300`, no `brand`) and the regenerated
+- `bin-openapi-manager/openapi/openapi.yaml` (`message`, `maxLength: 300` counted in characters, while the handler counts UTF-16 units, so an emoji is 2; no `brand`) and the regenerated
   `gens/models/gen.go`; `bin-api-manager` regenerated server code; `bin-api-manager/docsdev/source` RST and the rebuilt HTML.
-- `bin-ai-manager/pkg/actioncatalog/main.go`: `message` field and the new reason.
+- `bin-ai-manager/pkg/actioncatalog/main.go`: the `message` field replaces `brand` (the catalog has no reason list; the
+  new reason is documented in the RST, which lists the reasons).
 - Not touched: `SubstituteOption`, `VariableHandler` (no mock change), the square-admin editor (separate ticket).
