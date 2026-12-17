@@ -26,6 +26,7 @@ import (
 	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/verification"
+	"monorepo/bin-flow-manager/pkg/logredact"
 )
 
 // The webchat SMS verification actions. See docs/plans/VOIP-1807-webchat-sms-verification-design.md.
@@ -126,6 +127,9 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		log.Errorf("Could not parse the sms_code_issue option. err: %v", errOpt)
 		return fail(verification.ReasonInternal)
 	}
+	// the shared debug logs print the substituted options and the variables. The values of this
+	// action are registered so the log hook removes them (see pkg/logredact).
+	logredact.Register(opt.PhoneNumber)
 
 	// the verification is for webchat conversations only.
 	if af.ReferenceType != activeflow.ReferenceTypeConversation {
@@ -150,6 +154,7 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 	if !ok {
 		return fail(verification.ReasonInvalidNumber)
 	}
+	logredact.Register(phone)
 	log = log.WithField("phone", smsCodeMaskPhone(phone))
 
 	code, errCode := smsCodeGenerate()
@@ -157,6 +162,7 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		log.Errorf("Could not generate the code. err: %v", errCode)
 		return fail(verification.ReasonInternal)
 	}
+	logredact.Register(code)
 
 	params := &verification.ReserveParams{
 		ConversationID: af.ReferenceID,
@@ -281,6 +287,7 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 		log.Errorf("Could not parse the sms_code_verify option. err: %v", errOpt)
 		return only(verification.ResultError, verification.StateNone)
 	}
+	logredact.Register(opt.Code)
 
 	if af.ReferenceType != activeflow.ReferenceTypeConversation {
 		return only(verification.ResultNotSupported, verification.StateNone)
@@ -309,6 +316,7 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 		vars[verification.VariableState] = string(verification.StateVerified)
 		vars[verification.VariableExpireAt] = smsCodeFormatTime(res.ExpireAt)
 		vars[verification.VariablePhoneNumber] = res.PhoneNumber
+		logredact.Register(res.PhoneNumber)
 
 	case verification.ResultMismatch, verification.ResultInvalidFormat:
 		vars[verification.VariableState] = string(verification.StatePending)
@@ -476,5 +484,6 @@ func (h *activeflowHandler) applyVerificationVariables(ctx context.Context, af *
 	case verification.StateVerified:
 		variables[verification.VariableExpireAt] = smsCodeFormatTime(st.ExpireAt)
 		variables[verification.VariablePhoneNumber] = st.PhoneNumber
+		logredact.Register(st.PhoneNumber)
 	}
 }

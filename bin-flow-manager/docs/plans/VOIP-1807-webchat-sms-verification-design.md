@@ -169,7 +169,7 @@
 | SMS 본문이 message-manager 의 메시지 레코드와 `message_created` 이벤트, 고객 웹훅에 남음 | 수용한다. 메시지 본문은 고객 자신의 과금 대상 발송 기록이고 마스킹은 message-manager 공용 코드 변경이 필요해 이 작업 범위가 아니다. |
 | 방문자가 입력한 코드가 conversation 이력, 웹훅, 상담원 화면에 남음 | 수용한다. 일회성이며 5분 만료, 3회 제한이라 확인 뒤에는 쓸 수 없다. 마스킹은 conversation-manager 와 webchat-manager 변경이 필요해 범위 밖이다. 완료 보고에 제안으로 적는다. |
 | 확인 액션의 `code` 옵션이 `executed_actions` 로 고객 API 와 웹훅에 노출 | 수용한다. 위와 같은 이유이며 노출 대상은 이미 같은 입력 메시지를 받는 고객이다. |
-| 기존 공용 Debug 로그(치환된 옵션과 변수 전체) | 수용한다. 운영 로그 수준이 Debug 가 아닌 한 남지 않으며, 공용 경로 변경은 이 작업 범위가 아니다(3.11). |
+| 기존 공용 Debug 로그(치환된 옵션과 변수 전체) | 수용하지 않는다. 서비스 로그 수준은 `internal/config/main.go` 의 `initLog` 가 무조건 Debug 로 두므로(QA-1 확인) "운영 로그 수준이 Debug 가 아니면 남지 않는다" 는 전제는 틀렸다. 로그 수준과 공용 경로의 로그 호출은 바꾸지 않고, flow-manager 의 logrus hook(`pkg/logredact`)이 이 기능의 값을 출력 직전에 가린다(3.11). |
 | 상담원 전환 후 | 상담원 소유 conversation 은 Flow 가 실행되지 않으므로 발급과 확인이 동작하지 않는다. 저장된 상태는 TTL 로 사라진다. 상담원 화면 표시는 하지 않는다. |
 
 ### 2.8 위협과 완화
@@ -386,7 +386,7 @@ code := fmt.Sprintf("%06d", n)
 
 로그: 결과 문자열과 conversation id, 마스킹한 번호만 쓴다. 입력 코드와 저장된 코드는 쓰지 않는다. `maskPhone`: `+`, 앞 두 자리, `*`, 뒤 두 자리(7자리 미만이면 전부 `*`).
 
-잔존 판단(2.7)은 그대로 수용하며 확인 액션의 `code` 옵션이 `executed_actions` 로 노출되는 것을 PR 설명과 RST 에 적는다.
+로그 잔존은 3.11 의 hook 으로 막는다. 확인 액션의 `code` 옵션이 `executed_actions`(고객 API 와 웹훅)로 노출되는 것은 2.7 대로 수용하며 PR 설명과 RST 에 적는다.
 
 ### 3.10 변수 주입
 
@@ -403,7 +403,11 @@ code := fmt.Sprintf("%06d", n)
 ### 3.11 지표와 로그
 
 - Counter `flow_manager_verification_issue_total{result}`(result: sent 또는 사유 문자열), `flow_manager_verification_verify_total{result}`, `flow_manager_verification_widget_cap_total`(위젯 id 라벨 없음, 고카디널리티 방지; 위젯 id 는 경고 로그에만).
-- 새 핸들러가 직접 쓰는 로그에는 코드와 전체 번호가 없다. 전화번호는 `maskPhone`, 키 해시는 로그에 쓰지 않는다. 새 핸들러는 `log.WithField("action", ...)` 패턴을 복사하지 않는다. 범위 밖: 기존 공용 Debug 로그는 치환된 액션 옵션과 변수 전체를 남긴다(`pkg/activeflowhandler/db.go:322-327`, `pkg/variablehandler/variable.go:74`, `db.go:121`, `start.go:35`, `execute.go:63`, `:118`). 확인 액션의 `code` 옵션, 발급 액션의 `phone_number`, `verify.phone_number` 변수가 Debug 로그에 나올 수 있다. 이 로그는 기존 공용 경로이며 운영 로그 수준이 Debug 가 아닐 때만 안전하므로 2.7 의 잔존 판단에 추가하고 이 작업에서 바꾸지 않는다.
+- 새 핸들러가 직접 쓰는 로그에는 코드와 전체 번호가 없다. 전화번호는 `maskPhone`, 키 해시는 로그에 쓰지 않는다.
+- 공용 Debug 로그(`pkg/activeflowhandler/db.go:121`, `:322-327`, `actionhandle*.go` 의 `log.WithField("action", ...)`, `pkg/variablehandler/variable.go:74`, `execute.go:63`, `:118` 등)는 치환된 액션 옵션과 변수 전체를 남기고, 서비스는 로그 수준을 무조건 Debug 로 둔다(`internal/config/main.go` `initLog`). 이 값(전체 번호, 발급 코드, 방문자 입력 코드)이 어떤 로그 경로로도 남지 않도록 `pkg/logredact` 의 logrus hook 을 `initLog` 에서 등록한다. 로그 수준, 전역 플래그, 공용 로그 호출 코드, 공용 메시지 소비자는 바꾸지 않는다.
+  - 가림 규칙: (a) 변수 맵의 `verify.phone_number` 값. (b) `sms_code_issue` 의 `phone_number` 와 `sms_code_verify` 의 `code` 옵션 값(`${...}` 템플릿은 비밀이 아니므로 그대로 둔다). (c) 변수 `voipbin.conversation_message.text` 의 값이 `+` 국가번호 형태 전화번호이거나 6자리 숫자일 때만(방문자가 이 액션에 넣는 모양). 그 밖의 문구와 다른 모든 변수의 로그는 그대로다. (d) 핸들러가 처리 중인 값(옵션의 번호, 정규화한 번호, 발급 코드, 방문자 코드, 확인된 번호, 확인된 상태로 새 activeflow 에 들어가는 번호)을 `logredact.Register` 로 등록하면 이후 2시간 동안 어떤 로그 항목의 메시지, 필드, 오류 문구에서도 단어 경계를 지켜 `[REDACTED]` 로 바꾼다(`verify.phone_number` 를 치환해 넣은 다른 액션의 옵션 포함). 6자 미만 값은 등록하지 않는다.
+  - hook 은 logrus 가 로그 호출마다 만든 항목 사본만 고치므로 호출자의 변수 맵과 액션 객체는 바뀌지 않는다. 필드 값은 JSON 으로 바꿔 검사하며, 가릴 것이 없으면 원래 값을 그대로 둔다.
+  - 한계(수용): 방문자 입력이 이 기능의 변수가 아닌 다른 변수에 담겨 로그에 나가는 경우, 그리고 같은 입력을 받는 다른 서비스(conversation-manager, message-manager 등)의 로그는 이 작업 범위가 아니다. 등록 값 레지스트리는 프로세스 메모리이며 레플리카 사이에 공유되지 않는다(같은 activeflow 는 한 레플리카에서 실행된다).
 
 ### 3.12 제한 상수
 
@@ -426,7 +430,7 @@ code := fmt.Sprintf("%06d", n)
 5. 동시성: 같은 conversation 에서 동시 발급 2건과 N건(정확히 한 건 ok), 동시 오답 10건(정확히 mismatch 2, locked 1, none 7 이하 순서 무관 합계), 동시 정답 5건(정확히 한 건 success), 발급과 확인 동시, 번호 제한 동시 경계(3회 상한을 넘지 않음).
 6. 핸들러(gomock, `MessageV1MessageSend` mock, 실제 SMS 없음): 성공 경로의 변수, invalid_number 이 저장소와 발송을 건드리지 않음, 자유 텍스트 숫자 이어붙임 거절, 각 오류 매핑과 환원 여부(SOURCE_REQUIRED 등), 비웹챗, 고객 불일치, ReferenceType 불일치, 본문 정확히 고정과 방문자 입력 미포함, brand 검증, 코드 생성 오류, 모든 경로에서 핸들러가 오류를 반환하지 않음.
 7. 변수 주입: none/pending/verified, 읽기 오류, 외부 주입과 상속된 `verify.*` 제거, 폴백 경로, 비 conversation 참조에서는 변경 없음.
-8. 로그 마스킹: 새 핸들러 경로를 Info 이상 수준으로 실행하며 로그 hook 으로 발급 코드와 전체 번호가 출력되지 않음을 확인(Debug 수준 공용 로그는 범위 밖, 3.11). `maskPhone` 의 7자리 미만 경계.
+8. 로그 마스킹: Debug 수준(서비스 실제 수준)에서 발급, 확인 성공, 확인 실패 경로와 공용 Debug 로그(치환 옵션, 변수 맵, 새 activeflow 변수)를 실제 variablehandler 와 hook 으로 실행하고 출력에 전체 번호와 코드가 없고 다른 변수는 그대로 있음을 확인(`Test_smsCode_debugLogsHaveNoSecrets`). hook 단위 테스트(`pkg/logredact`)와 `initLog` 등록 테스트. `maskPhone` 의 7자리 미만 경계.
 9. 레지스트리: 메타 골든, 옵션 레지스트리, 액션 카탈로그, `MapRequiredMediasByType`, dispatch 대상, `Test_EveryUUIDFieldIsTagged`(Source 태그).
 10. 추가: 버킷 경계 환원(같은 `Now` 로 같은 키), 만료된 pending 의 `VerificationStatusGet` 은 `none`, 확인의 저장소 오류 `error` 결과, 본문 길이가 brand 30자에서도 160 이하(`[`, `]` 는 GSM 확장 문자라 2자로 센다), 입력 형식 필터(brand, phone 길이), 주입에서 외부 `verify.*` 키가 덮어써지는 순서. 동시성 테스트는 miniredis 가 Lua 를 직렬 실행하므로 스크립트 논리를 증명하며, 원자성 자체의 근거는 단일 노드 Redis 의 스크립트 직렬 실행이다(테스트 주석에 적는다).
 

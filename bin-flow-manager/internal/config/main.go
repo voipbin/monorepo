@@ -8,6 +8,8 @@ import (
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
+
+	"monorepo/bin-flow-manager/pkg/logredact"
 )
 
 var (
@@ -98,4 +100,7 @@ func LoadGlobalConfig() {
 func initLog() {
 	logrus.SetFormatter(joonix.NewFormatter())
 	logrus.SetLevel(logrus.DebugLevel)
+
+	// removes the values of the sms verification actions from the debug logs of the shared paths.
+	logrus.AddHook(logredact.New())
 }
