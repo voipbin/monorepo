@@ -25,7 +25,8 @@ describe a fixed message text and the `brand` option (see "Superseded items" at 
   substitution.
 - The placeholder is not a variable: the code is not stored in the activeflow variables, the option, the database or a
   webhook. A variable named `verify.code` that is injected from outside is never used for the substitution. In every
-  other action `${verify.code}` stays an empty string as before.
+  other action this change gives `${verify.code}` no value (it resolves only if the flow itself set a variable of that
+  name, as before).
 
 ## 3. Design
 
@@ -41,6 +42,9 @@ Chosen over: (a) a change of `SubstituteOption` or `VariableHandler` (interface 
 and substituting again (two substitutions, and the stored option is the saved action).
 The copy of the variables overrides an injected `verify.code`, so the placeholder can not be forged or filled from
 outside. The copy is local and is never stored.
+
+A `message` that is not a string (number, object, list) is not handled by the special path. It goes through the normal
+substitution and the handler fails the option parse, which is the existing `internal` result.
 
 ### 3.2 Handler
 
@@ -60,12 +64,18 @@ substituted again.
 ### 3.3 Length limit
 
 - Unit: UTF-16 code units, the unit of the SMS UCS-2 segmentation (a Korean character is 1, an emoji is 2). Limit 300.
-  300 is at most 5 UCS-2 segments (67 each) and 2 GSM-7 segments.
+  300 is at most 5 UCS-2 segments (67 each). A GSM-7 text counts the extension characters (`^ { } \ [ ~ ] | €`) as
+  two septets in the message service, so the worst case of a 300 character GSM-7 text is 4 segments. The limit is a
+  character count and is not a segment count; the segment rule stays in the message service.
 - When: on the final body (message after substitution, with the code in place), because that is what is sent and billed.
   It is checked after the code is generated and before the reservation, so a rejected message does not use the rate
-  counters.
+  counters. The body needs the code, and the length of the code is fixed (6 digits), so the check is made where the
+  code exists and before `VerificationReserve`; no new branch is needed between the reserve result and the send.
 - Over the limit: no message is sent and the action writes `verify.issue_result` = `failed`, `verify.issue_reason` =
-  `message_too_long` (new reason, documented in the RST and the catalog). The flow continues.
+  `message_too_long` (new reason, documented in the RST and the catalog). The flow continues. Changes: the
+  `IssueReason` constant in `models/verification`, the Help text of the `verification_issue_total` metric (it says
+  "fixed failure reasons"), the RST list of reasons and the AI catalog summary. The path uses `fail()` and not
+  `failStored()`: the store is not touched before the reservation, so there is no stored state to add.
 - At flow creation nothing is validated (the only creation-time option checks are for call and connect anonymous
   addresses; the final length depends on the variables). The OpenAPI schema documents `maxLength: 300` for the
   template as the guide for the customer.
@@ -75,11 +85,17 @@ substituted again.
 - The code is generated and registered with `logredact.Register` before the body is built, as before. The handler does
   not log the body or the message.
 - Stored option and webhook: the template with the `${verify.code}` token. No code.
-- `maskOption` masks the `message` key of an `sms_code_issue` option as a whole in the shared debug logs, because the
+- The code is registered with `logredact`, whose value matching skips a digit-only value that has a letter or digit
+  next to it. A customer text such as `code123456is` (no space) would not be recognised if the body were ever logged.
+  The handler never logs the body, the message or an error that holds the body, and a test pins that rule.
+- `maskOption` masks the `message` key of an `sms_code_issue` option as a whole in the shared debug logs (the existing exemption for values that contain `${` is not applied to this key,
+  so a template is masked too), because the
   message may hold substituted variable values (a phone number, a visitor text) that the key-based masking can not
   recognise. The substituted message still is in the stored `CurrentAction`/`ExecutedActions`, in the
   `activeflow_updated` webhook and in the activeflow GET response. That is the value the customer wrote into the
   message, and it is covered by the documentation warning (section 5).
+- The shared log hook works on the `option` of an action whose `type` is `sms_code_issue`; no path logs the option map
+  alone, and a test pins it.
 - Tests capture the real log output of the `updateNextAction` path with the hook installed and assert the code is not in
   it, and assert the saved option and the webhook payload do not hold it.
 
@@ -116,6 +132,9 @@ billed per segment; `brand` is no longer used and is ignored in saved flows.
 3. `logredact`: `message` masked.
 4. `TestActionCatalogFieldsMatchOptionStructs`, example flow test, `go test -race ./...` of bin-flow-manager,
    bin-ai-manager catalog test, openapi regeneration builds in bin-api-manager.
+
+Code comments (`actionhandle_sms_code.go` header of the send step and `smsCodeBuildBody`), `smsCodeBrandRegex`, the
+`logredact` test that uses `brand` and the example flow test are updated with the code.
 
 ## 7. Superseded items of VOIP-1807 design
 
