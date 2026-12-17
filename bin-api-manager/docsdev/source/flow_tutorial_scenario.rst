@@ -377,4 +377,333 @@ Send the message to the destination and start a new outbound call with talk acti
         ]
     }
 
+.. _flow-tutorial-scenario-webchat_sms_verification:
 
+Webchat phone number verification by SMS
+----------------------------------------
+
+Learn that the visitor of a webchat owns a phone number. The visitor sends the phone number, receives a 6 digit code by SMS, and sends the code back in the chat. The flow is attached to the webchat widget, so it runs for every message of the visitor, and it starts by looking at ``verify.state``.
+
+.. code::
+
+    verify.state = verified ---------------------------> reply, the request can continue
+    verify.state = pending  --> sms_code_verify -------> success / mismatch / locked / expired
+                                    |
+                                    +-- invalid_format --> (the text is a phone number) sms_code_issue
+    verify.state = none     --> sms_code_issue --------> sent / invalid_number / rate_limited / ...
+
+Notes:
+
+* The phone number must be entered in E.164 format with the country code, for example ``+14155550123``. The flow tells the visitor when it is not.
+* The flow replies with ``conversation_send`` and ends with ``stop``, so each reply is the end of that branch.
+* While a code is pending, the text of the visitor is first checked as a code. A text that is not 6 digits (a corrected phone number, for example) does not use an attempt and is sent to ``sms_code_issue``, which makes the previous code void.
+* ``sms_code_issue`` is billed like ``message_send``. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
+* The example reply for ``verified`` is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.
+
+.. code::
+
+    {
+        "name": "Webchat SMS verification",
+        "detail": "Verifies the phone number of a webchat visitor with an SMS code.",
+        "actions": [
+            {
+                "id": "e088c4f2-5a64-5840-864a-0f44db23feaf",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.state}",
+                    "value_type": "string",
+                    "value_string": "verified",
+                    "false_target_id": "ab23b3fd-74fc-520d-acaa-ced6de21e9f8"
+                }
+            },
+            {
+                "id": "650d9f29-a794-55ba-92f6-f67359d7aa48",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Your phone number ${verify.phone_number} is verified in this chat. Your request can continue here."
+                }
+            },
+            {
+                "id": "e86339da-0d89-582f-92bb-dbb09edf54ac",
+                "type": "stop"
+            },
+            {
+                "id": "ab23b3fd-74fc-520d-acaa-ced6de21e9f8",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.state}",
+                    "value_type": "string",
+                    "value_string": "pending",
+                    "false_target_id": "5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e"
+                }
+            },
+            {
+                "id": "8a89cbcd-d589-5cf1-9ec3-8d2508d79c53",
+                "type": "sms_code_verify",
+                "option": {
+                    "code": "${voipbin.conversation_message.text}"
+                }
+            },
+            {
+                "id": "dd3349ed-2fe7-59c8-8d2c-ae8fd27feec6",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.result}",
+                    "value_type": "string",
+                    "value_string": "success",
+                    "false_target_id": "c3eebcba-7ba1-5f06-8d8c-a24f9370b60a"
+                }
+            },
+            {
+                "id": "798014f9-4ffa-5f0d-bf2c-f97178c0015f",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Thank you. Your phone number ${verify.phone_number} is verified."
+                }
+            },
+            {
+                "id": "4673c936-8d26-5a84-9775-39a6f54f7d2c",
+                "type": "stop"
+            },
+            {
+                "id": "c3eebcba-7ba1-5f06-8d8c-a24f9370b60a",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.result}",
+                    "value_type": "string",
+                    "value_string": "mismatch",
+                    "false_target_id": "425caee6-f5a9-5243-b6d9-9fc586c5f8c7"
+                }
+            },
+            {
+                "id": "af9c9ecd-b08d-5321-924e-e61333692f73",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "That code is not correct. You have ${verify.remaining_attempts} attempts left."
+                }
+            },
+            {
+                "id": "5b8aa8e4-7491-56d3-b185-5cff44c0474e",
+                "type": "stop"
+            },
+            {
+                "id": "425caee6-f5a9-5243-b6d9-9fc586c5f8c7",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.result}",
+                    "value_type": "string",
+                    "value_string": "invalid_format",
+                    "false_target_id": "cfb62612-b7db-5f09-ad1d-63c87ddaec01"
+                }
+            },
+            {
+                "id": "24265dfa-e4b9-5337-aaf5-9fc8ff57d741",
+                "type": "goto",
+                "option": {
+                    "target_id": "5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e",
+                    "loop_count": 1
+                }
+            },
+            {
+                "id": "cfb62612-b7db-5f09-ad1d-63c87ddaec01",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.result}",
+                    "value_type": "string",
+                    "value_string": "locked",
+                    "false_target_id": "76c4fc4a-5407-50c9-8e1d-1bb915a4269b"
+                }
+            },
+            {
+                "id": "65189985-5a6f-585b-bc03-1979316cb8e6",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Too many wrong codes. Please send your phone number again to get a new code."
+                }
+            },
+            {
+                "id": "1fde9c92-7082-5b28-a390-55fc6b3b72eb",
+                "type": "stop"
+            },
+            {
+                "id": "76c4fc4a-5407-50c9-8e1d-1bb915a4269b",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.result}",
+                    "value_type": "string",
+                    "value_string": "expired",
+                    "false_target_id": "7d8c1028-8c7a-5fda-b9b9-e72fdcce48ae"
+                }
+            },
+            {
+                "id": "f82d7ed4-9728-5d18-88f2-efecd9ab831d",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "The code has expired. Please send your phone number again to get a new code."
+                }
+            },
+            {
+                "id": "fb9b7071-96f4-5c6f-a5ae-410a6143b038",
+                "type": "stop"
+            },
+            {
+                "id": "7d8c1028-8c7a-5fda-b9b9-e72fdcce48ae",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Please send your phone number again to get a new code."
+                }
+            },
+            {
+                "id": "960614ad-0707-5adc-881f-a3b471ca3bb6",
+                "type": "stop"
+            },
+            {
+                "id": "5b8a97fe-43eb-5c7c-b384-2a5b35f8aa1e",
+                "type": "sms_code_issue",
+                "option": {
+                    "phone_number": "${voipbin.conversation_message.text}",
+                    "brand": "Example Shop"
+                }
+            },
+            {
+                "id": "611455c3-db7c-5b41-8139-04e61fe50ba6",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.issue_result}",
+                    "value_type": "string",
+                    "value_string": "sent",
+                    "false_target_id": "77a79ffb-270c-5bd4-ae4f-200952393eef"
+                }
+            },
+            {
+                "id": "4bce3817-02bf-5f7a-b382-f906dfdc9351",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "I sent a 6 digit code to your phone number. ${verify.sender_note} Please enter the code here. If it does not arrive in a few minutes, send your phone number again."
+                }
+            },
+            {
+                "id": "f8f4c0c3-5228-5069-b7e4-da138514f6ba",
+                "type": "stop"
+            },
+            {
+                "id": "77a79ffb-270c-5bd4-ae4f-200952393eef",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.issue_reason}",
+                    "value_type": "string",
+                    "value_string": "invalid_number",
+                    "false_target_id": "d120c190-7f71-5bb3-9bd6-b070687ac080"
+                }
+            },
+            {
+                "id": "da856cd7-03c7-50bc-babe-66be3d0039ec",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Please send your phone number with the country code, starting with + (for example +1 415 555 0123). Leave out the 0 that some countries put after the country code."
+                }
+            },
+            {
+                "id": "294cbfb0-243e-5a5a-a1b7-1977f01f8ffd",
+                "type": "stop"
+            },
+            {
+                "id": "d120c190-7f71-5bb3-9bd6-b070687ac080",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.issue_reason}",
+                    "value_type": "string",
+                    "value_string": "rate_limited",
+                    "false_target_id": "f42a3388-a2b2-55ee-9bd4-06b6ec539b44"
+                }
+            },
+            {
+                "id": "7ab7a207-6890-5960-9172-adcb86c021e9",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Too many codes were requested. Please wait a while and try again."
+                }
+            },
+            {
+                "id": "73d56e98-43d0-5ed2-b851-89b403af2e6d",
+                "type": "stop"
+            },
+            {
+                "id": "f42a3388-a2b2-55ee-9bd4-06b6ec539b44",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.issue_reason}",
+                    "value_type": "string",
+                    "value_string": "daily_cap",
+                    "false_target_id": "34c672d0-56f7-54a1-a2b9-0c8ab8a9833e"
+                }
+            },
+            {
+                "id": "5ce9673f-8b0f-5eaa-9117-f9c6824874b5",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Verification is not available right now. Please try again later."
+                }
+            },
+            {
+                "id": "f3c825c2-89e5-54ba-b98f-84b9bd8885ff",
+                "type": "stop"
+            },
+            {
+                "id": "34c672d0-56f7-54a1-a2b9-0c8ab8a9833e",
+                "type": "condition_variable",
+                "option": {
+                    "condition": "==",
+                    "variable": "${verify.issue_reason}",
+                    "value_type": "string",
+                    "value_string": "already_verified",
+                    "false_target_id": "06a49603-5218-5286-a600-f7a0c05cf892"
+                }
+            },
+            {
+                "id": "f4cf88f5-6dee-5793-a0d1-7aa5730b0c57",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Your phone number is already verified in this chat."
+                }
+            },
+            {
+                "id": "4e260185-18fa-581c-8948-bd88b4dcd9df",
+                "type": "stop"
+            },
+            {
+                "id": "06a49603-5218-5286-a600-f7a0c05cf892",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Verification is not available right now. Please contact us another way."
+                }
+            },
+            {
+                "id": "3872c3ad-9727-5f54-88eb-6c20a42563e3",
+                "type": "stop"
+            }
+        ]
+    }

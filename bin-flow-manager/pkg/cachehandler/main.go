@@ -5,6 +5,7 @@ package cachehandler
 import (
 	"context"
 	"sync"
+	"time"
 
 	"github.com/go-redsync/redsync/v4"
 	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
@@ -14,6 +15,7 @@ import (
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/flow"
 	"monorepo/bin-flow-manager/models/variable"
+	"monorepo/bin-flow-manager/models/verification"
 )
 
 type handler struct {
@@ -44,6 +46,11 @@ type CacheHandler interface {
 
 	VariableSet(ctx context.Context, t *variable.Variable) error
 	VariableGet(ctx context.Context, id uuid.UUID) (*variable.Variable, error)
+
+	VerificationReserve(ctx context.Context, p *verification.ReserveParams) (*verification.Reserved, error)
+	VerificationCancel(ctx context.Context, p *verification.ReserveParams, refund bool) (bool, error)
+	VerificationVerify(ctx context.Context, conversationID uuid.UUID, code string, formatOK bool, now time.Time) (*verification.Verified, error)
+	VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error)
 }
 
 // NewHandler creates DBHandler

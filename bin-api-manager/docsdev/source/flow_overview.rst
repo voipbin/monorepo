@@ -398,6 +398,8 @@ VoIPBin's Flow provides developers with a versatile and robust toolkit, empoweri
 +------------------+-----------------------------------------------+------------------------+
 | Communication    | message_send, email_send, webhook_send        | Fire and forget        |
 +------------------+-----------------------------------------------+------------------------+
+| Verification     | sms_code_issue, sms_code_verify               | Immediate (variables)  |
++------------------+-----------------------------------------------+------------------------+
 | Nested           | queue_join, ai_talk, conference_join, fetch   | Push stack, return     |
 +------------------+-----------------------------------------------+------------------------+
 | Call Control     | answer, hangup, mute, connect                 | Immediate or wait      |

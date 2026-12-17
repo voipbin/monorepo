@@ -1,0 +1,33 @@
+package dbhandler
+
+import (
+	"context"
+	"time"
+
+	"github.com/gofrs/uuid"
+
+	"monorepo/bin-flow-manager/models/verification"
+)
+
+// The verification state is kept only in the cache; these methods hand the calls to it so that the
+// activeflow handler keeps a single storage dependency.
+
+// VerificationReserve checks the limits and stores a new pending state.
+func (h *handler) VerificationReserve(ctx context.Context, p *verification.ReserveParams) (*verification.Reserved, error) {
+	return h.cache.VerificationReserve(ctx, p)
+}
+
+// VerificationCancel removes the pending state of the issue of p.
+func (h *handler) VerificationCancel(ctx context.Context, p *verification.ReserveParams, refund bool) (bool, error) {
+	return h.cache.VerificationCancel(ctx, p, refund)
+}
+
+// VerificationVerify checks the code against the state of the conversation.
+func (h *handler) VerificationVerify(ctx context.Context, conversationID uuid.UUID, code string, formatOK bool, now time.Time) (*verification.Verified, error) {
+	return h.cache.VerificationVerify(ctx, conversationID, code, formatOK, now)
+}
+
+// VerificationStatusGet returns the stored state of the conversation.
+func (h *handler) VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error) {
+	return h.cache.VerificationStatusGet(ctx, conversationID, now)
+}

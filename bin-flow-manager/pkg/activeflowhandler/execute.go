@@ -338,6 +338,16 @@ func (h *activeflowHandler) executeAction(ctx context.Context, af *activeflow.Ac
 		}
 		return &action.ActionNext, nil
 
+	case action.TypeSMSCodeIssue:
+		// a verification that does not succeed is a normal branch of the flow, so the handler writes the
+		// result to the variables and never stops the activeflow.
+		h.actionHandleSMSCodeIssue(ctx, af)
+		return &action.ActionNext, nil
+
+	case action.TypeSMSCodeVerify:
+		h.actionHandleSMSCodeVerify(ctx, af)
+		return &action.ActionNext, nil
+
 	case action.TypeWebhookSend:
 		if err := h.actionHandleWebhookSend(ctx, af); err != nil {
 			log.Errorf("Could not handle the webhook_send. err: %v", err)

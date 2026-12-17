@@ -400,6 +400,18 @@ type OptionSleep struct {
 	Duration int `json:"duration,omitempty"` // Sleep duration. Milliseconds.
 }
 
+// OptionSMSCodeIssue defines action sms_code_issue's option.
+type OptionSMSCodeIssue struct {
+	PhoneNumber string                 `json:"phone_number,omitempty"`         // destination phone number in E.164 format (+ and the country code). Digits may be separated by spaces or hyphens.
+	Source      *commonaddress.Address `json:"source,omitempty" ref:"address"` // sender number. If it is not set, the default outgoing source number of the customer is used.
+	Brand       string                 `json:"brand,omitempty"`                // optional name that is put in front of the fixed message. Up to 30 characters of letters, digits, spaces and . , & ' -
+}
+
+// OptionSMSCodeVerify defines action sms_code_verify's option.
+type OptionSMSCodeVerify struct {
+	Code string `json:"code,omitempty"` // the 6 digit verification code that the visitor entered.
+}
+
 // OptionStreamEcho defines action stream_echo's option.
 type OptionStreamEcho struct {
 	Duration int `json:"duration,omitempty"`

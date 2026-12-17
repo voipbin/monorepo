@@ -5695,6 +5695,8 @@ components:
         - recording_start
         - recording_stop
         - sleep
+        - sms_code_issue
+        - sms_code_verify
         - stop
         - stream_echo
         - talk
@@ -5739,6 +5741,8 @@ components:
         - FlowManagerActionTypeRecordingStart
         - FlowManagerActionTypeRecordingStop
         - FlowManagerActionTypeSleep
+        - FlowManagerActionTypeSMSCodeIssue
+        - FlowManagerActionTypeSMSCodeVerify
         - FlowManagerActionTypeStop
         - FlowManagerActionTypeStreamEcho
         - FlowManagerActionTypeTalk
@@ -6381,6 +6385,54 @@ components:
           description: Sleep duration in milliseconds.
           example: 5000
 
+    FlowManagerActionOptionSMSCodeIssue:
+      type: object
+      description: >-
+        Option of `sms_code_issue`. Sends a 6 digit verification code by SMS to the given phone number and keeps it
+        for the webchat conversation for 5 minutes. The action runs in webchat conversations only and never stops the
+        flow: the result is written to the variables `verify.issue_result` (`sent` or `failed`), `verify.issue_reason`,
+        `verify.state`, `verify.expire_at` and `verify.sender_note`. `sent` means the message service accepted the SMS;
+        it does not mean the phone received it.
+      properties:
+        phone_number:
+          type: string
+          description: >-
+            Destination phone number in E.164 format: `+` and the country code. Spaces and hyphens between the digits
+            are allowed. Any other format (a national number, free text) fails with `invalid_number`.
+          example: "+14155550123"
+        source:
+          type: object
+          $ref: '#/components/schemas/CommonAddress'
+          description: >-
+            Optional. Sender number, a normal, active number of the customer in E.164 format. When omitted, the default
+            outgoing source number of the customer's outbound config is used.
+        brand:
+          type: string
+          maxLength: 30
+          pattern: "^[A-Za-z0-9 .,&'-]{1,30}$"
+          description: >-
+            Optional. A name that is put in front of the fixed message, for example `[Acme] Your verification code is
+            ...`. A value outside the allowed characters is ignored.
+          example: "Acme"
+      required:
+        - phone_number
+
+    FlowManagerActionOptionSMSCodeVerify:
+      type: object
+      description: >-
+        Option of `sms_code_verify`. Checks the code that the visitor entered against the code issued to the same
+        webchat conversation. The result is written to the variables `verify.result` (`success`, `mismatch`, `locked`,
+        `expired`, `already_verified`, `none`, `invalid_format`, `not_supported`, `error`), `verify.remaining_attempts`,
+        `verify.state` and, on success, `verify.phone_number`. Three wrong codes make the issued code void, and a code
+        can be used once.
+      properties:
+        code:
+          type: string
+          description: The 6 digit code that the visitor entered. Any other value results in `invalid_format`.
+          example: "482913"
+      required:
+        - code
+
     FlowManagerActionOptionStreamEcho:
       type: object
       properties:
@@ -6576,6 +6628,8 @@ components:
             - For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart
             - For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop
             - For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep
+            - For `FlowManagerActionTypeSMSCodeIssue`: see FlowManagerActionOptionSMSCodeIssue
+            - For `FlowManagerActionTypeSMSCodeVerify`: see FlowManagerActionOptionSMSCodeVerify
             - For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho
             - For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk
             - For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart

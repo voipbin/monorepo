@@ -118,6 +118,8 @@ var MetaByType = map[Type]Meta{
 	TypeRecordingStart:      {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeRecordingStop:       {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeSleep:               {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeSMSCodeIssue:        {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an SMS (cost, external effect)
+	TypeSMSCodeVerify:       {Exposure: ExposureCore, Flow: FlowKindContinue},      // no cost, no external effect; only reads and updates the verification state
 	TypeStop:                {Exposure: ExposureCore, Flow: FlowKindTerminate},
 	TypeStreamEcho:          {Exposure: ExposureInternal, Flow: FlowKindContinue}, // internal/test use
 	TypeTalk:                {Exposure: ExposureCore, Flow: FlowKindContinue},

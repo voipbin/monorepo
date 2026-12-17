@@ -2438,6 +2438,8 @@ const (
 	FlowManagerActionTypeQueueJoin           FlowManagerActionType = "queue_join"
 	FlowManagerActionTypeRecordingStart      FlowManagerActionType = "recording_start"
 	FlowManagerActionTypeRecordingStop       FlowManagerActionType = "recording_stop"
+	FlowManagerActionTypeSMSCodeIssue        FlowManagerActionType = "sms_code_issue"
+	FlowManagerActionTypeSMSCodeVerify       FlowManagerActionType = "sms_code_verify"
 	FlowManagerActionTypeSleep               FlowManagerActionType = "sleep"
 	FlowManagerActionTypeStop                FlowManagerActionType = "stop"
 	FlowManagerActionTypeStreamEcho          FlowManagerActionType = "stream_echo"
@@ -2519,6 +2521,10 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeRecordingStart:
 		return true
 	case FlowManagerActionTypeRecordingStop:
+		return true
+	case FlowManagerActionTypeSMSCodeIssue:
+		return true
+	case FlowManagerActionTypeSMSCodeVerify:
 		return true
 	case FlowManagerActionTypeSleep:
 		return true
@@ -8373,6 +8379,8 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart
 	// - For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop
 	// - For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep
+	// - For `FlowManagerActionTypeSMSCodeIssue`: see FlowManagerActionOptionSMSCodeIssue
+	// - For `FlowManagerActionTypeSMSCodeVerify`: see FlowManagerActionOptionSMSCodeVerify
 	// - For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho
 	// - For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk
 	// - For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart
@@ -8979,6 +8987,30 @@ type FlowManagerActionOptionRecordingStart struct {
 
 // FlowManagerActionOptionRecordingStop No options for this action.
 type FlowManagerActionOptionRecordingStop = map[string]interface{}
+
+// FlowManagerActionOptionSMSCodeIssue Option of `sms_code_issue`. Sends a 6 digit verification code by SMS to the given phone number and keeps it for the webchat conversation for 5 minutes. The action runs in webchat conversations only and never stops the flow: the result is written to the variables `verify.issue_result` (`sent` or `failed`), `verify.issue_reason`, `verify.state`, `verify.expire_at` and `verify.sender_note`. `sent` means the message service accepted the SMS; it does not mean the phone received it.
+type FlowManagerActionOptionSMSCodeIssue struct {
+	// Brand Optional. A name that is put in front of the fixed message, for example `[Acme] Your verification code is ...`. A value outside the allowed characters is ignored.
+	//
+	// Example: Acme
+	Brand *string `json:"brand,omitempty"`
+
+	// PhoneNumber Destination phone number in E.164 format: `+` and the country code. Spaces and hyphens between the digits are allowed. Any other format (a national number, free text) fails with `invalid_number`.
+	//
+	// Example: +14155550123
+	PhoneNumber string `json:"phone_number"`
+
+	// Source Contains source or destination detail info.
+	Source *CommonAddress `json:"source,omitempty"`
+}
+
+// FlowManagerActionOptionSMSCodeVerify Option of `sms_code_verify`. Checks the code that the visitor entered against the code issued to the same webchat conversation. The result is written to the variables `verify.result` (`success`, `mismatch`, `locked`, `expired`, `already_verified`, `none`, `invalid_format`, `not_supported`, `error`), `verify.remaining_attempts`, `verify.state` and, on success, `verify.phone_number`. Three wrong codes make the issued code void, and a code can be used once.
+type FlowManagerActionOptionSMSCodeVerify struct {
+	// Code The 6 digit code that the visitor entered. Any other value results in `invalid_format`.
+	//
+	// Example: 482913
+	Code string `json:"code"`
+}
 
 // FlowManagerActionOptionSleep defines model for FlowManagerActionOptionSleep.
 type FlowManagerActionOptionSleep struct {

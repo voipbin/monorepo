@@ -77,6 +77,19 @@ Message
 * ``voipbin.conversation_message.text`` (String): The message's text content.
 * ``voipbin.conversation_message.direction`` (enum string): The message's direction (e.g., ``"incoming"`` or ``"outgoing"``).
 
+Webchat verification
+---------------------
+These variables are for the flows that run in a conversation. See ``sms_code_issue`` and ``sms_code_verify`` in :ref:`Flow actions <flow-struct-action-sms_code_issue>`.
+
+* ``verify.state`` (enum string): ``none``, ``pending`` (a code was sent and waits for the check) or ``verified``. Set when the activeflow is created and by the two actions.
+* ``verify.expire_at`` (String): When the code (``pending``) or the verified state (``verified``) expires, RFC 3339 in UTC.
+* ``verify.phone_number`` (String): The verified phone number in E.164 format. Only when ``verify.state`` is ``verified``.
+* ``verify.result`` (enum string): The result of ``sms_code_verify``.
+* ``verify.remaining_attempts`` (Integer): The wrong tries that are left after ``sms_code_verify``.
+* ``verify.issue_result`` (enum string): ``sent`` or ``failed``. The result of ``sms_code_issue``.
+* ``verify.issue_reason`` (enum string): The reason of a ``failed`` result of ``sms_code_issue``.
+* ``verify.sender_note`` (String): A note on how the sender number is shown at the destination.
+
 Queue
 -----
 

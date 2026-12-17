@@ -76,6 +76,8 @@ queue_join              Join the caller to a queue. Nested action -- flow forks 
 recording_start         Start recording the call audio. Sets ``voipbin.recording.id`` variable.
 recording_stop          Stop the current call recording.
 sleep                   Pause flow execution for a specified duration (milliseconds).
+sms_code_issue          Send a 6 digit verification code by SMS to a phone number that a webchat visitor entered.
+sms_code_verify         Check the verification code that the webchat visitor entered.
 stop                    Stop the flow execution immediately.
 stream_echo             Echo the RTP stream including DTMF digit reception.
 talk                    Generate audio via TTS from text or SSML and play it. Waits for playback to complete.
@@ -1375,6 +1377,115 @@ Parameters
     }
 
 * ``duration`` (Integer): Sleep duration in milliseconds. Example: ``10000`` for 10 seconds.
+
+.. _flow-struct-action-sms_code_issue:
+
+SMS code issue
+--------------
+Send a 6 digit verification code by SMS to a phone number that a webchat visitor entered, and keep the code for the webchat conversation. Use it together with ``sms_code_verify`` to learn that the visitor of the chat owns the phone number.
+
+The action runs in flows that are triggered by a webchat conversation (the flow of a webchat widget). In any other flow it does nothing but write ``verify.issue_reason`` = ``not_supported``. It never stops the flow: a failure is a normal result that the flow branches on.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "sms_code_issue",
+        "option": {
+            "phone_number": "<string>",
+            "source": {
+                ...
+            },
+            "brand": "<string>"
+        }
+    }
+
+* ``phone_number`` (String): The destination phone number in E.164 format: ``+`` and the country code, for example ``+14155550123``. Spaces and hyphens between the digits are allowed. Supports ``${variable}`` substitution, so the text that the visitor sent can be used (``${voipbin.conversation_message.text}``). The number is not converted: a national number such as ``010...`` or a text that contains other words is refused with ``invalid_number``. Tell the visitor to enter the country code, without the ``0`` that some countries put after it.
+* ``source`` (Object, optional): The sender number. See :ref:`Address <common-struct-address-address>`. When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config). When given, it must be a normal, active number you own, in E.164 format.
+* ``brand`` (String, optional): A name that is put in front of the message, for example ``[Acme] Your verification code is ...``. Up to 30 letters, digits, spaces and ``. , & ' -``. A value with other characters is ignored.
+
+The message text is fixed and cannot be changed: ``Your verification code is <code>. It expires in 5 minutes. If you did not request it, ignore this message.`` The text that the visitor sent is never part of the message.
+
+Variables
++++++++++
+The result is written to these variables.
+
+* ``verify.issue_result``: ``sent`` or ``failed``. ``sent`` means that the message service accepted the SMS. It does not mean that the phone received it: the delivery is reported later and the action does not wait for it. If the account has no message provider, the SMS is accepted and does not arrive. Tell the visitor to send the number again when the code does not arrive.
+* ``verify.issue_reason``: The reason when ``verify.issue_result`` is ``failed``, otherwise empty.
+
+  * ``invalid_number``: The ``phone_number`` is not in E.164 format.
+  * ``rate_limited``: A limit was reached: at least 30 seconds between two codes of a conversation, 5 codes per conversation, and, per number and account, 3 codes in 10 minutes and 10 codes in 24 hours.
+  * ``daily_cap``: The widget reached its daily limit of 300 codes (UTC day).
+  * ``already_verified``: The conversation already has a verified number. The number cannot be changed in the same chat; a new chat session verifies again.
+  * ``not_supported``: The flow is not run by a webchat conversation.
+  * ``source_required``: There is no ``source`` and the account has no default outgoing source number.
+  * ``source_not_owned``: The ``source`` is not an active number of the account.
+  * ``source_invalid``: The ``source`` or the default outgoing source number is not usable.
+  * ``send_rejected``: The message service refused the message, for example because of the balance or the identity verification of the account.
+  * ``internal``: Any other failure. The code is not valid in this case; the visitor has to ask again.
+
+* ``verify.state``: ``pending`` after ``sent``; after a failure it is the stored state of the conversation.
+* ``verify.expire_at``: When the code expires (RFC 3339, UTC).
+* ``verify.sender_note``: A note about how the sender number is shown at the destination. For destinations in ``+82`` it says that the number may appear with an international prefix such as 006. It is empty for other countries.
+
+A new code makes the previous code of the conversation void. The new code starts with 3 attempts.
+
+.. note:: **Cost and limits**
+
+   Every ``sent`` is an SMS that is billed like a message sent with ``message_send``. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
+
+.. _flow-struct-action-sms_code_verify:
+
+SMS code verify
+---------------
+Check the verification code that the webchat visitor entered against the code issued to the same conversation by ``sms_code_issue``.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "sms_code_verify",
+        "option": {
+            "code": "<string>"
+        }
+    }
+
+* ``code`` (String): The 6 digit code that the visitor entered. Supports ``${variable}`` substitution, for example ``${voipbin.conversation_message.text}``. Any text that is not exactly 6 digits results in ``invalid_format`` and does not use an attempt.
+
+The text that the visitor entered stays in the conversation history, in the webhooks of the conversation messages and in the executed actions of the activeflow. A code can be used once and is void after 3 wrong tries or 5 minutes.
+
+Variables
++++++++++
+The result is written to these variables. The action reads the stored state each time it runs, not the variables of the activeflow.
+
+* ``verify.result``:
+
+  * ``success``: The code is right. The conversation is verified for 30 minutes.
+  * ``mismatch``: The code is wrong. ``verify.remaining_attempts`` is the number of tries that are left.
+  * ``locked``: The 3rd wrong code. The issued code is void; use ``sms_code_issue`` again.
+  * ``expired``: The code was issued more than 5 minutes ago.
+  * ``already_verified``: The conversation is already verified (also for an empty or wrong input). ``verify.phone_number`` has the verified number.
+  * ``none``: There is no issued code (never issued, expired a while ago, or void).
+  * ``invalid_format``: The input is not 6 digits.
+  * ``not_supported``: The flow is not run by a conversation.
+  * ``error``: The result is not known because of a failure of the service. Ask the visitor to try again.
+
+* ``verify.remaining_attempts``: The number of wrong tries that are left (0 to 3).
+* ``verify.state``: ``verified``, ``pending`` or ``none``.
+* ``verify.expire_at``: When the verified state ends (RFC 3339, UTC), for ``success`` and ``already_verified``.
+* ``verify.phone_number``: The verified phone number in E.164 format, for ``success`` and ``already_verified``.
+
+Verification state in the next messages
++++++++++++++++++++++++++++++++++++++++
+Every message of a webchat visitor runs the flow of the widget again from its start. The flow starts with the state of the conversation in the variables ``verify.state`` (``none``, ``pending`` or ``verified``), ``verify.expire_at`` and, when verified, ``verify.phone_number``. Branch on ``verify.state`` in the first actions of the flow; see :ref:`Webchat phone number verification by SMS <flow-tutorial-scenario-webchat_sms_verification>`.
+
+The verified state lasts for 30 minutes and only for the webchat session: a new session of the visitor starts as ``none``. A conversation that an agent took over does not run the flow.
+
+.. warning:: **Do not trust the variables alone**
+
+   The ``verify.*`` variables are set by the platform when the activeflow is created, but any later ``variable_set`` action or AI tool can change variables of an activeflow. For an action that must be allowed only to a verified visitor, run ``sms_code_verify`` right before it and branch on ``verify.result``. Do not use the verified phone number alone for high risk requests such as a payment or an account change: the check only proves that the visitor of this chat can read the SMS of that number.
 
 .. _flow-struct-action-stream_echo:
 

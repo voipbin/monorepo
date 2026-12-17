@@ -247,6 +247,19 @@ const (
 	// required media: call
 	TypeSleep Type = "sleep"
 
+	// TypeSMSCodeIssue issues a 6 digit verification code for a webchat conversation and sends it
+	// to the given E.164 phone number by SMS. Failures never stop the flow; the result is written
+	// to the verify.* variables.
+	// message-manager
+	// required media: non_rtc
+	TypeSMSCodeIssue Type = "sms_code_issue"
+
+	// TypeSMSCodeVerify checks the verification code that the visitor entered against the code
+	// issued to the same conversation. The result is written to the verify.* variables.
+	// flow-manager
+	// required media: non_rtc
+	TypeSMSCodeVerify Type = "sms_code_verify"
+
 	// TypeStop stops the flow.
 	// flow-manager
 	// required media: none
@@ -328,6 +341,8 @@ var TypeListAll []Type = []Type{
 	TypeRecordingStart,
 	TypeRecordingStop,
 	TypeSleep,
+	TypeSMSCodeIssue,
+	TypeSMSCodeVerify,
 	TypeStop,
 	TypeStreamEcho,
 	TypeTalk,
@@ -386,6 +401,8 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeRecordingStart:      {MediaTypeRealTimeCommunication},
 	TypeRecordingStop:       {MediaTypeRealTimeCommunication},
 	TypeSleep:               {MediaTypeRealTimeCommunication},
+	TypeSMSCodeIssue:        {MediaTypeNonRealTimeCommunication},
+	TypeSMSCodeVerify:       {MediaTypeNonRealTimeCommunication},
 	TypeStop:                {MediaTypeNone},
 	TypeStreamEcho:          {MediaTypeRealTimeCommunication},
 	TypeTalk:                {MediaTypeRealTimeCommunication},
