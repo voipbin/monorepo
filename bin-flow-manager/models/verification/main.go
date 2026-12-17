@@ -43,6 +43,7 @@ const (
 	ReasonSourceInvalid   IssueReason = "source_invalid"
 	ReasonDestNotAllowed  IssueReason = "destination_not_allowed"
 	ReasonSendRejected    IssueReason = "send_rejected"
+	ReasonMessageTooLong  IssueReason = "message_too_long"
 	ReasonInternal        IssueReason = "internal"
 )
 
@@ -87,6 +88,16 @@ const (
 	// VariablePrefix is the namespace of the variables above.
 	VariablePrefix = "verify."
 )
+
+// CodePlaceholder is the token of the message option of sms_code_issue that is replaced by the issued code. It is
+// not a variable: the code is never stored as one.
+const CodePlaceholder = "${" + VariableCode + "}"
+
+// VariableCode is the name inside the placeholder. No variable of this name is ever set.
+const VariableCode = VariablePrefix + "code"
+
+// MessageMaxLength is the limit of the sent message of sms_code_issue, counted in UTF-16 code units.
+const MessageMaxLength = 300
 
 // limits. They are constants on purpose: no configuration and no flag.
 const (

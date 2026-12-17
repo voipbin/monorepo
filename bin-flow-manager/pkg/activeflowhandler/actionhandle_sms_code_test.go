@@ -117,21 +117,21 @@ func Test_actionHandleSMSCodeIssue_success(t *testing.T) {
 		expectPhn  string
 	}{
 		{
-			name:       "no source, no brand, separators in the number",
+			name:       "no source, no message, separators in the number",
 			option:     map[string]any{"phone_number": "+82 10-1234-5678"},
-			expectBody: "Your verification code is 123456. It expires in 5 minutes. If you did not request it, ignore this message.",
+			expectBody: "123456",
 			expectNote: smsCodeSenderNoteKR,
 			expectPhn:  "+821012345678",
 		},
 		{
-			name: "source and brand",
+			name: "source and message",
 			option: map[string]any{
 				"phone_number": "+15550100001",
 				"source":       map[string]any{"type": "tel", "target": "+15550100999"},
-				"brand":        "Acme Corp.",
+				"message":      "Acme Corp. code: ${verify.code}.",
 			},
 			expectSrc:  &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550100999"},
-			expectBody: "[Acme Corp.] Your verification code is 123456. It expires in 5 minutes. If you did not request it, ignore this message.",
+			expectBody: "Acme Corp. code: 123456.",
 			expectNote: "",
 			expectPhn:  "+15550100001",
 		},
@@ -142,7 +142,7 @@ func Test_actionHandleSMSCodeIssue_success(t *testing.T) {
 				"source":       map[string]any{"target": "+15550100999"},
 			},
 			expectSrc:  &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550100999"},
-			expectBody: "Your verification code is 123456. It expires in 5 minutes. If you did not request it, ignore this message.",
+			expectBody: "123456",
 			expectPhn:  "+15550100001",
 		},
 		{
@@ -151,7 +151,7 @@ func Test_actionHandleSMSCodeIssue_success(t *testing.T) {
 				"phone_number": "+15550100001",
 				"source":       map[string]any{"type": "tel", "target": ""},
 			},
-			expectBody: "Your verification code is 123456. It expires in 5 minutes. If you did not request it, ignore this message.",
+			expectBody: "123456",
 			expectPhn:  "+15550100001",
 		},
 	}
@@ -184,61 +184,32 @@ func Test_actionHandleSMSCodeIssue_success(t *testing.T) {
 	}
 }
 
-// The visitor input never reaches the body: the number and the free text of the options are not
-// part of it, and a brand that is not in the allowed set is dropped.
-func Test_smsCodeBuildBody(t *testing.T) {
-	tests := []struct {
-		name   string
-		brand  string
-		expect string
-	}{
-		{"no brand", "", "Your verification code is 654321. It expires in 5 minutes. If you did not request it, ignore this message."},
-		{"brand", "My Shop", "[My Shop] Your verification code is 654321. It expires in 5 minutes. If you did not request it, ignore this message."},
-		{"brand with a bracket is dropped", "Shop] call 555 [", "Your verification code is 654321. It expires in 5 minutes. If you did not request it, ignore this message."},
-		{"brand with a url is dropped", "http://x.example", "Your verification code is 654321. It expires in 5 minutes. If you did not request it, ignore this message."},
-		{"brand too long is dropped", strings.Repeat("a", 31), "Your verification code is 654321. It expires in 5 minutes. If you did not request it, ignore this message."},
-		{"brand with a new line is dropped", "Shop\nSecond line", "Your verification code is 654321. It expires in 5 minutes. If you did not request it, ignore this message."},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got := smsCodeBuildBody(tt.brand, "654321")
-			if got != tt.expect {
-				t.Errorf("Wrong match.\nexpect: %q\ngot: %q", tt.expect, got)
-			}
-		})
-	}
-
-	// the longest message is one gsm segment. The brackets count as 2 characters each.
-	longest := smsCodeBuildBody(strings.Repeat("W", 30), "654321")
-	if n := len(longest) + 2; n > 160 {
-		t.Errorf("Wrong match. expect: at most 160 gsm characters, got: %d", n)
-	}
-}
-
+// The visitor input is in the body only when the customer put a variable that holds it in the message
+// (the policy of VOIP-1809). A message without such a variable has no visitor input: the number, and the
+// text of the other options, are not part of the body.
 func Test_actionHandleSMSCodeIssue_visitorTextNotInBody(t *testing.T) {
 	smsTestFixedRand(t)
 	m := smsTestSetup(t)
 	ctx := context.Background()
 
-	// the visitor text is the only way the number option is set. It is a valid number here, but the
-	// body must not have it, nor the other text that the visitor typed around it in the brand.
+	// the number option is the visitor input (a valid number here); the message is the text of the
+	// customer, which has no variable.
 	af := smsTestActiveflow(activeflow.ReferenceTypeConversation, action.TypeSMSCodeIssue, map[string]any{
 		"phone_number": "+15550100001",
-		"brand":        "visitor typed this <b>",
+		"message":      "Your code is ${verify.code}",
 	})
 
 	m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
 	m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
 	m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, text string) (*mmmessage.Message, error) {
-			for _, bad := range []string{"visitor", "typed", "<b>", "+15550100001", "15550100001"} {
+			for _, bad := range []string{"+15550100001", "15550100001"} {
 				if strings.Contains(text, bad) {
 					t.Errorf("Wrong match. the body has the visitor input %q: %s", bad, text)
 				}
 			}
-			if !strings.Contains(text, smsTestCode) {
-				t.Errorf("Wrong match. expect: the code in the body")
+			if text != "Your code is "+smsTestCode {
+				t.Errorf("Wrong match. got: %q", text)
 			}
 			return &mmmessage.Message{}, nil
 		})

@@ -1397,15 +1397,19 @@ Parameters
             "source": {
                 ...
             },
-            "brand": "<string>"
+            "message": "<string>"
         }
     }
 
 * ``phone_number`` (String): The destination phone number in E.164 format: ``+`` and the country code, for example ``+14155550123``. Spaces and hyphens between the digits are allowed. Supports ``${variable}`` substitution, so the text that the visitor sent can be used (``${voipbin.conversation_message.text}``). The number is not converted: a national number such as ``010...`` or a text that contains other words is refused with ``invalid_number``. Tell the visitor to enter the country code, without the ``0`` that some countries put after it.
 * ``source`` (Object, optional): The sender number. See :ref:`Address <common-struct-address-address>`. When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config). When given, it must be a normal, active number you own, in E.164 format.
-* ``brand`` (String, optional): A name that is put in front of the message, for example ``[Acme] Your verification code is ...``. Up to 30 letters, digits, spaces and ``. , & ' -``. A value with other characters is ignored.
+* ``message`` (String, optional): The text of the SMS, in any language. ``${verify.code}`` is replaced by the code (every occurrence). Only this exact token is the placeholder: ``${Verify.Code}`` or ``${ verify.code }`` are not. When the text has no placeholder, the code is added to the end after a space. When the text is empty or has only white space, the SMS is the code alone. Other ``${variable}`` tokens are substituted as in any action. After the substitution the SMS must be at most 300 characters (a character outside the basic plane, such as an emoji, counts as 2); a longer text is not sent and ``verify.issue_reason`` is ``message_too_long``. A text without the placeholder fails from 294 characters, because a space and the 6 digits are added.
 
-The message text is fixed and cannot be changed: ``Your verification code is <code>. It expires in 5 minutes. If you did not request it, ignore this message.`` The text that the visitor sent is never part of the message.
+The placeholder ``${verify.code}`` is not a variable: it works only inside the ``message`` of ``sms_code_issue``, the code is not stored as a variable, and it is not shown in the stored action or in the webhooks. In any other place ``${verify.code}`` is an empty string. Example: ``Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.``
+
+The ``message`` replaces the ``brand`` option, which is not used any more (a saved ``brand`` is ignored).
+
+.. note:: Do not put a variable that holds text of the visitor (for example ``${voipbin.conversation_message.text}``) in the ``message``. The visitor chooses the destination number, so the text would be sent, with your account as the sender, to a number that is not the visitor's. An empty ``message`` sends the bare code, which the receiver may not trust. A text of more than 70 characters (Korean, or any character outside the GSM-7 set) is sent as several message segments, and every segment is billed.
 
 Variables
 +++++++++
@@ -1423,6 +1427,7 @@ The result is written to these variables.
   * ``source_required``: There is no ``source`` and the account has no default outgoing source number.
   * ``source_not_owned``: The ``source`` is not an active number of the account.
   * ``source_invalid``: The ``source`` or the default outgoing source number is not usable.
+  * ``message_too_long``: The text of the SMS after the substitution is longer than 300 characters. Nothing is sent and no counter is used.
   * ``send_rejected``: The message service refused the message, for example because of the balance or the identity verification of the account.
   * ``internal``: Any other failure. The code is not valid in this case; the visitor has to ask again.
 

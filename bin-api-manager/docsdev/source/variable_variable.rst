@@ -90,6 +90,8 @@ These variables are for the flows that run in a conversation. See ``sms_code_iss
 * ``verify.issue_reason`` (enum string): The reason of a ``failed`` result of ``sms_code_issue``.
 * ``verify.sender_note`` (String): A note on how the sender number is shown at the destination.
 
+``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.
+
 Queue
 -----
 

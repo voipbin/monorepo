@@ -8990,10 +8990,10 @@ type FlowManagerActionOptionRecordingStop = map[string]interface{}
 
 // FlowManagerActionOptionSMSCodeIssue Option of `sms_code_issue`. Sends a 6 digit verification code by SMS to the given phone number and keeps it for the webchat conversation for 5 minutes. The action runs in webchat conversations only and never stops the flow: the result is written to the variables `verify.issue_result` (`sent` or `failed`), `verify.issue_reason`, `verify.state`, `verify.expire_at` and `verify.sender_note`. `sent` means the message service accepted the SMS; it does not mean the phone received it.
 type FlowManagerActionOptionSMSCodeIssue struct {
-	// Brand Optional. A name that is put in front of the fixed message, for example `[Acme] Your verification code is ...`. A value outside the allowed characters is ignored.
+	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every occurrence; only this exact token). Without the token the code is added to the end after a space; an empty or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action. The placeholder is not a variable: it is not stored and works only here. The SMS after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`; a text without the token fails from 294 characters because a space and the 6 digits are added. The limit is checked on that final text, not on the template, so `maxLength` is a guide: a template with variables or with the token can be longer or shorter than the text that is sent. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any non-GSM-7 character) is sent as several billed segments.
 	//
-	// Example: Acme
-	Brand *string `json:"brand,omitempty"`
+	// Example: Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.
+	Message *string `json:"message,omitempty"`
 
 	// PhoneNumber Destination phone number in E.164 format: `+` and the country code. Spaces and hyphens between the digits are allowed. Any other format (a national number, free text) fails with `invalid_number`.
 	//
