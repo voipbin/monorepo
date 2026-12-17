@@ -39,11 +39,11 @@ import (
 // Logging rule: these handlers never log the issued code, the code the visitor entered, or a full
 // phone number. They do not log the action option (which holds the visitor input).
 
-// smsCodeSenderNoteKR is the note for destinations in +82, where the sender number is shown with
-// an international prefix.
 // smsCodeOptionMessage is the key of the message in the option of sms_code_issue.
 const smsCodeOptionMessage = "message"
 
+// smsCodeSenderNoteKR is the note for destinations in +82, where the sender number is shown with
+// an international prefix.
 const smsCodeSenderNoteKR = "The sender number may appear with an international prefix such as 006."
 
 var (
