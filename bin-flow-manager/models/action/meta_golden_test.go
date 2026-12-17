@@ -51,6 +51,8 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("recording_start"), ExposureCore, FlowKindContinue},
 		{Type("recording_stop"), ExposureCore, FlowKindContinue},
 		{Type("sleep"), ExposureCore, FlowKindContinue},
+		{Type("sms_code_issue"), ExposureSensitive, FlowKindContinue},
+		{Type("sms_code_verify"), ExposureCore, FlowKindContinue},
 		{Type("stop"), ExposureCore, FlowKindTerminate},
 		{Type("stream_echo"), ExposureInternal, FlowKindContinue},
 		{Type("talk"), ExposureCore, FlowKindContinue},

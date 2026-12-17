@@ -71,3 +71,12 @@ stateDiagram-v2
 ### message_send medias
 
 The `message_send` action option has an optional `medias` list of storage file ids (uploaded with type `media`). Without it the action calls `MessageV1MessageSend` (SMS). With a non empty list it calls `MessageV1MessageSendMMS`; message-manager checks the owner and the limits of the files. URLs are not accepted, and variable substitution does not apply to the list.
+
+### sms_code_issue and sms_code_verify
+
+Webchat SMS verification actions. The design, limits and the key layout are in `docs/plans/VOIP-1807-webchat-sms-verification-design.md`.
+
+- The state of a conversation is a redis hash `verify:state:<conversation_id>` (`none` is no key). Issue, check and cancel are lua scripts in `pkg/cachehandler/verification.go`, so concurrent messages of a conversation on any number of instances cannot both pass a check. `pkg/dbhandler/verification.go` hands the calls to the cache.
+- The actions never return an error: every result is written to the `verify.*` variables and the activeflow continues.
+- `variableCreate` puts `verify.state` (and `verify.expire_at`, `verify.phone_number`) into the variables of every new activeflow that has a conversation reference. Injected or inherited `verify.*` keys are removed first.
+- The message text is fixed (`smsCodeBuildBody`); only the code and a validated `brand` are in it. The code and the full phone number are never logged by these handlers and the phone number never is in a redis key.

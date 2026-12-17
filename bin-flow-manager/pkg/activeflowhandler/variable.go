@@ -78,6 +78,10 @@ func (h *activeflowHandler) variableCreate(ctx context.Context, af *activeflow.A
 		variables[variableActiveflowCompleteCount] = fmt.Sprintf("%d", completeCount)
 	}
 
+	// the verification state of the conversation is applied last, after the injection and the inheritance, and
+	// after the fallback above, so every path that finalizes the map has it.
+	h.applyVerificationVariables(ctx, af, variables)
+
 	res, err := h.variableHandler.Create(ctx, af.ID, variables)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not set the variable. activeflow_id: %s", af.ID)

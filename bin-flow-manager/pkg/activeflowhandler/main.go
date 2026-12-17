@@ -249,6 +249,7 @@ var actionDispatchTarget = map[action.Type]string{
 	action.TypeInterpretStop:       "interpret-manager",
 	action.TypeMessageSend:         "message-manager",
 	action.TypeQueueJoin:           "queue-manager",
+	action.TypeSMSCodeIssue:        "message-manager",
 	action.TypeTranscribeRecording: "transcribe-manager",
 	action.TypeTranscribeStart:     "transcribe-manager",
 	action.TypeWebhookSend:         "webhook-manager",

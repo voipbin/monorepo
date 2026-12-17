@@ -754,6 +754,20 @@
 </ul>
 </section>
 </section>
+<section id="webchat-verification">
+<h2>Webchat verification<a class="headerlink" href="#webchat-verification" title="Link to this heading">¶</a></h2>
+<p>These variables are for the flows that run in a conversation. See <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> and <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> in <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-code-issue"><span class="std std-ref">Flow actions</span></a>.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.state</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">pending</span></code> (a code was sent and waits for the check) or <code class="docutils literal notranslate"><span class="pre">verified</span></code>. Set when the activeflow is created and by the two actions.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.expire_at</span></code> (String): When the code (<code class="docutils literal notranslate"><span class="pre">pending</span></code>) or the verified state (<code class="docutils literal notranslate"><span class="pre">verified</span></code>) expires, RFC 3339 in UTC.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> (String): The verified phone number in E.164 format. Only when <code class="docutils literal notranslate"><span class="pre">verify.state</span></code> is <code class="docutils literal notranslate"><span class="pre">verified</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.result</span></code> (enum string): The result of <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code> (Integer): The wrong tries that are left after <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">sent</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>. The result of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> (enum string): The reason of a <code class="docutils literal notranslate"><span class="pre">failed</span></code> result of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.sender_note</span></code> (String): A note on how the sender number is shown at the destination.</p></li>
+</ul>
+</section>
 <section id="queue">
 <h2>Queue<a class="headerlink" href="#queue" title="Link to this heading">¶</a></h2>
 <section id="queue-info">
@@ -818,10 +832,10 @@
 <p>Custom variables can be set using the <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action. These variables are scoped to the current activeflow and persist until the flow ends.</p>
 <p>Example of setting a custom variable:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"variable_set"</span><span class="p">,</span>
-    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"user.selected_option"</span><span class="p">,</span>
-        <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"premium"</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;user.selected_option&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;premium&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -904,6 +918,7 @@
 <li><a class="reference internal" href="#message">Message</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#webchat-verification">Webchat verification</a></li>
 <li><a class="reference internal" href="#queue">Queue</a><ul>
 <li><a class="reference internal" href="#queue-info">Queue info</a></li>
 <li><a class="reference internal" href="#queuecall-info">Queuecall info</a></li>

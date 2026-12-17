@@ -14,7 +14,9 @@ import (
 	activeflow "monorepo/bin-flow-manager/models/activeflow"
 	flow "monorepo/bin-flow-manager/models/flow"
 	variable "monorepo/bin-flow-manager/models/variable"
+	verification "monorepo/bin-flow-manager/models/verification"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -186,4 +188,64 @@ func (m *MockCacheHandler) VariableSet(ctx context.Context, t *variable.Variable
 func (mr *MockCacheHandlerMockRecorder) VariableSet(ctx, t any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VariableSet", reflect.TypeOf((*MockCacheHandler)(nil).VariableSet), ctx, t)
+}
+
+// VerificationCancel mocks base method.
+func (m *MockCacheHandler) VerificationCancel(ctx context.Context, p *verification.ReserveParams, refund bool) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationCancel", ctx, p, refund)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationCancel indicates an expected call of VerificationCancel.
+func (mr *MockCacheHandlerMockRecorder) VerificationCancel(ctx, p, refund any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationCancel", reflect.TypeOf((*MockCacheHandler)(nil).VerificationCancel), ctx, p, refund)
+}
+
+// VerificationReserve mocks base method.
+func (m *MockCacheHandler) VerificationReserve(ctx context.Context, p *verification.ReserveParams) (*verification.Reserved, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationReserve", ctx, p)
+	ret0, _ := ret[0].(*verification.Reserved)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationReserve indicates an expected call of VerificationReserve.
+func (mr *MockCacheHandlerMockRecorder) VerificationReserve(ctx, p any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationReserve", reflect.TypeOf((*MockCacheHandler)(nil).VerificationReserve), ctx, p)
+}
+
+// VerificationStatusGet mocks base method.
+func (m *MockCacheHandler) VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationStatusGet", ctx, conversationID, now)
+	ret0, _ := ret[0].(*verification.Status)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationStatusGet indicates an expected call of VerificationStatusGet.
+func (mr *MockCacheHandlerMockRecorder) VerificationStatusGet(ctx, conversationID, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationStatusGet", reflect.TypeOf((*MockCacheHandler)(nil).VerificationStatusGet), ctx, conversationID, now)
+}
+
+// VerificationVerify mocks base method.
+func (m *MockCacheHandler) VerificationVerify(ctx context.Context, conversationID uuid.UUID, code string, formatOK bool, now time.Time) (*verification.Verified, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationVerify", ctx, conversationID, code, formatOK, now)
+	ret0, _ := ret[0].(*verification.Verified)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationVerify indicates an expected call of VerificationVerify.
+func (mr *MockCacheHandlerMockRecorder) VerificationVerify(ctx, conversationID, code, formatOK, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationVerify", reflect.TypeOf((*MockCacheHandler)(nil).VerificationVerify), ctx, conversationID, code, formatOK, now)
 }

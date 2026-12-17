@@ -34132,6 +34132,8 @@
           "recording_start",
           "recording_stop",
           "sleep",
+          "sms_code_issue",
+          "sms_code_verify",
           "stop",
           "stream_echo",
           "talk",
@@ -34177,6 +34179,8 @@
           "FlowManagerActionTypeRecordingStart",
           "FlowManagerActionTypeRecordingStop",
           "FlowManagerActionTypeSleep",
+          "FlowManagerActionTypeSMSCodeIssue",
+          "FlowManagerActionTypeSMSCodeVerify",
           "FlowManagerActionTypeStop",
           "FlowManagerActionTypeStreamEcho",
           "FlowManagerActionTypeTalk",
@@ -34927,6 +34931,46 @@
           }
         }
       },
+      "FlowManagerActionOptionSMSCodeIssue": {
+        "type": "object",
+        "description": "Option of `sms_code_issue`. Sends a 6 digit verification code by SMS to the given phone number and keeps it for the webchat conversation for 5 minutes. The action runs in webchat conversations only and never stops the flow: the result is written to the variables `verify.issue_result` (`sent` or `failed`), `verify.issue_reason`, `verify.state`, `verify.expire_at` and `verify.sender_note`. `sent` means the message service accepted the SMS; it does not mean the phone received it.",
+        "properties": {
+          "phone_number": {
+            "type": "string",
+            "description": "Destination phone number in E.164 format: `+` and the country code. Spaces and hyphens between the digits are allowed. Any other format (a national number, free text) fails with `invalid_number`.",
+            "example": "+14155550123"
+          },
+          "source": {
+            "type": "object",
+            "$ref": "#/components/schemas/CommonAddress",
+            "description": "Optional. Sender number, a normal, active number of the customer in E.164 format. When omitted, the default outgoing source number of the customer's outbound config is used."
+          },
+          "brand": {
+            "type": "string",
+            "maxLength": 30,
+            "pattern": "^[A-Za-z0-9 .,&'-]{1,30}$",
+            "description": "Optional. A name that is put in front of the fixed message, for example `[Acme] Your verification code is ...`. A value outside the allowed characters is ignored.",
+            "example": "Acme"
+          }
+        },
+        "required": [
+          "phone_number"
+        ]
+      },
+      "FlowManagerActionOptionSMSCodeVerify": {
+        "type": "object",
+        "description": "Option of `sms_code_verify`. Checks the code that the visitor entered against the code issued to the same webchat conversation. The result is written to the variables `verify.result` (`success`, `mismatch`, `locked`, `expired`, `already_verified`, `none`, `invalid_format`, `not_supported`, `error`), `verify.remaining_attempts`, `verify.state` and, on success, `verify.phone_number`. Three wrong codes make the issued code void, and a code can be used once.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The 6 digit code that the visitor entered. Any other value results in `invalid_format`.",
+            "example": "482913"
+          }
+        },
+        "required": [
+          "code"
+        ]
+      },
       "FlowManagerActionOptionStreamEcho": {
         "type": "object",
         "properties": {
@@ -35115,7 +35159,7 @@
           "option": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Additional options based on the `type` field.\n- For `FlowManagerActionTypeAISummary`: see `FlowManagerActionOptionAISummary`\n- For `FlowManagerActionTypeAITalk`: see `FlowManagerActionOptionAITalk`\n- For `FlowManagerActionTypeAMD`: see `FlowManagerActionOptionAMD`\n- For `FlowManagerActionTypeAnswer`: see FlowManagerActionOptionAnswer\n- For `FlowManagerActionTypeBeep`: see FlowManagerActionOptionBeep\n- For `FlowManagerActionTypeBranch`: see FlowManagerActionOptionBranch\n- For `FlowManagerActionTypeCall`: see FlowManagerActionOptionCall\n- For `FlowManagerActionTypeConfbridgeJoin`: see FlowManagerActionOptionConfbridgeJoin\n- For `FlowManagerActionTypeConferenceJoin`: see FlowManagerActionOptionConferenceJoin\n- For `FlowManagerActionTypeConnect`: see FlowManagerActionOptionConnect\n- For `FlowManagerActionTypeConversationSend`: see FlowManagerActionOptionConversationSend\n- For `FlowManagerActionTypeDigitsReceive`: see FlowManagerActionOptionDigitsReceive\n- For `FlowManagerActionTypeDigitsSend`: see FlowManagerActionOptionDigitsSend\n- For `FlowManagerActionTypeEcho`: see FlowManagerActionOptionEcho\n- For `FlowManagerActionTypeEmailSend`: see FlowManagerActionOptionEmailSend\n- For `FlowManagerActionTypeExternalMediaStart`: see FlowManagerActionOptionExternalMediaStart\n- For `FlowManagerActionTypeExternalMediaStop`: see FlowManagerActionOptionExternalMediaStop\n- For `FlowManagerActionTypeFetch`: see FlowManagerActionOptionFetch\n- For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow\n- For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto\n- For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup\n- For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart\n- For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop\n- For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart\n- For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend\n- For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay\n- For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin\n- For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart\n- For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop\n- For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep\n- For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho\n- For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk\n- For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart\n- For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop\n- For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording\n- For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet\n- For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend\n- ...\n"
+            "description": "Additional options based on the `type` field.\n- For `FlowManagerActionTypeAISummary`: see `FlowManagerActionOptionAISummary`\n- For `FlowManagerActionTypeAITalk`: see `FlowManagerActionOptionAITalk`\n- For `FlowManagerActionTypeAMD`: see `FlowManagerActionOptionAMD`\n- For `FlowManagerActionTypeAnswer`: see FlowManagerActionOptionAnswer\n- For `FlowManagerActionTypeBeep`: see FlowManagerActionOptionBeep\n- For `FlowManagerActionTypeBranch`: see FlowManagerActionOptionBranch\n- For `FlowManagerActionTypeCall`: see FlowManagerActionOptionCall\n- For `FlowManagerActionTypeConfbridgeJoin`: see FlowManagerActionOptionConfbridgeJoin\n- For `FlowManagerActionTypeConferenceJoin`: see FlowManagerActionOptionConferenceJoin\n- For `FlowManagerActionTypeConnect`: see FlowManagerActionOptionConnect\n- For `FlowManagerActionTypeConversationSend`: see FlowManagerActionOptionConversationSend\n- For `FlowManagerActionTypeDigitsReceive`: see FlowManagerActionOptionDigitsReceive\n- For `FlowManagerActionTypeDigitsSend`: see FlowManagerActionOptionDigitsSend\n- For `FlowManagerActionTypeEcho`: see FlowManagerActionOptionEcho\n- For `FlowManagerActionTypeEmailSend`: see FlowManagerActionOptionEmailSend\n- For `FlowManagerActionTypeExternalMediaStart`: see FlowManagerActionOptionExternalMediaStart\n- For `FlowManagerActionTypeExternalMediaStop`: see FlowManagerActionOptionExternalMediaStop\n- For `FlowManagerActionTypeFetch`: see FlowManagerActionOptionFetch\n- For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow\n- For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto\n- For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup\n- For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart\n- For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop\n- For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart\n- For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend\n- For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay\n- For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin\n- For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart\n- For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop\n- For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep\n- For `FlowManagerActionTypeSMSCodeIssue`: see FlowManagerActionOptionSMSCodeIssue\n- For `FlowManagerActionTypeSMSCodeVerify`: see FlowManagerActionOptionSMSCodeVerify\n- For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho\n- For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk\n- For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart\n- For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop\n- For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording\n- For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet\n- For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend\n- ...\n"
           },
           "tm_execute": {
             "type": "string",

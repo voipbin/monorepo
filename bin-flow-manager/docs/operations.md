@@ -139,3 +139,25 @@ Metrics of the shared channel reuse (VOIP-1783), exported without the service pr
 | `rabbitmqhandler_rpc_error_total` | Counter | Failed open and publish of the RPC channel (label: `stage`). Right after a deploy a growing `open` count can mean that the broker refuses the direct reply-to |
 | `rabbitmqhandler_publisher_*`, `rabbitmqhandler_replier_*` | Histogram, Counter | Publish and channel metrics of the event channel and the response channel (labels: `result`, `reason`, `code`, `stage`) |
 | `rabbitmqhandler_publisher_publish_at_risk_total`, `rabbitmqhandler_replier_publish_at_risk_total` | Counter | Estimated publishes written in the one to two seconds before a channel close with an error (an upper bound). They can have been discarded by the broker; each increment also writes an error log. Normal value: 0 |
+
+## Webchat SMS verification (sms_code_issue, sms_code_verify)
+
+Redis keys (prefix `verify:`, all with a TTL, nothing is persisted elsewhere):
+
+| Key | TTL | Purpose |
+|---|---|---|
+| `verify:state:<conversation_id>` | pending: 5 min + 60 s, verified: 30 min | state hash |
+| `verify:cooldown:<conversation_id>` | 30 s | minimum interval between two codes |
+| `verify:conv:<conversation_id>` | 24 h | codes issued for the conversation |
+| `verify:num10m:<customer_id>:<hash>:<bucket>` | 20 min | codes per customer and number, 10 minutes window |
+| `verify:num24h:<customer_id>:<hash>:<bucket>` | 48 h | codes per customer and number, 24 hours window |
+| `verify:widget:<widget_id>:<bucket>` | 48 h | codes per widget and UTC day |
+| `verify:widgetcap:<widget_id>:<bucket>` | 48 h | marks that the cap notice of the day was given |
+
+Limits (constants in `models/verification`): code 5 minutes, 3 wrong codes, verified 30 minutes, 30 seconds between codes of a conversation, 5 codes per conversation, 3 per 10 minutes and 10 per 24 hours per customer and number, 300 per widget and UTC day. The windows are fixed windows, so a number can get up to twice the limit around a window edge.
+
+Metrics: `flow_manager_verification_issue_total{result}`, `flow_manager_verification_verify_total{result}`, `flow_manager_verification_widget_cap_total` (the first time a widget reaches the cap of a day; the widget id is in the warning log).
+
+Logs: the service logs at debug level, and the shared debug logs print the substituted action options and the variable maps. A logrus hook (`pkg/logredact`, registered in `initLog`) replaces the full phone number, the issued code and the code entered by the visitor with `[REDACTED]` in the log entries (message, fields, errors, nested option and variable maps). The log level and the other variables are not changed. Known limits: a visitor message that is only a phone number shape (7 digits or more) or a 6 digit number is also redacted in its variable, and the same input logged by other services or inside a free text sentence is not covered (see the design document, 3.11).
+
+If redis loses the keys, every conversation is `none` and the visitor asks for a new code. Deploying an older image makes the two action types skipped without an error, and `verify.*` variables are not set.

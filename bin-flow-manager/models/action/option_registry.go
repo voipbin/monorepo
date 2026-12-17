@@ -63,6 +63,8 @@ var OptionStructByType = map[Type]any{
 	TypeRecordingStart:      OptionRecordingStart{},
 	TypeRecordingStop:       OptionRecordingStop{},
 	TypeSleep:               OptionSleep{},
+	TypeSMSCodeIssue:        OptionSMSCodeIssue{},
+	TypeSMSCodeVerify:       OptionSMSCodeVerify{},
 	TypeStop:                struct{}{}, // no options
 	TypeStreamEcho:          OptionStreamEcho{},
 	TypeTalk:                OptionTalk{},
