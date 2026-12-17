@@ -185,3 +185,81 @@ func Test_smsCode_freeTextIsNotRegistered(t *testing.T) {
 		t.Errorf("Wrong match. expect: an unrelated log is not changed, got: %s", buf.String())
 	}
 }
+
+// Test_smsCode_registerPerPath checks each registration on its own: after only that step, the
+// value that the step handles is redacted in a free text log.
+func Test_smsCode_registerPerPath(t *testing.T) {
+	const (
+		rawPhone  = "+1 202 555 0123"
+		fullPhone = "+12025550123"
+	)
+
+	redacted := func(t *testing.T, text string) string {
+		t.Helper()
+		buf := &bytes.Buffer{}
+		l := logrus.New()
+		l.SetOutput(buf)
+		l.SetLevel(logrus.DebugLevel)
+		l.AddHook(logredact.New())
+		l.Debug(text)
+		return buf.String()
+	}
+
+	tests := []struct {
+		name   string
+		run    func(m *smsTestMocks, ctx context.Context)
+		secret []string
+	}{
+		{
+			name: "issue only",
+			run: func(m *smsTestMocks, ctx context.Context) {
+				af := smsTestActiveflow(activeflow.ReferenceTypeConversation, action.TypeSMSCodeIssue, map[string]any{"phone_number": rawPhone})
+				m.req.EXPECT().ConversationV1ConversationGet(ctx, smsTestConversationID).Return(smsTestConversation(), nil)
+				m.db.EXPECT().VerificationReserve(ctx, gomock.Any()).Return(&verification.Reserved{Result: verification.ReserveOK}, nil)
+				m.req.EXPECT().MessageV1MessageSend(ctx, uuid.Nil, smsTestCustomerID, nil, gomock.Any(), gomock.Any()).Return(&mmmessage.Message{}, nil)
+				m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, gomock.Any()).Return(nil)
+				m.h.actionHandleSMSCodeIssue(ctx, af)
+			},
+			secret: []string{fullPhone, rawPhone, smsTestCode},
+		},
+		{
+			name: "verify success only",
+			run: func(m *smsTestMocks, ctx context.Context) {
+				af := smsTestActiveflow(activeflow.ReferenceTypeConversation, action.TypeSMSCodeVerify, map[string]any{"code": "987654"})
+				m.db.EXPECT().VerificationVerify(ctx, smsTestConversationID, "987654", true, smsTestNow).
+					Return(&verification.Verified{Result: verification.ResultSuccess, PhoneNumber: fullPhone, ExpireAt: smsTestNow}, nil)
+				m.vr.EXPECT().SetVariable(ctx, smsTestActiveflowID, gomock.Any()).Return(nil)
+				m.h.actionHandleSMSCodeVerify(ctx, af)
+			},
+			secret: []string{fullPhone, "987654"},
+		},
+		{
+			name: "verified state of a new activeflow only",
+			run: func(m *smsTestMocks, ctx context.Context) {
+				af := smsTestActiveflow(activeflow.ReferenceTypeConversation, action.TypeEmpty, nil)
+				m.db.EXPECT().VerificationStatusGet(ctx, smsTestConversationID, smsTestNow).
+					Return(&verification.Status{State: verification.StateVerified, PhoneNumber: fullPhone, ExpireAt: smsTestNow}, nil)
+				m.h.applyVerificationVariables(ctx, af, map[string]string{})
+			},
+			secret: []string{fullPhone},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			logredact.Reset()
+			t.Cleanup(logredact.Reset)
+			smsTestFixedRand(t)
+			m := smsTestSetup(t)
+
+			tt.run(m, context.Background())
+
+			out := redacted(t, "free text: "+strings.Join(tt.secret, " | "))
+			for _, s := range tt.secret {
+				if strings.Contains(out, s) {
+					t.Errorf("Wrong match. expect: %q is redacted after this step, got: %s", s, out)
+				}
+			}
+		})
+	}
+}
