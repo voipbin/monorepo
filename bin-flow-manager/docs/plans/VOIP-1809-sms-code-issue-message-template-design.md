@@ -81,8 +81,7 @@ substituted again.
   code exists and before `VerificationReserve`; no new branch is needed between the reserve result and the send.
 - Over the limit: no message is sent and the action writes `verify.issue_result` = `failed`, `verify.issue_reason` =
   `message_too_long` (new reason, documented in the RST and the catalog). The flow continues. Changes: the
-  `ReasonMessageTooLong` constant in `models/verification`, the Help text of the `verification_issue_total` metric (it says
-  "fixed failure reasons"), the RST list of reasons and the AI catalog summary. The path uses `fail()` and not
+  `ReasonMessageTooLong` constant in `models/verification`, the RST list of reasons and the AI catalog summary. The path uses `fail()` and not
   `failStored()`: the store is not touched before the reservation, so there is no stored state to add.
 - At flow creation nothing is validated (the only creation-time option checks are for call and connect anonymous
   addresses; the final length depends on the variables). The OpenAPI schema documents `maxLength: 300` for the
@@ -97,7 +96,8 @@ substituted again.
 - Stored option and webhook: the template with the `${verify.code}` token. No code.
 - The code is registered with `logredact`, whose value matching skips a digit-only value that has a letter or digit
   next to it. A customer text such as `code123456is` (no space) would not be recognised if the body were ever logged.
-  The handler never logs the body, the message or an error that holds the body, and a test pins that rule (the send error mock has the shape of the real request handler error, wrapped with `fmt`).
+  The handler never logs the body or the message. The error of the send is logged with the body cut out of its text
+  (`[text]`), because the log hook can not see a code that is next to a letter; a test pins that rule (the send error mock has the shape of the real request handler error, wrapped with `fmt`).
 - A test with a Korean template (`인증번호 ${verify.code}입니다`) and an error mock of the send pins that the error log does
   not carry the body.
 - `maskOption` masks the `message` key of an `sms_code_issue` option as a whole in the shared debug logs (the existing exemption for values that contain `${` is not applied to this key,

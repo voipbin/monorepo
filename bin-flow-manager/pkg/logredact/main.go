@@ -34,6 +34,7 @@ const (
 
 	optionPhoneNumber = "phone_number"
 	optionCode        = "code"
+	optionMessage     = "message"
 
 	registryTTL     = 2 * time.Hour
 	registryMaxSize = 4096
@@ -363,6 +364,10 @@ func walk(node any, snap *snapshot) (any, bool) {
 
 // maskOption masks the phone_number and code of the option of an sms code action. The value may
 // be a string or a number. A template (${...}) is not a secret.
+//
+// The message of sms_code_issue is masked as a whole, also when it holds a template: it is the text
+// of the customer after the variable substitution, so it may hold a phone number or a text of the
+// visitor that the key based rules can not recognise.
 func maskOption(elem any) bool {
 	opt, ok := elem.(map[string]any)
 	if !ok {
@@ -371,6 +376,14 @@ func maskOption(elem any) bool {
 
 	changed := false
 	for key, val := range opt {
+		if key == optionMessage {
+			if v, ok := val.(string); ok && v != "" && v != Redacted {
+				opt[key] = Redacted
+				changed = true
+			}
+			continue
+		}
+
 		if key != optionPhoneNumber && key != optionCode {
 			continue
 		}

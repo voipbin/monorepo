@@ -320,7 +320,7 @@ func (h *activeflowHandler) updateNextAction(ctx context.Context, activeflowID u
 		return nil, errors.Wrapf(err, "could not get variables. activeflow_id: %s", activeflowID)
 	}
 
-	h.variableHandler.SubstituteOption(ctx, resAct.Option, v)
+	h.substituteActionOption(ctx, resAct, v)
 	log.WithFields(logrus.Fields{
 		"variable": v,
 		"action":   resAct,

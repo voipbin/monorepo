@@ -6406,14 +6406,19 @@ components:
           description: >-
             Optional. Sender number, a normal, active number of the customer in E.164 format. When omitted, the default
             outgoing source number of the customer's outbound config is used.
-        brand:
+        message:
           type: string
-          maxLength: 30
-          pattern: "^[A-Za-z0-9 .,&'-]{1,30}$"
+          maxLength: 300
           description: >-
-            Optional. A name that is put in front of the fixed message, for example `[Acme] Your verification code is
-            ...`. A value outside the allowed characters is ignored.
-          example: "Acme"
+            Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code (every
+            occurrence; only this exact token). Without the token the code is added to the end after a space; an empty
+            or white-space-only text sends the code alone. Other `${variable}` tokens are substituted as in any action.
+            The placeholder is not a variable: it is not stored and works only here. The SMS after the substitution must
+            be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is
+            `message_too_long`; a text without the token fails from 294 characters because a space and the 6 digits are
+            added. Do not put a variable that holds text of the visitor in it. More than 70 characters of Korean (or any
+            non-GSM-7 character) is sent as several billed segments.
+          example: "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
       required:
         - phone_number
 

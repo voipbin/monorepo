@@ -126,9 +126,19 @@ func Test_Fire_actions(t *testing.T) {
 	}{
 		{
 			name:     "issue option",
-			act:      action.Action{Type: action.TypeSMSCodeIssue, Option: map[string]any{"phone_number": testPhone, "brand": "Acme"}},
-			wantGone: []string{testPhone},
-			wantStay: []string{"Acme"},
+			act:      action.Action{Type: action.TypeSMSCodeIssue, Option: map[string]any{"phone_number": testPhone, "message": "Acme says hello"}},
+			wantGone: []string{testPhone, "Acme says hello"},
+			wantStay: []string{"phone_number", "message"},
+		},
+		{
+			name:     "issue message with the code placeholder is masked as a whole",
+			act:      action.Action{Type: action.TypeSMSCodeIssue, Option: map[string]any{"message": "Acme code ${verify.code} for +120****0123"}},
+			wantGone: []string{"Acme code", "+120****0123"},
+		},
+		{
+			name:     "message of another action is not masked",
+			act:      action.Action{Type: action.TypeSleep, Option: map[string]any{"message": "plain text of another action"}},
+			wantStay: []string{"plain text of another action"},
 		},
 		{
 			name:     "verify option",

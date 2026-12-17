@@ -575,7 +575,7 @@ Notes:
                 "type": "sms_code_issue",
                 "option": {
                     "phone_number": "${voipbin.conversation_message.text}",
-                    "brand": "Example Shop"
+                    "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes."
                 }
             },
             {

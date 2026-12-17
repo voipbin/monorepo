@@ -767,6 +767,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> (enum string): The reason of a <code class="docutils literal notranslate"><span class="pre">failed</span></code> result of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.sender_note</span></code> (String): A note on how the sender number is shown at the destination.</p></li>
 </ul>
+<p><code class="docutils literal notranslate"><span class="pre">verify.code</span></code> is not a variable. It is a placeholder that is used only inside the <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.</p>
 </section>
 <section id="queue">
 <h2>Queue<a class="headerlink" href="#queue" title="Link to this heading">¶</a></h2>

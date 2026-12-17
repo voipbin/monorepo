@@ -114,6 +114,8 @@
 2. 번호 형식: 입력 원문이 `+` 로 시작하고 숫자와 공백, 하이픈만 있는지 확인한 뒤(자유 텍스트 숫자 이어붙임 차단, 1.4-2) NormalizeTarget(TypeTel) 다음 ValidateTarget. 실패하면 `invalid_number`(저장소를 건드리지 않는다). country 옵션과 국내 형식 변환은 없다.
 3. 예약(Lua, 한 번 호출로 원자적): 상태가 verified 면 `already_verified`, 재발급 최소 간격 미달이면 `rate_limited`, 번호당(고객 전체) 시간 창과 conversation 당 횟수는 `rate_limited`, 위젯 일일 상한은 `daily_cap` 으로 모든 검사를 먼저 하고, 전부 통과했을 때만 카운터를 올리고 새 코드와 pending 상태(발급 id 포함)를 쓴다. 제한 카운터는 상태 해시와 분리한 별도 키와 별도 TTL 을 쓴다. 그래서 잠김, 만료, 취소로 상태 해시가 사라져도 conversation 당 횟수, 재발급 간격, 번호당 제한은 초기화되지 않는다(키 목록과 TTL 은 3장).
 4. SMS 발송: 고정 문구(코드, 만료 안내, 요청한 적이 없으면 무시하라는 안내, 선택한 brand)만 사용한다. 방문자 입력은 본문에 들어가지 않는다.
+
+> 후속 변경(VOIP-1809): 고정 문구와 brand 규칙은 무효이다. 방문자 입력은 고객이 message 에 방문자 입력 변수를 넣은 경우에만 본문에 들어간다. 새 내용은 `VOIP-1809-sms-code-issue-message-template-design.md` 를 따른다.
 5. 발송이 실패하면(어떤 오류든) 취소(Lua): 상태가 pending 이고 발급 id 가 같을 때만 pending 을 제거한다(그 사이 다른 발급이 상태를 바꿨거나 방문자가 먼저 확인에 성공해 verified 가 되었다면 건드리지 않는다. verified 해시에는 발급 id 를 두지 않는다). 발송 결과를 알 수 없는 오류(타임아웃, 일반 오류)에서도 발송됐을 수 있지만 pending 을 취소한다(발송됐다면 방문자가 재요청해야 하는 드문 불편을 안전을 위해 수용한다). 카운터 환원은 허용 목록의 오류에만 한다: SOURCE_REQUIRED, SOURCE_NOT_OWNED, SOURCE_INVALID, DEFAULT_SOURCE_INVALID(고객 설정 오류이며 메시지가 만들어지지 않고 목적지와 무관). 그 밖의 거절(수신 국가 제한, 잔액, 신원 확인, 일반 오류, 전송 오류)은 환원하지 않는다. 그래서 거절되는 목적지로 반복해도 제한을 소모한다. 환원은 발급 id 가 일치할 때 한 번만 하며 0 아래로 내려가지 않는다. 고정 창 키가 예약과 환원 사이에 만료되어 다른 발급이 새 창을 만든 경우 환원이 새 창의 카운터를 1 깎는 경계가 있다. 3장에서 예약 때 쓴 시각으로 같은 창 키를 다시 계산해 환원하는 방식으로 막는다(영향은 환원 1회당 최대 1이며 환원 대상이 고객 설정 오류뿐이라 악용 여지는 작다).
 6. 변수: `verify.state`, `verify.expire_at`, `verify.issue_result`(sent 또는 failed), `verify.issue_reason`, `verify.sender_note`. 코드는 변수에 두지 않는다.
 
@@ -183,6 +185,8 @@
 | 타인 번호로 발급해 코드를 요구하는 사회공학 | 고정 문구의 "요청한 적이 없다면 무시" 안내. 인증된 번호로 허용할 업무 범위는 Flow 작성자가 정하며 고위험 업무에 이 인증만 쓰지 말도록 문서에 권고한다. |
 | 특정 번호에 대한 서비스 거부(공격자가 타인 번호의 번호당 제한을 소진) | 수용한다. 영향은 해당 고객의 해당 번호에 대해 10분(또는 24시간) 동안 새 발급이 막히는 것이며 다른 번호, 다른 고객에는 없다. 번호당 제한은 문자 폭탄 방지의 핵심이라 완화하지 않는다. |
 | Redis 소실 | none 으로 안전하게 떨어진다(재발급). |
+
+> 후속 변경(VOIP-1809): 위협 표의 "사칭 문구" 행(고정 문구와 검증된 brand)은 무효이다. 고정 문구 통제는 해제되었고 남은 완화책은 새 설계 문서의 위협 표에 있다. 새 내용은 `VOIP-1809-sms-code-issue-message-template-design.md` 를 따른다.
 
 ### 2.9 변수 주입 (D3)
 
@@ -348,6 +352,8 @@ VerificationStatusGet(ctx, conversationID uuid.UUID, now time.Time) (*Status, er
 
 `[<brand>] Your verification code is <code>. It expires in 5 minutes. If you did not request it, ignore this message.`(brand 가 없으면 `[...] ` 접두 없이 시작). brand 는 `^[A-Za-z0-9 .,&'-]{1,30}$` 일 때만 쓰고 맞지 않으면 무시한다. 본문은 ASCII 이며 GSM-7 한 세그먼트(길이 160 이하)라 MMS 로 승격되지 않는다. 입력은 `code`(서버 생성)와 `brand` 뿐이며 방문자 입력인 phone, code 옵션은 본문에 들어가지 않는다. 테스트가 본문 전체를 정확히 고정한다.
 
+> 후속 변경(VOIP-1809): 고정 문구, brand, ASCII 한 세그먼트 보장은 무효이다(본문은 고객의 message 이며 `${verify.code}` 가 코드로 치환된다). 새 내용은 `VOIP-1809-sms-code-issue-message-template-design.md` 를 따른다.
+
 `verify.sender_note`: 정규화된 번호가 `+82` 로 시작하면 상수 문구 `The sender number may appear with an international prefix such as 006.`, 그 밖에는 빈 문자열이다(`models/verification` 상수, 영어).
 
 ### 3.7 코드 생성
@@ -439,6 +445,8 @@ code := fmt.Sprintf("%06d", n)
 8. 로그 마스킹: Debug 수준(서비스 실제 수준)에서 발급, 확인 성공, 확인 실패 경로와 공용 Debug 로그(치환 옵션, 변수 맵, 새 activeflow 변수)를 실제 variablehandler 와 hook 으로 실행하고 출력에 전체 번호와 코드가 없고 다른 변수는 그대로 있음을 확인(`Test_smsCode_debugLogsHaveNoSecrets`). hook 단위 테스트(`pkg/logredact`)와 `initLog` 등록 테스트. `maskPhone` 의 7자리 미만 경계.
 9. 레지스트리: 메타 골든, 옵션 레지스트리, 액션 카탈로그, `MapRequiredMediasByType`, dispatch 대상, `Test_EveryUUIDFieldIsTagged`(Source 태그).
 10. 추가: 버킷 경계 환원(같은 `Now` 로 같은 키), 만료된 pending 의 `VerificationStatusGet` 은 `none`, 확인의 저장소 오류 `error` 결과, 본문 길이가 brand 30자에서도 160 이하(`[`, `]` 는 GSM 확장 문자라 2자로 센다), 입력 형식 필터(brand, phone 길이), 주입에서 외부 `verify.*` 키가 덮어써지는 순서. 동시성 테스트는 miniredis 가 Lua 를 직렬 실행하므로 스크립트 논리를 증명하며, 원자성 자체의 근거는 단일 노드 Redis 의 스크립트 직렬 실행이다(테스트 주석에 적는다).
+
+> 후속 변경(VOIP-1809): 이 항목의 brand 와 본문 길이 160 이하 검사는 무효이다(본문은 고객의 message 이며 길이 상한은 300). 새 내용은 `VOIP-1809-sms-code-issue-message-template-design.md` 를 따른다.
 
 ### 3.15 롤아웃과 롤백
 

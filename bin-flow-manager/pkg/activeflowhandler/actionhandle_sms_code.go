@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf16"
 
 	cvconversation "monorepo/bin-conversation-manager/models/conversation"
 
@@ -25,6 +26,7 @@ import (
 
 	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
+	"monorepo/bin-flow-manager/models/variable"
 	"monorepo/bin-flow-manager/models/verification"
 	"monorepo/bin-flow-manager/pkg/logredact"
 )
@@ -39,6 +41,9 @@ import (
 
 // smsCodeSenderNoteKR is the note for destinations in +82, where the sender number is shown with
 // an international prefix.
+// smsCodeOptionMessage is the key of the message in the option of sms_code_issue.
+const smsCodeOptionMessage = "message"
+
 const smsCodeSenderNoteKR = "The sender number may appear with an international prefix such as 006."
 
 var (
@@ -47,8 +52,7 @@ var (
 	// contains digits can not become a number.
 	smsCodePhoneInputRegex = regexp.MustCompile(`^\+[0-9][0-9 \-]{5,30}$`)
 
-	smsCodeCodeRegex  = regexp.MustCompile(`^[0-9]{6}$`)
-	smsCodeBrandRegex = regexp.MustCompile(`^[A-Za-z0-9 .,&'\-]{1,30}$`)
+	smsCodeCodeRegex = regexp.MustCompile(`^[0-9]{6}$`)
 
 	// smsCodeRandReader and smsCodeNow are replaced by the tests.
 	smsCodeRandReader io.Reader = rand.Reader
@@ -164,6 +168,13 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 	}
 	logredact.Register(code)
 
+	// the sent text. It is built here and is not written back to the option or to any variable. A text that is
+	// too long is refused before the counters are used.
+	body := smsCodeBuildBody(opt.Message, code)
+	if smsCodeBodyLength(body) > verification.MessageMaxLength {
+		return fail(verification.ReasonMessageTooLong)
+	}
+
 	params := &verification.ReserveParams{
 		ConversationID: af.ReferenceID,
 		CustomerID:     af.CustomerID,
@@ -210,7 +221,7 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		return failStored(verification.ReasonInternal)
 	}
 
-	// send the sms. The body is fixed: the code and the validated brand are the only variable parts.
+	// send the sms. The body was built above from the message of the customer and the code.
 	var source *commonaddress.Address
 	if opt.Source != nil && opt.Source.Target != "" {
 		tmp := *opt.Source
@@ -220,11 +231,12 @@ func (h *activeflowHandler) smsCodeIssue(ctx context.Context, log *logrus.Entry,
 		source = &tmp
 	}
 	destinations := []commonaddress.Address{{Type: commonaddress.TypeTel, Target: phone}}
-	body := smsCodeBuildBody(opt.Brand, code)
 
 	if _, errSend := h.reqHandler.MessageV1MessageSend(ctx, uuid.Nil, af.CustomerID, source, destinations, body); errSend != nil {
 		reason, refund := smsCodeMapSendError(errSend)
-		log.Infof("Could not send the verification sms. reason: %s, err: %v", reason, errSend)
+		// the log hook does not see a code that is next to a letter of the customer text, so the text is cut
+		// out of the error before it is logged.
+		log.Infof("Could not send the verification sms. reason: %s, err: %v", reason, strings.ReplaceAll(errSend.Error(), body, "[text]"))
 
 		// the sms may have been sent when the result of the request is not known; the pending
 		// state is cancelled anyway, the visitor asks again.
@@ -379,19 +391,61 @@ func smsCodeGenerate() (string, error) {
 	return fmt.Sprintf("%06d", n.Int64()), nil
 }
 
-// smsCodeBuildBody returns the fixed message. The visitor input is never part of it.
-func smsCodeBuildBody(brand string, code string) string {
-	prefix := ""
-	if smsCodeBrandRegex.MatchString(brand) {
-		prefix = "[" + brand + "] "
+// smsCodeBuildBody returns the text that is sent. The message is the option message after the general
+// variable substitution, in which the code placeholder was kept (see substituteActionOption).
+//   - a message with only white space: the code alone.
+//   - a message with the placeholder: every placeholder is replaced by the code.
+//   - any other message: the code is added to the end, after one space.
+//
+// The result is for the send only. It must not be written to the option, a variable or a log.
+func smsCodeBuildBody(message string, code string) string {
+	if strings.TrimSpace(message) == "" {
+		return code
 	}
 
-	return fmt.Sprintf(
-		"%sYour verification code is %s. It expires in %d minutes. If you did not request it, ignore this message.",
-		prefix,
-		code,
-		int(verification.CodeTTL.Minutes()),
-	)
+	if strings.Contains(message, verification.CodePlaceholder) {
+		return strings.ReplaceAll(message, verification.CodePlaceholder, code)
+	}
+
+	return strings.TrimRight(message, " \t\r\n") + " " + code
+}
+
+// smsCodeBodyLength returns the length of the text in UTF-16 code units, the unit of the SMS
+// segmentation of non GSM-7 texts (a character outside the basic plane, an emoji, is 2).
+func smsCodeBodyLength(body string) int {
+	n := 0
+	for _, r := range body {
+		n += utf16.RuneLen(r)
+	}
+
+	return n
+}
+
+// substituteActionOption substitutes the variables of the option of the action. It is the same as
+// SubstituteOption of the variable handler, except for the message of sms_code_issue: the code
+// placeholder must survive the substitution, because the code exists only inside the handler. The
+// message is substituted with a copy of the variables in which the placeholder variable is the
+// placeholder itself, so a variable of that name that was injected from outside is never used and
+// the stored variables do not change.
+func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
+	msg, ok := act.Option[smsCodeOptionMessage].(string)
+	if act.Type != action.TypeSMSCodeIssue || !ok {
+		h.variableHandler.SubstituteOption(ctx, act.Option, vars)
+		return
+	}
+
+	delete(act.Option, smsCodeOptionMessage)
+	h.variableHandler.SubstituteOption(ctx, act.Option, vars)
+
+	cp := &variable.Variable{ID: vars.ID, Variables: make(map[string]string, len(vars.Variables)+1)}
+	for k, v := range vars.Variables {
+		cp.Variables[k] = v
+	}
+	cp.Variables[verification.VariableCode] = verification.CodePlaceholder
+
+	tmp := map[string]any{smsCodeOptionMessage: msg}
+	h.variableHandler.SubstituteOption(ctx, tmp, cp)
+	act.Option[smsCodeOptionMessage] = tmp[smsCodeOptionMessage]
 }
 
 // smsCodeSenderNote returns the note about how the sender number is shown at the destination.

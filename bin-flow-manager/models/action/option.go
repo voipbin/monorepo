@@ -404,7 +404,7 @@ type OptionSleep struct {
 type OptionSMSCodeIssue struct {
 	PhoneNumber string                 `json:"phone_number,omitempty"`         // destination phone number in E.164 format (+ and the country code). Digits may be separated by spaces or hyphens.
 	Source      *commonaddress.Address `json:"source,omitempty" ref:"address"` // sender number. If it is not set, the default outgoing source number of the customer is used.
-	Brand       string                 `json:"brand,omitempty"`                // optional name that is put in front of the fixed message. Up to 30 characters of letters, digits, spaces and . , & ' -
+	Message     string                 `json:"message,omitempty"`              // optional message text. ${verify.code} is replaced by the code; without it the code is added to the end; empty sends the code only. Up to 300 characters after the substitution.
 }
 
 // OptionSMSCodeVerify defines action sms_code_verify's option.
