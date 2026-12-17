@@ -32,10 +32,14 @@ describe a fixed message text and the `brand` option (see "Superseded items" at 
 
 ### 3.1 Keeping the placeholder through the general substitution
 
-`updateNextAction` calls `SubstituteOption` for the whole option. For an action of type `sms_code_issue` the `message`
-key is substituted separately, with a copy of the variables in which `verify.code` is mapped to the literal
-`${verify.code}` (the substitution is a single pass, so the result is not substituted again). The other keys are
-substituted with the normal variables. Everything else, including every other action type, is unchanged.
+`updateNextAction` calls `SubstituteOption` once for the whole option (`db.go`), which would turn the placeholder into
+an empty string. For an action of type `sms_code_issue` whose `message` is a string, the order is: (1) take `message`
+out of the option map, (2) `SubstituteOption` on the rest of the option with the normal variables, (3) put `message`
+into a temporary map and call `SubstituteOption` on it with a copy of the variables (a new map with all entries copied,
+then `verify.code` set to the literal `${verify.code}`; the original variable map is not touched), (4) write the result
+back into the option map. The option map is the one that `updateNextAction` already changes in place today, so the saved
+stack map keeps the original (the saved action is re-read in `updateCurrentAction`). The substitution is a single
+pass, so the literal is not substituted again. Everything else, including every other action type, is unchanged.
 
 Chosen over: (a) a change of `SubstituteOption` or `VariableHandler` (interface and mock change for one action),
 (b) a new placeholder syntax (the name follows the existing `verify.*` variables), (c) re-reading the stored option in the handler
@@ -111,7 +115,7 @@ the message accepts that it is sent.
 |---|---|---|---|
 | Fixed text control (phishing text sent to a number chosen by a visitor) | fixed text, validated brand | customer text | customer responsibility; `ReserveRateLimited`, `ReserveDailyCap`, VOIP-1806 destination country limit, widget-level cap |
 | Visitor input in the body | impossible | only if the customer puts a visitor variable in the message | documentation warning |
-| Code leak (log, DB, webhook, API) | not stored | not stored (tested) | `logredact`, no write-back |
+| Code leak from flow-manager (option, variables, activeflow DB, activeflow webhook and API, logs) | not stored | not stored (tested) | `logredact`, no write-back. The message record and the `message_created` event of the message service hold the sent body, as accepted in VOIP-1807 |
 | Cost (long messages are split per segment) | 1 segment | up to the limit | limit 300, `message_too_long` |
 | Forged placeholder through an injected variable | n/a | override in 3.1 | test |
 
@@ -141,3 +145,25 @@ Code comments (`actionhandle_sms_code.go` header of the send step and `smsCodeBu
 The fixed text and brand rules (VOIP-1807 design, the sections about the `brand` validation, the ASCII-only one segment
 guarantee and the body length test) are replaced by this document. That document keeps its text and carries a note at
 each place.
+
+## 8. Implementation plan (file by file)
+
+bin-flow-manager
+- `models/action/option.go`: `OptionSMSCodeIssue.Brand` becomes `Message string json:"message,omitempty"`.
+- `models/verification/main.go`: `ReasonMessageTooLong = "message_too_long"`; `CodePlaceholder = "${verify.code}"`;
+  `MessageMaxLength = 300`.
+- `pkg/activeflowhandler/db.go`: in `updateNextAction`, replace the single `SubstituteOption` call by a small helper
+  `substituteActionOption(ctx, act, vars)` that implements 3.1 and falls back to `SubstituteOption` for every other case.
+- `pkg/activeflowhandler/actionhandle_sms_code.go`: remove `smsCodeBrandRegex`; `smsCodeBuildBody(message, code)`;
+  `smsCodeBodyLength`; the length check after the code is generated and before the reservation; comments.
+- `pkg/logredact/main.go`: `maskOption` masks `message` as a whole.
+- Tests: `actionhandle_sms_code_test.go` (build body table, length, visitor-input tests rewritten as described in
+  section 3.5, leak tests with a captured log), `db_test.go` (the helper: token kept, injected variable ignored, other
+  action types, non-string message, general variables), `logredact/main_test.go`, `pkg/actionhandler/example_flow_test.go`.
+- Docs: `docs/domain.md`, `docs/examples/sms-code-verification-flow.json`, the VOIP-1807 design notes.
+
+Other services
+- `bin-openapi-manager/openapi/openapi.yaml` (`message`, `maxLength: 300`, no `brand`) and the regenerated
+  `gens/models/gen.go`; `bin-api-manager` regenerated server code; `bin-api-manager/docsdev/source` RST and the rebuilt HTML.
+- `bin-ai-manager/pkg/actioncatalog/main.go`: `message` field and the new reason.
+- Not touched: `SubstituteOption`, `VariableHandler` (no mock change), the square-admin editor (separate ticket).
