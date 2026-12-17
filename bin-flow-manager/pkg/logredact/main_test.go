@@ -266,30 +266,60 @@ func Test_Register_evictKeepsNewestAndIgnoresLong(t *testing.T) {
 	}
 }
 
-func Test_replaceLiterals_boundary(t *testing.T) {
+func Test_replace_boundary(t *testing.T) {
 	Reset()
 	t.Cleanup(Reset)
+	Register(testCode, testPhone)
 
 	tests := []struct {
 		name   string
 		in     string
 		expect string
 	}{
-		{"alone", testCode, Redacted},
-		{"in a sentence", "code " + testCode + ", ok", "code " + Redacted + ", ok"},
-		{"inside a longer number", "id 1" + testCode + "7", "id 1" + testCode + "7"},
-		{"inside an id", "a1b-" + testCode + "ef-x", "a1b-" + testCode + "ef-x"},
-		{"twice", testCode + " " + testCode, Redacted + " " + Redacted},
-		{"one hit, one inside a number", testCode + " 9" + testCode, Redacted + " 9" + testCode},
+		{"code alone", testCode, Redacted},
+		{"code in a sentence", "code " + testCode + ", ok", "code " + Redacted + ", ok"},
+		{"code inside a longer number", "id 1" + testCode + "7", "id 1" + testCode + "7"},
+		{"code inside an id", "a1b-" + testCode + "ef-x", "a1b-" + testCode + "ef-x"},
+		{"code twice", testCode + " " + testCode, Redacted + " " + Redacted},
+		{"code, one hit and one inside a number", testCode + " 9" + testCode, Redacted + " 9" + testCode},
+		{"code in a decimal number", "0." + testCode, "0." + testCode},
+		{"code before a sentence period", "code is " + testCode + ".", "code is " + Redacted + "."},
+		{"phone with letters around", "tel:" + testPhone + "x", "tel:" + Redacted + "x"},
+		{"phone with korean particle", "번호" + testPhone + "로", "번호" + Redacted + "로"},
+		{"phone followed by a digit", testPhone + "9", testPhone + "9"},
+		{"nothing", "no secret here", "no secret here"},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := replaceLiterals(tt.in, []string{testCode})
+			got := current().replace(tt.in)
 			if got != tt.expect {
 				t.Errorf("Wrong match. expect: %s, got: %s", tt.expect, got)
 			}
 		})
+	}
+}
+
+func Test_Fire_numberOptionAndDomesticPhone(t *testing.T) {
+	l, buf := testLogger(t)
+
+	l.WithField("action", &action.Action{Type: action.TypeSMSCodeVerify, Option: map[string]any{"code": 654321}}).Debug("x")
+	l.WithField("variables", map[string]string{
+		"voipbin.conversation_message.text": "010-1234-5678",
+		"other":                             "keep-me",
+	}).Debug("y")
+	l.WithField("variables", map[string]string{"voipbin.conversation_message.text": "order 1234567"}).Debug("z")
+
+	out := buf.String()
+	for _, s := range []string{"654321", "010-1234-5678"} {
+		if strings.Contains(out, s) {
+			t.Errorf("Wrong match. expect: %q is redacted, got: %s", s, out)
+		}
+	}
+	for _, s := range []string{"keep-me", "order 1234567"} {
+		if !strings.Contains(out, s) {
+			t.Errorf("Wrong match. expect: %q stays, got: %s", s, out)
+		}
 	}
 }
 
@@ -339,8 +369,18 @@ func Test_Hook_levels(t *testing.T) {
 }
 
 func Benchmark_Fire_plainAction(b *testing.B) {
+	benchmarkFire(b, 2)
+}
+
+func Benchmark_Fire_plainAction_fullRegistry(b *testing.B) {
+	benchmarkFire(b, registryMaxSize)
+}
+
+func benchmarkFire(b *testing.B, registered int) {
 	Reset()
-	Register(testPhone, testCode)
+	for i := 0; i < registered; i++ {
+		Register("+1202555" + time.Duration(1000+i).String())
+	}
 	h := New()
 	act := &action.Action{Type: action.TypeSleep, Option: map[string]any{"duration": 1000, "text": "hello"}}
 
