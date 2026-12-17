@@ -4,7 +4,7 @@ Follow-up of `VOIP-1807-webchat-sms-verification-design.md` and `VOIP-1809-sms-c
 
 ## 1. Ticket review
 
-- Reviewed against origin/main (784afd1ca, the VOIP-1809 merge). The code length is fixed at 6 in four places:
+- Reviewed against origin/main (784afd1ca, the VOIP-1809 merge). The code length is fixed at 6 in several places (the full list is below):
   `smsCodeCodeRegex` (`actionhandle_sms_code.go`, `^[0-9]{6}$`, used by verify), `smsCodeGenerate` (`1000000`, `%06d`),
   the doc and catalog texts, and `logredact` (`minLiteralLen = 6`, `regexCodeShape = \d{6}`). No open or merged PR
   touches these after VOIP-1807 and VOIP-1809.
@@ -16,7 +16,8 @@ Follow-up of `VOIP-1807-webchat-sms-verification-design.md` and `VOIP-1809-sms-c
   the Flow validation at create and update time is its validation. One check in `ValidateActions` therefore covers
   every way an action list enters the system through the API.
 - Paths that do not go through `ValidateActions`: Flows that were stored before this change, and the actions that
-  `ActionFetchGet` (`actionhandle.go:91`) fetches from a remote URL and pushes with `PushStack` (`:97`, `:132`). The
+  `ActionFetchGet` (`actionhandle.go:91`) fetches from a remote URL and pushes with `PushStack` (`:97`), and the actions of
+  a stored Flow that the fetch-flow action pushes with `PushStack` (`:132`). The
   runtime check of 3.3 is the only defence on those paths and is tested with an option that bypassed the validation.
 - Refuted detail: the ticket says "store the length in the state". The state already holds the code, whose length is the
   issued length (leading zeros are kept), so a separate field would be a second copy that can disagree with the code.
@@ -25,7 +26,7 @@ Follow-up of `VOIP-1807-webchat-sms-verification-design.md` and `VOIP-1809-sms-c
 - All the places that fix the length at 6 (each is changed or checked): `smsCodeCodeRegex` (`actionhandle_sms_code.go:55`);
   `smsCodeGenerate` (`:384-391`); `logredact` (`main.go:47` comment, `minLiteralLen`, `regexCodeShape`);
   comments of `OptionSMSCodeVerify.Code` (`models/action/option.go:412`) and `TypeSMSCodeIssue` (`models/action/action.go:250`);
-  `docs/operations.md:161`, `docs/domain.md`, `docs/examples/sms-code-verification-flow.json:193`; the older design
+  the `Register` comment of `logredact` (`main.go:76`); `docs/operations.md:161`, `docs/examples/sms-code-verification-flow.json:193`; the older design
   documents (VOIP-1807, VOIP-1809 text; this document wins, see 5); the AI catalog (`bin-ai-manager/pkg/actioncatalog/main.go:245`,
   `:251`); the OpenAPI descriptions (`openapi.yaml` issue option at `:6391`, `:6418`, verify `code` at `:6437`) and their
   generated copies (`bin-openapi-manager/gens/models/gen.go`, `bin-api-manager/gens/openapi_server/gen.go`,
@@ -41,7 +42,8 @@ Follow-up of `VOIP-1807-webchat-sms-verification-design.md` and `VOIP-1809-sms-c
 ## 2. Requirement
 
 - `code_length` (integer, optional): omitted or 0 is 6. 4 to 8 is accepted. Anything else is rejected when a Flow is
-  created or updated and when an activeflow is created with actions.
+  created or updated and when actions are pushed or added to a running activeflow (push_actions, add_actions). An activeflow that
+  is created from a stored Flow takes the already validated actions and has no validation of its own.
 - The code has exactly that number of digits, uniformly random, leading zeros kept.
 - `sms_code_verify` accepts a code of the issued length only. A text of digits with another length is `invalid_format`
   and does not use an attempt (as a non-digit text does today). A code of the issued length that differs is `mismatch`.
@@ -54,7 +56,7 @@ Follow-up of `VOIP-1807-webchat-sms-verification-design.md` and `VOIP-1809-sms-c
 `verification.CodeLengthDefault = 6`, `CodeLengthMin = 4`, `CodeLengthMax = 8` (constants, no flag, no config).
 `OptionSMSCodeIssue.CodeLength int json:"code_length,omitempty"`.
 
-### 3.2 Validation (Flow create, update, activeflow create)
+### 3.2 Validation (Flow create, Flow update, push_actions, add_actions)
 
 `ValidateActions` gets a case for `TypeSMSCodeIssue` that reads `a.Option["code_length"]` (raw map, so a value of the
 wrong type is also caught) with `action.ValidateSMSCodeLength(option)`: absent or `null` is ok; a number that is a whole
@@ -76,7 +78,7 @@ what `VerificationReserve` stores (`ReserveParams` and the reserve script do not
 Rolling deploy, both directions: an old instance that issues for a Flow that has `code_length` ignores the option and
 issues 6 digits, and the new verify accepts the stored length, so that case has no failure. An old instance that
 verifies a code of 4, 5, 7 or 8 digits issued by a new instance answers `invalid_format` (its regex is 6 digits), which
-uses no attempt, so the visitor can enter it again. Both exist only while instances of two versions run together, and a
+uses no attempt, so the visitor can enter it again. The third case: an old instance that gets a 6 digit text for a 4, 5, 7 or 8 digit state compares it as a wrong code (`mismatch`, one attempt used), which the new version would answer with `invalid_format`. Both exist only while instances of two versions run together, and a
 Flow with `code_length` can be saved only through a new instance (the validation) and is added by the screen after
 the backend is deployed (SQUARE-162), so the window is short and touches only API users who set the option.
 
@@ -113,8 +115,14 @@ The shape of a code (4 to 8 digits) overlaps the phone number shape (7 or more d
 produce the same masking of that variable, so the order does not matter. The registry has room for 4096 values with the
 oldest evicted first; the visitor text is registered only when it is 4 to 8 digits, as it is at 6 today. Pushing the
 issued code out needs thousands of messages in 2 hours and gains nothing for a visitor, who does not read the logs: not
-mitigated. The index is keyed by 4 bytes instead of 6 and holds at most 4096 values, so a lookup is a map hit and at
-most a few `HasPrefix` calls per byte; the existing `Benchmark_Fire_*` are run before and after and the numbers are
+mitigated. A visitor can fill about 40% of the 4 digit space with 4096 messages in 2 hours; the effect is that independent 4
+digit numbers in the logs of that time are masked (less visible logs, no leak), and the visitor text must be registered
+because the code may have been issued by another instance. The index is keyed by 4 bytes instead of 6 and holds at most 4096 values, so a lookup of a code is a map hit and at
+most a few `HasPrefix` calls per byte. Phone numbers share the prefix `+82..` etc. more than before (4 bytes instead of 6), so a
+registry that is full of phone numbers has larger buckets for a text that contains such a prefix (up to 4096 `HasPrefix`
+calls per hit). The `Benchmark_Fire_*` are run before and after, including a registry filled with phone numbers of one
+country, and the numbers are written in the PR; if the cost is visible the prefix is kept at 6 for values of 6 or more
+bytes and a second index of 4 bytes is used for the 4 and 5 byte values; the existing `Benchmark_Fire_*` are run before and after and the numbers are
 written in the PR. The visitor message variable that is 4 to 8 digits only is
 masked in the variable logs (it was 6 digits).
 
@@ -144,8 +152,8 @@ tested at 4, 6 and 8 digits. The docs say "the code length" and state these.
 ## 5. Files
 
 bin-flow-manager: `models/action/option.go` (field, comment), `models/action/option_validate.go` (new, 3.2),
-`models/verification/main.go` (constants, reason), `pkg/actionhandler/action.go`, `pkg/activeflowhandler/actionhandle_sms_code.go`,
-`pkg/cachehandler/verification.go`, `pkg/logredact/main.go`, tests, `docs/domain.md`, `docs/operations.md`,
+`models/verification/main.go` (constants, reason), `models/action/action.go` (comment), `pkg/actionhandler/action.go`, `pkg/activeflowhandler/actionhandle_sms_code.go`,
+`pkg/cachehandler/verification.go`, `pkg/logredact/main.go`, tests, `docs/domain.md` (check; it names no length), `docs/operations.md`,
 `docs/examples/sms-code-verification-flow.json`. bin-ai-manager: `pkg/actioncatalog/main.go`. bin-openapi-manager:
 `openapi/openapi.yaml` and `gens`. bin-api-manager: `gens`, `docsdev/source` (flow_struct_action.rst,
 flow_tutorial_scenario.rst, variable_variable.rst if it names the 6 digits) and the rebuilt `docsdev/build`.
@@ -162,20 +170,28 @@ Out of scope: square-admin (SQUARE-162), install.
    1.5, true, -1) rejected; null, absent, 0, 4, 8 accepted as float64, int and json.Number.
 2. Runtime out of range (3, 9, -1) with a bypassing stored option: `invalid_code_length`, no reserve call, no send, no
    metric other than that label.
+1b. `OptionSMSCodeVerify` has no length field (the catalog and struct field list say so).
 2b. The raw-option check at runtime also maps a string (`"abc"`, `"${x}"`), 1.5, true to `invalid_code_length`, and an
    option with a bad length plus a bad phone number reports `invalid_code_length`.
    Fixed reader bytes: 4 digits read 2 bytes (`0x00 0x2A` gives 0042), 6 digits 3 bytes (existing), 8 digits 4 bytes
    (`0x00 0x00 0x00 0x07` gives 00000007); a reader whose first draw is at or above the limit shows the draw is repeated
    (rejection sampling, so the values are uniform).
+2c. Handler format gate: 3 digits, 9 digits and a text with a letter are sent to the store as an empty code with
+   `formatOK = false`; 4, 5, 6, 7 and 8 digits are sent as they are with `formatOK = true` (the existing cases "five
+   digits is not a code" and "seven digits is not a code" in `actionhandle_sms_code_test.go` change to this; the regex
+   assertion of `Test_smsCodeGenerate_production` is changed to the generated length).
+2d. Message length: the boundary is tested for 4, 6 and 8 digits (a text without the placeholder, accepted at
+   `299 - length` and refused at `300 - length` UTF-16 units, one case with an emoji that counts as 2; a text with the
+   placeholder that is `14 - length` units longer than 300 per placeholder).
 3. Store (miniredis): 4 digit issued, 4 digit right code is success; 5 digit text is `invalid_format` with the attempts
-   unchanged; 4 digit wrong is `mismatch` and decrements; legacy state (6 digit code, no other field) verifies with 6;
+   unchanged; 4 digit wrong is `mismatch` and decrements; legacy state (a hash written directly with `HSET` in the shape the previous version wrote: state, phone, code, attempts, issue_id, issued_ms, expire_ms; the new reserve helper is not used) verifies with 6;
    a 4 digit text against a 6 digit state is `invalid_format`; expired and already_verified still come first; the
    a pending hash without a `code` field gives `invalid_format` with the attempts unchanged (no script error); the existing concurrency tests are repeated with a 4 and an 8 digit code (n parallel wrong codes decrement exactly n,
    one right code wins once).
 4. Logs and storage: for 4, 5, 6, 7 and 8 digit codes, a real log capture (Debug, hook installed) of issue and of verify
    with a right code, a wrong code of the same length (`mismatch`) and a code of another length (`invalid_format`) has
    none of the issued code, the entered code or the body; the saved option, the activeflow variables and the
-   activeflow that the webhook serializes hold no code (the existing `codeStaysInTheHandler` test is run for each length); `logredact` unit tests for 4 and 5 digit registration, the boundary rule and the shape.
+   activeflow event that the webhook sends (`CreateWebhookEvent` of the activeflow after the action, parsed as text) hold no code (the existing `codeStaysInTheHandler` test is run for each length); `logredact` unit tests for 4 and 5 digit registration, the boundary rule and the shape.
 5. The `bin-ai-manager` catalog test (names of the option fields) is run before the catalog edit (it fails on the new
    field) and after (it passes). The `logredact` benchmarks are run before and after. Verification workflow of each
    changed service (`go mod tidy`, `go mod vendor`, `go generate ./...`, `go test ./...`, `golangci-lint run`) and
