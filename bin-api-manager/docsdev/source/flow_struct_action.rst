@@ -48,8 +48,7 @@ block                   Block (pause) action execution until an external "contin
 branch                  Read a variable value and jump to a matching target action ID. Use for IVR menu routing.
 call                    Start a new independent outgoing call with its own flow. Does not block the current flow.
 case_create             Create a CRM case for the current call/conversation reference.
-condition_call_digits   **Deprecated**. Use ``condition_variable`` instead. Condition check on received digits.
-condition_call_status   **Deprecated**. Use ``condition_variable`` instead. Condition check on call status.
+condition_call_digits   **Deprecated**. Condition check on received digits. For a minimum digit count, use ``condition_variable`` instead.
 condition_datetime      Condition check on current UTC time. Useful for business hours routing.
 condition_variable      Condition check on any variable value. Supports ``==``, ``!=``, ``>``, ``>=``, ``<``, ``<=``.
 confbridge_join         Join the call to a confbridge (conference bridge).
@@ -85,7 +84,7 @@ transcribe_start        Start real-time speech-to-text transcription of the call
 transcribe_stop         Stop real-time transcription.
 transcribe_recording    Transcribe call recordings (post-call) and send results to webhook.
 variable_set            Set a custom variable value for use in subsequent actions.
-webhook_send            Send an HTTP request to an external URL. Can be sync (wait for response) or async.
+webhook_send            Send an HTTP request to an external URL. With ``sync``, waits until the request is queued. The response is never returned to the flow.
 ======================= ==========================================================================
 
 .. note::
@@ -478,7 +477,7 @@ Parameters
 
 Condition Call Digits
 ---------------------
-Deprecated. Use the condition_variable instead.
+Deprecated. To require a minimum number of digits, use :ref:`condition_variable <flow-struct-action-condition_variable>` with ``variable`` ``${voipbin.call.digits}``, ``value_type`` ``length`` and ``condition`` ``>=``. Checking whether the digits contain a key has no ``condition_variable`` equivalent.
 Check the condition of received digits.
 If the conditions are met, the system proceeds to the next action.
 If the conditions are not met, the voipbin directs the call to a false_target_id for further processing.
@@ -496,9 +495,11 @@ Parameters
         }
     }
 
-* ``length`` (Integer): Expected length of received digits to match.
-* ``key`` (String): Digit string to match against received digits.
+* ``length`` (Integer): Passes when at least this many digits were received.
+* ``key`` (String): Passes when the received digits contain this string.
 * ``false_target_id`` (UUID): Action ID to jump to when the condition is not met. Must reference an ``id`` of another action in the same flow.
+
+Either ``length`` or ``key`` is enough to pass (OR, not AND). With neither set, the condition is always false.
 
 Example
 +++++++
@@ -508,41 +509,6 @@ Example
         "type": "condition_call_digits",
         "option": {
             "length": 10,
-            "false_target_id": "e3e50e6c-9c8b-11ec-8031-0384a8fcd1e2"
-        }
-    }
-
-.. _flow-struct-action-condition_call_status:
-
-Condition Call Status
----------------------
-Deprecated. Use the condition_variable instead.
-Check the condition of call's status.
-It checks the call's status and if it matched with condition then move to the next action. If not, move to the false_target_id.
-
-Parameters
-++++++++++
-.. code::
-
-    {
-        "type": "condition_call_status",
-        "option": {
-            "status": <number>,
-            "false_target_id": "<string>"
-        }
-    }
-
-* ``status`` (enum string): Call status to match against. See :ref:`Status <call-struct-call-status>`.
-* ``false_target_id`` (UUID): Action ID to jump to when the condition is not met. Must reference an ``id`` of another action in the same flow.
-
-Example
-+++++++
-.. code::
-
-    {
-        "type": "condition_call_status",
-        "option": {
-            "status": "progressing",
             "false_target_id": "e3e50e6c-9c8b-11ec-8031-0384a8fcd1e2"
         }
     }
@@ -609,8 +575,7 @@ This example evaluates ``8 <= current hour``. It moves to the next action from 0
 
 Condition Variable
 ---------------------
-Check the condition of the given variable.
-It checks the call's status and if it matched with condition then move to the next action. If not, move to the false_target_id.
+Compare a variable's value with a given value. If the condition is met, move to the next action. If not, move to the ``false_target_id``.
 
 Parameters
 ++++++++++
@@ -629,12 +594,12 @@ Parameters
         }
     }
 
-* ``condition`` (enum string): Comparison operator. One of ``==``, ``!=``, ``>``, ``>=``, ``<``, ``<=``.
-* ``variable`` (String): Variable name to check. Available variables are listed :ref:`here <variable-variable>`.
-* ``value_type`` (enum string): Type of comparison value. One of ``string``, ``number``, ``length``.
+* ``condition`` (enum string): Comparison operator. One of ``==``, ``!=``, ``>``, ``>=``, ``<``, ``<=``. Any other value makes the condition false.
+* ``variable`` (String): The variable written as a reference, ``${name}`` (for example ``${voipbin.call.digits}``). The reference is replaced with the variable's value before the comparison, and an undefined variable becomes an empty string. A bare name without ``${}`` is compared as literal text, so it never matches the variable's value (for example, a ``!=`` check against an empty string always passes). This differs from :ref:`branch <flow-struct-action-branch>`, whose ``variable`` takes the bare name. Available variables are listed :ref:`here <variable-variable>`.
+* ``value_type`` (enum string): Type of comparison value. One of ``string``, ``number``, ``length``. Any other value makes the condition false.
 * ``value_string`` (String): Comparison value when ``value_type`` is ``string``.
-* ``value_number`` (Number): Comparison value when ``value_type`` is ``number``.
-* ``value_length`` (Integer): Comparison value when ``value_type`` is ``length``. Compares the character length of the variable's value.
+* ``value_number`` (Number): Comparison value when ``value_type`` is ``number``. The variable's value is read as a number; if it is not a number, the condition is false.
+* ``value_length`` (Integer): Comparison value when ``value_type`` is ``length``. Compares the length of the variable's value in bytes, so a non-ASCII character counts as more than one.
 * ``false_target_id`` (UUID): Action ID to jump to when the condition is not met. Must reference an ``id`` of another action in the same flow.
 
 Example
@@ -645,7 +610,7 @@ Example
         "type": "condition_variable",
         "option": {
             "condition": "==",
-            "variable": "voipbin.call.source.target",
+            "variable": "${voipbin.call.source.target}",
             "value_type": "string",
             "value_string": "+821100000001",
             "false_target_id": "fb2f4e2a-b030-11ed-bddb-976af892f5a3"
@@ -1730,7 +1695,7 @@ Parameters
         }
     }
 
-* ``sync`` (Boolean): If ``true``, the flow waits for the webhook response before continuing. If ``false``, the request is sent asynchronously and the flow continues immediately. Use ``true`` when you need response data for branching.
+* ``sync`` (Boolean): If ``true``, the flow waits until the request has been queued for delivery, then continues. If ``false``, the request is queued in the background and the flow continues immediately. In both modes the flow does not wait for the remote server's response and cannot use it.
 * ``uri`` (String): Destination URL. Must be a publicly accessible HTTPS endpoint.
 * ``method`` (enum string): HTTP method. Values: ``POST``, ``GET``, ``PUT``, ``DELETE``.
 * ``data_type`` (String): Content-Type header value. Example: ``application/json``.
@@ -1738,7 +1703,7 @@ Parameters
 
 .. note:: **AI Implementation Hint**
 
-   When using ``sync: true``, the webhook response can set flow variables. The response body is parsed and variables are set from the response fields. When using ``sync: false``, no response data is available -- use this for logging and fire-and-forget notifications.
+   ``webhook_send`` does not set flow variables. The remote server's response is never returned to the flow, with ``sync`` set to ``true`` or ``false``. Use this action to notify external systems.
 
 Example
 +++++++

@@ -662,13 +662,13 @@
 <section id="flow-struct-action-action">
 <span id="id1"></span><h2>Action<a class="headerlink" href="#flow-struct-action-action" title="Link to this heading">¶</a></h2>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+    <span class="s2">"next_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
         <span class="o">...</span>
     <span class="p">},</span>
-    <span class="s2">&quot;tm_execute&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"tm_execute"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -726,118 +726,115 @@
 <td><p>Create a CRM case for the current call/conversation reference.</p></td>
 </tr>
 <tr class="row-even"><td><p>condition_call_digits</p></td>
-<td><p><strong>Deprecated</strong>. Use <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code> instead. Condition check on received digits.</p></td>
+<td><p><strong>Deprecated</strong>. Condition check on received digits. For a minimum digit count, use <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code> instead.</p></td>
 </tr>
-<tr class="row-odd"><td><p>condition_call_status</p></td>
-<td><p><strong>Deprecated</strong>. Use <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code> instead. Condition check on call status.</p></td>
-</tr>
-<tr class="row-even"><td><p>condition_datetime</p></td>
+<tr class="row-odd"><td><p>condition_datetime</p></td>
 <td><p>Condition check on current UTC time. Useful for business hours routing.</p></td>
 </tr>
-<tr class="row-odd"><td><p>condition_variable</p></td>
+<tr class="row-even"><td><p>condition_variable</p></td>
 <td><p>Condition check on any variable value. Supports <code class="docutils literal notranslate"><span class="pre">==</span></code>, <code class="docutils literal notranslate"><span class="pre">!=</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>.</p></td>
 </tr>
-<tr class="row-even"><td><p>confbridge_join</p></td>
+<tr class="row-odd"><td><p>confbridge_join</p></td>
 <td><p>Join the call to a confbridge (conference bridge).</p></td>
 </tr>
-<tr class="row-odd"><td><p>conference_join</p></td>
+<tr class="row-even"><td><p>conference_join</p></td>
 <td><p>Join the call to a conference. Nested action – flow forks into the conference.</p></td>
 </tr>
-<tr class="row-even"><td><p>connect</p></td>
+<tr class="row-odd"><td><p>connect</p></td>
 <td><p>Create outbound call(s) to destination(s) and bridge them with the current call.</p></td>
 </tr>
-<tr class="row-odd"><td><p>conversation_send</p></td>
+<tr class="row-even"><td><p>conversation_send</p></td>
 <td><p>Send a text message to an existing conversation.</p></td>
 </tr>
-<tr class="row-even"><td><p>digits_receive</p></td>
+<tr class="row-odd"><td><p>digits_receive</p></td>
 <td><p>Wait for DTMF digit input from the caller. Sets <code class="docutils literal notranslate"><span class="pre">voipbin.call.digits</span></code> variable.</p></td>
 </tr>
-<tr class="row-odd"><td><p>digits_send</p></td>
+<tr class="row-even"><td><p>digits_send</p></td>
 <td><p>Send DTMF tones to the call.</p></td>
 </tr>
-<tr class="row-even"><td><p>echo</p></td>
+<tr class="row-odd"><td><p>echo</p></td>
 <td><p>Echo the call’s audio stream back to the caller. Useful for testing.</p></td>
 </tr>
-<tr class="row-odd"><td><p>email_send</p></td>
+<tr class="row-even"><td><p>email_send</p></td>
 <td><p>Send an email to one or more destinations. Fire-and-forget or synchronous.</p></td>
 </tr>
-<tr class="row-even"><td><p>external_media_start</p></td>
+<tr class="row-odd"><td><p>external_media_start</p></td>
 <td><p>Start an external media stream (RTP) to/from an external host.</p></td>
 </tr>
-<tr class="row-odd"><td><p>external_media_stop</p></td>
+<tr class="row-even"><td><p>external_media_stop</p></td>
 <td><p>Stop the external media stream.</p></td>
 </tr>
-<tr class="row-even"><td><p>fetch</p></td>
+<tr class="row-odd"><td><p>fetch</p></td>
 <td><p>Fetch actions from a remote URL endpoint. Forks the flow with the fetched actions.</p></td>
 </tr>
-<tr class="row-odd"><td><p>fetch_flow</p></td>
+<tr class="row-even"><td><p>fetch_flow</p></td>
 <td><p>Fetch actions from an existing VoIPBin flow by ID. Forks the flow.</p></td>
 </tr>
-<tr class="row-even"><td><p>goto</p></td>
+<tr class="row-odd"><td><p>goto</p></td>
 <td><p>Jump to another action by ID. Use <code class="docutils literal notranslate"><span class="pre">loop_count</span></code> to prevent infinite loops.</p></td>
 </tr>
-<tr class="row-odd"><td><p>hangup</p></td>
+<tr class="row-even"><td><p>hangup</p></td>
 <td><p>Hang up the current call.</p></td>
 </tr>
-<tr class="row-even"><td><p>interpret_start</p></td>
+<tr class="row-odd"><td><p>interpret_start</p></td>
 <td><p>Start real-time voice interpretation of the current call.</p></td>
 </tr>
-<tr class="row-odd"><td><p>interpret_stop</p></td>
+<tr class="row-even"><td><p>interpret_stop</p></td>
 <td><p>Stop the real-time voice interpretation of the current call.</p></td>
 </tr>
-<tr class="row-even"><td><p>media_stream_start</p></td>
+<tr class="row-odd"><td><p>media_stream_start</p></td>
 <td><p>Push the call audio to a customer <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL and accept audio from it. Non-blocking.</p></td>
 </tr>
-<tr class="row-odd"><td><p>message_send</p></td>
+<tr class="row-even"><td><p>message_send</p></td>
 <td><p>Send an SMS/message to one or more destinations. Fire-and-forget.</p></td>
 </tr>
-<tr class="row-even"><td><p>mute</p></td>
+<tr class="row-odd"><td><p>mute</p></td>
 <td><p>Mute the call.</p></td>
 </tr>
-<tr class="row-odd"><td><p>play</p></td>
+<tr class="row-even"><td><p>play</p></td>
 <td><p>Play audio file(s) from the given URL(s). Waits for playback to complete.</p></td>
 </tr>
-<tr class="row-even"><td><p>queue_join</p></td>
+<tr class="row-odd"><td><p>queue_join</p></td>
 <td><p>Join the caller to a queue. Nested action – flow forks into the queue’s wait flow.</p></td>
 </tr>
-<tr class="row-odd"><td><p>recording_start</p></td>
+<tr class="row-even"><td><p>recording_start</p></td>
 <td><p>Start recording the call audio. Sets <code class="docutils literal notranslate"><span class="pre">voipbin.recording.id</span></code> variable.</p></td>
 </tr>
-<tr class="row-even"><td><p>recording_stop</p></td>
+<tr class="row-odd"><td><p>recording_stop</p></td>
 <td><p>Stop the current call recording.</p></td>
 </tr>
-<tr class="row-odd"><td><p>sleep</p></td>
+<tr class="row-even"><td><p>sleep</p></td>
 <td><p>Pause flow execution for a specified duration (milliseconds).</p></td>
 </tr>
-<tr class="row-even"><td><p>sms_code_issue</p></td>
+<tr class="row-odd"><td><p>sms_code_issue</p></td>
 <td><p>Send a numeric verification code by SMS to a phone number that a webchat visitor entered.</p></td>
 </tr>
-<tr class="row-odd"><td><p>sms_code_verify</p></td>
+<tr class="row-even"><td><p>sms_code_verify</p></td>
 <td><p>Check the verification code that the webchat visitor entered.</p></td>
 </tr>
-<tr class="row-even"><td><p>stop</p></td>
+<tr class="row-odd"><td><p>stop</p></td>
 <td><p>Stop the flow execution immediately.</p></td>
 </tr>
-<tr class="row-odd"><td><p>stream_echo</p></td>
+<tr class="row-even"><td><p>stream_echo</p></td>
 <td><p>Echo the RTP stream including DTMF digit reception.</p></td>
 </tr>
-<tr class="row-even"><td><p>talk</p></td>
+<tr class="row-odd"><td><p>talk</p></td>
 <td><p>Generate audio via TTS from text or SSML and play it. Waits for playback to complete.</p></td>
 </tr>
-<tr class="row-odd"><td><p>transcribe_start</p></td>
+<tr class="row-even"><td><p>transcribe_start</p></td>
 <td><p>Start real-time speech-to-text transcription of the call.</p></td>
 </tr>
-<tr class="row-even"><td><p>transcribe_stop</p></td>
+<tr class="row-odd"><td><p>transcribe_stop</p></td>
 <td><p>Stop real-time transcription.</p></td>
 </tr>
-<tr class="row-odd"><td><p>transcribe_recording</p></td>
+<tr class="row-even"><td><p>transcribe_recording</p></td>
 <td><p>Transcribe call recordings (post-call) and send results to webhook.</p></td>
 </tr>
-<tr class="row-even"><td><p>variable_set</p></td>
+<tr class="row-odd"><td><p>variable_set</p></td>
 <td><p>Set a custom variable value for use in subsequent actions.</p></td>
 </tr>
-<tr class="row-odd"><td><p>webhook_send</p></td>
-<td><p>Send an HTTP request to an external URL. Can be sync (wait for response) or async.</p></td>
+<tr class="row-even"><td><p>webhook_send</p></td>
+<td><p>Send an HTTP request to an external URL. With <code class="docutils literal notranslate"><span class="pre">sync</span></code>, waits until the request is queued. The response is never returned to the flow.</p></td>
 </tr>
 </tbody>
 </table>
@@ -855,12 +852,12 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="parameters">
 <h3>Parameters<a class="headerlink" href="#parameters" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai_summary&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ai_summary"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"on_end_flow_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"reference_type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"reference_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -879,11 +876,11 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id2">
 <h3>Parameters<a class="headerlink" href="#id2" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai_talk&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;assistance_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;assistance_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ai_talk"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"assistance_type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"assistance_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -898,11 +895,11 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai_talk&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;assistance_type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;assistance_id&quot;</span><span class="p">:</span> <span class="s2">&quot;eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">300</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ai_talk"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"assistance_type"</span><span class="p">:</span> <span class="s2">"ai"</span><span class="p">,</span>
+        <span class="s2">"assistance_id"</span><span class="p">:</span> <span class="s2">"eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b"</span><span class="p">,</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">300</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -915,10 +912,10 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id3">
 <h3>Parameters<a class="headerlink" href="#id3" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;ai_task&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;assistance_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;assistance_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"ai_task"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"assistance_type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"assistance_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -936,10 +933,10 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id4">
 <h3>Parameters<a class="headerlink" href="#id4" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;amd&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;machine_handle&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;async&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"amd"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"machine_handle"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"async"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -972,10 +969,10 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id5">
 <h3>Example<a class="headerlink" href="#id5" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;amd&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;machine_handle&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;async&quot;</span><span class="p">:</span> <span class="n">true</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"amd"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"machine_handle"</span><span class="p">:</span> <span class="s2">"hangup"</span><span class="p">,</span>
+        <span class="s2">"async"</span><span class="p">:</span> <span class="n">true</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -988,7 +985,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id6">
 <h3>Parameters<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"answer"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -996,7 +993,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id7">
 <h3>Example<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"answer"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1008,7 +1005,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id8">
 <h3>Parameters<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;beep&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"beep"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1016,7 +1013,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id9">
 <h3>Example<a class="headerlink" href="#id9" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;beep&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"beep"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1028,7 +1025,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id10">
 <h3>Parameters<a class="headerlink" href="#id10" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;block&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"block"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1036,7 +1033,7 @@ platform. Use <code class="docutils literal notranslate"><span class="pre">conne
 <section id="id11">
 <h3>Example<a class="headerlink" href="#id11" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;block&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"block"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1049,12 +1046,12 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <section id="id12">
 <h3>Parameters<a class="headerlink" href="#id12" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">string</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"branch"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"default_target_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"target_ids"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"&lt;string&gt;"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">string</span><span class="o">&gt;</span><span class="p">,</span>
         <span class="p">}</span>
     <span class="p">}</span>
 <span class="p">}</span>
@@ -1069,13 +1066,13 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <section id="id13">
 <h3>Example<a class="headerlink" href="#id13" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;branch&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;default_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;ed9705ca-c524-11ec-a3fb-8feb7731ad45&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;target_ids&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;1&quot;</span><span class="p">:</span> <span class="s2">&quot;c3eb8e62-c524-11ec-94c5-abafec8af561&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;2&quot;</span><span class="p">:</span> <span class="s2">&quot;dc87123e-c524-11ec-89c6-5fb18da14034&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;3&quot;</span><span class="p">:</span> <span class="s2">&quot;e70fb030-c524-11ec-b657-ebec72f097ef&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"branch"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"default_target_id"</span><span class="p">:</span> <span class="s2">"ed9705ca-c524-11ec-a3fb-8feb7731ad45"</span><span class="p">,</span>
+        <span class="s2">"target_ids"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"1"</span><span class="p">:</span> <span class="s2">"c3eb8e62-c524-11ec-94c5-abafec8af561"</span><span class="p">,</span>
+            <span class="s2">"2"</span><span class="p">:</span> <span class="s2">"dc87123e-c524-11ec-89c6-5fb18da14034"</span><span class="p">,</span>
+            <span class="s2">"3"</span><span class="p">:</span> <span class="s2">"e70fb030-c524-11ec-b657-ebec72f097ef"</span>
         <span class="p">}</span>
     <span class="p">}</span>
 <span class="p">}</span>
@@ -1090,35 +1087,35 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <section id="id14">
 <h3>Parameters<a class="headerlink" href="#id14" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"call"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
             <span class="o">...</span>
         <span class="p">},</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="o">...</span>
             <span class="p">},</span>
             <span class="o">...</span>
         <span class="p">],</span>
-        <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
-        <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"flow_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
+        <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="o">...</span>
             <span class="p">}</span>
         <span class="p">],</span>
-        <span class="s2">&quot;chained&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;early_execution&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_origin_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_stt_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_origin_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;interpret_speakers&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">"chained"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"early_execution"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"anonymous"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_origin_language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_peer_language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_keep_original_audio"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"interpret_original_attenuation_db"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"interpret_provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_stt_provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_origin_voice_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_peer_voice_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"interpret_speakers"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1145,30 +1142,30 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <section id="id15">
 <h3>Example<a class="headerlink" href="#id15" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e34ab97a-c53a-4eb4-aebf-36767a528f00&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span>
+    <span class="s2">"id"</span><span class="p">:</span> <span class="s2">"e34ab97a-c53a-4eb4-aebf-36767a528f00"</span><span class="p">,</span>
+    <span class="s2">"next_id"</span><span class="p">:</span> <span class="s2">"00000000-0000-0000-0000-000000000000"</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"call"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
+            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000001"</span>
         <span class="p">},</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
-                <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000002&quot;</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
+                <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+821100000002"</span>
             <span class="p">}</span>
         <span class="p">],</span>
-        <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"actions"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
-                <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                    <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;hello, this is test message.&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
+                <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"hello, this is test message."</span><span class="p">,</span>
+                    <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
                 <span class="p">}</span>
             <span class="p">}</span>
         <span class="p">],</span>
-        <span class="s2">&quot;chained&quot;</span><span class="p">:</span> <span class="n">false</span>
+        <span class="s2">"chained"</span><span class="p">:</span> <span class="n">false</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1181,12 +1178,12 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <section id="id16">
 <h3>Parameters<a class="headerlink" href="#id16" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;case_create&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;note&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;sync&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"case_create"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"name"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"detail"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"note"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"sync"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1209,9 +1206,9 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 <section id="id17">
 <h3>Parameters<a class="headerlink" href="#id17" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;confbridge_join&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;confbridge_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"confbridge_join"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"confbridge_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1223,69 +1220,36 @@ It gets the variable from the activeflow and move the activeflow cursor to the s
 </section>
 <section id="condition-call-digits">
 <span id="flow-struct-action-condition-call-digits"></span><h2>Condition Call Digits<a class="headerlink" href="#condition-call-digits" title="Link to this heading">¶</a></h2>
-<p>Deprecated. Use the condition_variable instead.
+<p>Deprecated. To require a minimum number of digits, use <a class="reference internal" href="#flow-struct-action-condition-variable"><span class="std std-ref">condition_variable</span></a> with <code class="docutils literal notranslate"><span class="pre">variable</span></code> <code class="docutils literal notranslate"><span class="pre">${voipbin.call.digits}</span></code>, <code class="docutils literal notranslate"><span class="pre">value_type</span></code> <code class="docutils literal notranslate"><span class="pre">length</span></code> and <code class="docutils literal notranslate"><span class="pre">condition</span></code> <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>. Checking whether the digits contain a key has no <code class="docutils literal notranslate"><span class="pre">condition_variable</span></code> equivalent.
 Check the condition of received digits.
 If the conditions are met, the system proceeds to the next action.
 If the conditions are not met, the voipbin directs the call to a false_target_id for further processing.</p>
 <section id="id18">
 <h3>Parameters<a class="headerlink" href="#id18" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_call_digits&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_call_digits"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"length"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">length</span></code> (Integer): Expected length of received digits to match.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Digit string to match against received digits.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">length</span></code> (Integer): Passes when at least this many digits were received.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Passes when the received digits contain this string.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">false_target_id</span></code> (UUID): Action ID to jump to when the condition is not met. Must reference an <code class="docutils literal notranslate"><span class="pre">id</span></code> of another action in the same flow.</p></li>
 </ul>
+<p>Either <code class="docutils literal notranslate"><span class="pre">length</span></code> or <code class="docutils literal notranslate"><span class="pre">key</span></code> is enough to pass (OR, not AND). With neither set, the condition is always false.</p>
 </section>
 <section id="id19">
 <h3>Example<a class="headerlink" href="#id19" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_call_digits&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;e3e50e6c-9c8b-11ec-8031-0384a8fcd1e2&quot;</span>
-    <span class="p">}</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-</section>
-</section>
-<section id="condition-call-status">
-<span id="flow-struct-action-condition-call-status"></span><h2>Condition Call Status<a class="headerlink" href="#condition-call-status" title="Link to this heading">¶</a></h2>
-<p>Deprecated. Use the condition_variable instead.
-Check the condition of call’s status.
-It checks the call’s status and if it matched with condition then move to the next action. If not, move to the false_target_id.</p>
-<section id="id20">
-<h3>Parameters<a class="headerlink" href="#id20" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_call_status&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
-    <span class="p">}</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): Call status to match against. See <a class="reference internal" href="call_struct_call.html#call-struct-call-status"><span class="std std-ref">Status</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">false_target_id</span></code> (UUID): Action ID to jump to when the condition is not met. Must reference an <code class="docutils literal notranslate"><span class="pre">id</span></code> of another action in the same flow.</p></li>
-</ul>
-</section>
-<section id="id21">
-<h3>Example<a class="headerlink" href="#id21" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_call_status&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;progressing&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;e3e50e6c-9c8b-11ec-8031-0384a8fcd1e2&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_call_digits"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"length"</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span>
+        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"e3e50e6c-9c8b-11ec-8031-0384a8fcd1e2"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1301,21 +1265,21 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <p class="admonition-title">Note</p>
 <p>A field that is left out is not skipped in every case. <code class="docutils literal notranslate"><span class="pre">hour</span></code> and <code class="docutils literal notranslate"><span class="pre">minute</span></code> that are omitted are compared as <code class="docutils literal notranslate"><span class="pre">0</span></code>, so always set <code class="docutils literal notranslate"><span class="pre">hour</span></code> and <code class="docutils literal notranslate"><span class="pre">minute</span></code> explicitly (use <code class="docutils literal notranslate"><span class="pre">-1</span></code> to ignore them). <code class="docutils literal notranslate"><span class="pre">day</span></code> and <code class="docutils literal notranslate"><span class="pre">month</span></code> that are omitted or <code class="docutils literal notranslate"><span class="pre">0</span></code> are ignored.</p>
 </div>
-<section id="id22">
-<h3>Parameters<a class="headerlink" href="#id22" title="Link to this heading">¶</a></h3>
+<section id="id20">
+<h3>Parameters<a class="headerlink" href="#id20" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_datetime&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_datetime"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"condition"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
 
-        <span class="s2">&quot;minute&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;hour&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;day&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;month&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;weekdays&quot;</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"minute"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"hour"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"day"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"month"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"weekdays"</span><span class="p">:</span> <span class="p">[],</span>
 
 
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1330,18 +1294,18 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">false_target_id</span></code> (UUID): Action ID to jump to when the condition is not met. Must reference an <code class="docutils literal notranslate"><span class="pre">id</span></code> of another action in the same flow.</p></li>
 </ul>
 </section>
-<section id="id23">
-<h3>Example<a class="headerlink" href="#id23" title="Link to this heading">¶</a></h3>
+<section id="id21">
+<h3>Example<a class="headerlink" href="#id21" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_datetime&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;=&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;minute&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
-        <span class="s2">&quot;hour&quot;</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span>
-        <span class="s2">&quot;day&quot;</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
-        <span class="s2">&quot;month&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-        <span class="s2">&quot;weekdays&quot;</span><span class="p">:</span> <span class="p">[],</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;d08582ee-1b3d-11ed-a43e-9379f27c3f7f&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_datetime"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"&lt;="</span><span class="p">,</span>
+        <span class="s2">"minute"</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"hour"</span><span class="p">:</span> <span class="mi">8</span><span class="p">,</span>
+        <span class="s2">"day"</span><span class="p">:</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span>
+        <span class="s2">"month"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+        <span class="s2">"weekdays"</span><span class="p">:</span> <span class="p">[],</span>
+        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"d08582ee-1b3d-11ed-a43e-9379f27c3f7f"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1351,44 +1315,43 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </section>
 <section id="condition-variable">
 <span id="flow-struct-action-condition-variable"></span><h2>Condition Variable<a class="headerlink" href="#condition-variable" title="Link to this heading">¶</a></h2>
-<p>Check the condition of the given variable.
-It checks the call’s status and if it matched with condition then move to the next action. If not, move to the false_target_id.</p>
-<section id="id24">
-<h3>Parameters<a class="headerlink" href="#id24" title="Link to this heading">¶</a></h3>
+<p>Compare a variable’s value with a given value. If the condition is met, move to the next action. If not, move to the <code class="docutils literal notranslate"><span class="pre">false_target_id</span></code>.</p>
+<section id="id22">
+<h3>Parameters<a class="headerlink" href="#id22" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value_number&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;value_length&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"value_number"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"value_length"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">condition</span></code> (enum string): Comparison operator. One of <code class="docutils literal notranslate"><span class="pre">==</span></code>, <code class="docutils literal notranslate"><span class="pre">!=</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">variable</span></code> (String): Variable name to check. Available variables are listed <a class="reference internal" href="variable_variable.html#variable-variable"><span class="std std-ref">here</span></a>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">value_type</span></code> (enum string): Type of comparison value. One of <code class="docutils literal notranslate"><span class="pre">string</span></code>, <code class="docutils literal notranslate"><span class="pre">number</span></code>, <code class="docutils literal notranslate"><span class="pre">length</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">condition</span></code> (enum string): Comparison operator. One of <code class="docutils literal notranslate"><span class="pre">==</span></code>, <code class="docutils literal notranslate"><span class="pre">!=</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&gt;=</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;</span></code>, <code class="docutils literal notranslate"><span class="pre">&lt;=</span></code>. Any other value makes the condition false.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">variable</span></code> (String): The variable written as a reference, <code class="docutils literal notranslate"><span class="pre">${name}</span></code> (for example <code class="docutils literal notranslate"><span class="pre">${voipbin.call.digits}</span></code>). The reference is replaced with the variable’s value before the comparison, and an undefined variable becomes an empty string. A bare name without <code class="docutils literal notranslate"><span class="pre">${}</span></code> is compared as literal text, so it never matches the variable’s value (for example, a <code class="docutils literal notranslate"><span class="pre">!=</span></code> check against an empty string always passes). This differs from <a class="reference internal" href="#flow-struct-action-branch"><span class="std std-ref">branch</span></a>, whose <code class="docutils literal notranslate"><span class="pre">variable</span></code> takes the bare name. Available variables are listed <a class="reference internal" href="variable_variable.html#variable-variable"><span class="std std-ref">here</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value_type</span></code> (enum string): Type of comparison value. One of <code class="docutils literal notranslate"><span class="pre">string</span></code>, <code class="docutils literal notranslate"><span class="pre">number</span></code>, <code class="docutils literal notranslate"><span class="pre">length</span></code>. Any other value makes the condition false.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">value_string</span></code> (String): Comparison value when <code class="docutils literal notranslate"><span class="pre">value_type</span></code> is <code class="docutils literal notranslate"><span class="pre">string</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">value_number</span></code> (Number): Comparison value when <code class="docutils literal notranslate"><span class="pre">value_type</span></code> is <code class="docutils literal notranslate"><span class="pre">number</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">value_length</span></code> (Integer): Comparison value when <code class="docutils literal notranslate"><span class="pre">value_type</span></code> is <code class="docutils literal notranslate"><span class="pre">length</span></code>. Compares the character length of the variable’s value.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value_number</span></code> (Number): Comparison value when <code class="docutils literal notranslate"><span class="pre">value_type</span></code> is <code class="docutils literal notranslate"><span class="pre">number</span></code>. The variable’s value is read as a number; if it is not a number, the condition is false.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">value_length</span></code> (Integer): Comparison value when <code class="docutils literal notranslate"><span class="pre">value_type</span></code> is <code class="docutils literal notranslate"><span class="pre">length</span></code>. Compares the length of the variable’s value in bytes, so a non-ASCII character counts as more than one.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">false_target_id</span></code> (UUID): Action ID to jump to when the condition is not met. Must reference an <code class="docutils literal notranslate"><span class="pre">id</span></code> of another action in the same flow.</p></li>
 </ul>
 </section>
-<section id="id25">
-<h3>Example<a class="headerlink" href="#id25" title="Link to this heading">¶</a></h3>
+<section id="id23">
+<h3>Example<a class="headerlink" href="#id23" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;condition_variable&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;condition&quot;</span><span class="p">:</span> <span class="s2">&quot;==&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;variable&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin.call.source.target&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value_type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value_string&quot;</span><span class="p">:</span> <span class="s2">&quot;+821100000001&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;false_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;fb2f4e2a-b030-11ed-bddb-976af892f5a3&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"condition_variable"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"condition"</span><span class="p">:</span> <span class="s2">"=="</span><span class="p">,</span>
+        <span class="s2">"variable"</span><span class="p">:</span> <span class="s2">"$</span><span class="si">{voipbin.call.source.target}</span><span class="s2">"</span><span class="p">,</span>
+        <span class="s2">"value_type"</span><span class="p">:</span> <span class="s2">"string"</span><span class="p">,</span>
+        <span class="s2">"value_string"</span><span class="p">:</span> <span class="s2">"+821100000001"</span><span class="p">,</span>
+        <span class="s2">"false_target_id"</span><span class="p">:</span> <span class="s2">"fb2f4e2a-b030-11ed-bddb-976af892f5a3"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1398,12 +1361,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="conference-join">
 <span id="flow-struct-action-conference-join"></span><h2>Conference Join<a class="headerlink" href="#conference-join" title="Link to this heading">¶</a></h2>
 <p>Join to the conference</p>
-<section id="id26">
-<h3>Parameters<a class="headerlink" href="#id26" title="Link to this heading">¶</a></h3>
+<section id="id24">
+<h3>Parameters<a class="headerlink" href="#id24" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conference_join&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;conference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conference_join"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"conference_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1412,12 +1375,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">conference_id</span></code> (UUID): Conference ID to join. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conferences</span></code> or the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conferences</span></code>.</p></li>
 </ul>
 </section>
-<section id="id27">
-<h3>Example<a class="headerlink" href="#id27" title="Link to this heading">¶</a></h3>
+<section id="id25">
+<h3>Example<a class="headerlink" href="#id25" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conference_join&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;conference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;367e0e7a-3a8c-11eb-bb08-f3c3f059cfbe&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conference_join"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"conference_id"</span><span class="p">:</span> <span class="s2">"367e0e7a-3a8c-11eb-bb08-f3c3f059cfbe"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1427,18 +1390,18 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="connect">
 <span id="flow-struct-action-connect"></span><h2>Connect<a class="headerlink" href="#connect" title="Link to this heading">¶</a></h2>
 <p>Originate to the other destination(s) and connect to them each other.</p>
-<section id="id28">
-<h3>Parameters<a class="headerlink" href="#id28" title="Link to this heading">¶</a></h3>
+<section id="id26">
+<h3>Parameters<a class="headerlink" href="#id26" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;connect&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"connect"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span><span class="o">...</span><span class="p">},</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
             <span class="o">...</span>
         <span class="p">],</span>
-        <span class="s2">&quot;early_media&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;relay_reason&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;anonymous&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">"early_media"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"relay_reason"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"anonymous"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1451,19 +1414,19 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">anonymous</span></code> (String, Optional): Controls anonymous caller ID for the outbound PSTN leg. One of: <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> (always hide caller ID), <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> (always show), <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (inherit from incoming call’s Privacy header). Default: <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>. Only affects PSTN destinations (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>).</p></li>
 </ul>
 </section>
-<section id="id29">
-<h3>Example<a class="headerlink" href="#id29" title="Link to this heading">¶</a></h3>
+<section id="id27">
+<h3>Example<a class="headerlink" href="#id27" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;connect&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+11111111111111&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"connect"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
+            <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+11111111111111"</span>
         <span class="p">},</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
-                <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+222222222222222&quot;</span>
+                <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"tel"</span><span class="p">,</span>
+                <span class="s2">"target"</span><span class="p">:</span> <span class="s2">"+222222222222222"</span>
             <span class="p">}</span>
         <span class="p">]</span>
     <span class="p">}</span>
@@ -1475,14 +1438,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="conversation-send">
 <span id="flow-struct-action-conversation-send"></span><h2>Conversation send<a class="headerlink" href="#conversation-send" title="Link to this heading">¶</a></h2>
 <p>Send the message to the conversation.</p>
-<section id="id30">
-<h3>Parameters<a class="headerlink" href="#id30" title="Link to this heading">¶</a></h3>
+<section id="id28">
+<h3>Parameters<a class="headerlink" href="#id28" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;sync&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"sync"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1493,14 +1456,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the flow waits until the message is delivered. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, the message is sent asynchronously and the flow continues immediately. Default: <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 </ul>
 </section>
-<section id="id31">
-<h3>Example<a class="headerlink" href="#id31" title="Link to this heading">¶</a></h3>
+<section id="id29">
+<h3>Example<a class="headerlink" href="#id29" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b5ef5e64-f7ca-11ec-bbe9-9f74186a2a72&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;hello world, this is test message.&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;sync&quot;</span><span class="p">:</span> <span class="n">false</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"conversation_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"conversation_id"</span><span class="p">:</span> <span class="s2">"b5ef5e64-f7ca-11ec-bbe9-9f74186a2a72"</span><span class="p">,</span>
+        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"hello world, this is test message."</span><span class="p">,</span>
+        <span class="s2">"sync"</span><span class="p">:</span> <span class="n">false</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1510,14 +1473,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="digits-receive">
 <span id="flow-struct-action-digits-receive"></span><h2>Digits Receive<a class="headerlink" href="#digits-receive" title="Link to this heading">¶</a></h2>
 <p>Receives the digits for given duration or numbers.</p>
-<section id="id32">
-<h3>Parameters<a class="headerlink" href="#id32" title="Link to this heading">¶</a></h3>
+<section id="id30">
+<h3>Parameters<a class="headerlink" href="#id30" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"digits_receive"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"length"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1528,14 +1491,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Termination key. If set, this DTMF key (e.g., <code class="docutils literal notranslate"><span class="pre">#</span></code>) ends digit collection immediately. The termination key is included in the resulting <code class="docutils literal notranslate"><span class="pre">voipbin.call.digits</span></code> variable value.</p></li>
 </ul>
 </section>
-<section id="id33">
-<h3>Example<a class="headerlink" href="#id33" title="Link to this heading">¶</a></h3>
+<section id="id31">
+<h3>Example<a class="headerlink" href="#id31" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_receive&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
-        <span class="s2">&quot;length&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
-        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;#&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"digits_receive"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
+        <span class="s2">"length"</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"#"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1545,14 +1508,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="digits-send">
 <span id="flow-struct-action-digits-send"></span><h2>Digits Send<a class="headerlink" href="#digits-send" title="Link to this heading">¶</a></h2>
 <p>Sends the digits with given duration and interval.</p>
-<section id="id34">
-<h3>Parameters<a class="headerlink" href="#id34" title="Link to this heading">¶</a></h3>
+<section id="id32">
+<h3>Parameters<a class="headerlink" href="#id32" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;digits&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;interval&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"digits_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"digits"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"interval"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1563,14 +1526,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">interval</span></code> (Integer): Interval between sending consecutive keys in milliseconds. Allowed range: 0-5000.</p></li>
 </ul>
 </section>
-<section id="id35">
-<h3>Example<a class="headerlink" href="#id35" title="Link to this heading">¶</a></h3>
+<section id="id33">
+<h3>Example<a class="headerlink" href="#id33" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;digits_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;digits&quot;</span><span class="p">:</span> <span class="s2">&quot;1234567890&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">500</span><span class="p">,</span>
-        <span class="s2">&quot;interval&quot;</span><span class="p">:</span> <span class="mi">500</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"digits_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"digits"</span><span class="p">:</span> <span class="s2">"1234567890"</span><span class="p">,</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">500</span><span class="p">,</span>
+        <span class="s2">"interval"</span><span class="p">:</span> <span class="mi">500</span>
     <span class="p">}</span>
 <span class="p">},</span>
 </pre></div>
@@ -1580,12 +1543,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="echo">
 <span id="flow-struct-action-echo"></span><h2>Echo<a class="headerlink" href="#echo" title="Link to this heading">¶</a></h2>
 <p>Echoing the call.</p>
-<section id="id36">
-<h3>Parameters<a class="headerlink" href="#id36" title="Link to this heading">¶</a></h3>
+<section id="id34">
+<h3>Parameters<a class="headerlink" href="#id34" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;echo&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"echo"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1594,12 +1557,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Echo duration in milliseconds.</p></li>
 </ul>
 </section>
-<section id="id37">
-<h3>Example<a class="headerlink" href="#id37" title="Link to this heading">¶</a></h3>
+<section id="id35">
+<h3>Example<a class="headerlink" href="#id35" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;echo&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">30000</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"echo"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">30000</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1609,20 +1572,20 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="email-send">
 <span id="flow-struct-action-email-send"></span><h2>Email send<a class="headerlink" href="#email-send" title="Link to this heading">¶</a></h2>
 <p>Send an email.</p>
-<section id="id38">
-<h3>Parameters<a class="headerlink" href="#id38" title="Link to this heading">¶</a></h3>
+<section id="id36">
+<h3>Parameters<a class="headerlink" href="#id36" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;email_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"email_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="o">...</span>
             <span class="p">},</span>
             <span class="o">...</span>
         <span class="p">],</span>
-        <span class="s2">&quot;subject&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;content&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;attachments&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"subject"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"content"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"attachments"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="o">...</span>
             <span class="p">},</span>
@@ -1643,20 +1606,20 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="external-media-start">
 <span id="flow-struct-action-external-media-start"></span><h2>External Media Start<a class="headerlink" href="#external-media-start" title="Link to this heading">¶</a></h2>
 <p>Start the external media.</p>
-<section id="id39">
-<h3>Parameters<a class="headerlink" href="#id39" title="Link to this heading">¶</a></h3>
+<section id="id37">
+<h3>Parameters<a class="headerlink" href="#id37" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;external_host&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;encapsulation&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;transport&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;transport_data&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;connection_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction_listen&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction_speak&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"external_media_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"external_host"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"encapsulation"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"transport"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"transport_data"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"connection_type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"format"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction_listen"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction_speak"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"data"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1683,10 +1646,10 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="external-media-stop">
 <span id="flow-struct-action-external-media-stop"></span><h2>External Media Stop<a class="headerlink" href="#external-media-stop" title="Link to this heading">¶</a></h2>
 <p>Stop the external media.</p>
-<section id="id40">
-<h3>Parameters<a class="headerlink" href="#id40" title="Link to this heading">¶</a></h3>
+<section id="id38">
+<h3>Parameters<a class="headerlink" href="#id38" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_stop&quot;</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"external_media_stop"</span><span class="p">,</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1695,13 +1658,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="fetch">
 <span id="flow-struct-action-fetch"></span><h2>Fetch<a class="headerlink" href="#fetch" title="Link to this heading">¶</a></h2>
 <p>Fetch the next flow from the remote.</p>
-<section id="id41">
-<h3>Parameters<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
+<section id="id39">
+<h3>Parameters<a class="headerlink" href="#id39" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;event_url&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;event_method&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"fetch"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"event_url"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"event_method"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1711,13 +1674,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">event_method</span></code> (enum string): HTTP method to use for the fetch request. Values: <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span></code>.</p></li>
 </ul>
 </section>
-<section id="id42">
-<h3>Example<a class="headerlink" href="#id42" title="Link to this heading">¶</a></h3>
+<section id="id40">
+<h3>Example<a class="headerlink" href="#id40" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;event_method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;event_url&quot;</span><span class="p">:</span> <span class="s2">&quot;https://webhook.site/e47c9b40-662c-4d20-a288-6777360fa211&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"fetch"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"event_method"</span><span class="p">:</span> <span class="s2">"POST"</span><span class="p">,</span>
+        <span class="s2">"event_url"</span><span class="p">:</span> <span class="s2">"https://webhook.site/e47c9b40-662c-4d20-a288-6777360fa211"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1727,12 +1690,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="fetch-flow">
 <span id="flow-struct-action-fetch-flow"></span><h2>Fetch Flow<a class="headerlink" href="#fetch-flow" title="Link to this heading">¶</a></h2>
 <p>Fetch the next flow from the existing flow.</p>
-<section id="id43">
-<h3>Parameters<a class="headerlink" href="#id43" title="Link to this heading">¶</a></h3>
+<section id="id41">
+<h3>Parameters<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"fetch_flow"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"flow_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1741,12 +1704,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID): The ID of the flow to fetch actions from. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code> or the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>.</p></li>
 </ul>
 </section>
-<section id="id44">
-<h3>Example<a class="headerlink" href="#id44" title="Link to this heading">¶</a></h3>
+<section id="id42">
+<h3>Example<a class="headerlink" href="#id42" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;212a32a8-9529-11ec-8bf0-8b89df407b6e&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"fetch_flow"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"flow_id"</span><span class="p">:</span> <span class="s2">"212a32a8-9529-11ec-8bf0-8b89df407b6e"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1756,13 +1719,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="goto">
 <span id="flow-struct-action-goto"></span><h2>Goto<a class="headerlink" href="#goto" title="Link to this heading">¶</a></h2>
 <p>Move the action execution.</p>
-<section id="id45">
-<h3>Parameters<a class="headerlink" href="#id45" title="Link to this heading">¶</a></h3>
+<section id="id43">
+<h3>Parameters<a class="headerlink" href="#id43" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"goto"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"target_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"loop_count"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1772,13 +1735,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">loop_count</span></code> (Integer): Maximum number of times this goto will execute. After exceeding the count, the goto is skipped and execution continues to the next action. Always set this to prevent infinite loops.</p></li>
 </ul>
 </section>
-<section id="id46">
-<h3>Example<a class="headerlink" href="#id46" title="Link to this heading">¶</a></h3>
+<section id="id44">
+<h3>Example<a class="headerlink" href="#id44" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;ca4ddd74-9c8d-11ec-818d-d7cf1487e8df&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;loop_count&quot;</span><span class="p">:</span> <span class="mi">2</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"goto"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"target_id"</span><span class="p">:</span> <span class="s2">"ca4ddd74-9c8d-11ec-818d-d7cf1487e8df"</span><span class="p">,</span>
+        <span class="s2">"loop_count"</span><span class="p">:</span> <span class="mi">2</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1788,13 +1751,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="hangup">
 <span id="flow-struct-action-hangup"></span><h2>Hangup<a class="headerlink" href="#hangup" title="Link to this heading">¶</a></h2>
 <p>Hangup the call.</p>
-<section id="id47">
-<h3>Parameters<a class="headerlink" href="#id47" title="Link to this heading">¶</a></h3>
+<section id="id45">
+<h3>Parameters<a class="headerlink" href="#id45" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"reason"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"reference_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1804,10 +1767,10 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, optional): If set, hangs up the call with the same reason as this referenced call ID. This overwrites the <code class="docutils literal notranslate"><span class="pre">reason</span></code> option. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or a call-related variable (e.g., <code class="docutils literal notranslate"><span class="pre">${voipbin.call.id}</span></code>).</p></li>
 </ul>
 </section>
-<section id="id48">
-<h3>Example<a class="headerlink" href="#id48" title="Link to this heading">¶</a></h3>
+<section id="id46">
+<h3>Example<a class="headerlink" href="#id46" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"hangup"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1817,20 +1780,20 @@ It checks the call’s status and if it matched with condition then move to the 
 <span id="flow-struct-action-interpret-start"></span><h2>Interpret start<a class="headerlink" href="#interpret-start" title="Link to this heading">¶</a></h2>
 <p>Start the real-time voice interpretation of the call of the activeflow. Only that call is controlled. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is relative to that call: <code class="docutils literal notranslate"><span class="pre">out</span></code> (default) translates its speech into
 <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> for the other party, <code class="docutils literal notranslate"><span class="pre">in</span></code> translates the speech of the other party into <code class="docutils literal notranslate"><span class="pre">language</span></code> for that call, and <code class="docutils literal notranslate"><span class="pre">both</span></code> does both (and uses two of the concurrent interpretation limit). The call of the activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p>
-<section id="id49">
-<h3>Parameters<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
+<section id="id47">
+<h3>Parameters<a class="headerlink" href="#id47" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;keep_original_audio&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;original_attenuation_db&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;stt_provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;peer_voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"interpret_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"peer_language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"keep_original_audio"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"original_attenuation_db"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"stt_provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"peer_voice_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"voice_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1847,13 +1810,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (String, Optional): <code class="docutils literal notranslate"><span class="pre">out</span></code> (default), <code class="docutils literal notranslate"><span class="pre">in</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code>, relative to the call of the activeflow. See <a class="reference internal" href="interpret_overview.html#interpret-overview-direction"><span class="std std-ref">Direction</span></a>.</p></li>
 </ul>
 </section>
-<section id="id50">
-<h3>Example<a class="headerlink" href="#id50" title="Link to this heading">¶</a></h3>
+<section id="id48">
+<h3>Example<a class="headerlink" href="#id48" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;peer_language&quot;</span><span class="p">:</span> <span class="s2">&quot;es-ES&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"interpret_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span><span class="p">,</span>
+        <span class="s2">"peer_language"</span><span class="p">:</span> <span class="s2">"es-ES"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1863,10 +1826,10 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="interpret-stop">
 <span id="flow-struct-action-interpret-stop"></span><h2>Interpret stop<a class="headerlink" href="#interpret-stop" title="Link to this heading">¶</a></h2>
 <p>Stop the real-time voice interpretation of the call of the activeflow only. The interpretation of the other call is not stopped. Nothing happens when there is none.</p>
-<section id="id51">
-<h3>Parameters<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h3>
+<section id="id49">
+<h3>Parameters<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_stop&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"interpret_stop"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1875,16 +1838,16 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="media-stream-start">
 <span id="flow-struct-action-media-stream-start"></span><h2>Media Stream Start<a class="headerlink" href="#media-stream-start" title="Link to this heading">¶</a></h2>
 <p>Open a push media stream: VoIPBin connects to your <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL and exchanges the call audio with it. The action does not wait for the stream to end. Call only. See <a class="reference internal" href="mediastream_overview.html#mediastream-overview"><span class="std std-ref">Media Stream Overview</span></a> for the message format.</p>
-<section id="id52">
-<h3>Parameters<a class="headerlink" href="#id52" title="Link to this heading">¶</a></h3>
+<section id="id50">
+<h3>Parameters<a class="headerlink" href="#id50" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;media_stream_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;media_mode&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction_listen&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction_speak&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;custom&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"media_stream_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"url"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"media_mode"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction_listen"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction_speak"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"custom"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -1902,23 +1865,23 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="message-send">
 <span id="flow-struct-action-message-send"></span><h2>Message send<a class="headerlink" href="#message-send" title="Link to this heading">¶</a></h2>
 <p>Send a message.</p>
-<section id="id53">
-<h3>Parameters<a class="headerlink" href="#id53" title="Link to this heading">¶</a></h3>
+<section id="id51">
+<h3>Parameters<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;message_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"message_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
             <span class="o">...</span>
         <span class="p">},</span>
-        <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="s2">"destinations"</span><span class="p">:</span> <span class="p">[</span>
             <span class="p">{</span>
                 <span class="o">...</span>
             <span class="p">},</span>
             <span class="o">...</span>
         <span class="p">],</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;medias&quot;</span><span class="p">:</span> <span class="p">[</span>
-            <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"medias"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
             <span class="o">...</span>
         <span class="p">]</span>
     <span class="p">}</span>
@@ -1936,18 +1899,18 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="mute">
 <span id="flow-struct-action-mute"></span><h2>Mute<a class="headerlink" href="#mute" title="Link to this heading">¶</a></h2>
 <p>Mute the call.</p>
-<section id="id54">
-<h3>Parameters<a class="headerlink" href="#id54" title="Link to this heading">¶</a></h3>
+<section id="id52">
+<h3>Parameters<a class="headerlink" href="#id52" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;mute&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mute"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </section>
-<section id="id55">
-<h3>Example<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
+<section id="id53">
+<h3>Example<a class="headerlink" href="#id53" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;mute&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"mute"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -1956,13 +1919,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="play">
 <span id="flow-struct-action-play"></span><h2>Play<a class="headerlink" href="#play" title="Link to this heading">¶</a></h2>
 <p>Plays the linked file.</p>
-<section id="id56">
-<h3>Parameters<a class="headerlink" href="#id56" title="Link to this heading">¶</a></h3>
+<section id="id54">
+<h3>Parameters<a class="headerlink" href="#id54" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;play&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;stream_urls&quot;</span><span class="p">:</span> <span class="p">[</span>
-            <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"play"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"stream_urls"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
             <span class="o">...</span>
         <span class="p">]</span>
     <span class="p">}</span>
@@ -1973,13 +1936,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">stream_urls</span></code> (Array of String): Array of audio file URLs to play sequentially. Supported formats include WAV, MP3. URLs must be publicly accessible.</p></li>
 </ul>
 </section>
-<section id="id57">
-<h3>Example<a class="headerlink" href="#id57" title="Link to this heading">¶</a></h3>
+<section id="id55">
+<h3>Example<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;play&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;stream_urls&quot;</span><span class="p">:</span> <span class="p">[</span>
-            <span class="s2">&quot;https://github.com/pchero/asterisk-medias/raw/master/samples_codec/pcm_samples/example-mono_16bit_8khz_pcm.wav&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"play"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"stream_urls"</span><span class="p">:</span> <span class="p">[</span>
+            <span class="s2">"https://github.com/pchero/asterisk-medias/raw/master/samples_codec/pcm_samples/example-mono_16bit_8khz_pcm.wav"</span>
         <span class="p">]</span>
     <span class="p">}</span>
 <span class="p">}</span>
@@ -1990,12 +1953,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="queue-join">
 <span id="flow-struct-action-queue-join"></span><h2>Queue Join<a class="headerlink" href="#queue-join" title="Link to this heading">¶</a></h2>
 <p>Join to the queue.</p>
-<section id="id58">
-<h3>Parameters<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>
+<section id="id56">
+<h3>Parameters<a class="headerlink" href="#id56" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"queue_join"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"queue_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2004,12 +1967,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">queue_id</span></code> (UUID): Target queue ID to join. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code> or the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>.</p></li>
 </ul>
 </section>
-<section id="id59">
-<h3>Example<a class="headerlink" href="#id59" title="Link to this heading">¶</a></h3>
+<section id="id57">
+<h3>Example<a class="headerlink" href="#id57" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;queue_id&quot;</span><span class="p">:</span> <span class="s2">&quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"queue_join"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"queue_id"</span><span class="p">:</span> <span class="s2">"99bf739a-932f-433c-b1bf-103d33d7e9bb"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2019,17 +1982,17 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="recording-start">
 <span id="flow-struct-action-recording-start"></span><h2>Recording Start<a class="headerlink" href="#recording-start" title="Link to this heading">¶</a></h2>
 <p>Starts the call recording.</p>
-<section id="id60">
-<h3>Parameters<a class="headerlink" href="#id60" title="Link to this heading">¶</a></h3>
+<section id="id58">
+<h3>Parameters<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;end_of_silence&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;end_of_key&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;beep_start&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"recording_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"format"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"end_of_silence"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"end_of_key"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"beep_start"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"on_end_flow_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2043,12 +2006,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the recording ends.</p></li>
 </ul>
 </section>
-<section id="id61">
-<h3>Example<a class="headerlink" href="#id61" title="Link to this heading">¶</a></h3>
+<section id="id59">
+<h3>Example<a class="headerlink" href="#id59" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;format&quot;</span><span class="p">:</span> <span class="s2">&quot;wav&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"recording_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"format"</span><span class="p">:</span> <span class="s2">"wav"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2058,18 +2021,18 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="recording-stop">
 <span id="flow-struct-action-recording-stop"></span><h2>Recording Stop<a class="headerlink" href="#recording-stop" title="Link to this heading">¶</a></h2>
 <p>Stops the call recording.</p>
-<section id="id62">
-<h3>Parameters<a class="headerlink" href="#id62" title="Link to this heading">¶</a></h3>
+<section id="id60">
+<h3>Parameters<a class="headerlink" href="#id60" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_stop&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"recording_stop"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </section>
-<section id="id63">
-<h3>Example<a class="headerlink" href="#id63" title="Link to this heading">¶</a></h3>
+<section id="id61">
+<h3>Example<a class="headerlink" href="#id61" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_stop&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"recording_stop"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -2078,12 +2041,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="sleep">
 <span id="flow-struct-action-sleep"></span><h2>Sleep<a class="headerlink" href="#sleep" title="Link to this heading">¶</a></h2>
 <p>Sleep the call.</p>
-<section id="id64">
-<h3>Parameters<a class="headerlink" href="#id64" title="Link to this heading">¶</a></h3>
+<section id="id62">
+<h3>Parameters<a class="headerlink" href="#id62" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sleep&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"sleep"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2097,17 +2060,17 @@ It checks the call’s status and if it matched with condition then move to the 
 <span id="flow-struct-action-sms-code-issue"></span><h2>SMS code issue<a class="headerlink" href="#sms-code-issue" title="Link to this heading">¶</a></h2>
 <p>Send a numeric verification code (6 digits by default, 4 to 8 with <code class="docutils literal notranslate"><span class="pre">code_length</span></code>) by SMS to a phone number that a webchat visitor entered, and keep the code for the webchat conversation. Use it together with <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> to learn that the visitor of the chat owns the phone number.</p>
 <p>The action runs in flows that are triggered by a webchat conversation (the flow of a webchat widget). In any other flow it does nothing but write <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code>. It never stops the flow: a failure is a normal result that the flow branches on.</p>
-<section id="id65">
-<h3>Parameters<a class="headerlink" href="#id65" title="Link to this heading">¶</a></h3>
+<section id="id63">
+<h3>Parameters<a class="headerlink" href="#id63" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_issue&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;phone_number&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"sms_code_issue"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"phone_number"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"source"</span><span class="p">:</span> <span class="p">{</span>
             <span class="o">...</span>
         <span class="p">},</span>
-        <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
-        <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="s2">"code_length"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">"message"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2162,12 +2125,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="sms-code-verify">
 <span id="flow-struct-action-sms-code-verify"></span><h2>SMS code verify<a class="headerlink" href="#sms-code-verify" title="Link to this heading">¶</a></h2>
 <p>Check the verification code that the webchat visitor entered against the code issued to the same conversation by <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>.</p>
-<section id="id66">
-<h3>Parameters<a class="headerlink" href="#id66" title="Link to this heading">¶</a></h3>
+<section id="id64">
+<h3>Parameters<a class="headerlink" href="#id64" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_verify&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;code&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"sms_code_verify"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"code"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2177,8 +2140,8 @@ It checks the call’s status and if it matched with condition then move to the 
 </ul>
 <p>The text that the visitor entered stays in the conversation history, in the webhooks of the conversation messages and in the executed actions of the activeflow. A code can be used once and is void after 3 wrong tries or 5 minutes.</p>
 </section>
-<section id="id67">
-<h3>Variables<a class="headerlink" href="#id67" title="Link to this heading">¶</a></h3>
+<section id="id65">
+<h3>Variables<a class="headerlink" href="#id65" title="Link to this heading">¶</a></h3>
 <p>The result is written to these variables. The action reads the stored state each time it runs, not the variables of the activeflow.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.result</span></code>:</p>
@@ -2214,12 +2177,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="stream-echo">
 <span id="flow-struct-action-stream-echo"></span><h2>Stream Echo<a class="headerlink" href="#stream-echo" title="Link to this heading">¶</a></h2>
 <p>Echoing the RTP stream including the digits receive.</p>
-<section id="id68">
-<h3>Parameters<a class="headerlink" href="#id68" title="Link to this heading">¶</a></h3>
+<section id="id66">
+<h3>Parameters<a class="headerlink" href="#id66" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stream_echo&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stream_echo"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2228,12 +2191,12 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Echo duration in milliseconds.</p></li>
 </ul>
 </section>
-<section id="id69">
-<h3>Example<a class="headerlink" href="#id69" title="Link to this heading">¶</a></h3>
+<section id="id67">
+<h3>Example<a class="headerlink" href="#id67" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stream_echo&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">10000</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"stream_echo"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"duration"</span><span class="p">:</span> <span class="mi">10000</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2243,17 +2206,17 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="talk">
 <span id="flow-struct-action-talk"></span><h2>Talk<a class="headerlink" href="#talk" title="Link to this heading">¶</a></h2>
 <p>Text to speech. SSML(<a class="reference external" href="https://www.w3.org/TR/speech-synthesis/">https://www.w3.org/TR/speech-synthesis/</a>) supported.</p>
-<section id="id70">
-<h3>Parameters<a class="headerlink" href="#id70" title="Link to this heading">¶</a></h3>
+<section id="id68">
+<h3>Parameters<a class="headerlink" href="#id68" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;voice_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;digits_handle&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;async&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"voice_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"digits_handle"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"async"</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2284,13 +2247,13 @@ It checks the call’s status and if it matched with condition then move to the 
 </table>
 </div>
 </section>
-<section id="id71">
-<h3>Example<a class="headerlink" href="#id71" title="Link to this heading">¶</a></h3>
+<section id="id69">
+<h3>Example<a class="headerlink" href="#id69" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello. Welcome to voipbin. This is test message. Please enjoy the voipbin service. Thank you. Bye&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"talk"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"text"</span><span class="p">:</span> <span class="s2">"Hello. Welcome to voipbin. This is test message. Please enjoy the voipbin service. Thank you. Bye"</span><span class="p">,</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2300,15 +2263,15 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="transcribe-recording">
 <span id="flow-struct-action-transcribe-recording"></span><h2>Transcribe recording<a class="headerlink" href="#transcribe-recording" title="Link to this heading">¶</a></h2>
 <p>Transcribe the call’s recordings.</p>
-<section id="id72">
-<h3>Parameters<a class="headerlink" href="#id72" title="Link to this heading">¶</a></h3>
+<section id="id70">
+<h3>Parameters<a class="headerlink" href="#id70" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_recording&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"transcribe_recording"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"on_end_flow_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2320,14 +2283,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the transcription ends.</p></li>
 </ul>
 </section>
-<section id="id73">
-<h3>Example<a class="headerlink" href="#id73" title="Link to this heading">¶</a></h3>
+<section id="id71">
+<h3>Example<a class="headerlink" href="#id71" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_recording&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;gcp&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"transcribe_recording"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span><span class="p">,</span>
+        <span class="s2">"provider"</span><span class="p">:</span> <span class="s2">"gcp"</span><span class="p">,</span>
+        <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"both"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2337,15 +2300,15 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="transcribe-start">
 <span id="flow-struct-action-transribe-start"></span><h2>Transcribe start<a class="headerlink" href="#transcribe-start" title="Link to this heading">¶</a></h2>
 <p>Start the STT(Speech to text) transcribe in realtime.</p>
-<section id="id74">
-<h3>Parameters<a class="headerlink" href="#id74" title="Link to this heading">¶</a></h3>
+<section id="id72">
+<h3>Parameters<a class="headerlink" href="#id72" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;on_end_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"transcribe_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"provider"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"on_end_flow_id"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2357,14 +2320,14 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the transcription ends.</p></li>
 </ul>
 </section>
-<section id="id75">
-<h3>Example<a class="headerlink" href="#id75" title="Link to this heading">¶</a></h3>
+<section id="id73">
+<h3>Example<a class="headerlink" href="#id73" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_start&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;provider&quot;</span><span class="p">:</span> <span class="s2">&quot;gcp&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;both&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"transcribe_start"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"language"</span><span class="p">:</span> <span class="s2">"en-US"</span><span class="p">,</span>
+        <span class="s2">"provider"</span><span class="p">:</span> <span class="s2">"gcp"</span><span class="p">,</span>
+        <span class="s2">"direction"</span><span class="p">:</span> <span class="s2">"both"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2374,18 +2337,18 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="transcribe-stop">
 <span id="flow-struct-action-transcribe-stop"></span><h2>Transcribe stop<a class="headerlink" href="#transcribe-stop" title="Link to this heading">¶</a></h2>
 <p>Stop the transcribe talk in realtime.</p>
-<section id="id76">
-<h3>Parameters<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h3>
+<section id="id74">
+<h3>Parameters<a class="headerlink" href="#id74" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"transcribe_stop"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </section>
-<section id="id77">
-<h3>Example<a class="headerlink" href="#id77" title="Link to this heading">¶</a></h3>
+<section id="id75">
+<h3>Example<a class="headerlink" href="#id75" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"transcribe_stop"</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -2394,13 +2357,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="variable-set">
 <span id="flow-struct-action-variable-set"></span><h2>Variable Set<a class="headerlink" href="#variable-set" title="Link to this heading">¶</a></h2>
 <p>Set a variable value for use in the flow.</p>
-<section id="id78">
-<h3>Parameters<a class="headerlink" href="#id78" title="Link to this heading">¶</a></h3>
+<section id="id76">
+<h3>Parameters<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"variable_set"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2410,13 +2373,13 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><p><code class="docutils literal notranslate"><span class="pre">value</span></code> (String): Variable value to set. Supports <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> substitution from existing variables.</p></li>
 </ul>
 </section>
-<section id="id79">
-<h3>Example<a class="headerlink" href="#id79" title="Link to this heading">¶</a></h3>
+<section id="id77">
+<h3>Example<a class="headerlink" href="#id77" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;key&quot;</span><span class="p">:</span> <span class="s2">&quot;Provider name&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;value&quot;</span><span class="p">:</span> <span class="s2">&quot;voipbin&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"variable_set"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"key"</span><span class="p">:</span> <span class="s2">"Provider name"</span><span class="p">,</span>
+        <span class="s2">"value"</span><span class="p">:</span> <span class="s2">"voipbin"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2426,22 +2389,22 @@ It checks the call’s status and if it matched with condition then move to the 
 <section id="webhook-send">
 <span id="flow-struct-action-webhook-send"></span><h2>Webhook send<a class="headerlink" href="#webhook-send" title="Link to this heading">¶</a></h2>
 <p>Send a webhook.</p>
-<section id="id80">
-<h3>Parameters<a class="headerlink" href="#id80" title="Link to this heading">¶</a></h3>
+<section id="id78">
+<h3>Parameters<a class="headerlink" href="#id78" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;sync&quot;</span><span class="p">:</span> <span class="n">boolean</span><span class="p">,</span>
-        <span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"webhook_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"sync"</span><span class="p">:</span> <span class="n">boolean</span><span class="p">,</span>
+        <span class="s2">"uri"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"method"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"data_type"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span><span class="p">,</span>
+        <span class="s2">"data"</span><span class="p">:</span> <span class="s2">"&lt;string&gt;"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the flow waits for the webhook response before continuing. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, the request is sent asynchronously and the flow continues immediately. Use <code class="docutils literal notranslate"><span class="pre">true</span></code> when you need response data for branching.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sync</span></code> (Boolean): If <code class="docutils literal notranslate"><span class="pre">true</span></code>, the flow waits until the request has been queued for delivery, then continues. If <code class="docutils literal notranslate"><span class="pre">false</span></code>, the request is queued in the background and the flow continues immediately. In both modes the flow does not wait for the remote server’s response and cannot use it.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">uri</span></code> (String): Destination URL. Must be a publicly accessible HTTPS endpoint.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> (enum string): HTTP method. Values: <code class="docutils literal notranslate"><span class="pre">POST</span></code>, <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">data_type</span></code> (String): Content-Type header value. Example: <code class="docutils literal notranslate"><span class="pre">application/json</span></code>.</p></li>
@@ -2450,19 +2413,19 @@ It checks the call’s status and if it matched with condition then move to the 
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When using <code class="docutils literal notranslate"><span class="pre">sync:</span> <span class="pre">true</span></code>, the webhook response can set flow variables. The response body is parsed and variables are set from the response fields. When using <code class="docutils literal notranslate"><span class="pre">sync:</span> <span class="pre">false</span></code>, no response data is available – use this for logging and fire-and-forget notifications.</p>
+<p><code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> does not set flow variables. The remote server’s response is never returned to the flow, with <code class="docutils literal notranslate"><span class="pre">sync</span></code> set to <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>. Use this action to notify external systems.</p>
 </div>
 </section>
-<section id="id81">
-<h3>Example<a class="headerlink" href="#id81" title="Link to this heading">¶</a></h3>
+<section id="id79">
+<h3>Example<a class="headerlink" href="#id79" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;sync&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
-        <span class="s2">&quot;uri&quot;</span><span class="p">:</span> <span class="s2">&quot;https://test.com&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;POST&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;data_type&quot;</span><span class="p">:</span> <span class="s2">&quot;application/json&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="s2">&quot;{</span><span class="se">\&quot;</span><span class="s2">destination_number</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{voipbin.call.destination.target}</span><span class="se">\&quot;</span><span class="s2">, </span><span class="se">\&quot;</span><span class="s2">source_number</span><span class="se">\&quot;</span><span class="s2">: </span><span class="se">\&quot;</span><span class="s2">$</span><span class="si">{voipbin.call.source.target}</span><span class="se">\&quot;</span><span class="s2">}&quot;</span>
+    <span class="s2">"type"</span><span class="p">:</span> <span class="s2">"webhook_send"</span><span class="p">,</span>
+    <span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">"sync"</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+        <span class="s2">"uri"</span><span class="p">:</span> <span class="s2">"https://test.com"</span><span class="p">,</span>
+        <span class="s2">"method"</span><span class="p">:</span> <span class="s2">"POST"</span><span class="p">,</span>
+        <span class="s2">"data_type"</span><span class="p">:</span> <span class="s2">"application/json"</span><span class="p">,</span>
+        <span class="s2">"data"</span><span class="p">:</span> <span class="s2">"{</span><span class="se">\"</span><span class="s2">destination_number</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">$</span><span class="si">{voipbin.call.destination.target}</span><span class="se">\"</span><span class="s2">, </span><span class="se">\"</span><span class="s2">source_number</span><span class="se">\"</span><span class="s2">: </span><span class="se">\"</span><span class="s2">$</span><span class="si">{voipbin.call.source.target}</span><span class="se">\"</span><span class="s2">}"</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -2589,174 +2552,169 @@ It checks the call’s status and if it matched with condition then move to the 
 <li><a class="reference internal" href="#id19">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#condition-call-status">Condition Call Status</a><ul>
+<li><a class="reference internal" href="#condition-datetime">Condition Datetime</a><ul>
 <li><a class="reference internal" href="#id20">Parameters</a></li>
 <li><a class="reference internal" href="#id21">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#condition-datetime">Condition Datetime</a><ul>
+<li><a class="reference internal" href="#condition-variable">Condition Variable</a><ul>
 <li><a class="reference internal" href="#id22">Parameters</a></li>
 <li><a class="reference internal" href="#id23">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#condition-variable">Condition Variable</a><ul>
+<li><a class="reference internal" href="#conference-join">Conference Join</a><ul>
 <li><a class="reference internal" href="#id24">Parameters</a></li>
 <li><a class="reference internal" href="#id25">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#conference-join">Conference Join</a><ul>
+<li><a class="reference internal" href="#connect">Connect</a><ul>
 <li><a class="reference internal" href="#id26">Parameters</a></li>
 <li><a class="reference internal" href="#id27">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#connect">Connect</a><ul>
+<li><a class="reference internal" href="#conversation-send">Conversation send</a><ul>
 <li><a class="reference internal" href="#id28">Parameters</a></li>
 <li><a class="reference internal" href="#id29">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#conversation-send">Conversation send</a><ul>
+<li><a class="reference internal" href="#digits-receive">Digits Receive</a><ul>
 <li><a class="reference internal" href="#id30">Parameters</a></li>
 <li><a class="reference internal" href="#id31">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#digits-receive">Digits Receive</a><ul>
+<li><a class="reference internal" href="#digits-send">Digits Send</a><ul>
 <li><a class="reference internal" href="#id32">Parameters</a></li>
 <li><a class="reference internal" href="#id33">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#digits-send">Digits Send</a><ul>
+<li><a class="reference internal" href="#echo">Echo</a><ul>
 <li><a class="reference internal" href="#id34">Parameters</a></li>
 <li><a class="reference internal" href="#id35">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#echo">Echo</a><ul>
-<li><a class="reference internal" href="#id36">Parameters</a></li>
-<li><a class="reference internal" href="#id37">Example</a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#email-send">Email send</a><ul>
-<li><a class="reference internal" href="#id38">Parameters</a></li>
+<li><a class="reference internal" href="#id36">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#external-media-start">External Media Start</a><ul>
-<li><a class="reference internal" href="#id39">Parameters</a></li>
+<li><a class="reference internal" href="#id37">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#external-media-stop">External Media Stop</a><ul>
-<li><a class="reference internal" href="#id40">Parameters</a></li>
+<li><a class="reference internal" href="#id38">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#fetch">Fetch</a><ul>
+<li><a class="reference internal" href="#id39">Parameters</a></li>
+<li><a class="reference internal" href="#id40">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#fetch-flow">Fetch Flow</a><ul>
 <li><a class="reference internal" href="#id41">Parameters</a></li>
 <li><a class="reference internal" href="#id42">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#fetch-flow">Fetch Flow</a><ul>
+<li><a class="reference internal" href="#goto">Goto</a><ul>
 <li><a class="reference internal" href="#id43">Parameters</a></li>
 <li><a class="reference internal" href="#id44">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#goto">Goto</a><ul>
+<li><a class="reference internal" href="#hangup">Hangup</a><ul>
 <li><a class="reference internal" href="#id45">Parameters</a></li>
 <li><a class="reference internal" href="#id46">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#hangup">Hangup</a><ul>
+<li><a class="reference internal" href="#interpret-start">Interpret start</a><ul>
 <li><a class="reference internal" href="#id47">Parameters</a></li>
 <li><a class="reference internal" href="#id48">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#interpret-start">Interpret start</a><ul>
-<li><a class="reference internal" href="#id49">Parameters</a></li>
-<li><a class="reference internal" href="#id50">Example</a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#interpret-stop">Interpret stop</a><ul>
-<li><a class="reference internal" href="#id51">Parameters</a></li>
+<li><a class="reference internal" href="#id49">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#media-stream-start">Media Stream Start</a><ul>
-<li><a class="reference internal" href="#id52">Parameters</a></li>
+<li><a class="reference internal" href="#id50">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#message-send">Message send</a><ul>
-<li><a class="reference internal" href="#id53">Parameters</a></li>
+<li><a class="reference internal" href="#id51">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#mute">Mute</a><ul>
+<li><a class="reference internal" href="#id52">Parameters</a></li>
+<li><a class="reference internal" href="#id53">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#play">Play</a><ul>
 <li><a class="reference internal" href="#id54">Parameters</a></li>
 <li><a class="reference internal" href="#id55">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#play">Play</a><ul>
+<li><a class="reference internal" href="#queue-join">Queue Join</a><ul>
 <li><a class="reference internal" href="#id56">Parameters</a></li>
 <li><a class="reference internal" href="#id57">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#queue-join">Queue Join</a><ul>
+<li><a class="reference internal" href="#recording-start">Recording Start</a><ul>
 <li><a class="reference internal" href="#id58">Parameters</a></li>
 <li><a class="reference internal" href="#id59">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#recording-start">Recording Start</a><ul>
+<li><a class="reference internal" href="#recording-stop">Recording Stop</a><ul>
 <li><a class="reference internal" href="#id60">Parameters</a></li>
 <li><a class="reference internal" href="#id61">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#recording-stop">Recording Stop</a><ul>
-<li><a class="reference internal" href="#id62">Parameters</a></li>
-<li><a class="reference internal" href="#id63">Example</a></li>
-</ul>
-</li>
 <li><a class="reference internal" href="#sleep">Sleep</a><ul>
-<li><a class="reference internal" href="#id64">Parameters</a></li>
+<li><a class="reference internal" href="#id62">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#sms-code-issue">SMS code issue</a><ul>
-<li><a class="reference internal" href="#id65">Parameters</a></li>
+<li><a class="reference internal" href="#id63">Parameters</a></li>
 <li><a class="reference internal" href="#variables">Variables</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#sms-code-verify">SMS code verify</a><ul>
-<li><a class="reference internal" href="#id66">Parameters</a></li>
-<li><a class="reference internal" href="#id67">Variables</a></li>
+<li><a class="reference internal" href="#id64">Parameters</a></li>
+<li><a class="reference internal" href="#id65">Variables</a></li>
 <li><a class="reference internal" href="#verification-state-in-the-next-messages">Verification state in the next messages</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#stream-echo">Stream Echo</a><ul>
-<li><a class="reference internal" href="#id68">Parameters</a></li>
-<li><a class="reference internal" href="#id69">Example</a></li>
+<li><a class="reference internal" href="#id66">Parameters</a></li>
+<li><a class="reference internal" href="#id67">Example</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#talk">Talk</a><ul>
-<li><a class="reference internal" href="#id70">Parameters</a></li>
+<li><a class="reference internal" href="#id68">Parameters</a></li>
 <li><a class="reference internal" href="#digits-handle">Digits handle</a></li>
-<li><a class="reference internal" href="#id71">Example</a></li>
+<li><a class="reference internal" href="#id69">Example</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#transcribe-recording">Transcribe recording</a><ul>
+<li><a class="reference internal" href="#id70">Parameters</a></li>
+<li><a class="reference internal" href="#id71">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#transcribe-start">Transcribe start</a><ul>
 <li><a class="reference internal" href="#id72">Parameters</a></li>
 <li><a class="reference internal" href="#id73">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#transcribe-start">Transcribe start</a><ul>
+<li><a class="reference internal" href="#transcribe-stop">Transcribe stop</a><ul>
 <li><a class="reference internal" href="#id74">Parameters</a></li>
 <li><a class="reference internal" href="#id75">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#transcribe-stop">Transcribe stop</a><ul>
+<li><a class="reference internal" href="#variable-set">Variable Set</a><ul>
 <li><a class="reference internal" href="#id76">Parameters</a></li>
 <li><a class="reference internal" href="#id77">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#variable-set">Variable Set</a><ul>
+<li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
 <li><a class="reference internal" href="#id78">Parameters</a></li>
 <li><a class="reference internal" href="#id79">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
-<li><a class="reference internal" href="#id80">Parameters</a></li>
-<li><a class="reference internal" href="#id81">Example</a></li>
 </ul>
 </li>
 </ul>

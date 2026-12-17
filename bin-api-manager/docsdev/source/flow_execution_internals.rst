@@ -305,7 +305,6 @@ Variables are stored and resolved during flow execution:
     |   "voipbin.call.source.target": "+15551234567",                 |
     |   "voipbin.call.destination.target": "+15559876543",            |
     |   "voipbin.call.digits": "123",                                 |
-    |   "voipbin.call.status": "progressing",                         |
     |   "voipbin.recording.id": "rec-789",                            |
     |   "customer.tier": "premium",                 <- custom          |
     |   "order.id": "ORD-12345"                     <- custom          |
