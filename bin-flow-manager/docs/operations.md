@@ -158,6 +158,6 @@ Limits (constants in `models/verification`): code 5 minutes, 3 wrong codes, veri
 
 Metrics: `flow_manager_verification_issue_total{result}`, `flow_manager_verification_verify_total{result}`, `flow_manager_verification_widget_cap_total` (the first time a widget reaches the cap of a day; the widget id is in the warning log).
 
-Logs: the service logs at debug level, and the shared debug logs print the substituted action options and the variable maps. A logrus hook (`pkg/logredact`, registered in `initLog`) replaces the full phone number, the issued code and the code entered by the visitor with `[REDACTED]` in every log entry, so these values do not appear in the logs. The log level and the other variables are not changed.
+Logs: the service logs at debug level, and the shared debug logs print the substituted action options and the variable maps. A logrus hook (`pkg/logredact`, registered in `initLog`) replaces the full phone number, the issued code and the code entered by the visitor with `[REDACTED]` in the log entries (message, fields, errors, nested option and variable maps). The log level and the other variables are not changed. Known limits: a 6 digit or `+` phone shaped visitor message is also redacted in its variable, and the same input logged by other services or inside a free text sentence is not covered (see the design document, 3.11).
 
 If redis loses the keys, every conversation is `none` and the visitor asks for a new code. Deploying an older image makes the two action types skipped without an error, and `verify.*` variables are not set.

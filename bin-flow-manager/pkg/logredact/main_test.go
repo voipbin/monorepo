@@ -192,6 +192,80 @@ func Test_Fire_registered(t *testing.T) {
 	}
 }
 
+func Test_Fire_bytesKeysAndNumbers(t *testing.T) {
+	l, buf := testLogger(t)
+	Register(testPhone, testCode)
+
+	l.WithField("raw", []byte("code "+testCode+" ok")).
+		WithField("by_key", map[string]int{testPhone: 1}).
+		WithField("nested", map[string]any{"big": int64(9007199254740993), "text": testPhone}).
+		Debug("x")
+
+	out := buf.String()
+	for _, s := range []string{testPhone, testCode} {
+		if strings.Contains(out, s) {
+			t.Errorf("Wrong match. expect: %q is redacted, got: %s", s, out)
+		}
+	}
+	if !strings.Contains(out, "9007199254740993") {
+		t.Errorf("Wrong match. expect: the digits of a number are kept, got: %s", out)
+	}
+}
+
+func Test_Fire_nothingToRedact(t *testing.T) {
+	l, buf := testLogger(t)
+	Register(testCode)
+
+	type plain struct {
+		Name string `json:"name"`
+		N    int64  `json:"n"`
+	}
+	l.WithField("v", &plain{Name: "a", N: 9007199254740993}).Debug("x")
+
+	if !strings.Contains(buf.String(), "9007199254740993") {
+		t.Errorf("Wrong match. expect: the value is logged as it is, got: %s", buf.String())
+	}
+}
+
+func Test_Register_evictKeepsNewestAndIgnoresLong(t *testing.T) {
+	Reset()
+	t.Cleanup(func() {
+		Reset()
+		nowFunc = time.Now
+	})
+
+	base := time.Date(2026, 12, 17, 0, 0, 0, 0, time.UTC)
+	step := 0
+	nowFunc = func() time.Time { step++; return base.Add(time.Duration(step) * time.Millisecond) }
+
+	Register(strings.Repeat("9", maxLiteralLen+1))
+	if len(literals()) != 0 {
+		t.Errorf("Wrong match. expect: a long value is ignored")
+	}
+
+	for i := 0; i < registryMaxSize; i++ {
+		Register("value-" + time.Duration(i).String())
+	}
+	if len(literals()) != registryMaxSize {
+		t.Fatalf("Wrong match. expect: %d, got: %d", registryMaxSize, len(literals()))
+	}
+
+	Register("newest-value")
+	got := map[string]bool{}
+	for _, l := range literals() {
+		got[l] = true
+	}
+	if !got["newest-value"] {
+		t.Errorf("Wrong match. expect: the newest value is kept")
+	}
+	if got["value-"+time.Duration(0).String()] {
+		t.Errorf("Wrong match. expect: the value that expires first is dropped")
+	}
+	if !got["value-"+time.Duration(registryMaxSize-1).String()] {
+		t.Errorf("Wrong match. expect: the recent values are kept")
+	}
+}
+
 func Test_replaceLiterals_boundary(t *testing.T) {
 	Reset()
 	t.Cleanup(Reset)
@@ -261,5 +335,18 @@ func Test_Register_expireAndCap(t *testing.T) {
 func Test_Hook_levels(t *testing.T) {
 	if got := New().Levels(); len(got) != len(logrus.AllLevels) {
 		t.Errorf("Wrong match. expect: all levels, got: %v", got)
+	}
+}
+
+func Benchmark_Fire_plainAction(b *testing.B) {
+	Reset()
+	Register(testPhone, testCode)
+	h := New()
+	act := &action.Action{Type: action.TypeSleep, Option: map[string]any{"duration": 1000, "text": "hello"}}
+
+	b.ReportAllocs()
+	for i := 0; i < b.N; i++ {
+		e := &logrus.Entry{Message: "Executing action handle.", Data: logrus.Fields{"action": act, "activeflow_id": "x"}}
+		_ = h.Fire(e)
 	}
 }

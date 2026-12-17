@@ -287,7 +287,7 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 		log.Errorf("Could not parse the sms_code_verify option. err: %v", errOpt)
 		return only(verification.ResultError, verification.StateNone)
 	}
-	logredact.Register(opt.Code)
+	// a text that is not a code is not registered (the shared logs keep it as they do for any text).
 
 	if af.ReferenceType != activeflow.ReferenceTypeConversation {
 		return only(verification.ResultNotSupported, verification.StateNone)
@@ -298,6 +298,8 @@ func (h *activeflowHandler) smsCodeVerify(ctx context.Context, log *logrus.Entry
 	formatOK := smsCodeCodeRegex.MatchString(code)
 	if !formatOK {
 		code = ""
+	} else {
+		logredact.Register(code)
 	}
 
 	res, errVerify := h.db.VerificationVerify(ctx, af.ReferenceID, code, formatOK, smsCodeNow().UTC())

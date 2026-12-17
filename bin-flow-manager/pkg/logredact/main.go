@@ -9,8 +9,10 @@
 package logredact
 
 import (
+	"bytes"
 	"encoding/json"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -36,6 +38,7 @@ const (
 	registryTTL     = 2 * time.Hour
 	registryMaxSize = 4096
 	minLiteralLen   = 6
+	maxLiteralLen   = 64 // a value longer than a phone number or a code is not one of them
 )
 
 var (
@@ -52,30 +55,49 @@ var (
 )
 
 // Register makes the given values redacted wherever they appear in a log entry for a while. Values
-// shorter than 6 characters are ignored.
+// shorter than 6 or longer than 64 characters are ignored. When the registry is full the values that
+// expire first are dropped.
 func Register(values ...string) {
 	muRegistry.Lock()
 	defer muRegistry.Unlock()
 
 	now := nowFunc()
-	if len(registry) >= registryMaxSize {
-		for k, exp := range registry {
-			if now.After(exp) {
-				delete(registry, k)
-			}
-		}
-		if len(registry) >= registryMaxSize {
-			// fail closed on the content: the oldest knowledge is dropped, not the new value.
-			registry = map[string]time.Time{}
-		}
-	}
-
 	for _, v := range values {
 		v = strings.TrimSpace(v)
-		if len(v) < minLiteralLen {
+		if len(v) < minLiteralLen || len(v) > maxLiteralLen {
 			continue
 		}
+
+		if _, exist := registry[v]; !exist && len(registry) >= registryMaxSize {
+			evict(now)
+		}
 		registry[v] = now.Add(registryTTL)
+	}
+}
+
+// evict removes the expired values, and then a quarter of the values that expire first. The caller
+// holds the lock.
+func evict(now time.Time) {
+	for k, exp := range registry {
+		if now.After(exp) {
+			delete(registry, k)
+		}
+	}
+	if len(registry) < registryMaxSize {
+		return
+	}
+
+	type item struct {
+		key string
+		exp time.Time
+	}
+	items := make([]item, 0, len(registry))
+	for k, exp := range registry {
+		items = append(items, item{k, exp})
+	}
+	sort.Slice(items, func(a, b int) bool { return items[a].exp.Before(items[b].exp) })
+	for _, it := range items[:len(items)/4] {
+		delete(registry, it.key)
 	}
 }
 
@@ -142,6 +164,13 @@ func redactValue(v any, lits []string) (any, bool) {
 		return res, res != t
 	case bool, int, int8, int16, int32, int64, uint, uint8, uint16, uint32, uint64, float32, float64:
 		return v, false
+	case []byte:
+		str := string(t)
+		res := replaceLiterals(str, lits)
+		if res != str {
+			return res, true
+		}
+		return v, false
 	case error:
 		msg := t.Error()
 		res := replaceLiterals(msg, lits)
@@ -156,8 +185,15 @@ func redactValue(v any, lits []string) (any, bool) {
 		return v, false
 	}
 
+	// fast path: the value holds nothing that can be redacted.
+	if !mayHold(raw, lits) {
+		return v, false
+	}
+
 	var tree any
-	if err := json.Unmarshal(raw, &tree); err != nil {
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.UseNumber() // numbers keep their digits
+	if err := dec.Decode(&tree); err != nil {
 		return v, false
 	}
 
@@ -166,6 +202,34 @@ func redactValue(v any, lits []string) (any, bool) {
 		return v, false
 	}
 	return res, true
+}
+
+// markers are the texts that a value must have to be changed by the structural rules.
+var markers = [][]byte{
+	[]byte(keyVerifyPhoneNumber),
+	[]byte(keyMessageText),
+	[]byte(typeSMSCodeIssue),
+	[]byte(typeSMSCodeVerify),
+}
+
+// mayHold tells whether the JSON text may hold a value to redact. It is a cheap check; false
+// negatives are not possible because the registered values are checked in both the plain and the
+// JSON escaped form.
+func mayHold(raw []byte, lits []string) bool {
+	for _, m := range markers {
+		if bytes.Contains(raw, m) {
+			return true
+		}
+	}
+	for _, lit := range lits {
+		if bytes.Contains(raw, []byte(lit)) {
+			return true
+		}
+		if esc, err := json.Marshal(lit); err == nil && bytes.Contains(raw, esc[1:len(esc)-1]) {
+			return true
+		}
+	}
+	return false
 }
 
 // walk redacts a decoded JSON tree.
@@ -191,6 +255,15 @@ func walk(node any, lits []string) (any, bool) {
 		isSMSCodeAction := false
 		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify) {
 			isSMSCodeAction = true
+		}
+
+		// a registered value used as a key
+		for k, elem := range t {
+			if nk := replaceLiterals(k, lits); nk != k {
+				delete(t, k)
+				t[nk] = elem
+				changed = true
+			}
 		}
 
 		for k, elem := range t {
