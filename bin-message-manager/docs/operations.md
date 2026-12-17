@@ -143,6 +143,7 @@ The two provider tokens are read from environment variables, and only from there
 | `receipt_unmatched_total` | Counter | none | Delivery receipts that matched no message |
 | `dispatch_final_write_failed_total` | Counter | none | Dispatches whose final result could not be written (the targets stay `queued`) |
 | `event_dropped_total` | Counter | none | `message_updated` events dropped because the message could not be read |
+| `destination_rejected_total` | Counter | `reason` | Send requests refused by the destination check, once per request: `invalid_type`, `invalid_format`, `undetermined`, `no_config`, `empty`, `mismatch` |
 | `promoted_messages_total` | Counter | `segments` | Texts promoted to a text-only MMS |
 | `promoted_mms_total` | Counter | `provider`, `outcome` | MMS requests of promoted messages by outcome |
 | `promoted_fallback_total` | Counter | `reason`, `segments` | Targets of promoted messages sent as SMS segments (`ineligible`, `rejected`) |

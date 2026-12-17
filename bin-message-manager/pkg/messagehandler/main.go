@@ -206,6 +206,15 @@ var (
 		[]string{"result"},
 	)
 
+	promDestinationRejectedTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: metricsNamespace,
+			Name:      "destination_rejected_total",
+			Help:      "Total number of send requests refused by the destination check, by reason.",
+		},
+		[]string{"reason"},
+	)
+
 	promMMSMediaCheckSeconds = prometheus.NewHistogram(
 		prometheus.HistogramOpts{
 			Namespace: metricsNamespace,
@@ -232,5 +241,6 @@ func init() {
 		promPromotedMessagesTotal,
 		promPromotedMMSTotal,
 		promPromotedFallbackTotal,
+		promDestinationRejectedTotal,
 	)
 }

@@ -71,8 +71,9 @@ func prepareSource(source *commonaddress.Address) (*commonaddress.Address, error
 // The second result is the provider that owns the number (the provider_name of the number row that was read for
 // the check), so the order of the providers of the message is decided without another lookup.
 //
-// A failed lookup is an error and never a pass or a fallback.
-func (h *messageHandler) resolveSource(ctx context.Context, customerID uuid.UUID, prepared *commonaddress.Address) (*commonaddress.Address, nmnumber.ProviderName, error) {
+// cfgs are the outbound config rows of the customer, read once for the request by loadOutboundConfigs; they are used only
+// when prepared is nil. A failed lookup is an error and never a pass or a fallback.
+func (h *messageHandler) resolveSource(ctx context.Context, customerID uuid.UUID, prepared *commonaddress.Address, cfgs []cmoutboundconfig.OutboundConfig) (*commonaddress.Address, nmnumber.ProviderName, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "resolveSource",
 		"customer_id": customerID,
@@ -99,11 +100,6 @@ func (h *messageHandler) resolveSource(ctx context.Context, customerID uuid.UUID
 		return &res, num.ProviderName, nil
 	}
 
-	cfgs, err := h.reqHandler.CallV1OutboundConfigList(ctx, customerID, 1, "")
-	if err != nil {
-		log.Errorf("Could not get the outbound config. err: %v", err)
-		return nil, "", cerrors.Internal(commonoutline.ServiceNameMessageManager, "SOURCE_LOOKUP_FAILED", "The source could not be verified.").Wrap(err)
-	}
 	if !hasDefaultSource(cfgs) {
 		return nil, "", cerrors.InvalidArgument(commonoutline.ServiceNameMessageManager, "SOURCE_REQUIRED", "The source is required because the customer has no default outgoing source number.")
 	}

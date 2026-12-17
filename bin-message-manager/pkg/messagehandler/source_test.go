@@ -23,6 +23,16 @@ const (
 	testSourceDefault = "+15550100002"
 )
 
+// testWhitelist allows the countries of the destinations that the send tests use (the library reads the +1 test numbers
+// as vi).
+var testWhitelist = []string{"us", "vi", "kr", "gb"}
+
+// expectAllowAll expects the one read of the outbound config of the request, with a whitelist that allows the test
+// destinations and no default source number.
+func (f *sendFixture) expectAllowAll() *gomock.Call {
+	return f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{{DestinationWhitelist: testWhitelist}}, nil)
+}
+
 var (
 	testDefaultNumberID = uuid.FromStringOrNil("6c0b8a1e-3d52-4f6e-9b1a-0d7e2f4a5c11")
 	errTestRPC          = errors.New("rpc failed")
@@ -53,6 +63,7 @@ func (f *sendFixture) expectOutboundConfig(res []cmoutboundconfig.OutboundConfig
 
 // expectSourceOwned makes any source of the customer pass the ownership check, for the tests that are not about it.
 func (f *sendFixture) expectSourceOwned() {
+	f.expectAllowAll()
 	f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]nmnumber.Number{{}}, nil)
 }
 
@@ -172,7 +183,7 @@ func Test_resolveSource_supplied(t *testing.T) {
 			tt.expect(f)
 
 			src := &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned, TargetName: "main"}
-			res, _, err := f.handler.resolveSource(context.Background(), testCustomerID, src)
+			res, _, err := f.handler.resolveSource(context.Background(), testCustomerID, src, nil)
 
 			if tt.expectReason != "" {
 				if res != nil {
@@ -196,7 +207,7 @@ func Test_resolveSource_cancelledContext(t *testing.T) {
 	f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), gomock.Any()).Return(nil, context.Canceled)
 
 	src := &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}
-	res, _, err := f.handler.resolveSource(context.Background(), testCustomerID, src)
+	res, _, err := f.handler.resolveSource(context.Background(), testCustomerID, src, nil)
 	if res != nil {
 		t.Errorf("Wrong match. expect: nil, got: %v", res)
 	}
@@ -211,6 +222,7 @@ func Test_resolveSource_default(t *testing.T) {
 	tests := []struct {
 		name string
 
+		cfgs   []cmoutboundconfig.OutboundConfig
 		expect func(f *sendFixture)
 
 		expectReason string
@@ -218,39 +230,36 @@ func Test_resolveSource_default(t *testing.T) {
 	}{
 		{
 			"default number is used",
+			cfgWith(testDefaultNumberID),
 			func(f *sendFixture) {
-				f.expectOutboundConfig(cfgWith(testDefaultNumberID), nil)
 				f.expectNumberByID(testDefaultNumberID, []nmnumber.Number{{Number: testSourceDefault}}, nil)
 			},
 			"", "",
 		},
 		{
 			"no outbound config row",
-			func(f *sendFixture) { f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{}, nil) },
+			[]cmoutboundconfig.OutboundConfig{},
+			func(f *sendFixture) {},
 			"SOURCE_REQUIRED", cerrors.StatusInvalidArgument,
 		},
 		{
 			"default disabled with the nil id",
-			func(f *sendFixture) { f.expectOutboundConfig(cfgWith(uuid.Nil), nil) },
+			cfgWith(uuid.Nil),
+			func(f *sendFixture) {},
 			"SOURCE_REQUIRED", cerrors.StatusInvalidArgument,
 		},
 		{
 			"stale default (released, inactive, virtual or foreign)",
+			cfgWith(testDefaultNumberID),
 			func(f *sendFixture) {
-				f.expectOutboundConfig(cfgWith(testDefaultNumberID), nil)
 				f.expectNumberByID(testDefaultNumberID, []nmnumber.Number{}, nil)
 			},
 			"DEFAULT_SOURCE_INVALID", cerrors.StatusFailedPrecondition,
 		},
 		{
-			"outbound config lookup error",
-			func(f *sendFixture) { f.expectOutboundConfig(nil, errTestRPC) },
-			"SOURCE_LOOKUP_FAILED", cerrors.StatusInternal,
-		},
-		{
 			"default number lookup error",
+			cfgWith(testDefaultNumberID),
 			func(f *sendFixture) {
-				f.expectOutboundConfig(cfgWith(testDefaultNumberID), nil)
 				f.expectNumberByID(testDefaultNumberID, nil, errTestRPC)
 			},
 			"SOURCE_LOOKUP_FAILED", cerrors.StatusInternal,
@@ -262,7 +271,7 @@ func Test_resolveSource_default(t *testing.T) {
 			f := newSendFixture(t)
 			tt.expect(f)
 
-			res, _, err := f.handler.resolveSource(context.Background(), testCustomerID, nil)
+			res, _, err := f.handler.resolveSource(context.Background(), testCustomerID, nil, tt.cfgs)
 
 			if tt.expectReason != "" {
 				if res != nil {
@@ -282,23 +291,6 @@ func Test_resolveSource_default(t *testing.T) {
 	}
 }
 
-func Test_normalizeDestinations(t *testing.T) {
-	dests := []commonaddress.Address{
-		{Type: commonaddress.TypeTel, Target: " +1 555 010 0003 "},
-		{Type: commonaddress.TypeTel, Target: "+1-555-010-0004"},
-		{Type: commonaddress.TypeTel, Target: "Acme"},
-	}
-
-	normalizeDestinations(dests)
-
-	expect := []string{"+15550100003", "+15550100004", "Acme"}
-	for i, d := range dests {
-		if d.Target != expect[i] {
-			t.Errorf("Wrong match. index: %d, expect: %s, got: %s", i, expect[i], d.Target)
-		}
-	}
-}
-
 // Test_Send_sourceRejected checks that a rejected sender ends Send before the balance check, the create and the
 // dispatch (the mocks fail the test on any other call), and that the identity gate still runs first.
 func Test_Send_sourceRejected(t *testing.T) {
@@ -315,10 +307,11 @@ func Test_Send_sourceRejected(t *testing.T) {
 	}{
 		{"invalid format needs no rpc", &commonaddress.Address{Type: commonaddress.TypeTel, Target: "Acme"}, func(f *sendFixture) {}, cerrors.StatusInvalidArgument, "SOURCE_INVALID"},
 		{"not owned", &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}, func(f *sendFixture) {
+			f.expectAllowAll()
 			f.expectNumberByNumber(testSourceOwned, []nmnumber.Number{}, nil)
 		}, cerrors.StatusPermissionDenied, "SOURCE_NOT_OWNED"},
 		{"missing and no default", nil, func(f *sendFixture) {
-			f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{}, nil)
+			f.expectAllowAll()
 		}, cerrors.StatusInvalidArgument, "SOURCE_REQUIRED"},
 	}
 
@@ -367,7 +360,7 @@ func Test_Send_createdWithResolvedSource(t *testing.T) {
 			"default number for a missing source",
 			&commonaddress.Address{},
 			func(f *sendFixture) {
-				f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID}}, nil)
+				f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID, DestinationWhitelist: testWhitelist}}, nil)
 				f.expectNumberByID(testDefaultNumberID, []nmnumber.Number{{Number: testSourceDefault}}, nil)
 			},
 			commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceDefault},
@@ -376,6 +369,7 @@ func Test_Send_createdWithResolvedSource(t *testing.T) {
 			"canonical form of a supplied number",
 			&commonaddress.Address{Type: commonaddress.TypeTel, Target: "+1 (555) 010-0001", TargetName: "main"},
 			func(f *sendFixture) {
+				f.expectAllowAll()
 				f.expectNumberByNumber(testSourceOwned, []nmnumber.Number{{Number: testSourceOwned}}, nil)
 			},
 			commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned, TargetName: "main"},
@@ -413,7 +407,13 @@ func Test_Send_createdWithResolvedSource(t *testing.T) {
 	}
 }
 
+// expectAllowAll expects the one read of the outbound config of the request, see sendFixture.expectAllowAll.
+func (f *sendMMSFixture) expectAllowAll() {
+	f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DestinationWhitelist: testWhitelist}}, nil)
+}
+
 func (f *sendMMSFixture) expectSourceOwned() {
+	f.expectAllowAll()
 	f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]nmnumber.Number{{}}, nil)
 }
 
@@ -433,13 +433,15 @@ func Test_SendMMS_sourceRejected(t *testing.T) {
 	}{
 		{"invalid format needs no rpc", &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+Acme1234567"}, func(f *sendMMSFixture) {}, cerrors.StatusInvalidArgument, "SOURCE_INVALID"},
 		{"not owned", &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}, func(f *sendMMSFixture) {
+			f.expectAllowAll()
 			f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), ownedFilter(nmnumber.FieldNumber, testSourceOwned)).Return([]nmnumber.Number{}, nil)
 		}, cerrors.StatusPermissionDenied, "SOURCE_NOT_OWNED"},
 		{"lookup failed", &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}, func(f *sendMMSFixture) {
+			f.expectAllowAll()
 			f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), gomock.Any()).Return(nil, errTestRPC)
 		}, cerrors.StatusInternal, "SOURCE_LOOKUP_FAILED"},
 		{"stale default", nil, func(f *sendMMSFixture) {
-			f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID}}, nil)
+			f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID, DestinationWhitelist: testWhitelist}}, nil)
 			f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), ownedFilter(nmnumber.FieldID, testDefaultNumberID)).Return([]nmnumber.Number{}, nil)
 		}, cerrors.StatusFailedPrecondition, "DEFAULT_SOURCE_INVALID"},
 	}
@@ -466,7 +468,7 @@ func Test_SendMMS_createdWithDefaultSource(t *testing.T) {
 	f.expectVerifiedCustomer()
 
 	gomock.InOrder(
-		f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID}}, nil),
+		f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID, DestinationWhitelist: testWhitelist}}, nil),
 		f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), ownedFilter(nmnumber.FieldID, testDefaultNumberID)).Return([]nmnumber.Number{{Number: testSourceDefault}}, nil),
 		f.req.EXPECT().StorageV1FileGet(gomock.Any(), testMediaID1).Return(testMediaFile(testMediaID1, testCustomerID, "a.png", 10), nil),
 	)

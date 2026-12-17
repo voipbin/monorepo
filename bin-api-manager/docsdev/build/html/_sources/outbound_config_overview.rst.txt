@@ -11,11 +11,11 @@ OutboundConfig Overview
 
 OutboundConfig controls per-customer outbound call behaviour:
 
-- ``destination_whitelist`` — ISO 3166 alpha-2 country codes permitted for outbound PSTN calls. **Always enforced** — an empty list denies all PSTN calls. Customers must populate this before making any outbound PSTN call. A customer that has no OutboundConfig at all is denied as well. The codes are stored in lowercase (``"US"`` is saved as ``"us"``) and compared exactly, so a list that was saved with uppercase codes before this behavior existed must be saved again with ``PUT``.
+- ``destination_whitelist`` — ISO 3166 alpha-2 country codes permitted for outbound PSTN calls and for outbound SMS/MMS messages. **Always enforced** — an empty list denies all PSTN calls and all SMS/MMS messages. Customers must populate this before making any outbound PSTN call or sending any SMS/MMS message. A customer that has no OutboundConfig at all is denied as well. A message is checked for every destination, whichever way it is sent (``POST /messages``, a conversation or case reply, the ``message_send`` flow action or the ``send_message`` AI tool); if one destination is not allowed, the whole request is rejected and nothing is sent or charged. The codes are stored in lowercase (``"US"`` is saved as ``"us"``) and compared exactly, so a list that was saved with uppercase codes before this behavior existed must be saved again with ``PUT``.
 - ``codecs`` — Comma-separated codec preference list applied to **SIP outgoing calls** (e.g. ``PCMU,PCMA,G729``). Empty string = server default. **Not applied to PSTN calls** — PSTN trunks negotiate codecs directly with the carrier via SDP.
 - ``default_outgoing_source_number_id`` — Fallback source number used when an outgoing call is placed without a valid customer-owned source (e.g., a SIP caller dialling out, or a missing/non-E.164 source). It is also the source of a message sent without a ``source`` (``POST /messages``, the ``message_send`` flow action and the ``send_message`` AI tool); a message with an invalid ``source`` is rejected and never falls back to it. Must be the UUID of a normal active number owned by the same customer; ``00000000-0000-0000-0000-000000000000`` disables the fallback so such calls and messages are rejected.
 
-There is exactly one OutboundConfig per customer. It is **automatically created** (with an empty ``destination_whitelist``) when a customer account is created through the API (customer creation and signup). A customer that was created in another way, for example by an installer or an operator command, has no OutboundConfig: ``GET`` and ``PUT`` on ``/v1.0/outbound_config`` return ``404`` and PSTN calls are denied until one is created with ``POST /v1.0/outbound_configs``. All outbound PSTN calls remain blocked until the customer populates ``destination_whitelist``.
+There is exactly one OutboundConfig per customer. It is **automatically created** (with an empty ``destination_whitelist``) when a customer account is created through the API (customer creation and signup). A customer that was created in another way, for example by an installer or an operator command, has no OutboundConfig: ``GET`` and ``PUT`` on ``/v1.0/outbound_config`` return ``404`` and PSTN calls and SMS/MMS messages are denied until one is created with ``POST /v1.0/outbound_configs``. All outbound PSTN calls and SMS/MMS messages remain blocked until the customer populates ``destination_whitelist``.
 
 API endpoints follow the billing-account pattern — singular path for self-service, plural path for admin:
 
@@ -29,17 +29,17 @@ API endpoints follow the billing-account pattern — singular path for self-serv
 
 .. note::
 
-   **Deploy-day behaviour:** The Alembic migration ``b43193683818`` automatically creates an empty OutboundConfig for every active customer that does not yet have one. After migration, every customer will have a row with an empty ``destination_whitelist``, meaning all outbound PSTN calls remain blocked until the customer explicitly populates ``destination_whitelist``. No manual intervention is required.
+   **Deploy-day behaviour:** The Alembic migration ``b43193683818`` automatically creates an empty OutboundConfig for every active customer that does not yet have one. After migration, every customer will have a row with an empty ``destination_whitelist``, meaning all outbound PSTN calls and SMS/MMS messages remain blocked until the customer explicitly populates ``destination_whitelist``. No manual intervention is required.
 
 .. note:: **AI Implementation Hint**
 
-   Before placing an outbound PSTN call on behalf of a customer, verify the destination country is in ``destination_whitelist``. If not, add it via ``PUT https://api.voipbin.net/v1.0/outbound_config`` before attempting the call. A missing or empty whitelist causes a ``403 Forbidden`` with the reason ``DESTINATION_NOT_WHITELISTED``.
+   Before placing an outbound PSTN call or sending an SMS/MMS message on behalf of a customer, verify the destination country is in ``destination_whitelist``. If not, add it via ``PUT https://api.voipbin.net/v1.0/outbound_config`` before attempting the call or the message. A missing or empty whitelist causes a ``403 Forbidden`` with the reason ``DESTINATION_NOT_WHITELISTED``.
 
 Troubleshooting
 ---------------
 
 * **403 Forbidden**, reason ``DESTINATION_NOT_WHITELISTED``:
-    * **Cause:** Destination country not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the destination number could not be determined.
+    * **Cause:** Destination country not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the destination number could not be determined. It is returned by ``POST /calls`` for ``tel`` destinations and by ``POST /messages`` (SMS and MMS) for every destination.
     * **Fix:** Check the destination number, then add the country code via ``PUT https://api.voipbin.net/v1.0/outbound_config`` with ``{"destination_whitelist": ["us", "gb"]}``.
 
 * **403 Forbidden**, reason ``IDENTITY_VERIFICATION_REQUIRED``:

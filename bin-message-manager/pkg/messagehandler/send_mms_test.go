@@ -77,10 +77,10 @@ func newDispatchMocks(t *testing.T) *dispatchMocks {
 // definitive refusal of an eligible target goes to messagebird once, and no target is sent as text only.
 func Test_dispatchMMS(t *testing.T) {
 	const (
-		usSource = "+1555****0001"
-		usDest1  = "+1555****0002"
-		usDest2  = "+1555****0003"
-		krDest   = "+8210****0004"
+		usSource = "+15550100001"
+		usDest1  = "+15550100002"
+		usDest2  = "+15550100003"
+		krDest   = "+82100100004"
 	)
 	now := time.Date(2026, 11, 6, 1, 2, 3, 0, time.UTC)
 
@@ -165,7 +165,7 @@ func Test_dispatchMMS(t *testing.T) {
 		},
 		{
 			name:           "a source outside the us and canada has no fallback",
-			source:         "+8210****0001",
+			source:         "+82100100001",
 			targets:        testTargets(usDest1),
 			telnyxOutcomes: outs(SendOutcomeRejected),
 			expectProvider: message.ProviderNameTelnyx,
@@ -190,17 +190,17 @@ func Test_dispatchMMS(t *testing.T) {
 		{
 			name:              "mixed: accepted, refused and fallback accepted, unknown, refused and fallback refused",
 			source:            usSource,
-			targets:           testTargets(usDest1, usDest2, krDest, "+1555****0005", "+1555****0006"),
+			targets:           testTargets(usDest1, usDest2, krDest, "+15550100005", "+15550100006"),
 			telnyxOutcomes:    outs(SendOutcomeAccepted, SendOutcomeRejected, SendOutcomeFailed, SendOutcomeRejected, SendOutcomeRejected),
-			expectBirdTargets: testTargets(usDest2, "+1555****0005", "+1555****0006"),
+			expectBirdTargets: testTargets(usDest2, "+15550100005", "+15550100006"),
 			birdOutcomes:      outs(SendOutcomeAccepted, SendOutcomeRejected, SendOutcomeFailed),
 			expectProvider:    message.ProviderNameTelnyx,
 			expectFinal: []target.Target{
 				testTargets(usDest1)[0],
 				testTargets(usDest2)[0],
 				failedTarget(krDest),
-				failedTarget("+1555****0005"),
-				failedTarget("+1555****0006"),
+				failedTarget("+15550100005"),
+				failedTarget("+15550100006"),
 			},
 		},
 	}
@@ -238,8 +238,8 @@ func Test_dispatchMMS(t *testing.T) {
 // context even when the context of the attempts has already ended.
 func Test_dispatchMMS_finalWriteSurvivesTheDispatchDeadline(t *testing.T) {
 	m := newDispatchMocks(t)
-	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+1555****0001"}
-	targets := testTargets("+1555****0002")
+	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550100001"}
+	targets := testTargets("+15550100002")
 	mem := newMemDB(m.db, storedMessage(append([]target.Target(nil), targets...)))
 	ev := expectEvents(m.notify)
 
@@ -263,8 +263,8 @@ func Test_dispatchMMS_finalWriteSurvivesTheDispatchDeadline(t *testing.T) {
 
 func Test_dispatchMMS_finalWriteFailureIsOnlyLogged(t *testing.T) {
 	m := newDispatchMocks(t)
-	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+1555****0001"}
-	targets := testTargets("+1555****0002")
+	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550100001"}
+	targets := testTargets("+15550100002")
 	mem := newMemDB(m.db, storedMessage(append([]target.Target(nil), targets...)))
 	mem.failIfErr = errors.New("db down")
 	mem.failMergeErr = errors.New("db down")
@@ -396,7 +396,7 @@ func Test_SendMMS(t *testing.T) {
 // provider is called, and that the checks that cost something run last.
 func Test_SendMMS_rejected(t *testing.T) {
 	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}
-	destinations := []commonaddress.Address{{Type: commonaddress.TypeTel, Target: "+1555****0002"}}
+	destinations := []commonaddress.Address{{Type: commonaddress.TypeTel, Target: "+15550100002"}}
 
 	tests := []struct {
 		name string
@@ -430,7 +430,7 @@ func Test_SendMMS_rejected(t *testing.T) {
 			setup: func(f *sendMMSFixture) {
 				f.expectVerifiedCustomer()
 				// a missing source asks the default of the customer, which is not set here.
-				f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{}, nil)
+				f.req.EXPECT().CallV1OutboundConfigList(gomock.Any(), testCustomerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DestinationWhitelist: testWhitelist}}, nil)
 			},
 			expectStatus: cerrors.StatusInvalidArgument,
 			expectReason: "SOURCE_REQUIRED",
@@ -578,8 +578,8 @@ func Test_SendMMS_usesTheMMSBalanceType(t *testing.T) {
 
 	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}
 	destinations := []commonaddress.Address{
-		{Type: commonaddress.TypeTel, Target: "+1555****0002"},
-		{Type: commonaddress.TypeTel, Target: "+1555****0003"},
+		{Type: commonaddress.TypeTel, Target: "+15550100002"},
+		{Type: commonaddress.TypeTel, Target: "+15550100003"},
 	}
 
 	_, err := f.handler.SendMMS(context.Background(), testMessageID, testCustomerID, source, destinations, "hi", []uuid.UUID{testMediaID1})
@@ -590,8 +590,8 @@ func Test_SendMMS_usesTheMMSBalanceType(t *testing.T) {
 // outcomes fails every target and sends nothing through the fallback.
 func Test_dispatchMMS_providerContractViolation(t *testing.T) {
 	m := newDispatchMocks(t)
-	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+1555****0001"}
-	targets := testTargets("+1555****0002", "+1555****0003")
+	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550100001"}
+	targets := testTargets("+15550100002", "+15550100003")
 	mem := newMemDB(m.db, storedMessage(append([]target.Target(nil), targets...)))
 	expectEvents(m.notify)
 

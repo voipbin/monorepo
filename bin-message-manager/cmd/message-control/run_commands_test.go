@@ -512,6 +512,10 @@ func Test_runSend_sendFails(t *testing.T) {
 						billingCalls.Add(1)
 						return tt.billing()
 					}
+					// the outbound config allows the destination, which is checked before the balance.
+					if strings.Contains(req.URI, "/v1/outbound_configs") {
+						return &sock.Response{StatusCode: 200, DataType: "application/json", Data: json.RawMessage(`[{"destination_whitelist":["us","vi"]}]`)}, nil
+					}
 					// the source is a number of the customer.
 					if strings.Contains(req.URI, "/v1/numbers") {
 						return &sock.Response{StatusCode: 200, DataType: "application/json", Data: json.RawMessage(`[{}]`)}, nil

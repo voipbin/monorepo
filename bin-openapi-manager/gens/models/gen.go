@@ -6615,7 +6615,7 @@ type CallManagerOutboundConfig struct {
 	// Example: 00000000-0000-0000-0000-000000000001
 	DefaultOutgoingSourceNumberId *string `json:"default_outgoing_source_number_id,omitempty"`
 
-	// DestinationWhitelist ISO 3166 alpha-2 country codes (lowercase). Empty array = deny all PSTN calls.
+	// DestinationWhitelist ISO 3166 alpha-2 country codes (lowercase). Empty array = deny all PSTN calls and SMS/MMS messages.
 	//
 	// Example: ["us","gb","kr"]
 	DestinationWhitelist *[]string `json:"destination_whitelist,omitempty"`
@@ -6668,7 +6668,7 @@ type CallManagerOutboundConfigUpdateRequest struct {
 	// Example: 00000000-0000-0000-0000-000000000001
 	DefaultOutgoingSourceNumberId *openapi_types.UUID `json:"default_outgoing_source_number_id,omitempty"`
 
-	// DestinationWhitelist ISO 3166 alpha-2 country codes (lowercase). Send null or omit to leave unchanged. Send [] to deny all PSTN calls.
+	// DestinationWhitelist ISO 3166 alpha-2 country codes (lowercase). Send null or omit to leave unchanged. Send [] to deny all PSTN calls and SMS/MMS messages.
 	//
 	// Example: ["us","gb","kr"]
 	DestinationWhitelist *[]string `json:"destination_whitelist,omitempty"`

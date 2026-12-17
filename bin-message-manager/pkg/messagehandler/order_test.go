@@ -71,7 +71,7 @@ func Test_mmsEligible(t *testing.T) {
 	us := addr(usSource)
 	tgUS := testTargets(usDest1)[0]
 	tgKR := testTargets(krDest)[0]
-	kr := addr("+8210****0001")
+	kr := addr("+82100100001")
 
 	tests := []struct {
 		name string
@@ -286,7 +286,7 @@ func Test_dispatchMMS_telnyxOwnerMetricPairs(t *testing.T) {
 	m.handler.mmsProviders[message.ProviderNameTwilio] = mmsTwilio
 
 	source := addr(usSource)
-	us3 := "+1555****0007"
+	us3 := "+15550100007"
 	targets := testTargets(usDest1, usDest2, krDest, us3)
 	urls := []string{"https://example.invalid/a.png"}
 	newMemDB(m.db, storedMessage(append([]target.Target(nil), targets...)))
@@ -542,8 +542,9 @@ func Test_Send_ownerOrder(t *testing.T) {
 
 			var source *commonaddress.Address
 			if tt.defaultSource {
-				f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID}}, nil)
+				f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{{DefaultOutgoingSourceNumberID: testDefaultNumberID, DestinationWhitelist: testWhitelist}}, nil)
 			} else {
+				f.expectAllowAll()
 				source = &commonaddress.Address{Type: commonaddress.TypeTel, Target: usSource}
 			}
 			destinations := []commonaddress.Address{{Type: commonaddress.TypeTel, Target: usDest1}}
@@ -614,6 +615,7 @@ func Test_SendMMS_ownerOrder(t *testing.T) {
 			urls := []string{"https://example.invalid/a.png"}
 
 			f.expectVerifiedCustomer()
+			f.expectAllowAll()
 			f.req.EXPECT().NumberV1NumberList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]nmnumber.Number{{ProviderName: tt.owner}}, nil).Times(1)
 			f.expectValidMedia()
 			f.req.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(gomock.Any(), testCustomerID, bmbilling.ReferenceTypeMMS, "", 1).Return(true, nil)

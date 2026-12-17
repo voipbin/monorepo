@@ -132,6 +132,14 @@ A request that is rejected with one of the reasons below creates no message, cha
      - The request has no ``source`` and the default outgoing source number of the outbound config is not an active number of the account any more (released, deactivated, virtual or owned by another account). Update ``default_outgoing_source_number_id``.
    * - ``SOURCE_LOOKUP_FAILED`` (HTTP 500)
      - The source number could not be verified. Retry the request.
+   * - ``DESTINATION_NOT_WHITELISTED`` (HTTP 403)
+     - The country of a destination is not in the ``destination_whitelist`` of the outbound config, the whitelist is empty, the account has no outbound config, or the country of the number could not be determined. Every destination is checked and the whole request is rejected when one is not allowed. Add the country via ``PUT /outbound_config`` (see :ref:`OutboundConfig overview <outbound-config-overview>`).
+   * - ``DESTINATION_TYPE_INVALID`` (HTTP 400)
+     - A destination has a ``type`` other than ``tel``.
+   * - ``DESTINATION_INVALID`` (HTTP 400)
+     - A destination is not a phone number in E.164 format (a ``+`` followed by 7 to 15 digits).
+   * - ``DESTINATION_LOOKUP_FAILED`` (HTTP 500)
+     - The outbound config could not be read to check the destinations. Retry the request.
    * - ``INSUFFICIENT_BALANCE`` (HTTP 402)
      - The credit balance is not enough for the message.
    * - ``MEDIA_CHECK_TIMEOUT`` (HTTP 503)

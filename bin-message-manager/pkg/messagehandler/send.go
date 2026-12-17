@@ -60,18 +60,30 @@ func (h *messageHandler) Send(ctx context.Context, id uuid.UUID, customerID uuid
 		return nil, err
 	}
 
-	// Canonicalize the destinations through the shared address normalization authority so BOTH the persisted message
-	// and the provider wire value are in canonical form. NormalizeTarget is loss-proof, so the error is discarded.
-	normalizeDestinations(destinations)
+	// the destinations are checked and canonicalized (type tel, E.164) so BOTH the persisted message and the provider
+	// wire value are in canonical form. This needs no other service, so a malformed request costs nothing.
+	destinations, err = prepareDestinations(customerID, destinations)
+	if err != nil {
+		return nil, err
+	}
 
 	count := segmenthandler.Count(text)
 	if count.Segments > smsMaxSegments {
 		return nil, cerrors.InvalidArgument(commonoutline.ServiceNameMessageManager, "TEXT_TOO_LONG", fmt.Sprintf("The text of a message without media can have at most %d segments.", smsMaxSegments))
 	}
 
-	// the sender must be a number of the customer; this is the first check that calls another service, so a rejected
-	// request has no side effect and costs nothing.
-	source, owner, err := h.resolveSource(ctx, customerID, preparedSource)
+	// the outbound config is read once; the whitelist check and the source resolution share it. A destination that is
+	// not allowed refuses the whole request before the source lookups, the balance check and the create.
+	cfgs, err := h.loadOutboundConfigs(ctx, customerID, needsOutboundConfigs(customerID, preparedSource))
+	if err != nil {
+		return nil, err
+	}
+	if errCheck := h.checkDestinations(customerID, cfgs, destinations); errCheck != nil {
+		return nil, errCheck
+	}
+
+	// the sender must be a number of the customer; a rejected request has no side effect and costs nothing.
+	source, owner, err := h.resolveSource(ctx, customerID, preparedSource, cfgs)
 	if err != nil {
 		return nil, err
 	}
@@ -128,11 +140,4 @@ func (h *messageHandler) Send(ctx context.Context, id uuid.UUID, customerID uuid
 	}
 
 	return res, nil
-}
-
-// normalizeDestinations canonicalizes the destinations in place, by index.
-func normalizeDestinations(destinations []commonaddress.Address) {
-	for i := range destinations {
-		destinations[i].Target, _ = commonaddress.NormalizeTarget(destinations[i].Type, destinations[i].Target)
-	}
 }

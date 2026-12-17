@@ -29365,7 +29365,7 @@
             "items": {
               "type": "string"
             },
-            "description": "ISO 3166 alpha-2 country codes (lowercase). Empty array = deny all PSTN calls.",
+            "description": "ISO 3166 alpha-2 country codes (lowercase). Empty array = deny all PSTN calls and SMS/MMS messages.",
             "example": [
               "us",
               "gb",
@@ -29424,7 +29424,7 @@
               "type": "string"
             },
             "nullable": true,
-            "description": "ISO 3166 alpha-2 country codes (lowercase). Send null or omit to leave unchanged. Send [] to deny all PSTN calls.",
+            "description": "ISO 3166 alpha-2 country codes (lowercase). Send null or omit to leave unchanged. Send [] to deny all PSTN calls and SMS/MMS messages.",
             "example": [
               "us",
               "gb",
