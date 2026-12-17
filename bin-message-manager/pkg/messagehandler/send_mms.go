@@ -30,11 +30,10 @@ const (
 // has no side effect and can be retried. The send itself runs in a goroutine, like Send.
 func (h *messageHandler) SendMMS(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string, medias []uuid.UUID) (*message.Message, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":         "SendMMS",
-		"customer_id":  customerID,
-		"source":       source,
-		"destinations": destinations,
-		"medias":       len(medias),
+		"func":        "SendMMS",
+		"customer_id": customerID,
+		"recipients":  len(destinations),
+		"medias":      len(medias),
 	})
 	log.Debugf("Sending the mms. message_len: %d", len(text))
 
@@ -53,16 +52,29 @@ func (h *messageHandler) SendMMS(ctx context.Context, id uuid.UUID, customerID u
 	if err != nil {
 		return nil, err
 	}
-	normalizeDestinations(destinations)
+	destinations, err = prepareDestinations(customerID, destinations)
+	if err != nil {
+		return nil, err
+	}
 
 	if err := validateMMSText(text); err != nil {
 		return nil, err
 	}
 
+	// the outbound config is read once; the whitelist check and the source resolution share it. A destination that is
+	// not allowed refuses the whole request before the source lookups, the media check and the balance check.
+	cfgs, err := h.loadOutboundConfigs(ctx, customerID, needsOutboundConfigs(customerID, preparedSource))
+	if err != nil {
+		return nil, err
+	}
+	if errCheck := h.checkDestinations(customerID, cfgs, destinations); errCheck != nil {
+		return nil, errCheck
+	}
+
 	// the sender must be a number of the customer. The lookups use the parent context and run before the deadline of the
 	// media check starts, so a slow number-manager can neither end the media check with MEDIA_CHECK_TIMEOUT nor skew its
 	// metric.
-	source, owner, err := h.resolveSource(ctx, customerID, preparedSource)
+	source, owner, err := h.resolveSource(ctx, customerID, preparedSource, cfgs)
 	if err != nil {
 		return nil, err
 	}

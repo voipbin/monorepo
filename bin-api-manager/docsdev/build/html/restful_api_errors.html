@@ -813,7 +813,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code></p></td>
 <td><p>403</p></td>
-<td><p>The destination country is not allowed for outbound calls of the customer: it is not in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> for <code class="docutils literal notranslate"><span class="pre">tel</span></code> destinations. <strong>Fix:</strong> Check the number and add the country code via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code> (see the OutboundConfig overview).</p></td>
+<td><p>The destination country is not allowed for outbound calls of the customer: it is not in <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code>, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> for <code class="docutils literal notranslate"><span class="pre">tel</span></code> destinations, and by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for every destination of an SMS or MMS (the whole request is refused when one destination is not allowed). <strong>Fix:</strong> Check the number and add the country code via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code> (see the OutboundConfig overview).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code></p></td>
 <td><p>403</p></td>
@@ -1138,6 +1138,22 @@
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">SOURCE_LOOKUP_FAILED</span></code></p></td>
 <td><p>500</p></td>
 <td><p>The message source could not be verified. <strong>Fix:</strong> Retry the request.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code></p></td>
+<td><p>403</p></td>
+<td><p>The country of a destination is not in the <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> of the outbound config, the whitelist is empty, the account has no outbound config, or the country of the number could not be determined. The whole request is refused when one destination is not allowed, and nothing is created, sent or charged. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for SMS and MMS, also when the message is sent from a conversation or a case. <strong>Fix:</strong> Check the destination numbers and add the country code via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code> (see the OutboundConfig overview).</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_TYPE_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A destination of the message has a <code class="docutils literal notranslate"><span class="pre">type</span></code> other than <code class="docutils literal notranslate"><span class="pre">tel</span></code>. <strong>Fix:</strong> Send phone numbers with <code class="docutils literal notranslate"><span class="pre">type</span></code> <code class="docutils literal notranslate"><span class="pre">tel</span></code>.</p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_INVALID</span></code></p></td>
+<td><p>400</p></td>
+<td><p>A destination of the message is not a phone number in E.164 format. <strong>Fix:</strong> Use the form <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by 7 to 15 digits.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_LOOKUP_FAILED</span></code></p></td>
+<td><p>500</p></td>
+<td><p>The outbound config of the account could not be read to check the destinations. <strong>Fix:</strong> Retry the request.</p></td>
 </tr>
 </tbody>
 </table>

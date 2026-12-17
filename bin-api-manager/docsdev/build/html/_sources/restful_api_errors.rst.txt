@@ -121,7 +121,7 @@ Reasons fired by call endpoints (``/calls``, ``/calls/{id}*``, ``/groupcalls``, 
      - The destination extension has no registered SIP phone, so the call cannot be placed. Register a phone for the extension and retry. Returned by ``POST /calls`` when every destination fails and at least one of them failed this way, and by ``POST /groupcalls`` for a single ``extension`` destination with ``ringall``.
    * - ``DESTINATION_NOT_WHITELISTED``
      - 403
-     - The destination country is not allowed for outbound calls of the customer: it is not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by ``POST /calls`` for ``tel`` destinations. **Fix:** Check the number and add the country code via ``PUT /outbound_config`` (see the OutboundConfig overview).
+     - The destination country is not allowed for outbound calls of the customer: it is not in ``destination_whitelist``, the whitelist is empty, the customer has no OutboundConfig, or the country of the number could not be determined. Returned by ``POST /calls`` for ``tel`` destinations, and by ``POST /messages`` for every destination of an SMS or MMS (the whole request is refused when one destination is not allowed). **Fix:** Check the number and add the country code via ``PUT /outbound_config`` (see the OutboundConfig overview).
    * - ``IDENTITY_VERIFICATION_REQUIRED``
      - 403
      - Customer identity verification is required. Returned by ``POST /calls`` for ``tel`` destinations when the customer's ``identity_verification_status`` is not ``verified``, in addition to ``POST /numbers`` (see Number Reasons).
@@ -344,6 +344,18 @@ Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). ``PO
    * - ``SOURCE_LOOKUP_FAILED``
      - 500
      - The message source could not be verified. **Fix:** Retry the request.
+   * - ``DESTINATION_NOT_WHITELISTED``
+     - 403
+     - The country of a destination is not in the ``destination_whitelist`` of the outbound config, the whitelist is empty, the account has no outbound config, or the country of the number could not be determined. The whole request is refused when one destination is not allowed, and nothing is created, sent or charged. Fired by ``POST /messages`` for SMS and MMS, also when the message is sent from a conversation or a case. **Fix:** Check the destination numbers and add the country code via ``PUT /outbound_config`` (see the OutboundConfig overview).
+   * - ``DESTINATION_TYPE_INVALID``
+     - 400
+     - A destination of the message has a ``type`` other than ``tel``. **Fix:** Send phone numbers with ``type`` ``tel``.
+   * - ``DESTINATION_INVALID``
+     - 400
+     - A destination of the message is not a phone number in E.164 format. **Fix:** Use the form ``+`` followed by 7 to 15 digits.
+   * - ``DESTINATION_LOOKUP_FAILED``
+     - 500
+     - The outbound config of the account could not be read to check the destinations. **Fix:** Retry the request.
 
 Email Reasons
 ^^^^^^^^^^^^^

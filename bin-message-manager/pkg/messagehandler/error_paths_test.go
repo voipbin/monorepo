@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	bmbilling "monorepo/bin-billing-manager/models/billing"
+	cmoutboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	commonaddress "monorepo/bin-common-handler/models/address"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
@@ -441,7 +442,8 @@ func Test_Send_errorPaths(t *testing.T) {
 			ID:                         customerID,
 			IdentityVerificationStatus: cucustomer.IdentityVerificationStatusVerified,
 		}, nil)
-		// the source is a number of the customer.
+		// the whitelist of the customer allows the destinations, and the source is a number of the customer.
+		m.req.EXPECT().CallV1OutboundConfigList(ctx, customerID, uint64(1), "").Return([]cmoutboundconfig.OutboundConfig{{DestinationWhitelist: testWhitelist}}, nil)
 		m.req.EXPECT().NumberV1NumberList(ctx, "", uint64(1), gomock.Any()).Return([]nmnumber.Number{{}}, nil)
 	}
 

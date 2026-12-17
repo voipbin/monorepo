@@ -18,7 +18,7 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 |----------------|------|---------|
 | `bin-billing-manager` | Before SMS or MMS send | Validate customer has sufficient balance |
 | `bin-number-manager` | Before SMS or MMS send | List the customer's numbers to check that the source (or the default outgoing source number) is a normal, active number of the customer |
-| `bin-call-manager` | Before SMS or MMS send, only when the request has no source | Read the customer's outbound config for `default_outgoing_source_number_id` |
+| `bin-call-manager` | Before SMS or MMS send, once per request (skipped only for an internal system customer that gives a source) | Read the customer's outbound config: `destination_whitelist` for the destination check and `default_outgoing_source_number_id` for a request without a source |
 | `bin-storage-manager` | Before MMS send | Read the media files (owner, type, size) and request a fresh signed download URL for each |
 | `bin-storage-manager` | After an inbound MMS is created | Create a storage file from the downloaded bytes (`POST /v1/files/content`) for each attachment |
 
@@ -68,6 +68,7 @@ This service has **no SubscribeHandler** and subscribes to no external events. P
 | MessageBird API | SMS and MMS gateway |
 | Telnyx API | SMS and MMS gateway |
 | Twilio API | SMS and MMS gateway (used for the numbers that Twilio owns, when its credentials are set) |
+| `github.com/dongri/phonenumber` (library) | Country of a destination number for the whitelist check, the same call as bin-call-manager |
 
 ## Services That Depend on This Service
 

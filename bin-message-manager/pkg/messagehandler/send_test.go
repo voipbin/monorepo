@@ -7,7 +7,6 @@ import (
 	"time"
 
 	bmbilling "monorepo/bin-billing-manager/models/billing"
-	cmoutboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	commonaddress "monorepo/bin-common-handler/models/address"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -219,7 +218,7 @@ func Test_Send_rejected(t *testing.T) {
 			f.expectVerified()
 			if tt.source == nil && tt.dests != nil {
 				// a missing source asks the default of the customer, which is not set here.
-				f.expectOutboundConfig([]cmoutboundconfig.OutboundConfig{}, nil)
+				f.expectAllowAll()
 			}
 
 			res, err := f.handler.Send(context.Background(), testMessageID, testCustomerID, tt.source, tt.dests, "hi")

@@ -42,6 +42,16 @@ An individual recipient within a message. Each destination address maps to one T
 6. Target statuses updated in database after provider response.
 7. Prometheus counters incremented per provider.
 
+### Destination check
+
+Before the source check and the balance check, `Send` and `SendMMS` judge every destination (`pkg/messagehandler/destination.go`). If one destination is refused the whole request is refused, and nothing is created, charged or sent.
+
+- Format: an empty type is read as `tel`, any other type is `DESTINATION_TYPE_INVALID` (400); the raw text must be a phone number that normalizes to E.164, otherwise `DESTINATION_INVALID` (400). The result (type `tel`, normalized target) is what is stored and sent.
+- Whitelist: the rules of the outgoing calls (bin-call-manager `ValidateDestination`). An internal system customer is not checked. Otherwise a country that cannot be determined, a customer without an outbound config row, an empty `destination_whitelist` and a country that is not in the list are all `DESTINATION_NOT_WHITELISTED` (403). The country comes from `github.com/dongri/phonenumber`, the same call as bin-call-manager `getCountry`.
+- The outbound config is read once per request and shared with the source check. A failed read is `DESTINATION_LOOKUP_FAILED` (500, fail closed). Because the read happens first, a customer without an outbound config row gets `DESTINATION_NOT_WHITELISTED` (also when it gives a source or has no default source).
+- Every send path is covered (api-manager, case and conversation replies, flow `message_send`, the AI `send_message` tool, `message-control`), because they all call `Send` or `SendMMS`.
+- Logs and the `destination_rejected_total` counter carry the reason, never the phone number.
+
 ### Sender (source) check
 
 Before the balance check, `Send` and `SendMMS` (a long text promoted to an MMS goes through `Send`) check the source (`pkg/messagehandler/source.go`):
@@ -49,7 +59,7 @@ Before the balance check, `Send` and `SendMMS` (a long text promoted to an MMS g
 - A source is missing when it is nil or its target is blank. The default outgoing source number of the customer (`default_outgoing_source_number_id` of the call-manager outbound config) is then used. No config, or the nil id, is `SOURCE_REQUIRED` (400).
 - A given source must be of type `tel` (an empty type is read as `tel`) and in E.164 format (`SOURCE_INVALID`, 400; alphanumeric sender ids are refused), and a normal, active, not deleted number of the customer (`SOURCE_NOT_OWNED`, 403); a virtual number is not accepted as a sender. It is never replaced by the default.
 - The default number is checked with the same filter on every send, because the stored id can be stale (`DEFAULT_SOURCE_INVALID`, 409).
-- A failed lookup is `SOURCE_LOOKUP_FAILED` (500), also when the request context is cancelled; it never turns into a pass or a fallback. A hung up client therefore raises the 500 count.
+- A failed number lookup is `SOURCE_LOOKUP_FAILED` (500), also when the request context is cancelled; it never turns into a pass or a fallback. A hung up client therefore raises the 500 count.
 - The caller's address is not modified. The stored message and the provider call use the resolved address.
 
 ### Provider Selection
