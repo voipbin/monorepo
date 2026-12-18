@@ -112,7 +112,7 @@ DB 마이그레이션 없음, 새 서비스 없음, 새 전역 플래그 없음,
 | D10 | G10 신뢰할 수 없는 대화(웹챗이 아닌 참조, 다른 고객, 대화 조회 실패) | 세 액션 모두 저장소를 읽거나 쓰지 않는다. `verification_check` 는 `none_target_id` 로, `phone_number_collect` 는 문구 없이 회차를 끝내고, `sms_verification` 은 사유(`not_supported` 또는 `internal`)로 실패 출구를 탄다(문구 없음, 플래그 없음) | 해석. 계약 동작은 웹챗 전제이며 신뢰 확인 없이 저장소와 대화에 접근하지 않는다(fail-closed) |
 | D11 | G11 기본 문구 | `code_sent` 에서 "번호를 다시 보내라" 를 뺀다(번호를 다시 보내면 틀린 시도 1회이므로). 나머지는 1차와 같다 | 해석. 계약 "생략 = 기본 영문", 동작 3 |
 | D12 | G12 새 사유 | `code_expired` 하나를 `verify.issue_reason` 에 더한다. `retries_exhausted` 는 시도와 재발송을 모두 소진했다는 뜻으로 쓴다 | 해석. 소비 Flow 가 만료와 소진을 구별해 분기할 수 있다 |
-| D13 | G13 사유별 분류 | 실패 출구를 타는 모든 경우에 플래그를 쓴다: `source_required`, `source_not_owned`, `source_invalid`, `destination_not_allowed`, `invalid_number`(치환된 번호 형식 오류와 발송 단계의 목적지 거절 모두), `send_rejected`, `message_too_long`, `rate_limited`, `daily_cap`, `retries_exhausted`, `code_expired`. `internal`(저장소, 발송, 대화 조회의 일시 오류)은 그 회차만 실패 출구로 보내고 플래그를 쓰지 않는다(대표님 결정 DESIGN-DECISION 2, 2026-12-18). 저장소를 쓰지 않는 경우(웹챗이 아닌 대화 `not_supported`, 대화를 읽지 못함, 옵션을 읽지 못하는 설정 오류 `invalid_code_length` 와 옵션 해석 실패)는 플래그를 쓰지 않는다 | 계약 동작 2 "발송 불가(발신번호, 수신 거절, 번호와 대화 한도, 발송 오류)는 실패", 동작 5 "실패: 플래그를 기록". `internal` 은 방문자 잘못이 아니므로 대표님 결정으로 플래그에서 제외한다(발송 횟수는 서버 카운터가 지킨다) |
+| D13 | G13 사유별 분류 | 실패 출구를 타는 모든 경우에 플래그를 쓴다: `source_required`, `source_not_owned`, `source_invalid`, `destination_not_allowed`, `invalid_number`(치환된 번호 형식 오류와 발송 단계의 목적지 거절 모두), `send_rejected`, `message_too_long`, `rate_limited`, `daily_cap`, `retries_exhausted`, `code_expired`. `internal`(저장소, 발송, 대화 조회의 일시 오류)은 그 회차만 실패 출구로 보내고 플래그를 쓰지 않는다. 저장소를 쓰지 않는 경우(웹챗이 아닌 대화 `not_supported`, 대화를 읽지 못함, 옵션을 읽지 못하는 설정 오류 `invalid_code_length` 와 옵션 해석 실패)는 플래그를 쓰지 않는다 | 계약 동작 2 "발송 불가(발신번호, 수신 거절, 번호와 대화 한도, 발송 오류)는 실패", 동작 5 "실패: 플래그를 기록". `internal` 은 방문자 잘못이 아니므로 플래그에서 제외한다(발송 횟수는 서버 카운터가 지킨다) |
 | D14 | G14 확인 단계의 `none` | 확인 결과가 `none`(병렬 메시지가 먼저 상태를 소비)이면 플래그를 다시 읽는다. 플래그가 있으면 그 사유로 실패 출구, 없으면 대화 카운터를 읽어 한도에 닿았으면 실패 `retries_exhausted`, 아니면 `retry` 안내(플래그 없음) | 해석. 계약 동작 1, 3 |
 | D15 | G15 평문 보존 | 만료를 알리는 `attemptScript` 는 상태를 지우지 않되 `code` 필드를 지운다(`HDEL`). 번호는 실패 기록 Lua 가 상태를 지울 때까지 남는다(최대 `code_timeout + 24시간`) | 해석. 만료한 코드는 쓸모가 없다. 번호는 `verified` 상태가 30분 보관하는 것과 같은 성질 |
 | D16 | G16 인증된 대화, 병렬 번호 | `sms_verification` 이 인증된 대화에서 실행되면 아무것도 보내지 않고 다음 액션으로 진행한다(1차와 같음). 실패 플래그가 있으면 인증됨보다 먼저 실패 출구(둘은 함께 있을 수 없고, `VerificationFail` 은 `verified` 이면 쓰지 않는다). 병렬 발급의 패자가 쿨다운으로 거절되면 D3 대로 같은 번호면 `code_sent`, 다르면 `retry` | 해석. 계약 "인증됨 → 다음 액션" |
@@ -234,7 +234,7 @@ A 와 C 의 `next_id` 는 모두 M 이다(`next_id` 가 있으면 배열 순서�
 - 병렬 발급의 승자의 발송이 실패해 취소되면 패자가 받은 `code_sent` 안내가 거짓이 된다. 방문자의 다음 메시지가 틀린 시도 1회로 센 뒤 복구된다.
 - `phone_number_collect` 가 방문자 글을 비운 뒤 같은 회차에서 병렬 메시지가 먼저 코드를 발급하면, `sms_verification` 은 코드 대기 중으로 보아 빈 입력을 틀린 시도 1회로 센다.
 - 같은 대화의 병렬 시도 소진 두 건에서 하나는 `locked` 를 받고 다른 하나는 `none` 을 받아 `retry` 안내가 한 번 더 나갈 수 있다.
-- `internal` 오류(D13)는 그 회차만 실패 출구로 가고 플래그를 쓰지 않는다. 다음 메시지에서 다시 시도할 수 있다.
+- `internal` 오류(D13)는 그 회차만 실패 출구로 가고 플래그를 쓰지 않는다. 발송 카운터와 쿨다운은 되돌리지 않으므로(발송이 이미 나갔을 수 있다) 다음 메시지에서 다시 보낼 수 있는지는 남은 발송 기회가 정한다: `max_retries` 가 0(기본)이면 다음 번호 메시지는 `retries_exhausted` 로 실패하고 플래그가 기록되며, 1 이상이면 쿨다운 뒤 다시 보낼 수 있다. 확인 단계(코드 검사)의 저장소 오류는 카운터를 쓰지 않아 같은 코드를 다시 검사할 수 있다.
 - 발송 오류로 취소한 직후 30초 안에 reserve 에 닿은 병렬 메시지는 보류 코드가 없고 한도 미달이면 `retry` 안내를 받는다(오류 자체는 플래그가 되어 다음 메시지부터 실패 출구).
 
 ### 2.5 하지 않는 것

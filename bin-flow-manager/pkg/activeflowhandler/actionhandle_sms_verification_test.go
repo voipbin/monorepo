@@ -558,6 +558,23 @@ func Test_smsVerification_internalErrorWritesNoFailure(t *testing.T) {
 		}
 	})
 
+	t.Run("the counters of the sends are kept: with max_retries 0 the next number ends the verification", func(t *testing.T) {
+		e := newSMSVerEnv(t)
+		e.smsErr = errors.New("boom")
+		e.must(smsVerPhone(1), smsVerOptions{}, smsVerClosed)
+		if e.failure() != "" {
+			t.Fatalf("Wrong match. no failure is recorded, got: %q", e.failure())
+		}
+
+		e.smsErr = nil
+		e.advance(time.Minute)
+		e.reset()
+		e.must(smsVerPhone(1), smsVerOptions{}, smsVerClosed)
+		if len(e.sentSMS()) != 0 || e.failure() != "retries_exhausted" {
+			t.Errorf("Wrong match. nothing is sent and the end of the sends is recorded, got: %q %q", e.sentSMS(), e.failure())
+		}
+	})
+
 	t.Run("the check fails with a store error", func(t *testing.T) {
 		e := newSMSVerEnv(t)
 		e.must(smsVerPhone(1), smsVerOptions{}, smsVerClosed)
