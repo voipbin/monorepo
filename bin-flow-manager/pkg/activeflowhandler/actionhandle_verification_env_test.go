@@ -75,6 +75,7 @@ type smsVerFakeDB struct {
 	failVariableUpdate   atomic.Bool
 	failActiveflowUpdate atomic.Bool
 	failAttempt          atomic.Bool
+	attemptExpired       atomic.Bool // VerificationAttempt answers expired without reading the store
 	failFail             atomic.Bool
 	failVariableGet      atomic.Bool
 	failProgress         atomic.Bool
@@ -107,6 +108,9 @@ func (d *smsVerFakeDB) VerificationAttempt(ctx context.Context, id uuid.UUID, co
 	d.storeCalls.Add(1)
 	if d.failAttempt.Load() {
 		return nil, fmt.Errorf("attempt failed")
+	}
+	if d.attemptExpired.Load() {
+		return &verification.Verified{Result: verification.ResultExpired}, nil
 	}
 	return d.cache.VerificationAttempt(ctx, id, code, limit, now)
 }

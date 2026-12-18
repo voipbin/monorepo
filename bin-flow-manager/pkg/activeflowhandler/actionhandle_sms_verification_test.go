@@ -509,7 +509,6 @@ func Test_smsVerification_sendFailures(t *testing.T) {
 		{"source required", cerrors.InvalidArgument(commonoutline.ServiceNameMessageManager, "SOURCE_REQUIRED", "x"), "source_required"},
 		{"destination not allowed", cerrors.InvalidArgument(commonoutline.ServiceNameMessageManager, "DESTINATION_NOT_WHITELISTED", "x"), "destination_not_allowed"},
 		{"destination invalid", cerrors.InvalidArgument(commonoutline.ServiceNameMessageManager, "DESTINATION_INVALID", "x"), "invalid_number"},
-		{"unknown", errors.New("boom"), "internal"},
 	}
 
 	for _, tt := range tests {
@@ -530,6 +529,52 @@ func Test_smsVerification_sendFailures(t *testing.T) {
 			}
 		})
 	}
+}
+
+// an error that is not the fault of the visitor takes the failure exit of that run only: nothing is recorded and the
+// next message can try again.
+func Test_smsVerification_internalErrorWritesNoFailure(t *testing.T) {
+	t.Run("the send fails with an unknown error", func(t *testing.T) {
+		e := newSMSVerEnv(t)
+		e.smsErr = errors.New("boom")
+
+		res := e.must(smsVerPhone(1), smsVerOptions{sms: map[string]any{"max_retries": float64(1)}}, smsVerClosed)
+		e.expectPrompts(dp(verification.PromptKeyFailed))
+		if got := e.variable(res, verification.VariableIssueReason); got != "internal" {
+			t.Errorf("Wrong match. got: %q", got)
+		}
+		if e.failure() != "" {
+			t.Errorf("Wrong match. no failure is recorded, got: %q", e.failure())
+		}
+
+		// the send works again: the next message sends the code
+		e.smsErr = nil
+		e.advance(time.Minute)
+		e.reset()
+		e.must(smsVerPhone(1), smsVerOptions{sms: map[string]any{"max_retries": float64(1)}}, smsVerClosed)
+		e.expectPrompts(dp(verification.PromptKeyCodeSent))
+		if pg := e.progress(); pg.State != verification.StatePending {
+			t.Errorf("Wrong match. a code is waiting, got: %+v", pg)
+		}
+	})
+
+	t.Run("the check fails with a store error", func(t *testing.T) {
+		e := newSMSVerEnv(t)
+		e.must(smsVerPhone(1), smsVerOptions{}, smsVerClosed)
+
+		e.db.failAttempt.Store(true)
+		e.reset()
+		e.must(smsVerCode, smsVerOptions{}, smsVerClosed)
+		e.expectPrompts(dp(verification.PromptKeyFailed))
+		if e.failure() != "" {
+			t.Errorf("Wrong match. no failure is recorded, got: %q", e.failure())
+		}
+
+		// the store works again: the same code is checked and verifies
+		e.db.failAttempt.Store(false)
+		e.reset()
+		e.must(smsVerCode, smsVerOptions{}, smsVerAdvanced)
+	})
 }
 
 func Test_smsVerification_untrusted(t *testing.T) {
@@ -729,7 +774,7 @@ func Test_smsVerification_verifiedByAParallelMessage(t *testing.T) {
 
 		// a stale snapshot says that a code is waiting; the check of the store tells the truth
 		e.db.progressOnce = &verification.Progress{State: verification.StatePending}
-		e.db.failAttempt.Store(true)
+		e.db.attemptExpired.Store(true)
 		e.reset()
 		res := e.msgFrom(smsVerCode, e.actions(smsVerOptions{}), 2)
 		if res.outcome != smsVerAdvanced || e.failure() != "" {

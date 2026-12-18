@@ -112,7 +112,7 @@ DB 마이그레이션 없음, 새 서비스 없음, 새 전역 플래그 없음,
 | D10 | G10 신뢰할 수 없는 대화(웹챗이 아닌 참조, 다른 고객, 대화 조회 실패) | 세 액션 모두 저장소를 읽거나 쓰지 않는다. `verification_check` 는 `none_target_id` 로, `phone_number_collect` 는 문구 없이 회차를 끝내고, `sms_verification` 은 사유(`not_supported` 또는 `internal`)로 실패 출구를 탄다(문구 없음, 플래그 없음) | 해석. 계약 동작은 웹챗 전제이며 신뢰 확인 없이 저장소와 대화에 접근하지 않는다(fail-closed) |
 | D11 | G11 기본 문구 | `code_sent` 에서 "번호를 다시 보내라" 를 뺀다(번호를 다시 보내면 틀린 시도 1회이므로). 나머지는 1차와 같다 | 해석. 계약 "생략 = 기본 영문", 동작 3 |
 | D12 | G12 새 사유 | `code_expired` 하나를 `verify.issue_reason` 에 더한다. `retries_exhausted` 는 시도와 재발송을 모두 소진했다는 뜻으로 쓴다 | 해석. 소비 Flow 가 만료와 소진을 구별해 분기할 수 있다 |
-| D13 | G13 사유별 분류 | 실패 출구를 타는 모든 경우에 플래그를 쓴다: `source_required`, `source_not_owned`, `source_invalid`, `destination_not_allowed`, `invalid_number`(치환된 번호 형식 오류와 발송 단계의 목적지 거절 모두), `send_rejected`, `message_too_long`, `rate_limited`, `daily_cap`, `retries_exhausted`, `code_expired`, `internal`. 저장소를 쓰지 않는 경우(웹챗이 아닌 대화 `not_supported`, 대화를 읽지 못함, 옵션을 읽지 못하는 설정 오류 `invalid_code_length` 와 옵션 해석 실패)는 플래그를 쓰지 않는다 | 계약 동작 2 "발송 불가(발신번호, 수신 거절, 번호와 대화 한도, 발송 오류)는 실패", 동작 5 "실패: 플래그를 기록". 위험: 발송이나 저장소의 일시 오류(`internal`) 한 번도 24시간 플래그가 된다. 계약 문구대로 구현하며 위험을 완료 요약에 적는다 |
+| D13 | G13 사유별 분류 | 실패 출구를 타는 모든 경우에 플래그를 쓴다: `source_required`, `source_not_owned`, `source_invalid`, `destination_not_allowed`, `invalid_number`(치환된 번호 형식 오류와 발송 단계의 목적지 거절 모두), `send_rejected`, `message_too_long`, `rate_limited`, `daily_cap`, `retries_exhausted`, `code_expired`. `internal`(저장소, 발송, 대화 조회의 일시 오류)은 그 회차만 실패 출구로 보내고 플래그를 쓰지 않는다(대표님 결정 DESIGN-DECISION 2, 2026-12-18). 저장소를 쓰지 않는 경우(웹챗이 아닌 대화 `not_supported`, 대화를 읽지 못함, 옵션을 읽지 못하는 설정 오류 `invalid_code_length` 와 옵션 해석 실패)는 플래그를 쓰지 않는다 | 계약 동작 2 "발송 불가(발신번호, 수신 거절, 번호와 대화 한도, 발송 오류)는 실패", 동작 5 "실패: 플래그를 기록". `internal` 은 방문자 잘못이 아니므로 대표님 결정으로 플래그에서 제외한다(발송 횟수는 서버 카운터가 지킨다) |
 | D14 | G14 확인 단계의 `none` | 확인 결과가 `none`(병렬 메시지가 먼저 상태를 소비)이면 플래그를 다시 읽는다. 플래그가 있으면 그 사유로 실패 출구, 없으면 대화 카운터를 읽어 한도에 닿았으면 실패 `retries_exhausted`, 아니면 `retry` 안내(플래그 없음) | 해석. 계약 동작 1, 3 |
 | D15 | G15 평문 보존 | 만료를 알리는 `attemptScript` 는 상태를 지우지 않되 `code` 필드를 지운다(`HDEL`). 번호는 실패 기록 Lua 가 상태를 지울 때까지 남는다(최대 `code_timeout + 24시간`) | 해석. 만료한 코드는 쓸모가 없다. 번호는 `verified` 상태가 30분 보관하는 것과 같은 성질 |
 | D16 | G16 인증된 대화, 병렬 번호 | `sms_verification` 이 인증된 대화에서 실행되면 아무것도 보내지 않고 다음 액션으로 진행한다(1차와 같음). 실패 플래그가 있으면 인증됨보다 먼저 실패 출구(둘은 함께 있을 수 없고, `VerificationFail` 은 `verified` 이면 쓰지 않는다). 병렬 발급의 패자가 쿨다운으로 거절되면 D3 대로 같은 번호면 `code_sent`, 다르면 `retry` | 해석. 계약 "인증됨 → 다음 액션" |
@@ -234,7 +234,7 @@ A 와 C 의 `next_id` 는 모두 M 이다(`next_id` 가 있으면 배열 순서�
 - 병렬 발급의 승자의 발송이 실패해 취소되면 패자가 받은 `code_sent` 안내가 거짓이 된다. 방문자의 다음 메시지가 틀린 시도 1회로 센 뒤 복구된다.
 - `phone_number_collect` 가 방문자 글을 비운 뒤 같은 회차에서 병렬 메시지가 먼저 코드를 발급하면, `sms_verification` 은 코드 대기 중으로 보아 빈 입력을 틀린 시도 1회로 센다.
 - 같은 대화의 병렬 시도 소진 두 건에서 하나는 `locked` 를 받고 다른 하나는 `none` 을 받아 `retry` 안내가 한 번 더 나갈 수 있다.
-- `internal` 오류(D13)도 24시간 플래그가 된다.
+- `internal` 오류(D13)는 그 회차만 실패 출구로 가고 플래그를 쓰지 않는다. 다음 메시지에서 다시 시도할 수 있다.
 - 발송 오류로 취소한 직후 30초 안에 reserve 에 닿은 병렬 메시지는 보류 코드가 없고 한도 미달이면 `retry` 안내를 받는다(오류 자체는 플래그가 되어 다음 메시지부터 실패 출구).
 
 ### 2.5 하지 않는 것
@@ -345,7 +345,7 @@ bin-flow-manager:
 | 검증 | 테스트(서비스, 파일 또는 이름) |
 |---|---|
 | V1 원자 액션 무변경 | 기존 `actionhandle_sms_code*_test.go`, `cachehandler/verification*_test.go`(수정 없이 통과). 새 테스트: `VerificationStatusGet` 이 만료한 pending 을 none 으로, reserve 가 `KEYS[8]` 에 값이 없을 때 이전과 같게 동작 |
-| V2 `sms_verification` | `actionhandle_sms_verification_test.go` 재작성: 동작 1~5 각 경로(발급, 확인 성공, 틀림, 소진 후 retry, 소진 후 실패, 만료 실패, 플래그 재진입), `max_retries` 0 과 4, `max_attempts` 1 과 3, `code_timeout` 10 과 600(PEXPIRE), 코드가 아닌 입력과 다시 보낸 번호의 시도 차감, 쿨다운 재안내(보류 코드 있음과 없음, 두 번째 읽기 오류), 사유별 실패와 플래그(서버 저장소, 변수 아님, 수명), `internal` 의 플래그, 인증됨 단락, 번호 정규화 실패, 코드 대기 회차에서 `phone_number` 가 빈 문자열로 치환되어도 확인이 성공(실행 시 재검증), D20(`message` 기본과 코드 덧붙임), D21(`VerificationFail` 이 `verified` 를 돌려주면 인증됨으로 진행), D22(치환 뒤 300 초과 시 그 키의 기본 문구) |
+| V2 `sms_verification` | `actionhandle_sms_verification_test.go` 재작성: 동작 1~5 각 경로(발급, 확인 성공, 틀림, 소진 후 retry, 소진 후 실패, 만료 실패, 플래그 재진입), `max_retries` 0 과 4, `max_attempts` 1 과 3, `code_timeout` 10 과 600(PEXPIRE), 코드가 아닌 입력과 다시 보낸 번호의 시도 차감, 쿨다운 재안내(보류 코드 있음과 없음, 두 번째 읽기 오류), 사유별 실패와 플래그(서버 저장소, 변수 아님, 수명), `internal` 은 플래그 없음과 다음 메시지의 재시도, 인증됨 단락, 번호 정규화 실패, 코드 대기 회차에서 `phone_number` 가 빈 문자열로 치환되어도 확인이 성공(실행 시 재검증), D20(`message` 기본과 코드 덧붙임), D21(`VerificationFail` 이 `verified` 를 돌려주면 인증됨으로 진행), D22(치환 뒤 300 초과 시 그 키의 기본 문구) |
 | V3 check 와 collect | `actionhandle_verification_check_test.go`(세 출구, 만료한 pending, 실패한 대화의 미인증 출구, 대상 못 찾음, 저장소 오류, 신뢰 불가 대화에서 저장소 호출 0회), `actionhandle_phone_number_collect_test.go`(세 판정, 변수 쓰기와 글 비우기, 신뢰 불가 대화), `verificationSensitive` 의 경계(코드 모양, 번호 모양, 일반 질문 보존) |
 | V4 동시성 | `actionhandle_sms_verification_race_test.go` 재작성(`-race`, miniredis 위의 실제 cachehandler): 병렬 발급, 병렬 오답, 병렬 재발송 소진, 시도 소진과 번호의 병렬, 만료 직후 병렬. `cachehandler` 의 `attemptScript`, `VerificationFail`, reserve 플래그 단위 테스트 |
 | V5 누출 | `Test_smsVerification_noLeak`, `Test_phoneNumberCollect_noLeak`: DebugLevel 실제 로그 버퍼에 전체 번호와 코드 없음(치환된 `phone_number` 옵션과 `voipbin.collect.phone_number` 변수 포함), 저장 옵션과 변수에 코드 없음, prompts 의 `${verify.code}` 는 빈 값. `logredact` 새 변수 키(기존 `length_test.go` 포함) |

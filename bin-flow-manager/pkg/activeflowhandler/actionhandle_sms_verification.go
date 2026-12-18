@@ -414,7 +414,7 @@ func (h *activeflowHandler) smsVerificationSetVars(ctx context.Context, run *sms
 	}
 }
 
-// smsVerificationTerminate ends the verification as failed. When record is true the failure is written to the store
+// smsVerificationTerminate ends the verification as failed. When record is true (and the reason is not internal) the failure is written to the store
 // first (it is the one step that also consumes the state), so the next run of the action in the conversation fails at
 // once. A verified conversation is never overwritten: the visitor was verified by a parallel message, so the action
 // goes on. Then the reason is written to the variables and the run goes to the failure target or, without one (or when
@@ -424,7 +424,9 @@ func (h *activeflowHandler) smsVerificationTerminate(ctx context.Context, run *s
 	promSMSVerificationTotal.WithLabelValues(verificationOutcomeFailed).Inc()
 	run.log.Infof("The verification can not be completed. reason: %s", reason)
 
-	if record && run.trusted {
+	// an error that is not the fault of the visitor (internal) takes the failure exit of this run only: no failure is
+	// recorded, so the next message of the visitor can try again. The sends are still limited by the counters.
+	if record && run.trusted && reason != verification.ReasonInternal {
 		written, errFail := h.db.VerificationFail(ctx, run.af.ReferenceID, string(reason), true)
 		if errFail != nil {
 			// the failure exit is taken anyway; the limits are kept by the counters of the store.
