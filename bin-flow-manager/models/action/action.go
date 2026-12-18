@@ -437,6 +437,6 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeTranscribeStop:      {MediaTypeRealTimeCommunication},
 	TypeTranscribeRecording: {MediaTypeNone},
 	TypeVariableSet:         {MediaTypeNone},
-	TypeVerificationCheck:   {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler closes it
+	TypeVerificationCheck:   {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler sends a conversation that is not a webchat conversation to none_target_id
 	TypeWebhookSend:         {MediaTypeNone},
 }
