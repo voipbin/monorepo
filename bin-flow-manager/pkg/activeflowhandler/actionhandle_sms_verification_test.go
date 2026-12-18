@@ -925,6 +925,43 @@ func Test_executeAction_verificationGateIsClosedOnError(t *testing.T) {
 	}
 }
 
+// verification_check sends a conversation without a state to none_target_id: when that move can not be stored, the
+// executor gets the error and no action follows.
+func Test_executeAction_verificationCheckGateIsClosedOnError(t *testing.T) {
+	e := newSMSVerEnv(t)
+	acts := e.actions(smsVerOptions{})
+	af := e.af(smsVerPhone(1), acts)
+	af.CurrentAction = acts[0]
+	if af.CurrentAction.Type != action.TypeVerificationCheck {
+		t.Fatalf("Wrong match. the first action is the check, got: %s", af.CurrentAction.Type)
+	}
+
+	e.db.failActiveflowUpdate.Store(true)
+	res, err := e.h.executeAction(context.Background(), af)
+	if err == nil || res != nil {
+		t.Errorf("Wrong match. the gate must be closed with an error. res: %v, err: %v", res, err)
+	}
+}
+
+// a visitor who is verified already: the text of the visitor (a code or a number) is removed and the flow goes on.
+func Test_smsVerification_verifiedAtTheStartRemovesText(t *testing.T) {
+	e := newSMSVerEnv(t)
+	e.must(smsVerPhone(1), smsVerOptions{}, smsVerClosed)
+	e.must(smsVerCode, smsVerOptions{}, smsVerAdvanced)
+
+	e.reset()
+	res := e.msgFrom(smsVerCode, e.actions(smsVerOptions{}), 2)
+	if res.err != nil || res.outcome != smsVerAdvanced {
+		t.Fatalf("Wrong match. got: %s, %v", res.outcome, res.err)
+	}
+	if got := e.variable(res, verificationVariableText); got != "" {
+		t.Errorf("Wrong match. the text is removed, got: %q", got)
+	}
+	if len(e.sentSMS()) != 0 || len(e.sentPrompts()) != 0 {
+		t.Errorf("Wrong match. nothing is sent, got: %q %q", e.sentSMS(), e.sentPrompts())
+	}
+}
+
 // not being able to read the state never lets a visitor pass: the code is issued, not skipped.
 func Test_smsVerification_progressErrorIsNotVerified(t *testing.T) {
 	e := newSMSVerEnv(t)

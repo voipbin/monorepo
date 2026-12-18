@@ -6538,7 +6538,9 @@ components:
         answered and the visitor sends the phone number again; otherwise the verification fails. A code that is checked
         after `code_timeout` fails whatever the number of sends that are left (`verify.issue_reason` `code_expired`). A
         failure is the final result of the conversation: it ends the action with `failure_target_id`, or with the `failed`
-        text when there is none, and the next run of the action fails at once. In a conversation that is not a webchat
+        text when there is none, and the next run of the action fails at once. A temporary error of the platform
+        (`verify.issue_reason` `internal`) is not a failure of the visitor: it takes the failure exit in that run only,
+        nothing is stored, and the next message of the visitor can try again; the limits of the sends still apply. In a conversation that is not a webchat
         conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables
         `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or
         `failed`), `verify.issue_reason` (the reasons of `sms_code_issue`, `retries_exhausted` and `code_expired`),
@@ -6554,7 +6556,8 @@ components:
             Required. The phone number to send the code to, in E.164 format with `+` and the country code (spaces and hyphens
             are allowed). Variables are substituted, so the usual value is `${voipbin.collect.phone_number}`, which the
             `phone_number_collect` action wrote in the same run. A value that is not a phone number when the code is sent
-            fails the verification with `verify.issue_reason` `invalid_number`.
+            fails the verification with `verify.issue_reason` `invalid_number`. When the value is empty after the substitution,
+            nothing is sent and the visitor gets the `retry` text; a run that only checks a code does not need the number.
           example: "${voipbin.collect.phone_number}"
         source:
           type: object
