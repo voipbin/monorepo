@@ -1009,11 +1009,15 @@ Non-Linear Execution (with goto and branch):
 <td><p>sms_verification</p></td>
 <td><p>Ends run or continues</p></td>
 </tr>
-<tr class="row-even"><td><p>Nested</p></td>
+<tr class="row-even"><td><p>Verification</p></td>
+<td><p>verification_check, phone_number_collect</p></td>
+<td><p>Immediate or ends run</p></td>
+</tr>
+<tr class="row-odd"><td><p>Nested</p></td>
 <td><p>queue_join, ai_talk, conference_join, fetch</p></td>
 <td><p>Push stack, return</p></td>
 </tr>
-<tr class="row-odd"><td><p>Call Control</p></td>
+<tr class="row-even"><td><p>Call Control</p></td>
 <td><p>answer, hangup, mute, connect</p></td>
 <td><p>Immediate or wait</p></td>
 </tr>

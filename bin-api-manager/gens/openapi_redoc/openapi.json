@@ -34127,6 +34127,7 @@
           "media_stream_start",
           "message_send",
           "mute",
+          "phone_number_collect",
           "play",
           "queue_join",
           "recording_start",
@@ -34142,6 +34143,7 @@
           "transcribe_stop",
           "transcribe_recording",
           "variable_set",
+          "verification_check",
           "webhook_send"
         ],
         "x-enum-varnames": [
@@ -34175,6 +34177,7 @@
           "FlowManagerActionTypeMediaStreamStart",
           "FlowManagerActionTypeMessageSend",
           "FlowManagerActionTypeMute",
+          "FlowManagerActionTypePhoneNumberCollect",
           "FlowManagerActionTypePlay",
           "FlowManagerActionTypeQueueJoin",
           "FlowManagerActionTypeRecordingStart",
@@ -34190,6 +34193,7 @@
           "FlowManagerActionTypeTranscribeStop",
           "FlowManagerActionTypeTranscribeRecording",
           "FlowManagerActionTypeVariableSet",
+          "FlowManagerActionTypeVerificationCheck",
           "FlowManagerActionTypeWebhookSend"
         ]
       },
@@ -34980,10 +34984,66 @@
           "code"
         ]
       },
+      "FlowManagerActionOptionVerificationCheck": {
+        "type": "object",
+        "description": "Option of `verification_check`. Branches by the stored verification state of the webchat conversation and sends nothing. A verified visitor goes on to the next action (the action's `next_id`, or the following action of the array). A visitor with a code waiting goes to `pending_target_id` (a code that has expired is waiting too: `sms_verification` fails it). Any other visitor, and a conversation that is not a webchat conversation, goes to `none_target_id`. Every message of the visitor starts a new run of the Flow, so place this action first, with the `phone_number_collect` and `sms_verification` actions after it (see the Flow tutorial for the layout).",
+        "properties": {
+          "pending_target_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The id of an action of the same Flow (or of a parent stack) to go to when a code is waiting, normally the `sms_verification` action. The action can not be its own target.",
+            "example": "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12"
+          },
+          "none_target_id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Required. The id of an action of the same Flow (or of a parent stack) to go to when the visitor is not verified and no code is waiting, normally the `phone_number_collect` action. The action can not be its own target.",
+            "example": "7a2d8b4f-3c5e-4d9b-8f62-1b8e4c6d0a23"
+          }
+        },
+        "required": [
+          "pending_target_id",
+          "none_target_id"
+        ]
+      },
+      "FlowManagerActionOptionPhoneNumberCollect": {
+        "type": "object",
+        "description": "Option of `phone_number_collect`. Checks the message of the webchat visitor. A phone number (a text that starts with `+` and the country code, spaces and hyphens allowed) is written to the variable `voipbin.collect.phone_number` in E.164 format, the text of the visitor message (`voipbin.conversation_message.text`) is emptied and the Flow goes on to the next action. A text that looks like a phone number but can not be used gets the `invalid_number` text, any other text gets the `ask_phone` text, and the run ends. In a conversation that is not a webchat conversation nothing is sent or written and the run ends.",
+        "properties": {
+          "prompts": {
+            "type": "object",
+            "nullable": true,
+            "additionalProperties": false,
+            "description": "Optional. The texts that are sent to the visitor. A key that is left out (or `null`) is the default English text, an empty string sends nothing. Each text is at most 300 characters after the substitution; a longer one is replaced by the default text. `${voipbin.conversation_message.text}` is an empty string in a prompt, other `${variable}` tokens are substituted when the text is sent.",
+            "properties": {
+              "ask_phone": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 300,
+                "description": "Asks for the phone number (the text is not a phone number).",
+                "example": "Please enter your phone number with the country code, for example +15550100123."
+              },
+              "invalid_number": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 300,
+                "description": "The text looks like a phone number but can not be used.",
+                "example": "That phone number is not valid. Please enter it with + and the country code, for example +15550100123."
+              }
+            }
+          }
+        }
+      },
       "FlowManagerActionOptionSMSVerification": {
         "type": "object",
-        "description": "Option of `sms_verification`. One action that runs the whole webchat SMS verification: it asks the visitor for a phone number, sends a numeric code by SMS, checks the code, answers a wrong code and sends again. Place it first in the Flow. Every message of the visitor starts a new run of the Flow, and the action handles one step of it (a text that starts with `+` is a phone number, 4 to 8 digits (spaces and hyphens are allowed) are a code, any other text gets the prompt of the state) and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The action runs in webchat conversations; in any other reference it is closed with `verify.issue_reason` `not_supported` and the Flow goes to `failure_target_id`, or ends when it is not set. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue` and `retries_exhausted`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. Do not use it in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.",
+        "description": "Option of `sms_verification`. Sends a numeric code by SMS to `phone_number` and checks the code that the visitor enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow, and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The order of the steps is: a failure that an earlier run of the conversation recorded ends the action at once with the same `verify.issue_reason`; a verified conversation goes on; with no code waiting the code is sent and `code_sent` is answered; with a code waiting the text of the visitor is the check, and any text that is not the code (a question, the phone number sent again) is a wrong attempt too. The attempts of a code are used up: if a send is left (`max_retries`) the code is dropped, the visitor is not verified, `retry` is answered and the visitor sends the phone number again; otherwise the verification fails. A code that is checked after `code_timeout` fails whatever the number of sends that are left (`verify.issue_reason` `code_expired`). A failure is the final result of the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none, and the next run of the action fails at once. A temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor: it takes the failure exit in that run only, nothing is stored, and the next message of the visitor can try again; the limits of the sends still apply, and the counters of the sends are not given back, so a new send after an error of the send needs a send that is left (`max_retries` of 1 or more). In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue`, `retries_exhausted` and `code_expired`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. The phone number is an option of the action, so it is part of the executed action that the API returns and of its webhook. Do not use the action in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.",
         "properties": {
+          "phone_number": {
+            "type": "string",
+            "maxLength": 256,
+            "description": "Required. The phone number to send the code to, in E.164 format with `+` and the country code (spaces and hyphens are allowed). Variables are substituted, so the usual value is `${voipbin.collect.phone_number}`, which the `phone_number_collect` action wrote in the same run. A value that is not a phone number when the code is sent fails the verification with `verify.issue_reason` `invalid_number`. When the value is empty after the substitution, nothing is sent and the visitor gets the `retry` text; a run that only checks a code does not need the number.",
+            "example": "${voipbin.collect.phone_number}"
+          },
           "source": {
             "type": "object",
             "$ref": "#/components/schemas/CommonAddress",
@@ -35008,17 +35068,24 @@
             "minimum": 1,
             "maximum": 3,
             "default": 3,
-            "description": "Optional. The wrong codes that one code accepts before it is void, from 1 to 3. When omitted it is 3 (a stored action with 0 is read as 3). It can not be raised above the system limit of 3.",
+            "description": "Optional. The inputs that one code accepts before it is void, from 1 to 3. When omitted it is 3 (a stored action with 0 is read as 3). It can not be raised above the system limit of 3.",
             "example": 3
           },
           "max_retries": {
             "type": "integer",
-            "nullable": true,
             "minimum": 0,
             "maximum": 4,
-            "default": 2,
-            "description": "Optional. How many times the code can be sent again after the first send, from 0 to 4. When omitted (or `null`) it is 2. `0` means no send again and is different from leaving it out: send `0` only when it is meant. A client that shows an empty field must leave the key out. The system limit of 5 sends per conversation is never raised, and the limit of 3 sends per phone number in 10 minutes can end the sends before this number. The sends are counted for 24 hours per conversation, also after the visitor is verified.",
-            "example": 2
+            "default": 0,
+            "description": "Optional. How many times the code can be sent again after the first send, from 0 to 4. When omitted it is 0, which means no send again. The system limit of 5 sends per conversation is never raised, and the limit of 3 sends per phone number in 10 minutes can end the sends before this number. The sends are counted for 24 hours per conversation, also after the visitor is verified.",
+            "example": 1
+          },
+          "code_timeout": {
+            "type": "integer",
+            "minimum": 10,
+            "maximum": 600,
+            "default": 300,
+            "description": "Optional. How long the code can be used, in seconds, from 10 to 600. When omitted it is 300 (a stored action with 0 is read as 300). A code that is checked after this time fails the verification, whatever the number of sends that are left.",
+            "example": 300
           },
           "prompts": {
             "type": "object",
@@ -35026,47 +35093,26 @@
             "additionalProperties": false,
             "description": "Optional. The texts that are sent to the visitor in each step. A key that is left out (or `null`) is the default English text, an empty string sends nothing in that step. Each text is at most 300 characters after the substitution; a longer one is replaced by the default text. `${verify.code}` and `${voipbin.conversation_message.text}` are empty strings in a prompt, other `${variable}` tokens are substituted when the text is sent.",
             "properties": {
-              "ask_phone": {
-                "type": "string",
-                "nullable": true,
-                "maxLength": 300,
-                "description": "Asks for the phone number (no number is known).",
-                "example": "Please enter your phone number with the country code, for example +15550100123."
-              },
               "code_sent": {
                 "type": "string",
                 "nullable": true,
                 "maxLength": 300,
                 "description": "The code was sent, or a code that was sent before is still valid for that number.",
-                "example": "We sent a verification code by SMS. Please enter it here. If you did not receive it, send your phone number again."
-              },
-              "invalid_number": {
-                "type": "string",
-                "nullable": true,
-                "maxLength": 300,
-                "description": "The text looks like a phone number but can not be used, or the destination was refused.",
-                "example": "That phone number is not valid. Please enter it with + and the country code, for example +15550100123."
+                "example": "We sent a verification code by SMS. Please enter it here."
               },
               "wrong_code": {
                 "type": "string",
                 "nullable": true,
                 "maxLength": 300,
-                "description": "A wrong code, or a text that is not a code while a code is waiting.",
+                "description": "A wrong code, or a text that is not a code while a code is waiting. The attempt is used.",
                 "example": "That is not a valid code. Please check the SMS we sent and enter the code again."
               },
               "retry": {
                 "type": "string",
                 "nullable": true,
                 "maxLength": 300,
-                "description": "The code is void or expired, or a new code could not be sent yet; the visitor sends the phone number again.",
+                "description": "The attempts of the code are used and a send is left, or a new code can not be sent yet; the visitor sends the phone number again.",
                 "example": "We could not complete this step. Please wait a moment, then send your phone number again to get a new code."
-              },
-              "failed": {
-                "type": "string",
-                "nullable": true,
-                "maxLength": 300,
-                "description": "The verification can not be completed and there is no `failure_target_id` to go to.",
-                "example": "We could not verify your phone number. Please try again later."
               },
               "verified": {
                 "type": "string",
@@ -35074,16 +35120,26 @@
                 "maxLength": 300,
                 "description": "The phone number was just verified. It is sent once, in the run where the code was accepted.",
                 "example": "Thank you. Your phone number is verified."
+              },
+              "failed": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 300,
+                "description": "The verification failed and there is no `failure_target_id` to go to.",
+                "example": "We could not verify your phone number. Please try again later."
               }
             }
           },
           "failure_target_id": {
             "type": "string",
             "format": "uuid",
-            "description": "Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification can not be completed: the sends are used (`verify.issue_reason` `retries_exhausted`), the number is rate limited, the send is refused (except an invalid destination, which gets the `invalid_number` text), or the action is used outside a webchat conversation. Without it the `failed` prompt is sent and the run ends. The action can not be its own target. A value that is not the id of an action is refused when the Flow is saved. An empty string is read as left out.",
+            "description": "Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification fails: the attempts and the sends are used (`verify.issue_reason` `retries_exhausted`), the code expired (`code_expired`), the number is rate limited, the send is refused or the action is used outside a webchat conversation. Without it the `failed` prompt is sent and the run ends. The action can not be its own target. A value that is not the id of an action is refused when the Flow is saved. An empty string is read as left out.",
             "example": "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12"
           }
-        }
+        },
+        "required": [
+          "phone_number"
+        ]
       },
       "FlowManagerActionOptionStreamEcho": {
         "type": "object",
@@ -35273,7 +35329,7 @@
           "option": {
             "type": "object",
             "additionalProperties": true,
-            "description": "Additional options based on the `type` field.\n- For `FlowManagerActionTypeAISummary`: see `FlowManagerActionOptionAISummary`\n- For `FlowManagerActionTypeAITalk`: see `FlowManagerActionOptionAITalk`\n- For `FlowManagerActionTypeAMD`: see `FlowManagerActionOptionAMD`\n- For `FlowManagerActionTypeAnswer`: see FlowManagerActionOptionAnswer\n- For `FlowManagerActionTypeBeep`: see FlowManagerActionOptionBeep\n- For `FlowManagerActionTypeBranch`: see FlowManagerActionOptionBranch\n- For `FlowManagerActionTypeCall`: see FlowManagerActionOptionCall\n- For `FlowManagerActionTypeConfbridgeJoin`: see FlowManagerActionOptionConfbridgeJoin\n- For `FlowManagerActionTypeConferenceJoin`: see FlowManagerActionOptionConferenceJoin\n- For `FlowManagerActionTypeConnect`: see FlowManagerActionOptionConnect\n- For `FlowManagerActionTypeConversationSend`: see FlowManagerActionOptionConversationSend\n- For `FlowManagerActionTypeDigitsReceive`: see FlowManagerActionOptionDigitsReceive\n- For `FlowManagerActionTypeDigitsSend`: see FlowManagerActionOptionDigitsSend\n- For `FlowManagerActionTypeEcho`: see FlowManagerActionOptionEcho\n- For `FlowManagerActionTypeEmailSend`: see FlowManagerActionOptionEmailSend\n- For `FlowManagerActionTypeExternalMediaStart`: see FlowManagerActionOptionExternalMediaStart\n- For `FlowManagerActionTypeExternalMediaStop`: see FlowManagerActionOptionExternalMediaStop\n- For `FlowManagerActionTypeFetch`: see FlowManagerActionOptionFetch\n- For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow\n- For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto\n- For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup\n- For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart\n- For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop\n- For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart\n- For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend\n- For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay\n- For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin\n- For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart\n- For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop\n- For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep\n- For `FlowManagerActionTypeSMSCodeIssue`: see FlowManagerActionOptionSMSCodeIssue\n- For `FlowManagerActionTypeSMSCodeVerify`: see FlowManagerActionOptionSMSCodeVerify\n- For `FlowManagerActionTypeSMSVerification`: see FlowManagerActionOptionSMSVerification\n- For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho\n- For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk\n- For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart\n- For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop\n- For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording\n- For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet\n- For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend\n- ...\n"
+            "description": "Additional options based on the `type` field.\n- For `FlowManagerActionTypeAISummary`: see `FlowManagerActionOptionAISummary`\n- For `FlowManagerActionTypeAITalk`: see `FlowManagerActionOptionAITalk`\n- For `FlowManagerActionTypeAMD`: see `FlowManagerActionOptionAMD`\n- For `FlowManagerActionTypeAnswer`: see FlowManagerActionOptionAnswer\n- For `FlowManagerActionTypeBeep`: see FlowManagerActionOptionBeep\n- For `FlowManagerActionTypeBranch`: see FlowManagerActionOptionBranch\n- For `FlowManagerActionTypeCall`: see FlowManagerActionOptionCall\n- For `FlowManagerActionTypeConfbridgeJoin`: see FlowManagerActionOptionConfbridgeJoin\n- For `FlowManagerActionTypeConferenceJoin`: see FlowManagerActionOptionConferenceJoin\n- For `FlowManagerActionTypeConnect`: see FlowManagerActionOptionConnect\n- For `FlowManagerActionTypeConversationSend`: see FlowManagerActionOptionConversationSend\n- For `FlowManagerActionTypeDigitsReceive`: see FlowManagerActionOptionDigitsReceive\n- For `FlowManagerActionTypeDigitsSend`: see FlowManagerActionOptionDigitsSend\n- For `FlowManagerActionTypeEcho`: see FlowManagerActionOptionEcho\n- For `FlowManagerActionTypeEmailSend`: see FlowManagerActionOptionEmailSend\n- For `FlowManagerActionTypeExternalMediaStart`: see FlowManagerActionOptionExternalMediaStart\n- For `FlowManagerActionTypeExternalMediaStop`: see FlowManagerActionOptionExternalMediaStop\n- For `FlowManagerActionTypeFetch`: see FlowManagerActionOptionFetch\n- For `FlowManagerActionTypeFetchFlow`: see FlowManagerActionOptionFetchFlow\n- For `FlowManagerActionTypeGoto`: see FlowManagerActionOptionGoto\n- For `FlowManagerActionTypeHangup`: see FlowManagerActionOptionHangup\n- For `FlowManagerActionTypeInterpretStart`: see FlowManagerActionOptionInterpretStart\n- For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop\n- For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart\n- For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend\n- For `FlowManagerActionTypePhoneNumberCollect`: see FlowManagerActionOptionPhoneNumberCollect\n- For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay\n- For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin\n- For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart\n- For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop\n- For `FlowManagerActionTypeSleep`: see FlowManagerActionOptionSleep\n- For `FlowManagerActionTypeSMSCodeIssue`: see FlowManagerActionOptionSMSCodeIssue\n- For `FlowManagerActionTypeSMSCodeVerify`: see FlowManagerActionOptionSMSCodeVerify\n- For `FlowManagerActionTypeSMSVerification`: see FlowManagerActionOptionSMSVerification\n- For `FlowManagerActionTypeStreamEcho`: see FlowManagerActionOptionStreamEcho\n- For `FlowManagerActionTypeTalk`: see FlowManagerActionOptionTalk\n- For `FlowManagerActionTypeTranscribeStart`: see FlowManagerActionOptionTranscribeStart\n- For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop\n- For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording\n- For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet\n- For `FlowManagerActionTypeVerificationCheck`: see FlowManagerActionOptionVerificationCheck\n- For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend\n- ...\n"
           },
           "tm_execute": {
             "type": "string",

@@ -113,6 +113,7 @@ var MetaByType = map[Type]Meta{
 	TypeMediaStreamStart:    {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends the call's audio to a customer-supplied wss:// URL
 	TypeMessageSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
 	TypeMute:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // no executor: flow-manager forwards it to call-manager, which has no handler, so it does nothing (VOIP-1573 review 8). Revisit when it is implemented
+	TypePhoneNumberCollect:  {Exposure: ExposureCore, Flow: FlowKindContinue},     // no cost, no external effect; only reads the visitor message and sends a chat prompt
 	TypePlay:                {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeQueueJoin:           {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeRecordingStart:      {Exposure: ExposureCore, Flow: FlowKindContinue},
@@ -128,6 +129,7 @@ var MetaByType = map[Type]Meta{
 	TypeTranscribeStop:      {Exposure: ExposureInternal, Flow: FlowKindContinue},  // no executor, same as mute: live transcription is not stopped (VOIP-1573 review 8)
 	TypeTranscribeRecording: {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT cost
 	TypeVariableSet:         {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeVerificationCheck:   {Exposure: ExposureCore, Flow: FlowKindContinue}, // no cost, no external effect; only reads the verification state
 	TypeWebhookSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
 }
 

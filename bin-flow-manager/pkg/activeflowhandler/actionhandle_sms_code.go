@@ -50,7 +50,7 @@ var (
 	// smsCodePhoneInputRegex is the raw format of the phone number input. It is checked before
 	// the normalization, which drops every character that is not a digit, so free text that
 	// contains digits can not become a number.
-	smsCodePhoneInputRegex = regexp.MustCompile(`^\+[0-9][0-9 \-]{5,30}$`)
+	smsCodePhoneInputRegex = regexp.MustCompile(verification.PhoneInputPattern)
 
 	// smsCodeCodeRegex is the format of a code of any supported length. The length of the issued code is checked
 	// against the store, where it is known.
@@ -173,6 +173,11 @@ type smsCodeIssueInput struct {
 	CodeLength        int
 	MaxAttempts       int
 	ConversationLimit int
+
+	// CodeTimeout is the life of the code; 0 is the default of the atomic actions. KeepExpired is how long the state
+	// stays after the code expired; 0 is the default of the atomic actions.
+	CodeTimeout time.Duration
+	KeepExpired time.Duration
 }
 
 // smsCodeIssueResult is the result of smsCodeIssueRun.
@@ -254,6 +259,8 @@ func (h *activeflowHandler) smsCodeIssueRun(ctx context.Context, log *logrus.Ent
 		Now:               smsCodeNow().UTC(),
 		MaxAttempts:       in.MaxAttempts,
 		ConversationLimit: in.ConversationLimit,
+		CodeTimeout:       in.CodeTimeout,
+		KeepExpired:       in.KeepExpired,
 	}
 
 	// from here on the store may be changed, so a failure writes the state of the store.
@@ -277,6 +284,11 @@ func (h *activeflowHandler) smsCodeIssueRun(ctx context.Context, log *logrus.Ent
 
 	case verification.ReserveAlreadyVerified:
 		return failStored(verification.ReasonAlreadyVerified)
+
+	case verification.ReserveFailed:
+		// only sms_verification writes the failure of a conversation; Detail is the stored reason.
+		out.Detail = reserved.Detail
+		return failStored(verification.ReasonAlreadyFailed)
 
 	case verification.ReserveRateLimited:
 		log.Infof("The verification issue is rate limited. limit: %s", reserved.Detail)
@@ -323,12 +335,21 @@ func (h *activeflowHandler) smsCodeIssueRun(ctx context.Context, log *logrus.Ent
 	out.Reason = ""
 	out.Vars = map[string]string{
 		verification.VariableState:       string(verification.StatePending),
-		verification.VariableExpireAt:    params.Now.Add(verification.CodeTTL).Format(time.RFC3339),
+		verification.VariableExpireAt:    params.Now.Add(smsCodeTimeoutOrDefault(in.CodeTimeout)).Format(time.RFC3339),
 		verification.VariableIssueResult: string(verification.IssueResultSent),
 		verification.VariableIssueReason: "",
 		verification.VariableSenderNote:  smsCodeSenderNote(phone),
 	}
 	return out
+}
+
+// smsCodeTimeoutOrDefault returns the life of the code: the given one, or the one of the atomic actions.
+func smsCodeTimeoutOrDefault(timeout time.Duration) time.Duration {
+	if timeout > 0 {
+		return timeout
+	}
+
+	return verification.CodeTTL
 }
 
 // smsCodeAddStoredState adds verify.state and verify.expire_at of the store to the variables.
@@ -525,12 +546,13 @@ func smsCodeBodyLength(body string) int {
 //   - sms_code_issue: the message is substituted with a copy of the variables in which the placeholder variable is
 //     the placeholder itself, so a variable of that name that was injected from outside is never used and the
 //     stored variables do not change.
-//   - sms_verification: the same for the message, and the variable of the text of the visitor is empty in every field
-//     of the option, so a text that the visitor controls does not become the sms of the customer or a stored value. The prompts are not substituted here:
-//     they stay templates in the stored option and the handler substitutes them when it sends them.
+//   - sms_verification and phone_number_collect: the same for the message, and the variable of the text of the visitor
+//     is empty in every field of the option, so a text that the visitor controls does not become the sms of the
+//     customer or a stored value. The prompts are not substituted here: they stay templates in the stored option and
+//     the handler substitutes them when it sends them.
 func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
-	if act.Type == action.TypeSMSVerification {
-		h.substituteSMSVerificationOption(ctx, act, vars)
+	if act.Type == action.TypeSMSVerification || act.Type == action.TypePhoneNumberCollect {
+		h.substituteVerificationOption(ctx, act, vars)
 		return
 	}
 
@@ -554,22 +576,24 @@ func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *act
 	act.Option[smsCodeOptionMessage] = tmp[smsCodeOptionMessage]
 }
 
-// substituteSMSVerificationOption substitutes the option of sms_verification. See substituteActionOption.
-func (h *activeflowHandler) substituteSMSVerificationOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
+// substituteVerificationOption substitutes the option of sms_verification and phone_number_collect. See
+// substituteActionOption.
+func (h *activeflowHandler) substituteVerificationOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
 	held := map[string]any{}
-	for _, key := range []string{smsCodeOptionMessage, smsVerificationOptionPrompts} {
+	for _, key := range []string{smsCodeOptionMessage, verificationOptionPrompts} {
 		if val, ok := act.Option[key]; ok {
 			held[key] = val
 			delete(act.Option, key)
 		}
 	}
 
-	// the text of the visitor is empty in every field of the option (the source, the target), so it is not stored.
+	// the text of the visitor is empty in every field of the option (the phone number, the source, the target), so it is
+	// not stored. The phone number that phone_number_collect wrote is a variable of its own and is substituted.
 	blank := &variable.Variable{ID: vars.ID, Variables: make(map[string]string, len(vars.Variables)+2)}
 	for k, v := range vars.Variables {
 		blank.Variables[k] = v
 	}
-	blank.Variables[smsVerificationVariableText] = ""
+	blank.Variables[verificationVariableText] = ""
 	blank.Variables[verification.VariableCode] = ""
 
 	h.variableHandler.SubstituteOption(ctx, act.Option, blank)

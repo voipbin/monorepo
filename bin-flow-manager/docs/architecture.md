@@ -34,7 +34,7 @@ graph TD
 | `pkg/subscribehandler` | Consumes customer-manager events via a pattern binding on the global topic exchange `bin-manager.event`, the sole intake mechanism since VOIP-1407 | queue event structs |
 | `migrations` | Embedded golang-migrate SQL files (service-owned schema of `flow_flows` and `flow_activeflows`); applied by `cmd/flow-manager` through `bin-common-handler/pkg/migrationhandler` right after the database connection, before the cache and RabbitMQ; `flow-control migrate` is the recovery tool | `migrations.FS` |
 | `pkg/dbhandler` | MySQL CRUD using Squirrel query builder | all model structs |
-| `pkg/cachehandler` | Redis fast-path lookups for activeflows | `activeflow.Activeflow` |
+| `pkg/cachehandler` | Redis fast-path lookups for activeflows, and the store of the SMS verification of a webchat conversation (Lua scripts: reserve, attempt, fail, cancel) used by `sms_verification`, `verification_check` and the atomic SMS code actions | `activeflow.Activeflow`, `verification.Progress` |
 | `models/flow` | Flow and Action data model, action types | `flow.Flow`, `flow.Action` |
 | `models/activeflow` | Activeflow execution state, status constants | `activeflow.Activeflow`, `activeflow.Status` |
 | `models/action` | Action type definitions | `action.Action`, `action.Type` |

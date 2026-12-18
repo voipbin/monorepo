@@ -50,6 +50,9 @@ type DBHandler interface {
 	VerificationVerify(ctx context.Context, conversationID uuid.UUID, code string, formatOK bool, now time.Time) (*verification.Verified, error)
 	VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error)
 	VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error)
+	VerificationAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error)
+	VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error)
+	VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error)
 }
 
 // handler database handler

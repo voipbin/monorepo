@@ -249,10 +249,12 @@ var actionDispatchTarget = map[action.Type]string{
 	action.TypeInterpretStop:       "interpret-manager",
 	action.TypeMessageSend:         "message-manager",
 	action.TypeQueueJoin:           "queue-manager",
+	action.TypePhoneNumberCollect:  "conversation-manager",
 	action.TypeSMSCodeIssue:        "message-manager",
 	action.TypeSMSVerification:     "message-manager",
 	action.TypeTranscribeRecording: "transcribe-manager",
 	action.TypeTranscribeStart:     "transcribe-manager",
+	action.TypeVerificationCheck:   "conversation-manager",
 	action.TypeWebhookSend:         "webhook-manager",
 }
 

@@ -24,11 +24,14 @@ import (
 // reserveScript checks every limit first and writes only when all of them pass.
 //
 // KEYS: 1 state, 2 cooldown, 3 conversation counter, 4 number 10m counter, 5 number 24h counter,
-// 6 widget daily counter, 7 widget cap notice.
+// 6 widget daily counter, 7 widget cap notice, 8 failure flag of the conversation (written by the fail script of
+// sms_verification; it is never written by the atomic actions, so for them the key is always absent).
 // ARGV: 1 issue_id, 2 phone, 3 code, 4 cooldown_ms, 5 conversation_max, 6 number10m_max,
 // 7 number24h_max, 8 widget_max, 9 widgetcap_ttl_s, 10 conv_ttl_s, 11 num10m_ttl_s,
 // 12 num24h_ttl_s, 13 widget_ttl_s, 14 attempts, 15 issued_ms, 16 expire_ms, 17 state_pexpire_ms.
 var reserveScript = redis.NewScript(`
+local failed = redis.call('GET', KEYS[8])
+if failed then return {'failed', failed} end
 local st = redis.call('HGET', KEYS[1], 'state')
 if st == 'verified' then return {'already_verified'} end
 if redis.call('EXISTS', KEYS[2]) == 1 then return {'rate_limited', 'cooldown'} end
@@ -70,6 +73,56 @@ if ARGV[2] == '1' then
     if v > 0 then redis.call('DECR', KEYS[i]) end
   end
 end
+return 1
+`)
+
+// attemptScript is the check of sms_verification. Unlike verifyScript, every input that is not the code is a wrong
+// attempt (a text that is not a code shape, a text of another length, the number sent again), and an expired
+// code keeps its state so that the next steps can tell that the code expired (only the code is removed).
+//
+// The result is {result, ...}: none, expired, locked, locked_final and mismatch have 2 elements; already_verified
+// and success have 4. locked is a lock that leaves a send, locked_final one that leaves none: the counter of the
+// issues of the conversation reached the limit.
+//
+// KEYS: 1 state, 2 conversation counter. ARGV: 1 now_ms, 2 code (” when the input is not a code shape),
+// 3 verified_ttl_ms, 4 verified_expire_ms, 5 limit (the issues that the conversation may have).
+var attemptScript = redis.NewScript(`
+local st = redis.call('HGET', KEYS[1], 'state')
+if not st then return {'none', '0'} end
+if st == 'verified' then
+  return {'already_verified', redis.call('HGET', KEYS[1], 'phone'), redis.call('HGET', KEYS[1], 'expire_ms'), '0'}
+end
+if tonumber(ARGV[1]) >= tonumber(redis.call('HGET', KEYS[1], 'expire_ms')) then
+  redis.call('HDEL', KEYS[1], 'code')
+  return {'expired', '0'}
+end
+local left = redis.call('HGET', KEYS[1], 'attempts')
+local stored = redis.call('HGET', KEYS[1], 'code') or ''
+if ARGV[2] ~= '' and stored == ARGV[2] then
+  local phone = redis.call('HGET', KEYS[1], 'phone')
+  redis.call('DEL', KEYS[1])
+  redis.call('HSET', KEYS[1], 'state', 'verified', 'phone', phone, 'issued_ms', ARGV[1], 'expire_ms', ARGV[4])
+  redis.call('PEXPIRE', KEYS[1], ARGV[3])
+  return {'success', phone, ARGV[4], left}
+end
+left = redis.call('HINCRBY', KEYS[1], 'attempts', -1)
+if left <= 0 then
+  redis.call('DEL', KEYS[1])
+  if tonumber(redis.call('GET', KEYS[2]) or '0') >= tonumber(ARGV[5]) then return {'locked_final', '0'} end
+  return {'locked', '0'}
+end
+return {'mismatch', tostring(left)}
+`)
+
+// failScript records the failure of sms_verification in the same step that consumes the state. A verified state
+// is never overwritten (a parallel message verified the conversation): it returns 0 and writes nothing. The first
+// reason of a conversation stays (a parallel message may fail later for another reason).
+//
+// KEYS: 1 state, 2 failure flag. ARGV: 1 reason, 2 flag_ttl_ms, 3 drop_state ('1' or '0').
+var failScript = redis.NewScript(`
+if redis.call('HGET', KEYS[1], 'state') == 'verified' then return 0 end
+redis.call('SET', KEYS[2], ARGV[1], 'PX', ARGV[2], 'NX')
+if ARGV[3] == '1' then redis.call('DEL', KEYS[1]) end
 return 1
 `)
 
@@ -122,6 +175,10 @@ func verifyStateKey(conversationID uuid.UUID) string {
 	return fmt.Sprintf("verify:state:%s", conversationID)
 }
 
+func verifyFailedKey(conversationID uuid.UUID) string {
+	return fmt.Sprintf("verify:failed:%s", conversationID)
+}
+
 // verifyReserveKeys returns the keys of the reserve and the cancel scripts in the script order.
 // The counter keys hold a fixed window bucket derived from p.Now, so cancel with the same p
 // touches the same keys even when the window has passed in between.
@@ -155,6 +212,17 @@ func (h *handler) VerificationReserve(ctx context.Context, p *verification.Reser
 		attempts = p.MaxAttempts
 	}
 
+	// the code lives for CodeTimeout, and the state outlives it for KeepExpired (the atomic actions leave both out:
+	// CodeTTL and StateGrace).
+	codeTimeout := verification.CodeTTL
+	if p.CodeTimeout > 0 {
+		codeTimeout = p.CodeTimeout
+	}
+	keepExpired := verification.StateGrace
+	if p.KeepExpired > 0 {
+		keepExpired = p.KeepExpired
+	}
+
 	args := []any{
 		p.IssueID,
 		p.Phone,
@@ -171,11 +239,12 @@ func (h *handler) VerificationReserve(ctx context.Context, p *verification.Reser
 		int64(widgetKeyTTL.Seconds()),
 		attempts,
 		now,
-		p.Now.Add(verification.CodeTTL).UnixMilli(),
-		(verification.CodeTTL + verification.StateGrace).Milliseconds(),
+		p.Now.Add(codeTimeout).UnixMilli(),
+		(codeTimeout + keepExpired).Milliseconds(),
 	}
 
-	res, err := reserveScript.Run(ctx, h.Cache, verifyReserveKeys(p), args...).StringSlice()
+	keys := append(verifyReserveKeys(p), verifyFailedKey(p.ConversationID))
+	res, err := reserveScript.Run(ctx, h.Cache, keys, args...).StringSlice()
 	if err != nil {
 		return nil, errors.Wrap(err, "could not run the reserve script")
 	}
@@ -226,15 +295,20 @@ func (h *handler) VerificationVerify(ctx context.Context, conversationID uuid.UU
 	if err != nil {
 		return nil, errors.Wrap(err, "could not run the verify script")
 	}
+	return parseVerified(res)
+}
+
+// parseVerified reads the result of verifyScript and attemptScript.
+func parseVerified(res []string) (*verification.Verified, error) {
 	if len(res) < 2 {
-		return nil, fmt.Errorf("the verify script returned a short result. len: %d", len(res))
+		return nil, fmt.Errorf("the script returned a short result. len: %d", len(res))
 	}
 
 	out := &verification.Verified{Result: verification.VerifyResult(res[0])}
 	switch out.Result {
 	case verification.ResultSuccess, verification.ResultAlreadyVerified:
 		if len(res) < 4 {
-			return nil, fmt.Errorf("the verify script returned a short result. result: %s, len: %d", res[0], len(res))
+			return nil, fmt.Errorf("the script returned a short result. result: %s, len: %d", res[0], len(res))
 		}
 		out.PhoneNumber = res[1]
 		if ms, errParse := strconv.ParseInt(res[2], 10, 64); errParse == nil {
@@ -246,6 +320,62 @@ func (h *handler) VerificationVerify(ctx context.Context, conversationID uuid.UU
 	}
 
 	return out, nil
+}
+
+// VerificationAttempt checks the input of the visitor against the code of the conversation for sms_verification.
+// code is empty when the input is not a code shape. limit is the issues that the conversation may have.
+func (h *handler) VerificationAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error) {
+	res, err := attemptScript.Run(
+		ctx,
+		h.Cache,
+		[]string{verifyStateKey(conversationID), fmt.Sprintf("verify:conv:%s", conversationID)},
+		now.UnixMilli(),
+		code,
+		verification.VerifiedTTL.Milliseconds(),
+		now.Add(verification.VerifiedTTL).UnixMilli(),
+		limit,
+	).StringSlice()
+	if err != nil {
+		return nil, errors.Wrap(err, "could not run the attempt script")
+	}
+
+	return parseVerified(res)
+}
+
+// VerificationFail records the failure of sms_verification: the reason is kept for the life of the conversation, and
+// the state is removed when dropState is true. It returns false and writes nothing when the conversation is verified.
+func (h *handler) VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	dropArg := "0"
+	if dropState {
+		dropArg = "1"
+	}
+
+	n, err := failScript.Run(
+		ctx,
+		h.Cache,
+		[]string{verifyStateKey(conversationID), verifyFailedKey(conversationID)},
+		reason,
+		verification.ConversationTTL.Milliseconds(),
+		dropArg,
+	).Int()
+	if err != nil {
+		return false, errors.Wrap(err, "could not run the fail script")
+	}
+
+	return n == 1, nil
+}
+
+// VerificationFailureGet returns the reason of the failure of the conversation, or an empty string.
+func (h *handler) VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
+	res, err := h.Cache.Get(ctx, verifyFailedKey(conversationID)).Result()
+	switch {
+	case err == nil:
+		return res, nil
+	case errors.Is(err, redis.Nil):
+		return "", nil
+	default:
+		return "", errors.Wrap(err, "could not get the failure of the conversation")
+	}
 }
 
 // verificationStatusFromValues builds the status of the values of the HMGET of the state hash (state, phone,
@@ -283,6 +413,24 @@ func verificationStatusFromValues(vals []any, now time.Time) (out *verification.
 	return out, pendingPhone, nil
 }
 
+// verificationPendingExpired is true when the values of the state hash are a pending state whose code has expired.
+// Status reports it as none; Progress reports it as pending with Expired set. A value that can not be read is false
+// (verificationStatusFromValues has returned the error of it).
+func verificationPendingExpired(vals []any, now time.Time) bool {
+	if len(vals) < 3 || vals[0] == nil {
+		return false
+	}
+
+	state, _ := vals[0].(string)
+	expireStr, _ := vals[2].(string)
+	expireMS, err := strconv.ParseInt(expireStr, 10, 64)
+	if err != nil {
+		return false
+	}
+
+	return verification.State(state) == verification.StatePending && !now.Before(time.UnixMilli(expireMS))
+}
+
 // VerificationStatusGet returns the stored state of the conversation. A pending state whose code
 // has expired is reported as none. The read is not atomic with the writers on purpose: the result
 // is a snapshot for a new activeflow, and the actions read the store again.
@@ -314,10 +462,20 @@ func (h *handler) VerificationProgressGet(ctx context.Context, conversationID uu
 	}
 
 	out := &verification.Progress{
+		Expired:      verificationPendingExpired(vals, now),
 		State:        status.State,
 		PendingPhone: pendingPhone,
 		PhoneNumber:  status.PhoneNumber,
 		ExpireAt:     status.ExpireAt,
+	}
+
+	if out.Expired {
+		// an expired code is reported as pending with the mark; the atomic actions never read this
+		out.State = verification.StatePending
+		out.PendingPhone, _ = vals[1].(string)
+		if expireMS, errParse := strconv.ParseInt(vals[2].(string), 10, 64); errParse == nil {
+			out.ExpireAt = time.UnixMilli(expireMS).UTC()
+		}
 	}
 
 	count, errCount := h.Cache.Get(ctx, fmt.Sprintf("verify:conv:%s", conversationID)).Int()

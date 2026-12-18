@@ -70,6 +70,7 @@ interpret_stop          Stop the real-time voice interpretation of the current c
 media_stream_start      Push the call audio to a customer ``wss://`` URL and accept audio from it. Non-blocking.
 message_send            Send an SMS/message to one or more destinations. Fire-and-forget.
 mute                    Mute the call.
+phone_number_collect    Check whether the message of the webchat visitor is a phone number and write it to ``voipbin.collect.phone_number``.
 play                    Play audio file(s) from the given URL(s). Waits for playback to complete.
 queue_join              Join the caller to a queue. Nested action -- flow forks into the queue's wait flow.
 recording_start         Start recording the call audio. Sets ``voipbin.recording.id`` variable.
@@ -77,7 +78,7 @@ recording_stop          Stop the current call recording.
 sleep                   Pause flow execution for a specified duration (milliseconds).
 sms_code_issue          Send a numeric verification code by SMS to a phone number that a webchat visitor entered.
 sms_code_verify         Check the verification code that the webchat visitor entered.
-sms_verification        Verify the phone number of a webchat visitor by SMS in one action: ask, send, check, answer, send again.
+sms_verification        Send a numeric code by SMS to a phone number and check the code that the webchat visitor sends back. The third of the three verification actions.
 stop                    Stop the flow execution immediately.
 stream_echo             Echo the RTP stream including DTMF digit reception.
 talk                    Generate audio via TTS from text or SSML and play it. Waits for playback to complete.
@@ -85,6 +86,7 @@ transcribe_start        Start real-time speech-to-text transcription of the call
 transcribe_stop         Stop real-time transcription.
 transcribe_recording    Transcribe call recordings (post-call) and send results to webhook.
 variable_set            Set a custom variable value for use in subsequent actions.
+verification_check      Branch by the stored SMS verification state of the webchat conversation: verified, code waiting or not verified.
 webhook_send            Send an HTTP request to an external URL. With ``sync``, waits until the request is queued. The response is never returned to the flow.
 ======================= ==========================================================================
 
@@ -1399,7 +1401,8 @@ The result is written to these variables.
   * ``invalid_code_length``: The ``code_length`` is not a whole number from 4 to 8. Nothing is sent and no counter is used.
   * ``send_rejected``: The message service refused the message, for example because of the balance or the identity verification of the account.
   * ``internal``: Any other failure. The code is not valid in this case; the visitor has to ask again.
-  * ``retries_exhausted``: Only for ``sms_verification``. The sends of the action are used up and no valid code is waiting.
+  * ``retries_exhausted``: Only for ``sms_verification``. The attempts of the code and the sends of the action are used up.
+  * ``code_expired``: Only for ``sms_verification``. The code was checked after ``code_timeout``.
 
 * ``verify.state``: ``pending`` after ``sent``; after a failure it is the stored state of the conversation.
 * ``verify.expire_at``: When the code expires (RFC 3339, UTC).
@@ -1463,21 +1466,115 @@ The verified state lasts for 30 minutes and only for the webchat session: a new 
 
    The ``verify.*`` variables are set by the platform when the activeflow is created, but any later ``variable_set`` action or AI tool can change variables of an activeflow. For an action that must be allowed only to a verified visitor, run ``sms_code_verify`` right before it and branch on ``verify.result``. Do not use the verified phone number alone for high risk requests such as a payment or an account change: the check only proves that the visitor of this chat can read the SMS of that number.
 
+.. _flow-struct-action-verification_check:
+
+Verification check
+------------------
+Branch by the stored verification state of the webchat conversation. The action sends nothing and writes nothing. It is the first of the three actions that verify the phone number of a webchat visitor by SMS: ``verification_check``, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. See :ref:`Webchat phone number verification by SMS with three actions <flow-tutorial-scenario-webchat_sms_verification_three_actions>` for the layout of the flow.
+
+Every message of a webchat visitor runs the flow of the widget again from its first action, so ``verification_check`` is the first action of the flow. It decides where this message goes:
+
+* The visitor is verified: the flow goes on with the next action of ``verification_check`` (its ``next_id``, or the following action of the list).
+* A code is waiting for the visitor (it was sent and is not checked yet, also when it has expired): the flow goes to ``pending_target_id``, the ``sms_verification`` action, which checks the text of the visitor as the code.
+* Anything else (the visitor was not asked yet, the attempts of the code are used up, or the verification failed): the flow goes to ``none_target_id``, the ``phone_number_collect`` action.
+* The action also reads a conversation that is not a webchat conversation as not verified and goes to ``none_target_id``.
+* When the state of the conversation cannot be read, the visitor is not verified.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "verification_check",
+        "next_id": "<uuid>",
+        "option": {
+            "pending_target_id": "<uuid>",
+            "none_target_id": "<uuid>"
+        }
+    }
+
+* ``pending_target_id`` (UUID, required): The id of an action of the same flow (or of a parent stack) to go to when a code is waiting. The action cannot be its own target.
+* ``none_target_id`` (UUID, required): The id of an action of the same flow (or of a parent stack) to go to when the visitor is not verified and no code is waiting. The action cannot be its own target.
+
+A missing target is refused when the flow is saved (``INVALID_VERIFICATION_CHECK_OPTION``). Set ``next_id`` of the action to the first action of the flow that only a verified visitor may reach: without it a verified visitor goes on with the next action of the list, which is the ``phone_number_collect`` action in the usual layout.
+
+Example:
+
+.. code::
+
+    {
+        "type": "verification_check",
+        "next_id": "7a2d8b4f-3c5e-4d9b-8f62-1b8e4c6d0a23",
+        "option": {
+            "pending_target_id": "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12",
+            "none_target_id": "9c4e2f61-5d3a-4b7e-a180-2d6f8b0c4e35"
+        }
+    }
+
+.. note:: **A failed verification**
+
+   A verification that failed is final for the conversation and is held by the ``sms_verification`` action, not by this one. After a failure the conversation has no stored state, so ``verification_check`` sends the visitor to ``none_target_id``, and the failure shows when the visitor sends a phone number and ``sms_verification`` runs and fails at once (see :ref:`SMS verification <flow-struct-action-sms_verification>`).
+
+.. _flow-struct-action-phone_number_collect:
+
+Phone number collect
+--------------------
+Check whether the message of the webchat visitor is a phone number. A phone number is written to the variable ``voipbin.collect.phone_number`` and the flow goes on; any other text gets a prompt and the run ends until the visitor sends the number. It is the second of the three actions of the :ref:`SMS verification <flow-tutorial-scenario-webchat_sms_verification_three_actions>`, and it can also be used alone to ask a webchat visitor for a phone number.
+
+* A text that starts with ``+`` and the country code and is a phone number (spaces and hyphens between the digits are allowed, for example ``+1 555 010 0123``) is a phone number. The number in E.164 format (``+15550100123``) is written to ``voipbin.collect.phone_number``, ``voipbin.conversation_message.text`` is set to an empty string, and the flow goes on with the next action. Nothing is sent to the visitor.
+* A text that looks like a phone number but cannot be used (a national number without ``+``, brackets, a number that is too short or too long) is answered with the ``invalid_number`` text, and the run ends. The variable is not written.
+* Any other text (a question, a code) is answered with the ``ask_phone`` text, and the run ends.
+* In a conversation that is not a webchat conversation nothing is sent or written and the run ends.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "phone_number_collect",
+        "option": {
+            "prompts": {
+                "ask_phone": "<string>",
+                "invalid_number": "<string>"
+            }
+        }
+    }
+
+* ``prompts`` (Object, optional): The texts that are sent to the visitor, in any language. The keys are ``ask_phone`` (asks for the phone number) and ``invalid_number`` (the text looks like a phone number but cannot be used). A key that is left out is the default English text; an empty string sends nothing in that step. Each text is at most 300 characters after the substitution (a longer one is replaced by the default text), and an unknown key or a longer template is refused when the flow is saved (``INVALID_PHONE_NUMBER_COLLECT_OPTION``). ``${voipbin.conversation_message.text}`` is an empty string in a prompt, other ``${variable}`` tokens are substituted when the text is sent.
+
+Example:
+
+.. code::
+
+    {
+        "type": "phone_number_collect",
+        "option": {
+            "prompts": {
+                "ask_phone": "Please enter your phone number with the country code, for example +15550100123."
+            }
+        }
+    }
+
+Variables
++++++++++
+* ``voipbin.collect.phone_number``: The phone number of the visitor in E.164 format. It is set only in the run where the visitor sent the number: the next message of the visitor starts a new run in which the variable is empty. The number is not written to the logs of the platform, but it is a variable of the activeflow and, when you use it as an option of ``sms_verification``, part of the executed action that the API and the webhooks return.
+
 .. _flow-struct-action-sms_verification:
 
 SMS verification
 ----------------
-Verify the phone number of a webchat visitor with one action. It asks the visitor for a phone number, sends a numeric code by SMS, checks the code that the visitor sends back, answers a wrong code and sends the code again when the visitor asks. It replaces the flow of about 40 actions that is built from ``sms_code_issue``, ``sms_code_verify`` and the actions that branch on their results (:ref:`Webchat phone number verification by SMS <flow-tutorial-scenario-webchat_sms_verification>`), which still work as before.
+Send a numeric code by SMS to a phone number and check the code that the webchat visitor sends back. It is the third of the three actions of the :ref:`SMS verification <flow-tutorial-scenario-webchat_sms_verification_three_actions>`: ``verification_check`` sends the visitor here when a code is waiting, and ``phone_number_collect`` collects the number that this action sends the code to. The atomic actions ``sms_code_issue`` and ``sms_code_verify`` still work as before.
 
-Place the action first in the flow that is attached to the webchat widget. Every message of the visitor starts the flow again, and the action handles one step of that message and ends the run until the visitor is verified:
+Every message of the visitor starts the flow again, and the action handles one step of that message and ends the run until the visitor is verified. The steps are checked in this order:
 
-* A text that starts with ``+`` and is a phone number in E.164 format (spaces and hyphens between the digits are allowed) is a phone number. The action sends the code to it and answers ``code_sent``. Sending the phone number again is how the visitor asks for the code again.
-* A text of 4 to 8 digits (spaces and hyphens are allowed, for example ``123 456``) is a code. The action checks it. When it is right, the ``verified`` text is sent and the flow goes on with the next action.
-* A text that looks like a phone number but cannot be used (a national number without ``+``, brackets) is answered with ``invalid_number``.
-* Any other text is answered with ``ask_phone`` (no code is waiting) or ``wrong_code`` (a code is waiting).
-* After the visitor is verified, the action does nothing and the flow goes on at once with every message, until the verified state ends (30 minutes).
+#. A failure that an earlier run of the conversation recorded: the action fails at once with the same ``verify.issue_reason``. Nothing is sent.
+#. The visitor is verified: the flow goes on with the next action, with no message.
+#. No code is waiting: the action sends the code to ``phone_number`` and answers ``code_sent``. The run ends.
+#. A code is waiting: the text of the visitor is the check. The right code verifies the visitor: the ``verified`` text is sent and the flow goes on with the next action. Any other text is a wrong attempt, also a text that is not a code and the phone number sent again, and is answered with ``wrong_code``.
+#. The attempts of the code are used up (``max_attempts``): when a send is left (``max_retries``) the code is dropped, the visitor is not verified, ``retry`` is answered and the visitor sends the phone number again (``verification_check`` sends the visitor to ``phone_number_collect``). When no send is left the verification fails.
+#. The code is checked after ``code_timeout`` seconds: the verification fails (``code_expired``), whatever the number of sends that are left. There is no timer: the failure happens when the visitor sends the next message and the action runs.
 
-The action runs in a flow that is triggered by a webchat conversation. In any other flow it is not skipped: it writes ``verify.issue_reason`` = ``not_supported`` and ends the flow, or goes to ``failure_target_id``, so a gate is never opened by mistake.
+A verification that fails is the final result of the conversation. The failure is stored for the conversation (for 24 hours, the same time as the counter of sends) and not in a variable. The action goes to ``failure_target_id`` or, without it, sends the ``failed`` text and ends the run, and every later run of the action in the conversation fails at once with the same reason, with nothing sent. The other two actions do not read the failure. A temporary error of the platform (``verify.issue_reason`` ``internal``) is not a failure of the visitor: the action takes the failure exit in that run only and stores nothing, so the next message of the visitor can try again; the limits of the sends still apply, and the counters of the sends are not given back, so a new send after an error of the send needs a send that is left (``max_retries`` of 1 or more). A configuration error that reads no option (``invalid_code_length``) and a conversation that is not a webchat conversation (``not_supported``) store no failure either. The action runs in a flow that is triggered by a webchat conversation. In any other flow it is not skipped: it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run, so a gate is never opened by mistake.
 
 Parameters
 ++++++++++
@@ -1485,7 +1582,9 @@ Parameters
 
     {
         "type": "sms_verification",
+        "next_id": "<uuid>",
         "option": {
+            "phone_number": "<string>",
             "source": {
                 ...
             },
@@ -1493,26 +1592,27 @@ Parameters
             "code_length": <integer>,
             "max_attempts": <integer>,
             "max_retries": <integer>,
+            "code_timeout": <integer>,
             "prompts": {
-                "ask_phone": "<string>",
                 "code_sent": "<string>",
-                "invalid_number": "<string>",
                 "wrong_code": "<string>",
                 "retry": "<string>",
-                "failed": "<string>",
-                "verified": "<string>"
+                "verified": "<string>",
+                "failed": "<string>"
             },
             "failure_target_id": "<uuid>"
         }
     }
 
+* ``phone_number`` (String, required): The phone number to send the code to, in E.164 format (``+`` and the country code, spaces and hyphens between the digits are allowed). Variables are substituted, so the usual value is ``${voipbin.collect.phone_number}``, which ``phone_number_collect`` wrote in the same run. At most 256 characters. A value without ``${`` that is not a phone number with ``+`` and the country code is refused when the flow is saved (``INVALID_SMS_VERIFICATION_OPTION``); a value that is not a phone number when the code is sent fails the verification with ``invalid_number``. When the value is empty after the substitution (the visitor did not send a number in this run), nothing is sent and the visitor gets the ``retry`` text; a run that only checks a code does not need the number. The number is an option of the action, so it is part of the executed action that the API returns and of its webhook. The platform does not write it to its logs.
 * ``source`` (Object, optional): The sender number, a normal, active number of the account. When left out the default outgoing source number of the account is used. See ``sms_code_issue``.
 * ``message`` (String, optional): The text of the SMS. ``${verify.code}`` is replaced by the code; without it the code is added to the end; an empty text sends the code alone. At most 300 characters after the substitution. ``${voipbin.conversation_message.text}`` is an empty string in it, so that text of the visitor is not sent as an SMS of your number.
 * ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.
-* ``max_attempts`` (Integer, optional): The wrong codes that one code accepts, from 1 to 3, 3 when left out. The limit of 3 cannot be raised.
-* ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, 2 when left out. ``0`` means that the code is never sent again and is not the same as leaving it out. A form that shows an empty field must leave the key out and not send ``0``. A value that is not a whole number from 0 to 4 is refused when the flow is saved (``INVALID_SMS_VERIFICATION_OPTION``). The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see ``sms_code_issue``). The sends are counted for 24 hours per conversation, also after the visitor is verified: a visitor who is verified again after the verified state ended (30 minutes) has fewer sends left, and one who used all sends cannot verify again for up to 24 hours. Set ``failure_target_id`` to a hand over to a person in the flow for such a visitor.
-* ``prompts`` (Object, optional): The texts that are sent to the visitor, in any language. The keys are ``ask_phone`` (asks for the phone number), ``code_sent`` (the code was sent, or a code that was sent before is still valid for that number), ``invalid_number`` (the number cannot be used), ``wrong_code`` (a wrong code, or a text that is not a code while a code is waiting), ``retry`` (the code is void or expired, or a new code cannot be sent yet: the visitor sends the phone number again), ``failed`` (the verification cannot be completed and there is no ``failure_target_id``) and ``verified`` (the number was just verified, sent once). A key that is left out is the default English text; an empty string sends nothing in that step. Each text is at most 300 characters after the substitution (a longer one is replaced by the default text), and an unknown key or a longer template is refused when the flow is saved. ``${verify.code}`` and ``${voipbin.conversation_message.text}`` are empty strings in a prompt (the code is never sent to the chat), other ``${variable}`` tokens are substituted when the text is sent.
-* ``failure_target_id`` (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification cannot be completed. Without it the ``failed`` text is sent and the run ends. The action cannot be its own target. It is used when the sends are used up (``retries_exhausted``), the number is rate limited, the send is refused (except a destination that the message service finds invalid: that visitor is answered with ``invalid_number`` and can send another number), or the action runs outside a webchat conversation. No text is sent when the flow goes to the target; the actions there can read ``verify.issue_reason``. When the visitor's text was a phone number or a code, it is removed from ``voipbin.conversation_message.text`` first; a question stays there, so that a hand over to a person or an AI action can read it. A visitor who is already verified is not sent to the target, and a visitor who has a valid code waiting is not sent there when the sends are refused by a limit or the cooldown.
+* ``max_attempts`` (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out. The limit of 3 cannot be raised.
+* ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, ``0`` (no send again) when left out. A value that is not a whole number from 0 to 4 is refused when the flow is saved. The system limit of 5 sends per conversation cannot be raised, and the limit of 3 sends per phone number in 10 minutes can end the sends earlier (see ``sms_code_issue``). The sends are counted for 24 hours per conversation, also after the visitor is verified: a visitor who used all sends cannot verify again for up to 24 hours. Set ``failure_target_id`` to a hand over to a person in the flow for such a visitor.
+* ``code_timeout`` (Integer, optional): How long the code can be used, in seconds, from 10 to 600, 300 when left out.
+* ``prompts`` (Object, optional): The texts that are sent to the visitor, in any language. The keys are ``code_sent`` (the code was sent, or a code that was sent before is still valid for that number), ``wrong_code`` (a wrong code, or a text that is not a code while a code is waiting), ``retry`` (the attempts of the code are used up and a send is left, or a new code cannot be sent yet: the visitor sends the phone number again), ``verified`` (the number was just verified, sent once) and ``failed`` (the verification failed and there is no ``failure_target_id``). A key that is left out is the default English text; an empty string sends nothing in that step. Each text is at most 300 characters after the substitution (a longer one is replaced by the default text), and an unknown key or a longer template is refused when the flow is saved. ``${verify.code}`` and ``${voipbin.conversation_message.text}`` are empty strings in a prompt (the code is never sent to the chat), other ``${variable}`` tokens are substituted when the text is sent.
+* ``failure_target_id`` (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification fails. Without it the ``failed`` text is sent and the run ends. The action cannot be its own target. It is used when the attempts and the sends are used up (``retries_exhausted``), the code expired (``code_expired``), the number is rate limited, the send is refused, the number is not a phone number, or the action runs outside a webchat conversation. No text is sent when the flow goes to the target; the actions there can read ``verify.issue_reason``. When the visitor's text was a phone number or a code, it is removed from ``voipbin.conversation_message.text`` first; a question stays there, so that a hand over to a person or an AI action can read it. A visitor who is already verified is not sent to the target, and a visitor who has a valid code waiting is not sent there when a new send is refused by a limit or the cooldown.
 
 Example:
 
@@ -1520,19 +1620,23 @@ Example:
 
     {
         "type": "sms_verification",
+        "next_id": "7a2d8b4f-3c5e-4d9b-8f62-1b8e4c6d0a23",
         "option": {
+            "phone_number": "${voipbin.collect.phone_number}",
             "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.",
-            "max_retries": 2,
+            "max_retries": 1,
             "prompts": {
                 "verified": "Thank you. Your phone number is verified."
             },
-            "failure_target_id": "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12"
+            "failure_target_id": "d1a5c8e2-4f7b-4e93-b260-3c9d7a1e5f48"
         }
     }
 
 Variables
 +++++++++
-The action writes the variables of ``sms_code_issue`` and ``sms_code_verify`` (see the two actions for the values): ``verify.state``, ``verify.expire_at``, ``verify.phone_number`` (the verified number, when the visitor is verified), ``verify.issue_result``, ``verify.issue_reason``, ``verify.result``, ``verify.remaining_attempts`` and ``verify.sender_note``. ``verify.issue_reason`` has one more value, ``retries_exhausted``: the sends of this action are used up and no valid code is waiting. The code is never a variable and is not in the stored action or the webhooks, and the text of the visitor is not an option of the action, so a phone number or a code of the visitor is not stored in the executed actions.
+The action writes the variables of ``sms_code_issue`` and ``sms_code_verify`` (see the two actions for the values): ``verify.state``, ``verify.expire_at``, ``verify.phone_number`` (the verified number, when the visitor is verified), ``verify.issue_result``, ``verify.issue_reason``, ``verify.result``, ``verify.remaining_attempts`` and ``verify.sender_note``. ``verify.issue_reason`` has two more values: ``retries_exhausted`` (the attempts of the code and the sends of the action are used up) and ``code_expired`` (the code was checked after ``code_timeout``). ``verify.result`` also has ``locked_final`` for the end of the attempts when no send is left. The code is never a variable and is not in the stored action or the webhooks, and the text of the visitor is not an option of the action.
+
+These variable names do not follow the ``voipbin.`` prefix of the other variables of the platform, because ``sms_code_issue`` and ``sms_code_verify`` already use them.
 
 .. note:: **Cost, limits and use together with the other actions**
 

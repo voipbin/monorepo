@@ -36,3 +36,18 @@ func (h *handler) VerificationStatusGet(ctx context.Context, conversationID uuid
 func (h *handler) VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error) {
 	return h.cache.VerificationProgressGet(ctx, conversationID, now)
 }
+
+// VerificationAttempt checks the input of the visitor for sms_verification.
+func (h *handler) VerificationAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error) {
+	return h.cache.VerificationAttempt(ctx, conversationID, code, limit, now)
+}
+
+// VerificationFail records the failure of sms_verification.
+func (h *handler) VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	return h.cache.VerificationFail(ctx, conversationID, reason, dropState)
+}
+
+// VerificationFailureGet returns the reason of the failure of the conversation, or an empty string.
+func (h *handler) VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
+	return h.cache.VerificationFailureGet(ctx, conversationID)
+}

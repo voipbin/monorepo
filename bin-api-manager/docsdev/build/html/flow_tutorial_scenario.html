@@ -1257,39 +1257,90 @@
 </pre></div>
 </div>
 </section>
-<section id="webchat-phone-number-verification-by-one-action">
-<span id="flow-tutorial-scenario-webchat-sms-verification-one-action"></span><h3>Webchat phone number verification by one action<a class="headerlink" href="#webchat-phone-number-verification-by-one-action" title="Link to this heading">¶</a></h3>
-<p>The same verification with one action, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. Attach the flow to the webchat widget and put the action first. For every message of the visitor the action does one step and ends the run, and when the visitor is verified the flow goes on with the next action.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">visitor</span><span class="p">:</span> <span class="n">hello</span>                     <span class="o">--&gt;</span> <span class="s2">&quot;Please enter your phone number ...&quot;</span>          <span class="p">(</span><span class="n">ask_phone</span><span class="p">)</span>
-<span class="n">visitor</span><span class="p">:</span> <span class="o">+</span><span class="mi">15550100123</span>              <span class="o">--&gt;</span> <span class="n">SMS</span> <span class="n">sent</span><span class="p">,</span> <span class="s2">&quot;We sent a verification code ...&quot;</span>   <span class="p">(</span><span class="n">code_sent</span><span class="p">)</span>
-<span class="n">visitor</span><span class="p">:</span> <span class="mi">123</span> <span class="mi">456</span> <span class="p">(</span><span class="n">wrong</span> <span class="n">code</span><span class="p">)</span>      <span class="o">--&gt;</span> <span class="s2">&quot;That is not a valid code ...&quot;</span>                <span class="p">(</span><span class="n">wrong_code</span><span class="p">)</span>
-<span class="n">visitor</span><span class="p">:</span> <span class="o">+</span><span class="mi">15550100123</span> <span class="p">(</span><span class="n">again</span><span class="p">)</span>      <span class="o">--&gt;</span> <span class="n">a</span> <span class="n">new</span> <span class="n">code</span><span class="p">,</span> <span class="n">after</span> <span class="n">at</span> <span class="n">least</span> <span class="mi">30</span> <span class="n">seconds</span>         <span class="p">(</span><span class="n">code_sent</span><span class="p">)</span>
-<span class="n">visitor</span><span class="p">:</span> <span class="mi">654</span> <span class="mi">321</span> <span class="p">(</span><span class="n">right</span> <span class="n">code</span><span class="p">)</span>      <span class="o">--&gt;</span> <span class="s2">&quot;Thank you ...&quot;</span> <span class="p">(</span><span class="n">verified</span><span class="p">),</span> <span class="nb">next</span> <span class="n">action</span> <span class="n">runs</span>
+<section id="webchat-phone-number-verification-by-three-actions">
+<span id="flow-tutorial-scenario-webchat-sms-verification-three-actions"></span><h3>Webchat phone number verification by three actions<a class="headerlink" href="#webchat-phone-number-verification-by-three-actions" title="Link to this heading">¶</a></h3>
+<p>The same verification with three actions: <a class="reference internal" href="flow_struct_action.html#flow-struct-action-verification-check"><span class="std std-ref">verification_check</span></a>, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-phone-number-collect"><span class="std std-ref">phone_number_collect</span></a> and <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. Attach the flow to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>verification_check   (next_id = main flow)
+    verified   ---------------------------------------&gt; main flow
+    code waiting (pending_target_id) -----------------&gt; sms_verification
+    otherwise  (none_target_id) ----------------------&gt; phone_number_collect
+phone_number_collect
+    a phone number -&gt; voipbin.collect.phone_number ---&gt; sms_verification
+    otherwise -&gt; ask_phone / invalid_number, run ends
+sms_verification   (phone_number = ${voipbin.collect.phone_number}, next_id = main flow)
+    no code waiting -&gt; sends the code, &quot;code_sent&quot;, run ends
+    code waiting -&gt; checks the text of the visitor:
+        right code    -&gt; &quot;verified&quot;, main flow
+        wrong input   -&gt; &quot;wrong_code&quot;, run ends
+        attempts used, a send is left -&gt; &quot;retry&quot;, run ends (the visitor sends the number again)
+        attempts used, no send left   -&gt; failed (failure_target_id or the &quot;failed&quot; text)
+        code_timeout passed           -&gt; failed (code_expired)
+main flow
+stop                      (only when there is a failure flow)
+failure flow              (failure_target_id)
+</pre></div>
+</div>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>visitor: hello                     --&gt; &quot;Please enter your phone number ...&quot;          (ask_phone)
+visitor: +15550100123              --&gt; SMS sent, &quot;We sent a verification code ...&quot;   (code_sent)
+visitor: 123 456 (wrong code)      --&gt; &quot;That is not a valid code ...&quot;                (wrong_code)
+visitor: 654 321 (right code)      --&gt; &quot;Thank you ...&quot; (verified), main flow runs
+visitor: when do you open?         --&gt; main flow (the visitor is verified)
 </pre></div>
 </div>
 <p>Notes:</p>
 <ul class="simple">
-<li><p>The visitor asks for the code again by sending the phone number again. There is no keyword.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> is the number of sends after the first one (2 by default, so 3 sends). When a visitor has used all of them, the next message goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code>, here a message that a person will help. Use an <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> or a queue action there to hand the visitor over.</p></li>
-<li><p>The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up. <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> is the place to help that visitor.</p></li>
-<li><p>A phone number with the country code and a code of 4 to 8 digits are told apart by the <code class="docutils literal notranslate"><span class="pre">+</span></code>, so a number of 9 digits or more typed without <code class="docutils literal notranslate"><span class="pre">+</span></code> is answered with <code class="docutils literal notranslate"><span class="pre">invalid_number</span></code>. A short number of 4 to 8 digits without <code class="docutils literal notranslate"><span class="pre">+</span></code> is read as a code.</p></li>
+<li><p>The order of the actions matters. <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> must be first and its <code class="docutils literal notranslate"><span class="pre">next_id</span></code> must be the first action of the main flow: without it a verified visitor goes on with the next action of the list, <code class="docutils literal notranslate"><span class="pre">phone_number_collect</span></code>, and is asked for the phone number again. <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> also needs <code class="docutils literal notranslate"><span class="pre">next_id</span></code> of the main flow, because the action after it in the list is the main flow only when you place it there.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">stop</span></code> action after the main flow keeps a verified visitor out of the failure flow, which follows it in the list. A flow without a failure flow does not need it.</p></li>
+<li><p>The number that the visitor sends in the same message reaches <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> through <code class="docutils literal notranslate"><span class="pre">voipbin.collect.phone_number</span></code>. In the next message the variable is empty, because the message starts a new run, and <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> only checks the code.</p></li>
+<li><p>The visitor asks for the code again by sending the phone number again, after the attempts of the code are used up. The phone number sent while a code is waiting is a wrong attempt like any other text.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor that reaches <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> fails at once, for up to 24 hours. <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> is the place for a hand over to a person; use an <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> or a queue action there.</p></li>
+<li><p>The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up.</p></li>
+<li><p>A phone number with the country code and a code of 4 to 8 digits are told apart by the <code class="docutils literal notranslate"><span class="pre">+</span></code>: <code class="docutils literal notranslate"><span class="pre">phone_number_collect</span></code> answers a text of 4 to 8 digits without separators and without <code class="docutils literal notranslate"><span class="pre">+</span></code> with <code class="docutils literal notranslate"><span class="pre">ask_phone</span></code> (it is not a phone number), and a text that looks like a phone number but is not in E.164 format (9 or more digits without <code class="docutils literal notranslate"><span class="pre">+</span></code>, or a shorter number with separators such as <code class="docutils literal notranslate"><span class="pre">555-0123</span></code>) with <code class="docutils literal notranslate"><span class="pre">invalid_number</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> is billed like <code class="docutils literal notranslate"><span class="pre">message_send</span></code> for every sent code. Do not use it together with <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> or <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> in the same flow.</p></li>
+<li><p>The phone number of the visitor is an option of the <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> action, so it is in the executed action that the API returns and in its webhook. The platform does not write it to its logs.</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Webchat SMS verification (one action)&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Verifies the phone number of a webchat visitor with one sms_verification action.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Webchat SMS verification (three actions)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Verifies the phone number of a webchat visitor with verification_check, phone_number_collect and sms_verification.&quot;</span><span class="p">,</span>
     <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_verification&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;414e1dc1-9c74-429e-b557-2a048d439780&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;verification_check&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;512cb30c-77bb-4454-9461-3eaa36c7d342&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 5 minutes.&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
-                <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80&quot;</span>
+                <span class="s2">&quot;pending_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b76c703a-f748-4592-a0a9-9022ec4e8f21&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;none_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;4c72a132-bd63-48de-9593-47f0fb1055e6&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;2a8e4c6d-9b1f-4d37-a5c2-3e7f0b8d1a64&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;4c72a132-bd63-48de-9593-47f0fb1055e6&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;phone_number_collect&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;ask_phone&quot;</span><span class="p">:</span> <span class="s2">&quot;Please enter your phone number with the country code, for example +15550100123.&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;invalid_number&quot;</span><span class="p">:</span> <span class="s2">&quot;That phone number is not valid. Please enter it with + and the country code, for example +15550100123.&quot;</span>
+                <span class="p">}</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;b76c703a-f748-4592-a0a9-9022ec4e8f21&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_verification&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;512cb30c-77bb-4454-9461-3eaa36c7d342&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;phone_number&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.collect.phone_number}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 5 minutes.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span>
+                <span class="s2">&quot;max_attempts&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+                <span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="s2">&quot;code_timeout&quot;</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
+                <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;verified&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you. Your phone number is verified.&quot;</span>
+                <span class="p">},</span>
+                <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;684ea3b1-dfdf-4564-998f-ef00b348a521&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;512cb30c-77bb-4454-9461-3eaa36c7d342&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
@@ -1297,19 +1348,19 @@
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;c4d2f0a8-1e6b-4a93-b7d5-8f3a1c9e5b27&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e19fa668-62db-4a59-a871-34257ddfca84&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;684ea3b1-dfdf-4564-998f-ef00b348a521&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We could not verify your phone number in this chat. Our support team will help you.&quot;</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We could not verify your phone number in this chat. Please contact our support team.&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e5a7b3c1-2d8f-4b60-9a14-6c0e7d2f8a39&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;0b2b9ea2-3b0d-4ac0-9168-2d469b56ce80&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
         <span class="p">}</span>
     <span class="p">]</span>
@@ -1384,7 +1435,7 @@
 <li><a class="reference internal" href="#simple-message-send">Simple message send</a></li>
 <li><a class="reference internal" href="#simple-message-send-and-make-a-new-outbound-call">Simple message send and make a new outbound call</a></li>
 <li><a class="reference internal" href="#webchat-phone-number-verification-by-sms">Webchat phone number verification by SMS</a></li>
-<li><a class="reference internal" href="#webchat-phone-number-verification-by-one-action">Webchat phone number verification by one action</a></li>
+<li><a class="reference internal" href="#webchat-phone-number-verification-by-three-actions">Webchat phone number verification by three actions</a></li>
 </ul>
 </li>
 </ul>

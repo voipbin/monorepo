@@ -133,29 +133,61 @@ func Test_ValidateActions(t *testing.T) {
 		},
 		{
 			name:    "sms_verification with a full option",
-			actions: []action.Action{{Type: action.TypeSMSVerification, Option: map[string]any{"code_length": float64(6), "max_attempts": float64(3), "max_retries": float64(0), "prompts": map[string]any{"failed": "x", "verified": ""}}}},
+			actions: []action.Action{{Type: action.TypeSMSVerification, Option: map[string]any{"phone_number": "${voipbin.collect.phone_number}", "code_length": float64(6), "max_attempts": float64(3), "max_retries": float64(0), "code_timeout": float64(300), "prompts": map[string]any{"failed": "x", "verified": ""}}}},
 		},
 		{
-			name:    "sms_verification without an option",
-			actions: []action.Action{{Type: action.TypeSMSVerification}},
+			name:           "sms_verification without a phone number is rejected",
+			actions:        []action.Action{{Type: action.TypeSMSVerification}},
+			expectedReason: "INVALID_SMS_VERIFICATION_OPTION",
+			expectedInMsg:  "phone_number",
 		},
 		{
 			name:           "sms_verification with max_retries 5 is rejected",
-			actions:        []action.Action{{Type: action.TypeSMSVerification, Option: map[string]any{"max_retries": float64(5)}}},
+			actions:        []action.Action{{Type: action.TypeSMSVerification, Option: map[string]any{"phone_number": "+15550100001", "max_retries": float64(5)}}},
 			expectedReason: "INVALID_SMS_VERIFICATION_OPTION",
 			expectedInMsg:  "max_retries",
 		},
 		{
+			name:           "sms_verification with code_timeout 9 is rejected",
+			actions:        []action.Action{{Type: action.TypeSMSVerification, Option: map[string]any{"phone_number": "+15550100001", "code_timeout": float64(9)}}},
+			expectedReason: "INVALID_SMS_VERIFICATION_OPTION",
+			expectedInMsg:  "code_timeout",
+		},
+		{
 			name:           "sms_verification with an unknown prompt key is rejected",
-			actions:        []action.Action{{Type: action.TypeAnswer}, {Type: action.TypeSMSVerification, Option: map[string]any{"prompts": map[string]any{"hello": "x"}}}},
+			actions:        []action.Action{{Type: action.TypeAnswer}, {Type: action.TypeSMSVerification, Option: map[string]any{"phone_number": "+15550100001", "prompts": map[string]any{"hello": "x"}}}},
 			expectedReason: "INVALID_SMS_VERIFICATION_OPTION",
 			expectedInMsg:  "prompts",
 		},
 		{
 			name:           "sms_verification that is its own failure target is rejected",
-			actions:        []action.Action{{ID: uuid.FromStringOrNil("aaaaaaaa-0000-11f0-8000-000000000021"), Type: action.TypeSMSVerification, Option: map[string]any{"failure_target_id": "aaaaaaaa-0000-11f0-8000-000000000021"}}},
+			actions:        []action.Action{{ID: uuid.FromStringOrNil("aaaaaaaa-0000-11f0-8000-000000000021"), Type: action.TypeSMSVerification, Option: map[string]any{"phone_number": "+15550100001", "failure_target_id": "aaaaaaaa-0000-11f0-8000-000000000021"}}},
 			expectedReason: "INVALID_SMS_VERIFICATION_OPTION",
 			expectedInMsg:  "failure_target_id",
+		},
+		{
+			name:    "phone_number_collect without an option",
+			actions: []action.Action{{Type: action.TypePhoneNumberCollect}},
+		},
+		{
+			name:    "phone_number_collect with prompts",
+			actions: []action.Action{{Type: action.TypePhoneNumberCollect, Option: map[string]any{"prompts": map[string]any{"ask_phone": "x", "invalid_number": ""}}}},
+		},
+		{
+			name:           "phone_number_collect with the prompt key of another action is rejected",
+			actions:        []action.Action{{Type: action.TypePhoneNumberCollect, Option: map[string]any{"prompts": map[string]any{"failed": "x"}}}},
+			expectedReason: "INVALID_PHONE_NUMBER_COLLECT_OPTION",
+			expectedInMsg:  "prompts",
+		},
+		{
+			name:    "verification_check with both targets",
+			actions: []action.Action{{Type: action.TypeVerificationCheck, Option: map[string]any{"pending_target_id": "aaaaaaaa-0000-11f0-8000-000000000022", "none_target_id": "aaaaaaaa-0000-11f0-8000-000000000023"}}},
+		},
+		{
+			name:           "verification_check without a target is rejected",
+			actions:        []action.Action{{Type: action.TypeVerificationCheck, Option: map[string]any{"pending_target_id": "aaaaaaaa-0000-11f0-8000-000000000022"}}},
+			expectedReason: "INVALID_VERIFICATION_CHECK_OPTION",
+			expectedInMsg:  "none_target_id",
 		},
 		{
 			name:    "sms_code_verify has no code_length to check",

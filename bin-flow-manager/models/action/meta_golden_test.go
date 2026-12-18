@@ -46,6 +46,7 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("media_stream_start"), ExposureSensitive, FlowKindContinue},
 		{Type("message_send"), ExposureSensitive, FlowKindContinue},
 		{Type("mute"), ExposureInternal, FlowKindContinue},
+		{Type("phone_number_collect"), ExposureCore, FlowKindContinue},
 		{Type("play"), ExposureCore, FlowKindContinue},
 		{Type("queue_join"), ExposureCore, FlowKindContinue},
 		{Type("recording_start"), ExposureCore, FlowKindContinue},
@@ -61,6 +62,7 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("transcribe_start"), ExposureSensitive, FlowKindContinue},
 		{Type("transcribe_stop"), ExposureInternal, FlowKindContinue},
 		{Type("variable_set"), ExposureCore, FlowKindContinue},
+		{Type("verification_check"), ExposureCore, FlowKindContinue},
 		{Type("webhook_send"), ExposureSensitive, FlowKindContinue},
 	}
 

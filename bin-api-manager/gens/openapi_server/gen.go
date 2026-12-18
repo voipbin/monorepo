@@ -2442,6 +2442,7 @@ const (
 	FlowManagerActionTypeMediaStreamStart    FlowManagerActionType = "media_stream_start"
 	FlowManagerActionTypeMessageSend         FlowManagerActionType = "message_send"
 	FlowManagerActionTypeMute                FlowManagerActionType = "mute"
+	FlowManagerActionTypePhoneNumberCollect  FlowManagerActionType = "phone_number_collect"
 	FlowManagerActionTypePlay                FlowManagerActionType = "play"
 	FlowManagerActionTypeQueueJoin           FlowManagerActionType = "queue_join"
 	FlowManagerActionTypeRecordingStart      FlowManagerActionType = "recording_start"
@@ -2457,6 +2458,7 @@ const (
 	FlowManagerActionTypeTranscribeStart     FlowManagerActionType = "transcribe_start"
 	FlowManagerActionTypeTranscribeStop      FlowManagerActionType = "transcribe_stop"
 	FlowManagerActionTypeVariableSet         FlowManagerActionType = "variable_set"
+	FlowManagerActionTypeVerificationCheck   FlowManagerActionType = "verification_check"
 	FlowManagerActionTypeWebhookSend         FlowManagerActionType = "webhook_send"
 )
 
@@ -2523,6 +2525,8 @@ func (e FlowManagerActionType) Valid() bool {
 		return true
 	case FlowManagerActionTypeMute:
 		return true
+	case FlowManagerActionTypePhoneNumberCollect:
+		return true
 	case FlowManagerActionTypePlay:
 		return true
 	case FlowManagerActionTypeQueueJoin:
@@ -2552,6 +2556,8 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeTranscribeStop:
 		return true
 	case FlowManagerActionTypeVariableSet:
+		return true
+	case FlowManagerActionTypeVerificationCheck:
 		return true
 	case FlowManagerActionTypeWebhookSend:
 		return true
@@ -7031,6 +7037,7 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeInterpretStop`: see FlowManagerActionOptionInterpretStop
 	// - For `FlowManagerActionTypeMediaStreamStart`: see FlowManagerActionOptionMediaStreamStart
 	// - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
+	// - For `FlowManagerActionTypePhoneNumberCollect`: see FlowManagerActionOptionPhoneNumberCollect
 	// - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
 	// - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
 	// - For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart
@@ -7045,6 +7052,7 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeTranscribeStop`: see FlowManagerActionOptionTranscribeStop
 	// - For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording
 	// - For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet
+	// - For `FlowManagerActionTypeVerificationCheck`: see FlowManagerActionOptionVerificationCheck
 	// - For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend
 	// - ...
 	Option *map[string]interface{} `json:"option,omitempty"`
@@ -7417,6 +7425,18 @@ type FlowManagerActionOptionMessageSend struct {
 	Text *string `json:"text,omitempty"`
 }
 
+// FlowManagerActionOptionPhoneNumberCollect Option of `phone_number_collect`. Checks the message of the webchat visitor. A phone number (a text that starts with `+` and the country code, spaces and hyphens allowed) is written to the variable `voipbin.collect.phone_number` in E.164 format, the text of the visitor message (`voipbin.conversation_message.text`) is emptied and the Flow goes on to the next action. A text that looks like a phone number but can not be used gets the `invalid_number` text, any other text gets the `ask_phone` text, and the run ends. In a conversation that is not a webchat conversation nothing is sent or written and the run ends.
+type FlowManagerActionOptionPhoneNumberCollect struct {
+	// Prompts Optional. The texts that are sent to the visitor. A key that is left out (or `null`) is the default English text, an empty string sends nothing. Each text is at most 300 characters after the substitution; a longer one is replaced by the default text. `${voipbin.conversation_message.text}` is an empty string in a prompt, other `${variable}` tokens are substituted when the text is sent.
+	Prompts *struct {
+		// AskPhone Asks for the phone number (the text is not a phone number).
+		AskPhone *string `json:"ask_phone,omitempty"`
+
+		// InvalidNumber The text looks like a phone number but can not be used.
+		InvalidNumber *string `json:"invalid_number,omitempty"`
+	} `json:"prompts,omitempty"`
+}
+
 // FlowManagerActionOptionPlay defines model for FlowManagerActionOptionPlay.
 type FlowManagerActionOptionPlay struct {
 	// StreamUrls List of stream URLs for media playback.
@@ -7474,44 +7494,44 @@ type FlowManagerActionOptionSMSCodeVerify struct {
 	Code string `json:"code"`
 }
 
-// FlowManagerActionOptionSMSVerification Option of `sms_verification`. One action that runs the whole webchat SMS verification: it asks the visitor for a phone number, sends a numeric code by SMS, checks the code, answers a wrong code and sends again. Place it first in the Flow. Every message of the visitor starts a new run of the Flow, and the action handles one step of it (a text that starts with `+` is a phone number, 4 to 8 digits (spaces and hyphens are allowed) are a code, any other text gets the prompt of the state) and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The action runs in webchat conversations; in any other reference it is closed with `verify.issue_reason` `not_supported` and the Flow goes to `failure_target_id`, or ends when it is not set. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue` and `retries_exhausted`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. Do not use it in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.
+// FlowManagerActionOptionSMSVerification Option of `sms_verification`. Sends a numeric code by SMS to `phone_number` and checks the code that the visitor enters in the next messages, in a webchat conversation. Every message of the visitor starts a new run of the Flow, and the action handles one step of it and then ends the run until the visitor is verified. A verified visitor goes on to the next action with no message. The order of the steps is: a failure that an earlier run of the conversation recorded ends the action at once with the same `verify.issue_reason`; a verified conversation goes on; with no code waiting the code is sent and `code_sent` is answered; with a code waiting the text of the visitor is the check, and any text that is not the code (a question, the phone number sent again) is a wrong attempt too. The attempts of a code are used up: if a send is left (`max_retries`) the code is dropped, the visitor is not verified, `retry` is answered and the visitor sends the phone number again; otherwise the verification fails. A code that is checked after `code_timeout` fails whatever the number of sends that are left (`verify.issue_reason` `code_expired`). A failure is the final result of the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none, and the next run of the action fails at once. A temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor: it takes the failure exit in that run only, nothing is stored, and the next message of the visitor can try again; the limits of the sends still apply, and the counters of the sends are not given back, so a new send after an error of the send needs a send that is left (`max_retries` of 1 or more). In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables `verify.state`, `verify.expire_at`, `verify.phone_number` (the verified number), `verify.issue_result` (`sent` or `failed`), `verify.issue_reason` (the reasons of `sms_code_issue`, `retries_exhausted` and `code_expired`), `verify.result`, `verify.remaining_attempts` and `verify.sender_note`. The code is never a variable or part of the stored action. The phone number is an option of the action, so it is part of the executed action that the API returns and of its webhook. Do not use the action in the same Flow as `sms_code_issue` and `sms_code_verify`: they share the counter of sends of the conversation.
 type FlowManagerActionOptionSMSVerification struct {
 	// CodeLength Optional. The number of digits of the verification code, from 4 to 8. When omitted the code has 6 digits. A shorter code is easier to guess, so use 6 or more digits for anything that matters.
 	CodeLength *int `json:"code_length,omitempty"`
 
-	// FailureTargetId Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification can not be completed: the sends are used (`verify.issue_reason` `retries_exhausted`), the number is rate limited, the send is refused (except an invalid destination, which gets the `invalid_number` text), or the action is used outside a webchat conversation. Without it the `failed` prompt is sent and the run ends. The action can not be its own target. A value that is not the id of an action is refused when the Flow is saved. An empty string is read as left out.
+	// CodeTimeout Optional. How long the code can be used, in seconds, from 10 to 600. When omitted it is 300 (a stored action with 0 is read as 300). A code that is checked after this time fails the verification, whatever the number of sends that are left.
+	CodeTimeout *int `json:"code_timeout,omitempty"`
+
+	// FailureTargetId Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification fails: the attempts and the sends are used (`verify.issue_reason` `retries_exhausted`), the code expired (`code_expired`), the number is rate limited, the send is refused or the action is used outside a webchat conversation. Without it the `failed` prompt is sent and the run ends. The action can not be its own target. A value that is not the id of an action is refused when the Flow is saved. An empty string is read as left out.
 	FailureTargetId *openapi_types.UUID `json:"failure_target_id,omitempty"`
 
-	// MaxAttempts Optional. The wrong codes that one code accepts before it is void, from 1 to 3. When omitted it is 3 (a stored action with 0 is read as 3). It can not be raised above the system limit of 3.
+	// MaxAttempts Optional. The inputs that one code accepts before it is void, from 1 to 3. When omitted it is 3 (a stored action with 0 is read as 3). It can not be raised above the system limit of 3.
 	MaxAttempts *int `json:"max_attempts,omitempty"`
 
-	// MaxRetries Optional. How many times the code can be sent again after the first send, from 0 to 4. When omitted (or `null`) it is 2. `0` means no send again and is different from leaving it out: send `0` only when it is meant. A client that shows an empty field must leave the key out. The system limit of 5 sends per conversation is never raised, and the limit of 3 sends per phone number in 10 minutes can end the sends before this number. The sends are counted for 24 hours per conversation, also after the visitor is verified.
+	// MaxRetries Optional. How many times the code can be sent again after the first send, from 0 to 4. When omitted it is 0, which means no send again. The system limit of 5 sends per conversation is never raised, and the limit of 3 sends per phone number in 10 minutes can end the sends before this number. The sends are counted for 24 hours per conversation, also after the visitor is verified.
 	MaxRetries *int `json:"max_retries,omitempty"`
 
 	// Message Optional. The text of the SMS, in any language. `${verify.code}` is replaced by the verification code. Without the token the code is added to the end after a space; an empty text sends the code alone. The text after the substitution must be at most 300 characters (an emoji counts as 2), otherwise nothing is sent and `verify.issue_reason` is `message_too_long`. `${voipbin.conversation_message.text}` is an empty string in it.
 	Message *string `json:"message,omitempty"`
 
+	// PhoneNumber Required. The phone number to send the code to, in E.164 format with `+` and the country code (spaces and hyphens are allowed). Variables are substituted, so the usual value is `${voipbin.collect.phone_number}`, which the `phone_number_collect` action wrote in the same run. A value that is not a phone number when the code is sent fails the verification with `verify.issue_reason` `invalid_number`. When the value is empty after the substitution, nothing is sent and the visitor gets the `retry` text; a run that only checks a code does not need the number.
+	PhoneNumber string `json:"phone_number"`
+
 	// Prompts Optional. The texts that are sent to the visitor in each step. A key that is left out (or `null`) is the default English text, an empty string sends nothing in that step. Each text is at most 300 characters after the substitution; a longer one is replaced by the default text. `${verify.code}` and `${voipbin.conversation_message.text}` are empty strings in a prompt, other `${variable}` tokens are substituted when the text is sent.
 	Prompts *struct {
-		// AskPhone Asks for the phone number (no number is known).
-		AskPhone *string `json:"ask_phone,omitempty"`
-
 		// CodeSent The code was sent, or a code that was sent before is still valid for that number.
 		CodeSent *string `json:"code_sent,omitempty"`
 
-		// Failed The verification can not be completed and there is no `failure_target_id` to go to.
+		// Failed The verification failed and there is no `failure_target_id` to go to.
 		Failed *string `json:"failed,omitempty"`
 
-		// InvalidNumber The text looks like a phone number but can not be used, or the destination was refused.
-		InvalidNumber *string `json:"invalid_number,omitempty"`
-
-		// Retry The code is void or expired, or a new code could not be sent yet; the visitor sends the phone number again.
+		// Retry The attempts of the code are used and a send is left, or a new code can not be sent yet; the visitor sends the phone number again.
 		Retry *string `json:"retry,omitempty"`
 
 		// Verified The phone number was just verified. It is sent once, in the run where the code was accepted.
 		Verified *string `json:"verified,omitempty"`
 
-		// WrongCode A wrong code, or a text that is not a code while a code is waiting.
+		// WrongCode A wrong code, or a text that is not a code while a code is waiting. The attempt is used.
 		WrongCode *string `json:"wrong_code,omitempty"`
 	} `json:"prompts,omitempty"`
 
@@ -7586,6 +7606,15 @@ type FlowManagerActionOptionVariableSet struct {
 
 	// Value The value of the variable to set.
 	Value *string `json:"value,omitempty"`
+}
+
+// FlowManagerActionOptionVerificationCheck Option of `verification_check`. Branches by the stored verification state of the webchat conversation and sends nothing. A verified visitor goes on to the next action (the action's `next_id`, or the following action of the array). A visitor with a code waiting goes to `pending_target_id` (a code that has expired is waiting too: `sms_verification` fails it). Any other visitor, and a conversation that is not a webchat conversation, goes to `none_target_id`. Every message of the visitor starts a new run of the Flow, so place this action first, with the `phone_number_collect` and `sms_verification` actions after it (see the Flow tutorial for the layout).
+type FlowManagerActionOptionVerificationCheck struct {
+	// NoneTargetId Required. The id of an action of the same Flow (or of a parent stack) to go to when the visitor is not verified and no code is waiting, normally the `phone_number_collect` action. The action can not be its own target.
+	NoneTargetId openapi_types.UUID `json:"none_target_id"`
+
+	// PendingTargetId Required. The id of an action of the same Flow (or of a parent stack) to go to when a code is waiting, normally the `sms_verification` action. The action can not be its own target.
+	PendingTargetId openapi_types.UUID `json:"pending_target_id"`
 }
 
 // FlowManagerActionOptionWebhookSend defines model for FlowManagerActionOptionWebhookSend.
