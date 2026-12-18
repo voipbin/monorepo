@@ -108,8 +108,10 @@ func Test_exampleFlow_smsCodeVerification(t *testing.T) {
 	}
 }
 
-// Test_exampleFlow_smsVerification keeps the one action example (docs/examples) valid: the action is the first one,
-// its option parses and passes the validation of the flow, and its failure target is an action of the flow.
+// Test_exampleFlow_smsVerification keeps the example of the three actions (docs/examples) valid and in the standard
+// layout: verification_check, phone_number_collect and sms_verification are the first three actions; the verified
+// visitors go to the main flow (the next action of the check and of sms_verification), the stop action after the main
+// flow keeps them out of the failure flow, and the failure target is the first action of the failure flow.
 func Test_exampleFlow_smsVerification(t *testing.T) {
 	data, err := os.ReadFile("../../docs/examples/sms-verification-flow.json")
 	if err != nil {
@@ -131,25 +133,45 @@ func Test_exampleFlow_smsVerification(t *testing.T) {
 		t.Errorf("Wrong match. expect: ok, got: %v", errValidate)
 	}
 
-	if len(flow.Actions) == 0 || flow.Actions[0].Type != action.TypeSMSVerification {
-		t.Fatalf("Wrong match. expect: sms_verification is the first action")
+	if len(flow.Actions) < 7 ||
+		flow.Actions[0].Type != action.TypeVerificationCheck ||
+		flow.Actions[1].Type != action.TypePhoneNumberCollect ||
+		flow.Actions[2].Type != action.TypeSMSVerification {
+		t.Fatalf("Wrong match. expect: verification_check, phone_number_collect and sms_verification are the first actions")
 	}
 
-	var opt action.OptionSMSVerification
-	raw, _ := json.Marshal(flow.Actions[0].Option)
-	dec := json.NewDecoder(strings.NewReader(string(raw)))
-	dec.DisallowUnknownFields()
-	if errDecode := dec.Decode(&opt); errDecode != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
-	}
+	decode := func(a action.Action, out any) {
+		t.Helper()
 
-	found := false
-	for _, a := range flow.Actions[1:] {
-		if a.ID == opt.FailureTargetID {
-			found = true
+		raw, _ := json.Marshal(a.Option)
+		dec := json.NewDecoder(strings.NewReader(string(raw)))
+		dec.DisallowUnknownFields()
+		if errDecode := dec.Decode(out); errDecode != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
 		}
 	}
-	if !found {
-		t.Errorf("Wrong match. expect: the failure target is an action of the flow")
+	var check action.OptionVerificationCheck
+	var collect action.OptionPhoneNumberCollect
+	var sms action.OptionSMSVerification
+	decode(flow.Actions[0], &check)
+	decode(flow.Actions[1], &collect)
+	decode(flow.Actions[2], &sms)
+
+	// the standard layout: check -> collect (none) or sms_verification (pending); both go on to the main flow
+	if check.NoneTargetID != flow.Actions[1].ID || check.PendingTargetID != flow.Actions[2].ID {
+		t.Errorf("Wrong match. the check goes to the collect (none) and to sms_verification (pending)")
+	}
+	main := flow.Actions[3]
+	if flow.Actions[0].NextID != main.ID || flow.Actions[2].NextID != main.ID {
+		t.Errorf("Wrong match. the check and sms_verification go on to the first action of the main flow")
+	}
+	if flow.Actions[4].Type != action.TypeStop {
+		t.Errorf("Wrong match. expect: stop after the main flow, so that a verified visitor never falls into the failure flow")
+	}
+	if sms.FailureTargetID != flow.Actions[5].ID {
+		t.Errorf("Wrong match. expect: the failure target is the first action of the failure flow")
+	}
+	if sms.PhoneNumber != "${voipbin.collect.phone_number}" {
+		t.Errorf("Wrong match. sms_verification reads the collected number, got: %q", sms.PhoneNumber)
 	}
 }

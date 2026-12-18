@@ -1,24 +1,45 @@
 {
-    "name": "Webchat SMS verification (one action)",
-    "detail": "Verifies the phone number of a webchat visitor with one sms_verification action. The action asks for the number, sends the code, checks the code and answers a wrong code, and it ends the run until the visitor is verified. Place it first in the flow.",
+    "name": "Webchat SMS verification (three actions)",
+    "detail": "Verifies the phone number of a webchat visitor with three actions. verification_check branches by the stored state, phone_number_collect asks for and checks the number, and sms_verification sends the code and checks it. Every visitor message runs the flow from the first action, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
     "actions": [
         {
-            "id": "20f72e2d-75e3-4663-8d58-2201b272ae45",
-            "type": "sms_verification",
+            "id": "414e1dc1-9c74-429e-b557-2a048d439780",
+            "type": "verification_check",
+            "next_id": "512cb30c-77bb-4454-9461-3eaa36c7d342",
             "option": {
-                "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.",
-                "code_length": 6,
-                "max_attempts": 3,
-                "max_retries": 2,
-                "prompts": {
-                    "ask_phone": "Please enter your phone number with the country code, for example +15550100123.",
-                    "verified": "Thank you. Your phone number is verified."
-                },
-                "failure_target_id": "04f7ff8e-703c-43bf-aa2b-4293a2efd236"
+                "pending_target_id": "b76c703a-f748-4592-a0a9-9022ec4e8f21",
+                "none_target_id": "4c72a132-bd63-48de-9593-47f0fb1055e6"
             }
         },
         {
-            "id": "a208ce16-6c37-407b-9e2b-4666a4062ad0",
+            "id": "4c72a132-bd63-48de-9593-47f0fb1055e6",
+            "type": "phone_number_collect",
+            "option": {
+                "prompts": {
+                    "ask_phone": "Please enter your phone number with the country code, for example +15550100123.",
+                    "invalid_number": "That phone number is not valid. Please enter it with + and the country code, for example +15550100123."
+                }
+            }
+        },
+        {
+            "id": "b76c703a-f748-4592-a0a9-9022ec4e8f21",
+            "type": "sms_verification",
+            "next_id": "512cb30c-77bb-4454-9461-3eaa36c7d342",
+            "option": {
+                "phone_number": "${voipbin.collect.phone_number}",
+                "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.",
+                "code_length": 6,
+                "max_attempts": 3,
+                "max_retries": 1,
+                "code_timeout": 300,
+                "prompts": {
+                    "verified": "Thank you. Your phone number is verified."
+                },
+                "failure_target_id": "684ea3b1-dfdf-4564-998f-ef00b348a521"
+            }
+        },
+        {
+            "id": "512cb30c-77bb-4454-9461-3eaa36c7d342",
             "type": "conversation_send",
             "option": {
                 "conversation_id": "${voipbin.conversation.id}",
@@ -26,11 +47,11 @@
             }
         },
         {
-            "id": "d4a7feb5-b720-4f43-8e19-5cd6fb3e78ab",
+            "id": "e19fa668-62db-4a59-a871-34257ddfca84",
             "type": "stop"
         },
         {
-            "id": "04f7ff8e-703c-43bf-aa2b-4293a2efd236",
+            "id": "684ea3b1-dfdf-4564-998f-ef00b348a521",
             "type": "conversation_send",
             "option": {
                 "conversation_id": "${voipbin.conversation.id}",
@@ -38,7 +59,7 @@
             }
         },
         {
-            "id": "6b04dd7e-af8e-4caf-9839-8d77a80927a4",
+            "id": "0b2b9ea2-3b0d-4ac0-9168-2d469b56ce80",
             "type": "stop"
         }
     ]

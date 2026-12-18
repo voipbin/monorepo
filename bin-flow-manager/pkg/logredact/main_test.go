@@ -47,6 +47,17 @@ func Test_Fire_variables(t *testing.T) {
 			wantStay: []string{"verified", "keep-me"},
 		},
 		{
+			name:     "collected phone number key",
+			vars:     map[string]string{"voipbin.collect.phone_number": testPhone, "other": "keep-me"},
+			wantGone: []string{testPhone},
+			wantStay: []string{"keep-me"},
+		},
+		{
+			name:     "collected phone number that is a template or empty",
+			vars:     map[string]string{"voipbin.collect.phone_number": "${x}"},
+			wantStay: []string{"${x}"},
+		},
+		{
 			name:       "variable struct",
 			vars:       map[string]string{"verify.phone_number": testPhone, "other": "keep-me"},
 			wantGone:   []string{testPhone},

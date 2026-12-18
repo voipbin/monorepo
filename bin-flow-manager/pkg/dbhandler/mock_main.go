@@ -291,6 +291,21 @@ func (mr *MockDBHandlerMockRecorder) VariableUpdate(ctx, t any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VariableUpdate", reflect.TypeOf((*MockDBHandler)(nil).VariableUpdate), ctx, t)
 }
 
+// VerificationAttempt mocks base method.
+func (m *MockDBHandler) VerificationAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationAttempt", ctx, conversationID, code, limit, now)
+	ret0, _ := ret[0].(*verification.Verified)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationAttempt indicates an expected call of VerificationAttempt.
+func (mr *MockDBHandlerMockRecorder) VerificationAttempt(ctx, conversationID, code, limit, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAttempt", reflect.TypeOf((*MockDBHandler)(nil).VerificationAttempt), ctx, conversationID, code, limit, now)
+}
+
 // VerificationCancel mocks base method.
 func (m *MockDBHandler) VerificationCancel(ctx context.Context, p *verification.ReserveParams, refund bool) (bool, error) {
 	m.ctrl.T.Helper()
@@ -304,6 +319,36 @@ func (m *MockDBHandler) VerificationCancel(ctx context.Context, p *verification.
 func (mr *MockDBHandlerMockRecorder) VerificationCancel(ctx, p, refund any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationCancel", reflect.TypeOf((*MockDBHandler)(nil).VerificationCancel), ctx, p, refund)
+}
+
+// VerificationFail mocks base method.
+func (m *MockDBHandler) VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationFail", ctx, conversationID, reason, dropState)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationFail indicates an expected call of VerificationFail.
+func (mr *MockDBHandlerMockRecorder) VerificationFail(ctx, conversationID, reason, dropState any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationFail", reflect.TypeOf((*MockDBHandler)(nil).VerificationFail), ctx, conversationID, reason, dropState)
+}
+
+// VerificationFailureGet mocks base method.
+func (m *MockDBHandler) VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationFailureGet", ctx, conversationID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationFailureGet indicates an expected call of VerificationFailureGet.
+func (mr *MockDBHandlerMockRecorder) VerificationFailureGet(ctx, conversationID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationFailureGet", reflect.TypeOf((*MockDBHandler)(nil).VerificationFailureGet), ctx, conversationID)
 }
 
 // VerificationProgressGet mocks base method.

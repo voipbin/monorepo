@@ -621,46 +621,98 @@ Notes:
         ]
     }
 
-.. _flow-tutorial-scenario-webchat_sms_verification_one_action:
+.. _flow-tutorial-scenario-webchat_sms_verification_three_actions:
 
-Webchat phone number verification by one action
------------------------------------------------
+Webchat phone number verification by three actions
+--------------------------------------------------
 
-The same verification with one action, :ref:`sms_verification <flow-struct-action-sms_verification>`. Attach the flow to the webchat widget and put the action first. For every message of the visitor the action does one step and ends the run, and when the visitor is verified the flow goes on with the next action.
+The same verification with three actions: :ref:`verification_check <flow-struct-action-verification_check>`, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. Attach the flow to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run.
+
+.. code::
+
+    verification_check   (next_id = main flow)
+        verified   ---------------------------------------> main flow
+        code waiting (pending_target_id) -----------------> sms_verification
+        otherwise  (none_target_id) ----------------------> phone_number_collect
+    phone_number_collect
+        a phone number -> voipbin.collect.phone_number ---> sms_verification
+        otherwise -> ask_phone / invalid_number, run ends
+    sms_verification   (phone_number = ${voipbin.collect.phone_number}, next_id = main flow)
+        no code waiting -> sends the code, "code_sent", run ends
+        code waiting -> checks the text of the visitor:
+            right code    -> "verified", main flow
+            wrong input   -> "wrong_code", run ends
+            attempts used, a send is left -> "retry", run ends (the visitor sends the number again)
+            attempts used, no send left   -> failed (failure_target_id or the "failed" text)
+            code_timeout passed           -> failed (code_expired)
+    main flow
+    stop                      (only when there is a failure flow)
+    failure flow              (failure_target_id)
 
 .. code::
 
     visitor: hello                     --> "Please enter your phone number ..."          (ask_phone)
     visitor: +15550100123              --> SMS sent, "We sent a verification code ..."   (code_sent)
     visitor: 123 456 (wrong code)      --> "That is not a valid code ..."                (wrong_code)
-    visitor: +15550100123 (again)      --> a new code, after at least 30 seconds         (code_sent)
-    visitor: 654 321 (right code)      --> "Thank you ..." (verified), next action runs
+    visitor: 654 321 (right code)      --> "Thank you ..." (verified), main flow runs
+    visitor: when do you open?         --> main flow (the visitor is verified)
 
 Notes:
 
-* The visitor asks for the code again by sending the phone number again. There is no keyword.
-* ``max_retries`` is the number of sends after the first one (2 by default, so 3 sends). When a visitor has used all of them, the next message goes to ``failure_target_id``, here a message that a person will help. Use an ``ai_talk`` or a queue action there to hand the visitor over.
-* The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up. ``failure_target_id`` is the place to help that visitor.
-* A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``, so a number of 9 digits or more typed without ``+`` is answered with ``invalid_number``. A short number of 4 to 8 digits without ``+`` is read as a code.
+* The order of the actions matters. ``verification_check`` must be first and its ``next_id`` must be the first action of the main flow: without it a verified visitor goes on with the next action of the list, ``phone_number_collect``, and is asked for the phone number again. ``sms_verification`` also needs ``next_id`` of the main flow, because the action after it in the list is the main flow only when you place it there.
+* The ``stop`` action after the main flow keeps a verified visitor out of the failure flow, which follows it in the list. A flow without a failure flow does not need it.
+* The number that the visitor sends in the same message reaches ``sms_verification`` through ``voipbin.collect.phone_number``. In the next message the variable is empty, because the message starts a new run, and ``sms_verification`` only checks the code.
+* The visitor asks for the code again by sending the phone number again, after the attempts of the code are used up. The phone number sent while a code is waiting is a wrong attempt like any other text.
+* ``max_retries`` is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor that reaches ``sms_verification`` fails at once, for up to 24 hours. ``failure_target_id`` is the place for a hand over to a person; use an ``ai_talk`` or a queue action there.
+* The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up.
+* A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``: ``phone_number_collect`` answers a number of 9 digits or more typed without ``+`` with ``invalid_number``, and a short number of 4 to 8 digits without ``+`` is not a phone number and is answered with ``ask_phone``.
 * ``sms_verification`` is billed like ``message_send`` for every sent code. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
+* The phone number of the visitor is an option of the ``sms_verification`` action, so it is in the executed action that the API returns and in its webhook. The platform does not write it to its logs.
 
 .. code::
 
     {
-        "name": "Webchat SMS verification (one action)",
-        "detail": "Verifies the phone number of a webchat visitor with one sms_verification action.",
+        "name": "Webchat SMS verification (three actions)",
+        "detail": "Verifies the phone number of a webchat visitor with verification_check, phone_number_collect and sms_verification.",
         "actions": [
             {
-                "id": "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12",
-                "type": "sms_verification",
+                "id": "414e1dc1-9c74-429e-b557-2a048d439780",
+                "type": "verification_check",
+                "next_id": "512cb30c-77bb-4454-9461-3eaa36c7d342",
                 "option": {
-                    "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.",
-                    "max_retries": 2,
-                    "failure_target_id": "b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80"
+                    "pending_target_id": "b76c703a-f748-4592-a0a9-9022ec4e8f21",
+                    "none_target_id": "4c72a132-bd63-48de-9593-47f0fb1055e6"
                 }
             },
             {
-                "id": "2a8e4c6d-9b1f-4d37-a5c2-3e7f0b8d1a64",
+                "id": "4c72a132-bd63-48de-9593-47f0fb1055e6",
+                "type": "phone_number_collect",
+                "option": {
+                    "prompts": {
+                        "ask_phone": "Please enter your phone number with the country code, for example +15550100123.",
+                        "invalid_number": "That phone number is not valid. Please enter it with + and the country code, for example +15550100123."
+                    }
+                }
+            },
+            {
+                "id": "b76c703a-f748-4592-a0a9-9022ec4e8f21",
+                "type": "sms_verification",
+                "next_id": "512cb30c-77bb-4454-9461-3eaa36c7d342",
+                "option": {
+                    "phone_number": "${voipbin.collect.phone_number}",
+                    "message": "Example Shop: your verification code is ${verify.code}. It expires in 5 minutes.",
+                    "code_length": 6,
+                    "max_attempts": 3,
+                    "max_retries": 1,
+                    "code_timeout": 300,
+                    "prompts": {
+                        "verified": "Thank you. Your phone number is verified."
+                    },
+                    "failure_target_id": "684ea3b1-dfdf-4564-998f-ef00b348a521"
+                }
+            },
+            {
+                "id": "512cb30c-77bb-4454-9461-3eaa36c7d342",
                 "type": "conversation_send",
                 "option": {
                     "conversation_id": "${voipbin.conversation.id}",
@@ -668,19 +720,19 @@ Notes:
                 }
             },
             {
-                "id": "c4d2f0a8-1e6b-4a93-b7d5-8f3a1c9e5b27",
+                "id": "e19fa668-62db-4a59-a871-34257ddfca84",
                 "type": "stop"
             },
             {
-                "id": "b0c9d1e4-7a3f-4e2b-8c65-1d9f2a4b6e80",
+                "id": "684ea3b1-dfdf-4564-998f-ef00b348a521",
                 "type": "conversation_send",
                 "option": {
                     "conversation_id": "${voipbin.conversation.id}",
-                    "text": "We could not verify your phone number in this chat. Our support team will help you."
+                    "text": "We could not verify your phone number in this chat. Please contact our support team."
                 }
             },
             {
-                "id": "e5a7b3c1-2d8f-4b60-9a14-6c0e7d2f8a39",
+                "id": "0b2b9ea2-3b0d-4ac0-9168-2d469b56ce80",
                 "type": "stop"
             }
         ]

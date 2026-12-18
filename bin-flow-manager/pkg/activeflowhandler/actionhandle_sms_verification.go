@@ -2,124 +2,52 @@ package activeflowhandler
 
 import (
 	"context"
-	"regexp"
+	"strconv"
 	"strings"
-	"unicode/utf16"
+	"time"
 
 	"github.com/gofrs/uuid"
-	"github.com/pkg/errors"
-	"github.com/prometheus/client_golang/prometheus"
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
-	"monorepo/bin-flow-manager/models/variable"
 	"monorepo/bin-flow-manager/models/verification"
 	"monorepo/bin-flow-manager/pkg/logredact"
 )
 
-// The sms_verification action. See docs/plans/VOIP-1811-sms-verification-design.md.
+// The sms_verification action. See docs/plans/VOIP-1811-three-actions-design.md.
 //
-// The action handles one step per visitor message (ask for the number, send the code, check the code) and ends the
-// run of the activeflow until the visitor is verified. The text of the visitor is read from the variable of the
-// message and is never an option of an action, so it is not stored in the executed actions, the webhooks or the
-// logs. Logging rule: nothing here logs a prompt, a full phone number or a code.
-
-// smsVerificationVariableText is the variable that holds the text of the visitor message.
-const smsVerificationVariableText = "voipbin.conversation_message.text"
-
-// smsVerificationOptionPrompts is the key of the prompts in the option of sms_verification.
-const smsVerificationOptionPrompts = "prompts"
-
-// outcomes of the metric. They are fixed, there is no customer or visitor data in a label.
-const (
-	smsVerificationOutcomeVerified      = "verified"
-	smsVerificationOutcomeCodeSent      = "code_sent"
-	smsVerificationOutcomeWrongCode     = "wrong_code"
-	smsVerificationOutcomeRetry         = "retry"
-	smsVerificationOutcomeAskPhone      = "ask_phone"
-	smsVerificationOutcomeInvalidNumber = "invalid_number"
-	smsVerificationOutcomeFailed        = "failed"
-	smsVerificationOutcomeError         = "error"
-)
-
-var promSMSVerificationTotal = prometheus.NewCounterVec(
-	prometheus.CounterOpts{
-		Namespace: metricsNamespace,
-		Name:      "sms_verification_total",
-		Help:      "Total number of the steps that sms_verification handled. The outcome label is one of the fixed values.",
-	},
-	[]string{"outcome"},
-)
-
-func init() {
-	prometheus.MustRegister(promSMSVerificationTotal)
-}
-
-// smsVerificationShape is what the text of the visitor looks like.
-type smsVerificationShape int
-
-const (
-	smsVerificationShapeOther        smsVerificationShape = iota // a question or anything else
-	smsVerificationShapePhone                                    // a phone number with + and the country code
-	smsVerificationShapeInvalidPhone                             // looks like a phone number but can not be used
-	smsVerificationShapeCode                                     // 4 to 8 digits, spaces and hyphens allowed
-)
-
-var (
-	smsVerificationRegexCodeChars  = regexp.MustCompile(`^[0-9][0-9 \-]*$`)
-	smsVerificationRegexNumberLike = regexp.MustCompile(`^[0-9 ()\-.]+$`)
-	smsVerificationRegexDigit      = regexp.MustCompile(`[0-9]`)
-)
-
-// smsVerificationClassify decides the step of the text by its shape, not by the stored state. The code shape is
-// decided first. It returns the normalized phone number or the code without separators.
-func smsVerificationClassify(text string) (smsVerificationShape, string) {
-	t := strings.TrimSpace(text)
-	if t == "" {
-		return smsVerificationShapeOther, ""
-	}
-
-	if smsVerificationRegexCodeChars.MatchString(t) {
-		compact := strings.NewReplacer(" ", "", "-", "").Replace(t)
-		if smsCodeCodeRegex.MatchString(compact) {
-			return smsVerificationShapeCode, compact
-		}
-	}
-
-	if strings.HasPrefix(t, "+") {
-		if phone, ok := smsCodeNormalizePhone(t); ok {
-			return smsVerificationShapePhone, phone
-		}
-		return smsVerificationShapeInvalidPhone, ""
-	}
-
-	if smsVerificationRegexNumberLike.MatchString(t) {
-		digits := len(smsVerificationRegexDigit.FindAllString(t, -1))
-		if digits >= 9 || (digits >= 7 && strings.Trim(t, "0123456789") != "") {
-			return smsVerificationShapeInvalidPhone, ""
-		}
-	}
-
-	return smsVerificationShapeOther, ""
-}
+// The action sends a code to the phone number of its option and checks the code that the visitor enters in the next
+// messages, one step per visitor message. The number is the option phone_number (a variable that phone_number_collect
+// wrote is substituted into it). The text of the visitor is read from the variable of the message and is never an
+// option of an action. Logging rule: nothing here logs a prompt, a full phone number or a code.
 
 // smsVerificationRun holds what one run of the action needs.
 type smsVerificationRun struct {
 	log   *logrus.Entry
 	af    *activeflow.Activeflow
 	opt   action.OptionSMSVerification
-	limit int // the issues that the conversation may have for this action
-	shape smsVerificationShape
+	limit int // the issues that the conversation may have for this action: 1 + max_retries
+	text  string
 
 	// trusted is true when the conversation is a webchat conversation of the customer. The store is read and written
 	// only then.
 	trusted bool
 }
 
+// smsVerificationPrompts returns the prompts of the option, empty when there are none.
+func (r *smsVerificationRun) prompts() action.OptionSMSVerificationPrompts {
+	if r.opt.Prompts == nil {
+		return action.OptionSMSVerificationPrompts{}
+	}
+
+	return *r.opt.Prompts
+}
+
 // actionHandleSMSVerification handles action sms_verification. An error is returned only when the gate of the
 // verification could not be closed (the run could not be ended, the target could not be set, the text of the visitor
-// could not be removed): the caller then stops the activeflow, so a visitor who is not verified never reaches the next action.
+// could not be removed): the caller then stops the activeflow, so a visitor who is not verified never reaches the next
+// action.
 func (h *activeflowHandler) actionHandleSMSVerification(ctx context.Context, af *activeflow.Activeflow) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "actionHandleSMSVerification",
@@ -129,45 +57,51 @@ func (h *activeflowHandler) actionHandleSMSVerification(ctx context.Context, af 
 	run := &smsVerificationRun{log: log, af: af}
 
 	if reason := smsVerificationLoadOption(log, af, &run.opt); reason != "" {
-		return h.smsVerificationCloseUntrusted(ctx, run, reason)
+		// the option is not usable: nothing is sent, the store is not touched and there is no target to go to.
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeError).Inc()
+		h.smsVerificationSetVars(ctx, run, smsVerificationFailureVars(reason, nil))
+		return h.verificationCloseRound(ctx, log, af)
 	}
 
-	maxRetries := verification.MaxRetriesDefault
-	if run.opt.MaxRetries != nil {
-		maxRetries = *run.opt.MaxRetries
-	}
-	run.limit = maxRetries + 1
+	run.limit = run.opt.MaxRetries + 1
 	if run.limit > verification.ConversationMax {
 		run.limit = verification.ConversationMax
 	}
 
 	// the text of the visitor. Not being able to read it is an error: the step is not known.
-	vars, errGet := h.variableHandler.Get(ctx, af.ID)
-	if errGet != nil {
-		log.Errorf("Could not get the variables. err: %v", errGet)
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeError).Inc()
-		return errors.Wrap(errGet, "could not get the variables")
+	text, errText := h.verificationGetText(ctx, af)
+	if errText != nil {
+		log.Errorf("Could not read the text of the visitor. err: %v", errText)
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeError).Inc()
+		return errText
 	}
-	text := vars.Variables[smsVerificationVariableText]
+	run.text = text
 
 	// the values of this run are registered before anything is sent or logged.
-	var normalized string
-	run.shape, normalized = smsVerificationClassify(text)
-	switch run.shape {
-	case smsVerificationShapePhone:
-		logredact.Register(normalized, strings.TrimSpace(text))
-	case smsVerificationShapeCode:
-		logredact.Register(normalized, strings.TrimSpace(text))
-	case smsVerificationShapeInvalidPhone:
-		logredact.Register(strings.TrimSpace(text))
+	if code, ok := verificationCodeShape(text); ok {
+		logredact.Register(code, text)
+	} else if shape, phone := verificationClassifyPhone(text); shape == verificationShapePhone {
+		logredact.Register(phone, text)
+	} else if shape == verificationShapeInvalidPhone {
+		logredact.Register(text)
 	}
 
-	// the conversation. An untrusted conversation gets no text and the store is not touched.
+	// the conversation. An untrusted conversation gets no text, no flag, and the store is not touched.
 	widgetID, reason := h.smsCodeResolveConversation(ctx, log, af)
 	if reason != "" {
-		return h.smsVerificationTerminate(ctx, run, reason, nil)
+		return h.smsVerificationTerminate(ctx, run, reason, nil, false)
 	}
 	run.trusted = true
+
+	// an earlier failure of the conversation is answered before anything else.
+	failed, errFailed := h.db.VerificationFailureGet(ctx, af.ReferenceID)
+	if errFailed != nil {
+		// the flag is checked again by the reserve of an issue, and a code that is waiting is checked by the store.
+		log.Errorf("Could not get the failure of the conversation. err: %v", errFailed)
+	}
+	if failed != "" {
+		return h.smsVerificationTerminate(ctx, run, verification.IssueReason(failed), nil, false)
+	}
 
 	pg, errPg := h.db.VerificationProgressGet(ctx, af.ReferenceID, smsCodeNow().UTC())
 	if errPg != nil {
@@ -176,171 +110,264 @@ func (h *activeflowHandler) actionHandleSMSVerification(ctx context.Context, af 
 		pg = &verification.Progress{State: verification.StateNone}
 	}
 
-	if pg.State == verification.StateVerified {
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeVerified).Inc()
-		return nil
+	switch pg.State {
+	case verification.StateVerified:
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
+		return h.verificationScrubText(ctx, log, af, text)
+
+	case verification.StatePending:
+		return h.smsVerificationCheck(ctx, run)
 	}
-	if h.smsVerificationExhausted(run, pg) {
-		return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, pg)
-	}
 
-	switch run.shape {
-	case smsVerificationShapePhone:
-		return h.smsVerificationIssue(ctx, run, widgetID, normalized, pg)
-
-	case smsVerificationShapeCode:
-		return h.smsVerificationCheck(ctx, run, normalized, pg)
-
-	case smsVerificationShapeInvalidPhone:
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeInvalidNumber).Inc()
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyInvalid)
-		return h.smsVerificationCloseRound(ctx, run)
-
-	default:
-		if pg.State == verification.StatePending {
-			promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeWrongCode).Inc()
-			h.smsVerificationPrompt(ctx, run, verification.PromptKeyWrongCode)
-		} else {
-			promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeAskPhone).Inc()
-			h.smsVerificationPrompt(ctx, run, verification.PromptKeyAskPhone)
-		}
-		return h.smsVerificationCloseRound(ctx, run)
-	}
+	return h.smsVerificationIssue(ctx, run, widgetID)
 }
 
-// smsVerificationExhausted tells whether the conversation can not get another code from this action: no valid code
-// is waiting and the issues are used.
-func (h *activeflowHandler) smsVerificationExhausted(run *smsVerificationRun, pg *verification.Progress) bool {
-	return pg.State != verification.StatePending && pg.ConversationIssues >= run.limit
+// smsVerificationLoadOption reads the option of the action into opt. The option is read from a copy so that a target
+// that is an empty string (a field that an editor left empty) is no target. The option of a flow that was saved before
+// the validation is checked again here; phone_number is not required here: a run that checks a code has no phone
+// number (the variable that the template reads is empty in a new run of the flow). The returned reason is empty when
+// the option is usable.
+func smsVerificationLoadOption(log *logrus.Entry, af *activeflow.Activeflow, opt *action.OptionSMSVerification) verification.IssueReason {
+	option := verificationOptionCopy(af.CurrentAction.Option, "failure_target_id")
+
+	if errLen := action.ValidateSMSCodeLength(option); errLen != nil {
+		log.Errorf("The sms_verification option is not valid. err: %v", errLen)
+		return verification.ReasonInvalidCodeLen
+	}
+	if errValidate := action.ValidateSMSVerification(option, af.CurrentAction.ID, false); errValidate != nil {
+		log.Errorf("The sms_verification option is not valid. err: %v", errValidate)
+		return verification.ReasonInternal
+	}
+	if errOpt := smsCodeParseOption(option, opt); errOpt != nil {
+		log.Errorf("Could not parse the sms_verification option. err: %v", errOpt)
+		return verification.ReasonInternal
+	}
+
+	return ""
 }
 
-// smsVerificationIssue handles a phone number.
-func (h *activeflowHandler) smsVerificationIssue(ctx context.Context, run *smsVerificationRun, widgetID uuid.UUID, phone string, pg *verification.Progress) error {
+// smsVerificationIssue sends a code to the phone number of the option.
+func (h *activeflowHandler) smsVerificationIssue(ctx context.Context, run *smsVerificationRun, widgetID uuid.UUID) error {
+	// the number comes from a variable that phone_number_collect wrote in this run. A run that reached here without it
+	// (a parallel message used the code of the conversation first) has no number to send to: nothing is sent, counted or
+	// recorded, and the visitor is asked to send the number again.
+	if phone := strings.TrimSpace(run.opt.PhoneNumber); phone == "" || strings.Contains(phone, "${") {
+		run.log.Info("The phone number is not collected in this run.")
+		return h.smsVerificationRetry(ctx, run, nil)
+	}
+
 	codeLength := run.opt.CodeLength
 	if codeLength == 0 {
 		codeLength = verification.CodeLengthDefault
 	}
+	codeTimeout := time.Duration(run.opt.CodeTimeout) * time.Second
+	if codeTimeout == 0 {
+		codeTimeout = verification.CodeTimeoutDefault * time.Second
+	}
 
 	res := h.smsCodeIssueRun(ctx, run.log, run.af, widgetID, &smsCodeIssueInput{
-		PhoneNumber:       phone,
+		PhoneNumber:       run.opt.PhoneNumber,
 		Source:            run.opt.Source,
 		Message:           run.opt.Message,
 		CodeLength:        codeLength,
 		MaxAttempts:       run.opt.MaxAttempts,
 		ConversationLimit: run.limit,
+		CodeTimeout:       codeTimeout,
+		KeepExpired:       verification.ConversationTTL,
 	}, false)
 
 	if res.Reason == "" {
 		h.smsVerificationSetVars(ctx, run, res.Vars)
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeCodeSent).Inc()
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyCodeSent)
-		return h.smsVerificationCloseRound(ctx, run)
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeCodeSent).Inc()
+		prompts := run.prompts()
+		h.verificationPrompt(ctx, run.log, run.af, prompts.CodeSent, verification.PromptKeyCodeSent)
+		return h.verificationCloseRound(ctx, run.log, run.af)
 	}
 
-	// the state after the issue, for the answer and for the variables.
+	switch res.Reason {
+	case verification.ReasonAlreadyFailed:
+		// a failure was recorded since the check at the start of the run.
+		return h.smsVerificationTerminate(ctx, run, verification.IssueReason(res.Detail), nil, false)
+
+	case verification.ReasonAlreadyVerified:
+		// another message verified the conversation in the meantime: the visitor is verified, so the failure of this
+		// issue is not written.
+		return h.smsVerificationVerifiedElsewhere(ctx, run)
+
+	case verification.ReasonRateLimited, verification.ReasonDailyCap:
+		return h.smsVerificationRefused(ctx, run, res)
+	}
+
+	// invalid_number is also the refusal of the send; every other reason is a failure of the send or of the option.
+	return h.smsVerificationTerminate(ctx, run, res.Reason, nil, true)
+}
+
+// smsVerificationRefused handles an issue that the reserve refused (a limit). The store is read again, because a
+// parallel message may have issued a code.
+func (h *activeflowHandler) smsVerificationRefused(ctx context.Context, run *smsVerificationRun, res *smsCodeIssueResult) error {
+	now, errPg := h.db.VerificationProgressGet(ctx, run.af.ReferenceID, smsCodeNow().UTC())
+	if errPg != nil {
+		run.log.Errorf("Could not get the verification state. err: %v", errPg)
+		now = &verification.Progress{State: verification.StateNone}
+	}
+	prompts := run.prompts()
+
+	// a valid code that is waiting is not a failure: the same number is told that the code was sent, another number is
+	// told to wait.
+	if now.State == verification.StatePending && !now.Expired {
+		h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(now))
+
+		key, tmpl, outcome := verification.PromptKeyRetry, prompts.Retry, verificationOutcomeRetry
+		if now.PendingPhone == res.Phone {
+			key, tmpl, outcome = verification.PromptKeyCodeSent, prompts.CodeSent, verificationOutcomeCodeSent
+		}
+		promSMSVerificationTotal.WithLabelValues(outcome).Inc()
+		h.verificationPrompt(ctx, run.log, run.af, tmpl, key)
+		return h.verificationCloseRound(ctx, run.log, run.af)
+	}
+
+	switch {
+	case res.Reason == verification.ReasonRateLimited && res.Detail == "cooldown":
+		if now.ConversationIssues >= run.limit {
+			return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now, true)
+		}
+		return h.smsVerificationRetry(ctx, run, now)
+
+	case res.Reason == verification.ReasonRateLimited && res.Detail == "conversation":
+		return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now, true)
+	}
+
+	return h.smsVerificationTerminate(ctx, run, res.Reason, now, true)
+}
+
+// smsVerificationRetry tells the visitor to send the number again. Nothing is recorded: the visitor still has an issue.
+func (h *activeflowHandler) smsVerificationRetry(ctx context.Context, run *smsVerificationRun, pg *verification.Progress) error {
+	if pg != nil {
+		h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(pg))
+	}
+
+	prompts := run.prompts()
+	promSMSVerificationTotal.WithLabelValues(verificationOutcomeRetry).Inc()
+	h.verificationPrompt(ctx, run.log, run.af, prompts.Retry, verification.PromptKeyRetry)
+
+	return h.verificationCloseRound(ctx, run.log, run.af)
+}
+
+// smsVerificationVerifiedElsewhere goes on after the store said that the conversation is verified: the variables come
+// from the store.
+func (h *activeflowHandler) smsVerificationVerifiedElsewhere(ctx context.Context, run *smsVerificationRun) error {
+	now, errPg := h.db.VerificationProgressGet(ctx, run.af.ReferenceID, smsCodeNow().UTC())
+	if errPg != nil {
+		run.log.Errorf("Could not get the verification state. err: %v", errPg)
+	} else {
+		h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(now))
+	}
+
+	promSMSVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
+	return h.verificationScrubText(ctx, run.log, run.af, run.text)
+}
+
+// smsVerificationCheck checks the text of the visitor against the code that is waiting. A text that is not a code, a
+// text of another length and a phone number that is sent again are wrong attempts too.
+func (h *activeflowHandler) smsVerificationCheck(ctx context.Context, run *smsVerificationRun) error {
+	code, _ := verificationCodeShape(run.text)
+
+	res, errAttempt := h.db.VerificationAttempt(ctx, run.af.ReferenceID, code, run.limit, smsCodeNow().UTC())
+	if errAttempt != nil {
+		run.log.Errorf("Could not check the code. err: %v", errAttempt)
+		return h.smsVerificationTerminate(ctx, run, verification.ReasonInternal, nil, true)
+	}
+	run.log.Infof("Checked the verification code. conversation_id: %s, result: %s", run.af.ReferenceID, res.Result)
+
+	vars := map[string]string{
+		verification.VariableResult:            string(res.Result),
+		verification.VariableRemainingAttempts: strconv.Itoa(res.RemainingAttempts),
+	}
+	prompts := run.prompts()
+
+	switch res.Result {
+	case verification.ResultSuccess, verification.ResultAlreadyVerified:
+		logredact.Register(res.PhoneNumber)
+		vars[verification.VariableState] = string(verification.StateVerified)
+		vars[verification.VariableExpireAt] = smsCodeFormatTime(res.ExpireAt)
+		vars[verification.VariablePhoneNumber] = res.PhoneNumber
+		h.smsVerificationSetVars(ctx, run, vars)
+
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
+		if res.Result == verification.ResultSuccess {
+			h.verificationPrompt(ctx, run.log, run.af, prompts.Verified, verification.PromptKeyVerified)
+		}
+		return h.verificationScrubText(ctx, run.log, run.af, run.text)
+
+	case verification.ResultMismatch:
+		vars[verification.VariableState] = string(verification.StatePending)
+		h.smsVerificationSetVars(ctx, run, vars)
+
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeWrongCode).Inc()
+		h.verificationPrompt(ctx, run.log, run.af, prompts.WrongCode, verification.PromptKeyWrongCode)
+		return h.verificationCloseRound(ctx, run.log, run.af)
+
+	case verification.ResultLocked:
+		// the attempts of this code are used and the conversation may send again: the code is dropped and the visitor
+		// is not verified. Nothing is recorded.
+		vars[verification.VariableState] = string(verification.StateNone)
+		vars[verification.VariableExpireAt] = ""
+		vars[verification.VariablePhoneNumber] = ""
+		h.smsVerificationSetVars(ctx, run, vars)
+
+		return h.smsVerificationRetry(ctx, run, nil)
+
+	case verification.ResultLockedFinal:
+		h.smsVerificationSetVars(ctx, run, vars)
+		return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, nil, true)
+
+	case verification.ResultExpired:
+		h.smsVerificationSetVars(ctx, run, vars)
+		return h.smsVerificationTerminate(ctx, run, verification.ReasonCodeExpired, nil, true)
+
+	case verification.ResultNone:
+		// a parallel message used the state first. What it decided is in the store.
+		return h.smsVerificationAfterNone(ctx, run)
+	}
+
+	run.log.Errorf("Unexpected attempt result. result: %s", res.Result)
+	return h.smsVerificationTerminate(ctx, run, verification.ReasonInternal, nil, true)
+}
+
+// smsVerificationAfterNone answers a check that found no state: the failure that a parallel message recorded, or the
+// end of the issues, or a new send.
+func (h *activeflowHandler) smsVerificationAfterNone(ctx context.Context, run *smsVerificationRun) error {
+	failed, errFailed := h.db.VerificationFailureGet(ctx, run.af.ReferenceID)
+	if errFailed != nil {
+		run.log.Errorf("Could not get the failure of the conversation. err: %v", errFailed)
+	}
+	if failed != "" {
+		return h.smsVerificationTerminate(ctx, run, verification.IssueReason(failed), nil, false)
+	}
+
 	now, errPg := h.db.VerificationProgressGet(ctx, run.af.ReferenceID, smsCodeNow().UTC())
 	if errPg != nil {
 		run.log.Errorf("Could not get the verification state. err: %v", errPg)
 		now = &verification.Progress{State: verification.StateNone}
 	}
 
-	switch res.Reason {
-	case verification.ReasonAlreadyVerified:
-		// another message verified the conversation in the meantime: the visitor is verified, so the failure of this
-		// issue is not written and the verified number comes from the store.
-		h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(now))
-		return h.smsVerificationAdvance(ctx, run)
+	switch now.State {
+	case verification.StateVerified:
+		return h.smsVerificationVerifiedElsewhere(ctx, run)
 
-	case verification.ReasonRateLimited, verification.ReasonDailyCap:
-		// the reserve refused and kept the stored state. A valid code that is waiting is not a failure.
-		if now.State == verification.StatePending {
-			h.smsVerificationSetVars(ctx, run, res.Vars)
-			h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(now))
-			key := verification.PromptKeyRetry
-			outcome := smsVerificationOutcomeRetry
-			if now.PendingPhone == phone {
-				key = verification.PromptKeyCodeSent
-				outcome = smsVerificationOutcomeCodeSent
-			}
-			promSMSVerificationTotal.WithLabelValues(outcome).Inc()
-			h.smsVerificationPrompt(ctx, run, key)
-			return h.smsVerificationCloseRound(ctx, run)
-		}
-
-		switch {
-		case res.Reason == verification.ReasonRateLimited && res.Detail == "cooldown":
-			if h.smsVerificationExhausted(run, now) {
-				return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now)
-			}
-			h.smsVerificationSetVars(ctx, run, res.Vars)
-			h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(now))
-			promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeRetry).Inc()
-			h.smsVerificationPrompt(ctx, run, verification.PromptKeyRetry)
-			return h.smsVerificationCloseRound(ctx, run)
-
-		case res.Reason == verification.ReasonRateLimited && res.Detail == "conversation":
-			return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now)
-		}
-		return h.smsVerificationTerminate(ctx, run, res.Reason, now)
-
-	case verification.ReasonInvalidNumber:
-		// the destination was refused by the send. Only the send can give this reason: the number was checked above.
-		if h.smsVerificationExhausted(run, now) {
-			return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now)
-		}
-		h.smsVerificationSetVars(ctx, run, res.Vars)
-		h.smsVerificationSetVars(ctx, run, smsVerificationStoredVars(now))
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeInvalidNumber).Inc()
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyInvalid)
-		return h.smsVerificationCloseRound(ctx, run)
+	case verification.StatePending:
+		// a parallel message issued a new code: the input of this message is not a code of it.
+		prompts := run.prompts()
+		promSMSVerificationTotal.WithLabelValues(verificationOutcomeWrongCode).Inc()
+		h.verificationPrompt(ctx, run.log, run.af, prompts.WrongCode, verification.PromptKeyWrongCode)
+		return h.verificationCloseRound(ctx, run.log, run.af)
 	}
 
-	return h.smsVerificationTerminate(ctx, run, res.Reason, now)
-}
-
-// smsVerificationCheck handles a code.
-func (h *activeflowHandler) smsVerificationCheck(ctx context.Context, run *smsVerificationRun, code string, pg *verification.Progress) error {
-	result, vars := h.smsCodeVerifyCode(ctx, run.log, run.af.ReferenceID, code)
-	run.log.Infof("Checked the verification code. conversation_id: %s, result: %s", run.af.ReferenceID, result)
-	h.smsVerificationSetVars(ctx, run, vars)
-
-	switch result {
-	case verification.ResultSuccess:
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeVerified).Inc()
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyVerified)
-		return h.smsVerificationAdvance(ctx, run)
-
-	case verification.ResultAlreadyVerified:
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeVerified).Inc()
-		return h.smsVerificationAdvance(ctx, run)
-
-	case verification.ResultMismatch, verification.ResultInvalidFormat:
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeWrongCode).Inc()
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyWrongCode)
-		return h.smsVerificationCloseRound(ctx, run)
-
-	case verification.ResultLocked, verification.ResultExpired, verification.ResultNone:
-		if result == verification.ResultNone && pg.State != verification.StatePending {
-			promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeAskPhone).Inc()
-			h.smsVerificationPrompt(ctx, run, verification.PromptKeyAskPhone)
-			return h.smsVerificationCloseRound(ctx, run)
-		}
-
-		// the stored code is gone, so a new one needs an issue of this action.
-		now, errPg := h.db.VerificationProgressGet(ctx, run.af.ReferenceID, smsCodeNow().UTC())
-		if errPg != nil {
-			run.log.Errorf("Could not get the verification state. err: %v", errPg)
-			now = &verification.Progress{State: verification.StateNone}
-		}
-		if h.smsVerificationExhausted(run, now) {
-			return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now)
-		}
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeRetry).Inc()
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyRetry)
-		return h.smsVerificationCloseRound(ctx, run)
+	if now.ConversationIssues >= run.limit {
+		return h.smsVerificationTerminate(ctx, run, verification.ReasonRetriesExhausted, now, true)
 	}
 
-	return h.smsVerificationTerminate(ctx, run, verification.ReasonInternal, nil)
+	return h.smsVerificationRetry(ctx, run, now)
 }
 
 // smsVerificationStoredVars returns the variables of the stored state.
@@ -357,61 +384,8 @@ func smsVerificationStoredVars(pg *verification.Progress) map[string]string {
 	return vars
 }
 
-// smsVerificationSetVars writes the result variables. A failure is only logged: the answer comes from the store and
-// from the handler, the variables tell the result to the flow.
-func (h *activeflowHandler) smsVerificationSetVars(ctx context.Context, run *smsVerificationRun, vars map[string]string) {
-	if len(vars) == 0 {
-		return
-	}
-	if errSet := h.variableHandler.SetVariable(ctx, run.af.ID, vars); errSet != nil {
-		run.log.Errorf("Could not set the verification variables. err: %v", errSet)
-	}
-}
-
-// smsVerificationAdvance goes on to the next action: the visitor is verified. A text that was a number or a code is
-// removed first, so the next actions do not see it.
-func (h *activeflowHandler) smsVerificationAdvance(ctx context.Context, run *smsVerificationRun) error {
-	return h.smsVerificationScrubText(ctx, run)
-}
-
-// smsVerificationScrubText empties the variable of the text of the visitor when the text was a phone number or a
-// code (or looked like one). A text that is a question stays, for the actions that follow a failure.
-func (h *activeflowHandler) smsVerificationScrubText(ctx context.Context, run *smsVerificationRun) error {
-	if run.shape == smsVerificationShapeOther {
-		return nil
-	}
-
-	if errSet := h.variableHandler.SetVariable(ctx, run.af.ID, map[string]string{smsVerificationVariableText: ""}); errSet != nil {
-		run.log.Errorf("Could not remove the text of the visitor. err: %v", errSet)
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeError).Inc()
-		return errors.Wrap(errSet, "could not remove the text of the visitor")
-	}
-
-	return nil
-}
-
-// smsVerificationCloseRound ends the run of the activeflow for this message.
-func (h *activeflowHandler) smsVerificationCloseRound(ctx context.Context, run *smsVerificationRun) error {
-	if errPush := h.PushStack(ctx, run.af, uuid.Nil, []action.Action{action.ActionFinish}); errPush != nil {
-		run.log.Errorf("Could not end the run. err: %v", errPush)
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeError).Inc()
-		return errors.Wrap(errPush, "could not end the run")
-	}
-
-	return nil
-}
-
-// smsVerificationCloseUntrusted closes a run whose option is not usable: nothing is sent, the store is not touched
-// and there is no target to go to.
-func (h *activeflowHandler) smsVerificationCloseUntrusted(ctx context.Context, run *smsVerificationRun, reason verification.IssueReason) error {
-	promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeError).Inc()
-	h.smsVerificationSetVars(ctx, run, smsVerificationFailureVars(reason, nil))
-
-	return h.smsVerificationCloseRound(ctx, run)
-}
-
 // smsVerificationFailureVars returns the variables of a verification that can not be completed. pg is the stored
-// state, nil when the store is not used.
+// state, nil when the store is not used or the state is gone.
 func smsVerificationFailureVars(reason verification.IssueReason, pg *verification.Progress) map[string]string {
 	vars := map[string]string{
 		verification.VariableIssueResult: string(verification.IssueResultFailed),
@@ -429,158 +403,50 @@ func smsVerificationFailureVars(reason verification.IssueReason, pg *verificatio
 	return vars
 }
 
-// smsVerificationLoadOption reads the option of the action into opt. The option is read from a copy so that a target
-// that is an empty string (a field that an editor left empty) is no target. The option of a flow that was saved before
-// the validation is checked again here. The returned reason is empty when the option is usable.
-func smsVerificationLoadOption(log *logrus.Entry, af *activeflow.Activeflow, opt *action.OptionSMSVerification) verification.IssueReason {
-	option := make(map[string]any, len(af.CurrentAction.Option))
-	for k, v := range af.CurrentAction.Option {
-		option[k] = v
+// smsVerificationSetVars writes the result variables. A failure is only logged: the answer comes from the store and
+// from the handler, the variables tell the result to the flow.
+func (h *activeflowHandler) smsVerificationSetVars(ctx context.Context, run *smsVerificationRun, vars map[string]string) {
+	if len(vars) == 0 {
+		return
 	}
-	if s, ok := option["failure_target_id"].(string); ok && s == "" {
-		delete(option, "failure_target_id")
+	if errSet := h.variableHandler.SetVariable(ctx, run.af.ID, vars); errSet != nil {
+		run.log.Errorf("Could not set the verification variables. err: %v", errSet)
 	}
-
-	if errLen := action.ValidateSMSCodeLength(option); errLen != nil {
-		log.Errorf("The sms_verification option is not valid. err: %v", errLen)
-		return verification.ReasonInvalidCodeLen
-	}
-	if errValidate := action.ValidateSMSVerification(option, af.CurrentAction.ID); errValidate != nil {
-		log.Errorf("The sms_verification option is not valid. err: %v", errValidate)
-		return verification.ReasonInternal
-	}
-	if errOpt := smsCodeParseOption(option, opt); errOpt != nil {
-		log.Errorf("Could not parse the sms_verification option. err: %v", errOpt)
-		return verification.ReasonInternal
-	}
-
-	return ""
 }
 
-// smsVerificationTerminate ends the verification as failed: it writes the reason, then goes to the failure target
-// or, without one (or when it can not be found), sends the failed text and ends the run. pg is the stored state
-// for the variables, nil when the store was not used. An untrusted conversation (run.trusted false) gets no text.
-func (h *activeflowHandler) smsVerificationTerminate(ctx context.Context, run *smsVerificationRun, reason verification.IssueReason, pg *verification.Progress) error {
-	promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeFailed).Inc()
+// smsVerificationTerminate ends the verification as failed. When record is true the failure is written to the store
+// first (it is the one step that also consumes the state), so the next run of the action in the conversation fails at
+// once. A verified conversation is never overwritten: the visitor was verified by a parallel message, so the action
+// goes on. Then the reason is written to the variables and the run goes to the failure target or, without one (or when
+// it can not be found), the failed text is sent and the run ends. An untrusted conversation (run.trusted false) gets no
+// text. pg is the stored state for the variables, nil when the state is gone.
+func (h *activeflowHandler) smsVerificationTerminate(ctx context.Context, run *smsVerificationRun, reason verification.IssueReason, pg *verification.Progress, record bool) error {
+	promSMSVerificationTotal.WithLabelValues(verificationOutcomeFailed).Inc()
 	run.log.Infof("The verification can not be completed. reason: %s", reason)
+
+	if record && run.trusted {
+		written, errFail := h.db.VerificationFail(ctx, run.af.ReferenceID, string(reason), true)
+		if errFail != nil {
+			// the failure exit is taken anyway; the limits are kept by the counters of the store.
+			run.log.Errorf("Could not record the failure. err: %v", errFail)
+		} else if !written {
+			return h.smsVerificationVerifiedElsewhere(ctx, run)
+		}
+	}
 
 	h.smsVerificationSetVars(ctx, run, smsVerificationFailureVars(reason, pg))
 
-	if moved, errMove := h.smsVerificationGoToTarget(ctx, run); errMove != nil || moved {
+	moved, errMove := h.verificationGoToTarget(ctx, run.log, run.af, run.opt.FailureTargetID, func() error {
+		return h.verificationScrubText(ctx, run.log, run.af, run.text)
+	})
+	if errMove != nil || moved {
 		return errMove
 	}
 
 	if run.trusted {
-		h.smsVerificationPrompt(ctx, run, verification.PromptKeyFailed)
+		prompts := run.prompts()
+		h.verificationPrompt(ctx, run.log, run.af, prompts.Failed, verification.PromptKeyFailed)
 	}
 
-	return h.smsVerificationCloseRound(ctx, run)
-}
-
-// smsVerificationGoToTarget moves the run to the failure target. It returns false without an error when there is
-// no target or it can not be found (the run ends then). An error means that the gate could not be closed.
-func (h *activeflowHandler) smsVerificationGoToTarget(ctx context.Context, run *smsVerificationRun) (bool, error) {
-	if run.opt.FailureTargetID == uuid.Nil {
-		return false, nil
-	}
-
-	targetStackID, target, errGet := h.stackmapHandler.GetAction(run.af.StackMap, run.af.CurrentStackID, run.opt.FailureTargetID, false)
-	if errGet != nil {
-		run.log.Errorf("Could not find the failure target. The run ends. err: %v", errGet)
-		return false, nil
-	}
-
-	if errScrub := h.smsVerificationScrubText(ctx, run); errScrub != nil {
-		return false, errScrub
-	}
-
-	run.af.ForwardStackID = targetStackID
-	run.af.ForwardActionID = target.ID
-	if errSet := h.updateStackProgress(ctx, run.af); errSet != nil {
-		run.log.Errorf("Could not move to the failure target. err: %v", errSet)
-		promSMSVerificationTotal.WithLabelValues(smsVerificationOutcomeError).Inc()
-		return false, errors.Wrap(errSet, "could not move to the failure target")
-	}
-
-	return true, nil
-}
-
-// smsVerificationPromptTemplate returns the template of the prompt and whether it is sent. A key that is left out is the
-// default text, an empty string is not sent.
-func smsVerificationPromptTemplate(prompts *action.OptionSMSVerificationPrompts, key string) (string, bool) {
-	var p *string
-	if prompts != nil {
-		switch key {
-		case verification.PromptKeyAskPhone:
-			p = prompts.AskPhone
-		case verification.PromptKeyCodeSent:
-			p = prompts.CodeSent
-		case verification.PromptKeyInvalid:
-			p = prompts.InvalidNumber
-		case verification.PromptKeyWrongCode:
-			p = prompts.WrongCode
-		case verification.PromptKeyRetry:
-			p = prompts.Retry
-		case verification.PromptKeyFailed:
-			p = prompts.Failed
-		case verification.PromptKeyVerified:
-			p = prompts.Verified
-		}
-	}
-
-	if p == nil {
-		return verification.DefaultPrompts[key], true
-	}
-
-	return *p, *p != ""
-}
-
-// smsVerificationPrompt sends the prompt to the visitor. The template is substituted now, with the variables of the
-// activeflow in which the code and the text of the visitor are empty. A failure is only logged.
-func (h *activeflowHandler) smsVerificationPrompt(ctx context.Context, run *smsVerificationRun, key string) {
-	tmpl, send := smsVerificationPromptTemplate(run.opt.Prompts, key)
-	if !send {
-		return
-	}
-
-	text := tmpl
-	if strings.Contains(tmpl, "${") {
-		vars, errGet := h.variableHandler.Get(ctx, run.af.ID)
-		if errGet != nil {
-			run.log.Errorf("Could not get the variables for the prompt. The default text is sent. err: %v", errGet)
-			text = verification.DefaultPrompts[key]
-		} else {
-			cp := &variable.Variable{ID: vars.ID, Variables: make(map[string]string, len(vars.Variables)+2)}
-			for k, v := range vars.Variables {
-				cp.Variables[k] = v
-			}
-			cp.Variables[verification.VariableCode] = ""
-			cp.Variables[smsVerificationVariableText] = ""
-
-			tmp := map[string]any{"text": tmpl}
-			h.variableHandler.SubstituteOption(ctx, tmp, cp)
-			text, _ = tmp["text"].(string)
-		}
-	}
-
-	if strings.TrimSpace(text) == "" {
-		return
-	}
-	if smsVerificationLength(text) > verification.PromptMaxLength {
-		text = verification.DefaultPrompts[key]
-	}
-
-	if _, errSend := h.reqHandler.ConversationV1MessageSend(ctx, run.af.ReferenceID, text, nil); errSend != nil {
-		run.log.Errorf("Could not send the prompt. key: %s, err: %v", key, errSend)
-	}
-}
-
-// smsVerificationLength returns the length in UTF-16 code units.
-func smsVerificationLength(s string) int {
-	n := 0
-	for _, r := range s {
-		n += utf16.RuneLen(r)
-	}
-
-	return n
+	return h.verificationCloseRound(ctx, run.log, run.af)
 }

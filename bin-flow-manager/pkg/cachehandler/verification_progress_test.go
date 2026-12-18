@@ -153,12 +153,26 @@ func Test_VerificationProgressGet(t *testing.T) {
 		}
 	})
 
-	t.Run("an expired pending is none, the counter stays", func(t *testing.T) {
+	t.Run("an expired pending is pending with the mark, the status keeps none, the counter stays", func(t *testing.T) {
 		h, _ := newTestHandler(t)
-		testVerifyReserveOK(t, h, testVerifyParams("123456", "issue-1", testVerifyNow))
+		p := testVerifyParams("123456", "issue-1", testVerifyNow)
+		testVerifyReserveOK(t, h, p)
 
-		pg, err := h.VerificationProgressGet(ctx, testVerifyConversationID, testVerifyNow.Add(verification.CodeTTL+time.Second))
-		if err != nil || pg.State != verification.StateNone || pg.PendingPhone != "" || pg.ConversationIssues != 1 {
+		later := testVerifyNow.Add(verification.CodeTTL + time.Second)
+		pg, err := h.VerificationProgressGet(ctx, testVerifyConversationID, later)
+		if err != nil || pg.State != verification.StatePending || !pg.Expired || pg.PendingPhone != p.Phone || pg.ConversationIssues != 1 {
+			t.Errorf("Wrong match. got: %+v, %v", pg, err)
+		}
+
+		// the status of the atomic actions is unchanged
+		st, errSt := h.VerificationStatusGet(ctx, testVerifyConversationID, later)
+		if errSt != nil || st.State != verification.StateNone {
+			t.Errorf("Wrong match. got: %+v, %v", st, errSt)
+		}
+
+		// a code that did not expire has no mark
+		pg, err = h.VerificationProgressGet(ctx, testVerifyConversationID, testVerifyNow)
+		if err != nil || pg.Expired {
 			t.Errorf("Wrong match. got: %+v, %v", pg, err)
 		}
 	})

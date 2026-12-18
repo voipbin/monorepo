@@ -58,6 +58,7 @@ var OptionStructByType = map[Type]any{
 	TypeInterpretStop:       OptionInterpretStop{},
 	TypeMediaStreamStart:    OptionMediaStreamStart{},
 	TypeMute:                struct{}{}, // no options
+	TypePhoneNumberCollect:  OptionPhoneNumberCollect{},
 	TypePlay:                OptionPlay{},
 	TypeQueueJoin:           OptionQueueJoin{},
 	TypeRecordingStart:      OptionRecordingStart{},
@@ -73,5 +74,6 @@ var OptionStructByType = map[Type]any{
 	TypeTranscribeStop:      OptionTranscribeStop{},
 	TypeTranscribeRecording: OptionTranscribeRecording{},
 	TypeVariableSet:         OptionVariableSet{},
+	TypeVerificationCheck:   OptionVerificationCheck{},
 	TypeWebhookSend:         OptionWebhookSend{},
 }

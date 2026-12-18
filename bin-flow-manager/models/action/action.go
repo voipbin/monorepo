@@ -222,6 +222,14 @@ const (
 	// required media: call
 	TypeMute Type = "mute"
 
+	// TypePhoneNumberCollect decides whether the message of the webchat visitor is a phone number in E.164 format. A
+	// valid number is written to the variable voipbin.collect.phone_number and the flow goes on; otherwise the visitor
+	// gets the prompt of the case and the run ends. It is for webchat conversations; in any other reference the run
+	// ends without a message, it is never skipped.
+	// conversation-manager
+	// required media: none
+	TypePhoneNumberCollect Type = "phone_number_collect"
+
 	// TypePlay plays the given urls.
 	// call-manager
 	// required media: call
@@ -260,9 +268,9 @@ const (
 	// required media: non_rtc
 	TypeSMSCodeVerify Type = "sms_code_verify"
 
-	// TypeSMSVerification runs the whole webchat SMS verification (ask for the phone number, send the code, check
-	// the code, answer a wrong code, send again) in one action. It handles one step per visitor message and ends the
-	// run until the visitor is verified. It is for webchat conversations; in any other reference it is closed
+	// TypeSMSVerification sends a verification code by SMS to the given phone number for a webchat conversation and
+	// checks the code that the visitor enters in the next messages. It handles one step per visitor message. The
+	// result is written to the verify.* variables. In a reference that is not a webchat conversation it is closed
 	// with the reason not_supported, it is never skipped.
 	// message-manager
 	// required media: none
@@ -297,6 +305,12 @@ const (
 	// transcribe-manager
 	// required media: none
 	TypeTranscribeRecording Type = "transcribe_recording"
+
+	// TypeVerificationCheck branches by the stored verification state of the webchat conversation: verified goes to
+	// the next action, a waiting code to pending_target_id, anything else to none_target_id.
+	// conversation-manager
+	// required media: none
+	TypeVerificationCheck Type = "verification_check"
 
 	// TypeVariableSet sets the variable.
 	// flow-manager
@@ -344,6 +358,7 @@ var TypeListAll []Type = []Type{
 	TypeMediaStreamStart,
 	TypeMessageSend,
 	TypeMute,
+	TypePhoneNumberCollect,
 	TypePlay,
 	TypeQueueJoin,
 	TypeRecordingStart,
@@ -359,6 +374,7 @@ var TypeListAll []Type = []Type{
 	TypeTranscribeStop,
 	TypeTranscribeRecording,
 	TypeVariableSet,
+	TypeVerificationCheck,
 	TypeWebhookSend,
 }
 
@@ -405,6 +421,7 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeInterpretStop:       {MediaTypeRealTimeCommunication},
 	TypeMediaStreamStart:    {MediaTypeRealTimeCommunication},
 	TypeMute:                {MediaTypeRealTimeCommunication},
+	TypePhoneNumberCollect:  {MediaTypeNone}, // the handler closes it in another reference; it is never skipped
 	TypePlay:                {MediaTypeRealTimeCommunication},
 	TypeQueueJoin:           {MediaTypeRealTimeCommunication},
 	TypeRecordingStart:      {MediaTypeRealTimeCommunication},
@@ -420,5 +437,6 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeTranscribeStop:      {MediaTypeRealTimeCommunication},
 	TypeTranscribeRecording: {MediaTypeNone},
 	TypeVariableSet:         {MediaTypeNone},
+	TypeVerificationCheck:   {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler closes it
 	TypeWebhookSend:         {MediaTypeNone},
 }

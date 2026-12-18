@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"math"
+	"regexp"
+	"strings"
 	"unicode/utf16"
 
 	"github.com/gofrs/uuid"
@@ -98,8 +100,16 @@ func utf16Length(s string) int {
 
 // ValidateSMSVerification checks the option of sms_verification. The option is the raw map, so a value of a wrong
 // type or a template is also found. ownID is the id of the action (uuid.Nil when it has none yet); the action can
-// not be its own failure target.
-func ValidateSMSVerification(option map[string]any, ownID uuid.UUID) error {
+// not be its own failure target. requirePhone is true when the action is saved: phone_number is required then. It is
+// false when a stored action is checked before it runs, because a run that checks a code has no phone number (the
+// variable that the template reads is empty in a new run of the flow).
+func ValidateSMSVerification(option map[string]any, ownID uuid.UUID, requirePhone bool) error {
+	if requirePhone {
+		if err := validateSMSVerificationPhoneNumber(option["phone_number"]); err != nil {
+			return err
+		}
+	}
+
 	if err := ValidateSMSCodeLength(option); err != nil {
 		return err
 	}
@@ -120,14 +130,55 @@ func ValidateSMSVerification(option map[string]any, ownID uuid.UUID) error {
 		}
 	}
 
-	if err := validateSMSVerificationPrompts(option["prompts"]); err != nil {
+	if err := validatePrompts(option["prompts"], verification.SMSVerificationPromptKeys); err != nil {
 		return err
 	}
 
 	return validateSMSVerificationFailureTarget(option["failure_target_id"], ownID)
 }
 
-// validateSMSVerificationCounts checks max_attempts and max_retries.
+// ValidatePhoneNumberCollect checks the option of phone_number_collect.
+func ValidatePhoneNumberCollect(option map[string]any) error {
+	return validatePrompts(option["prompts"], verification.PhoneNumberCollectPromptKeys)
+}
+
+// ValidateVerificationCheck checks the option of verification_check. Both targets are required. ownID is the id of
+// the action (uuid.Nil when it has none yet).
+func ValidateVerificationCheck(option map[string]any, ownID uuid.UUID) error {
+	for _, name := range []string{"pending_target_id", "none_target_id"} {
+		if err := validateRequiredTarget(name, option[name], ownID); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+var phoneInputRegex = regexp.MustCompile(verification.PhoneInputPattern)
+
+// validateSMSVerificationPhoneNumber checks phone_number of a saved action. A template is checked when it runs, a
+// literal must be a phone number with + and the country code.
+func validateSMSVerificationPhoneNumber(v any) error {
+	str, isString := v.(string)
+	if !isString {
+		return fmt.Errorf("phone_number is required")
+	}
+
+	trimmed := strings.TrimSpace(str)
+	if trimmed == "" {
+		return fmt.Errorf("phone_number is required")
+	}
+	if utf16Length(str) > verification.PhoneNumberMaxLength {
+		return fmt.Errorf("phone_number is too long")
+	}
+	if !strings.Contains(trimmed, "${") && !phoneInputRegex.MatchString(trimmed) {
+		return fmt.Errorf("phone_number is not a phone number with + and the country code")
+	}
+
+	return nil
+}
+
+// validateSMSVerificationCounts checks max_attempts, max_retries and code_timeout.
 func validateSMSVerificationCounts(option map[string]any) error {
 	if v, ok := option["max_attempts"]; ok && v != nil {
 		n, err := wholeNumber("max_attempts", v)
@@ -147,6 +198,34 @@ func validateSMSVerificationCounts(option map[string]any) error {
 		if n < 0 || n > verification.MaxRetriesMax {
 			return fmt.Errorf("max_retries is out of range")
 		}
+	}
+
+	if v, ok := option["code_timeout"]; ok && v != nil {
+		n, err := wholeNumber("code_timeout", v)
+		if err != nil {
+			return err
+		}
+		if n != 0 && (n < verification.CodeTimeoutMin || n > verification.CodeTimeoutMax) {
+			return fmt.Errorf("code_timeout is out of range")
+		}
+	}
+
+	return nil
+}
+
+// validateRequiredTarget checks a target that must be set: a UUID string that is not nil and not the action itself.
+func validateRequiredTarget(name string, v any, ownID uuid.UUID) error {
+	str, isString := v.(string)
+	if !isString {
+		return fmt.Errorf("%s is required", name)
+	}
+
+	id, err := uuid.FromString(str)
+	if err != nil || id == uuid.Nil {
+		return fmt.Errorf("%s is not an action id", name)
+	}
+	if id == ownID {
+		return fmt.Errorf("%s is the id of the action itself", name)
 	}
 
 	return nil
@@ -177,7 +256,8 @@ func validateSMSVerificationFailureTarget(v any, ownID uuid.UUID) error {
 	return nil
 }
 
-func validateSMSVerificationPrompts(v any) error {
+// validatePrompts checks the prompts option: null, or an object of the known keys with null or text values.
+func validatePrompts(v any, keys []string) error {
 	if v == nil {
 		return nil
 	}
@@ -189,7 +269,7 @@ func validateSMSVerificationPrompts(v any) error {
 
 	for key, val := range prompts {
 		known := false
-		for _, k := range verification.PromptKeys {
+		for _, k := range keys {
 			if k == key {
 				known = true
 				break

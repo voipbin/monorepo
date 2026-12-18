@@ -11,50 +11,45 @@ import (
 
 	"github.com/sirupsen/logrus"
 
-	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
-	"monorepo/bin-flow-manager/models/stack"
 	"monorepo/bin-flow-manager/models/verification"
 	"monorepo/bin-flow-manager/pkg/logredact"
 )
 
-// runAll runs the messages at the same time, each in its own activeflow as the conversation does, and returns the
-// activeflows. A start gate makes them go together.
-func (e *smsVerEnv) runAll(texts []string, option map[string]any) []*activeflow.Activeflow {
+// runAll runs the messages at the same time, each in its own activeflow as the conversation does, from the first action
+// of the layout. A start gate makes them go together.
+func (e *smsVerEnv) runAll(texts []string, o smsVerOptions) []*smsVerResult {
 	e.t.Helper()
 
-	afs := make([]*activeflow.Activeflow, len(texts))
-	for i, text := range texts {
-		afs[i] = e.af(text, option)
-	}
+	actions := e.actions(o)
+	results := make([]*smsVerResult, len(texts))
 
 	var wg sync.WaitGroup
 	start := make(chan struct{})
-	errs := make([]error, len(texts))
-	for i := range afs {
+	for i := range texts {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
 			<-start
-			_, errs[i] = e.exec(afs[i])
+			results[i] = e.msgFrom(texts[i], actions, 0)
 		}(i)
 	}
 	close(start)
 	wg.Wait()
 
-	for i, err := range errs {
-		if err != nil {
-			e.t.Fatalf("Wrong match. message %d expect: ok, got: %v", i, err)
+	for i, res := range results {
+		if res.err != nil {
+			e.t.Fatalf("Wrong match. message %d expect: ok, got: %v", i, res.err)
 		}
 	}
 
-	return afs
+	return results
 }
 
-func (e *smsVerEnv) countVar(afs []*activeflow.Activeflow, key, value string) int {
+func (e *smsVerEnv) countVar(results []*smsVerResult, key, value string) int {
 	n := 0
-	for _, af := range afs {
-		if e.db.variable(af.ID, key) == value {
+	for _, res := range results {
+		if e.variable(res, key) == value {
 			n++
 		}
 	}
@@ -77,20 +72,17 @@ func Test_smsVerification_concurrent(t *testing.T) {
 	t.Run("the same number at once is one sms", func(t *testing.T) {
 		e := newSMSVerEnv(t)
 
-		e.runAll(smsVerRepeat(smsVerPhone(1), n), map[string]any{})
+		e.runAll(smsVerRepeat(smsVerPhone(1), n), smsVerOptions{})
 		if got := e.sentSMS(); len(got) != 1 {
 			t.Errorf("Wrong match. expect: 1 sms, got: %d", len(got))
 		}
 		if got := e.progress().ConversationIssues; got != 1 {
 			t.Errorf("Wrong match. expect: 1 issue, got: %d", got)
 		}
-		for _, p := range e.sentPrompts() {
-			if p != dp(verification.PromptKeyCodeSent) {
-				t.Errorf("Wrong match. got: %q", p)
-			}
-		}
-		if len(e.sentPrompts()) != n {
-			t.Errorf("Wrong match. expect: %d prompts, got: %d", n, len(e.sentPrompts()))
+		// the number that arrives while the code waits is a wrong attempt, so the duplicates may use the attempts and
+		// the failure is the only record that is allowed
+		if f := e.failure(); f != "" && f != "retries_exhausted" {
+			t.Errorf("Wrong match. got: %q", f)
 		}
 	})
 
@@ -101,7 +93,7 @@ func Test_smsVerification_concurrent(t *testing.T) {
 		for i := range texts {
 			texts[i] = smsVerPhone(i + 1)
 		}
-		e.runAll(texts, map[string]any{})
+		e.runAll(texts, smsVerOptions{})
 		if got := e.sentSMS(); len(got) != 1 {
 			t.Errorf("Wrong match. expect: 1 sms, got: %d", len(got))
 		}
@@ -113,38 +105,43 @@ func Test_smsVerification_concurrent(t *testing.T) {
 	t.Run("wrong codes at once never use more than max_attempts", func(t *testing.T) {
 		for _, attempts := range []int{1, 2, 3} {
 			e := newSMSVerEnv(t)
-			opt := map[string]any{"max_attempts": float64(attempts)}
-			e.must(smsVerPhone(1), opt, smsVerClosed)
+			o := opts(map[string]any{"max_attempts": float64(attempts)})
+			e.must(smsVerPhone(1), o, smsVerClosed)
 
-			afs := e.runAll(smsVerRepeat(smsVerWrongCode, n), opt)
-			mismatch := e.countVar(afs, verification.VariableResult, "mismatch")
-			locked := e.countVar(afs, verification.VariableResult, "locked")
-			none := e.countVar(afs, verification.VariableResult, "none")
-			if locked != 1 || mismatch != attempts-1 || mismatch+locked+none != n {
-				t.Errorf("Wrong match. attempts: %d, mismatch: %d, locked: %d, none: %d", attempts, mismatch, locked, none)
+			results := e.runAll(smsVerRepeat(smsVerWrongCode, n), o)
+			mismatch := e.countVar(results, verification.VariableResult, "mismatch")
+			if mismatch != attempts-1 {
+				t.Errorf("Wrong match. attempts: %d, expect: %d wrong answers, got: %d", attempts, attempts-1, mismatch)
+			}
+			if got := e.countVar(results, verification.VariableResult, "success"); got != 0 {
+				t.Errorf("Wrong match. a wrong code is never a success")
+			}
+			if e.failure() != "retries_exhausted" {
+				t.Errorf("Wrong match. attempts: %d, the failure is recorded, got: %q", attempts, e.failure())
+			}
+			if got := e.countVar(results, verification.VariableIssueReason, "retries_exhausted"); got < 1 {
+				t.Errorf("Wrong match. attempts: %d, the failure is answered, got: %d", attempts, got)
 			}
 		}
 	})
 
 	t.Run("right codes at once verify once", func(t *testing.T) {
 		e := newSMSVerEnv(t)
-		e.must(smsVerPhone(1), map[string]any{}, smsVerClosed)
+		e.must(smsVerPhone(1), smsVerOptions{}, smsVerClosed)
 		e.reset()
 
-		afs := e.runAll(smsVerRepeat(smsVerCode, n), map[string]any{})
-		if got := e.countVar(afs, verification.VariableResult, "success"); got != 1 {
+		results := e.runAll(smsVerRepeat(smsVerCode, n), smsVerOptions{})
+		if got := e.countVar(results, verification.VariableResult, "success"); got != 1 {
 			t.Errorf("Wrong match. expect: 1 success, got: %d", got)
 		}
-		// the others read the verified state first (nothing to do) or lose the check (already_verified)
-		if got := e.countVar(afs, verification.VariableResult, "already_verified"); got > n-1 {
-			t.Errorf("Wrong match. got: %d already_verified", got)
-		}
 		e.expectPrompts(dp(verification.PromptKeyVerified))
-		for _, af := range afs {
-			if af.ForwardStackID != stack.IDEmpty || af.ForwardActionID != action.IDEmpty {
-				t.Errorf("Wrong match. the flow must go on")
+		for _, res := range results {
+			if res.outcome != smsVerAdvanced {
+				t.Errorf("Wrong match. the flow must go on, got: %s", res.outcome)
 			}
-			if e.db.variable(af.ID, verification.VariableResult) == "success" && e.db.variable(af.ID, smsVerificationVariableText) != "" {
+			// the message that verified removed the code; a message that found the verified state is a text for
+			// the main flow
+			if e.variable(res, verification.VariableResult) == "success" && e.variable(res, verificationVariableText) != "" {
 				t.Errorf("Wrong match. the code of the verifying message stays in the variable")
 			}
 		}
@@ -153,7 +150,7 @@ func Test_smsVerification_concurrent(t *testing.T) {
 	t.Run("resends at once never go over max_retries", func(t *testing.T) {
 		for _, retries := range []int{0, 1, 2, 4} {
 			e := newSMSVerEnv(t)
-			opt := map[string]any{"max_retries": float64(retries)}
+			o := opts(map[string]any{"max_retries": float64(retries), "max_attempts": float64(1)})
 
 			seq := 0
 			for round := 0; round < 8; round++ {
@@ -164,30 +161,30 @@ func Test_smsVerification_concurrent(t *testing.T) {
 					seq++
 					texts[i] = smsVerPhone(seq)
 				}
-				e.runAll(texts, opt)
+				e.runAll(texts, o)
 			}
 
-			if got := len(e.sentSMS()); got != retries+1 {
-				t.Errorf("Wrong match. max_retries: %d, expect sends: %d, got: %d", retries, retries+1, got)
+			if got := len(e.sentSMS()); got > retries+1 {
+				t.Errorf("Wrong match. max_retries: %d, expect at most %d sends, got: %d", retries, retries+1, got)
 			}
-			if got := e.progress().ConversationIssues; got != retries+1 {
-				t.Errorf("Wrong match. max_retries: %d, expect issues: %d, got: %d", retries, retries+1, got)
+			if got := e.progress().ConversationIssues; got > retries+1 {
+				t.Errorf("Wrong match. max_retries: %d, expect at most %d issues, got: %d", retries, retries+1, got)
 			}
 		}
 	})
 }
 
 // The debug logs of the service print the substituted option and the variables. Nothing of the visitor and nothing of
-// the code may be in them, in the stored option, in the update of the activeflow or in a variable, except the
-// verified number that the flow asks for.
+// the code may be in them, and the code is in no stored option, update of the activeflow or variable.
 func Test_smsVerification_noLeak(t *testing.T) {
 	const (
 		visitorPhone = "+1 555 010 0001"
 		fullPhone    = "+15550100001"
 		nationalPart = "15550100001"
+		nationalNum  = "5550100001"
 		wrongCode    = "654321"
 	)
-	secrets := []string{visitorPhone, fullPhone, nationalPart, smsVerCode, wrongCode, "5550100001"}
+	secrets := []string{visitorPhone, fullPhone, nationalPart, nationalNum, smsVerCode, wrongCode}
 
 	std := logrus.StandardLogger()
 	oldHooks := std.ReplaceHooks(make(logrus.LevelHooks))
@@ -207,38 +204,21 @@ func Test_smsVerification_noLeak(t *testing.T) {
 	})
 
 	e := newSMSVerEnv(t)
-	ctx := context.Background()
-	opt := map[string]any{
+	o := opts(map[string]any{
 		"message":           "Acme code ${verify.code}",
 		"max_attempts":      float64(2),
+		"max_retries":       float64(1),
 		"failure_target_id": smsVerTargetID.String(),
 		"prompts":           map[string]any{"code_sent": "Sent. ${verify.code}${voipbin.conversation_message.text}"},
-	}
+	})
 
-	var afs []*activeflow.Activeflow
+	var results []*smsVerResult
 	step := func(text string, expect smsVerOutcome) {
-		af := e.af(text, opt)
-		afs = append(afs, af)
-
-		// the substitution and the log of the shared code, as updateNextAction does them
-		v, err := e.h.variableHandler.Get(ctx, af.ID)
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		res := e.msg(text, o)
+		results = append(results, res)
+		if res.err != nil || res.outcome != expect {
+			t.Fatalf("Wrong match. expect: %s, got: %s, %v", expect, res.outcome, res.err)
 		}
-		act := &action.Action{ID: af.CurrentAction.ID, Type: action.TypeSMSVerification, Option: map[string]any{}}
-		raw, _ := json.Marshal(opt)
-		_ = json.Unmarshal(raw, &act.Option)
-		e.h.substituteActionOption(ctx, act, v)
-		af.CurrentAction = *act
-		logrus.WithFields(logrus.Fields{"variable": v, "action": act}).Debugf("Substituted the action option. action_id: %s, action_type: %s", act.ID, act.Type)
-
-		out, errExec := e.exec(af)
-		if errExec != nil || out != expect {
-			t.Fatalf("Wrong match. expect: %s, got: %s, %v", expect, out, errExec)
-		}
-
-		vAfter, _ := e.h.variableHandler.Get(ctx, af.ID)
-		logrus.WithField("variable", vAfter).Debugf("The variables after the step.")
 	}
 
 	step("hello", smsVerClosed)
@@ -265,37 +245,35 @@ func Test_smsVerification_noLeak(t *testing.T) {
 
 	// the updates of the activeflow (the current action and the stack are stored there)
 	for _, upd := range e.db.updates {
-		for _, secret := range secrets {
+		for _, secret := range []string{smsVerCode, wrongCode} {
 			if strings.Contains(upd, secret) {
 				t.Errorf("Wrong match. an update of the activeflow has: %q", secret)
 			}
 		}
 	}
 
-	// the stored option and the variables of every activeflow
-	for _, af := range afs {
-		opts, _ := json.Marshal(af.CurrentAction)
-		stacks, _ := json.Marshal(af.StackMap)
-		for _, secret := range secrets {
-			if strings.Contains(string(opts), secret) || strings.Contains(string(stacks), secret) {
+	ctx := context.Background()
+	for _, res := range results {
+		// the code is in no stored option and in no stack; the number of the visitor is the option of the action
+		opt, _ := json.Marshal(res.af.CurrentAction)
+		stacks, _ := json.Marshal(res.af.StackMap)
+		for _, secret := range []string{smsVerCode, wrongCode} {
+			if strings.Contains(string(opt), secret) || strings.Contains(string(stacks), secret) {
 				t.Errorf("Wrong match. the stored action has: %q", secret)
 			}
 		}
 
-		v, _ := e.h.variableHandler.Get(ctx, af.ID)
+		v, _ := e.h.variableHandler.Get(ctx, res.af.ID)
 		for k, val := range v.Variables {
-			if k == verification.VariablePhoneNumber {
-				continue
-			}
-			// the text of the visitor is the message of the visitor, set outside this action. The issued code must
-			// not be in it when the flow goes on, and the other variables have none of the values.
-			check := secrets
-			if k == smsVerificationVariableText {
+			// the text of the visitor is the message of the visitor, set outside the actions: the issued code is not in
+			// it when the flow goes on
+			check := []string{smsVerCode, wrongCode}
+			if k == verificationVariableText {
 				check = []string{smsVerCode}
 			}
 			for _, secret := range check {
 				if strings.Contains(val, secret) {
-					t.Errorf("Wrong match. the variable %s has: %q", k, secret)
+					t.Errorf("Wrong match. the variable %s has a code", k)
 				}
 			}
 		}
@@ -311,5 +289,18 @@ func Test_smsVerification_noLeak(t *testing.T) {
 	}
 	if got := e.sentSMS(); got[0] != "Acme code "+smsVerCode {
 		t.Errorf("Wrong match. got: %q", got)
+	}
+
+	// the run that issued the code stored the number of the visitor as an option, as the design allows, and the
+	// variable of the collected number holds it for the flow
+	var issued *activeflow.Activeflow
+	for _, res := range results {
+		if e.variable(res, verificationVariableCollectPhone) == fullPhone {
+			issued = res.af
+			break
+		}
+	}
+	if issued == nil {
+		t.Errorf("Wrong match. the collected number is a variable of the run")
 	}
 }

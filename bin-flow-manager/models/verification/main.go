@@ -1,6 +1,7 @@
-// Package verification holds the constants and value types of the webchat SMS verification code
-// actions (sms_code_issue, sms_code_verify). The state itself lives in redis; see
-// docs/plans/VOIP-1807-webchat-sms-verification-design.md.
+// Package verification holds the constants and value types of the webchat SMS verification actions
+// (sms_code_issue, sms_code_verify, verification_check, phone_number_collect, sms_verification). The state itself
+// lives in redis; see docs/plans/VOIP-1807-webchat-sms-verification-design.md and
+// docs/plans/VOIP-1811-three-actions-design.md.
 package verification
 
 import (
@@ -47,8 +48,16 @@ const (
 	ReasonInvalidCodeLen  IssueReason = "invalid_code_length"
 	ReasonInternal        IssueReason = "internal"
 
-	// ReasonRetriesExhausted is a reason of sms_verification only: the visitor used every send of the action.
+	// ReasonRetriesExhausted is a reason of sms_verification only: the visitor used the attempts of every code that
+	// the action may send.
 	ReasonRetriesExhausted IssueReason = "retries_exhausted"
+
+	// ReasonCodeExpired is a reason of sms_verification only: the code was not entered within code_timeout.
+	ReasonCodeExpired IssueReason = "code_expired"
+
+	// ReasonAlreadyFailed is internal to sms_verification: an earlier run of the conversation ended as failed. It is
+	// never written to a variable; the stored reason of the earlier failure is.
+	ReasonAlreadyFailed IssueReason = "already_failed"
 )
 
 // VerifyResult is the value of the verify.result variable.
@@ -59,6 +68,7 @@ const (
 	ResultSuccess         VerifyResult = "success"
 	ResultMismatch        VerifyResult = "mismatch"
 	ResultLocked          VerifyResult = "locked"
+	ResultLockedFinal     VerifyResult = "locked_final" // sms_verification only: locked, and no code can be sent again
 	ResultExpired         VerifyResult = "expired"
 	ResultAlreadyVerified VerifyResult = "already_verified"
 	ResultNone            VerifyResult = "none"
@@ -76,6 +86,7 @@ const (
 	ReserveAlreadyVerified ReserveResult = "already_verified"
 	ReserveRateLimited     ReserveResult = "rate_limited"
 	ReserveDailyCap        ReserveResult = "daily_cap"
+	ReserveFailed          ReserveResult = "failed" // sms_verification only: the conversation ended as failed; Detail is the reason
 )
 
 // list of variable names
@@ -112,35 +123,48 @@ const MessageMaxLength = 300
 
 // The limits of the options of sms_verification.
 const (
-	MaxAttemptsMin     = 1
-	MaxRetriesDefault  = 2 // sends again after the first send, when the option is left out
-	MaxRetriesMax      = 4 // the first send and 4 more are the 5 sends of ConversationMax
-	PromptMaxLength    = MessageMaxLength
+	MaxAttemptsMin       = 1
+	MaxRetriesDefault    = 0 // sends again after the first send, when the option is left out
+	MaxRetriesMax        = 4 // the first send and 4 more are the 5 sends of ConversationMax
+	CodeTimeoutDefault   = 300
+	CodeTimeoutMin       = 10
+	CodeTimeoutMax       = 600
+	PhoneNumberMaxLength = 256
+	PromptMaxLength      = MessageMaxLength
+
+	// PhoneInputPattern is the raw format of a phone number that is checked before the normalization, which drops
+	// every character that is not a digit.
+	PhoneInputPattern = `^\+[0-9][0-9 \-]{5,30}$`
+
 	PromptKeyAskPhone  = "ask_phone"
-	PromptKeyCodeSent  = "code_sent"
 	PromptKeyInvalid   = "invalid_number"
+	PromptKeyCodeSent  = "code_sent"
 	PromptKeyWrongCode = "wrong_code"
 	PromptKeyRetry     = "retry"
 	PromptKeyFailed    = "failed"
 	PromptKeyVerified  = "verified"
 )
 
-// PromptKeys are the keys of the prompts option of sms_verification.
-var PromptKeys = []string{
+// PhoneNumberCollectPromptKeys are the keys of the prompts option of phone_number_collect.
+var PhoneNumberCollectPromptKeys = []string{
 	PromptKeyAskPhone,
-	PromptKeyCodeSent,
 	PromptKeyInvalid,
-	PromptKeyWrongCode,
-	PromptKeyRetry,
-	PromptKeyFailed,
-	PromptKeyVerified,
 }
 
-// DefaultPrompts are the texts that are sent when a key of the prompts option is left out.
+// SMSVerificationPromptKeys are the keys of the prompts option of sms_verification.
+var SMSVerificationPromptKeys = []string{
+	PromptKeyCodeSent,
+	PromptKeyWrongCode,
+	PromptKeyRetry,
+	PromptKeyVerified,
+	PromptKeyFailed,
+}
+
+// DefaultPrompts are the texts that are sent when a key of a prompts option is left out.
 var DefaultPrompts = map[string]string{
 	PromptKeyAskPhone:  "Please enter your phone number with the country code, for example +15550100123.",
-	PromptKeyCodeSent:  "We sent a verification code by SMS. Please enter it here. If you did not receive it, send your phone number again.",
 	PromptKeyInvalid:   "That phone number is not valid. Please enter it with + and the country code, for example +15550100123.",
+	PromptKeyCodeSent:  "We sent a verification code by SMS. Please enter it here.",
 	PromptKeyWrongCode: "That is not a valid code. Please check the SMS we sent and enter the code again.",
 	PromptKeyRetry:     "We could not complete this step. Please wait a moment, then send your phone number again to get a new code.",
 	PromptKeyFailed:    "We could not verify your phone number. Please try again later.",
@@ -181,6 +205,11 @@ type ReserveParams struct {
 	// conversation may have. 0 is MaxAttempts and ConversationMax of this package. A larger value is cut to them.
 	MaxAttempts       int
 	ConversationLimit int
+
+	// CodeTimeout is the life of the issued code. 0 is CodeTTL. KeepExpired is how long the state stays after the
+	// code expired, so that the next check can tell that the code expired. 0 is StateGrace.
+	CodeTimeout time.Duration
+	KeepExpired time.Duration
 }
 
 // Reserved is the result of the reserve operation.
@@ -212,4 +241,8 @@ type Progress struct {
 	PhoneNumber        string // the verified number
 	ExpireAt           time.Time
 	ConversationIssues int // the codes that were issued in the life of the counter of the conversation
+
+	// Expired is true when State is pending and the code expired. The state is kept until it is consumed. Status
+	// reports such a state as none; Progress is for sms_verification and verification_check, which need it.
+	Expired bool
 }

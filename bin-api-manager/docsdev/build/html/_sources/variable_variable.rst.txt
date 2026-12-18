@@ -79,7 +79,7 @@ Message
 
 Webchat verification
 ---------------------
-These variables are for the flows that run in a conversation. See ``sms_code_issue``, ``sms_code_verify`` and ``sms_verification`` in :ref:`Flow actions <flow-struct-action-sms_code_issue>`; ``sms_verification`` is described in :ref:`SMS verification <flow-struct-action-sms_verification>`.
+These variables are for the flows that run in a conversation. See ``sms_code_issue``, ``sms_code_verify`` and ``sms_verification`` in :ref:`Flow actions <flow-struct-action-sms_code_issue>`; ``sms_verification`` is described in :ref:`SMS verification <flow-struct-action-sms_verification>`, ``phone_number_collect`` in :ref:`Phone number collect <flow-struct-action-phone_number_collect>` and ``verification_check`` in :ref:`Verification check <flow-struct-action-verification_check>`.
 
 * ``verify.state`` (enum string): ``none``, ``pending`` (a code was sent and waits for the check) or ``verified``. Set when the activeflow is created and by the actions.
 * ``verify.expire_at`` (String): When the code (``pending``) or the verified state (``verified``) expires, RFC 3339 in UTC.
@@ -87,8 +87,10 @@ These variables are for the flows that run in a conversation. See ``sms_code_iss
 * ``verify.result`` (enum string): The result of ``sms_code_verify`` and of the check of ``sms_verification``.
 * ``verify.remaining_attempts`` (Integer): The wrong tries that are left after ``sms_code_verify``.
 * ``verify.issue_result`` (enum string): ``sent`` or ``failed``. The result of ``sms_code_issue``.
-* ``verify.issue_reason`` (enum string): The reason of a ``failed`` result of ``sms_code_issue`` and of a verification that ``sms_verification`` cannot complete. ``retries_exhausted`` is only for ``sms_verification``.
+* ``verify.issue_reason`` (enum string): The reason of a ``failed`` result of ``sms_code_issue`` and of a verification that ``sms_verification`` cannot complete. ``retries_exhausted`` and ``code_expired`` are only for ``sms_verification``.
 * ``verify.sender_note`` (String): A note on how the sender number is shown at the destination.
+
+* ``voipbin.collect.phone_number`` (String): The phone number that ``phone_number_collect`` found in the message of the visitor, in E.164 format. It is set only in the run of that message and is an empty string in the next run. It is not written to the logs of the platform.
 
 ``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.
 

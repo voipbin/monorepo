@@ -28,6 +28,7 @@ const Redacted = "[REDACTED]"
 const (
 	keyVerifyPhoneNumber = "verify.phone_number"
 	keyMessageText       = "voipbin.conversation_message.text"
+	keyCollectPhone      = "voipbin.collect.phone_number"
 
 	typeSMSCodeIssue    = "sms_code_issue"
 	typeSMSCodeVerify   = "sms_code_verify"
@@ -56,6 +57,7 @@ var (
 var markers = [][]byte{
 	[]byte(keyVerifyPhoneNumber),
 	[]byte(keyMessageText),
+	[]byte(keyCollectPhone),
 	[]byte(typeSMSCodeIssue),
 	[]byte(typeSMSCodeVerify),
 	[]byte(typeSMSVerification),
@@ -411,7 +413,7 @@ func shouldMaskKey(key, val string) bool {
 	}
 
 	switch key {
-	case keyVerifyPhoneNumber:
+	case keyVerifyPhoneNumber, keyCollectPhone:
 		return true
 	case keyMessageText:
 		if regexCodeShape.MatchString(val) {
