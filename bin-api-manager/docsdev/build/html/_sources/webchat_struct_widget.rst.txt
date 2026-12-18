@@ -45,7 +45,7 @@ Widget struct
 * ``customer_id`` (UUID): The customer who owns this widget. Obtained from the ``id`` field of ``GET /customers``.
 * ``name`` (String): Human-readable name for the widget.
 * ``status`` (enum string): The widget's status. See :ref:`Status <webchat-struct-widget-status>`.
-* ``session_flow_id`` (UUID): The flow triggered once per Session, at Session creation. Obtained from the ``id`` field of ``GET /flows``.
+* ``session_flow_id`` (UUID, optional): The flow triggered once per Session, at Session creation. Obtained from the ``id`` field of ``GET /flows``. Optional in ``POST /webchat_widgets`` and ``PUT /webchat_widgets/{id}``: omit it, or send the nil UUID (``00000000-0000-0000-0000-000000000000``), for no Session Flow. Responses always include the field, and the nil UUID means no Session Flow is set. ``PUT`` replaces the whole widget, so omitted fields are reset to their defaults or cleared; omitting ``session_flow_id`` or sending the nil UUID clears a previously set Session Flow.
 * ``message_flow_id`` (UUID, optional): An independent flow triggered on every inbound message. Obtained from the ``id`` field of ``GET /flows``. Omit to leave inbound messages un-triggered.
 * ``session_idle_timeout`` (Integer): Session idle timeout in seconds before an inactive session is automatically ended. Default ``1800`` (30 minutes).
 * ``theme_config`` (Object, optional): Cosmetic widget appearance settings. See :ref:`Theme Config <webchat-struct-widget-theme-config>`. Omitted or ``null`` fields fall back to the platform default (blue bubble, no logo, bottom-right, light theme).

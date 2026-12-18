@@ -57,7 +57,7 @@ put:
               type: string
               format: uuid
               x-go-type: string
-              description: "Fires once per Session, at session creation/start. Returned from the `POST /flows` or `GET /flows` response."
+              description: "Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response. PUT replaces the whole widget; omitted fields are reset to their defaults or cleared, so omitting this field or sending the nil UUID clears a previously set Session Flow."
               example: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
             message_flow_id:
               type: string
@@ -73,7 +73,6 @@ put:
               $ref: '#/components/schemas/WebchatManagerWidgetThemeConfig'
           required:
             - name
-            - session_flow_id
   responses:
     '200':
       description: Details of the updated widget.

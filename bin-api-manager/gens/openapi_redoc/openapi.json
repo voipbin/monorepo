@@ -4724,7 +4724,7 @@
                     "type": "string",
                     "format": "uuid",
                     "x-go-type": "string",
-                    "description": "Fires once per Session, at session creation/start. Returned from the `POST /flows` or `GET /flows` response.",
+                    "description": "Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response.",
                     "example": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                   },
                   "message_flow_id": {
@@ -4744,8 +4744,7 @@
                   }
                 },
                 "required": [
-                  "name",
-                  "session_flow_id"
+                  "name"
                 ]
               }
             }
@@ -4855,7 +4854,7 @@
                     "type": "string",
                     "format": "uuid",
                     "x-go-type": "string",
-                    "description": "Fires once per Session, at session creation/start. Returned from the `POST /flows` or `GET /flows` response.",
+                    "description": "Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response. PUT replaces the whole widget; omitted fields are reset to their defaults or cleared, so omitting this field or sending the nil UUID clears a previously set Session Flow.",
                     "example": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
                   },
                   "message_flow_id": {
@@ -4875,8 +4874,7 @@
                   }
                 },
                 "required": [
-                  "name",
-                  "session_flow_id"
+                  "name"
                 ]
               }
             }
@@ -30665,7 +30663,7 @@
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. Returned from the `POST /flows` or `GET /flows` response.",
+            "description": "Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.",
             "example": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
           },
           "message_flow_id": {

@@ -9499,7 +9499,7 @@ type WebchatManagerWidget struct {
 	// Name Name of the widget.
 	Name string `json:"name"`
 
-	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. Returned from the `POST /flows` or `GET /flows` response.
+	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
 	SessionFlowId string `json:"session_flow_id"`
 
 	// SessionIdleTimeout Session idle timeout in seconds before the session is automatically ended.
@@ -12760,8 +12760,8 @@ type PostWebchatWidgetsJSONBody struct {
 	// Name Name of the widget.
 	Name string `json:"name"`
 
-	// SessionFlowId Fires once per Session, at session creation/start. Returned from the `POST /flows` or `GET /flows` response.
-	SessionFlowId string `json:"session_flow_id"`
+	// SessionFlowId Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response.
+	SessionFlowId *string `json:"session_flow_id,omitempty"`
 
 	// SessionIdleTimeout Session idle timeout in seconds before the session is automatically ended. Defaults to 1800 (30 minutes) when omitted.
 	SessionIdleTimeout *int `json:"session_idle_timeout,omitempty"`
@@ -12778,8 +12778,8 @@ type PutWebchatWidgetsIdJSONBody struct {
 	// Name Name of the widget.
 	Name string `json:"name"`
 
-	// SessionFlowId Fires once per Session, at session creation/start. Returned from the `POST /flows` or `GET /flows` response.
-	SessionFlowId string `json:"session_flow_id"`
+	// SessionFlowId Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response. PUT replaces the whole widget; omitted fields are reset to their defaults or cleared, so omitting this field or sending the nil UUID clears a previously set Session Flow.
+	SessionFlowId *string `json:"session_flow_id,omitempty"`
 
 	// SessionIdleTimeout Session idle timeout in seconds before the session is automatically ended.
 	SessionIdleTimeout *int `json:"session_idle_timeout,omitempty"`

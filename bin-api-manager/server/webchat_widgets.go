@@ -95,7 +95,10 @@ func (h *server) PostWebchatWidgets(c *gin.Context) {
 		return
 	}
 
-	sessionFlowID := uuid.FromStringOrNil(req.SessionFlowId)
+	sessionFlowID := uuid.Nil
+	if req.SessionFlowId != nil {
+		sessionFlowID = uuid.FromStringOrNil(*req.SessionFlowId)
+	}
 
 	messageFlowID := uuid.Nil
 	if req.MessageFlowId != nil {
@@ -225,7 +228,10 @@ func (h *server) PutWebchatWidgetsId(c *gin.Context, id openapi_types.UUID) {
 		return
 	}
 
-	sessionFlowID := uuid.FromStringOrNil(req.SessionFlowId)
+	sessionFlowID := uuid.Nil
+	if req.SessionFlowId != nil {
+		sessionFlowID = uuid.FromStringOrNil(*req.SessionFlowId)
+	}
 
 	messageFlowID := uuid.Nil
 	if req.MessageFlowId != nil {
