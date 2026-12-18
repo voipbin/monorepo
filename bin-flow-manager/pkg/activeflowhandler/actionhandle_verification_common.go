@@ -64,7 +64,7 @@ var (
 		prometheus.CounterOpts{
 			Namespace: metricsNamespace,
 			Name:      "verification_check_total",
-			Help:      "Total number of the runs of verification_check. The outcome label is verified, pending, none or error.",
+			Help:      "Total number of the runs of verification_check. The outcome label is verified, pending, failed, none or error. The outcome failed is a conversation whose failure is kept; it goes to the same target as pending.",
 		},
 		[]string{"outcome"},
 	)

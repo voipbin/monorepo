@@ -176,9 +176,9 @@ const (
 	CodeTTL         = 5 * time.Minute  // life of an issued code
 	StateGrace      = 60 * time.Second // the pending state outlives the code so that a late check is "expired"
 	MaxAttempts     = 3                // wrong codes before the code is invalid
-	VerifiedTTL     = 30 * time.Minute // life of the verified state
+	VerifiedTTL     = 24 * time.Hour   // life of the verified state, fixed from the verification (not extended by later messages)
 	Cooldown        = 30 * time.Second // minimum interval between two issues of a conversation
-	ConversationTTL = 24 * time.Hour   // life of the issue counter of a conversation
+	ConversationTTL = 24 * time.Hour   // life of the issue counter and of the failure record of a conversation. The counter must expire before the verified state (it starts earlier), so it must not be longer than VerifiedTTL.
 
 	ConversationMax = 5   // issues per conversation
 	Number10mMax    = 3   // issues per customer and number in a 10 minutes window

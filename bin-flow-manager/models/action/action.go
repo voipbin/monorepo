@@ -307,7 +307,7 @@ const (
 	TypeTranscribeRecording Type = "transcribe_recording"
 
 	// TypeVerificationCheck branches by the stored verification state of the webchat conversation: verified goes to
-	// the next action, a waiting code to pending_target_id, anything else to none_target_id.
+	// the next action, a waiting code or a conversation that has failed to pending_target_id, anything else to none_target_id.
 	// conversation-manager
 	// required media: none
 	TypeVerificationCheck Type = "verification_check"

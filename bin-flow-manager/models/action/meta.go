@@ -129,7 +129,7 @@ var MetaByType = map[Type]Meta{
 	TypeTranscribeStop:      {Exposure: ExposureInternal, Flow: FlowKindContinue},  // no executor, same as mute: live transcription is not stopped (VOIP-1573 review 8)
 	TypeTranscribeRecording: {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT cost
 	TypeVariableSet:         {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeVerificationCheck:   {Exposure: ExposureCore, Flow: FlowKindContinue}, // no cost, no external effect; only reads the verification state
+	TypeVerificationCheck:   {Exposure: ExposureCore, Flow: FlowKindContinue}, // no cost, no external effect; only reads the verification state and the failure of the conversation
 	TypeWebhookSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
 }
 

@@ -79,6 +79,7 @@ type smsVerFakeDB struct {
 	failFail             atomic.Bool
 	failVariableGet      atomic.Bool
 	failProgress         atomic.Bool
+	failFailureGet       atomic.Bool
 
 	// progressOnce is returned by the next ProgressGet instead of the store (a snapshot that is out of date).
 	progressOnce *verification.Progress
@@ -125,6 +126,9 @@ func (d *smsVerFakeDB) VerificationFail(ctx context.Context, id uuid.UUID, reaso
 
 func (d *smsVerFakeDB) VerificationFailureGet(ctx context.Context, id uuid.UUID) (string, error) {
 	d.storeCalls.Add(1)
+	if d.failFailureGet.Load() {
+		return "", fmt.Errorf("failure get failed")
+	}
 	return d.cache.VerificationFailureGet(ctx, id)
 }
 

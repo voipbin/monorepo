@@ -366,18 +366,24 @@ func Test_smsVerification_failureIsKept(t *testing.T) {
 		t.Errorf("Wrong match. nothing is sent or counted")
 	}
 
-	// a question that is not a number only asks for the number: the check and the collect do not see the flag
+	// a question goes to the pending target of the check too, which fails at once: nothing asks for the number again
 	e.reset()
 	res = e.must("hello", o, smsVerClosed)
-	if got := res.path; len(got) != 2 {
+	if got := res.path; len(got) != 2 || got[0] != action.TypeVerificationCheck || got[1] != action.TypeSMSVerification {
 		t.Errorf("Wrong match. got: %v", got)
 	}
-	e.expectPrompts(dp(verification.PromptKeyAskPhone))
+	e.expectPrompts(dp(verification.PromptKeyFailed))
+	if len(e.sentSMS()) != 0 || e.progress().ConversationIssues != issues {
+		t.Errorf("Wrong match. nothing is sent or counted")
+	}
 
 	// the code of the earlier code does not help
 	e.reset()
-	e.must(smsVerCode, o, smsVerClosed)
-	e.expectPrompts(dp(verification.PromptKeyAskPhone))
+	res = e.must(smsVerCode, o, smsVerClosed)
+	if got := res.path; len(got) != 2 || got[1] != action.TypeSMSVerification {
+		t.Errorf("Wrong match. got: %v", got)
+	}
+	e.expectPrompts(dp(verification.PromptKeyFailed))
 }
 
 func Test_smsVerification_failureTarget(t *testing.T) {

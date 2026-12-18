@@ -446,6 +446,12 @@ func (h *activeflowHandler) smsVerificationTerminate(ctx context.Context, run *s
 	}
 
 	if run.trusted {
+		// the text of the visitor is removed before the failed text, as it is before a move: verification_check sends
+		// every message of a failed conversation here, so no other action has emptied it.
+		if errScrub := h.verificationScrubText(ctx, run.log, run.af, run.text); errScrub != nil {
+			return errScrub
+		}
+
 		prompts := run.prompts()
 		h.verificationPrompt(ctx, run.log, run.af, prompts.Failed, verification.PromptKeyFailed)
 	}
