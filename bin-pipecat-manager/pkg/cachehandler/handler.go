@@ -1,8 +1,9 @@
 package cachehandler
 
 import (
+	"monorepo/bin-common-handler/pkg/cachehelper"
+
 	"context"
-	"encoding/json"
 	"fmt"
 	"monorepo/bin-pipecat-manager/models/pipecatcall"
 	"time"
@@ -12,29 +13,12 @@ import (
 
 // getSerialize returns cached serialized info.
 func (h *handler) getSerialize(ctx context.Context, key string, data interface{}) error {
-	tmp, err := h.Cache.Get(ctx, key).Result()
-	if err != nil {
-		return err
-	}
-
-	if err := json.Unmarshal([]byte(tmp), &data); err != nil {
-		return err
-	}
-
-	return nil
+	return cachehelper.GetSerialize(ctx, h.Cache, key, data)
 }
 
 // setSerialize sets the info into the cache after serialization.
 func (h *handler) setSerialize(ctx context.Context, key string, data interface{}) error {
-	tmp, err := json.Marshal(data)
-	if err != nil {
-		return err
-	}
-
-	if err := h.Cache.Set(ctx, key, tmp, time.Hour*24).Err(); err != nil {
-		return err
-	}
-	return nil
+	return cachehelper.SetSerialize(ctx, h.Cache, key, data, time.Hour*24)
 }
 
 func (h *handler) PipecatcallSet(ctx context.Context, pc *pipecatcall.Pipecatcall) error {

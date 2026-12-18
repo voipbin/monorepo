@@ -6,13 +6,13 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
-	"net/http"
 	"regexp"
 	"time"
 
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/listenerror"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -95,30 +95,9 @@ func simpleResponse(code int) *sock.Response {
 }
 
 // errorResponse maps a business-handler error to the appropriate sock.Response.
-// Resolution order: typed *cerrors.VoipbinError → ToResponse (409 for
-// FailedPrecondition/AlreadyExists, 404 for NotFound, ...); legacy
-// dbhandler.ErrNotFound → 404; else → 500.
+// The resolution order is described in listenerror.Response.
 func errorResponse(err error) *sock.Response {
-	if err == nil {
-		logrus.WithField("func", "errorResponse").Warn("errorResponse called with nil error — likely a caller bug; returning 500")
-		return simpleResponse(http.StatusInternalServerError)
-	}
-
-	var ve *cerrors.VoipbinError
-	if stderrors.As(err, &ve) {
-		resp, e := cerrors.ToResponse(ve)
-		if e == nil {
-			return resp
-		}
-		logrus.WithField("func", "errorResponse").Errorf("cerrors.ToResponse failed for typed VoipbinError: %v", e)
-		return simpleResponse(http.StatusInternalServerError)
-	}
-
-	if stderrors.Is(err, dbhandler.ErrNotFound) {
-		return simpleResponse(http.StatusNotFound)
-	}
-
-	return simpleResponse(http.StatusInternalServerError)
+	return listenerror.Response(err, dbhandler.ErrNotFound)
 }
 
 // NewListenHandler return ListenHandler interface
