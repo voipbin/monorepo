@@ -6469,7 +6469,8 @@ components:
         Option of `verification_check`. Branches by the stored verification state of the webchat conversation and sends
         nothing. A verified visitor goes on to the next action (the action's `next_id`, or the following action of the
         array). A visitor with a code waiting goes to `pending_target_id` (a code that has expired is waiting too:
-        `sms_verification` fails it). Any other visitor, and a conversation that is not a webchat conversation, goes to
+        `sms_verification` fails it), and so does a conversation whose verification failed (`sms_verification` fails
+        at once, so the phone number is not asked again). Any other visitor, and a conversation that is not a webchat conversation, goes to
         `none_target_id`. Every message of the visitor starts a new run of the Flow, so place this action first, with the
         `phone_number_collect` and `sms_verification` actions after it (see the Flow tutorial for the layout).
       properties:
@@ -6477,15 +6478,15 @@ components:
           type: string
           format: uuid
           description: >-
-            Required. The id of an action of the same Flow (or of a parent stack) to go to when a code is waiting, normally
-            the `sms_verification` action. The action can not be its own target.
+            Required. The id of an action of the same Flow (or of a parent stack) to go to when a code is waiting or the
+            verification of the conversation failed, normally the `sms_verification` action. The action can not be its own target.
           example: "6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12"
         none_target_id:
           type: string
           format: uuid
           description: >-
-            Required. The id of an action of the same Flow (or of a parent stack) to go to when the visitor is not verified
-            and no code is waiting, normally the `phone_number_collect` action. The action can not be its own target.
+            Required. The id of an action of the same Flow (or of a parent stack) to go to when the visitor is not verified,
+            no code is waiting and the verification did not fail, normally the `phone_number_collect` action. The action can not be its own target.
           example: "7a2d8b4f-3c5e-4d9b-8f62-1b8e4c6d0a23"
       required:
         - pending_target_id

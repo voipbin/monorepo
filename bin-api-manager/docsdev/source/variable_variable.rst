@@ -81,7 +81,7 @@ Webchat verification
 ---------------------
 These variables are for the flows that run in a conversation. See ``sms_code_issue``, ``sms_code_verify`` and ``sms_verification`` in :ref:`Flow actions <flow-struct-action-sms_code_issue>`; ``sms_verification`` is described in :ref:`SMS verification <flow-struct-action-sms_verification>`, ``phone_number_collect`` in :ref:`Phone number collect <flow-struct-action-phone_number_collect>` and ``verification_check`` in :ref:`Verification check <flow-struct-action-verification_check>`.
 
-* ``verify.state`` (enum string): ``none``, ``pending`` (a code was sent and waits for the check) or ``verified``. Set when the activeflow is created and by the actions.
+* ``verify.state`` (enum string): ``none``, ``pending`` (a code was sent and waits for the check) or ``verified``. Set when the activeflow is created and by the actions. A conversation whose verification failed is ``none``: the failure is not a state; ``verification_check`` reads it and sends the visitor to its ``pending_target_id``.
 * ``verify.expire_at`` (String): When the code (``pending``) or the verified state (``verified``) expires, RFC 3339 in UTC.
 * ``verify.phone_number`` (String): The verified phone number in E.164 format. Only when ``verify.state`` is ``verified``.
 * ``verify.result`` (enum string): The result of ``sms_code_verify`` and of the check of ``sms_verification``.

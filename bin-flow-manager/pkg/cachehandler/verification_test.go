@@ -264,14 +264,22 @@ func Test_VerificationVerify_flow(t *testing.T) {
 		if mr.HGet(key, "code") != "" || mr.HGet(key, "issue_id") != "" || mr.HGet(key, "attempts") != "" {
 			t.Errorf("Wrong match. expect: the code is consumed")
 		}
-		if got := mr.TTL(key); got != verification.VerifiedTTL {
-			t.Errorf("Wrong match. expect: %v, got: %v", verification.VerifiedTTL, got)
+		// the life is fixed at 24 hours from the verification, written as a literal on purpose
+		if got := mr.TTL(key); got != 24*time.Hour {
+			t.Errorf("Wrong match. expect: %v, got: %v", 24*time.Hour, got)
+		}
+		if !res.ExpireAt.Equal(now.Add(24 * time.Hour)) {
+			t.Errorf("Wrong match. expect: %v, got: %v", now.Add(24*time.Hour), res.ExpireAt)
 		}
 
 		// the same code again is not a second success, it reads the verified state
 		res, _ = h.VerificationVerify(ctx, testVerifyConversationID, "123456", true, now.Add(time.Second))
 		if res.Result != verification.ResultAlreadyVerified || res.PhoneNumber != "+15550100001" {
 			t.Errorf("Wrong match. expect: already_verified, got: %+v", res)
+		}
+		// a later check does not extend the life: the expire time is the one of the verification (fixed, not sliding).
+		if !res.ExpireAt.Equal(now.Add(24*time.Hour)) || mr.TTL(key) != 24*time.Hour {
+			t.Errorf("Wrong match. expect: %v, got: %v ttl: %v", now.Add(24*time.Hour), res.ExpireAt, mr.TTL(key))
 		}
 		// and an empty or malformed code does not hide the verified state
 		res, _ = h.VerificationVerify(ctx, testVerifyConversationID, "", false, now.Add(time.Second))
@@ -706,4 +714,38 @@ func Test_Verification_numberLimitUnderConcurrency(t *testing.T) {
 	if ok != verification.Number10mMax {
 		t.Errorf("Wrong match. expect: %d, got: %d", verification.Number10mMax, ok)
 	}
+}
+
+// Test_Verification_verifiedExpiresAfterTheCounter shows that a conversation whose verified state has expired is not
+// refused by the counter of the issues of the conversation. The counter gets its life at the first issue, the verified
+// state starts after it, so with the same length the counter expires first. This is a guard of the relation of the two
+// constants (ConversationTTL <= VerifiedTTL), not a test of one value.
+func Test_Verification_verifiedExpiresAfterTheCounter(t *testing.T) {
+	ctx := context.Background()
+
+	h, mr := newTestHandler(t)
+
+	// one issue per conversation: a second issue is refused for as long as the counter lives.
+	first := testVerifyParams("123456", "a", testVerifyNow)
+	first.ConversationLimit = 1
+	testVerifyReserveOK(t, h, first)
+
+	now := testVerifyNow.Add(time.Minute)
+	if res, err := h.VerificationVerify(ctx, testVerifyConversationID, "123456", true, now); err != nil || res.Result != verification.ResultSuccess {
+		t.Fatalf("Wrong match. expect: success, got: %+v, %v", res, err)
+	}
+
+	// the verified state is the fixed 24 hours of the verification. Just before the end it still answers already_verified.
+	mr.FastForward(24*time.Hour - 2*time.Second)
+	again := testVerifyParams("654321", "b", now.Add(24*time.Hour-2*time.Second))
+	again.ConversationLimit = 1
+	if res, err := h.VerificationReserve(ctx, again); err != nil || res.Result != verification.ReserveAlreadyVerified {
+		t.Fatalf("Wrong match. expect: already_verified, got: %+v, %v", res, err)
+	}
+
+	// after the end of it the conversation can ask for a new code: the counter is gone as well.
+	mr.FastForward(4 * time.Second)
+	again = testVerifyParams("654321", "b", now.Add(24*time.Hour+2*time.Second))
+	again.ConversationLimit = 1
+	testVerifyReserveOK(t, h, again)
 }

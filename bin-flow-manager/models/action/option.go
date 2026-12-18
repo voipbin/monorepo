@@ -415,8 +415,8 @@ type OptionSMSCodeVerify struct {
 
 // OptionVerificationCheck defines action verification_check's option.
 type OptionVerificationCheck struct {
-	PendingTargetID uuid.UUID `json:"pending_target_id,omitempty" ref:"action"` // action to go to when a code is waiting for the check. Required.
-	NoneTargetID    uuid.UUID `json:"none_target_id,omitempty" ref:"action"`    // action to go to when the visitor is not verified and no code is waiting. Required.
+	PendingTargetID uuid.UUID `json:"pending_target_id,omitempty" ref:"action"` // action to go to when a code is waiting for the check or the conversation has failed. Required.
+	NoneTargetID    uuid.UUID `json:"none_target_id,omitempty" ref:"action"`    // action to go to when the visitor is not verified, no code is waiting and the conversation has not failed. Required.
 }
 
 // OptionPhoneNumberCollect defines action phone_number_collect's option.

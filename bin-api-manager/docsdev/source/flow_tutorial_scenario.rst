@@ -632,7 +632,7 @@ The same verification with three actions: :ref:`verification_check <flow-struct-
 
     verification_check   (next_id = main flow)
         verified   ---------------------------------------> main flow
-        code waiting (pending_target_id) -----------------> sms_verification
+        code waiting or failed (pending_target_id) -------> sms_verification
         otherwise  (none_target_id) ----------------------> phone_number_collect
     phone_number_collect
         a phone number -> voipbin.collect.phone_number ---> sms_verification
@@ -663,8 +663,7 @@ Notes:
 * The ``stop`` action after the main flow keeps a verified visitor out of the failure flow, which follows it in the list. A flow without a failure flow does not need it.
 * The number that the visitor sends in the same message reaches ``sms_verification`` through ``voipbin.collect.phone_number``. In the next message the variable is empty, because the message starts a new run, and ``sms_verification`` only checks the code.
 * The visitor asks for the code again by sending the phone number again, after the attempts of the code are used up. The phone number sent while a code is waiting is a wrong attempt like any other text.
-* ``max_retries`` is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor that reaches ``sms_verification`` fails at once, for up to 24 hours. ``failure_target_id`` is the place for a hand over to a person; use an ``ai_talk`` or a queue action there.
-* The sends of a conversation are counted for 24 hours, and the verified state lasts for 30 minutes. A visitor who verified once, waited more than 30 minutes and has to verify again may find that the sends are used up.
+* ``max_retries`` is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor fails at once, for up to 24 hours: ``verification_check`` sends it to ``sms_verification``, which answers with ``failure_target_id`` or the ``failed`` text. ``failure_target_id`` is the place for a hand over to a person; use an ``ai_talk`` or a queue action there.
 * A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``: ``phone_number_collect`` answers a text of 4 to 8 digits without separators and without ``+`` with ``ask_phone`` (it is not a phone number), and a text that looks like a phone number but is not in E.164 format (9 or more digits without ``+``, or a shorter number with separators such as ``555-0123``) with ``invalid_number``.
 * ``sms_verification`` is billed like ``message_send`` for every sent code. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
 * The phone number of the visitor is an option of the ``sms_verification`` action, so it is in the executed action that the API returns and in its webhook. The platform does not write it to its logs.

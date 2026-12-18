@@ -14,9 +14,13 @@ import (
 
 // actionHandleVerificationCheck handles action verification_check: it goes on to the next action when the visitor is
 // verified, and moves to pending_target_id when a code is waiting (an expired code is waiting too: sms_verification
-// fails it) or to none_target_id when it is not. It sends nothing and never writes the store. An error is returned
-// only when the run could be neither ended nor moved: the caller then stops the activeflow, so a visitor who is not
-// verified never reaches the next action.
+// fails it) or when the conversation has failed (the failure is kept, so sms_verification fails every message at
+// once, with no number asked again), or to none_target_id when neither is. The state is read first, so a verified
+// visitor goes on whatever else is stored. It sends nothing and never writes the store. An error is returned only
+// when the run could be neither ended nor moved: the caller then stops the activeflow, so a visitor who is not
+// verified never reaches the next action. When the state or the failure can not be read, the visitor is not verified
+// and goes to none_target_id; the failure is read again by sms_verification and the reserve of a code, so no code is
+// sent to a conversation that has failed.
 func (h *activeflowHandler) actionHandleVerificationCheck(ctx context.Context, af *activeflow.Activeflow) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "actionHandleVerificationCheck",
@@ -56,6 +60,16 @@ func (h *activeflowHandler) actionHandleVerificationCheck(ctx context.Context, a
 
 	case verification.StatePending:
 		return h.verificationCheckGo(ctx, log, af, opt.PendingTargetID, verificationOutcomePending)
+	}
+
+	// no state: the conversation has failed before when its failure is kept (the failure drops the state).
+	failed, errFailed := h.db.VerificationFailureGet(ctx, af.ReferenceID)
+	if errFailed != nil {
+		log.Errorf("Could not get the failure of the conversation. err: %v", errFailed)
+		return h.verificationCheckGo(ctx, log, af, opt.NoneTargetID, verificationOutcomeError)
+	}
+	if failed != "" {
+		return h.verificationCheckGo(ctx, log, af, opt.PendingTargetID, verificationOutcomeFailed)
 	}
 
 	return h.verificationCheckGo(ctx, log, af, opt.NoneTargetID, verificationOutcomeNone)

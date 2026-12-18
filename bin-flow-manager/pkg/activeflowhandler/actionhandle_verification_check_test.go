@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus/testutil"
 	cvconversation "monorepo/bin-conversation-manager/models/conversation"
 
 	"monorepo/bin-flow-manager/models/action"
@@ -52,29 +53,170 @@ func Test_verificationCheck_exits(t *testing.T) {
 		}
 	})
 
-	t.Run("a failed conversation has no state and goes to the none target", func(t *testing.T) {
+	t.Run("a failed conversation goes to the pending target", func(t *testing.T) {
+		e := newSMSVerEnv(t)
+		o := opts(map[string]any{"max_attempts": float64(1)})
+		e.must(smsVerPhone(1), o, smsVerClosed)
+		e.must(smsVerWrongCode, o, smsVerClosed)
+
+		// a question, the number again and a code: every message goes to the pending target, which fails at once.
+		for _, text := range []string{"hello", smsVerPhone(2), smsVerWrongCode} {
+			e.reset()
+			failed := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeFailed))
+			none := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeNone))
+			issues := e.progress().ConversationIssues
+
+			res := e.must(text, o, smsVerClosed)
+			if got := res.path; len(got) != 2 || got[0] != action.TypeVerificationCheck || got[1] != action.TypeSMSVerification {
+				t.Errorf("Wrong match. got: %v", got)
+			}
+			e.expectPrompts(dp(verification.PromptKeyFailed))
+			if len(e.sentSMS()) != 0 || e.progress().ConversationIssues != issues || e.failure() != "retries_exhausted" {
+				t.Errorf("Wrong match. nothing is sent or counted and the first reason is kept")
+			}
+			if got := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeFailed)) - failed; got != 1 {
+				t.Errorf("Wrong match. the outcome failed expect: 1, got: %v", got)
+			}
+			if got := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeNone)) - none; got != 0 {
+				t.Errorf("Wrong match. the outcome none expect: 0, got: %v", got)
+			}
+		}
+	})
+
+	t.Run("a failed conversation goes to the pending target and then the failure target", func(t *testing.T) {
+		e := newSMSVerEnv(t)
+		o := opts(map[string]any{"max_attempts": float64(1), "failure_target_id": smsVerTargetID.String()})
+		e.must(smsVerPhone(1), o, smsVerClosed)
+		e.must(smsVerWrongCode, o, smsVerMoved)
+
+		for _, text := range []string{"hello", smsVerPhone(2)} {
+			e.reset()
+			res := e.must(text, o, smsVerMoved)
+			if got := res.path; len(got) < 2 || got[0] != action.TypeVerificationCheck || got[1] != action.TypeSMSVerification {
+				t.Errorf("Wrong match. got: %v", got)
+			}
+			if len(e.sentSMS()) != 0 {
+				t.Errorf("Wrong match. nothing is sent")
+			}
+		}
+	})
+
+	t.Run("a text of the visitor that looks like a number or a code does not reach the failure flow", func(t *testing.T) {
+		for _, withTarget := range []bool{true, false} {
+			e := newSMSVerEnv(t)
+			m := map[string]any{"max_attempts": float64(1)}
+			expect := smsVerClosed
+			if withTarget {
+				m["failure_target_id"] = smsVerTargetID.String()
+				expect = smsVerMoved
+			}
+			o := opts(m)
+			e.must(smsVerPhone(1), o, smsVerClosed)
+			e.must(smsVerWrongCode, o, expect)
+
+			for _, text := range []string{smsVerPhone(2), smsVerCode} {
+				res := e.must(text, o, expect)
+				if got := e.variable(res, verificationVariableText); got != "" {
+					t.Errorf("Wrong match. with target: %v, the text of the visitor is removed, got: %q", withTarget, got)
+				}
+			}
+
+			// a question stays
+			res := e.must("hello", o, expect)
+			if got := e.variable(res, verificationVariableText); got != "hello" {
+				t.Errorf("Wrong match. with target: %v, a question stays, got: %q", withTarget, got)
+			}
+		}
+	})
+
+	t.Run("the text of the visitor can not be removed in a failed conversation: the failed text is not sent", func(t *testing.T) {
 		e := newSMSVerEnv(t)
 		o := opts(map[string]any{"max_attempts": float64(1)})
 		e.must(smsVerPhone(1), o, smsVerClosed)
 		e.must(smsVerWrongCode, o, smsVerClosed)
 
 		e.reset()
-		res := e.must("hello", o, smsVerClosed)
-		if got := res.path; len(got) != 2 || got[1] != action.TypePhoneNumberCollect {
-			t.Errorf("Wrong match. got: %v", got)
+		e.db.failVariableUpdate.Store(true)
+		res := e.msg(smsVerPhone(2), o)
+		if res.err == nil {
+			t.Errorf("Wrong match. expect: an error, the gate is not closed")
+		}
+		if len(e.sentPrompts()) != 0 || len(e.sentSMS()) != 0 {
+			t.Errorf("Wrong match. nothing is sent, got: %q", e.sentPrompts())
 		}
 	})
 
-	t.Run("a flag next to a state is not read by the check", func(t *testing.T) {
+	t.Run("a failure that was kept before this version is read", func(t *testing.T) {
+		// a failure of the conversation that was recorded before this version: there is a flag and no state.
+		e := newSMSVerEnv(t)
+		e.mr.Set("verify:failed:"+smsTestConversationID.String(), "code_expired")
+
+		res := e.must("hello", check, smsVerClosed)
+		if got := res.path; len(got) != 2 || got[1] != action.TypeSMSVerification {
+			t.Errorf("Wrong match. got: %v", got)
+		}
+		if got := e.variable(res, verification.VariableIssueReason); got != "code_expired" {
+			t.Errorf("Wrong match. got: %q", got)
+		}
+	})
+
+	t.Run("a verified conversation goes on before the failure is read", func(t *testing.T) {
+		// the two do not exist together in the store: a failure never overwrites a verified state and a conversation
+		// with a failure is never issued a code. The state is made here by hand to fix the order of the reads.
+		e := newSMSVerEnv(t)
+		e.must(smsVerPhone(1), check, smsVerClosed)
+		e.must(smsVerCode, check, smsVerAdvanced)
+		e.mr.Set("verify:failed:"+smsTestConversationID.String(), "internal")
+
+		e.reset()
+		failed := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeFailed))
+		res := e.must("hello", check, smsVerAdvanced)
+		if got := res.path; len(got) != 1 {
+			t.Errorf("Wrong match. got: %v", got)
+		}
+		if got := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeFailed)) - failed; got != 0 {
+			t.Errorf("Wrong match. the failure is not read, got: %v", got)
+		}
+	})
+
+	t.Run("a pending state goes to the pending target even with a failure next to it", func(t *testing.T) {
 		e := newSMSVerEnv(t)
 		e.must(smsVerPhone(1), check, smsVerClosed)
 		if ok, err := e.db.cache.VerificationFail(context.Background(), smsTestConversationID, "internal", false); err != nil || !ok {
 			t.Fatalf("Wrong match. got: %v, %v", ok, err)
 		}
 
+		pending := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomePending))
 		res := e.msg("hello", check)
 		if got := res.path; len(got) != 2 || got[1] != action.TypeSMSVerification {
 			t.Errorf("Wrong match. the pending state decides, got: %v", got)
+		}
+		if got := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomePending)) - pending; got != 1 {
+			t.Errorf("Wrong match. the outcome pending expect: 1, got: %v", got)
+		}
+	})
+
+	t.Run("the failure can not be read: not verified, and nothing is sent", func(t *testing.T) {
+		e := newSMSVerEnv(t)
+		o := opts(map[string]any{"max_attempts": float64(1)})
+		e.must(smsVerPhone(1), o, smsVerClosed)
+		e.must(smsVerWrongCode, o, smsVerClosed)
+
+		e.reset()
+		e.db.failFailureGet.Store(true)
+		errCount := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeError))
+		res := e.msg("hello", o)
+		if res.err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", res.err)
+		}
+		if got := res.path; len(got) < 2 || got[1] != action.TypePhoneNumberCollect {
+			t.Errorf("Wrong match. the none target is taken, got: %v", got)
+		}
+		if got := testutil.ToFloat64(promVerificationCheckTotal.WithLabelValues(verificationOutcomeError)) - errCount; got != 1 {
+			t.Errorf("Wrong match. the outcome error expect: 1, got: %v", got)
+		}
+		if len(e.sentSMS()) != 0 {
+			t.Errorf("Wrong match. nothing is sent")
 		}
 	})
 
