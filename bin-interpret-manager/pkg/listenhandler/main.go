@@ -2,14 +2,13 @@ package listenhandler
 
 import (
 	"context"
-	stderrors "errors"
 	"fmt"
 	"net/http"
 	"regexp"
 	"time"
 
-	cerrors "monorepo/bin-common-handler/models/errors"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/listenerror"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
 	"github.com/prometheus/client_golang/prometheus"
@@ -74,28 +73,10 @@ func simpleResponse(code int) *sock.Response {
 	return &sock.Response{StatusCode: code}
 }
 
-// errorResponse maps a handler error to the response: a typed error keeps its status, a not found
-// database error is a 404, anything else is a 500.
+// errorResponse maps a business-handler error to the appropriate sock.Response.
+// The resolution order is described in listenerror.Response.
 func errorResponse(err error) *sock.Response {
-	if err == nil {
-		return simpleResponse(http.StatusInternalServerError)
-	}
-
-	var ve *cerrors.VoipbinError
-	if stderrors.As(err, &ve) {
-		resp, e := cerrors.ToResponse(ve)
-		if e == nil {
-			return resp
-		}
-		logrus.WithField("func", "errorResponse").Errorf("Could not convert the typed error. err: %v", e)
-		return simpleResponse(http.StatusInternalServerError)
-	}
-
-	if stderrors.Is(err, dbhandler.ErrNotFound) {
-		return simpleResponse(http.StatusNotFound)
-	}
-
-	return simpleResponse(http.StatusInternalServerError)
+	return listenerror.Response(err, dbhandler.ErrNotFound)
 }
 
 // NewListenHandler creates the ListenHandler.

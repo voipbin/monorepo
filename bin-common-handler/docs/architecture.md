@@ -19,7 +19,9 @@ bin-common-handler/
     ├── sockhandler/            — abstract message-broker interface (RabbitMQ)
     ├── rabbitmqhandler/        — RabbitMQ connection and queue management
     ├── circuitbreakerhandler/  — per-target circuit breaker
+    ├── cachehelper/            — Redis cache helpers (JSON get, set with TTL, delete, ping) for a client of any go-redis major version
     ├── databasehandler/        — DB utilities (PrepareFields, GetDBFields, ScanRow)
+    ├── listenerror/            — maps a business handler error to the listenhandler sock.Response
     ├── migrationhandler/       — startup schema migrations of services that own their tables (golang-migrate), migrate recovery command, migration file structure check
     ├── runtimemetrics/         — Go runtime scheduler metrics (go_sched_*) on the default Prometheus registry
     └── utilhandler/            — general utilities (UUID, hashing, time, email, URL)
@@ -96,6 +98,15 @@ DB helper utilities:
 - `GetDBFields` — reflects struct db tags into column name lists
 - `ScanRow` — scans sql.Row/sql.Rows results into structs
 - `SetConnectFunc(f)` — test seam of `Connect`: replaces the connection function and returns a restore function (nil installs the default)
+
+### pkg/cachehelper
+Stateless Redis cache helpers used by the `pkg/cachehandler` of the services:
+- `GetSerialize`, `SetSerialize` (the TTL is an argument), `DelSerialize`, `Ping`
+- Standard library only: a client is passed as the smallest interface a function needs and the command result types are type parameters, so a `*redis.Client` of go-redis v8 and of v9 both fit and bin-common-handler does not import go-redis
+- Client errors, including the not found error of the client, are returned unwrapped, so a service keeps comparing with the `redis.Nil` of its own go-redis version
+
+### pkg/listenerror
+`Response(err, notFound, opts...)` maps an error to a `sock.Response` for a `listenhandler`: nil error 500, typed `*cerrors.VoipbinError` through `cerrors.ToResponse` (500 if the encoding fails), the service not found error 404, `WithStatusFor` mappings in order, otherwise 500. `WithJSONBody` makes the status only responses carry the JSON content type and `{}`.
 
 ### pkg/migrationhandler
 Schema migrations for a service that owns its tables (see [docs/workflows/service-owned-migrations.md](../../docs/workflows/service-owned-migrations.md)):

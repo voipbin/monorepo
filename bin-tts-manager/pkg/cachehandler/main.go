@@ -3,6 +3,8 @@ package cachehandler
 //go:generate mockgen -package cachehandler -destination ./mock_main.go -source main.go -build_flags=-mod=mod
 
 import (
+	"monorepo/bin-common-handler/pkg/cachehelper"
+
 	"context"
 	"monorepo/bin-tts-manager/models/streaming"
 
@@ -59,10 +61,5 @@ func NewHandler(addr string, password string, db int) CacheHandler {
 
 // Connect connects to the cache server
 func (h *handler) Connect() error {
-	_, err := h.Cache.Ping(context.Background()).Result()
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return cachehelper.Ping(context.Background(), h.Cache)
 }

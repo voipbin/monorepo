@@ -2,9 +2,10 @@ package cachehandler
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
+
+	"monorepo/bin-common-handler/pkg/cachehelper"
 
 	"github.com/gofrs/uuid"
 )
@@ -17,30 +18,14 @@ const provisioningTokenKeyPrefix = "api-manager.provisioning_token."
 //
 //nolint:unused // reserved
 func (h *handler) getSerialize(ctx context.Context, key string, data interface{}) error {
-	tmp, err := h.Cache.Get(ctx, key).Result()
-	if err != nil {
-		return err
-	}
-
-	if err := json.Unmarshal([]byte(tmp), &data); err != nil {
-		return err
-	}
-	return nil
+	return cachehelper.GetSerialize(ctx, h.Cache, key, data)
 }
 
 // setSerialize sets the info into the cache after serialization.
 //
 //nolint:unused // reserved
 func (h *handler) setSerialize(ctx context.Context, key string, data interface{}) error {
-	tmp, err := json.Marshal(data)
-	if err != nil {
-		return err
-	}
-
-	if err := h.Cache.Set(ctx, key, tmp, time.Hour*24).Err(); err != nil {
-		return err
-	}
-	return nil
+	return cachehelper.SetSerialize(ctx, h.Cache, key, data, time.Hour*24)
 }
 
 // ProvisioningTokenSet stores an extension provisioning token in Redis with a TTL.

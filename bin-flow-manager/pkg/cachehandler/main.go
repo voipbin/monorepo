@@ -7,6 +7,8 @@ import (
 	"sync"
 	"time"
 
+	"monorepo/bin-common-handler/pkg/cachehelper"
+
 	"github.com/go-redsync/redsync/v4"
 	"github.com/go-redsync/redsync/v4/redis/goredis/v9"
 	"github.com/gofrs/uuid"
@@ -85,10 +87,5 @@ func NewHandler(addr string, password string, db int) CacheHandler {
 
 // Connect connects to the cache server
 func (h *handler) Connect() error {
-	_, err := h.Cache.Ping(context.Background()).Result()
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return cachehelper.Ping(context.Background(), h.Cache)
 }

@@ -2,9 +2,10 @@ package cachehandler
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"time"
+
+	"monorepo/bin-common-handler/pkg/cachehelper"
 
 	"github.com/gofrs/uuid"
 
@@ -21,28 +22,12 @@ const (
 
 // getSerialize returns cached serialized info.
 func (h *handler) getSerialize(ctx context.Context, key string, data interface{}) error {
-	tmp, err := h.Cache.Get(ctx, key).Result()
-	if err != nil {
-		return err
-	}
-
-	if err := json.Unmarshal([]byte(tmp), &data); err != nil {
-		return err
-	}
-	return nil
+	return cachehelper.GetSerialize(ctx, h.Cache, key, data)
 }
 
 // setSerialize sets the info into the cache after serialization.
 func (h *handler) setSerialize(ctx context.Context, key string, data interface{}) error {
-	tmp, err := json.Marshal(data)
-	if err != nil {
-		return err
-	}
-
-	if err := h.Cache.Set(ctx, key, tmp, cacheTTL).Err(); err != nil {
-		return err
-	}
-	return nil
+	return cachehelper.SetSerialize(ctx, h.Cache, key, data, cacheTTL)
 }
 
 // delete removes a key from the cache.

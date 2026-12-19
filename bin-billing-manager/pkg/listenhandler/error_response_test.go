@@ -109,3 +109,26 @@ func Test_errorResponse_nilError(t *testing.T) {
 		t.Errorf("StatusCode mismatch. expected: 500, got: %d", resp.StatusCode)
 	}
 }
+
+// Test_errorResponse_typedEncodeFailure verifies that a typed error whose
+// encoding fails is a 500, even when the same error also wraps
+// dbhandler.ErrNotFound (the typed branch decides, the not found check is
+// not reached).
+func Test_errorResponse_typedEncodeFailure(t *testing.T) {
+	ve := &cerrors.VoipbinError{
+		Status:  cerrors.StatusInvalidArgument,
+		Details: []map[string]any{{"bad": make(chan int)}},
+	}
+	wrapped := fmt.Errorf("%w: %w", ve, dbhandler.ErrNotFound)
+
+	resp := errorResponse(wrapped)
+	if resp == nil {
+		t.Fatalf("expected response, got nil")
+	}
+	if resp.StatusCode != http.StatusInternalServerError {
+		t.Errorf("StatusCode mismatch. expected: 500, got: %d", resp.StatusCode)
+	}
+	if resp.DataType != "" {
+		t.Errorf("DataType should be empty, got: %s", resp.DataType)
+	}
+}

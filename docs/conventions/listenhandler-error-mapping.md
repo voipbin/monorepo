@@ -40,5 +40,7 @@ Keep these **local** (do not route through `errorResponse`):
 ## Helper location
 
 `errorResponse` and `simpleResponse` live in each service's
-`pkg/listenhandler/main.go`. Helper-level behavior is covered by
+`pkg/listenhandler/main.go`. `errorResponse` is a one line call of
+`listenerror.Response` (`bin-common-handler/pkg/listenerror`) that passes the
+service's own `dbhandler.ErrNotFound`. Helper-level behavior is covered by
 `pkg/listenhandler/error_response_test.go`.
