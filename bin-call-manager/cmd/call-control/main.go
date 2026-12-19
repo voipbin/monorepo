@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
@@ -23,6 +22,7 @@ import (
 	"monorepo/bin-call-manager/pkg/recordinghandler"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -127,29 +127,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdGet() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "get",
@@ -169,7 +146,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	callID, err := resolveUUID("id", "Call ID")
+	callID, err := controlcli.ResolveUUID(viper.GetString("id"), "Call ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve call ID")
 	}
@@ -179,7 +156,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve call")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -203,7 +180,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -221,7 +198,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve calls")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -243,7 +220,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	callID, err := resolveUUID("id", "Call ID")
+	callID, err := controlcli.ResolveUUID(viper.GetString("id"), "Call ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve call ID")
 	}
@@ -253,7 +230,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete call")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateStatus() *cobra.Command {
@@ -276,7 +253,7 @@ func runUpdateStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	callID, err := resolveUUID("id", "Call ID")
+	callID, err := controlcli.ResolveUUID(viper.GetString("id"), "Call ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve call ID")
 	}
@@ -291,7 +268,7 @@ func runUpdateStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update call status")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdHangup() *cobra.Command {
@@ -314,7 +291,7 @@ func runHangup(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	callID, err := resolveUUID("id", "Call ID")
+	callID, err := controlcli.ResolveUUID(viper.GetString("id"), "Call ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve call ID")
 	}
@@ -329,5 +306,5 @@ func runHangup(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to hangup call")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

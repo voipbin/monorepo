@@ -4,11 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"log"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/sockhandler"
@@ -18,7 +18,6 @@ import (
 	"monorepo/bin-transfer-manager/pkg/dbhandler"
 	"monorepo/bin-transfer-manager/pkg/transferhandler"
 
-	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -93,37 +92,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func resolveString(flagName string, label string) (string, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return "", fmt.Errorf("%s is required", label)
-	}
-	return val, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdServiceStart() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "service-start",
@@ -145,17 +113,17 @@ func runServiceStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	transferType, err := resolveString("transfer-type", "Transfer type")
+	transferType, err := controlcli.ResolveString(viper.GetString("transfer-type"), "Transfer type")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve transfer type")
 	}
 
-	transfererCallID, err := resolveUUID("transferer-call-id", "Transferer call ID")
+	transfererCallID, err := controlcli.ResolveUUID(viper.GetString("transferer-call-id"), "Transferer call ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve transferer call ID")
 	}
 
-	addressesStr, err := resolveString("transferee-addresses", "Transferee addresses")
+	addressesStr, err := controlcli.ResolveString(viper.GetString("transferee-addresses"), "Transferee addresses")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve transferee addresses")
 	}
@@ -170,7 +138,7 @@ func runServiceStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to start transfer service")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGetByGroupcall() *cobra.Command {
@@ -192,7 +160,7 @@ func runGetByGroupcall(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	groupcallID, err := resolveUUID("groupcall-id", "Groupcall ID")
+	groupcallID, err := controlcli.ResolveUUID(viper.GetString("groupcall-id"), "Groupcall ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve groupcall ID")
 	}
@@ -202,7 +170,7 @@ func runGetByGroupcall(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve transfer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGetByCall() *cobra.Command {
@@ -224,7 +192,7 @@ func runGetByCall(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	callID, err := resolveUUID("call-id", "Transferer Call ID")
+	callID, err := controlcli.ResolveUUID(viper.GetString("call-id"), "Transferer Call ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve call ID")
 	}
@@ -234,5 +202,5 @@ func runGetByCall(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve transfer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

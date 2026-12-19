@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 
@@ -19,6 +18,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-schedule-manager/internal/config"
 	"monorepo/bin-schedule-manager/migrations"
 	"monorepo/bin-schedule-manager/models/execution"
@@ -96,15 +96,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 // resolveSchedule resolves the given name-or-id to a schedule. A valid UUID
 // resolves by id; anything else resolves by name in the nil-customer
 // (platform) namespace.
@@ -161,7 +152,7 @@ func runScheduleList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to list schedules")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdScheduleGet() *cobra.Command {
@@ -184,7 +175,7 @@ func runScheduleGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to get schedule")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdScheduleEnable() *cobra.Command {
@@ -237,7 +228,7 @@ func runScheduleSetEnabled(nameOrID string, enabled bool) error {
 		return errors.Wrap(err, "failed to get updated schedule")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdExecutionList() *cobra.Command {
@@ -276,5 +267,5 @@ func runExecutionList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to list executions")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

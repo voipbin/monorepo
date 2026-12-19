@@ -11,7 +11,6 @@ import (
 	"monorepo/bin-email-manager/internal/config"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/viper"
 )
@@ -50,80 +49,6 @@ func resetViper(t *testing.T) {
 	t.Cleanup(viper.Reset)
 }
 
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		flagName string
-		label    string
-		value    string
-
-		expectID  uuid.UUID
-		expectErr string
-	}{
-		{
-			name:     "valid",
-			flagName: "id",
-			label:    "Email ID",
-			value:    "5e8f0f0a-dddd-4ddd-8ddd-000000000001",
-			expectID: uuid.FromStringOrNil("5e8f0f0a-dddd-4ddd-8ddd-000000000001"),
-		},
-		{
-			name:     "valid_customer_flag",
-			flagName: "customer-id",
-			label:    "Customer ID",
-			value:    "5e8f0f0a-dddd-4ddd-8ddd-000000000002",
-			expectID: uuid.FromStringOrNil("5e8f0f0a-dddd-4ddd-8ddd-000000000002"),
-		},
-		{
-			name:      "empty",
-			flagName:  "id",
-			label:     "Email ID",
-			value:     "",
-			expectErr: "Email ID is required",
-		},
-		{
-			name:      "malformed",
-			flagName:  "customer-id",
-			label:     "Customer ID",
-			value:     "not-a-uuid",
-			expectErr: "invalid format for Customer ID: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:      "nil_uuid_is_rejected",
-			flagName:  "id",
-			label:     "Email ID",
-			value:     "00000000-0000-0000-0000-000000000000",
-			expectErr: "invalid format for Email ID: '00000000-0000-0000-0000-000000000000' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetViper(t)
-			viper.Set(tt.flagName, tt.value)
-
-			res, err := resolveUUID(tt.flagName, tt.label)
-			if tt.expectErr != "" {
-				if err == nil || err.Error() != tt.expectErr {
-					t.Errorf("Wrong match. expect error: %s, got: %v", tt.expectErr, err)
-				}
-				if res != uuid.Nil {
-					t.Errorf("Expected a nil uuid. got: %s", res)
-				}
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-			if res != tt.expectID {
-				t.Errorf("Wrong uuid. expect: %s, got: %s", tt.expectID, res)
-			}
-		})
-	}
-}
-
 // captureStdout runs f and returns what it wrote to the standard output.
 func captureStdout(t *testing.T, f func()) string {
 	t.Helper()
@@ -149,35 +74,6 @@ func captureStdout(t *testing.T, f func()) string {
 	_ = r.Close()
 
 	return string(out)
-}
-
-func Test_printJSON(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(map[string]any{"id": "synthetic-id", "list": []int{1, 2}})
-	})
-	if err != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", err)
-	}
-
-	expect := "{\n  \"id\": \"synthetic-id\",\n  \"list\": [\n    1,\n    2\n  ]\n}\n"
-	if out != expect {
-		t.Errorf("Wrong output. expect: %q, got: %q", expect, out)
-	}
-}
-
-func Test_printJSON_marshalFails(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(make(chan int))
-	})
-
-	if err == nil || !strings.HasPrefix(err.Error(), "failed to marshal JSON: ") {
-		t.Errorf("Wrong match. expect a marshal error, got: %v", err)
-	}
-	if out != "" {
-		t.Errorf("Expected no output. got: %q", out)
-	}
 }
 
 func Test_initCommand(t *testing.T) {

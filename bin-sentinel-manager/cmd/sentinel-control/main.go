@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-sentinel-manager/internal/config"
 )
 
@@ -149,7 +149,7 @@ func runContainerList(cmd *cobra.Command, args []string) error {
 		})
 	}
 
-	return printJSON(result)
+	return controlcli.PrintJSON(result)
 }
 
 func runContainerGet(cmd *cobra.Command, args []string) error {
@@ -195,7 +195,7 @@ func runContainerGet(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	return printJSON(result)
+	return controlcli.PrintJSON(result)
 }
 
 // newDockerClient dials the read-only docker-socket-proxy, the same endpoint the service itself
@@ -216,13 +216,4 @@ func closeDockerClient(cli *dockerclient.Client) {
 	if errClose := cli.Close(); errClose != nil {
 		log.Printf("failed to close docker client: %v", errClose)
 	}
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
 }

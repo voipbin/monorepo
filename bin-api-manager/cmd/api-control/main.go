@@ -2,13 +2,12 @@ package main
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 	"log"
 
 	"monorepo/bin-api-manager/internal/config"
 	"monorepo/bin-api-manager/pkg/cachehandler"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
@@ -50,15 +49,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdVersion() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "version",
@@ -76,7 +66,7 @@ func runVersion(cmd *cobra.Command, args []string) error {
 		"type":    "api-gateway",
 	}
 
-	return printJSON(version)
+	return controlcli.PrintJSON(version)
 }
 
 func cmdHealth() *cobra.Command {
@@ -156,5 +146,5 @@ func runHealth(cmd *cobra.Command, args []string) error {
 		health["status"] = "degraded"
 	}
 
-	return printJSON(health)
+	return controlcli.PrintJSON(health)
 }

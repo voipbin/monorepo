@@ -7,13 +7,13 @@ import (
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/models/aicall"
 	"monorepo/bin-ai-manager/models/message"
 	"monorepo/bin-ai-manager/pkg/dbhandler"
 	"monorepo/bin-ai-manager/pkg/messagehandler"
 	cmdtmf "monorepo/bin-call-manager/models/dtmf"
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 )

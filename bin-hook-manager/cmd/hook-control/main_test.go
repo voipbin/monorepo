@@ -1,8 +1,6 @@
 package main
 
 import (
-	"encoding/json"
-	"io"
 	"os"
 	"path/filepath"
 	"testing"
@@ -54,59 +52,6 @@ func Test_getPayloadData(t *testing.T) {
 
 			if string(res) != tt.expectRes {
 				t.Errorf("Wrong match. expect: %q, got: %q", tt.expectRes, string(res))
-			}
-		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	tests := []struct {
-		name string
-
-		input any
-
-		expectErr bool
-	}{
-		{name: "map is printed as indented json", input: map[string]string{"status": "sent", "type": "email"}},
-		{name: "unmarshalable value", input: make(chan int), expectErr: true},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			orig := os.Stdout
-			r, w, errPipe := os.Pipe()
-			if errPipe != nil {
-				t.Fatalf("could not create a pipe: %v", errPipe)
-			}
-			os.Stdout = w
-			defer func() { os.Stdout = orig }()
-
-			err := printJSON(tt.input)
-
-			_ = w.Close()
-			os.Stdout = orig
-			out, _ := io.ReadAll(r)
-
-			if (err != nil) != tt.expectErr {
-				t.Fatalf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
-			}
-
-			if tt.expectErr {
-				if len(out) != 0 {
-					t.Errorf("nothing must be printed on error. got: %q", string(out))
-				}
-				return
-			}
-
-			var got map[string]string
-			if errUnmarshal := json.Unmarshal(out, &got); errUnmarshal != nil {
-				t.Fatalf("output is not json: %v. out: %q", errUnmarshal, string(out))
-			}
-			if got["status"] != "sent" || got["type"] != "email" {
-				t.Errorf("Wrong match. got: %v", got)
-			}
-			if string(out) != "{\n  \"status\": \"sent\",\n  \"type\": \"email\"\n}\n" {
-				t.Errorf("output must be indented with two spaces. got: %q", string(out))
 			}
 		})
 	}

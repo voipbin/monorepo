@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -114,29 +114,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdStart() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "start",
@@ -158,22 +135,22 @@ func cmdStart() *cobra.Command {
 }
 
 func runStart(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
 
-	activeflowID, err := resolveUUID("activeflow-id", "Active Flow ID")
+	activeflowID, err := controlcli.ResolveUUID(viper.GetString("activeflow-id"), "Active Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve active flow ID")
 	}
 
-	onEndFlowID, err := resolveUUID("on-end-flow-id", "On End Flow ID")
+	onEndFlowID, err := controlcli.ResolveUUID(viper.GetString("on-end-flow-id"), "On End Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve on end flow ID")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve reference ID")
 	}
@@ -204,7 +181,7 @@ func runStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to start transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdStop() *cobra.Command {
@@ -226,7 +203,7 @@ func runStop(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	transcribeID, err := resolveUUID("id", "Transcribe ID")
+	transcribeID, err := controlcli.ResolveUUID(viper.GetString("id"), "Transcribe ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve transcribe ID")
 	}
@@ -236,7 +213,7 @@ func runStop(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to stop transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -258,7 +235,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	transcribeID, err := resolveUUID("id", "Transcribe ID")
+	transcribeID, err := controlcli.ResolveUUID(viper.GetString("id"), "Transcribe ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve transcribe ID")
 	}
@@ -268,7 +245,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGetByReferenceIDAndLanguage() *cobra.Command {
@@ -291,7 +268,7 @@ func runGetByReferenceIDAndLanguage(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve reference ID")
 	}
@@ -306,7 +283,7 @@ func runGetByReferenceIDAndLanguage(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -333,7 +310,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -366,7 +343,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve transcriptions")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -388,7 +365,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Transcribe ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Transcribe ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve transcribe ID")
 	}
@@ -398,5 +375,5 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

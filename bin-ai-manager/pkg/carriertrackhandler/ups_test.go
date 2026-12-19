@@ -25,11 +25,11 @@ import (
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/models/mcpserver"
 	"monorepo/bin-ai-manager/pkg/dbhandler"
 	"monorepo/bin-ai-manager/pkg/mcpserverhandler"
 	"monorepo/bin-ai-manager/pkg/mcptoolhandler"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const (

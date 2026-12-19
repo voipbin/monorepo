@@ -18,6 +18,7 @@ import (
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -115,29 +116,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func parseUUIDs(uuidsStr string) ([]uuid.UUID, error) {
 	if uuidsStr == "" {
 		return []uuid.UUID{}, nil
@@ -171,7 +149,7 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -208,7 +186,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create queue")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -230,7 +208,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	queueID, err := resolveUUID("id", "Queue ID")
+	queueID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queue ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve queue ID")
 	}
@@ -240,7 +218,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve queue")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -264,7 +242,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -282,7 +260,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve queues")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdate() *cobra.Command {
@@ -311,7 +289,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	queueID, err := resolveUUID("id", "Queue ID")
+	queueID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queue ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve queue ID")
 	}
@@ -351,7 +329,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update queue")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateTagIDs() *cobra.Command {
@@ -374,7 +352,7 @@ func runUpdateTagIDs(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	queueID, err := resolveUUID("id", "Queue ID")
+	queueID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queue ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve queue ID")
 	}
@@ -394,7 +372,7 @@ func runUpdateTagIDs(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update queue tag IDs")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateRoutingMethod() *cobra.Command {
@@ -417,7 +395,7 @@ func runUpdateRoutingMethod(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	queueID, err := resolveUUID("id", "Queue ID")
+	queueID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queue ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve queue ID")
 	}
@@ -432,7 +410,7 @@ func runUpdateRoutingMethod(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update queue routing method")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -454,7 +432,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Queue ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queue ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve queue ID")
 	}
@@ -464,7 +442,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete queue")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // Queuecall commands
@@ -553,7 +531,7 @@ func runQueuecallGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Queuecall ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queuecall ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid Queuecall ID format")
 	}
@@ -563,7 +541,7 @@ func runQueuecallGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve queuecall")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runQueuecallGetByReferenceID(cmd *cobra.Command, args []string) error {
@@ -572,7 +550,7 @@ func runQueuecallGetByReferenceID(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid reference ID format")
 	}
@@ -582,7 +560,7 @@ func runQueuecallGetByReferenceID(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve queuecall by reference ID")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runQueuecallList(cmd *cobra.Command, args []string) error {
@@ -591,7 +569,7 @@ func runQueuecallList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID format")
 	}
@@ -618,7 +596,7 @@ func runQueuecallList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve queuecalls")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runQueuecallDelete(cmd *cobra.Command, args []string) error {
@@ -627,7 +605,7 @@ func runQueuecallDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Queuecall ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Queuecall ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid Queuecall ID format")
 	}
@@ -637,5 +615,5 @@ func runQueuecallDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete queuecall")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

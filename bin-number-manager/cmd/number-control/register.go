@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-number-manager/models/number"
 	"monorepo/bin-number-manager/pkg/numberhandler"
 )
@@ -49,12 +50,12 @@ func cmdRegister() *cobra.Command {
 }
 
 func runRegister(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	num, err := resolveString("number", "Phone number")
+	num, err := controlcli.ResolveString(viper.GetString("number"), "Phone number")
 	if err != nil {
 		return errors.Wrap(err, "invalid phone number")
 	}
@@ -82,7 +83,7 @@ func runRegister(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Fprintln(os.Stderr, registerBillingNotice)
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // parseOptionalUUID parses a flow id option. An empty value is uuid.Nil, a value that is not a UUID is an error so that

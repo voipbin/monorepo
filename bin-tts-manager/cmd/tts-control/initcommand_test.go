@@ -69,7 +69,7 @@ func Test_initCommand_executeRunsValidationThroughCLI(t *testing.T) {
 }
 
 // Test_initCommand_bindsFlagsBeforeValidation proves PersistentPreRunE's
-// viper.BindPFlags call is what makes "--call-id" reach resolveUUID via
+// viper.BindPFlags call is what makes "--call-id" reach controlcli.ResolveUUID via
 // viper. If it were missing, Execute would return the "required" message
 // (an empty string) instead of the "invalid format" message for a malformed
 // but non-empty value.

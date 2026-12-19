@@ -6,7 +6,7 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-common-handler/models/sock"
-	"monorepo/bin-pipecat-manager/internal/logtest"
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-pipecat-manager/pkg/pipecatcallhandler"
 )
 

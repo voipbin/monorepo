@@ -24,6 +24,7 @@ import (
 	"monorepo/bin-ai-manager/pkg/aihandler"
 	"monorepo/bin-ai-manager/pkg/cachehandler"
 	"monorepo/bin-ai-manager/pkg/dbhandler"
+	"monorepo/bin-common-handler/pkg/controlcli"
 
 	_ "github.com/go-sql-driver/mysql"
 
@@ -205,7 +206,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID format")
 	}
@@ -285,7 +286,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "AI ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "AI ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid AI ID format")
 	}
@@ -304,7 +305,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID format")
 	}
@@ -331,7 +332,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "AI ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "AI ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid AI ID format")
 	}
@@ -411,7 +412,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "AI ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "AI ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid AI ID format")
 	}
@@ -528,20 +529,6 @@ func initAIHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (aihandler.AI
 	return aihandler.NewAIHandler(reqHandler, notifyHandler, db, nil), nil
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
 // withoutEndpointCiphertext returns a copy of an AI (or a list of AIs) whose endpoint ciphertext
 // is cleared, so the terminal never shows it.
 func withoutEndpointCiphertext(v any) any {
@@ -566,12 +553,7 @@ func withoutEndpointCiphertext(v any) any {
 }
 
 func printJSON(v any) error {
-	data, err := json.MarshalIndent(withoutEndpointCiphertext(v), "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
+	return controlcli.PrintJSON(withoutEndpointCiphertext(v))
 }
 
 // AIcall commands
@@ -664,7 +646,7 @@ func runAIcallGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "AIcall ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "AIcall ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid AIcall ID format")
 	}
@@ -683,7 +665,7 @@ func runAIcallGetByReferenceID(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid reference ID format")
 	}
@@ -702,7 +684,7 @@ func runAIcallList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID format")
 	}
@@ -744,7 +726,7 @@ func runAIcallDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "AIcall ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "AIcall ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid AIcall ID format")
 	}

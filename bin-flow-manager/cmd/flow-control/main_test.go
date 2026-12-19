@@ -4,8 +4,6 @@ package main
 // process-wide state (viper, the config singleton, logrus and os.Stdout).
 
 import (
-	"io"
-	"os"
 	"reflect"
 	"sort"
 	"strings"
@@ -35,55 +33,6 @@ func useMalformedDSN(t *testing.T) {
 	prev := cfg.DatabaseDSN
 	cfg.DatabaseDSN = "malformed-dsn-without-separator"
 	t.Cleanup(func() { cfg.DatabaseDSN = prev })
-}
-
-func Test_resolveUUID(t *testing.T) {
-	validID := "5f0a1b2c-3d4e-4f60-8a7b-9c0d1e2f3a4b"
-
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes     uuid.UUID
-		expectErrPart string
-	}{
-		{
-			name:      "valid uuid",
-			value:     validID,
-			expectRes: uuid.FromStringOrNil(validID),
-		},
-		{
-			name:          "empty value",
-			value:         "",
-			expectRes:     uuid.Nil,
-			expectErrPart: "Flow ID is required",
-		},
-		{
-			name:          "not a uuid",
-			value:         "not-a-uuid",
-			expectRes:     uuid.Nil,
-			expectErrPart: "invalid format for Flow ID: 'not-a-uuid' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetViper(t)
-			viper.Set("id", tt.value)
-
-			res, err := resolveUUID("id", "Flow ID")
-			if tt.expectErrPart == "" && err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-			if tt.expectErrPart != "" && (err == nil || err.Error() != tt.expectErrPart) {
-				t.Errorf("Wrong match. expect: %s, got: %v", tt.expectErrPart, err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
 }
 
 func Test_parseActions(t *testing.T) {
@@ -142,60 +91,6 @@ func Test_parseActions(t *testing.T) {
 			}
 		})
 	}
-}
-
-// captureStdout runs fn while os.Stdout is redirected and returns what was written.
-func captureStdout(t *testing.T, fn func()) string {
-	t.Helper()
-
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("could not create pipe: %v", err)
-	}
-
-	orig := os.Stdout
-	os.Stdout = w
-	defer func() { os.Stdout = orig }()
-
-	done := make(chan string)
-	go func() {
-		b, _ := io.ReadAll(r)
-		done <- string(b)
-	}()
-
-	fn()
-	_ = w.Close()
-	return <-done
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indented output", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]any{"name": "test", "count": 2})
-		})
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-
-		expect := "{\n  \"count\": 2,\n  \"name\": \"test\"\n}\n"
-		if out != expect {
-			t.Errorf("Wrong match.\nexpect: %q\ngot: %q", expect, out)
-		}
-	})
-
-	t.Run("value that cannot be marshaled", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("Wrong match. expect: no output, got: %q", out)
-		}
-	})
 }
 
 func Test_commandConstructors(t *testing.T) {

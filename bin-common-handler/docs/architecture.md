@@ -20,8 +20,10 @@ bin-common-handler/
     ├── rabbitmqhandler/        — RabbitMQ connection and queue management
     ├── circuitbreakerhandler/  — per-target circuit breaker
     ├── cachehelper/            — Redis cache helpers (JSON get, set with TTL, delete, ping) for a client of any go-redis major version
+    ├── controlcli/             — helpers of the admin CLIs (cmd/*-control): required UUID and string input, JSON output
     ├── databasehandler/        — DB utilities (PrepareFields, GetDBFields, ScanRow)
     ├── listenerror/            — maps a business handler error to the listenhandler sock.Response
+    ├── logtest/                — test helper that captures the standard logrus logger to prove a code path does not log a given text
     ├── migrationhandler/       — startup schema migrations of services that own their tables (golang-migrate), migrate recovery command, migration file structure check
     ├── runtimemetrics/         — Go runtime scheduler metrics (go_sched_*) on the default Prometheus registry
     └── utilhandler/            — general utilities (UUID, hashing, time, email, URL)
@@ -105,8 +107,16 @@ Stateless Redis cache helpers used by the `pkg/cachehandler` of the services:
 - Standard library only: a client is passed as the smallest interface a function needs and the command result types are type parameters, so a `*redis.Client` of go-redis v8 and of v9 both fit and bin-common-handler does not import go-redis
 - Client errors, including the not found error of the client, are returned unwrapped, so a service keeps comparing with the `redis.Nil` of its own go-redis version
 
+### pkg/controlcli
+Helpers shared by the admin CLIs of the services (`cmd/*-control`). The value of a flag is passed as a string, so the package has no dependency on a flag library:
+- `ResolveUUID(value, label)` and `ResolveString(value, label)` — a required input; the error is `<label> is required` for an empty value and `invalid format for <label>: '<value>' is not a valid UUID` for a text that is not a UUID (the nil UUID text included); `ResolveUUID` returns `uuid.Nil` with an error
+- `PrintJSON(v)` and `PrintJSONTo(w, v)` — the value as JSON indented by two spaces and a newline, to the standard output (read at call time) or to a writer; an encoding failure is `failed to marshal JSON: <cause>` and nothing is written
+
 ### pkg/listenerror
 `Response(err, notFound, opts...)` maps an error to a `sock.Response` for a `listenhandler`: nil error 500, typed `*cerrors.VoipbinError` through `cerrors.ToResponse` (500 if the encoding fails), the service not found error 404, `WithStatusFor` mappings in order, otherwise 500. `WithJSONBody` makes the status only responses carry the JSON content type and `{}`.
+
+### pkg/logtest
+Test helper (imports `testing`, used from `_test.go` files only). `New(t)` attaches a hook to the standard logrus logger, sets the Debug level and restores the level and the hooks when the test ends. `Capture` offers `Dump`, `Len`, `Entries`, `Count(level)`, `HasLevel`, `HasField`, `AssertAbsent(t, texts...)` (plain, JSON and base64 forms, fails on an empty capture) and `AssertField`. Used by the log policy tests of ai, billing, message, pipecat, transcribe and tts.
 
 ### pkg/migrationhandler
 Schema migrations for a service that owns its tables (see [docs/workflows/service-owned-migrations.md](../../docs/workflows/service-owned-migrations.md)):

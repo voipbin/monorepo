@@ -2,7 +2,7 @@
 // conversation text, a model that holds it, or a request or event payload to the logger.
 //
 // The scan is syntactic (go/ast, no type information). It is a regression guard. The proof that a
-// path does not log a sentence is the log capture tests of the packages (see internal/logtest).
+// path does not log a sentence is the log capture tests of the packages (see bin-common-handler/pkg/logtest).
 // Not seen: a field map built in a variable, a constant key, a text copied into another variable
 // first, an encoding other than %x and %X, and a call through an interface that wraps the logger.
 package logpolicy
@@ -255,7 +255,7 @@ func Test_logCallsDoNotPassConversationText(t *testing.T) {
 		}
 		if d.IsDir() {
 			switch d.Name() {
-			case "vendor", "logtest", "logpolicy":
+			case "vendor", "logpolicy":
 				return filepath.SkipDir
 			}
 			return nil

@@ -1,15 +1,12 @@
 package main
 
 import (
-	"bytes"
 	"io"
-	"os"
 	"sort"
 	"strings"
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -33,32 +30,6 @@ func useUnreachableDatabase(t *testing.T) {
 	})
 
 	*config.Get() = config.Config{DatabaseDSN: unreachableDSN}
-}
-
-// captureStdout runs fn and returns what it wrote to the standard output.
-func captureStdout(t *testing.T, fn func()) string {
-	t.Helper()
-
-	orig := os.Stdout
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("could not create the pipe: %v", err)
-	}
-	os.Stdout = w
-	t.Cleanup(func() { os.Stdout = orig })
-
-	fn()
-
-	os.Stdout = orig
-	_ = w.Close()
-
-	var buf bytes.Buffer
-	if _, errCopy := io.Copy(&buf, r); errCopy != nil {
-		t.Fatalf("could not read the output: %v", errCopy)
-	}
-	_ = r.Close()
-
-	return buf.String()
 }
 
 func commandNames(cmds []*cobra.Command) []string {
@@ -295,70 +266,6 @@ func Test_initDB_databaseUnavailable(t *testing.T) {
 	if db != nil {
 		t.Errorf("no handler may be returned on failure. got: %v", db)
 	}
-}
-
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name      string
-		value     string
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{"valid", "5c8d4a1e-3b2f-4e6a-9d0c-7a1b2c3d4e5f", uuid.FromStringOrNil("5c8d4a1e-3b2f-4e6a-9d0c-7a1b2c3d4e5f"), ""},
-		{"empty", "", uuid.Nil, "Account ID is required"},
-		{"not a uuid", "not-a-uuid", uuid.Nil, "invalid format for Account ID: 'not-a-uuid' is not a valid UUID"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Cleanup(viper.Reset)
-			viper.Reset()
-			viper.Set("id", tt.value)
-
-			res, err := resolveUUID("id", "Account ID")
-			if tt.expectErr == "" {
-				if err != nil {
-					t.Fatalf("expected ok, got: %v", err)
-				}
-			} else if err == nil || err.Error() != tt.expectErr {
-				t.Fatalf("wrong error. expect: %q, got: %v", tt.expectErr, err)
-			}
-
-			if res != tt.expectRes {
-				t.Errorf("wrong result. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indented output", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]any{"name": "test", "count": 2})
-		})
-		if err != nil {
-			t.Fatalf("expected ok, got: %v", err)
-		}
-
-		expect := "{\n  \"count\": 2,\n  \"name\": \"test\"\n}\n"
-		if out != expect {
-			t.Errorf("wrong output. expect: %q, got: %q", expect, out)
-		}
-	})
-
-	t.Run("value that cannot be encoded", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("wrong error. expect the marshal failure, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("nothing may be printed on failure. got: %q", out)
-		}
-	})
 }
 
 // Test_initCommand_execute runs the assembled command tree the way the binary does and verifies

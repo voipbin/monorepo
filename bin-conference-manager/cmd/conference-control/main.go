@@ -22,6 +22,7 @@ import (
 
 	cmrecording "monorepo/bin-call-manager/models/recording"
 	commonoutline "monorepo/bin-common-handler/models/outline"
+	"monorepo/bin-common-handler/pkg/controlcli"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -111,29 +112,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdCreate() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -155,7 +133,7 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -215,7 +193,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create conference")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -237,7 +215,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	conferenceID, err := resolveUUID("id", "Conference ID")
+	conferenceID, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -247,7 +225,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve conference")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGetByConfbridge() *cobra.Command {
@@ -269,7 +247,7 @@ func runGetByConfbridge(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	confbridgeID, err := resolveUUID("confbridge-id", "Confbridge ID")
+	confbridgeID, err := controlcli.ResolveUUID(viper.GetString("confbridge-id"), "Confbridge ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve confbridge ID")
 	}
@@ -279,7 +257,7 @@ func runGetByConfbridge(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve conference")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -303,7 +281,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -320,7 +298,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve conferences")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdate() *cobra.Command {
@@ -348,7 +326,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -414,7 +392,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update conference")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -436,7 +414,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Conference ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -446,7 +424,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete conference")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateRecordingID() *cobra.Command {
@@ -469,12 +447,12 @@ func runUpdateRecordingID(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
 
-	recordingID, err := resolveUUID("recording-id", "Recording ID")
+	recordingID, err := controlcli.ResolveUUID(viper.GetString("recording-id"), "Recording ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve recording ID")
 	}
@@ -484,7 +462,7 @@ func runUpdateRecordingID(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update recording ID")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRecordingStart() *cobra.Command {
@@ -510,7 +488,7 @@ func runRecordingStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -550,7 +528,7 @@ func runRecordingStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to start recording")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRecordingStop() *cobra.Command {
@@ -572,7 +550,7 @@ func runRecordingStop(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -582,7 +560,7 @@ func runRecordingStop(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to stop recording")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTerminating() *cobra.Command {
@@ -604,7 +582,7 @@ func runTerminating(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -614,7 +592,7 @@ func runTerminating(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to terminate conference")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTranscribeStart() *cobra.Command {
@@ -637,7 +615,7 @@ func runTranscribeStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -651,7 +629,7 @@ func runTranscribeStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to start transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTranscribeStop() *cobra.Command {
@@ -673,7 +651,7 @@ func runTranscribeStop(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Conference ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Conference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve conference ID")
 	}
@@ -683,5 +661,5 @@ func runTranscribeStop(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to stop transcription")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

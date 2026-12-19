@@ -2,13 +2,13 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -25,7 +25,6 @@ import (
 	"monorepo/bin-registrar-manager/pkg/extensionhandler"
 	"monorepo/bin-registrar-manager/pkg/trunkhandler"
 
-	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -185,37 +184,6 @@ func initTrunkHandler() (trunkhandler.TrunkHandler, error) {
 	return trunkhandler.NewTrunkHandler(reqHandler, dbBin, notifyHandler), nil
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func resolveString(flagName string, label string) (string, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return "", fmt.Errorf("%s is required", label)
-	}
-	return val, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 // ============================================================================
 // Extension Commands
 // ============================================================================
@@ -238,17 +206,17 @@ func cmdExtensionCreate() *cobra.Command {
 }
 
 func runExtensionCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	username, err := resolveString("username", "Username")
+	username, err := controlcli.ResolveString(viper.GetString("username"), "Username")
 	if err != nil {
 		return errors.Wrap(err, "invalid username")
 	}
 
-	password, err := resolveString("password", "Password")
+	password, err := controlcli.ResolveString(viper.GetString("password"), "Password")
 	if err != nil {
 		return errors.Wrap(err, "invalid password")
 	}
@@ -266,7 +234,7 @@ func runExtensionCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create extension")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdExtensionGet() *cobra.Command {
@@ -281,7 +249,7 @@ func cmdExtensionGet() *cobra.Command {
 }
 
 func runExtensionGet(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Extension ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Extension ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid extension ID")
 	}
@@ -296,7 +264,7 @@ func runExtensionGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve extension")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdExtensionList() *cobra.Command {
@@ -316,7 +284,7 @@ func cmdExtensionList() *cobra.Command {
 }
 
 func runExtensionList(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -349,7 +317,7 @@ func runExtensionList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve extensions")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdExtensionUpdate() *cobra.Command {
@@ -368,7 +336,7 @@ func cmdExtensionUpdate() *cobra.Command {
 }
 
 func runExtensionUpdate(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Extension ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Extension ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid extension ID")
 	}
@@ -408,7 +376,7 @@ func runExtensionUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update extension")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdExtensionDelete() *cobra.Command {
@@ -423,7 +391,7 @@ func cmdExtensionDelete() *cobra.Command {
 }
 
 func runExtensionDelete(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Extension ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Extension ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid extension ID")
 	}
@@ -438,7 +406,7 @@ func runExtensionDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete extension")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // ============================================================================
@@ -464,12 +432,12 @@ func cmdTrunkCreate() *cobra.Command {
 }
 
 func runTrunkCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	domain, err := resolveString("domain", "Domain")
+	domain, err := controlcli.ResolveString(viper.GetString("domain"), "Domain")
 	if err != nil {
 		return errors.Wrap(err, "invalid domain")
 	}
@@ -508,7 +476,7 @@ func runTrunkCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create trunk")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTrunkGet() *cobra.Command {
@@ -523,7 +491,7 @@ func cmdTrunkGet() *cobra.Command {
 }
 
 func runTrunkGet(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Trunk ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Trunk ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid trunk ID")
 	}
@@ -538,7 +506,7 @@ func runTrunkGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve trunk")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTrunkList() *cobra.Command {
@@ -558,7 +526,7 @@ func cmdTrunkList() *cobra.Command {
 }
 
 func runTrunkList(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -591,7 +559,7 @@ func runTrunkList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve trunks")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTrunkUpdate() *cobra.Command {
@@ -611,7 +579,7 @@ func cmdTrunkUpdate() *cobra.Command {
 }
 
 func runTrunkUpdate(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Trunk ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Trunk ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid trunk ID")
 	}
@@ -662,7 +630,7 @@ func runTrunkUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update trunk")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTrunkDelete() *cobra.Command {
@@ -677,7 +645,7 @@ func cmdTrunkDelete() *cobra.Command {
 }
 
 func runTrunkDelete(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Trunk ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Trunk ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid trunk ID")
 	}
@@ -692,5 +660,5 @@ func runTrunkDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete trunk")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

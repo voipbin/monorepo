@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gofrs/uuid"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
@@ -51,86 +50,6 @@ func captureStdout(t *testing.T, fn func()) string {
 	}
 
 	return string(out)
-}
-
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "valid",
-			value:     "a6b3cf48-2a4b-11ee-b574-2bad4f039ce5",
-			expectRes: uuid.FromStringOrNil("a6b3cf48-2a4b-11ee-b574-2bad4f039ce5"),
-		},
-		{
-			name:      "empty",
-			value:     "",
-			expectRes: uuid.Nil,
-			expectErr: "Direct ID is required",
-		},
-		{
-			name:      "not a uuid",
-			value:     "not-a-uuid",
-			expectRes: uuid.Nil,
-			expectErr: "invalid format for Direct ID: 'not-a-uuid' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetState(t)
-			viper.Set("id", tt.value)
-
-			res, err := resolveUUID("id", "Direct ID")
-			if res != tt.expectRes {
-				t.Errorf("resolveUUID() = %v, want %v", res, tt.expectRes)
-			}
-			if tt.expectErr == "" {
-				if err != nil {
-					t.Errorf("resolveUUID() error = %v", err)
-				}
-				return
-			}
-			if err == nil || err.Error() != tt.expectErr {
-				t.Errorf("resolveUUID() error = %v, want %q", err, tt.expectErr)
-			}
-		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indents with two spaces", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]any{"hash": "direct.abcdef123456"})
-		})
-		if err != nil {
-			t.Fatalf("printJSON() error = %v", err)
-		}
-
-		expect := "{\n  \"hash\": \"direct.abcdef123456\"\n}\n"
-		if out != expect {
-			t.Errorf("printJSON() wrote %q, want %q", out, expect)
-		}
-	})
-
-	t.Run("a value that cannot be marshaled is an error and prints nothing", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("printJSON() error = %v, want the marshal context", err)
-		}
-		if out != "" {
-			t.Errorf("printJSON() wrote %q, want nothing", out)
-		}
-	})
 }
 
 func Test_initCommand(t *testing.T) {

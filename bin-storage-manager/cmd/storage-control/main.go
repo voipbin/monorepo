@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -153,29 +153,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 // File commands
 
 func cmdFileCreate() *cobra.Command {
@@ -200,17 +177,17 @@ func cmdFileCreate() *cobra.Command {
 }
 
 func runFileCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
 
-	ownerID, err := resolveUUID("owner-id", "Owner ID")
+	ownerID, err := controlcli.ResolveUUID(viper.GetString("owner-id"), "Owner ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve owner ID")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve reference ID")
 	}
@@ -262,7 +239,7 @@ func runFileCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create file")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdFileGet() *cobra.Command {
@@ -284,7 +261,7 @@ func runFileGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	fileID, err := resolveUUID("id", "File ID")
+	fileID, err := controlcli.ResolveUUID(viper.GetString("id"), "File ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve file ID")
 	}
@@ -294,7 +271,7 @@ func runFileGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve file")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdFileList() *cobra.Command {
@@ -320,7 +297,7 @@ func runFileList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -349,7 +326,7 @@ func runFileList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve files")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdFileDelete() *cobra.Command {
@@ -371,7 +348,7 @@ func runFileDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	fileID, err := resolveUUID("id", "File ID")
+	fileID, err := controlcli.ResolveUUID(viper.GetString("id"), "File ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve file ID")
 	}
@@ -381,7 +358,7 @@ func runFileDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete file")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // Account commands
@@ -400,7 +377,7 @@ func cmdAccountCreate() *cobra.Command {
 }
 
 func runAccountCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -415,7 +392,7 @@ func runAccountCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountGet() *cobra.Command {
@@ -437,7 +414,7 @@ func runAccountGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	accountID, err := resolveUUID("id", "Account ID")
+	accountID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve account ID")
 	}
@@ -447,7 +424,7 @@ func runAccountGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountList() *cobra.Command {
@@ -471,7 +448,7 @@ func runAccountList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -489,7 +466,7 @@ func runAccountList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve accounts")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountDelete() *cobra.Command {
@@ -511,7 +488,7 @@ func runAccountDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	accountID, err := resolveUUID("id", "Account ID")
+	accountID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve account ID")
 	}
@@ -521,7 +498,7 @@ func runAccountDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // Recording commands
@@ -545,7 +522,7 @@ func runRecordingGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve reference ID")
 	}
@@ -555,7 +532,7 @@ func runRecordingGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve recording")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRecordingDelete() *cobra.Command {
@@ -577,7 +554,7 @@ func runRecordingDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve reference ID")
 	}

@@ -19,8 +19,8 @@ import (
 	aitool "monorepo/bin-ai-manager/models/tool"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-pipecat-manager/internal/configkeys"
-	"monorepo/bin-pipecat-manager/internal/logtest"
 	"monorepo/bin-pipecat-manager/models/pipecatcall"
 	"monorepo/bin-pipecat-manager/pkg/toolhandler"
 )

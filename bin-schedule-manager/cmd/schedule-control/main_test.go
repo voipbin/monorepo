@@ -220,28 +220,6 @@ func Test_initCache(t *testing.T) {
 	}
 }
 
-func Test_printJSON(t *testing.T) {
-	t.Run("indented output", func(t *testing.T) {
-		out := captureStdout(t, func() {
-			if err := printJSON(map[string]int{"a": 1}); err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
-		})
-
-		expect := "{\n  \"a\": 1\n}\n"
-		if out != expect {
-			t.Errorf("Wrong match.\nexpect: %q\ngot: %q", expect, out)
-		}
-	})
-
-	t.Run("unmarshalable value", func(t *testing.T) {
-		err := printJSON(make(chan int))
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-		}
-	})
-}
-
 func Test_resolveSchedule(t *testing.T) {
 	id := uuid.FromStringOrNil("6f24b566-1a03-11ef-9be0-cf12a2d0a5a8")
 	errBoom := errors.New("synthetic failure")

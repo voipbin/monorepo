@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -41,117 +40,6 @@ func resetViper(t *testing.T) {
 	t.Cleanup(viper.Reset)
 }
 
-func Test_resolveString(t *testing.T) {
-	tests := []struct {
-		name string
-
-		setValue string
-		setKey   bool
-
-		expectRes string
-		expectErr string
-	}{
-		{
-			name:      "set",
-			setKey:    true,
-			setValue:  "attended",
-			expectRes: "attended",
-		},
-		{
-			name:      "empty value",
-			setKey:    true,
-			setValue:  "",
-			expectErr: "Transfer type is required",
-		},
-		{
-			name:      "key not set",
-			expectErr: "Transfer type is required",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetViper(t)
-			if tt.setKey {
-				viper.Set("transfer-type", tt.setValue)
-			}
-
-			res, err := resolveString("transfer-type", "Transfer type")
-			if tt.expectErr != "" {
-				if err == nil || err.Error() != tt.expectErr {
-					t.Fatalf("expected error %q, got: %v", tt.expectErr, err)
-				}
-				if res != "" {
-					t.Errorf("expected empty result on error, got: %q", res)
-				}
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("expected: %q, got: %q", tt.expectRes, res)
-			}
-		})
-	}
-}
-
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "valid",
-			value:     "5a6d1c2e-0001-11ee-9a11-000000000001",
-			expectRes: uuid.FromStringOrNil("5a6d1c2e-0001-11ee-9a11-000000000001"),
-		},
-		{
-			name:      "empty",
-			value:     "",
-			expectRes: uuid.Nil,
-			expectErr: "Groupcall ID is required",
-		},
-		{
-			name:      "not a uuid",
-			value:     "not-a-uuid",
-			expectRes: uuid.Nil,
-			expectErr: "invalid format for Groupcall ID: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:      "nil uuid string is rejected as invalid",
-			value:     "00000000-0000-0000-0000-000000000000",
-			expectRes: uuid.Nil,
-			expectErr: "invalid format for Groupcall ID: '00000000-0000-0000-0000-000000000000' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetViper(t)
-			viper.Set("groupcall-id", tt.value)
-
-			res, err := resolveUUID("groupcall-id", "Groupcall ID")
-			if tt.expectErr != "" {
-				if err == nil || err.Error() != tt.expectErr {
-					t.Fatalf("expected error %q, got: %v", tt.expectErr, err)
-				}
-			} else if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-
-			if res != tt.expectRes {
-				t.Errorf("expected: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
 // captureStdout runs f and returns what it wrote to os.Stdout.
 func captureStdout(t *testing.T, f func()) string {
 	t.Helper()
@@ -177,55 +65,6 @@ func captureStdout(t *testing.T, f func()) string {
 	os.Stdout = saved
 
 	return <-done
-}
-
-func Test_printJSON(t *testing.T) {
-	type sample struct {
-		Name  string `json:"name"`
-		Count int    `json:"count"`
-	}
-
-	tests := []struct {
-		name string
-
-		value any
-
-		expectOut string
-		expectErr string
-	}{
-		{
-			name:      "struct is printed with two space indent",
-			value:     &sample{Name: "alpha", Count: 2},
-			expectOut: "{\n  \"name\": \"alpha\",\n  \"count\": 2\n}\n",
-		},
-		{
-			name:      "unsupported value",
-			value:     make(chan int),
-			expectOut: "",
-			expectErr: "failed to marshal JSON",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var err error
-			out := captureStdout(t, func() {
-				err = printJSON(tt.value)
-			})
-
-			if tt.expectErr != "" {
-				if err == nil || !strings.HasPrefix(err.Error(), tt.expectErr) {
-					t.Fatalf("expected error prefix %q, got: %v", tt.expectErr, err)
-				}
-			} else if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-
-			if out != tt.expectOut {
-				t.Errorf("expected output: %q, got: %q", tt.expectOut, out)
-			}
-		})
-	}
 }
 
 func Test_cmdFlags(t *testing.T) {

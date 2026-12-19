@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"encoding/json"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -129,44 +128,6 @@ func TestCmdMigrateStatus(t *testing.T) {
 
 	if cmd.Use != "status" {
 		t.Errorf("cmdMigrateStatus().Use = %q, want %q", cmd.Use, "status")
-	}
-}
-
-func TestPrintJSON(t *testing.T) {
-	tests := []struct {
-		name    string
-		input   interface{}
-		wantErr bool
-	}{
-		{
-			name:    "simple struct",
-			input:   struct{ Name string }{"test"},
-			wantErr: false,
-		},
-		{
-			name:    "map",
-			input:   map[string]string{"key": "value"},
-			wantErr: false,
-		},
-		{
-			name:    "slice",
-			input:   []int{1, 2, 3},
-			wantErr: false,
-		},
-		{
-			name:    "nil value",
-			input:   nil,
-			wantErr: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := printJSON(tt.input)
-			if (err != nil) != tt.wantErr {
-				t.Errorf("printJSON() error = %v, wantErr %v", err, tt.wantErr)
-			}
-		})
 	}
 }
 
@@ -333,33 +294,6 @@ func TestEventSubcommands(t *testing.T) {
 
 	if !hasList {
 		t.Error("event command missing 'list' subcommand")
-	}
-}
-
-func TestPrintJSON_Output(t *testing.T) {
-	// Capture output by redirecting stdout is complex in Go,
-	// so we test that printJSON produces valid JSON
-	data := map[string]interface{}{
-		"result": []map[string]string{
-			{"event_type": "activeflow_created"},
-		},
-		"next_page_token": "2024-01-15T10:30:00.123000Z",
-	}
-
-	// Marshal to verify structure
-	output, err := json.MarshalIndent(data, "", "  ")
-	if err != nil {
-		t.Fatalf("json.MarshalIndent() error = %v", err)
-	}
-
-	// Verify it's valid JSON
-	var parsed map[string]interface{}
-	if err := json.Unmarshal(output, &parsed); err != nil {
-		t.Fatalf("json.Unmarshal() error = %v, output was not valid JSON", err)
-	}
-
-	if parsed["next_page_token"] != "2024-01-15T10:30:00.123000Z" {
-		t.Errorf("parsed next_page_token = %v, want %v", parsed["next_page_token"], "2024-01-15T10:30:00.123000Z")
 	}
 }
 

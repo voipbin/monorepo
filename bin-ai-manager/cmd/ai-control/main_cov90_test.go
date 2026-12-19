@@ -185,44 +185,6 @@ func Test_commandFlags_Contract(t *testing.T) {
 	}
 }
 
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name      string
-		value     string
-		expectErr string
-	}{
-		{"missing", "", "Customer ID is required"},
-		{"malformed", "not-a-uuid", "is not a valid UUID"},
-		{"nil uuid is not a valid id", "00000000-0000-0000-0000-000000000000", "is not a valid UUID"},
-		{"valid", "5c9d8f40-7a31-11f1-9b22-4f1c0a6e3d11", ""},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetGlobalState(t)
-			viper.Set("customer-id", tt.value)
-
-			res, err := resolveUUID("customer-id", "Customer ID")
-			if tt.expectErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
-					t.Fatalf("expected an error containing %q, got: %v", tt.expectErr, err)
-				}
-				if res.String() != "00000000-0000-0000-0000-000000000000" {
-					t.Errorf("expected the nil uuid with an error, got: %s", res)
-				}
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			if res.String() != tt.value {
-				t.Errorf("expected %s, got %s", tt.value, res)
-			}
-		})
-	}
-}
-
 func Test_printJSON_UnserializableValue(t *testing.T) {
 	if err := printJSON(make(chan int)); err == nil {
 		t.Errorf("expected an error for a value that cannot be serialized, got nil")

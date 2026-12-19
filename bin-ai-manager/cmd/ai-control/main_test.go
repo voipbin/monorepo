@@ -150,6 +150,41 @@ func Test_printJSON_HidesEndpointCiphertext(t *testing.T) {
 	}
 }
 
+// a list result (the list command) is cleared the same way as a single AI.
+func Test_printJSON_HidesEndpointCiphertext_List(t *testing.T) {
+	orig := os.Stdout
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("could not create a pipe: %v", err)
+	}
+	os.Stdout = w
+	defer func() { os.Stdout = orig }()
+
+	list := []*ai.AI{
+		{EngineBaseURL: "https://llm-a.example.com", EngineBaseKeyEnc: []byte("cipher-sentinel-a"), EngineBaseKey: "plain-sentinel-a"},
+		{EngineBaseURL: "https://llm-b.example.com", EngineBaseKeyEnc: []byte("cipher-sentinel-b"), EngineBaseKey: "plain-sentinel-b"},
+	}
+	errPrint := printJSON(list)
+	_ = w.Close()
+	os.Stdout = orig
+
+	out, _ := io.ReadAll(r)
+	if errPrint != nil {
+		t.Fatalf("unexpected error: %v", errPrint)
+	}
+	for _, secret := range []string{"cipher-sentinel-a", "cipher-sentinel-b", "plain-sentinel-a", "plain-sentinel-b", "Y2lwaGVyLXNlbnRpbmVsLWE=", "Y2lwaGVyLXNlbnRpbmVsLWI="} {
+		if strings.Contains(string(out), secret) {
+			t.Errorf("the output carries key material %q: %s", secret, out)
+		}
+	}
+	if !strings.Contains(string(out), "https://llm-a.example.com") || !strings.Contains(string(out), "https://llm-b.example.com") {
+		t.Errorf("the urls must be printed: %s", out)
+	}
+	if list[0].EngineBaseKeyEnc == nil || list[1].EngineBaseKey == "" {
+		t.Errorf("the input list must stay untouched")
+	}
+}
+
 // keyArg maps the table's empty key to an omitted flag, like the update command does.
 func keyArg(s string) *string { return engineKeyFlag(s) }
 

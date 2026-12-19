@@ -1,12 +1,8 @@
 package main
 
 import (
-	"io"
-	"os"
-	"strings"
 	"testing"
 
-	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -25,107 +21,6 @@ func resetState(t *testing.T) {
 		viper.Reset()
 		logrus.SetFormatter(prevFormatter)
 		logrus.SetLevel(prevLevel)
-	})
-}
-
-// captureStdout returns what fn prints to the standard output.
-func captureStdout(t *testing.T, fn func()) string {
-	t.Helper()
-
-	orig := os.Stdout
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("could not create a pipe: %v", err)
-	}
-	os.Stdout = w
-	t.Cleanup(func() { os.Stdout = orig })
-
-	fn()
-
-	_ = w.Close()
-	os.Stdout = orig
-	out, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatalf("could not read the captured output: %v", err)
-	}
-
-	return string(out)
-}
-
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "valid",
-			value:     "a6b3cf48-2a4b-11ee-b574-2bad4f039ce5",
-			expectRes: uuid.FromStringOrNil("a6b3cf48-2a4b-11ee-b574-2bad4f039ce5"),
-		},
-		{
-			name:      "empty",
-			value:     "",
-			expectRes: uuid.Nil,
-			expectErr: "Call ID is required",
-		},
-		{
-			name:      "not a uuid",
-			value:     "not-a-uuid",
-			expectRes: uuid.Nil,
-			expectErr: "invalid format for Call ID: 'not-a-uuid' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetState(t)
-			viper.Set("id", tt.value)
-
-			res, err := resolveUUID("id", "Call ID")
-			if tt.expectErr != "" {
-				if err == nil || err.Error() != tt.expectErr {
-					t.Errorf("Wrong match. expect error: %q, got: %v", tt.expectErr, err)
-				}
-			} else if err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
-
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indented output", func(t *testing.T) {
-		out := captureStdout(t, func() {
-			if err := printJSON(map[string]any{"id": "abc", "count": 2}); err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
-		})
-
-		expect := "{\n  \"count\": 2,\n  \"id\": \"abc\"\n}\n"
-		if out != expect {
-			t.Errorf("Wrong match.\nexpect: %q\ngot: %q", expect, out)
-		}
-	})
-
-	t.Run("unmarshalable value", func(t *testing.T) {
-		out := captureStdout(t, func() {
-			err := printJSON(make(chan int))
-			if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-				t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-			}
-		})
-
-		if out != "" {
-			t.Errorf("Wrong match. expect: no output, got: %q", out)
-		}
 	})
 }
 

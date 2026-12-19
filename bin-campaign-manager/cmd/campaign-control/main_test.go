@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"io"
 	"os"
-	"strings"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -77,89 +76,6 @@ func captureStdout(t *testing.T, f func()) string {
 	_ = w.Close()
 	os.Stdout = orig
 	return <-done
-}
-
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		value string
-
-		expectID  string
-		expectErr string
-	}{
-		{
-			name:      "empty value",
-			value:     "",
-			expectErr: "Campaign ID is required",
-		},
-		{
-			name:      "not a uuid",
-			value:     "not-a-uuid",
-			expectErr: "invalid format for Campaign ID: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:     "valid uuid",
-			value:    "11111111-2222-3333-4444-555555555555",
-			expectID: "11111111-2222-3333-4444-555555555555",
-		},
-		{
-			name:      "nil uuid is rejected",
-			value:     "00000000-0000-0000-0000-000000000000",
-			expectErr: "invalid format for Campaign ID: '00000000-0000-0000-0000-000000000000' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			isolateGlobals(t)
-			viper.Set("id", tt.value)
-
-			res, err := resolveUUID("id", "Campaign ID")
-			if tt.expectErr != "" {
-				if err == nil || err.Error() != tt.expectErr {
-					t.Errorf("Wrong error. expect: %s, got: %v", tt.expectErr, err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("unexpected error: %v", err)
-			}
-			if res.String() != tt.expectID {
-				t.Errorf("Wrong id. expect: %s, got: %s", tt.expectID, res)
-			}
-		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indents with two spaces", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]any{"name": "campaign-a", "count": 2})
-		})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-
-		expect := "{\n  \"count\": 2,\n  \"name\": \"campaign-a\"\n}\n"
-		if out != expect {
-			t.Errorf("Wrong output. expect: %q, got: %q", expect, out)
-		}
-	})
-
-	t.Run("unmarshalable value", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong error. got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("nothing must be printed on error, got: %q", out)
-		}
-	})
 }
 
 func Test_initCommand_structure(t *testing.T) {

@@ -16,8 +16,8 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
-	"monorepo/bin-pipecat-manager/internal/logtest"
 	"monorepo/bin-pipecat-manager/models/pipecatcall"
 	"monorepo/bin-pipecat-manager/models/pipecatframe"
 	"monorepo/bin-pipecat-manager/pkg/dbhandler"

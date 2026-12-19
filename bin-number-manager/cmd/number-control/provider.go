@@ -11,6 +11,7 @@ import (
 
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-number-manager/internal/config"
 	"monorepo/bin-number-manager/models/number"
 	"monorepo/bin-number-manager/pkg/dbhandler"
@@ -154,7 +155,7 @@ func runProviderList(cmd *cobra.Command, args []string) error {
 		return pkgerrors.Wrap(err, "failed to list the providers")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runProviderUpdate(cmd *cobra.Command, args []string) error {
@@ -210,5 +211,5 @@ func runProviderUpdate(cmd *cobra.Command, args []string) error {
 		return pkgerrors.Wrap(err, "failed to update the provider")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -83,53 +82,6 @@ func resetControlState(t *testing.T) {
 	})
 }
 
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "valid uuid",
-			value:     "7c5d2f0e-b0b1-11ee-8d3a-6b1f4c2a9e01",
-			expectRes: uuid.FromStringOrNil("7c5d2f0e-b0b1-11ee-8d3a-6b1f4c2a9e01"),
-		},
-		{
-			name:      "empty value",
-			value:     "",
-			expectRes: uuid.Nil,
-			expectErr: "Customer ID is required",
-		},
-		{
-			name:      "malformed value",
-			value:     "not-a-uuid",
-			expectRes: uuid.Nil,
-			expectErr: "invalid format for Customer ID: 'not-a-uuid' is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetControlState(t)
-			viper.Set("flag-x", tt.value)
-
-			res, err := resolveUUID("flag-x", "Customer ID")
-			if tt.expectErr == "" && err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-			if tt.expectErr != "" && (err == nil || err.Error() != tt.expectErr) {
-				t.Fatalf("Wrong match. expect: %s, got: %v", tt.expectErr, err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
 // captureStdout runs fn and returns what it wrote to os.Stdout.
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
@@ -154,34 +106,6 @@ func captureStdout(t *testing.T, fn func()) string {
 		t.Fatalf("Could not read the pipe. err: %v", errRead)
 	}
 	return string(out)
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indents the value", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]int{"a": 1})
-		})
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-		if out != "{\n  \"a\": 1\n}\n" {
-			t.Errorf("Wrong match. expect: indented json, got: %q", out)
-		}
-	})
-
-	t.Run("value that cannot be marshaled", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Fatalf("Wrong match. expect: failed to marshal JSON, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("Wrong match. expect: no output, got: %q", out)
-		}
-	})
 }
 
 func Test_commandFlags(t *testing.T) {

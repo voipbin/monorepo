@@ -14,9 +14,9 @@ import (
 	"github.com/sirupsen/logrus"
 	"go.uber.org/mock/gomock"
 
-	"monorepo/bin-billing-manager/internal/logtest"
 	"monorepo/bin-billing-manager/pkg/accounthandler"
 	"monorepo/bin-billing-manager/pkg/paddlehandler"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const (

@@ -11,7 +11,7 @@ import (
 	gomock "go.uber.org/mock/gomock"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
-	"monorepo/bin-pipecat-manager/internal/logtest"
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-pipecat-manager/models/pipecatcall"
 )
 
