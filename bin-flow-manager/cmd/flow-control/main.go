@@ -20,6 +20,7 @@ import (
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -113,29 +114,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func parseActions(actionsStr string) ([]action.Action, error) {
 	if actionsStr == "" {
 		return []action.Action{}, nil
@@ -168,7 +146,7 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -204,7 +182,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create flow")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -226,7 +204,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	flowID, err := resolveUUID("id", "Flow ID")
+	flowID, err := controlcli.ResolveUUID(viper.GetString("id"), "Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve flow ID")
 	}
@@ -236,7 +214,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve flow")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -261,7 +239,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -284,7 +262,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve flows")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdate() *cobra.Command {
@@ -310,7 +288,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	flowID, err := resolveUUID("id", "Flow ID")
+	flowID, err := controlcli.ResolveUUID(viper.GetString("id"), "Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve flow ID")
 	}
@@ -346,7 +324,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update flow")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateActions() *cobra.Command {
@@ -369,7 +347,7 @@ func runUpdateActions(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	flowID, err := resolveUUID("id", "Flow ID")
+	flowID, err := controlcli.ResolveUUID(viper.GetString("id"), "Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve flow ID")
 	}
@@ -389,7 +367,7 @@ func runUpdateActions(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update flow actions")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -411,7 +389,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Flow ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve flow ID")
 	}
@@ -421,7 +399,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete flow")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdActionGet() *cobra.Command {
@@ -444,12 +422,12 @@ func runActionGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	flowID, err := resolveUUID("flow-id", "Flow ID")
+	flowID, err := controlcli.ResolveUUID(viper.GetString("flow-id"), "Flow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve flow ID")
 	}
 
-	actionID, err := resolveUUID("action-id", "Action ID")
+	actionID, err := controlcli.ResolveUUID(viper.GetString("action-id"), "Action ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve action ID")
 	}
@@ -459,5 +437,5 @@ func runActionGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve action")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

@@ -11,7 +11,7 @@ import (
 
 	"github.com/gofrs/uuid"
 
-	"monorepo/bin-message-manager/internal/logtest"
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-message-manager/pkg/requestexternal"
 )
 

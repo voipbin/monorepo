@@ -16,8 +16,8 @@ import (
 	"testing"
 	"time"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/pkg/mcpschema"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const (

@@ -16,9 +16,9 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus/testutil"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/models/mcpserver"
 	"monorepo/bin-ai-manager/pkg/mcpserverhandler"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const (

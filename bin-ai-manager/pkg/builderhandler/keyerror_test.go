@@ -12,11 +12,11 @@ import (
 	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-ai-manager/internal/config"
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/models/builder"
 	"monorepo/bin-ai-manager/models/flowbuilder"
 	"monorepo/bin-ai-manager/pkg/cachehandler"
 	cerrors "monorepo/bin-common-handler/models/errors"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const testKeyText = "sk-synthetic-not-a-real-key"

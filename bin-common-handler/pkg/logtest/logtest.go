@@ -118,3 +118,15 @@ func (c *Capture) AssertField(t *testing.T, key string) {
 		t.Errorf("the log must keep the field %q", key)
 	}
 }
+
+// Count returns the number of captured entries of the given level.
+func (c *Capture) Count(level logrus.Level) int {
+	n := 0
+	for _, e := range c.hook.AllEntries() {
+		if e.Level == level {
+			n++
+		}
+	}
+
+	return n
+}

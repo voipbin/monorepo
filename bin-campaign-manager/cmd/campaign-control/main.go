@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
@@ -17,6 +16,7 @@ import (
 	"monorepo/bin-campaign-manager/pkg/outplanhandler"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -109,29 +109,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdCreate() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -155,7 +132,7 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -165,12 +142,12 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("name is required")
 	}
 
-	outplanID, err := resolveUUID("outplan-id", "Outplan ID")
+	outplanID, err := controlcli.ResolveUUID(viper.GetString("outplan-id"), "Outplan ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve outplan ID")
 	}
 
-	outdialID, err := resolveUUID("outdial-id", "Outdial ID")
+	outdialID, err := controlcli.ResolveUUID(viper.GetString("outdial-id"), "Outdial ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve outdial ID")
 	}
@@ -208,7 +185,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create campaign")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -230,7 +207,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	campaignID, err := resolveUUID("id", "Campaign ID")
+	campaignID, err := controlcli.ResolveUUID(viper.GetString("id"), "Campaign ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve campaign ID")
 	}
@@ -240,7 +217,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve campaign")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -264,7 +241,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -282,7 +259,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve campaigns")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateBasicInfo() *cobra.Command {
@@ -309,7 +286,7 @@ func runUpdateBasicInfo(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Campaign ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Campaign ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve campaign ID")
 	}
@@ -357,7 +334,7 @@ func runUpdateBasicInfo(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update campaign basic info")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateStatus() *cobra.Command {
@@ -380,7 +357,7 @@ func runUpdateStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Campaign ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Campaign ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve campaign ID")
 	}
@@ -390,7 +367,7 @@ func runUpdateStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update campaign status")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -412,7 +389,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Campaign ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Campaign ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve campaign ID")
 	}
@@ -422,5 +399,5 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete campaign")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

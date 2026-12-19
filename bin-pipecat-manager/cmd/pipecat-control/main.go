@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
 	"monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -22,7 +22,6 @@ import (
 	"monorepo/bin-pipecat-manager/pkg/pipecatcallhandler"
 	"monorepo/bin-pipecat-manager/pkg/toolhandler"
 
-	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -109,29 +108,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdGet() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "get",
@@ -151,7 +127,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Pipecatcall ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Pipecatcall ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve pipecatcall ID")
 	}
@@ -161,7 +137,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve pipecatcall")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdStart() *cobra.Command {
@@ -193,17 +169,17 @@ func runStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Pipecatcall ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Pipecatcall ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve pipecatcall ID")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
 
-	activeflowID, err := resolveUUID("activeflow-id", "Activeflow ID")
+	activeflowID, err := controlcli.ResolveUUID(viper.GetString("activeflow-id"), "Activeflow ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve activeflow ID")
 	}
@@ -214,7 +190,7 @@ func runStart(cmd *cobra.Command, args []string) error {
 	}
 	referenceType := pipecatcall.ReferenceType(referenceTypeStr)
 
-	referenceID, err := resolveUUID("reference-id", "Reference ID")
+	referenceID, err := controlcli.ResolveUUID(viper.GetString("reference-id"), "Reference ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve reference ID")
 	}
@@ -250,7 +226,7 @@ func runStart(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to start pipecatcall")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdTerminate() *cobra.Command {
@@ -272,7 +248,7 @@ func runTerminate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Pipecatcall ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Pipecatcall ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve pipecatcall ID")
 	}
@@ -282,7 +258,7 @@ func runTerminate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to terminate pipecatcall")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdSendMessage() *cobra.Command {
@@ -308,7 +284,7 @@ func runSendMessage(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	id, err := resolveUUID("id", "Pipecatcall ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Pipecatcall ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve pipecatcall ID")
 	}
@@ -331,5 +307,5 @@ func runSendMessage(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to send message")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

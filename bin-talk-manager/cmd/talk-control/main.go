@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 
@@ -14,6 +13,7 @@ import (
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -100,29 +100,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 // ============ Chat Commands ============
 
 func cmdChat() *cobra.Command {
@@ -154,7 +131,7 @@ func cmdChatCreate() *cobra.Command {
 }
 
 func runChatCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -169,7 +146,7 @@ func runChatCreate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("creator type is required")
 	}
 
-	creatorID, err := resolveUUID("creator-id", "Creator ID")
+	creatorID, err := controlcli.ResolveUUID(viper.GetString("creator-id"), "Creator ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve creator ID")
 	}
@@ -193,7 +170,7 @@ func runChatCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create chat")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdChatGet() *cobra.Command {
@@ -215,7 +192,7 @@ func runChatGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	chatID, err := resolveUUID("id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -225,7 +202,7 @@ func runChatGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve chat")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdChatList() *cobra.Command {
@@ -249,7 +226,7 @@ func runChatList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -266,7 +243,7 @@ func runChatList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to list chats")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdChatUpdate() *cobra.Command {
@@ -290,7 +267,7 @@ func runChatUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	chatID, err := resolveUUID("id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -313,7 +290,7 @@ func runChatUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update chat")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdChatDelete() *cobra.Command {
@@ -335,7 +312,7 @@ func runChatDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	chatID, err := resolveUUID("id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -345,7 +322,7 @@ func runChatDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete chat")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // ============ Message Commands ============
@@ -383,7 +360,7 @@ func runMessageCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	chatID, err := resolveUUID("chat-id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("chat-id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -393,7 +370,7 @@ func runMessageCreate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("owner type is required")
 	}
 
-	ownerID, err := resolveUUID("owner-id", "Owner ID")
+	ownerID, err := controlcli.ResolveUUID(viper.GetString("owner-id"), "Owner ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve owner ID")
 	}
@@ -410,7 +387,7 @@ func runMessageCreate(cmd *cobra.Command, args []string) error {
 
 	var parentID *uuid.UUID
 	if viper.IsSet("parent-id") {
-		pid, err := resolveUUID("parent-id", "Parent ID")
+		pid, err := controlcli.ResolveUUID(viper.GetString("parent-id"), "Parent ID")
 		if err != nil {
 			return errors.Wrap(err, "failed to resolve parent ID")
 		}
@@ -432,7 +409,7 @@ func runMessageCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create message")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdMessageGet() *cobra.Command {
@@ -454,7 +431,7 @@ func runMessageGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	messageID, err := resolveUUID("id", "Message ID")
+	messageID, err := controlcli.ResolveUUID(viper.GetString("id"), "Message ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve message ID")
 	}
@@ -464,7 +441,7 @@ func runMessageGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve message")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdMessageList() *cobra.Command {
@@ -488,7 +465,7 @@ func runMessageList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	chatID, err := resolveUUID("chat-id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("chat-id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -505,7 +482,7 @@ func runMessageList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to list messages")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdMessageDelete() *cobra.Command {
@@ -527,7 +504,7 @@ func runMessageDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	messageID, err := resolveUUID("id", "Message ID")
+	messageID, err := controlcli.ResolveUUID(viper.GetString("id"), "Message ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve message ID")
 	}
@@ -537,7 +514,7 @@ func runMessageDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete message")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // ============ Participant Commands ============
@@ -571,7 +548,7 @@ func runParticipantAdd(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	chatID, err := resolveUUID("chat-id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("chat-id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -581,7 +558,7 @@ func runParticipantAdd(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("owner type is required")
 	}
 
-	ownerID, err := resolveUUID("owner-id", "Owner ID")
+	ownerID, err := controlcli.ResolveUUID(viper.GetString("owner-id"), "Owner ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve owner ID")
 	}
@@ -591,7 +568,7 @@ func runParticipantAdd(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to add participant")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdParticipantList() *cobra.Command {
@@ -614,12 +591,12 @@ func runParticipantList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
 
-	chatID, err := resolveUUID("chat-id", "Chat ID")
+	chatID, err := controlcli.ResolveUUID(viper.GetString("chat-id"), "Chat ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve chat ID")
 	}
@@ -629,7 +606,7 @@ func runParticipantList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to list participants")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdParticipantRemove() *cobra.Command {
@@ -652,12 +629,12 @@ func runParticipantRemove(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
 
-	participantID, err := resolveUUID("participant-id", "Participant ID")
+	participantID, err := controlcli.ResolveUUID(viper.GetString("participant-id"), "Participant ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve participant ID")
 	}
@@ -702,7 +679,7 @@ func runReactionAdd(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	messageID, err := resolveUUID("message-id", "Message ID")
+	messageID, err := controlcli.ResolveUUID(viper.GetString("message-id"), "Message ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve message ID")
 	}
@@ -717,7 +694,7 @@ func runReactionAdd(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("owner type is required")
 	}
 
-	ownerID, err := resolveUUID("owner-id", "Owner ID")
+	ownerID, err := controlcli.ResolveUUID(viper.GetString("owner-id"), "Owner ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve owner ID")
 	}
@@ -727,7 +704,7 @@ func runReactionAdd(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to add reaction")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdReactionRemove() *cobra.Command {
@@ -752,7 +729,7 @@ func runReactionRemove(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	messageID, err := resolveUUID("message-id", "Message ID")
+	messageID, err := controlcli.ResolveUUID(viper.GetString("message-id"), "Message ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve message ID")
 	}
@@ -767,7 +744,7 @@ func runReactionRemove(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("owner type is required")
 	}
 
-	ownerID, err := resolveUUID("owner-id", "Owner ID")
+	ownerID, err := controlcli.ResolveUUID(viper.GetString("owner-id"), "Owner ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve owner ID")
 	}
@@ -777,5 +754,5 @@ func runReactionRemove(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to remove reaction")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

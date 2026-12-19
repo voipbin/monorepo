@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
@@ -17,6 +16,7 @@ import (
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -109,37 +109,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func resolveString(flagName string, label string) (string, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return "", fmt.Errorf("%s is required", label)
-	}
-	return val, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdCreate() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -160,12 +129,12 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	num, err := resolveString("number", "Phone number")
+	num, err := controlcli.ResolveString(viper.GetString("number"), "Phone number")
 	if err != nil {
 		return errors.Wrap(err, "invalid phone number")
 	}
@@ -206,7 +175,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create number")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -223,7 +192,7 @@ func cmdGet() *cobra.Command {
 }
 
 func runGet(cmd *cobra.Command, args []string) error {
-	numberID, err := resolveUUID("id", "Number ID")
+	numberID, err := controlcli.ResolveUUID(viper.GetString("id"), "Number ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid number ID")
 	}
@@ -238,7 +207,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve number")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -257,7 +226,7 @@ func cmdList() *cobra.Command {
 }
 
 func runList(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -279,7 +248,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve numbers")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGetAvailable() *cobra.Command {
@@ -310,10 +279,10 @@ func runGetAvailable(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return errors.Wrap(err, "failed to get available virtual numbers")
 		}
-		return printJSON(res)
+		return controlcli.PrintJSON(res)
 	}
 
-	countryCode, err := resolveString("country-code", "Country code")
+	countryCode, err := controlcli.ResolveString(viper.GetString("country-code"), "Country code")
 	if err != nil {
 		return errors.Wrap(err, "invalid country code")
 	}
@@ -323,7 +292,7 @@ func runGetAvailable(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to get available numbers")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdate() *cobra.Command {
@@ -345,7 +314,7 @@ func cmdUpdate() *cobra.Command {
 }
 
 func runUpdate(cmd *cobra.Command, args []string) error {
-	numberID, err := resolveUUID("id", "Number ID")
+	numberID, err := controlcli.ResolveUUID(viper.GetString("id"), "Number ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid number ID")
 	}
@@ -382,7 +351,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update number")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -399,7 +368,7 @@ func cmdDelete() *cobra.Command {
 }
 
 func runDelete(cmd *cobra.Command, args []string) error {
-	numberID, err := resolveUUID("id", "Number ID")
+	numberID, err := controlcli.ResolveUUID(viper.GetString("id"), "Number ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid number ID")
 	}
@@ -414,5 +383,5 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete number")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

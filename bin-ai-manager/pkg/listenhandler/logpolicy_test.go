@@ -7,11 +7,11 @@ import (
 	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/models/aicall"
 	"monorepo/bin-ai-manager/pkg/aicallhandler"
 	"monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const logPolicySentinel = "SENTINEL-CONVERSATION-TEXT-9f3c"

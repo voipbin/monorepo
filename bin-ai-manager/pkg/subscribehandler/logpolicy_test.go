@@ -8,9 +8,9 @@ import (
 	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/pkg/messagehandler"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/logtest"
 	pmmessage "monorepo/bin-pipecat-manager/models/message"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 )

@@ -69,11 +69,3 @@ func Test_initCommand_migrate_mysql_status_invalid_dsn(t *testing.T) {
 		}
 	}
 }
-
-func Test_printJSON_unmarshalable_value(t *testing.T) {
-	// a channel cannot be encoded as JSON
-	err := printJSON(make(chan int))
-	if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-		t.Errorf("Wrong match. expect error containing: failed to marshal JSON, got: %v", err)
-	}
-}

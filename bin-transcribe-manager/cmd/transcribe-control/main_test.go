@@ -6,86 +6,17 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofrs/uuid"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 	"github.com/spf13/viper"
 )
 
-// resetViper clears the process-wide viper state, which resolveUUID and the run functions read.
+// resetViper clears the process-wide viper state, which the run functions read.
 func resetViper(t *testing.T) {
 	t.Helper()
 
 	viper.Reset()
 	t.Cleanup(viper.Reset)
-}
-
-func Test_resolveUUID(t *testing.T) {
-	valid := "b25a1e10-0000-11ee-9c11-000000000001"
-
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "valid uuid",
-			value:     valid,
-			expectRes: uuid.FromStringOrNil(valid),
-		},
-		{
-			name:      "empty value reports the label as required",
-			value:     "",
-			expectErr: "Test Label is required",
-		},
-		{
-			name:      "malformed value reports the label and the value",
-			value:     "not-a-uuid",
-			expectErr: "invalid format for Test Label: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:      "the all zero uuid is rejected like a malformed one",
-			value:     "00000000-0000-0000-0000-000000000000",
-			expectErr: "invalid format for Test Label",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetViper(t)
-			viper.Set("test-flag", tt.value)
-
-			res, err := resolveUUID("test-flag", "Test Label")
-			if tt.expectErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
-					t.Fatalf("Wrong match. expect error containing: %q, got: %v", tt.expectErr, err)
-				}
-				if res != uuid.Nil {
-					t.Errorf("Wrong match. expect: nil uuid on failure, got: %s", res)
-				}
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-
-	t.Run("unset flag is reported as required", func(t *testing.T) {
-		resetViper(t)
-
-		_, err := resolveUUID("never-set", "Unset Label")
-		if err == nil || !strings.Contains(err.Error(), "Unset Label is required") {
-			t.Errorf("Wrong match. expect error containing: %q, got: %v", "Unset Label is required", err)
-		}
-	})
 }
 
 // captureStdout runs f and returns what it wrote to os.Stdout.
@@ -109,36 +40,6 @@ func captureStdout(t *testing.T, f func()) string {
 	}
 
 	return string(out)
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indents with two spaces and ends with a newline", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]any{"id": "x1", "count": 2})
-		})
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-
-		expect := "{\n  \"count\": 2,\n  \"id\": \"x1\"\n}\n"
-		if out != expect {
-			t.Errorf("Wrong match.\nexpect: %q\ngot: %q", expect, out)
-		}
-	})
-
-	t.Run("a value that cannot be marshaled is an error and prints nothing", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("Wrong match. expect: no output, got: %q", out)
-		}
-	})
 }
 
 func Test_commandDefinitions(t *testing.T) {

@@ -3,7 +3,6 @@ package main
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"net/http"
@@ -14,6 +13,7 @@ import (
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-hook-manager/internal/config"
 	"monorepo/bin-hook-manager/pkg/servicehandler"
 
@@ -64,15 +64,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdSendEmail() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "send-email",
@@ -117,7 +108,7 @@ func runSendEmail(cmd *cobra.Command, args []string) error {
 		"payload": string(data),
 	}
 
-	return printJSON(response)
+	return controlcli.PrintJSON(response)
 }
 
 func cmdSendMessage() *cobra.Command {
@@ -164,7 +155,7 @@ func runSendMessage(cmd *cobra.Command, args []string) error {
 		"payload": string(data),
 	}
 
-	return printJSON(response)
+	return controlcli.PrintJSON(response)
 }
 
 func cmdSendConversation() *cobra.Command {
@@ -211,7 +202,7 @@ func runSendConversation(cmd *cobra.Command, args []string) error {
 		"payload": string(data),
 	}
 
-	return printJSON(response)
+	return controlcli.PrintJSON(response)
 }
 
 // getPayloadData retrieves payload data from either --data flag or --file flag

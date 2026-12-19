@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log"
 	"strings"
@@ -17,6 +16,7 @@ import (
 	"github.com/spf13/viper"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-timeline-manager/internal/config"
 	mysqlmigrations "monorepo/bin-timeline-manager/migrations/mysql"
@@ -67,15 +67,6 @@ func initCommand() *cobra.Command {
 	}))
 
 	return cmdRoot
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
 }
 
 // Event commands
@@ -141,7 +132,7 @@ func runEventList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to list events")
 	}
 
-	return printJSON(result)
+	return controlcli.PrintJSON(result)
 }
 
 // Migration commands

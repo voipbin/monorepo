@@ -9,7 +9,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-billing-manager/internal/configkeys"
-	"monorepo/bin-billing-manager/internal/logtest"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 // The suppliers read the variable of the key at the time of use, trim it, and treat an unset,

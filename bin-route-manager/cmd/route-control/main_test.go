@@ -10,7 +10,6 @@ import (
 	"testing"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gofrs/uuid"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
@@ -48,55 +47,6 @@ func executeCommand(t *testing.T, args ...string) error {
 	return cmd.Execute()
 }
 
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes   uuid.UUID
-		expectError string
-	}{
-		{
-			name:        "empty value is required",
-			value:       "",
-			expectRes:   uuid.Nil,
-			expectError: "Customer ID is required",
-		},
-		{
-			name:        "invalid format",
-			value:       "not-a-uuid",
-			expectRes:   uuid.Nil,
-			expectError: "invalid format for Customer ID: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:      "valid uuid",
-			value:     "b9d2e1a4-5c3f-4a8e-9f10-2d7c6e5b4a39",
-			expectRes: uuid.FromStringOrNil("b9d2e1a4-5c3f-4a8e-9f10-2d7c6e5b4a39"),
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Cleanup(viper.Reset)
-			viper.Set("customer-id", tt.value)
-
-			res, err := resolveUUID("customer-id", "Customer ID")
-			if tt.expectError != "" {
-				if err == nil || err.Error() != tt.expectError {
-					t.Fatalf("Wrong match. expect: %q, got: %v", tt.expectError, err)
-				}
-			} else if err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
 // captureStdout runs f and returns what it wrote to the standard output.
 func captureStdout(t *testing.T, f func()) string {
 	t.Helper()
@@ -120,36 +70,6 @@ func captureStdout(t *testing.T, f func()) string {
 	_ = w.Close()
 
 	return <-done
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("prints the indented json", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(map[string]any{"name": "route a"})
-		})
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-
-		expect := "{\n  \"name\": \"route a\"\n}\n"
-		if out != expect {
-			t.Errorf("Wrong match.\nexpect: %q\ngot: %q", expect, out)
-		}
-	})
-
-	t.Run("a value that cannot be marshaled is an error", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() {
-			err = printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: failed to marshal JSON, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("Wrong match. expect: no output, got: %q", out)
-		}
-	})
 }
 
 func Test_initCommand(t *testing.T) {

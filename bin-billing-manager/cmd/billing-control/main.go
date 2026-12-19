@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 	"time"
@@ -24,6 +23,7 @@ import (
 	"monorepo/bin-billing-manager/pkg/billinghandler"
 	"monorepo/bin-billing-manager/pkg/cachehandler"
 	"monorepo/bin-billing-manager/pkg/dbhandler"
+	"monorepo/bin-common-handler/pkg/controlcli"
 
 	_ "github.com/go-sql-driver/mysql"
 
@@ -164,7 +164,7 @@ func runAccountUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -179,7 +179,7 @@ func runAccountUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountUpdatePaymentInfo() *cobra.Command {
@@ -203,7 +203,7 @@ func runAccountUpdatePaymentInfo(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -228,7 +228,7 @@ func runAccountUpdatePaymentInfo(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update account payment info")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountUpdatePlanType() *cobra.Command {
@@ -251,7 +251,7 @@ func runAccountUpdatePlanType(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -269,7 +269,7 @@ func runAccountUpdatePlanType(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update account plan type")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountDelete() *cobra.Command {
@@ -319,7 +319,7 @@ func runAccountCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID format")
 	}
@@ -334,7 +334,7 @@ func runAccountCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runAccountGet(cmd *cobra.Command, args []string) error {
@@ -343,7 +343,7 @@ func runAccountGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -353,7 +353,7 @@ func runAccountGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runAccountList(cmd *cobra.Command, args []string) error {
@@ -380,7 +380,7 @@ func runAccountList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve accounts")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runAccountDelete(cmd *cobra.Command, args []string) error {
@@ -389,7 +389,7 @@ func runAccountDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -399,7 +399,7 @@ func runAccountDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runAccountAddBalance(cmd *cobra.Command, args []string) error {
@@ -408,7 +408,7 @@ func runAccountAddBalance(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -423,7 +423,7 @@ func runAccountAddBalance(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to add balance")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runAccountSubtractBalance(cmd *cobra.Command, args []string) error {
@@ -432,7 +432,7 @@ func runAccountSubtractBalance(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -447,7 +447,7 @@ func runAccountSubtractBalance(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to subtract balance")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountAddTokens() *cobra.Command {
@@ -484,7 +484,7 @@ func runAccountAddTokens(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -499,7 +499,7 @@ func runAccountAddTokens(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to add tokens")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runAccountSubtractTokens(cmd *cobra.Command, args []string) error {
@@ -508,7 +508,7 @@ func runAccountSubtractTokens(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -523,7 +523,7 @@ func runAccountSubtractTokens(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to subtract tokens")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccountSetStatus() *cobra.Command {
@@ -546,7 +546,7 @@ func runAccountSetStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Account ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid account ID format")
 	}
@@ -569,7 +569,7 @@ func runAccountSetStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to set account status")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // Billing commands
@@ -609,7 +609,7 @@ func runBillingGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	targetID, err := resolveUUID("id", "Billing ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Billing ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid billing ID format")
 	}
@@ -619,7 +619,7 @@ func runBillingGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve billing")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runBillingList(cmd *cobra.Command, args []string) error {
@@ -654,7 +654,7 @@ func runBillingList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve billings")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 // Handler initialization
@@ -764,28 +764,5 @@ func runTopUpRun(cmd *cobra.Command, args []string) error {
 	}
 
 	fmt.Printf("\nProcessed %d accounts.\n", processed)
-	return nil
-}
-
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
 	return nil
 }

@@ -16,8 +16,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 
-	"monorepo/bin-billing-manager/internal/logtest"
 	"monorepo/bin-billing-manager/models/account"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const (

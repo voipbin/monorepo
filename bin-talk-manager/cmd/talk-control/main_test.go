@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/gofrs/uuid"
 	"github.com/spf13/viper"
 )
 
@@ -45,39 +44,6 @@ func execute(t *testing.T, args ...string) error {
 	return root.Execute()
 }
 
-func Test_resolveUUID(t *testing.T) {
-	tests := []struct {
-		name  string
-		value string
-
-		wantID  uuid.UUID
-		wantErr string
-	}{
-		{"empty", "", uuid.Nil, "Customer ID is required"},
-		{"not a uuid", "not-a-uuid", uuid.Nil, "invalid format for Customer ID: 'not-a-uuid' is not a valid UUID"},
-		{"valid", "5e4a0680-804e-11ec-8477-2fea5968d85b", uuid.FromStringOrNil("5e4a0680-804e-11ec-8477-2fea5968d85b"), ""},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			viper.Reset()
-			t.Cleanup(viper.Reset)
-			viper.Set("customer-id", tt.value)
-
-			got, err := resolveUUID("customer-id", "Customer ID")
-			if tt.wantErr != "" {
-				if err == nil || err.Error() != tt.wantErr {
-					t.Fatalf("error = %v, want %q", err, tt.wantErr)
-				}
-				return
-			}
-			if err != nil || got != tt.wantID {
-				t.Errorf("resolveUUID() = %v, %v, want %v", got, err, tt.wantID)
-			}
-		})
-	}
-}
-
 // captureStdout runs fn and returns what it wrote to the standard output.
 func captureStdout(t *testing.T, fn func()) string {
 	t.Helper()
@@ -100,35 +66,6 @@ func captureStdout(t *testing.T, fn func()) string {
 	}
 
 	return buf.String()
-}
-
-func Test_printJSON(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(map[string]any{"name": "chat", "members": []int{1, 2}})
-	})
-	if err != nil {
-		t.Fatalf("printJSON() error = %v", err)
-	}
-
-	want := "{\n  \"members\": [\n    1,\n    2\n  ],\n  \"name\": \"chat\"\n}\n"
-	if out != want {
-		t.Errorf("output = %q, want %q", out, want)
-	}
-}
-
-func Test_printJSON_error(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(make(chan int))
-	})
-
-	if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-		t.Errorf("error = %v, want a marshal failure", err)
-	}
-	if out != "" {
-		t.Errorf("output = %q, want nothing to be printed", out)
-	}
 }
 
 func Test_chatCreate_validation_error(t *testing.T) {

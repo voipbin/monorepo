@@ -1,12 +1,9 @@
 package main
 
 import (
-	"io"
-	"os"
 	"strings"
 	"testing"
 
-	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -30,135 +27,6 @@ func setViperKeys(t *testing.T, keys map[string]any) {
 			}
 			viper.Set(key, nil)
 		})
-	}
-}
-
-func Test_resolveUUID(t *testing.T) {
-	validID := "9d8e7f60-0000-4000-8000-000000000001"
-
-	tests := []struct {
-		name      string
-		value     string
-		expectID  uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "empty",
-			value:     "",
-			expectID:  uuid.Nil,
-			expectErr: "Customer ID is required",
-		},
-		{
-			name:      "not a uuid",
-			value:     "not-a-uuid",
-			expectID:  uuid.Nil,
-			expectErr: "invalid format for Customer ID: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:     "valid",
-			value:    validID,
-			expectID: uuid.FromStringOrNil(validID),
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			setViperKeys(t, map[string]any{"resolve-uuid-key": tt.value})
-
-			res, err := resolveUUID("resolve-uuid-key", "Customer ID")
-			if res != tt.expectID {
-				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectID, res)
-			}
-			if tt.expectErr == "" {
-				if err != nil {
-					t.Errorf("Wrong match. expect: ok, got: %v", err)
-				}
-				return
-			}
-			if err == nil || err.Error() != tt.expectErr {
-				t.Errorf("Wrong match. expect: %q, got: %v", tt.expectErr, err)
-			}
-		})
-	}
-}
-
-func Test_resolveString(t *testing.T) {
-	tests := []struct {
-		name      string
-		value     string
-		expectErr string
-	}{
-		{name: "empty", value: "", expectErr: "Email is required"},
-		{name: "value", value: "customer-a@example.com"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			setViperKeys(t, map[string]any{"resolve-string-key": tt.value})
-
-			res, err := resolveString("resolve-string-key", "Email")
-			if tt.expectErr != "" {
-				if res != "" || err == nil || err.Error() != tt.expectErr {
-					t.Errorf("Wrong match. expect: %q, got: %q, %v", tt.expectErr, res, err)
-				}
-				return
-			}
-			if err != nil || res != tt.value {
-				t.Errorf("Wrong match. expect: %q, got: %q, %v", tt.value, res, err)
-			}
-		})
-	}
-}
-
-func captureStdout(t *testing.T, fn func()) string {
-	t.Helper()
-
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("could not create the pipe. err: %v", err)
-	}
-
-	old := os.Stdout
-	os.Stdout = w
-	defer func() { os.Stdout = old }()
-
-	fn()
-
-	if err := w.Close(); err != nil {
-		t.Fatalf("could not close the pipe. err: %v", err)
-	}
-	out, err := io.ReadAll(r)
-	if err != nil {
-		t.Fatalf("could not read the pipe. err: %v", err)
-	}
-	return string(out)
-}
-
-func Test_printJSON(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(map[string]any{"name": "customer A", "count": 2})
-	})
-	if err != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", err)
-	}
-
-	expect := "{\n  \"count\": 2,\n  \"name\": \"customer A\"\n}\n"
-	if out != expect {
-		t.Errorf("Wrong match. expect: %q, got: %q", expect, out)
-	}
-}
-
-func Test_printJSON_marshalError(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(make(chan int))
-	})
-	if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-		t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-	}
-	if out != "" {
-		t.Errorf("Wrong match. expect: no output, got: %q", out)
 	}
 }
 

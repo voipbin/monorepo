@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
-	"fmt"
 	"log"
 
 	"monorepo/bin-agent-manager/internal/config"
@@ -16,6 +15,7 @@ import (
 	commonaddress "monorepo/bin-common-handler/models/address"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -114,37 +114,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func resolveString(flagName string, label string) (string, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return "", fmt.Errorf("%s is required", label)
-	}
-	return val, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdCreate() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -164,17 +133,17 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	username, err := resolveString("username", "Username")
+	username, err := controlcli.ResolveString(viper.GetString("username"), "Username")
 	if err != nil {
 		return errors.Wrap(err, "invalid username")
 	}
 
-	password, err := resolveString("password", "Password")
+	password, err := controlcli.ResolveString(viper.GetString("password"), "Password")
 	if err != nil {
 		return errors.Wrap(err, "invalid password")
 	}
@@ -200,7 +169,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create agent")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -217,7 +186,7 @@ func cmdGet() *cobra.Command {
 }
 
 func runGet(cmd *cobra.Command, args []string) error {
-	agentID, err := resolveUUID("id", "Agent ID")
+	agentID, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
@@ -232,7 +201,7 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve agent")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdList() *cobra.Command {
@@ -251,7 +220,7 @@ func cmdList() *cobra.Command {
 }
 
 func runList(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -274,7 +243,7 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve agents")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdatePermission() *cobra.Command {
@@ -292,7 +261,7 @@ func cmdUpdatePermission() *cobra.Command {
 }
 
 func runUpdatePermission(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Agent ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
@@ -307,7 +276,7 @@ func runUpdatePermission(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update agent permission")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdatePassword() *cobra.Command {
@@ -325,12 +294,12 @@ func cmdUpdatePassword() *cobra.Command {
 }
 
 func runUpdatePassword(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Agent ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
 
-	password, err := resolveString("password", "Password")
+	password, err := controlcli.ResolveString(viper.GetString("password"), "Password")
 	if err != nil {
 		return errors.Wrap(err, "invalid password")
 	}
@@ -345,7 +314,7 @@ func runUpdatePassword(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update agent password")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -362,7 +331,7 @@ func cmdDelete() *cobra.Command {
 }
 
 func runDelete(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Agent ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
@@ -377,7 +346,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete agent")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdLogin() *cobra.Command {
@@ -395,12 +364,12 @@ func cmdLogin() *cobra.Command {
 }
 
 func runLogin(cmd *cobra.Command, args []string) error {
-	username, err := resolveString("username", "Username")
+	username, err := controlcli.ResolveString(viper.GetString("username"), "Username")
 	if err != nil {
 		return errors.Wrap(err, "invalid username")
 	}
 
-	password, err := resolveString("password", "Password")
+	password, err := controlcli.ResolveString(viper.GetString("password"), "Password")
 	if err != nil {
 		return errors.Wrap(err, "invalid password")
 	}
@@ -415,7 +384,7 @@ func runLogin(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to authenticate agent")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateBasicInfo() *cobra.Command {
@@ -435,7 +404,7 @@ func cmdUpdateBasicInfo() *cobra.Command {
 }
 
 func runUpdateBasicInfo(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Agent ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
@@ -475,7 +444,7 @@ func runUpdateBasicInfo(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update agent basic info")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateAddresses() *cobra.Command {
@@ -493,12 +462,12 @@ func cmdUpdateAddresses() *cobra.Command {
 }
 
 func runUpdateAddresses(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Agent ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
 
-	addressesStr, err := resolveString("addresses", "Addresses")
+	addressesStr, err := controlcli.ResolveString(viper.GetString("addresses"), "Addresses")
 	if err != nil {
 		return errors.Wrap(err, "invalid addresses")
 	}
@@ -518,7 +487,7 @@ func runUpdateAddresses(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update agent addresses")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateStatus() *cobra.Command {
@@ -536,12 +505,12 @@ func cmdUpdateStatus() *cobra.Command {
 }
 
 func runUpdateStatus(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Agent ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
 
-	statusStr, err := resolveString("status", "Status")
+	statusStr, err := controlcli.ResolveString(viper.GetString("status"), "Status")
 	if err != nil {
 		return errors.Wrap(err, "invalid status")
 	}
@@ -556,7 +525,7 @@ func runUpdateStatus(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update agent status")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateTagIDs() *cobra.Command {
@@ -574,12 +543,12 @@ func cmdUpdateTagIDs() *cobra.Command {
 }
 
 func runUpdateTagIDs(cmd *cobra.Command, args []string) error {
-	id, err := resolveUUID("id", "Agent ID")
+	id, err := controlcli.ResolveUUID(viper.GetString("id"), "Agent ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid agent ID")
 	}
 
-	tagIDsStr, err := resolveString("tag-ids", "Tag IDs")
+	tagIDsStr, err := controlcli.ResolveString(viper.GetString("tag-ids"), "Tag IDs")
 	if err != nil {
 		return errors.Wrap(err, "invalid tag IDs")
 	}
@@ -599,5 +568,5 @@ func runUpdateTagIDs(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update agent tag IDs")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

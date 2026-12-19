@@ -3,12 +3,12 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -20,7 +20,6 @@ import (
 	"monorepo/bin-route-manager/pkg/dbhandler"
 	"monorepo/bin-route-manager/pkg/routehandler"
 
-	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -103,29 +102,6 @@ func initRouteHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (routehand
 	return routehandler.NewRouteHandler(db, reqHandler, notifyHandler), nil
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdRouteCreate() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "create",
@@ -150,7 +126,7 @@ func runRouteCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -160,7 +136,7 @@ func runRouteCreate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("name is required")
 	}
 
-	providerID, err := resolveUUID("provider-id", "Provider ID")
+	providerID, err := controlcli.ResolveUUID(viper.GetString("provider-id"), "Provider ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve provider ID")
 	}
@@ -183,7 +159,7 @@ func runRouteCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create route")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRouteGet() *cobra.Command {
@@ -205,7 +181,7 @@ func runRouteGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	routeID, err := resolveUUID("id", "Route ID")
+	routeID, err := controlcli.ResolveUUID(viper.GetString("id"), "Route ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve route ID")
 	}
@@ -215,7 +191,7 @@ func runRouteGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve route")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRouteList() *cobra.Command {
@@ -239,7 +215,7 @@ func runRouteList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -252,7 +228,7 @@ func runRouteList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve routes")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRouteListByTarget() *cobra.Command {
@@ -275,7 +251,7 @@ func runRouteListByTarget(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -290,7 +266,7 @@ func runRouteListByTarget(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve routes")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRouteUpdate() *cobra.Command {
@@ -317,7 +293,7 @@ func runRouteUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	routeID, err := resolveUUID("id", "Route ID")
+	routeID, err := controlcli.ResolveUUID(viper.GetString("id"), "Route ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve route ID")
 	}
@@ -327,7 +303,7 @@ func runRouteUpdate(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("name is required")
 	}
 
-	providerID, err := resolveUUID("provider-id", "Provider ID")
+	providerID, err := controlcli.ResolveUUID(viper.GetString("provider-id"), "Provider ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve provider ID")
 	}
@@ -357,7 +333,7 @@ func runRouteUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update route")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRouteDelete() *cobra.Command {
@@ -379,7 +355,7 @@ func runRouteDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	routeID, err := resolveUUID("id", "Route ID")
+	routeID, err := controlcli.ResolveUUID(viper.GetString("id"), "Route ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve route ID")
 	}
@@ -389,7 +365,7 @@ func runRouteDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete route")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDialrouteList() *cobra.Command {
@@ -412,7 +388,7 @@ func runDialrouteList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to initialize handlers")
 	}
 
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -427,5 +403,5 @@ func runDialrouteList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve dialroutes")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

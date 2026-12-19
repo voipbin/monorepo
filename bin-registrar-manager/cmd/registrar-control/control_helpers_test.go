@@ -4,14 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
-	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/gofrs/uuid"
-	"github.com/spf13/viper"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-registrar-manager/models/customerdomain"
@@ -155,88 +152,4 @@ func Test_migrationTargetCustomerIDs_listErrorWrapsCause_errors(t *testing.T) {
 	if !errors.Is(err, errInjectedHelperCase) {
 		t.Errorf("Wrong match. expect: the cause to stay reachable, got: %v", err)
 	}
-}
-
-func Test_resolveUUID_errors(t *testing.T) {
-	tests := []struct {
-		name  string
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{name: "empty value", value: "", expectRes: uuid.Nil, expectErr: "case label is required"},
-		{name: "not a uuid", value: "not-a-uuid", expectRes: uuid.Nil, expectErr: "invalid format for case label: 'not-a-uuid' is not a valid UUID"},
-		{name: "the nil uuid is not accepted", value: "00000000-0000-0000-0000-000000000000", expectRes: uuid.Nil, expectErr: "invalid format for case label"},
-		{name: "valid uuid", value: "00000000-0000-4000-8000-0000000000bb", expectRes: uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000bb")},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			viper.Reset()
-			t.Cleanup(viper.Reset)
-			viper.Set("case_flag", tt.value)
-
-			res, err := resolveUUID("case_flag", "case label")
-
-			if tt.expectErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
-					t.Errorf("Wrong match. expect: %q, got: %v", tt.expectErr, err)
-				}
-			} else if err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
-func Test_resolveString_errors(t *testing.T) {
-	viper.Reset()
-	t.Cleanup(viper.Reset)
-
-	if res, err := resolveString("case_flag", "case label"); err == nil || !strings.Contains(err.Error(), "case label is required") || res != "" {
-		t.Errorf("Wrong match. expect: required error, got: %q, %v", res, err)
-	}
-
-	viper.Set("case_flag", "case value")
-	if res, err := resolveString("case_flag", "case label"); err != nil || res != "case value" {
-		t.Errorf("Wrong match. expect: case value, got: %q, %v", res, err)
-	}
-}
-
-func Test_printJSON_errors(t *testing.T) {
-	t.Run("a value that cannot be encoded is reported", func(t *testing.T) {
-		err := printJSON(make(chan int))
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-		}
-	})
-
-	t.Run("a value is printed as indented json", func(t *testing.T) {
-		origStdout := os.Stdout
-		r, w, errPipe := os.Pipe()
-		if errPipe != nil {
-			t.Fatalf("could not create a pipe: %v", errPipe)
-		}
-		os.Stdout = w
-		t.Cleanup(func() { os.Stdout = origStdout })
-
-		errPrint := printJSON(map[string]int{"count": 3})
-		_ = w.Close()
-		os.Stdout = origStdout
-
-		out, errRead := io.ReadAll(r)
-		if errRead != nil {
-			t.Fatalf("could not read the output: %v", errRead)
-		}
-		if errPrint != nil {
-			t.Errorf("Wrong match. expect: ok, got: %v", errPrint)
-		}
-		if want := "{\n  \"count\": 3\n}\n"; string(out) != want {
-			t.Errorf("Wrong match.\nexpect: %q\ngot: %q", want, string(out))
-		}
-	})
 }

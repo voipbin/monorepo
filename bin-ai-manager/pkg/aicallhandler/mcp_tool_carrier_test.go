@@ -14,7 +14,6 @@ import (
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
-	"monorepo/bin-ai-manager/internal/logtest"
 	"monorepo/bin-ai-manager/models/ai"
 	"monorepo/bin-ai-manager/models/aicall"
 	"monorepo/bin-ai-manager/models/mcpserver"
@@ -23,6 +22,7 @@ import (
 	"monorepo/bin-ai-manager/pkg/dbhandler"
 	"monorepo/bin-ai-manager/pkg/mcpserverhandler"
 	"monorepo/bin-ai-manager/pkg/mcptoolhandler"
+	"monorepo/bin-common-handler/pkg/logtest"
 )
 
 const carrierTestKeys = "1:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY="

@@ -9,8 +9,8 @@ import (
 
 	"github.com/sirupsen/logrus"
 
+	"monorepo/bin-common-handler/pkg/logtest"
 	"monorepo/bin-tts-manager/internal/configkeys"
-	"monorepo/bin-tts-manager/internal/logtest"
 )
 
 // levelOf returns the level of the first captured entry whose message contains the text, or false.

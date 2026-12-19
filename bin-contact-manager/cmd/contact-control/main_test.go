@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"io"
 	"os"
 	"reflect"
@@ -274,84 +273,5 @@ func Test_migrate_statusDSNFailure(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "could not initialize the migrator") {
 		t.Errorf("Wrong match. expect: migrator initialization failure, got: %v", err)
-	}
-}
-
-// captureStdout runs fn with os.Stdout replaced by a pipe that is drained concurrently.
-func captureStdout(t *testing.T, fn func()) string {
-	t.Helper()
-
-	orig := os.Stdout
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("Wrong match. expect: pipe, got: %v", err)
-	}
-	os.Stdout = w
-	t.Cleanup(func() { os.Stdout = orig })
-
-	done := make(chan string, 1)
-	go func() {
-		data, _ := io.ReadAll(r)
-		done <- string(data)
-	}()
-
-	fn()
-
-	if err := w.Close(); err != nil {
-		t.Fatalf("Wrong match. expect: close, got: %v", err)
-	}
-	os.Stdout = orig
-
-	return <-done
-}
-
-func Test_printJSON(t *testing.T) {
-	type sample struct {
-		Name string `json:"name"`
-		Tags []int  `json:"tags"`
-	}
-
-	tests := []struct {
-		name string
-
-		value any
-
-		expectOut string
-	}{
-		{name: "struct is indented", value: sample{Name: "alice", Tags: []int{1, 2}}, expectOut: "{\n  \"name\": \"alice\",\n  \"tags\": [\n    1,\n    2\n  ]\n}\n"},
-		{name: "nil is null", value: nil, expectOut: "null\n"},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var err error
-			out := captureStdout(t, func() {
-				err = printJSON(tt.value)
-			})
-
-			if err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
-			if out != tt.expectOut {
-				t.Errorf("Wrong match. expect: %q, got: %q", tt.expectOut, out)
-			}
-			if tt.value != nil && !json.Valid([]byte(out)) {
-				t.Errorf("Wrong match. expect: valid json, got: %q", out)
-			}
-		})
-	}
-}
-
-func Test_printJSON_marshalError(t *testing.T) {
-	var err error
-	out := captureStdout(t, func() {
-		err = printJSON(make(chan int))
-	})
-
-	if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-		t.Errorf("Wrong match. expect: marshal failure, got: %v", err)
-	}
-	if out != "" {
-		t.Errorf("Wrong match. expect: no output, got: %q", out)
 	}
 }

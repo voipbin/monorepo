@@ -3,13 +3,13 @@ package main
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log"
 	"time"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -106,7 +106,7 @@ func cmdCreate() *cobra.Command {
 }
 
 func runCreate(cmd *cobra.Command, args []string) error {
-	email, err := resolveString("email", "Email")
+	email, err := controlcli.ResolveString(viper.GetString("email"), "Email")
 	if err != nil {
 		return errors.Wrap(err, "invalid email")
 	}
@@ -130,7 +130,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create customer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdGet() *cobra.Command {
@@ -181,12 +181,12 @@ func cmdUpdate() *cobra.Command {
 }
 
 func runUpdate(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	email, err := resolveString("email", "Email")
+	email, err := controlcli.ResolveString(viper.GetString("email"), "Email")
 	if err != nil {
 		return errors.Wrap(err, "invalid email")
 	}
@@ -224,7 +224,7 @@ func runUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update customer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdUpdateBillingAccount() *cobra.Command {
@@ -242,12 +242,12 @@ func cmdUpdateBillingAccount() *cobra.Command {
 }
 
 func runUpdateBillingAccount(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	billingAccountID, err := resolveUUID("billing-account-id", "Billing Account ID")
+	billingAccountID, err := controlcli.ResolveUUID(viper.GetString("billing-account-id"), "Billing Account ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid billing account ID")
 	}
@@ -262,7 +262,7 @@ func runUpdateBillingAccount(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update customer billing account")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdDelete() *cobra.Command {
@@ -292,11 +292,11 @@ func runList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve customers")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runGet(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -311,11 +311,11 @@ func runGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve customer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func runDelete(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -330,7 +330,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete customer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdFreeze() *cobra.Command {
@@ -347,7 +347,7 @@ func cmdFreeze() *cobra.Command {
 }
 
 func runFreeze(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -362,7 +362,7 @@ func runFreeze(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to freeze customer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdRecover() *cobra.Command {
@@ -379,7 +379,7 @@ func cmdRecover() *cobra.Command {
 }
 
 func runRecover(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
@@ -394,7 +394,7 @@ func runRecover(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to recover customer")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdSetIdentityVerification() *cobra.Command {
@@ -412,12 +412,12 @@ func cmdSetIdentityVerification() *cobra.Command {
 }
 
 func runSetIdentityVerification(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Customer ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	statusStr, err := resolveString("status", "Status")
+	statusStr, err := controlcli.ResolveString(viper.GetString("status"), "Status")
 	if err != nil {
 		return errors.Wrap(err, "invalid status")
 	}
@@ -437,7 +437,7 @@ func runSetIdentityVerification(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update identity verification status")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func initHandler() (customerhandler.CustomerHandler, error) {
@@ -472,37 +472,6 @@ func initCustomerHandler(sqlDB *sql.DB, cache cachehandler.CacheHandler) (custom
 	accesskeyHandler := accesskeyhandler.NewAccesskeyHandler(reqHandler, db, notifyHandler)
 
 	return customerhandler.NewCustomerHandler(reqHandler, db, cache, notifyHandler, accesskeyHandler), nil
-}
-
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func resolveString(flagName string, label string) (string, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return "", fmt.Errorf("%s is required", label)
-	}
-	return val, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
 }
 
 // Accesskey commands
@@ -549,12 +518,12 @@ func cmdAccesskeyCreate() *cobra.Command {
 }
 
 func runAccesskeyCreate(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid customer ID")
 	}
 
-	name, err := resolveString("name", "Name")
+	name, err := controlcli.ResolveString(viper.GetString("name"), "Name")
 	if err != nil {
 		return errors.Wrap(err, "invalid name")
 	}
@@ -580,7 +549,7 @@ func runAccesskeyCreate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to create accesskey")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccesskeyGet() *cobra.Command {
@@ -597,7 +566,7 @@ func cmdAccesskeyGet() *cobra.Command {
 }
 
 func runAccesskeyGet(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Accesskey ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Accesskey ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid accesskey ID")
 	}
@@ -612,7 +581,7 @@ func runAccesskeyGet(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve accesskey")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccesskeyList() *cobra.Command {
@@ -649,7 +618,7 @@ func runAccesskeyList(cmd *cobra.Command, args []string) error {
 		if err != nil {
 			return errors.Wrap(err, "failed to retrieve accesskeys")
 		}
-		return printJSON(res)
+		return controlcli.PrintJSON(res)
 	}
 
 	filters := map[accesskey.Field]any{}
@@ -658,7 +627,7 @@ func runAccesskeyList(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to retrieve accesskeys")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccesskeyUpdate() *cobra.Command {
@@ -677,7 +646,7 @@ func cmdAccesskeyUpdate() *cobra.Command {
 }
 
 func runAccesskeyUpdate(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Accesskey ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Accesskey ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid accesskey ID")
 	}
@@ -697,7 +666,7 @@ func runAccesskeyUpdate(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to update accesskey")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }
 
 func cmdAccesskeyDelete() *cobra.Command {
@@ -714,7 +683,7 @@ func cmdAccesskeyDelete() *cobra.Command {
 }
 
 func runAccesskeyDelete(cmd *cobra.Command, args []string) error {
-	targetID, err := resolveUUID("id", "Accesskey ID")
+	targetID, err := controlcli.ResolveUUID(viper.GetString("id"), "Accesskey ID")
 	if err != nil {
 		return errors.Wrap(err, "invalid accesskey ID")
 	}
@@ -729,5 +698,5 @@ func runAccesskeyDelete(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to delete accesskey")
 	}
 
-	return printJSON(res)
+	return controlcli.PrintJSON(res)
 }

@@ -275,79 +275,6 @@ func Test_command_constructors(t *testing.T) {
 	}
 }
 
-func Test_resolveUUID(t *testing.T) {
-	validID := uuid.FromStringOrNil("6b4b2b1e-3d0c-4a6e-9b6a-0f1f2f3a4b5c")
-
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes   uuid.UUID
-		expectErr   bool
-		expectInErr []string
-	}{
-		{
-			name:      "valid uuid",
-			value:     validID.String(),
-			expectRes: validID,
-		},
-		{
-			name:        "empty value",
-			value:       "",
-			expectRes:   uuid.Nil,
-			expectErr:   true,
-			expectInErr: []string{"Customer ID is required"},
-		},
-		{
-			name:        "invalid format",
-			value:       "not-a-uuid",
-			expectRes:   uuid.Nil,
-			expectErr:   true,
-			expectInErr: []string{"invalid format for Customer ID", "not-a-uuid"},
-		},
-		{
-			name:        "nil uuid string is rejected as invalid",
-			value:       uuid.Nil.String(),
-			expectRes:   uuid.Nil,
-			expectErr:   true,
-			expectInErr: []string{"invalid format for Customer ID"},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			resetGlobalState(t)
-			viper.Set("customer-id", tt.value)
-
-			res, err := resolveUUID("customer-id", "Customer ID")
-			if (err != nil) != tt.expectErr {
-				t.Fatalf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res)
-			}
-			for _, s := range tt.expectInErr {
-				if !strings.Contains(err.Error(), s) {
-					t.Errorf("Wrong match. expect the error to contain %q, got: %v", s, err)
-				}
-			}
-		})
-	}
-}
-
-func Test_resolveUUID_unsetFlag(t *testing.T) {
-	resetGlobalState(t)
-
-	res, err := resolveUUID("never-set-flag", "Queue ID")
-	if err == nil || !strings.Contains(err.Error(), "Queue ID is required") {
-		t.Errorf("Wrong match. expect: required error, got: %v", err)
-	}
-	if res != uuid.Nil {
-		t.Errorf("Wrong match. expect: nil uuid, got: %s", res)
-	}
-}
-
 func Test_parseUUIDs(t *testing.T) {
 	id1 := uuid.FromStringOrNil("11111111-1111-4111-8111-111111111111")
 	id2 := uuid.FromStringOrNil("22222222-2222-4222-8222-222222222222")
@@ -422,37 +349,6 @@ func Test_parseUUIDs(t *testing.T) {
 				}
 			}
 		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	type item struct {
-		Name  string `json:"name"`
-		Count int    `json:"count"`
-	}
-
-	out := captureStdout(t, func() {
-		if err := printJSON(&item{Name: "queue-a", Count: 2}); err != nil {
-			t.Errorf("Wrong match. expect: ok, got: %v", err)
-		}
-	})
-
-	expect := "{\n  \"name\": \"queue-a\",\n  \"count\": 2\n}\n"
-	if out != expect {
-		t.Errorf("Wrong match.\nexpect: %q\ngot: %q", expect, out)
-	}
-}
-
-func Test_printJSON_unsupportedValue(t *testing.T) {
-	out := captureStdout(t, func() {
-		err := printJSON(make(chan int))
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: marshal error, got: %v", err)
-		}
-	})
-
-	if out != "" {
-		t.Errorf("Wrong match. nothing must be printed on failure, got: %q", out)
 	}
 }
 

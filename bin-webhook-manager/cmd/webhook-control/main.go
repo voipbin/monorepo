@@ -9,6 +9,7 @@ import (
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-common-handler/pkg/controlcli"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -21,7 +22,6 @@ import (
 	"monorepo/bin-webhook-manager/pkg/dbhandler"
 	"monorepo/bin-webhook-manager/pkg/webhookhandler"
 
-	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -107,29 +107,6 @@ func initCommand() *cobra.Command {
 	return cmdRoot
 }
 
-func resolveUUID(flagName string, label string) (uuid.UUID, error) {
-	val := viper.GetString(flagName)
-	if val == "" {
-		return uuid.Nil, fmt.Errorf("%s is required", label)
-	}
-
-	res := uuid.FromStringOrNil(val)
-	if res == uuid.Nil {
-		return uuid.Nil, fmt.Errorf("invalid format for %s: '%s' is not a valid UUID", label, val)
-	}
-
-	return res, nil
-}
-
-func printJSON(v any) error {
-	data, err := json.MarshalIndent(v, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal JSON")
-	}
-	fmt.Println(string(data))
-	return nil
-}
-
 func cmdSendToCustomer() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "send-to-customer",
@@ -146,7 +123,7 @@ func cmdSendToCustomer() *cobra.Command {
 }
 
 func runSendToCustomer(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -181,7 +158,7 @@ func runSendToCustomer(cmd *cobra.Command, args []string) error {
 		"message":     "Webhook sent to customer successfully",
 	}
 
-	return printJSON(response)
+	return controlcli.PrintJSON(response)
 }
 
 func cmdSendToURI() *cobra.Command {
@@ -202,7 +179,7 @@ func cmdSendToURI() *cobra.Command {
 }
 
 func runSendToURI(cmd *cobra.Command, args []string) error {
-	customerID, err := resolveUUID("customer-id", "Customer ID")
+	customerID, err := controlcli.ResolveUUID(viper.GetString("customer-id"), "Customer ID")
 	if err != nil {
 		return errors.Wrap(err, "failed to resolve customer ID")
 	}
@@ -245,5 +222,5 @@ func runSendToURI(cmd *cobra.Command, args []string) error {
 		"message":     "Webhook sent to URI successfully",
 	}
 
-	return printJSON(response)
+	return controlcli.PrintJSON(response)
 }

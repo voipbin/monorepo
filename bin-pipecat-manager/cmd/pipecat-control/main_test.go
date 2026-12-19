@@ -1,7 +1,6 @@
 package main
 
 import (
-	"encoding/json"
 	"io"
 	"os"
 	"strings"
@@ -10,10 +9,8 @@ import (
 	"monorepo/bin-pipecat-manager/internal/config"
 
 	"github.com/alicebob/miniredis/v2"
-	"github.com/gofrs/uuid"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"github.com/spf13/viper"
 )
 
 // testRedis is the in-memory redis server whose address is loaded into the global config.
@@ -80,96 +77,6 @@ func captureStdout(t *testing.T, f func()) string {
 	}
 
 	return string(out)
-}
-
-func Test_resolveUUID(t *testing.T) {
-	const flagName = "resolve-test-id"
-	valid := "6f1d2c3b-4a5e-4f60-8a7b-9c0d1e2f3a4b"
-
-	tests := []struct {
-		name string
-
-		value string
-
-		expectRes uuid.UUID
-		expectErr string
-	}{
-		{
-			name:      "valid uuid",
-			value:     valid,
-			expectRes: uuid.FromStringOrNil(valid),
-		},
-		{
-			name:      "empty value is required",
-			value:     "",
-			expectErr: "test label is required",
-		},
-		{
-			name:      "not a uuid",
-			value:     "not-a-uuid",
-			expectErr: "invalid format for test label: 'not-a-uuid' is not a valid UUID",
-		},
-		{
-			name:      "nil uuid string is rejected as invalid",
-			value:     "00000000-0000-0000-0000-000000000000",
-			expectErr: "is not a valid UUID",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			viper.Set(flagName, tt.value)
-
-			res, err := resolveUUID(flagName, "test label")
-			if tt.expectErr != "" {
-				if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
-					t.Fatalf("Wrong error. expect: %q, got: %v", tt.expectErr, err)
-				}
-				if res != uuid.Nil {
-					t.Errorf("Wrong result. expect: nil uuid, got: %s", res)
-				}
-				return
-			}
-
-			if err != nil {
-				t.Fatalf("Wrong error. expect: nil, got: %v", err)
-			}
-			if res != tt.expectRes {
-				t.Errorf("Wrong result. expect: %s, got: %s", tt.expectRes, res)
-			}
-		})
-	}
-}
-
-func Test_printJSON(t *testing.T) {
-	t.Run("indented json", func(t *testing.T) {
-		in := map[string]any{"id": "abc", "count": 2}
-
-		var err error
-		out := captureStdout(t, func() { err = printJSON(in) })
-		if err != nil {
-			t.Fatalf("Wrong error. expect: nil, got: %v", err)
-		}
-
-		expect, _ := json.MarshalIndent(in, "", "  ")
-		if out != string(expect)+"\n" {
-			t.Errorf("Wrong output.\nexpect: %q\ngot: %q", string(expect)+"\n", out)
-		}
-		if !strings.Contains(out, "\n  \"count\": 2") {
-			t.Errorf("Output is not indented with two spaces: %q", out)
-		}
-	})
-
-	t.Run("value that can not be marshaled", func(t *testing.T) {
-		var err error
-		out := captureStdout(t, func() { err = printJSON(make(chan int)) })
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong error. expect: failed to marshal JSON, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("Wrong output. expect: nothing, got: %q", out)
-		}
-	})
 }
 
 func Test_commandFlags(t *testing.T) {

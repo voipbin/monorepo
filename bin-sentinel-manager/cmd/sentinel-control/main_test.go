@@ -433,32 +433,6 @@ func Test_newDockerClient_invalidHost(t *testing.T) {
 	}
 }
 
-func Test_printJSON(t *testing.T) {
-	t.Run("encodes with two-space indentation", func(t *testing.T) {
-		out, err := captureStdout(t, func() error {
-			return printJSON(map[string]int{"a": 1})
-		})
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-		if out != "{\n  \"a\": 1\n}\n" {
-			t.Errorf("Wrong match. got: %q", out)
-		}
-	})
-
-	t.Run("a value that cannot be encoded returns an error and prints nothing", func(t *testing.T) {
-		out, err := captureStdout(t, func() error {
-			return printJSON(make(chan int))
-		})
-		if err == nil || !strings.Contains(err.Error(), "failed to marshal JSON") {
-			t.Errorf("Wrong match. expect: a marshal error, got: %v", err)
-		}
-		if out != "" {
-			t.Errorf("Wrong match. expect: no output, got: %q", out)
-		}
-	})
-}
-
 func Test_runContainerGet_invalidHost(t *testing.T) {
 	// the address passes config validation (non-empty) and is rejected only when the docker
 	// client is constructed, so the failure must surface before any inspect request.
