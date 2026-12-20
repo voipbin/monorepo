@@ -121,6 +121,80 @@ func Test_FlowV1ActiveflowCreate(t *testing.T) {
 	}
 }
 
+func Test_FlowV1ActiveflowCreateWithOnCompleteFlow(t *testing.T) {
+
+	tests := []struct {
+		name string
+
+		activeflowID          uuid.UUID
+		customerID            uuid.UUID
+		flowID                uuid.UUID
+		referenceType         fmactiveflow.ReferenceType
+		referenceID           uuid.UUID
+		referenceActiveflowID uuid.UUID
+		onCompleteFlowID      uuid.UUID
+
+		response *sock.Response
+
+		expectedRequest *sock.Request
+		expectedRes     *fmactiveflow.Activeflow
+	}{
+		{
+			name: "with on complete flow id",
+
+			activeflowID:          uuid.FromStringOrNil("aa847807-6cc4-4713-9dec-53a42840e74c"),
+			customerID:            uuid.FromStringOrNil("d1f87c4a-049b-11f0-8861-1b914bb9707d"),
+			flowID:                uuid.FromStringOrNil("44ebbd2e-82d8-11eb-8a4e-f7957fea9f50"),
+			referenceType:         fmactiveflow.ReferenceTypeConversation,
+			referenceID:           uuid.FromStringOrNil("447e712e-82d8-11eb-8900-7b97c080ddd8"),
+			referenceActiveflowID: uuid.FromStringOrNil("db596422-07f5-11f0-9afe-e7cd6b75aeac"),
+			onCompleteFlowID:      uuid.FromStringOrNil("5f0c1b2e-7a3d-4e8b-9c41-2d6e8f0a1b3c"),
+
+			response: &sock.Response{
+				StatusCode: 200,
+				DataType:   ContentTypeJSON,
+				Data:       []byte(`{"id":"aa847807-6cc4-4713-9dec-53a42840e74c"}`),
+			},
+
+			expectedRequest: &sock.Request{
+				URI:      "/v1/activeflows",
+				Method:   sock.RequestMethodPost,
+				DataType: ContentTypeJSON,
+				Data:     []byte(`{"id":"aa847807-6cc4-4713-9dec-53a42840e74c","customer_id":"d1f87c4a-049b-11f0-8861-1b914bb9707d","flow_id":"44ebbd2e-82d8-11eb-8a4e-f7957fea9f50","reference_type":"conversation","reference_id":"447e712e-82d8-11eb-8900-7b97c080ddd8","reference_activeflow_id":"db596422-07f5-11f0-9afe-e7cd6b75aeac","on_complete_flow_id":"5f0c1b2e-7a3d-4e8b-9c41-2d6e8f0a1b3c"}`),
+			},
+			expectedRes: &fmactiveflow.Activeflow{
+				Identity: identity.Identity{
+					ID: uuid.FromStringOrNil("aa847807-6cc4-4713-9dec-53a42840e74c"),
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			reqHandler := requestHandler{
+				sock: mockSock,
+			}
+
+			ctx := context.Background()
+
+			mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.flow-manager.request", tt.expectedRequest).Return(tt.response, nil)
+			res, err := reqHandler.FlowV1ActiveflowCreateWithOnCompleteFlow(ctx, tt.activeflowID, tt.customerID, tt.flowID, tt.referenceType, tt.referenceID, tt.referenceActiveflowID, tt.onCompleteFlowID, nil, "", "")
+			if err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+
+			if !reflect.DeepEqual(res, tt.expectedRes) {
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectedRes, res)
+			}
+		})
+	}
+}
+
 func Test_FlowV1ActiveflowGetNextAction(t *testing.T) {
 
 	tests := []struct {

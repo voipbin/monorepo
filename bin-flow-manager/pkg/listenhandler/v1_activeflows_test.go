@@ -143,6 +143,71 @@ func Test_v1ActiveflowsPost(t *testing.T) {
 	}
 }
 
+func Test_v1ActiveflowsPost_onCompleteFlowID(t *testing.T) {
+
+	tests := []struct {
+		name string
+		data string
+
+		expectedOnCompleteFlowID uuid.UUID
+	}{
+		{
+			name:                     "override set",
+			data:                     `{"customer_id":"23858d7a-049a-11f0-aa02-8f574d89004b","reference_type":"conversation","reference_id":"b66c4922-a7a4-11ec-8e1b-6765ceec0323","flow_id":"24092c98-05ee-11eb-a410-17d716ff3d61","on_complete_flow_id":"6e3f1c9a-2b7d-4a58-8d14-9c0b5e7f2a31"}`,
+			expectedOnCompleteFlowID: uuid.FromStringOrNil("6e3f1c9a-2b7d-4a58-8d14-9c0b5e7f2a31"),
+		},
+		{
+			name:                     "field omitted",
+			data:                     `{"customer_id":"23858d7a-049a-11f0-aa02-8f574d89004b","reference_type":"conversation","reference_id":"b66c4922-a7a4-11ec-8e1b-6765ceec0323","flow_id":"24092c98-05ee-11eb-a410-17d716ff3d61"}`,
+			expectedOnCompleteFlowID: uuid.Nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			mockFlowHandler := flowhandler.NewMockFlowHandler(mc)
+			mockActive := activeflowhandler.NewMockActiveflowHandler(mc)
+
+			h := &listenHandler{
+				sockHandler:       mockSock,
+				flowHandler:       mockFlowHandler,
+				activeflowHandler: mockActive,
+			}
+
+			mockActive.EXPECT().Create(
+				gomock.Any(),
+				uuid.Nil,
+				uuid.FromStringOrNil("23858d7a-049a-11f0-aa02-8f574d89004b"),
+				activeflow.ReferenceType("conversation"),
+				uuid.FromStringOrNil("b66c4922-a7a4-11ec-8e1b-6765ceec0323"),
+				uuid.Nil,
+				uuid.FromStringOrNil("24092c98-05ee-11eb-a410-17d716ff3d61"),
+				tt.expectedOnCompleteFlowID,
+				gomock.Any(),
+				gomock.Any(),
+				gomock.Any(),
+			).Return(&activeflow.Activeflow{}, nil)
+
+			res, err := h.processRequest(&sock.Request{
+				URI:      "/v1/activeflows",
+				Method:   sock.RequestMethodPost,
+				DataType: "application/json",
+				Data:     []byte(tt.data),
+			})
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if res.StatusCode != 200 {
+				t.Errorf("Wrong match. expect: 200, got: %d", res.StatusCode)
+			}
+		})
+	}
+}
+
 func Test_v1ActiveflowsGet(t *testing.T) {
 
 	tests := []struct {

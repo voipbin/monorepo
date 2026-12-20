@@ -62,9 +62,9 @@ func (h *widgetHandler) UpdateBasicInfo(
 	// RunMessageFlowAfterSessionFlow is an explicit exception to the full
 	// replace of the other PUT fields above: an omitted field (nil) keeps
 	// the widget's stored value instead of being cleared, because
-	// square-admin's widget save does not send this field yet and a full
-	// replace would silently turn an API-enabled option off on every
-	// admin save (design doc §3 item 8).
+	// existing clients do not send this field and a full replace would
+	// silently turn an API-enabled option off on every save (design doc §3
+	// item 8).
 	if runMessageFlowAfterSessionFlow != nil {
 		fields[widget.FieldRunMessageFlowAfterSessionFlow] = *runMessageFlowAfterSessionFlow
 	}
