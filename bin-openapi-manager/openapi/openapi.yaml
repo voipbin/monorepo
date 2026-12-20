@@ -2723,6 +2723,10 @@ components:
           type: integer
           description: "Session idle timeout in seconds before the session is automatically ended."
           example: 1800
+        run_message_flow_after_session_flow:
+          type: boolean
+          description: "Defaults to false. When true and both session_flow_id and message_flow_id are set, the Message Flow runs as its own activeflow immediately after the Session Flow activeflow ends."
+          example: false
         theme_config:
           $ref: '#/components/schemas/WebchatManagerWidgetThemeConfig'
         direct_hash:

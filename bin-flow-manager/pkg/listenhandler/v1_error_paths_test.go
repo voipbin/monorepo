@@ -159,7 +159,7 @@ func Test_processRequest_handlerError(t *testing.T) {
 		{
 			name: "activeflows create", method: sock.RequestMethodPost, uri: "/v1/activeflows", data: `{"id":"` + testErrID + `"}`,
 			setup: func(m *errPathMocks, err error) {
-				m.activeflow.EXPECT().Create(gomock.Any(), id, uuid.Nil, gomock.Any(), uuid.Nil, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
+				m.activeflow.EXPECT().Create(gomock.Any(), id, uuid.Nil, gomock.Any(), uuid.Nil, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
 			},
 			err: errSynthetic, expectStatus: 400,
 		},

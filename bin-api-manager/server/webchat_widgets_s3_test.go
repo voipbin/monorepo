@@ -33,7 +33,7 @@ func Test_PostWebchatWidgets_S3(t *testing.T) {
 		{name: "invalid_json", method: "POST", path: "/webchat_widgets", body: `{`, wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_JSON_BODY"},
 		{name: "invalid_theme_color", method: "POST", path: "/webchat_widgets", body: `{"name":"n","session_flow_id":"00000000-0000-4000-8000-0000000000b1","theme_config":{"header_background_color":"red"}}`, wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_THEME_CONFIG"},
 		{name: "service_error", method: "POST", path: "/webchat_widgets", body: `{"name":"n","session_flow_id":"00000000-0000-4000-8000-0000000000b1"}`, setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-			m.EXPECT().WebchatWidgetCreate(gomock.Any(), a, "n", uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000b1"), uuid.Nil, 0, nil).Return(nil, s3SvcErr())
+			m.EXPECT().WebchatWidgetCreate(gomock.Any(), a, "n", uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000b1"), uuid.Nil, 0, false, nil).Return(nil, s3SvcErr())
 		}, wantStatus: cerrors.StatusNotFound, wantReason: "S3_SVC_NOT_FOUND"},
 	})
 }
@@ -71,7 +71,7 @@ func Test_PutWebchatWidgetsId_S3(t *testing.T) {
 		{name: "invalid_json", method: "PUT", path: "/webchat_widgets/00000000-0000-4000-8000-0000000000a1", body: `{`, wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_JSON_BODY"},
 		{name: "invalid_theme_color", method: "PUT", path: "/webchat_widgets/00000000-0000-4000-8000-0000000000a1", body: `{"name":"n","session_flow_id":"00000000-0000-4000-8000-0000000000b1","theme_config":{"header_background_color":"red"}}`, wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_THEME_CONFIG"},
 		{name: "service_error", method: "PUT", path: "/webchat_widgets/00000000-0000-4000-8000-0000000000a1", body: `{"name":"n","session_flow_id":"00000000-0000-4000-8000-0000000000b1"}`, setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-			m.EXPECT().WebchatWidgetUpdate(gomock.Any(), a, s3UUID1, "n", uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000b1"), uuid.Nil, 0, nil).Return(nil, s3SvcErr())
+			m.EXPECT().WebchatWidgetUpdate(gomock.Any(), a, s3UUID1, "n", uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000b1"), uuid.Nil, 0, nil, nil).Return(nil, s3SvcErr())
 		}, wantStatus: cerrors.StatusNotFound, wantReason: "S3_SVC_NOT_FOUND"},
 	})
 }

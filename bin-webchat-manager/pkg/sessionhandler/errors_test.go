@@ -252,7 +252,7 @@ func Test_Create_errorPaths(t *testing.T) {
 		mockDB.EXPECT().SessionCreate(ctx, gomock.Any()).Return(nil)
 		mockDB.EXPECT().SessionGet(ctx, testSessionID).Return(sess, nil)
 		mockWidget.EXPECT().Get(ctx, testWidgetID).Return(&widget.Widget{SessionFlowID: flowID}, nil)
-		mockReq.EXPECT().ConversationV1ConversationCreateAndExecuteFlow(ctx, testCustomerID, flowID, cvconversation.TypeWebchat, "", gomock.Any(), gomock.Any()).Return(nil, errTestFlow)
+		mockReq.EXPECT().ConversationV1ConversationCreateAndExecuteFlow(ctx, testCustomerID, flowID, cvconversation.TypeWebchat, "", gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errTestFlow)
 		// no SessionUpdate expectation: recording the marker after a failed trigger fails the test
 
 		res, err := h.Create(ctx, uuid.Nil, testCustomerID, testWidgetID, "", "")
@@ -281,7 +281,7 @@ func Test_Create_errorPaths(t *testing.T) {
 		mockDB.EXPECT().SessionCreate(ctx, gomock.Any()).Return(nil)
 		mockDB.EXPECT().SessionGet(ctx, testSessionID).Return(sess, nil)
 		mockWidget.EXPECT().Get(ctx, testWidgetID).Return(&widget.Widget{SessionFlowID: flowID}, nil)
-		mockReq.EXPECT().ConversationV1ConversationCreateAndExecuteFlow(ctx, testCustomerID, flowID, cvconversation.TypeWebchat, "", gomock.Any(), gomock.Any()).
+		mockReq.EXPECT().ConversationV1ConversationCreateAndExecuteFlow(ctx, testCustomerID, flowID, cvconversation.TypeWebchat, "", gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(&cvconversation.Conversation{Identity: commonidentity.Identity{ID: conversationID}}, nil)
 		mockDB.EXPECT().SessionUpdate(ctx, testSessionID, map[session.Field]any{session.FieldActiveflowID: conversationID}).Return(errTestDB)
 

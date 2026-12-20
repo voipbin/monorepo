@@ -145,7 +145,7 @@ func Test_Create_errors(t *testing.T) {
 			h, m := newDBErrorTestHandler(mc)
 			tt.setup(m)
 
-			res, err := h.Create(context.Background(), dbErrID, dbErrCustomerID, activeflow.ReferenceTypeCall, uuid.Nil, uuid.Nil, dbErrFlowID, nil, "", "")
+			res, err := h.Create(context.Background(), dbErrID, dbErrCustomerID, activeflow.ReferenceTypeCall, uuid.Nil, uuid.Nil, dbErrFlowID, uuid.Nil, nil, "", "")
 			if res != nil {
 				t.Errorf("Wrong match. expect: nil result, got: %v", res)
 			}

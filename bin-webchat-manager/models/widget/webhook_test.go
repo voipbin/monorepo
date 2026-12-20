@@ -79,14 +79,15 @@ func Test_CreateWebhookEvent(t *testing.T) {
 		t.Errorf("direct_id must not be exposed. got: %v", got)
 	}
 	expect := map[string]any{
-		"id":                   "11111111-aaaa-bbbb-cccc-000000000001",
-		"customer_id":          "11111111-aaaa-bbbb-cccc-000000000002",
-		"name":                 "test widget",
-		"status":               "active",
-		"session_flow_id":      uuid.Nil.String(),
-		"message_flow_id":      uuid.Nil.String(),
-		"session_idle_timeout": float64(0),
-		"direct_hash":          "synthetic-hash",
+		"id":                                  "11111111-aaaa-bbbb-cccc-000000000001",
+		"customer_id":                         "11111111-aaaa-bbbb-cccc-000000000002",
+		"name":                                "test widget",
+		"status":                              "active",
+		"session_flow_id":                     uuid.Nil.String(),
+		"message_flow_id":                     uuid.Nil.String(),
+		"run_message_flow_after_session_flow": false,
+		"session_idle_timeout":                float64(0),
+		"direct_hash":                         "synthetic-hash",
 	}
 	if !reflect.DeepEqual(got, expect) {
 		t.Errorf("Wrong match.\nexpect: %v\ngot: %v", expect, got)

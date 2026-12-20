@@ -1100,6 +1100,7 @@ type RequestHandler interface {
 		dialogID string,
 		self commonaddress.Address,
 		peer commonaddress.Address,
+		onCompleteFlowID uuid.UUID,
 	) (*cvconversation.Conversation, error)
 	ConversationV1ConversationUpdate(ctx context.Context, conversationID uuid.UUID, fields map[cvconversation.Field]any) (*cvconversation.Conversation, error)
 	// ConversationV1ConversationUpdateMetadata is a dedicated
@@ -1161,6 +1162,19 @@ type RequestHandler interface {
 		referenceType fmactiveflow.ReferenceType,
 		referenceID uuid.UUID,
 		referenceActiveflowID uuid.UUID,
+		variables map[string]string,
+		webhookURI string,
+		webhookMethod fmactiveflow.WebhookMethod,
+	) (*fmactiveflow.Activeflow, error)
+	FlowV1ActiveflowCreateWithOnCompleteFlow(
+		ctx context.Context,
+		activeflowID uuid.UUID,
+		customerID uuid.UUID,
+		flowID uuid.UUID,
+		referenceType fmactiveflow.ReferenceType,
+		referenceID uuid.UUID,
+		referenceActiveflowID uuid.UUID,
+		onCompleteFlowID uuid.UUID,
 		variables map[string]string,
 		webhookURI string,
 		webhookMethod fmactiveflow.WebhookMethod,
@@ -1699,6 +1713,7 @@ type RequestHandler interface {
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
 		sessionIdleTimeout int,
+		runMessageFlowAfterSessionFlow bool,
 		themeConfig *wcwidget.ThemeConfig,
 	) (*wcwidget.Widget, error)
 	WebchatV1WidgetGet(ctx context.Context, id uuid.UUID) (*wcwidget.Widget, error)
@@ -1710,6 +1725,7 @@ type RequestHandler interface {
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
 		sessionIdleTimeout int,
+		runMessageFlowAfterSessionFlow *bool,
 		themeConfig *wcwidget.ThemeConfig,
 	) (*wcwidget.Widget, error)
 	WebchatV1WidgetDelete(ctx context.Context, id uuid.UUID) (*wcwidget.Widget, error)

@@ -110,6 +110,11 @@ func (h *server) PostWebchatWidgets(c *gin.Context) {
 		sessionIdleTimeout = *req.SessionIdleTimeout
 	}
 
+	runMessageFlowAfterSessionFlow := false
+	if req.RunMessageFlowAfterSessionFlow != nil {
+		runMessageFlowAfterSessionFlow = *req.RunMessageFlowAfterSessionFlow
+	}
+
 	themeConfig, themeErr := convertWebchatThemeConfig(req.ThemeConfig)
 	if themeErr != nil {
 		log.Infof("Invalid theme_config in request. err: %v", themeErr)
@@ -124,6 +129,7 @@ func (h *server) PostWebchatWidgets(c *gin.Context) {
 		sessionFlowID,
 		messageFlowID,
 		sessionIdleTimeout,
+		runMessageFlowAfterSessionFlow,
 		themeConfig,
 	)
 	if err != nil {
@@ -258,6 +264,7 @@ func (h *server) PutWebchatWidgetsId(c *gin.Context, id openapi_types.UUID) {
 		sessionFlowID,
 		messageFlowID,
 		sessionIdleTimeout,
+		req.RunMessageFlowAfterSessionFlow,
 		themeConfig,
 	)
 	if err != nil {

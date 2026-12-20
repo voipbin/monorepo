@@ -65,6 +65,7 @@ func Test_processV1WidgetsPost(t *testing.T) {
 			uuid.FromStringOrNil(flowSession),
 			uuid.FromStringOrNil(flowMessage),
 			600,
+			false,
 			theme,
 		).Return(expect, nil)
 
@@ -109,7 +110,7 @@ func Test_processV1WidgetsPost(t *testing.T) {
 
 	assertErrorMapping(t,
 		func(m *testMocks, err error) {
-			m.widget.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
+			m.widget.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
 		},
 		func(h *listenHandler) (*sock.Response, error) {
 			return h.processV1WidgetsPost(context.Background(), newTestRequest(sock.RequestMethodPost, "/v1/widgets", `{}`))
@@ -308,6 +309,7 @@ func Test_processV1WidgetsIDPut(t *testing.T) {
 			uuid.FromStringOrNil(flowSession),
 			uuid.FromStringOrNil(flowMessage),
 			900,
+			(*bool)(nil),
 			theme,
 		).Return(expect, nil)
 
@@ -338,7 +340,7 @@ func Test_processV1WidgetsIDPut(t *testing.T) {
 	assertIDGuards(t, (*listenHandler).processV1WidgetsIDPut, sock.RequestMethodPut, "widgets", "", `{}`)
 	assertErrorMapping(t,
 		func(m *testMocks, err error) {
-			m.widget.EXPECT().UpdateBasicInfo(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
+			m.widget.EXPECT().UpdateBasicInfo(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
 		},
 		func(h *listenHandler) (*sock.Response, error) {
 			return h.processV1WidgetsIDPut(context.Background(), newTestRequest(sock.RequestMethodPut, uri, `{}`))

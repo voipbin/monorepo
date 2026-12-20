@@ -167,7 +167,7 @@ func Test_Create_errorPaths(t *testing.T) {
 				mockDB.EXPECT().WidgetGet(ctx, testWidgetID).Return(nil, tt.widgetGetErr)
 			}
 
-			res, err := h.Create(ctx, testCustomerID, "name", uuid.Nil, uuid.Nil, 600, nil)
+			res, err := h.Create(ctx, testCustomerID, "name", uuid.Nil, uuid.Nil, 600, false, nil)
 			if !errors.Is(err, tt.expectErr) {
 				t.Errorf("Wrong error. expect: %v, got: %v", tt.expectErr, err)
 			}
@@ -208,7 +208,7 @@ func Test_Create_idleTimeoutDefault(t *testing.T) {
 			})
 			mockDB.EXPECT().WidgetGet(ctx, testWidgetID).Return(&widget.Widget{Identity: commonidentity.Identity{ID: testWidgetID}}, nil)
 
-			if _, err := h.Create(ctx, testCustomerID, "name", uuid.Nil, uuid.Nil, tt.timeout, nil); err != nil {
+			if _, err := h.Create(ctx, testCustomerID, "name", uuid.Nil, uuid.Nil, tt.timeout, false, nil); err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
 			if stored == nil {
@@ -251,7 +251,7 @@ func Test_UpdateBasicInfo_errorPaths(t *testing.T) {
 				mockDB.EXPECT().WidgetGet(ctx, testWidgetID).Return(nil, tt.getErr)
 			}
 
-			res, err := h.UpdateBasicInfo(ctx, testWidgetID, "name", uuid.Nil, uuid.Nil, 600, nil)
+			res, err := h.UpdateBasicInfo(ctx, testWidgetID, "name", uuid.Nil, uuid.Nil, 600, nil, nil)
 			if !errors.Is(err, tt.expectErr) {
 				t.Errorf("Wrong error. expect: %v, got: %v", tt.expectErr, err)
 			}
@@ -288,7 +288,7 @@ func Test_UpdateBasicInfo_idleTimeoutDefault(t *testing.T) {
 			})
 			mockDB.EXPECT().WidgetGet(ctx, testWidgetID).Return(&widget.Widget{Identity: commonidentity.Identity{ID: testWidgetID}}, nil)
 
-			if _, err := h.UpdateBasicInfo(ctx, testWidgetID, "name", uuid.Nil, uuid.Nil, tt.timeout, nil); err != nil {
+			if _, err := h.UpdateBasicInfo(ctx, testWidgetID, "name", uuid.Nil, uuid.Nil, tt.timeout, nil, nil); err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
 			if got := fields[widget.FieldSessionIdleTimeout]; got != tt.expectTimeout {

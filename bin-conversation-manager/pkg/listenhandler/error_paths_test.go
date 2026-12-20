@@ -234,7 +234,7 @@ func Test_listenHandler_downstreamError(t *testing.T) {
 			return h.processV1ConversationsGetOrCreateBySelfAndPeerPost(ctx, newReq("/v1/conversations/get_or_create_by_self_and_peer", sock.RequestMethodPost, `{}`))
 		}, 404, false},
 		{"conversations create_and_execute_flow", func(m *listenMocks) {
-			m.conv.EXPECT().CreateAndExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
+			m.conv.EXPECT().CreateAndExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
 		}, func(h *listenHandler) (*sock.Response, error) {
 			return h.processV1ConversationsCreateAndExecuteFlowPost(ctx, newReq("/v1/conversations/create_and_execute_flow", sock.RequestMethodPost, `{}`))
 		}, 404, false},

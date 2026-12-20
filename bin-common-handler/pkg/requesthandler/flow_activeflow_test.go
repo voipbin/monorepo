@@ -56,7 +56,7 @@ func Test_FlowV1ActiveflowCreate(t *testing.T) {
 				URI:      "/v1/activeflows",
 				Method:   sock.RequestMethodPost,
 				DataType: ContentTypeJSON,
-				Data:     []byte(`{"id":"aa847807-6cc4-4713-9dec-53a42840e74c","customer_id":"d1f87c4a-049b-11f0-8861-1b914bb9707d","flow_id":"44ebbd2e-82d8-11eb-8a4e-f7957fea9f50","reference_type":"call","reference_id":"447e712e-82d8-11eb-8900-7b97c080ddd8","reference_activeflow_id":"db596422-07f5-11f0-9afe-e7cd6b75aeac"}`),
+				Data:     []byte(`{"id":"aa847807-6cc4-4713-9dec-53a42840e74c","customer_id":"d1f87c4a-049b-11f0-8861-1b914bb9707d","flow_id":"44ebbd2e-82d8-11eb-8a4e-f7957fea9f50","reference_type":"call","reference_id":"447e712e-82d8-11eb-8900-7b97c080ddd8","reference_activeflow_id":"db596422-07f5-11f0-9afe-e7cd6b75aeac","on_complete_flow_id":"00000000-0000-0000-0000-000000000000"}`),
 			},
 			expectedRes: &fmactiveflow.Activeflow{
 				Identity: identity.Identity{
@@ -85,7 +85,7 @@ func Test_FlowV1ActiveflowCreate(t *testing.T) {
 				URI:      "/v1/activeflows",
 				Method:   sock.RequestMethodPost,
 				DataType: ContentTypeJSON,
-				Data:     []byte(`{"id":"00000000-0000-0000-0000-000000000000","customer_id":"00000000-0000-0000-0000-000000000000","flow_id":"00000000-0000-0000-0000-000000000000","reference_type":"","reference_id":"00000000-0000-0000-0000-000000000000","reference_activeflow_id":"00000000-0000-0000-0000-000000000000"}`),
+				Data:     []byte(`{"id":"00000000-0000-0000-0000-000000000000","customer_id":"00000000-0000-0000-0000-000000000000","flow_id":"00000000-0000-0000-0000-000000000000","reference_type":"","reference_id":"00000000-0000-0000-0000-000000000000","reference_activeflow_id":"00000000-0000-0000-0000-000000000000","on_complete_flow_id":"00000000-0000-0000-0000-000000000000"}`),
 			},
 			expectedRes: &fmactiveflow.Activeflow{
 				Identity: identity.Identity{

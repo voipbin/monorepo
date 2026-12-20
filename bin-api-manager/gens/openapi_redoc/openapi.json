@@ -4739,6 +4739,11 @@
                     "description": "Session idle timeout in seconds before the session is automatically ended. Defaults to 1800 (30 minutes) when omitted.",
                     "example": 1800
                   },
+                  "run_message_flow_after_session_flow": {
+                    "type": "boolean",
+                    "description": "Optional. Defaults to false. When true and both session_flow_id and message_flow_id are set, the Message Flow runs as its own activeflow immediately after the Session Flow activeflow ends. Has no effect without both flows configured.",
+                    "example": false
+                  },
                   "theme_config": {
                     "$ref": "#/components/schemas/WebchatManagerWidgetThemeConfig"
                   }
@@ -4868,6 +4873,11 @@
                     "type": "integer",
                     "description": "Session idle timeout in seconds before the session is automatically ended.",
                     "example": 1800
+                  },
+                  "run_message_flow_after_session_flow": {
+                    "type": "boolean",
+                    "description": "Optional. Unlike the other fields in this PUT, omitting this field keeps the widget's current stored value instead of clearing it: existing admin clients that do not send this field cannot silently disable it. Send false explicitly to turn it off.",
+                    "example": false
                   },
                   "theme_config": {
                     "$ref": "#/components/schemas/WebchatManagerWidgetThemeConfig"
@@ -30677,6 +30687,11 @@
             "type": "integer",
             "description": "Session idle timeout in seconds before the session is automatically ended.",
             "example": 1800
+          },
+          "run_message_flow_after_session_flow": {
+            "type": "boolean",
+            "description": "Defaults to false. When true and both session_flow_id and message_flow_id are set, the Message Flow runs as its own activeflow immediately after the Session Flow activeflow ends.",
+            "example": false
           },
           "theme_config": {
             "$ref": "#/components/schemas/WebchatManagerWidgetThemeConfig"

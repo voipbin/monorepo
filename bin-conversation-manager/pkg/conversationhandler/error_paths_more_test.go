@@ -528,7 +528,7 @@ func Test_CreateAndExecuteFlow_errors(t *testing.T) {
 		m.util.EXPECT().UUIDCreate().Return(id)
 		m.db.EXPECT().ConversationCreate(ctx, gomock.Any()).Return(errDBDown)
 
-		res, err := h.CreateAndExecuteFlow(ctx, custID, flowID, conversation.TypeWebchat, "", self, peer)
+		res, err := h.CreateAndExecuteFlow(ctx, custID, flowID, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 		if !errors.Is(err, errDBDown) || res != nil {
 			t.Errorf("Wrong match. expect: the db error and nil result, got: %v, %v", res, err)
 		}
@@ -544,7 +544,7 @@ func Test_CreateAndExecuteFlow_errors(t *testing.T) {
 		m.db.EXPECT().ConversationCreate(ctx, gomock.Any()).Return(nil)
 		m.db.EXPECT().ConversationGet(ctx, id).Return(nil, errDBDown)
 
-		res, err := h.CreateAndExecuteFlow(ctx, custID, flowID, conversation.TypeWebchat, "", self, peer)
+		res, err := h.CreateAndExecuteFlow(ctx, custID, flowID, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 		if !errors.Is(err, errDBDown) || res != nil {
 			t.Errorf("Wrong match. expect: the db error and nil result, got: %v, %v", res, err)
 		}
@@ -560,11 +560,11 @@ func Test_CreateAndExecuteFlow_errors(t *testing.T) {
 		m.db.EXPECT().ConversationCreate(ctx, gomock.Any()).Return(nil)
 		m.db.EXPECT().ConversationGet(ctx, id).Return(created, nil)
 		m.notify.EXPECT().PublishWebhookEvent(ctx, custID, conversation.EventTypeConversationCreated, created)
-		m.req.EXPECT().FlowV1ActiveflowCreate(ctx, uuid.Nil, custID, flowID, fmactiveflow.ReferenceTypeConversation, id, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone).Return(&fmactiveflow.Activeflow{Identity: commonidentity.Identity{ID: afID}}, nil)
+		m.req.EXPECT().FlowV1ActiveflowCreateWithOnCompleteFlow(ctx, uuid.Nil, custID, flowID, fmactiveflow.ReferenceTypeConversation, id, uuid.Nil, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone).Return(&fmactiveflow.Activeflow{Identity: commonidentity.Identity{ID: afID}}, nil)
 		m.req.EXPECT().FlowV1VariableSetVariable(ctx, afID, gomock.Any()).Return(nil)
 		m.req.EXPECT().FlowV1ActiveflowExecute(ctx, afID).Return(errUpstreamDown)
 
-		res, err := h.CreateAndExecuteFlow(ctx, custID, flowID, conversation.TypeWebchat, "", self, peer)
+		res, err := h.CreateAndExecuteFlow(ctx, custID, flowID, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 		if err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)
 		}

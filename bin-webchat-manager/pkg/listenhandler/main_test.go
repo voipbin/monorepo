@@ -313,7 +313,7 @@ func Test_processRequest_routing(t *testing.T) {
 		{
 			"widgets post", sock.RequestMethodPost, "/v1/widgets", `{}`,
 			func(m *testMocks) {
-				m.widget.EXPECT().Create(gomock.Any(), uuid.Nil, "", uuid.Nil, uuid.Nil, 0, nil).Return(nil, nil)
+				m.widget.EXPECT().Create(gomock.Any(), uuid.Nil, "", uuid.Nil, uuid.Nil, 0, false, nil).Return(nil, nil)
 			},
 		},
 		{
@@ -331,7 +331,7 @@ func Test_processRequest_routing(t *testing.T) {
 		{
 			"widgets id put", sock.RequestMethodPut, "/v1/widgets/" + testIDWidget, `{}`,
 			func(m *testMocks) {
-				m.widget.EXPECT().UpdateBasicInfo(gomock.Any(), widgetID, "", uuid.Nil, uuid.Nil, 0, nil).Return(nil, nil)
+				m.widget.EXPECT().UpdateBasicInfo(gomock.Any(), widgetID, "", uuid.Nil, uuid.Nil, 0, nil, nil).Return(nil, nil)
 			},
 		},
 		{

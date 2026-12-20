@@ -201,7 +201,7 @@ func Test_WebchatWidgetCreate_Matrix(t *testing.T) {
 	theme := &wcwidget.ThemeConfig{}
 
 	create := func(ctx context.Context, h *serviceHandler, a *h1Identity, s, m uuid.UUID) (any, error) {
-		return h.WebchatWidgetCreate(ctx, a, "w", s, m, 60, theme)
+		return h.WebchatWidgetCreate(ctx, a, "w", s, m, 60, false, theme)
 	}
 
 	h1Run(t, []h1Case{
@@ -250,7 +250,7 @@ func Test_WebchatWidgetCreate_Matrix(t *testing.T) {
 		{
 			name: "rpc error without flows",
 			setup: func(m *h1Mocks) {
-				m.req.EXPECT().WebchatV1WidgetCreate(h1Ctx(), cid, "w", uuid.Nil, uuid.Nil, 60, theme).Return(nil, errH1RPC)
+				m.req.EXPECT().WebchatV1WidgetCreate(h1Ctx(), cid, "w", uuid.Nil, uuid.Nil, 60, false, theme).Return(nil, errH1RPC)
 			},
 			call: func(ctx context.Context, h *serviceHandler) (any, error) {
 				return create(ctx, h, h1Admin(), uuid.Nil, uuid.Nil)
@@ -265,7 +265,7 @@ func Test_WebchatWidgetCreate_Matrix(t *testing.T) {
 				w := h1Widget(h1CustomerID)
 				w.SessionFlowID = sf
 				w.MessageFlowID = mf
-				m.req.EXPECT().WebchatV1WidgetCreate(h1Ctx(), cid, "w", sf, mf, 60, theme).Return(w, nil)
+				m.req.EXPECT().WebchatV1WidgetCreate(h1Ctx(), cid, "w", sf, mf, 60, false, theme).Return(w, nil)
 			},
 			call: func(ctx context.Context, h *serviceHandler) (any, error) { return create(ctx, h, h1Manager(), sf, mf) },
 			wantRes: func() *wcwidget.WebhookMessage {
@@ -287,7 +287,7 @@ func Test_WebchatWidgetUpdate_Matrix(t *testing.T) {
 		m.req.EXPECT().WebchatV1WidgetGet(h1Ctx(), id).Return(h1Widget(h1CustomerID), nil)
 	}
 	update := func(ctx context.Context, h *serviceHandler, a *h1Identity, s, m uuid.UUID) (any, error) {
-		return h.WebchatWidgetUpdate(ctx, a, id, "w", s, m, 60, theme)
+		return h.WebchatWidgetUpdate(ctx, a, id, "w", s, m, 60, nil, theme)
 	}
 
 	// shared guards (direct, get error, deleted, permission, rpc error, success)
@@ -296,7 +296,7 @@ func Test_WebchatWidgetUpdate_Matrix(t *testing.T) {
 			return update(ctx, h, a, uuid.Nil, uuid.Nil)
 		},
 		func(m *h1Mocks, ret *wcwidget.Widget, err error) {
-			m.req.EXPECT().WebchatV1WidgetUpdate(h1Ctx(), id, "w", uuid.Nil, uuid.Nil, 60, theme).Return(ret, err)
+			m.req.EXPECT().WebchatV1WidgetUpdate(h1Ctx(), id, "w", uuid.Nil, uuid.Nil, 60, nil, theme).Return(ret, err)
 		},
 	)
 
@@ -342,7 +342,7 @@ func Test_WebchatWidgetUpdate_Matrix(t *testing.T) {
 				getWidget(m)
 				m.req.EXPECT().FlowV1FlowGet(h1Ctx(), sf).Return(h1Flow(h1ResourceID, h1CustomerID), nil)
 				m.req.EXPECT().FlowV1FlowGet(h1Ctx(), mf).Return(h1Flow(h1AgentID, h1CustomerID), nil)
-				m.req.EXPECT().WebchatV1WidgetUpdate(h1Ctx(), id, "w", sf, mf, 60, theme).Return(h1Widget(h1CustomerID), nil)
+				m.req.EXPECT().WebchatV1WidgetUpdate(h1Ctx(), id, "w", sf, mf, 60, nil, theme).Return(h1Widget(h1CustomerID), nil)
 			},
 			call:    func(ctx context.Context, h *serviceHandler) (any, error) { return update(ctx, h, h1Admin(), sf, mf) },
 			wantRes: h1WidgetWebhook(h1CustomerID),

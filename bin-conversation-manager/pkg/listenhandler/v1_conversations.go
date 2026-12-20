@@ -295,7 +295,7 @@ func (h *listenHandler) processV1ConversationsCreateAndExecuteFlowPost(ctx conte
 		return simpleResponse(400), nil
 	}
 
-	tmp, err := h.conversationHandler.CreateAndExecuteFlow(ctx, req.CustomerID, req.FlowID, req.ConversationType, req.DialogID, req.Self, req.Peer)
+	tmp, err := h.conversationHandler.CreateAndExecuteFlow(ctx, req.CustomerID, req.FlowID, req.ConversationType, req.DialogID, req.Self, req.Peer, req.OnCompleteFlowID)
 	if err != nil {
 		log.Debugf("Could not create and execute flow for a conversation. err: %v", err)
 		return errorResponse(err), nil

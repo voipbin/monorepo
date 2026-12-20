@@ -23,6 +23,7 @@ type WidgetHandler interface {
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
 		sessionIdleTimeout int,
+		runMessageFlowAfterSessionFlow bool,
 		themeConfig *widget.ThemeConfig,
 	) (*widget.Widget, error)
 	Get(ctx context.Context, id uuid.UUID) (*widget.Widget, error)
@@ -34,6 +35,7 @@ type WidgetHandler interface {
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
 		sessionIdleTimeout int,
+		runMessageFlowAfterSessionFlow *bool,
 		themeConfig *widget.ThemeConfig,
 	) (*widget.Widget, error)
 	Delete(ctx context.Context, id uuid.UUID) (*widget.Widget, error)

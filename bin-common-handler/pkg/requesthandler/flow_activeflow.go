@@ -59,6 +59,58 @@ func (r *requestHandler) FlowV1ActiveflowCreate(
 	return &res, nil
 }
 
+// FlowV1ActiveflowCreateWithOnCompleteFlow creates a new activeflow with an explicit
+// on_complete_flow_id override. The override replaces the Flow definition's own
+// on_complete_flow_id for this activeflow only; it is never propagated to a chained
+// on-complete activeflow (flow-manager's startOnCompleteFlow always passes uuid.Nil).
+// Used by bin-conversation-manager's CreateAndExecuteFlow for the webchat
+// "run Message Flow after Session Flow" widget option. See bin-webchat-manager
+// docs/plans/2026-12-21-webchat-message-flow-after-session-flow-design.md.
+func (r *requestHandler) FlowV1ActiveflowCreateWithOnCompleteFlow(
+	ctx context.Context,
+	activeflowID uuid.UUID,
+	customerID uuid.UUID,
+	flowID uuid.UUID,
+	referenceType fmactiveflow.ReferenceType,
+	referenceID uuid.UUID,
+	referenceActiveflowID uuid.UUID,
+	onCompleteFlowID uuid.UUID,
+	variables map[string]string,
+	webhookURI string,
+	webhookMethod fmactiveflow.WebhookMethod,
+) (*fmactiveflow.Activeflow, error) {
+
+	uri := "/v1/activeflows"
+
+	m, err := json.Marshal(fmrequest.V1DataActiveFlowsPost{
+		ID:                    activeflowID,
+		CustomerID:            customerID,
+		FlowID:                flowID,
+		ReferenceType:         referenceType,
+		ReferenceID:           referenceID,
+		ReferenceActiveflowID: referenceActiveflowID,
+		OnCompleteFlowID:      onCompleteFlowID,
+		Variables:             variables,
+		WebhookURI:            webhookURI,
+		WebhookMethod:         webhookMethod,
+	})
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not marshal the request")
+	}
+
+	tmp, err := r.sendRequestFlow(ctx, uri, sock.RequestMethodPost, "flow/actions", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res fmactiveflow.Activeflow
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
 // FlowV1ActiveflowGet sends a request to flow-manager
 // to getting a detail activeflow info.
 // it returns detail activeflow info if it succeed.

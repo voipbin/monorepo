@@ -16,6 +16,8 @@ const (
 	FieldSessionFlowID Field = "session_flow_id"
 	FieldMessageFlowID Field = "message_flow_id"
 
+	FieldRunMessageFlowAfterSessionFlow Field = "run_message_flow_after_session_flow"
+
 	FieldSessionIdleTimeout Field = "session_idle_timeout"
 
 	FieldThemeConfig Field = "theme_config"

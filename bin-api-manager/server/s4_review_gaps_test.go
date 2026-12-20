@@ -64,7 +64,7 @@ func Test_PutWebchatWidgetsId_SessionIdleTimeout(t *testing.T) {
 			name: "idle_timeout_forwarded", method: http.MethodPut, path: "/webchat_widgets/" + s4ID1,
 			body: `{"name":"n","session_flow_id":"` + flowID + `","session_idle_timeout":30}`,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatWidgetUpdate(gomock.Any(), a, s4UUID(s4ID1), "n", uuid.FromStringOrNil(flowID), uuid.Nil, 30, nil).Return(nil, s4ErrDenied)
+				m.EXPECT().WebchatWidgetUpdate(gomock.Any(), a, s4UUID(s4ID1), "n", uuid.FromStringOrNil(flowID), uuid.Nil, 30, nil, nil).Return(nil, s4ErrDenied)
 			},
 			wantErrStatus: cerrors.StatusPermissionDenied, wantReason: "PERMISSION_DENIED",
 		},

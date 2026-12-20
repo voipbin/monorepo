@@ -82,6 +82,7 @@ type ActiveflowHandler interface {
 		referenceID uuid.UUID,
 		referenceActiveflowID uuid.UUID,
 		flowID uuid.UUID,
+		onCompleteFlowIDOverride uuid.UUID,
 		initialVariables map[string]string,
 		webhookURI string,
 		webhookMethod activeflow.WebhookMethod,

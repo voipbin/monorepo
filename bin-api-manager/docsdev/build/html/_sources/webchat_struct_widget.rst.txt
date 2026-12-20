@@ -19,6 +19,7 @@ Widget struct
         "session_flow_id": "<string>",
         "message_flow_id": "<string>",
         "session_idle_timeout": <number>,
+        "run_message_flow_after_session_flow": <boolean>,
         "theme_config": {
             "primary_color": "<string>",
             "secondary_color": "<string>",
@@ -47,6 +48,7 @@ Widget struct
 * ``status`` (enum string): The widget's status. See :ref:`Status <webchat-struct-widget-status>`.
 * ``session_flow_id`` (UUID, optional): The flow triggered once per Session, at Session creation. Obtained from the ``id`` field of ``GET /flows``. Optional in ``POST /webchat_widgets`` and ``PUT /webchat_widgets/{id}``: omit it, or send the nil UUID (``00000000-0000-0000-0000-000000000000``), for no Session Flow. Responses always include the field, and the nil UUID means no Session Flow is set. ``PUT`` replaces the whole widget, so omitted fields are reset to their defaults or cleared; omitting ``session_flow_id`` or sending the nil UUID clears a previously set Session Flow.
 * ``message_flow_id`` (UUID, optional): An independent flow triggered on every inbound message. Obtained from the ``id`` field of ``GET /flows``. Omit to leave inbound messages un-triggered.
+* ``run_message_flow_after_session_flow`` (Boolean, optional): When ``true`` and both ``session_flow_id`` and ``message_flow_id`` are set, the Message Flow runs once more as its own activeflow right after the Session Flow activeflow ends, on the same Conversation. Default ``false``. In ``POST /webchat_widgets`` an omitted value means ``false``. In ``PUT /webchat_widgets/{id}`` an omitted value keeps the current value (unlike the other fields, which are replaced), so a client that does not send this field never turns the option off by accident; send ``false`` explicitly to turn it off. The option is ignored when no Message Flow or no Session Flow is set. The Message Flow started this way has no visitor message, so the ``voipbin.conversation_message.*`` variables are empty; it can tell this start apart because ``voipbin.activeflow.reference_activeflow_id`` holds the Session Flow's activeflow id. It also starts after a Session Flow that failed or was stopped, replaces any ``on_complete_flow_id`` set on the Session Flow itself, and runs even if the Session was ended in the meantime, so design actions with external effects (for example sending an SMS) to cope with an empty message and an ended Session.
 * ``session_idle_timeout`` (Integer): Session idle timeout in seconds before an inactive session is automatically ended. Default ``1800`` (30 minutes).
 * ``theme_config`` (Object, optional): Cosmetic widget appearance settings. See :ref:`Theme Config <webchat-struct-widget-theme-config>`. Omitted or ``null`` fields fall back to the platform default (blue bubble, no logo, bottom-right, light theme).
 * ``direct_hash`` (String, optional): Hash used by the embed script (``data-hash`` attribute) to authenticate anonymous visitors via ``POST /auth/boot``. Returned on every response (``GET``, list, create, update, regenerate).

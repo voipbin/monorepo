@@ -77,13 +77,14 @@ func Test_CreateAndExecuteFlow_Normal(t *testing.T) {
 		variableConversationOwnerID: cv.OwnerID.String(),
 	}
 
-	callCreate := mockReq.EXPECT().FlowV1ActiveflowCreate(
+	callCreate := mockReq.EXPECT().FlowV1ActiveflowCreateWithOnCompleteFlow(
 		ctx,
 		uuid.Nil,
 		customerID,
 		flowID,
 		fmactiveflow.ReferenceTypeConversation,
 		conversationID,
+		uuid.Nil,
 		uuid.Nil,
 		nil,
 		"",
@@ -95,7 +96,7 @@ func Test_CreateAndExecuteFlow_Normal(t *testing.T) {
 	callExecute := mockReq.EXPECT().FlowV1ActiveflowExecute(ctx, activeflowID).Return(nil)
 	gomock.InOrder(callCreate, callSetVariable, callExecute)
 
-	res, err := h.CreateAndExecuteFlow(ctx, customerID, flowID, conversation.TypeWebchat, "", self, peer)
+	res, err := h.CreateAndExecuteFlow(ctx, customerID, flowID, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -144,7 +145,7 @@ func Test_CreateAndExecuteFlow_NoFlowID(t *testing.T) {
 	// No FlowV1ActiveflowCreate/Execute expected -- their absence from
 	// the mock is enforced by gomock failing on any unexpected call.
 
-	res, err := h.CreateAndExecuteFlow(ctx, customerID, uuid.Nil, conversation.TypeWebchat, "", self, peer)
+	res, err := h.CreateAndExecuteFlow(ctx, customerID, uuid.Nil, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -192,11 +193,11 @@ func Test_CreateAndExecuteFlow_ActiveflowCreateFails(t *testing.T) {
 	mockDB.EXPECT().ConversationGet(ctx, conversationID).Return(cv, nil)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, conversation.EventTypeConversationCreated, cv)
 
-	mockReq.EXPECT().FlowV1ActiveflowCreate(
-		ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeConversation, conversationID, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone,
+	mockReq.EXPECT().FlowV1ActiveflowCreateWithOnCompleteFlow(
+		ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeConversation, conversationID, uuid.Nil, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone,
 	).Return(nil, context.DeadlineExceeded)
 
-	res, err := h.CreateAndExecuteFlow(ctx, customerID, flowID, conversation.TypeWebchat, "", self, peer)
+	res, err := h.CreateAndExecuteFlow(ctx, customerID, flowID, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok (best-effort), got: %v", err)
 	}
@@ -246,8 +247,8 @@ func Test_CreateAndExecuteFlow_SetVariablesFails(t *testing.T) {
 	mockDB.EXPECT().ConversationGet(ctx, conversationID).Return(cv, nil)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, conversation.EventTypeConversationCreated, cv)
 
-	callCreate := mockReq.EXPECT().FlowV1ActiveflowCreate(
-		ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeConversation, conversationID, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone,
+	callCreate := mockReq.EXPECT().FlowV1ActiveflowCreateWithOnCompleteFlow(
+		ctx, uuid.Nil, customerID, flowID, fmactiveflow.ReferenceTypeConversation, conversationID, uuid.Nil, uuid.Nil, nil, "", fmactiveflow.WebhookMethodNone,
 	).Return(&fmactiveflow.Activeflow{
 		Identity: commonidentity.Identity{ID: activeflowID},
 	}, nil)
@@ -256,7 +257,7 @@ func Test_CreateAndExecuteFlow_SetVariablesFails(t *testing.T) {
 	// FlowV1ActiveflowExecute must NOT be called -- its absence from the
 	// mock is enforced by gomock failing on any unexpected call.
 
-	res, err := h.CreateAndExecuteFlow(ctx, customerID, flowID, conversation.TypeWebchat, "", self, peer)
+	res, err := h.CreateAndExecuteFlow(ctx, customerID, flowID, conversation.TypeWebchat, "", self, peer, uuid.Nil)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok (best-effort), got: %v", err)
 	}

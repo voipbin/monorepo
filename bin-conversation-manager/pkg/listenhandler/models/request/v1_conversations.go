@@ -62,6 +62,12 @@ type V1DataConversationsCreateAndExecuteFlowPost struct {
 	DialogID         string                `json:"dialog_id,omitempty"`
 	Self             commonaddress.Address `json:"self,omitempty"`
 	Peer             commonaddress.Address `json:"peer,omitempty"`
+
+	// OnCompleteFlowID overrides the Flow definition's own on_complete_flow_id for the
+	// created activeflow only (flow-manager's FlowV1ActiveflowCreateWithOnCompleteFlow).
+	// Used by the webchat "run Message Flow after Session Flow" widget option. See
+	// bin-webchat-manager/docs/plans/2026-12-21-webchat-message-flow-after-session-flow-design.md.
+	OnCompleteFlowID uuid.UUID `json:"on_complete_flow_id,omitempty"`
 }
 
 // V1DataConversationsIDMetadataPut is

@@ -37,6 +37,7 @@ func (h *listenHandler) processV1WidgetsPost(ctx context.Context, m *sock.Reques
 		req.SessionFlowID,
 		req.MessageFlowID,
 		req.SessionIdleTimeout,
+		req.RunMessageFlowAfterSessionFlow,
 		req.ThemeConfig,
 	)
 	if err != nil {
@@ -220,6 +221,7 @@ func (h *listenHandler) processV1WidgetsIDPut(ctx context.Context, m *sock.Reque
 		req.SessionFlowID,
 		req.MessageFlowID,
 		req.SessionIdleTimeout,
+		req.RunMessageFlowAfterSessionFlow,
 		req.ThemeConfig,
 	)
 	if err != nil {

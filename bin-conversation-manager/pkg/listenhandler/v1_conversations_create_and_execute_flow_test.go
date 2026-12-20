@@ -115,7 +115,7 @@ func Test_processV1ConversationsCreateAndExecuteFlowPost(t *testing.T) {
 
 			if tt.expectCall {
 				mockConversation.EXPECT().
-					CreateAndExecuteFlow(gomock.Any(), tt.expectCustomerID, tt.expectFlowID, tt.expectType, tt.expectDialogID, tt.expectSelf, tt.expectPeer).
+					CreateAndExecuteFlow(gomock.Any(), tt.expectCustomerID, tt.expectFlowID, tt.expectType, tt.expectDialogID, tt.expectSelf, tt.expectPeer, gomock.Any()).
 					Return(tt.responseConversation, tt.responseErr)
 			}
 
@@ -142,7 +142,7 @@ func Test_processV1ConversationsCreateAndExecuteFlowPost_typedError(t *testing.T
 	}
 
 	mockConversation.EXPECT().
-		CreateAndExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		CreateAndExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, cerrors.InvalidArgument(
 			commonoutline.ServiceNameConversationManager,
 			"FLOW_NOT_FOUND",

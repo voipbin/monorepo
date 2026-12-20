@@ -159,6 +159,7 @@ func (r *requestHandler) ConversationV1ConversationCreateAndExecuteFlow(
 	dialogID string,
 	self address.Address,
 	peer address.Address,
+	onCompleteFlowID uuid.UUID,
 ) (*cvconversation.Conversation, error) {
 	uri := "/v1/conversations/create_and_execute_flow"
 
@@ -169,6 +170,7 @@ func (r *requestHandler) ConversationV1ConversationCreateAndExecuteFlow(
 		DialogID:         dialogID,
 		Self:             self,
 		Peer:             peer,
+		OnCompleteFlowID: onCompleteFlowID,
 	}
 
 	m, err := json.Marshal(data)
