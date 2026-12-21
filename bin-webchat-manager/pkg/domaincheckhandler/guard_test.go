@@ -105,7 +105,7 @@ func Test_isAllowedIP(t *testing.T) {
 }
 
 func Test_isAllowedIP_zone(t *testing.T) {
-	ip, err := netip.ParseAddr("fe80::1%eth0")
+	ip, err := netip.ParseAddr("2606:4700:4700::1111%eth0")
 	if err != nil {
 		t.Fatalf("Wrong match. could not parse the test address: %v", err)
 	}

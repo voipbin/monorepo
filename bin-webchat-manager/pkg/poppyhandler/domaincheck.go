@@ -73,12 +73,14 @@ func (h *poppyHandler) checkDomains(ctx context.Context, p *poppy.Poppy, issuer 
 // checkAndStore checks the domains of the poppy that was just read from the database and stores the result,
 // only if the poppy was not changed meanwhile. It returns false when the result was discarded.
 func (h *poppyHandler) checkAndStore(ctx context.Context, p *poppy.Poppy, issuer string) ([]poppy.DomainCheck, bool, error) {
+	// the time of the result is the time the check started: the validity of a result is counted from it
+	checkedAt := h.utilHandler.TimeNow()
+
 	domains, status, err := h.checkDomains(ctx, p, issuer)
 	if err != nil {
 		return nil, false, err
 	}
 
-	checkedAt := h.utilHandler.TimeNow()
 	stored, err := h.db.PoppyUpdateDomainCheck(ctx, p.ID, p.TMUpdate, status, checkedAt)
 	if err != nil {
 		return nil, false, fmt.Errorf("could not store the domain check result. err: %w", err)

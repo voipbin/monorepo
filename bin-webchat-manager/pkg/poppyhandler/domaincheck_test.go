@@ -380,3 +380,51 @@ func Test_DomainCheckRun(t *testing.T) {
 		h.DomainCheckRun(ctx)
 	})
 }
+
+// Test_DomainCheck_futureCheckTime: a last check time in the future is not an age, so it does not limit the rate.
+func Test_DomainCheck_futureCheckTime(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	h, mockDB, mockUtil := newTestHandler(mc)
+	ctx := context.Background()
+
+	now := testNow()
+	mockUtil.EXPECT().TimeNow().Return(&now).AnyTimes()
+
+	p := checkPoppy("example.com")
+	future := now.Add(time.Hour)
+	p.TMDomainCheck = &future
+
+	mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(p, nil).Times(2)
+	expectCheck(t, h, p, "example.com", true)
+	mockDB.EXPECT().PoppyUpdateDomainCheck(gomock.Any(), testPoppyID, p.TMUpdate, poppy.DomainStatusVerified, &now).Return(true, nil)
+
+	if _, err := h.DomainCheck(ctx, testCustomerID, testPoppyID); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+// Test_DomainCheck_checkTimeIsTheStart: the stored check time is the time the check started.
+func Test_DomainCheck_checkTimeIsTheStart(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	h, mockDB, mockUtil := newTestHandler(mc)
+	ctx := context.Background()
+
+	start := testNow()
+	end := start.Add(20 * time.Second)
+
+	p := checkPoppy("example.com")
+	mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(p, nil).Times(2)
+
+	gomock.InOrder(
+		mockUtil.EXPECT().TimeNow().Return(&start),
+		expectCheck(t, h, p, "example.com", true).Do(func(_ context.Context, _ string, _ []byte, _ []byte) {}),
+		mockUtil.EXPECT().TimeNow().Return(&end).AnyTimes(),
+	)
+	mockDB.EXPECT().PoppyUpdateDomainCheck(gomock.Any(), testPoppyID, p.TMUpdate, poppy.DomainStatusVerified, &start).Return(true, nil)
+
+	if _, err := h.DomainCheck(ctx, testCustomerID, testPoppyID); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}

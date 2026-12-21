@@ -35,7 +35,8 @@ func (h *poppyHandler) documents(p *poppy.Poppy, issuer string, domain string) (
 
 // DocumentsGenerate returns the documents the customer publishes on the domain.
 func (h *poppyHandler) DocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*poppy.Documents, error) {
-	p, err := h.getOwned(ctx, customerID, id)
+	// the row is read from the database: a stale cache entry would give the customer a document that does not match
+	p, err := h.getOwnedFresh(ctx, customerID, id)
 	if err != nil {
 		return nil, err
 	}

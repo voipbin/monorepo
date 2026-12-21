@@ -46,6 +46,19 @@ func Test_documentsEqual(t *testing.T) {
 	}
 }
 
+func Test_documentsEqual_depthLimit(t *testing.T) {
+	// a document nested deeper than the limit never matches, not even itself
+	deep := strings.Repeat(`{"a":`, 40) + `1` + strings.Repeat(`}`, 40)
+	if documentsEqual([]byte(deep), []byte(deep)) {
+		t.Errorf("Wrong match. a document deeper than the limit must not match")
+	}
+
+	shallow := strings.Repeat(`{"a":`, 10) + `1` + strings.Repeat(`}`, 10)
+	if !documentsEqual([]byte(shallow), []byte(shallow)) {
+		t.Errorf("Wrong match. a document within the limit must match itself")
+	}
+}
+
 func Test_documentsEqual_expectedNotParsable(t *testing.T) {
 	if documentsEqual([]byte(`{}`), []byte(`not json`)) {
 		t.Errorf("Wrong match. an expected document that does not parse must never match")

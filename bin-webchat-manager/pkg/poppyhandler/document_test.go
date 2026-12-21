@@ -57,7 +57,7 @@ func Test_DocumentsGenerate(t *testing.T) {
 				tt.poppy(p)
 			}
 			if tt.customerID != uuid.Nil {
-				mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(p, nil)
+				mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(p, nil)
 			}
 
 			res, err := h.DocumentsGenerate(ctx, tt.customerID, testPoppyID, tt.domain)
