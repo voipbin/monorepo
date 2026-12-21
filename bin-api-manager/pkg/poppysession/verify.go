@@ -41,7 +41,56 @@ func (v *verifier) Verify(ctx context.Context, in *VerifyInput) (*Claims, error)
 		return nil, invalid("the Session header is missing or too large")
 	}
 
-	// step 1
+	// steps 1 and 2
+	sess, err := parseSession(in, now)
+	if err != nil {
+		return nil, err
+	}
+
+	// step 3
+	dlg, err := parseDelegation(sess, now)
+	if err != nil {
+		return nil, err
+	}
+
+	if in.Precheck != nil {
+		sub, _ := sess.claims["sub"].(string)
+		if errPre := in.Precheck(sess.issuer, sub); errPre != nil {
+			return nil, errPre
+		}
+	}
+
+	// step 4
+	keys, err := v.agentKeys(ctx, sess.issuer, dlg.kid)
+	if err != nil {
+		if errors.Is(err, errLookup) {
+			return nil, invalid("%s", lookupDescription)
+		}
+		return nil, err
+	}
+
+	// step 5
+	return verifySignatures(in, now, sess, dlg, keys)
+}
+
+// sessionParts is a Session JWT that is parsed and whose claims that need nothing from the agent are checked.
+type sessionParts struct {
+	issuer string
+	kid    string
+	dlgRaw string
+	claims jwt.MapClaims
+}
+
+// delegationParts is a delegation that is parsed, unverified, and bound to the Session key.
+type delegationParts struct {
+	raw        string
+	alg        string
+	kid        string
+	sessionKey *ecdsa.PublicKey
+}
+
+// parseSession runs the steps 1 and 2: the shape of the token, its header and the claims that need nothing from the agent.
+func parseSession(in *VerifyInput, now time.Time) (*sessionParts, error) {
 	sessTok, err := parseUnverified(in.Token)
 	if err != nil {
 		return nil, invalid("the Session JWT is malformed")
@@ -52,70 +101,61 @@ func (v *verifier) Verify(ctx context.Context, in *VerifyInput) (*Claims, error)
 	if alg, _ := sessTok.Header["alg"].(string); alg != poppy.AlgSession {
 		return nil, invalid("the Session JWT algorithm is not allowed")
 	}
-	sessKID, _ := sessTok.Header["kid"].(string)
+	kid, _ := sessTok.Header["kid"].(string)
 	dlgRaw, _ := sessTok.Header["poppy_dlg"].(string)
-	if sessKID == "" || dlgRaw == "" {
+	if kid == "" || dlgRaw == "" {
 		return nil, invalid("the Session JWT has no key id or no delegation")
 	}
 
-	sessClaims, ok := sessTok.Claims.(jwt.MapClaims)
+	claims, ok := sessTok.Claims.(jwt.MapClaims)
 	if !ok {
 		return nil, invalid("the Session JWT claims are malformed")
 	}
-	issuer, _ := sessClaims["iss"].(string)
+	issuer, _ := claims["iss"].(string)
 	if _, errClient := validateClientID(issuer); errClient != nil {
 		return nil, invalid("iss is not a valid client id")
 	}
 
-	// step 2
-	if _, errClaims := sessionClaims(sessClaims, in, now); errClaims != nil {
+	if _, errClaims := sessionClaims(claims, in, now); errClaims != nil {
 		return nil, errClaims
 	}
 
-	// step 3
-	dlgTok, err := parseUnverified(dlgRaw)
+	return &sessionParts{issuer: issuer, kid: kid, dlgRaw: dlgRaw, claims: claims}, nil
+}
+
+// parseDelegation runs the step 3: the delegation, unverified, and the binding of the Session key to it.
+func parseDelegation(sess *sessionParts, now time.Time) (*delegationParts, error) {
+	dlgTok, err := parseUnverified(sess.dlgRaw)
 	if err != nil {
 		return nil, invalid("the delegation is malformed")
 	}
 	if errHeader := checkHeader(dlgTok.Header, poppy.TypeDelegation); errHeader != nil {
 		return nil, errHeader
 	}
-	dlgAlg, _ := dlgTok.Header["alg"].(string)
-	if dlgAlg != poppy.AlgDelegationES256 && dlgAlg != poppy.AlgDelegationPS384 {
+	alg, _ := dlgTok.Header["alg"].(string)
+	if alg != poppy.AlgDelegationES256 && alg != poppy.AlgDelegationPS384 {
 		return nil, invalid("the delegation algorithm is not allowed")
 	}
-	dlgKID, _ := dlgTok.Header["kid"].(string)
-	if dlgKID == "" || len(dlgKID) > poppy.IDMaxLength {
+	kid, _ := dlgTok.Header["kid"].(string)
+	if kid == "" || len(kid) > poppy.IDMaxLength {
 		return nil, invalid("the delegation has no key id")
 	}
 
-	dlgClaims, ok := dlgTok.Claims.(jwt.MapClaims)
+	claims, ok := dlgTok.Claims.(jwt.MapClaims)
 	if !ok {
 		return nil, invalid("the delegation claims are malformed")
 	}
-	sessionKey, err := checkDelegationClaims(dlgClaims, issuer, sessKID, now)
+	sessionKey, err := checkDelegationClaims(claims, sess.issuer, sess.kid, now)
 	if err != nil {
 		return nil, err
 	}
 
-	if in.Precheck != nil {
-		sub, _ := sessClaims["sub"].(string)
-		if errPre := in.Precheck(issuer, sub); errPre != nil {
-			return nil, errPre
-		}
-	}
+	return &delegationParts{raw: sess.dlgRaw, alg: alg, kid: kid, sessionKey: sessionKey}, nil
+}
 
-	// step 4
-	keys, err := v.agentKeys(ctx, issuer, dlgKID)
-	if err != nil {
-		if errors.Is(err, errLookup) {
-			return nil, invalid("%s", lookupDescription)
-		}
-		return nil, err
-	}
-
-	// step 5
-	dlgKey, err := delegationKey(keys, dlgKID, dlgAlg)
+// verifySignatures runs the step 5: the signatures, and the claims taken from the verified Session.
+func verifySignatures(in *VerifyInput, now time.Time, sess *sessionParts, dlg *delegationParts, keys []poppy.AgentKey) (*Claims, error) {
+	dlgKey, err := delegationKey(keys, dlg.kid, dlg.alg)
 	if err != nil {
 		return nil, invalid("the delegation key was not found in the key set")
 	}
@@ -123,11 +163,11 @@ func (v *verifier) Verify(ctx context.Context, in *VerifyInput) (*Claims, error)
 	parser := func(alg string) *jwt.Parser {
 		return jwt.NewParser(jwt.WithValidMethods([]string{alg}), jwt.WithoutClaimsValidation(), jwt.WithStrictDecoding())
 	}
-	if _, errParse := parser(dlgAlg).Parse(dlgRaw, func(*jwt.Token) (any, error) { return dlgKey, nil }); errParse != nil {
+	if _, errParse := parser(dlg.alg).Parse(dlg.raw, func(*jwt.Token) (any, error) { return dlgKey, nil }); errParse != nil {
 		return nil, invalid("the delegation signature is not valid")
 	}
 
-	verified, err := parser(poppy.AlgSession).Parse(in.Token, func(*jwt.Token) (any, error) { return sessionKey, nil })
+	verified, err := parser(poppy.AlgSession).Parse(in.Token, func(*jwt.Token) (any, error) { return dlg.sessionKey, nil })
 	if err != nil {
 		return nil, invalid("the Session signature is not valid")
 	}
@@ -136,12 +176,7 @@ func (v *verifier) Verify(ctx context.Context, in *VerifyInput) (*Claims, error)
 		return nil, invalid("the Session JWT claims are malformed")
 	}
 
-	res, err := sessionClaims(verifiedClaims, in, now)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return sessionClaims(verifiedClaims, in, now)
 }
 
 func parseUnverified(token string) (*jwt.Token, error) {
@@ -168,26 +203,8 @@ func checkHeader(header map[string]any, typ string) *poppy.Error {
 
 // sessionClaims checks the claims of a Session JWT that need nothing from the agent and returns them.
 func sessionClaims(claims jwt.MapClaims, in *VerifyInput, now time.Time) (*Claims, error) {
-	if aud, ok := claims["aud"].(string); !ok || aud != in.Audience {
-		return nil, invalid("aud is not the issuer of this endpoint")
-	}
-	if htm, ok := claims["htm"].(string); !ok || htm != in.Method {
-		return nil, invalid("htm is not the method of the request")
-	}
-
-	htu, ok := claims["htu"].(string)
-	if !ok || strings.ContainsAny(htu, "?#") {
-		return nil, invalid("htu is missing or has a query or a fragment")
-	}
-	got, errGot := normalizeURL(htu)
-	want, errWant := normalizeURL(in.HTU)
-	if errGot != nil || errWant != nil || got != want {
-		return nil, invalid("htu is not the URL of the request")
-	}
-
-	iat, ok := numericDate(claims["iat"])
-	if !ok || iat.Before(now.Add(-poppy.IATPast)) || iat.After(now.Add(poppy.IATFuture)) {
-		return nil, invalid("iat is missing or outside the accepted window")
+	if err := checkRequestClaims(claims, in, now); err != nil {
+		return nil, err
 	}
 
 	sid, _ := claims["sid"].(string)
@@ -212,21 +229,58 @@ func sessionClaims(claims jwt.MapClaims, in *VerifyInput, now time.Time) (*Claim
 		agentID = s
 	}
 
-	ath, hasATH := claims["ath"]
-	if in.AccessToken == "" {
-		if hasATH {
-			return nil, invalid("ath is present without an access token")
-		}
-	} else {
-		sum := sha256.Sum256([]byte(in.AccessToken))
-		if s, isString := ath.(string); !hasATH || !isString || s != base64.RawURLEncoding.EncodeToString(sum[:]) {
-			return nil, invalid("ath does not match the access token")
-		}
+	if err := checkATH(claims, in.AccessToken); err != nil {
+		return nil, err
 	}
 
 	iss, _ := claims["iss"].(string)
 
 	return &Claims{ClientID: iss, UserID: sub, SessionID: sid, AgentID: agentID}, nil
+}
+
+// checkRequestClaims checks that the Session is made for this request: aud, htm, htu and iat.
+func checkRequestClaims(claims jwt.MapClaims, in *VerifyInput, now time.Time) error {
+	if aud, ok := claims["aud"].(string); !ok || aud != in.Audience {
+		return invalid("aud is not the issuer of this endpoint")
+	}
+	if htm, ok := claims["htm"].(string); !ok || htm != in.Method {
+		return invalid("htm is not the method of the request")
+	}
+
+	htu, ok := claims["htu"].(string)
+	if !ok || strings.ContainsAny(htu, "?#") {
+		return invalid("htu is missing or has a query or a fragment")
+	}
+	got, errGot := normalizeURL(htu)
+	want, errWant := normalizeURL(in.HTU)
+	if errGot != nil || errWant != nil || got != want {
+		return invalid("htu is not the URL of the request")
+	}
+
+	iat, ok := numericDate(claims["iat"])
+	if !ok || iat.Before(now.Add(-poppy.IATPast)) || iat.After(now.Add(poppy.IATFuture)) {
+		return invalid("iat is missing or outside the accepted window")
+	}
+
+	return nil
+}
+
+// checkATH checks that ath is present exactly when an access token is.
+func checkATH(claims jwt.MapClaims, accessToken string) error {
+	ath, hasATH := claims["ath"]
+	if accessToken == "" {
+		if hasATH {
+			return invalid("ath is present without an access token")
+		}
+		return nil
+	}
+
+	sum := sha256.Sum256([]byte(accessToken))
+	if s, isString := ath.(string); !hasATH || !isString || s != base64.RawURLEncoding.EncodeToString(sum[:]) {
+		return invalid("ath does not match the access token")
+	}
+
+	return nil
 }
 
 // checkDelegationClaims checks the claims of a delegation and returns the delegated Session key.
