@@ -8,10 +8,12 @@ import (
 	"fmt"
 	multipart "mime/multipart"
 	"net/http"
+	"sync/atomic"
 	"time"
 
 	"monorepo/bin-api-manager/gens/openapi_server"
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/poppysession"
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 	cmoutboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -58,6 +60,7 @@ import (
 	cvconversation "monorepo/bin-conversation-manager/models/conversation"
 	cvmedia "monorepo/bin-conversation-manager/models/media"
 	cvmessage "monorepo/bin-conversation-manager/models/message"
+	cvpoppy "monorepo/bin-conversation-manager/models/poppy"
 
 	fmaction "monorepo/bin-flow-manager/models/action"
 	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
@@ -998,6 +1001,15 @@ type ServiceHandler interface {
 	PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error)
 	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 
+	// poppy public conversation routes (no identity; the Poppy-Session header is the credential)
+	PoppyConversationAccess(ctx context.Context, slug string, in *poppy.SessionInput) (*poppy.Access, error)
+	PoppyConversationCreate(ctx context.Context, a *poppy.Access, requestID string, requestHash string, parentID uuid.UUID, userRequestedEventID string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
+	PoppyConversationMessageCreate(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
+	PoppyConversationEventList(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, cursor string, wait time.Duration) (*cvpoppy.EventList, error)
+	PoppyConversationHandoff(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
+	PoppyConversationHandoffCancel(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
+	PoppyConversationClose(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
+
 	WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
 	WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*wcpoppy.WebhookMessage, error)
 	WebchatPoppyCreate(
@@ -1393,6 +1405,14 @@ type serviceHandler struct {
 
 	// builderStatus caches the assistant builder status for a short time.
 	builderStatus builderStatusCache
+
+	// poppy public conversation routes: the Session verifier, and the settings of the long poll
+	// (a zero value is the default).
+	poppySession      poppysession.Verifier
+	poppyPollInterval time.Duration
+	poppyWaitMax      time.Duration
+	poppyWaitLimit    int64
+	poppyWaiting      atomic.Int64
 }
 
 // NewServiceHandler return ServiceHandler interface
@@ -1432,6 +1452,8 @@ func NewServiceHandler(
 		jwtKey: []byte(jwtKey),
 
 		publicBaseURL: publicBaseURL,
+
+		poppySession: poppysession.NewVerifier(cacheHandler, poppysession.Options{}),
 	}, nil
 }
 

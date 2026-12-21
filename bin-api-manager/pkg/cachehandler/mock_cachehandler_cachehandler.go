@@ -11,6 +11,7 @@ package cachehandler
 
 import (
 	context "context"
+	poppy "monorepo/bin-api-manager/models/poppy"
 	reflect "reflect"
 	time "time"
 
@@ -54,6 +55,35 @@ func (m *MockCacheHandler) Connect() error {
 func (mr *MockCacheHandlerMockRecorder) Connect() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Connect", reflect.TypeOf((*MockCacheHandler)(nil).Connect))
+}
+
+// PoppyAgentGet mocks base method.
+func (m *MockCacheHandler) PoppyAgentGet(ctx context.Context, clientID string) (*poppy.AgentRecord, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyAgentGet", ctx, clientID)
+	ret0, _ := ret[0].(*poppy.AgentRecord)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyAgentGet indicates an expected call of PoppyAgentGet.
+func (mr *MockCacheHandlerMockRecorder) PoppyAgentGet(ctx, clientID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAgentGet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyAgentGet), ctx, clientID)
+}
+
+// PoppyAgentSet mocks base method.
+func (m *MockCacheHandler) PoppyAgentSet(ctx context.Context, clientID string, rec *poppy.AgentRecord, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyAgentSet", ctx, clientID, rec, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyAgentSet indicates an expected call of PoppyAgentSet.
+func (mr *MockCacheHandlerMockRecorder) PoppyAgentSet(ctx, clientID, rec, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAgentSet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyAgentSet), ctx, clientID, rec, ttl)
 }
 
 // ProvisioningTokenGet mocks base method.

@@ -2,17 +2,27 @@ package cachehandler
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"time"
 
+	"monorepo/bin-api-manager/models/poppy"
 	"monorepo/bin-common-handler/pkg/cachehelper"
 
+	"github.com/go-redis/redis/v8"
 	"github.com/gofrs/uuid"
 )
 
 // provisioningTokenKeyPrefix is the Redis key prefix for extension
 // provisioning tokens (VOIP-1391). Value: extension UUID string.
 const provisioningTokenKeyPrefix = "api-manager.provisioning_token."
+
+// poppyAgentKeyPrefix is the Redis key prefix of the cached identity of a Poppy agent.
+// The key is the prefix and the hex SHA-256 of the client id.
+const poppyAgentKeyPrefix = "api-manager.poppy_agent."
 
 // getSerialize returns cached serialized info.
 //
@@ -50,4 +60,37 @@ func (h *handler) ProvisioningTokenGet(ctx context.Context, token string) (uuid.
 		return uuid.Nil, fmt.Errorf("could not parse extension id from token: %w", err)
 	}
 	return id, nil
+}
+
+func poppyAgentKey(clientID string) string {
+	sum := sha256.Sum256([]byte(clientID))
+	return poppyAgentKeyPrefix + hex.EncodeToString(sum[:])
+}
+
+// PoppyAgentGet returns the cached identity record of a Poppy agent. A miss is a nil record and a nil error.
+func (h *handler) PoppyAgentGet(ctx context.Context, clientID string) (*poppy.AgentRecord, error) {
+	val, err := h.Cache.Get(ctx, poppyAgentKey(clientID)).Bytes()
+	if err != nil {
+		if errors.Is(err, redis.Nil) {
+			return nil, nil
+		}
+		return nil, err
+	}
+
+	var res poppy.AgentRecord
+	if errUnmarshal := json.Unmarshal(val, &res); errUnmarshal != nil {
+		return nil, fmt.Errorf("could not parse the poppy agent record: %w", errUnmarshal)
+	}
+
+	return &res, nil
+}
+
+// PoppyAgentSet stores the identity record of a Poppy agent for the ttl.
+func (h *handler) PoppyAgentSet(ctx context.Context, clientID string, rec *poppy.AgentRecord, ttl time.Duration) error {
+	val, err := json.Marshal(rec)
+	if err != nil {
+		return fmt.Errorf("could not marshal the poppy agent record: %w", err)
+	}
+
+	return h.Cache.Set(ctx, poppyAgentKey(clientID), val, ttl).Err()
 }

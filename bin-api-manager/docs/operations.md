@@ -28,6 +28,8 @@ Runtime configuration is provided via CLI flags and/or environment variables, de
 | — (env var only) | `RATE_LIMIT_PROVISIONING_PUBLIC_BURST` | No | `10` | Burst size for `RATE_LIMIT_PROVISIONING_PUBLIC_RPS`. `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_POPPY_PUBLIC_RPS` | No | `10` | Rate limit, requests/second per IP, for the unauthenticated Poppy issuer routes (`/poppies/{slug}/token`, `/poppies/{slug}/revoke`, `/.well-known/oauth-authorization-server/poppies/{slug}`, `/.well-known/oauth-protected-resource/poppies/{slug}/conversations`), one budget across all of them. `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_POPPY_PUBLIC_BURST` | No | `20` | Burst size for `RATE_LIMIT_POPPY_PUBLIC_RPS`. `<=0` disables the tier. |
+| — (env var only) | `RATE_LIMIT_POPPY_CONVERSATION_RPS` | No | `30` | Rate limit, requests/second per IP, for the six Poppy conversation routes (`/poppies/{slug}/conversations*`), one budget across all of them. `<=0` disables the tier. |
+| — (env var only) | `RATE_LIMIT_POPPY_CONVERSATION_BURST` | No | `60` | Burst size for `RATE_LIMIT_POPPY_CONVERSATION_RPS`. `<=0` disables the tier. |
 | — (env var only) | `API_PUBLIC_BASE_URL` | No | `https://api.voipbin.net` | Public base URL of this API, used to build absolute URLs handed to external clients (e.g. the extension provisioning URL). Override for self-hosted deployments. |
 | — (env var only) | `RATE_LIMIT_CUSTOMER_V1_RPS` | No | `16.7` | Redis-backed rate limit, requests/second per customer, shared by agent and accesskey identities (tier `v1_customer`, `v1` route group only). `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_CUSTOMER_V1_BURST` | No | `33` | Burst size for `RATE_LIMIT_CUSTOMER_V1_RPS`. `<=0` disables the tier. |
@@ -55,7 +57,7 @@ Metrics are exposed on the configured listen address (default `:2112/metrics`).
 |--------|------|--------|-------------|
 | `api_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | RabbitMQ event processing latency |
 | `api_manager_pubsub_dropped_message_total` | Counter | — | In-process pub/sub messages dropped because a subscriber buffer was full |
-| `api_manager_rate_limit_allowed_total` | Counter | `tier` | Requests allowed by the rate limiter, by tier (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`) |
+| `api_manager_rate_limit_allowed_total` | Counter | `tier` | Requests allowed by the rate limiter, by tier (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`, `poppy_conversation`) |
 | `api_manager_rate_limit_rejected_total` | Counter | `tier` | Requests rejected (429) by the rate limiter, by tier |
 | `api_manager_builder_timeout_total` | Counter | - | Assistant builder requests that ended with a deadline. Measured against the 55 second RPC wait, and it also counts the caller's own request context running out; a cancel is not counted. Does not match ai-manager's `llm_error` count, which is measured against `ai_builder_llm_timeout_seconds` |
 | `api_manager_builder_circuit_open_total` | Counter | - | Assistant builder chat requests refused because the circuit to ai-manager was open (chat only; a refused status check is shown as available=false and is not counted here) |
@@ -129,6 +131,7 @@ Circuit-breaker metrics for each RabbitMQ RPC target are also registered under t
 | `v1` | Entire authenticated `v1.0` API surface (~346 routes) | 200 req/s, burst 400 | `Authenticate()` |
 | `provisioning_public` | Unauthenticated `/provisioning/*` (extension QR provisioning) | 5 req/s, burst 10 | (no auth) |
 | `poppy_public` | Unauthenticated Poppy issuer routes (`/poppies/{slug}/token`, `/poppies/{slug}/revoke`, `/.well-known/*/poppies/*`), one shared budget | 10 req/s, burst 20 | (no auth) |
+| `poppy_conversation` | Poppy conversation routes (`/poppies/{slug}/conversations*`), one shared budget; the Session check runs after it | 30 req/s, burst 60 | (`Poppy-Session` header) |
 
 `POST /auth/email-verify-resend` additionally carries a per-account 60s cooldown and a 5-per-day cap enforced in bin-customer-manager (keyed on `customer_id`), because the per-IP tier alone cannot stop a distributed mailbomb against one address.
 

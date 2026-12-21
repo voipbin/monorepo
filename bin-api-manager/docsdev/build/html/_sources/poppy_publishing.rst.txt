@@ -99,11 +99,11 @@ The revocation endpoint answers ``200`` with an empty body to every request, and
 
 Answers for a Poppy that is not served
 ++++++++++++++++++++++++++++++++++++++
-A slug that does not exist, a Poppy that is ``inactive``, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same ``404`` ``RESOURCE_NOT_FOUND`` on every public route, so the answer does not tell which case it is. Every answer of these routes carries ``Cache-Control: no-store``.
+A slug that does not exist, a Poppy that is ``inactive``, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same ``404`` ``RESOURCE_NOT_FOUND`` on every public route, so the answer does not tell which case it is. The conversation routes (see :ref:`poppy-conversations`) answer a Poppy that is not served the same way, before they read any header. Every answer of these routes carries ``Cache-Control: no-store``.
 
 Rate limit
 ++++++++++
-The public routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. A request over the limit is answered with ``429`` and ``RATE_LIMIT_EXCEEDED``, and a ``Retry-After`` header tells how many seconds to wait.
+The issuer routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. The conversation routes have a budget of their own (default 30 requests per second with a burst of 60). A request over the limit is answered with ``429`` and ``RATE_LIMIT_EXCEEDED``, and a ``Retry-After`` header tells how many seconds to wait.
 
 .. note:: **AI Implementation Hint**
 
