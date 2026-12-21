@@ -31,6 +31,7 @@ func (h *conversationHandler) CreateAndExecuteFlow(
 	dialogID string,
 	self commonaddress.Address,
 	peer commonaddress.Address,
+	onCompleteFlowID uuid.UUID,
 ) (*conversation.Conversation, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "CreateAndExecuteFlow",
@@ -89,7 +90,7 @@ func (h *conversationHandler) CreateAndExecuteFlow(
 		return res, nil
 	}
 
-	af, errCreate := h.reqHandler.FlowV1ActiveflowCreate(
+	af, errCreate := h.reqHandler.FlowV1ActiveflowCreateWithOnCompleteFlow(
 		ctx,
 		uuid.Nil,
 		customerID,
@@ -97,6 +98,7 @@ func (h *conversationHandler) CreateAndExecuteFlow(
 		fmactiveflow.ReferenceTypeConversation,
 		res.ID,
 		uuid.Nil,
+		onCompleteFlowID,
 		nil,
 		"",
 		fmactiveflow.WebhookMethodNone,

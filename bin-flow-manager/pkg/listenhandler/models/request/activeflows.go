@@ -20,6 +20,12 @@ type V1DataActiveFlowsPost struct {
 	ReferenceID           uuid.UUID                `json:"reference_id"`
 	ReferenceActiveflowID uuid.UUID                `json:"reference_activeflow_id,omitempty"`
 
+	// OnCompleteFlowID overrides the Flow definition's own on_complete_flow_id for this
+	// activeflow only. It is never propagated to a chained on-complete activeflow (that
+	// one follows its own Flow definition). See
+	// bin-webchat-manager/docs/plans/2026-12-21-webchat-message-flow-after-session-flow-design.md.
+	OnCompleteFlowID uuid.UUID `json:"on_complete_flow_id,omitempty"`
+
 	WebhookURI    string                   `json:"webhook_uri,omitempty"`
 	WebhookMethod activeflow.WebhookMethod `json:"webhook_method,omitempty"`
 

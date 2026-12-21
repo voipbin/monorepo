@@ -143,7 +143,7 @@ func Test_DirectHashLog_NoSecret_Create(t *testing.T) {
 	mockDB.EXPECT().WidgetCreate(ctx, gomock.Any()).Return(nil)
 	mockDB.EXPECT().WidgetGet(ctx, id).Return(&widget.Widget{Identity: commonidentity.Identity{ID: id}}, nil)
 
-	if _, err := h.Create(ctx, customerID, "w", uuid.Nil, uuid.Nil, 1800, nil); err != nil {
+	if _, err := h.Create(ctx, customerID, "w", uuid.Nil, uuid.Nil, 1800, false, nil); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 

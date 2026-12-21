@@ -38,12 +38,13 @@ func Test_WidgetCreate(t *testing.T) {
 					ID:         uuid.FromStringOrNil("cba57fb6-59de-11ec-b230-5b6ab3380040"),
 					CustomerID: uuid.FromStringOrNil("4fc7cef8-7f54-11ec-8e1f-6f6a91905190"),
 				},
-				Name:               "test widget",
-				Status:             widget.StatusActive,
-				DirectID:           uuid.FromStringOrNil("e4368e4e-59de-11ec-badd-378688c95856"),
-				SessionFlowID:      uuid.FromStringOrNil("4dfaf278-205d-11f0-8be0-d74aed2ef0bc"),
-				MessageFlowID:      uuid.FromStringOrNil("5efbf389-206e-11f0-9cf1-e85fbf3f01cd"),
-				SessionIdleTimeout: 1800,
+				Name:                           "test widget",
+				Status:                         widget.StatusActive,
+				DirectID:                       uuid.FromStringOrNil("e4368e4e-59de-11ec-badd-378688c95856"),
+				SessionFlowID:                  uuid.FromStringOrNil("4dfaf278-205d-11f0-8be0-d74aed2ef0bc"),
+				MessageFlowID:                  uuid.FromStringOrNil("5efbf389-206e-11f0-9cf1-e85fbf3f01cd"),
+				SessionIdleTimeout:             1800,
+				RunMessageFlowAfterSessionFlow: true,
 				ThemeConfig: &widget.ThemeConfig{
 					PrimaryColor: "#3366ff",
 					LogoURL:      "https://example.com/logo.png",
@@ -57,12 +58,13 @@ func Test_WidgetCreate(t *testing.T) {
 					ID:         uuid.FromStringOrNil("cba57fb6-59de-11ec-b230-5b6ab3380040"),
 					CustomerID: uuid.FromStringOrNil("4fc7cef8-7f54-11ec-8e1f-6f6a91905190"),
 				},
-				Name:               "test widget",
-				Status:             widget.StatusActive,
-				DirectID:           uuid.FromStringOrNil("e4368e4e-59de-11ec-badd-378688c95856"),
-				SessionFlowID:      uuid.FromStringOrNil("4dfaf278-205d-11f0-8be0-d74aed2ef0bc"),
-				MessageFlowID:      uuid.FromStringOrNil("5efbf389-206e-11f0-9cf1-e85fbf3f01cd"),
-				SessionIdleTimeout: 1800,
+				Name:                           "test widget",
+				Status:                         widget.StatusActive,
+				DirectID:                       uuid.FromStringOrNil("e4368e4e-59de-11ec-badd-378688c95856"),
+				SessionFlowID:                  uuid.FromStringOrNil("4dfaf278-205d-11f0-8be0-d74aed2ef0bc"),
+				MessageFlowID:                  uuid.FromStringOrNil("5efbf389-206e-11f0-9cf1-e85fbf3f01cd"),
+				SessionIdleTimeout:             1800,
+				RunMessageFlowAfterSessionFlow: true,
 				ThemeConfig: &widget.ThemeConfig{
 					PrimaryColor: "#3366ff",
 					LogoURL:      "https://example.com/logo.png",
@@ -229,6 +231,98 @@ func Test_WidgetUpdate(t *testing.T) {
 				Status:   widget.StatusInactive,
 				TMCreate: timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
 				TMUpdate: timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+			},
+		},
+		{
+			name: "option kept when the key is not in the update map",
+			widget: &widget.Widget{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e2"),
+					CustomerID: uuid.FromStringOrNil("1baabbb2-6b7c-11f0-9f8f-7307c1d1f7ea"),
+				},
+				Name:                           "before update",
+				Status:                         widget.StatusActive,
+				RunMessageFlowAfterSessionFlow: true,
+			},
+
+			id: uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e2"),
+			fields: map[widget.Field]any{
+				widget.FieldName: "after update",
+			},
+
+			responseCurTime: timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+			expectRes: &widget.Widget{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e2"),
+					CustomerID: uuid.FromStringOrNil("1baabbb2-6b7c-11f0-9f8f-7307c1d1f7ea"),
+				},
+				Name:                           "after update",
+				Status:                         widget.StatusActive,
+				RunMessageFlowAfterSessionFlow: true,
+				TMCreate:                       timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+				TMUpdate:                       timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+			},
+		},
+		{
+			name: "option turned off",
+			widget: &widget.Widget{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e3"),
+					CustomerID: uuid.FromStringOrNil("1baabbb2-6b7c-11f0-9f8f-7307c1d1f7ea"),
+				},
+				Name:                           "before update",
+				Status:                         widget.StatusActive,
+				RunMessageFlowAfterSessionFlow: true,
+			},
+
+			id: uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e3"),
+			fields: map[widget.Field]any{
+				widget.FieldName: "after update",
+				widget.FieldRunMessageFlowAfterSessionFlow: false,
+			},
+
+			responseCurTime: timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+			expectRes: &widget.Widget{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e3"),
+					CustomerID: uuid.FromStringOrNil("1baabbb2-6b7c-11f0-9f8f-7307c1d1f7ea"),
+				},
+				Name:                           "after update",
+				Status:                         widget.StatusActive,
+				RunMessageFlowAfterSessionFlow: false,
+				TMCreate:                       timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+				TMUpdate:                       timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+			},
+		},
+		{
+			name: "option turned on",
+			widget: &widget.Widget{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e4"),
+					CustomerID: uuid.FromStringOrNil("1baabbb2-6b7c-11f0-9f8f-7307c1d1f7ea"),
+				},
+				Name:                           "before update",
+				Status:                         widget.StatusActive,
+				RunMessageFlowAfterSessionFlow: false,
+			},
+
+			id: uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e4"),
+			fields: map[widget.Field]any{
+				widget.FieldName: "after update",
+				widget.FieldRunMessageFlowAfterSessionFlow: true,
+			},
+
+			responseCurTime: timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+			expectRes: &widget.Widget{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1b8ab6be-6b7c-11f0-8ec1-8f5b03cd67e4"),
+					CustomerID: uuid.FromStringOrNil("1baabbb2-6b7c-11f0-9f8f-7307c1d1f7ea"),
+				},
+				Name:                           "after update",
+				Status:                         widget.StatusActive,
+				RunMessageFlowAfterSessionFlow: true,
+				TMCreate:                       timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
+				TMUpdate:                       timePtr(time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)),
 			},
 		},
 	}

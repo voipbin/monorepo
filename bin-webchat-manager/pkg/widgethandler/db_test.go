@@ -180,7 +180,7 @@ func Test_UpdateBasicInfo(t *testing.T) {
 			mockDB.EXPECT().WidgetUpdate(ctx, tt.id, gomock.Any()).Return(nil)
 			mockDB.EXPECT().WidgetGet(ctx, tt.id).Return(tt.responseWidget, nil)
 
-			res, err := h.UpdateBasicInfo(ctx, tt.id, tt.widgetName, tt.sessionFlowID, tt.messageFlowID, tt.sessionIdleTimeout, tt.themeConfig)
+			res, err := h.UpdateBasicInfo(ctx, tt.id, tt.widgetName, tt.sessionFlowID, tt.messageFlowID, tt.sessionIdleTimeout, nil, tt.themeConfig)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

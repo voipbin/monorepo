@@ -106,6 +106,18 @@ func (h *sessionHandler) Create(ctx context.Context, id uuid.UUID, customerID uu
 	// Reuse the already-computed, already-correct Session.Local/Session.Peer
 	// (line 50-51) instead of re-deriving self/peer here -- see design doc
 	// 2026-07-23-webchat-conversation-self-peer-type-unification-design.md §4.A.
+	//
+	// onCompleteFlowIDOverride chains Widget.MessageFlowID to run as its own
+	// activeflow right after the Session Flow activeflow ends, when the
+	// widget option is on and a Message Flow is configured. uuid.Nil (the
+	// zero value) means no override, matching the existing behavior for
+	// widgets without the option. See design doc
+	// docs/plans/2026-12-21-webchat-message-flow-after-session-flow-design.md.
+	onCompleteFlowIDOverride := uuid.Nil
+	if w.RunMessageFlowAfterSessionFlow && w.MessageFlowID != uuid.Nil {
+		onCompleteFlowIDOverride = w.MessageFlowID
+	}
+
 	cv, errFlow := h.reqHandler.ConversationV1ConversationCreateAndExecuteFlow(
 		ctx,
 		customerID,
@@ -114,6 +126,7 @@ func (h *sessionHandler) Create(ctx context.Context, id uuid.UUID, customerID uu
 		"",
 		s.Local,
 		s.Peer,
+		onCompleteFlowIDOverride,
 	)
 	if errFlow != nil {
 		log.Errorf("Could not create and execute flow for the session. err: %v", errFlow)

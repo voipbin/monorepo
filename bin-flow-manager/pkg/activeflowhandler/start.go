@@ -17,6 +17,8 @@ func (h *activeflowHandler) startOnCompleteFlow(ctx context.Context, af *activef
 	// create a new activeflow
 	// on_complete_flow-derived activeflow: no external initial variables (pass nil).
 	// Inherited variables come from the reference activeflow via variableCreate.
+	// The on-complete flow id override never propagates across the chain: the chained
+	// activeflow follows only its own Flow definition's on_complete_flow_id.
 	res, err := h.Create(
 		ctx,
 		uuid.Nil,
@@ -25,6 +27,7 @@ func (h *activeflowHandler) startOnCompleteFlow(ctx context.Context, af *activef
 		af.ReferenceID,
 		af.ID,
 		af.OnCompleteFlowID,
+		uuid.Nil,
 		nil,
 		"",
 		activeflow.WebhookMethodNone,

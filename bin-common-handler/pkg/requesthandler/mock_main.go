@@ -4576,18 +4576,18 @@ func (mr *MockRequestHandlerMockRecorder) ConversationV1ConversationCreate(ctx, 
 }
 
 // ConversationV1ConversationCreateAndExecuteFlow mocks base method.
-func (m *MockRequestHandler) ConversationV1ConversationCreateAndExecuteFlow(ctx context.Context, customerID, flowID uuid.UUID, conversationType conversation.Type, dialogID string, self, peer address.Address) (*conversation.Conversation, error) {
+func (m *MockRequestHandler) ConversationV1ConversationCreateAndExecuteFlow(ctx context.Context, customerID, flowID uuid.UUID, conversationType conversation.Type, dialogID string, self, peer address.Address, onCompleteFlowID uuid.UUID) (*conversation.Conversation, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ConversationV1ConversationCreateAndExecuteFlow", ctx, customerID, flowID, conversationType, dialogID, self, peer)
+	ret := m.ctrl.Call(m, "ConversationV1ConversationCreateAndExecuteFlow", ctx, customerID, flowID, conversationType, dialogID, self, peer, onCompleteFlowID)
 	ret0, _ := ret[0].(*conversation.Conversation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ConversationV1ConversationCreateAndExecuteFlow indicates an expected call of ConversationV1ConversationCreateAndExecuteFlow.
-func (mr *MockRequestHandlerMockRecorder) ConversationV1ConversationCreateAndExecuteFlow(ctx, customerID, flowID, conversationType, dialogID, self, peer any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) ConversationV1ConversationCreateAndExecuteFlow(ctx, customerID, flowID, conversationType, dialogID, self, peer, onCompleteFlowID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationV1ConversationCreateAndExecuteFlow", reflect.TypeOf((*MockRequestHandler)(nil).ConversationV1ConversationCreateAndExecuteFlow), ctx, customerID, flowID, conversationType, dialogID, self, peer)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationV1ConversationCreateAndExecuteFlow", reflect.TypeOf((*MockRequestHandler)(nil).ConversationV1ConversationCreateAndExecuteFlow), ctx, customerID, flowID, conversationType, dialogID, self, peer, onCompleteFlowID)
 }
 
 // ConversationV1ConversationGet mocks base method.
@@ -5244,6 +5244,21 @@ func (m *MockRequestHandler) FlowV1ActiveflowCreate(ctx context.Context, activef
 func (mr *MockRequestHandlerMockRecorder) FlowV1ActiveflowCreate(ctx, activeflowID, customerID, flowID, referenceType, referenceID, referenceActiveflowID, variables, webhookURI, webhookMethod any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1ActiveflowCreate", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1ActiveflowCreate), ctx, activeflowID, customerID, flowID, referenceType, referenceID, referenceActiveflowID, variables, webhookURI, webhookMethod)
+}
+
+// FlowV1ActiveflowCreateWithOnCompleteFlow mocks base method.
+func (m *MockRequestHandler) FlowV1ActiveflowCreateWithOnCompleteFlow(ctx context.Context, activeflowID, customerID, flowID uuid.UUID, referenceType activeflow.ReferenceType, referenceID, referenceActiveflowID, onCompleteFlowID uuid.UUID, variables map[string]string, webhookURI string, webhookMethod activeflow.WebhookMethod) (*activeflow.Activeflow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1ActiveflowCreateWithOnCompleteFlow", ctx, activeflowID, customerID, flowID, referenceType, referenceID, referenceActiveflowID, onCompleteFlowID, variables, webhookURI, webhookMethod)
+	ret0, _ := ret[0].(*activeflow.Activeflow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowV1ActiveflowCreateWithOnCompleteFlow indicates an expected call of FlowV1ActiveflowCreateWithOnCompleteFlow.
+func (mr *MockRequestHandlerMockRecorder) FlowV1ActiveflowCreateWithOnCompleteFlow(ctx, activeflowID, customerID, flowID, referenceType, referenceID, referenceActiveflowID, onCompleteFlowID, variables, webhookURI, webhookMethod any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1ActiveflowCreateWithOnCompleteFlow", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1ActiveflowCreateWithOnCompleteFlow), ctx, activeflowID, customerID, flowID, referenceType, referenceID, referenceActiveflowID, onCompleteFlowID, variables, webhookURI, webhookMethod)
 }
 
 // FlowV1ActiveflowDelete mocks base method.
@@ -8829,18 +8844,18 @@ func (mr *MockRequestHandlerMockRecorder) WebchatV1SessionList(ctx, pageToken, p
 }
 
 // WebchatV1WidgetCreate mocks base method.
-func (m *MockRequestHandler) WebchatV1WidgetCreate(ctx context.Context, customerID uuid.UUID, name string, sessionFlowID, messageFlowID uuid.UUID, sessionIdleTimeout int, themeConfig *widget.ThemeConfig) (*widget.Widget, error) {
+func (m *MockRequestHandler) WebchatV1WidgetCreate(ctx context.Context, customerID uuid.UUID, name string, sessionFlowID, messageFlowID uuid.UUID, sessionIdleTimeout int, runMessageFlowAfterSessionFlow bool, themeConfig *widget.ThemeConfig) (*widget.Widget, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "WebchatV1WidgetCreate", ctx, customerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig)
+	ret := m.ctrl.Call(m, "WebchatV1WidgetCreate", ctx, customerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig)
 	ret0, _ := ret[0].(*widget.Widget)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // WebchatV1WidgetCreate indicates an expected call of WebchatV1WidgetCreate.
-func (mr *MockRequestHandlerMockRecorder) WebchatV1WidgetCreate(ctx, customerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) WebchatV1WidgetCreate(ctx, customerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1WidgetCreate", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1WidgetCreate), ctx, customerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1WidgetCreate", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1WidgetCreate), ctx, customerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig)
 }
 
 // WebchatV1WidgetDelete mocks base method.
@@ -8904,18 +8919,18 @@ func (mr *MockRequestHandlerMockRecorder) WebchatV1WidgetList(ctx, pageToken, pa
 }
 
 // WebchatV1WidgetUpdate mocks base method.
-func (m *MockRequestHandler) WebchatV1WidgetUpdate(ctx context.Context, id uuid.UUID, name string, sessionFlowID, messageFlowID uuid.UUID, sessionIdleTimeout int, themeConfig *widget.ThemeConfig) (*widget.Widget, error) {
+func (m *MockRequestHandler) WebchatV1WidgetUpdate(ctx context.Context, id uuid.UUID, name string, sessionFlowID, messageFlowID uuid.UUID, sessionIdleTimeout int, runMessageFlowAfterSessionFlow *bool, themeConfig *widget.ThemeConfig) (*widget.Widget, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "WebchatV1WidgetUpdate", ctx, id, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig)
+	ret := m.ctrl.Call(m, "WebchatV1WidgetUpdate", ctx, id, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig)
 	ret0, _ := ret[0].(*widget.Widget)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // WebchatV1WidgetUpdate indicates an expected call of WebchatV1WidgetUpdate.
-func (mr *MockRequestHandlerMockRecorder) WebchatV1WidgetUpdate(ctx, id, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) WebchatV1WidgetUpdate(ctx, id, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1WidgetUpdate", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1WidgetUpdate), ctx, id, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1WidgetUpdate", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1WidgetUpdate), ctx, id, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig)
 }
 
 // WebhookV1WebhookSend mocks base method.

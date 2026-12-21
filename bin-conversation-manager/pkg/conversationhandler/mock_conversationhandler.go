@@ -62,18 +62,18 @@ func (mr *MockConversationHandlerMockRecorder) Create(ctx, customerID, name, det
 }
 
 // CreateAndExecuteFlow mocks base method.
-func (m *MockConversationHandler) CreateAndExecuteFlow(ctx context.Context, customerID, flowID uuid.UUID, conversationType conversation.Type, dialogID string, self, peer address.Address) (*conversation.Conversation, error) {
+func (m *MockConversationHandler) CreateAndExecuteFlow(ctx context.Context, customerID, flowID uuid.UUID, conversationType conversation.Type, dialogID string, self, peer address.Address, onCompleteFlowID uuid.UUID) (*conversation.Conversation, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateAndExecuteFlow", ctx, customerID, flowID, conversationType, dialogID, self, peer)
+	ret := m.ctrl.Call(m, "CreateAndExecuteFlow", ctx, customerID, flowID, conversationType, dialogID, self, peer, onCompleteFlowID)
 	ret0, _ := ret[0].(*conversation.Conversation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CreateAndExecuteFlow indicates an expected call of CreateAndExecuteFlow.
-func (mr *MockConversationHandlerMockRecorder) CreateAndExecuteFlow(ctx, customerID, flowID, conversationType, dialogID, self, peer any) *gomock.Call {
+func (mr *MockConversationHandlerMockRecorder) CreateAndExecuteFlow(ctx, customerID, flowID, conversationType, dialogID, self, peer, onCompleteFlowID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAndExecuteFlow", reflect.TypeOf((*MockConversationHandler)(nil).CreateAndExecuteFlow), ctx, customerID, flowID, conversationType, dialogID, self, peer)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateAndExecuteFlow", reflect.TypeOf((*MockConversationHandler)(nil).CreateAndExecuteFlow), ctx, customerID, flowID, conversationType, dialogID, self, peer, onCompleteFlowID)
 }
 
 // EmailEventSent mocks base method.

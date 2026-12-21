@@ -147,6 +147,7 @@ func Test_Create_SessionFlowConfigured_TriggersFlow(t *testing.T) {
 		"",
 		commonaddress.Address{Type: commonaddress.TypeWebchat, Target: widgetID.String()},
 		commonaddress.Address{Type: commonaddress.TypeWebSession, Target: sessionID.String()},
+		uuid.Nil,
 	).Return(cv, nil)
 
 	mockDB.EXPECT().SessionUpdate(ctx, sessionID, map[session.Field]any{

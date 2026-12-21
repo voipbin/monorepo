@@ -21,6 +21,7 @@ func (h *widgetHandler) Create(
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
 	sessionIdleTimeout int,
+	runMessageFlowAfterSessionFlow bool,
 	themeConfig *widget.ThemeConfig,
 ) (*widget.Widget, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -63,6 +64,8 @@ func (h *widgetHandler) Create(
 
 		SessionFlowID: sessionFlowID,
 		MessageFlowID: messageFlowID,
+
+		RunMessageFlowAfterSessionFlow: runMessageFlowAfterSessionFlow,
 
 		SessionIdleTimeout: sessionIdleTimeout,
 

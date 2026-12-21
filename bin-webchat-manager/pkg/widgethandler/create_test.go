@@ -95,6 +95,7 @@ func Test_Create(t *testing.T) {
 				tt.sessionFlowID,
 				tt.messageFlowID,
 				tt.sessionIdleTimeout,
+				false,
 				tt.themeConfig,
 			)
 			if err != nil {

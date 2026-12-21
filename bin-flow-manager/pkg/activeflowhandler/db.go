@@ -27,20 +27,22 @@ func (h *activeflowHandler) Create(
 	referenceID uuid.UUID,
 	referenceActiveflowID uuid.UUID,
 	flowID uuid.UUID,
+	onCompleteFlowIDOverride uuid.UUID,
 	initialVariables map[string]string,
 	webhookURI string,
 	webhookMethod activeflow.WebhookMethod,
 ) (*activeflow.Activeflow, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":                    "Create",
-		"id":                      id,
-		"customer_id":             customerID,
-		"reference_type":          referenceType,
-		"reference_id":            referenceID,
-		"reference_activeflow_id": referenceActiveflowID,
-		"flow_id":                 flowID,
-		"webhook_uri":             webhookURI,
-		"webhook_method":          webhookMethod,
+		"func":                         "Create",
+		"id":                           id,
+		"customer_id":                  customerID,
+		"reference_type":               referenceType,
+		"reference_id":                 referenceID,
+		"reference_activeflow_id":      referenceActiveflowID,
+		"flow_id":                      flowID,
+		"on_complete_flow_id_override": onCompleteFlowIDOverride,
+		"webhook_uri":                  webhookURI,
+		"webhook_method":               webhookMethod,
 	})
 
 	// check id is valid
@@ -65,6 +67,15 @@ func (h *activeflowHandler) Create(
 
 		actions = f.Actions
 		onCompleteFlowID = f.OnCompleteFlowID
+	}
+
+	// an explicit on-complete flow override replaces the Flow definition's own
+	// on_complete_flow_id, including when the Flow definition has none (uuid.Nil).
+	if onCompleteFlowIDOverride != uuid.Nil {
+		if onCompleteFlowID != uuid.Nil && onCompleteFlowID != onCompleteFlowIDOverride {
+			log.Infof("Replacing the flow's own on_complete_flow_id with the override. flow_on_complete_flow_id: %s, override: %s", onCompleteFlowID, onCompleteFlowIDOverride)
+		}
+		onCompleteFlowID = onCompleteFlowIDOverride
 	}
 
 	// create stack map

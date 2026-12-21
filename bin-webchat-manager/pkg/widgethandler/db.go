@@ -38,6 +38,7 @@ func (h *widgetHandler) UpdateBasicInfo(
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
 	sessionIdleTimeout int,
+	runMessageFlowAfterSessionFlow *bool,
 	themeConfig *widget.ThemeConfig,
 ) (*widget.Widget, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -56,6 +57,16 @@ func (h *widgetHandler) UpdateBasicInfo(
 		widget.FieldMessageFlowID:      messageFlowID,
 		widget.FieldSessionIdleTimeout: sessionIdleTimeout,
 		widget.FieldThemeConfig:        themeConfig,
+	}
+
+	// RunMessageFlowAfterSessionFlow is an explicit exception to the full
+	// replace of the other PUT fields above: an omitted field (nil) keeps
+	// the widget's stored value instead of being cleared, because
+	// existing clients do not send this field and a full replace would
+	// silently turn an API-enabled option off on every save (design doc §3
+	// item 8).
+	if runMessageFlowAfterSessionFlow != nil {
+		fields[widget.FieldRunMessageFlowAfterSessionFlow] = *runMessageFlowAfterSessionFlow
 	}
 
 	if err := h.db.WidgetUpdate(ctx, id, fields); err != nil {

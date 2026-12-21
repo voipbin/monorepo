@@ -70,6 +70,7 @@ type ConversationHandler interface {
 		dialogID string,
 		self commonaddress.Address,
 		peer commonaddress.Address,
+		onCompleteFlowID uuid.UUID,
 	) (*conversation.Conversation, error)
 	List(ctx context.Context, pageToken string, pageSize uint64, filters map[conversation.Field]any) ([]*conversation.Conversation, error)
 	// GetByTypeAndDialogID(ctx context.Context, conversationType conversation.Type, dialogID string) (*conversation.Conversation, error)

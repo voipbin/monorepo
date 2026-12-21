@@ -54,7 +54,7 @@ func Test_responseEncodingFailure(t *testing.T) {
 		{
 			name: "widgets post",
 			expect: func(m *testMocks, tm time.Time) {
-				m.widget.EXPECT().Create(gomock.Any(), idCust, "synthetic", uuid.Nil, uuid.Nil, 0, gomock.Any()).Return(widgetAt(tm), nil)
+				m.widget.EXPECT().Create(gomock.Any(), idCust, "synthetic", uuid.Nil, uuid.Nil, 0, gomock.Any(), gomock.Any()).Return(widgetAt(tm), nil)
 			},
 			call: func(h *listenHandler) (*sock.Response, error) {
 				data := `{"customer_id":"` + testIDCust + `","name":"synthetic"}`
@@ -91,7 +91,7 @@ func Test_responseEncodingFailure(t *testing.T) {
 		{
 			name: "widgets id put",
 			expect: func(m *testMocks, tm time.Time) {
-				m.widget.EXPECT().UpdateBasicInfo(gomock.Any(), idWidget, "renamed", uuid.Nil, uuid.Nil, 0, gomock.Any()).Return(widgetAt(tm), nil)
+				m.widget.EXPECT().UpdateBasicInfo(gomock.Any(), idWidget, "renamed", uuid.Nil, uuid.Nil, 0, gomock.Any(), gomock.Any()).Return(widgetAt(tm), nil)
 			},
 			call: func(h *listenHandler) (*sock.Response, error) {
 				return h.processV1WidgetsIDPut(context.Background(), newTestRequest(sock.RequestMethodPut, "/v1/widgets/"+testIDWidget, `{"name":"renamed"}`))

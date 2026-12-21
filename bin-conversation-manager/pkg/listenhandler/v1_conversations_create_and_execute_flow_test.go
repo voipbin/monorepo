@@ -32,6 +32,7 @@ func Test_processV1ConversationsCreateAndExecuteFlowPost(t *testing.T) {
 		expectDialogID   string
 		expectSelf       commonaddress.Address
 		expectPeer       commonaddress.Address
+		expectOnComplete uuid.UUID
 
 		responseConversation *conversation.Conversation
 		responseErr          error
@@ -66,6 +67,34 @@ func Test_processV1ConversationsCreateAndExecuteFlowPost(t *testing.T) {
 				StatusCode: 200,
 				DataType:   "application/json",
 				Data:       []byte(`{"id":"f2b2c3d4-0001-0001-0001-000000000003","customer_id":"00000000-0000-0000-0000-000000000000","owner_type":"","owner_id":"00000000-0000-0000-0000-000000000000","account_id":"00000000-0000-0000-0000-000000000000","self":{},"peer":{},"tm_create":null,"tm_update":null,"tm_delete":null}`),
+			},
+		},
+		{
+			name: "on_complete_flow_id is passed to the handler",
+
+			request: &sock.Request{
+				URI:      "/v1/conversations/create_and_execute_flow",
+				Method:   sock.RequestMethodPost,
+				DataType: "application/json",
+				Data:     []byte(`{"customer_id":"f2b2c3d4-0001-0001-0001-000000000021","flow_id":"f2b2c3d4-0001-0001-0001-000000000022","type":"webchat","on_complete_flow_id":"f2b2c3d4-0001-0001-0001-000000000023"}`),
+			},
+
+			expectCall:       true,
+			expectCustomerID: uuid.FromStringOrNil("f2b2c3d4-0001-0001-0001-000000000021"),
+			expectFlowID:     uuid.FromStringOrNil("f2b2c3d4-0001-0001-0001-000000000022"),
+			expectType:       conversation.TypeWebchat,
+			expectOnComplete: uuid.FromStringOrNil("f2b2c3d4-0001-0001-0001-000000000023"),
+
+			responseConversation: &conversation.Conversation{
+				Identity: commonidentity.Identity{
+					ID: uuid.FromStringOrNil("f2b2c3d4-0001-0001-0001-000000000024"),
+				},
+			},
+
+			expectRes: &sock.Response{
+				StatusCode: 200,
+				DataType:   "application/json",
+				Data:       []byte(`{"id":"f2b2c3d4-0001-0001-0001-000000000024","customer_id":"00000000-0000-0000-0000-000000000000","owner_type":"","owner_id":"00000000-0000-0000-0000-000000000000","account_id":"00000000-0000-0000-0000-000000000000","self":{},"peer":{},"tm_create":null,"tm_update":null,"tm_delete":null}`),
 			},
 		},
 		{
@@ -115,7 +144,7 @@ func Test_processV1ConversationsCreateAndExecuteFlowPost(t *testing.T) {
 
 			if tt.expectCall {
 				mockConversation.EXPECT().
-					CreateAndExecuteFlow(gomock.Any(), tt.expectCustomerID, tt.expectFlowID, tt.expectType, tt.expectDialogID, tt.expectSelf, tt.expectPeer).
+					CreateAndExecuteFlow(gomock.Any(), tt.expectCustomerID, tt.expectFlowID, tt.expectType, tt.expectDialogID, tt.expectSelf, tt.expectPeer, tt.expectOnComplete).
 					Return(tt.responseConversation, tt.responseErr)
 			}
 
@@ -142,7 +171,7 @@ func Test_processV1ConversationsCreateAndExecuteFlowPost_typedError(t *testing.T
 	}
 
 	mockConversation.EXPECT().
-		CreateAndExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		CreateAndExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 		Return(nil, cerrors.InvalidArgument(
 			commonoutline.ServiceNameConversationManager,
 			"FLOW_NOT_FOUND",

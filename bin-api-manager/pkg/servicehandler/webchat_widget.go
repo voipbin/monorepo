@@ -122,6 +122,7 @@ func (h *serviceHandler) WebchatWidgetCreate(
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
 	sessionIdleTimeout int,
+	runMessageFlowAfterSessionFlow bool,
 	themeConfig *wcwidget.ThemeConfig,
 ) (*wcwidget.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -175,7 +176,7 @@ func (h *serviceHandler) WebchatWidgetCreate(
 		}
 	}
 
-	tmp, err := h.reqHandler.WebchatV1WidgetCreate(ctx, a.CustomerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig)
+	tmp, err := h.reqHandler.WebchatV1WidgetCreate(ctx, a.CustomerID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig)
 	if err != nil {
 		log.Errorf("Could not create the widget. err: %v", err)
 		return nil, err
@@ -195,6 +196,7 @@ func (h *serviceHandler) WebchatWidgetUpdate(
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
 	sessionIdleTimeout int,
+	runMessageFlowAfterSessionFlow *bool,
 	themeConfig *wcwidget.ThemeConfig,
 ) (*wcwidget.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -259,7 +261,7 @@ func (h *serviceHandler) WebchatWidgetUpdate(
 		}
 	}
 
-	tmp, err := h.reqHandler.WebchatV1WidgetUpdate(ctx, widgetID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, themeConfig)
+	tmp, err := h.reqHandler.WebchatV1WidgetUpdate(ctx, widgetID, name, sessionFlowID, messageFlowID, sessionIdleTimeout, runMessageFlowAfterSessionFlow, themeConfig)
 	if err != nil {
 		log.Errorf("Could not update the widget. err: %v", err)
 		return nil, err

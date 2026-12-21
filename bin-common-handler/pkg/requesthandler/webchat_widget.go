@@ -21,17 +21,19 @@ func (r *requestHandler) WebchatV1WidgetCreate(
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
 	sessionIdleTimeout int,
+	runMessageFlowAfterSessionFlow bool,
 	themeConfig *wcwidget.ThemeConfig,
 ) (*wcwidget.Widget, error) {
 	uri := "/v1/widgets"
 
 	data := &wcrequest.V1DataWidgetsPost{
-		CustomerID:         customerID,
-		Name:               name,
-		SessionFlowID:      sessionFlowID,
-		MessageFlowID:      messageFlowID,
-		SessionIdleTimeout: sessionIdleTimeout,
-		ThemeConfig:        themeConfig,
+		CustomerID:                     customerID,
+		Name:                           name,
+		SessionFlowID:                  sessionFlowID,
+		MessageFlowID:                  messageFlowID,
+		SessionIdleTimeout:             sessionIdleTimeout,
+		RunMessageFlowAfterSessionFlow: runMessageFlowAfterSessionFlow,
+		ThemeConfig:                    themeConfig,
 	}
 
 	m, err := json.Marshal(data)
@@ -99,16 +101,18 @@ func (r *requestHandler) WebchatV1WidgetUpdate(
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
 	sessionIdleTimeout int,
+	runMessageFlowAfterSessionFlow *bool,
 	themeConfig *wcwidget.ThemeConfig,
 ) (*wcwidget.Widget, error) {
 	uri := fmt.Sprintf("/v1/widgets/%s", id)
 
 	data := &wcrequest.V1DataWidgetsIDPut{
-		Name:               name,
-		SessionFlowID:      sessionFlowID,
-		MessageFlowID:      messageFlowID,
-		SessionIdleTimeout: sessionIdleTimeout,
-		ThemeConfig:        themeConfig,
+		Name:                           name,
+		SessionFlowID:                  sessionFlowID,
+		MessageFlowID:                  messageFlowID,
+		SessionIdleTimeout:             sessionIdleTimeout,
+		RunMessageFlowAfterSessionFlow: runMessageFlowAfterSessionFlow,
+		ThemeConfig:                    themeConfig,
 	}
 
 	m, err := json.Marshal(data)

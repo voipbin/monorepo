@@ -974,6 +974,7 @@ type ServiceHandler interface {
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
 		sessionIdleTimeout int,
+		runMessageFlowAfterSessionFlow bool,
 		themeConfig *wcwidget.ThemeConfig,
 	) (*wcwidget.WebhookMessage, error)
 	WebchatWidgetUpdate(
@@ -984,6 +985,7 @@ type ServiceHandler interface {
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
 		sessionIdleTimeout int,
+		runMessageFlowAfterSessionFlow *bool,
 		themeConfig *wcwidget.ThemeConfig,
 	) (*wcwidget.WebhookMessage, error)
 	WebchatWidgetDelete(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)

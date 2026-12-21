@@ -62,6 +62,8 @@ Two independent Flows can be configured per Widget:
 
 Both are optional and independent; a Widget can configure either, both, or neither.
 
+Optionally, ``Widget.run_message_flow_after_session_flow`` (default ``false``) makes the Message Flow also run once, as its own activeflow, right after the Session Flow ends when both Flows are set. That run has no visitor message (the ``voipbin.conversation_message.*`` variables are empty) and ``voipbin.activeflow.reference_activeflow_id`` holds the Session Flow's activeflow id, so a Flow can branch on it. The option replaces any ``on_complete_flow_id`` configured on the Session Flow itself, and the Message Flow also starts after a Session Flow that failed or was stopped.
+
 Session lifecycle
 ------------------
 A Session is ``active`` from creation until it is explicitly ended (``POST /webchat_sessions/{id}/end``) or automatically ended after a period of inactivity (``Widget.session_idle_timeout``, default 1800 seconds). Once ``ended``, a Session cannot accept new messages; the visitor's next message triggers a new Session.

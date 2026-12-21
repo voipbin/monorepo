@@ -27,6 +27,8 @@ type WebhookMessage struct {
 	SessionFlowID string `json:"session_flow_id"`
 	MessageFlowID string `json:"message_flow_id"`
 
+	RunMessageFlowAfterSessionFlow bool `json:"run_message_flow_after_session_flow"`
+
 	SessionIdleTimeout int `json:"session_idle_timeout"`
 
 	ThemeConfig *ThemeConfig `json:"theme_config,omitempty"`
@@ -48,6 +50,8 @@ func (h *Widget) ConvertWebhookMessage() *WebhookMessage {
 
 		SessionFlowID: h.SessionFlowID.String(),
 		MessageFlowID: h.MessageFlowID.String(),
+
+		RunMessageFlowAfterSessionFlow: h.RunMessageFlowAfterSessionFlow,
 
 		SessionIdleTimeout: h.SessionIdleTimeout,
 

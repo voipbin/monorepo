@@ -15,6 +15,8 @@ create table webchat_widgets(
   message_flow_id       binary(16),
   session_idle_timeout  integer,
 
+  run_message_flow_after_session_flow integer default 0,
+
   theme_config          json,
 
   tm_create             datetime(6),

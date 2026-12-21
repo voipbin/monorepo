@@ -12160,6 +12160,11 @@ type WebchatManagerWidget struct {
 	// Example: Support Widget
 	Name string `json:"name"`
 
+	// RunMessageFlowAfterSessionFlow Defaults to false. When true and both session_flow_id and message_flow_id are set, the Message Flow runs as its own activeflow immediately after the Session Flow activeflow ends.
+	//
+	// Example: false
+	RunMessageFlowAfterSessionFlow *bool `json:"run_message_flow_after_session_flow,omitempty"`
+
 	// SessionFlowId Fires once per Session, at session creation/start (POST /webchat_sessions) -- bin-conversation-manager owns Create+Execute for this Flow's activeflow. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
@@ -15904,6 +15909,11 @@ type PostWebchatWidgetsJSONBody struct {
 	// Example: Support Widget
 	Name string `json:"name"`
 
+	// RunMessageFlowAfterSessionFlow Optional. Defaults to false. When true and both session_flow_id and message_flow_id are set, the Message Flow runs as its own activeflow immediately after the Session Flow activeflow ends. Has no effect without both flows configured.
+	//
+	// Example: false
+	RunMessageFlowAfterSessionFlow *bool `json:"run_message_flow_after_session_flow,omitempty"`
+
 	// SessionFlowId Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response.
 	//
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
@@ -15929,6 +15939,11 @@ type PutWebchatWidgetsIdJSONBody struct {
 	//
 	// Example: Support Widget
 	Name string `json:"name"`
+
+	// RunMessageFlowAfterSessionFlow Optional. Unlike the other fields in this PUT, omitting this field keeps the widget's current stored value instead of clearing it: existing admin clients that do not send this field cannot silently disable it. Send false explicitly to turn it off.
+	//
+	// Example: false
+	RunMessageFlowAfterSessionFlow *bool `json:"run_message_flow_after_session_flow,omitempty"`
 
 	// SessionFlowId Optional. Fires once per Session, at session creation/start. Omit it, or send the nil UUID (00000000-0000-0000-0000-000000000000), for no Session Flow. Returned from the `POST /flows` or `GET /flows` response. PUT replaces the whole widget; omitted fields are reset to their defaults or cleared, so omitting this field or sending the nil UUID clears a previously set Session Flow.
 	//

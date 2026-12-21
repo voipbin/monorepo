@@ -35,7 +35,7 @@ func Test_PostWebchatWidgets_SessionFlowID(t *testing.T) {
 		cases = append(cases, s3Case{
 			name: tc.name, method: "POST", path: "/webchat_widgets", body: tc.body,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatWidgetCreate(gomock.Any(), a, "n", want, uuid.Nil, 0, nil).Return(nil, s3SvcErr())
+				m.EXPECT().WebchatWidgetCreate(gomock.Any(), a, "n", want, uuid.Nil, 0, false, nil).Return(nil, s3SvcErr())
 			},
 			wantStatus: cerrors.StatusNotFound, wantReason: "S3_SVC_NOT_FOUND",
 		})
@@ -50,7 +50,7 @@ func Test_PutWebchatWidgetsId_SessionFlowID(t *testing.T) {
 		cases = append(cases, s3Case{
 			name: tc.name, method: "PUT", path: "/webchat_widgets/00000000-0000-4000-8000-0000000000a1", body: tc.body,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatWidgetUpdate(gomock.Any(), a, s3UUID1, "n", want, uuid.Nil, 0, nil).Return(nil, s3SvcErr())
+				m.EXPECT().WebchatWidgetUpdate(gomock.Any(), a, s3UUID1, "n", want, uuid.Nil, 0, nil, nil).Return(nil, s3SvcErr())
 			},
 			wantStatus: cerrors.StatusNotFound, wantReason: "S3_SVC_NOT_FOUND",
 		})

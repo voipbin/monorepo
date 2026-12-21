@@ -48,6 +48,15 @@ type Widget struct {
 	// Opt-in: nil means no per-message trigger.
 	MessageFlowID uuid.UUID `json:"message_flow_id,omitempty" db:"message_flow_id,uuid"`
 
+	// RunMessageFlowAfterSessionFlow, when true and both SessionFlowID and
+	// MessageFlowID are set, chains the Message Flow to run as its own
+	// activeflow immediately after the Session Flow activeflow ends
+	// (flow-manager's on_complete_flow mechanism, with an explicit
+	// on_complete_flow_id override so the Session Flow's own on_complete,
+	// if any, is not run instead). Default false. See design doc
+	// bin-webchat-manager/docs/plans/2026-12-21-webchat-message-flow-after-session-flow-design.md.
+	RunMessageFlowAfterSessionFlow bool `json:"run_message_flow_after_session_flow" db:"run_message_flow_after_session_flow"`
+
 	SessionIdleTimeout int `json:"session_idle_timeout,omitempty" db:"session_idle_timeout"` // seconds; default 1800
 
 	// ThemeConfig: cosmetic appearance overrides. Nil = all defaults.

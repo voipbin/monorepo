@@ -69,6 +69,10 @@ put:
               type: integer
               description: Session idle timeout in seconds before the session is automatically ended.
               example: 1800
+            run_message_flow_after_session_flow:
+              type: boolean
+              description: "Optional. Unlike the other fields in this PUT, omitting this field keeps the widget's current stored value instead of clearing it: existing admin clients that do not send this field cannot silently disable it. Send false explicitly to turn it off."
+              example: false
             theme_config:
               $ref: '#/components/schemas/WebchatManagerWidgetThemeConfig'
           required:

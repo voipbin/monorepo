@@ -30,12 +30,13 @@ func Test_Create(t *testing.T) {
 	tests := []struct {
 		name string
 
-		id                    uuid.UUID
-		customerID            uuid.UUID
-		refereceType          activeflow.ReferenceType
-		referenceID           uuid.UUID
-		referenceActiveflowID uuid.UUID
-		flowID                uuid.UUID
+		id                       uuid.UUID
+		customerID               uuid.UUID
+		refereceType             activeflow.ReferenceType
+		referenceID              uuid.UUID
+		referenceActiveflowID    uuid.UUID
+		flowID                   uuid.UUID
+		onCompleteFlowIDOverride uuid.UUID
 
 		responseFlow       *flow.Flow
 		responseStackMap   map[uuid.UUID]*stack.Stack
@@ -331,7 +332,7 @@ func Test_Create(t *testing.T) {
 
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseActiveflow.CustomerID, activeflow.EventTypeActiveflowCreated, tt.responseActiveflow)
 
-			res, err := h.Create(ctx, tt.id, tt.customerID, tt.refereceType, tt.referenceID, tt.referenceActiveflowID, tt.flowID, nil, "", activeflow.WebhookMethodNone)
+			res, err := h.Create(ctx, tt.id, tt.customerID, tt.refereceType, tt.referenceID, tt.referenceActiveflowID, tt.flowID, tt.onCompleteFlowIDOverride, nil, "", activeflow.WebhookMethodNone)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
