@@ -47,6 +47,7 @@ func TestTypeConstants(t *testing.T) {
 		{"type_webchat", TypeWebchat, "webchat"},
 		{"type_web_session", TypeWebSession, "web_session"},
 		{"type_kakaotalk", TypeKakaoTalk, "kakaotalk"},
+		{"type_poppy", TypePoppy, "poppy"},
 	}
 
 	for _, tt := range tests {

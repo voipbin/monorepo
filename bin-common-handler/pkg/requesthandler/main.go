@@ -65,6 +65,7 @@ import (
 	cvconversation "monorepo/bin-conversation-manager/models/conversation"
 	cvmedia "monorepo/bin-conversation-manager/models/media"
 	cvmessage "monorepo/bin-conversation-manager/models/message"
+	cvpoppy "monorepo/bin-conversation-manager/models/poppy"
 
 	fmaction "monorepo/bin-flow-manager/models/action"
 	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
@@ -1109,6 +1110,16 @@ type RequestHandler interface {
 	// ConversationV1ConversationUpdate above (contact-case-management
 	// design §4.3/§4.4/§4.5).
 	ConversationV1ConversationUpdateMetadata(ctx context.Context, conversationID uuid.UUID, metadata cvconversation.Metadata) (*cvconversation.Conversation, error)
+
+	// ConversationV1PoppyConversation* are the poppy conversation operations of
+	// conversation-manager. Every request carries a request id: a repeated request id with the same
+	// request hash replays the first response, with a different hash it is a conflict.
+	ConversationV1PoppyConversationCreate(ctx context.Context, owner cvpoppy.Owner, requestID string, requestHash string, flowID uuid.UUID, parentID uuid.UUID, userRequestedEventID string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
+	ConversationV1PoppyConversationMessageCreate(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string, flowID uuid.UUID, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
+	ConversationV1PoppyConversationEventList(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, cursor string, size int) (*cvpoppy.EventList, error)
+	ConversationV1PoppyConversationHandoff(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
+	ConversationV1PoppyConversationHandoffCancel(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
+	ConversationV1PoppyConversationClose(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 
 	// conversation-manager hook
 	ConversationV1Hook(ctx context.Context, hm *hmhook.Hook) error

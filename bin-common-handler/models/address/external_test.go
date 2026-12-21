@@ -20,6 +20,7 @@ func Test_IsExternalEndpoint(t *testing.T) {
 		{TypeExtension, false},
 		{TypeWebchat, false},
 		{TypeKakaoTalk, false},
+		{TypePoppy, false},
 		{TypeWebSession, false},
 		// no type and an unknown type are resource-like until decided otherwise
 		{TypeNone, false},

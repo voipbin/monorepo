@@ -1292,11 +1292,11 @@ func (h *activeflowHandler) actionHandleAITask(ctx context.Context, af *activefl
 }
 
 // crmIneligiblePeerTypes lists address types that never represent a
-// re-identifiable external contact (customer). This duplicates
-// bin-contact-manager/pkg/contacthandler's unexported crmIneligiblePeerTypes
-// map -- see design VOIP-1243 §5.2's isCRMEligiblePeer reuse note: it cannot
-// be imported cross-service, so bin-flow-manager and bin-ai-manager each
-// carry their own copy.
+// re-identifiable external contact (customer). bin-contact-manager decides the
+// eligibility with an allow-list of its own address types, and this deny-list
+// is a copy that stops the flow before it asks for a contact: it cannot be
+// imported cross-service, so bin-flow-manager and bin-ai-manager each carry
+// their own copy. The poppy peer is an agent-chosen pseudonym and is not a contact.
 var crmIneligiblePeerTypes = map[commonaddress.Type]struct{}{
 	commonaddress.TypeNone:       {}, // zero-value/unknown-direction peer -- never a real contact (VOIP-1243 round-review fix)
 	commonaddress.TypeAgent:      {},
@@ -1305,11 +1305,11 @@ var crmIneligiblePeerTypes = map[commonaddress.Type]struct{}{
 	commonaddress.TypeConference: {},
 	commonaddress.TypeExtension:  {},
 	commonaddress.TypeSIP:        {},
+	commonaddress.TypePoppy:      {}, // agent-chosen pseudonymous User ID
 }
 
 // isCRMEligiblePeer reports whether the given peer address type can ever
-// represent an external, re-identifiable contact. Duplicated from
-// contacthandler.isCRMEligiblePeer (see design VOIP-1243 §5.2).
+// represent an external, re-identifiable contact (see design VOIP-1243 §5.2).
 func isCRMEligiblePeer(peerType commonaddress.Type) bool {
 	_, ineligible := crmIneligiblePeerTypes[peerType]
 	return !ineligible

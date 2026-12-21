@@ -170,6 +170,7 @@ func Test_channelLabel(t *testing.T) {
 		{conversation.TypeMessage, "SMS"},
 		{conversation.TypeLine, "LINE"},
 		{conversation.TypeWhatsApp, "WhatsApp"},
+		{conversation.TypePoppy, "Poppy"},
 	}
 	for _, tt := range tests {
 		t.Run(string(tt.convType), func(t *testing.T) {

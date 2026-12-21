@@ -22,6 +22,7 @@ import (
 	"monorepo/bin-conversation-manager/pkg/conversationhandler"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
+	"monorepo/bin-conversation-manager/pkg/poppyhandler"
 )
 
 var errBrokerCoverage = errors.New("broker failure")
@@ -35,7 +36,7 @@ func Test_NewListenHandler(t *testing.T) {
 	mockConversation := conversationhandler.NewMockConversationHandler(mc)
 	mockMessage := messagehandler.NewMockMessageHandler(mc)
 
-	res, ok := NewListenHandler(mockSock, mockAccount, mockConversation, mockMessage).(*listenHandler)
+	res, ok := NewListenHandler(mockSock, mockAccount, mockConversation, mockMessage, poppyhandler.NewMockPoppyHandler(mc)).(*listenHandler)
 	if !ok {
 		t.Fatalf("NewListenHandler() did not return a *listenHandler")
 	}
@@ -104,7 +105,7 @@ func Test_Run(t *testing.T) {
 					}).Times(1)
 			}
 
-			h := NewListenHandler(mockSock, accounthandler.NewMockAccountHandler(mc), conversationhandler.NewMockConversationHandler(mc), messagehandler.NewMockMessageHandler(mc))
+			h := NewListenHandler(mockSock, accounthandler.NewMockAccountHandler(mc), conversationhandler.NewMockConversationHandler(mc), messagehandler.NewMockMessageHandler(mc), poppyhandler.NewMockPoppyHandler(mc))
 
 			err := h.Run(queue, "unused-delay-exchange")
 			if tt.expectErr {

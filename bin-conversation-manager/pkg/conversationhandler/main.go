@@ -89,6 +89,10 @@ type ConversationHandler interface {
 	EmailEventUpdated(ctx context.Context, e *emmemail.Email) error
 
 	MessageSend(ctx context.Context, conversationID uuid.UUID, text string, medias []media.Media) (*message.Message, error)
+
+	// ExecuteFlow runs the flow for the message of the conversation, unless an agent owns the
+	// conversation. A nil flowID runs no flow.
+	ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error
 }
 
 // conversationHandler defines

@@ -746,8 +746,8 @@ func (h *aicallHandler) toolHandleEmailSend(ctx context.Context, c *aicall.AIcal
 
 // caseCreateCRMIneligiblePeerTypes duplicates
 // bin-flow-manager/pkg/activeflowhandler's crmIneligiblePeerTypes (design
-// VOIP-1243 §5.2/§6.3) -- the original is unexported in bin-contact-manager
-// and cannot be imported.
+// VOIP-1243 §5.2/§6.3): a deny-list copy that cannot be imported cross-service.
+// The poppy peer is an agent-chosen pseudonym and is not a contact.
 var caseCreateCRMIneligiblePeerTypes = map[commonaddress.Type]struct{}{
 	commonaddress.TypeNone:       {}, // zero-value/unknown-direction peer -- never a real contact (VOIP-1243 round-review fix)
 	commonaddress.TypeAgent:      {},
@@ -756,12 +756,11 @@ var caseCreateCRMIneligiblePeerTypes = map[commonaddress.Type]struct{}{
 	commonaddress.TypeConference: {},
 	commonaddress.TypeExtension:  {},
 	commonaddress.TypeSIP:        {},
+	commonaddress.TypePoppy:      {}, // agent-chosen pseudonymous User ID
 }
 
 // isCRMEligiblePeer reports whether the given peer address type can ever
-// represent an external, re-identifiable contact. Duplicated from
-// contacthandler.isCRMEligiblePeer / bin-flow-manager's copy (design
-// VOIP-1243 §6.3).
+// represent an external, re-identifiable contact (design VOIP-1243 §6.3).
 func isCRMEligiblePeer(peerType commonaddress.Type) bool {
 	_, ineligible := caseCreateCRMIneligiblePeerTypes[peerType]
 	return !ineligible

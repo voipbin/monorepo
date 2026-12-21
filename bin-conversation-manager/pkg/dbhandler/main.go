@@ -17,6 +17,7 @@ import (
 	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/media"
 	"monorepo/bin-conversation-manager/models/message"
+	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/cachehandler"
 )
 
@@ -44,6 +45,12 @@ type DBHandler interface {
 	MessageGetsByTransactionID(ctx context.Context, transactionID string, token string, limit uint64) ([]*message.Message, error)
 	MessageUpdate(ctx context.Context, id uuid.UUID, fields map[message.Field]any) error
 	MessageUpdateStatus(ctx context.Context, id uuid.UUID, status message.Status) error
+
+	PoppyStateGet(ctx context.Context, conversationID uuid.UUID) (*poppy.State, error)
+	PoppyRequestGet(ctx context.Context, ownerHash string, requestID string) (*poppy.Request, error)
+	PoppyEventGetByID(ctx context.Context, eventID string) (uuid.UUID, int64, *poppy.Event, error)
+	PoppyEventList(ctx context.Context, conversationID uuid.UUID, afterSeq int64, limit int) ([]*poppy.Event, error)
+	PoppyWrite(ctx context.Context, w *poppy.Write) error
 
 	HookLockTry(ctx context.Context, key string, token string, ttl time.Duration) (bool, error)
 	HookLockRelease(ctx context.Context, key string, token string) error

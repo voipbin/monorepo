@@ -132,4 +132,5 @@ const (
 	ReferenceTypeEmail     ReferenceType = "email"
 	ReferenceTypeWebchat   ReferenceType = "webchat"
 	ReferenceTypeKakaoTalk ReferenceType = "kakaotalk"
+	ReferenceTypePoppy     ReferenceType = "poppy"
 )

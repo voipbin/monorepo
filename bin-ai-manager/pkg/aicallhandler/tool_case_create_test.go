@@ -66,6 +66,7 @@ func Test_isCRMEligiblePeer(t *testing.T) {
 		{"agent is not eligible", commonaddress.TypeAgent, false},
 		{"conference is not eligible", commonaddress.TypeConference, false},
 		{"sip is not eligible", commonaddress.TypeSIP, false},
+		{"poppy is not eligible", commonaddress.TypePoppy, false},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

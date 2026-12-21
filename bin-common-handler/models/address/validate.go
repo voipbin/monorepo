@@ -32,6 +32,12 @@ func ValidateTarget(addressType Type, target string) error {
 		return validateSIP(target)
 	case TypeAgent, TypeConference, TypeLine, TypeExtension, TypeWebchat, TypeWebSession:
 		return validateUUID(target)
+	case TypePoppy:
+		// opaque identifier: the poppy configuration id (self) or the agent-chosen pseudonymous User ID (peer).
+		if target == "" {
+			return fmt.Errorf("poppy target must not be empty")
+		}
+		return nil
 	case TypeKakaoTalk:
 		// opaque, case sensitive identifier chosen by the dealer; only emptiness can be checked.
 		if target == "" {

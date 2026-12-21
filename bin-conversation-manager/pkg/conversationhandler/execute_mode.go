@@ -151,3 +151,12 @@ func (h *conversationHandler) runExecuteModeFlowWebchat(ctx context.Context, cv 
 	}
 	return nil
 }
+
+// ExecuteFlow runs the flow of the given id for the message. A conversation owned by an agent runs no flow.
+// It is the entry point for the conversation types whose flow comes with the request, such as poppy.
+func (h *conversationHandler) ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error {
+	if h.getExecuteMode(cv) == ExecuteModeAgent {
+		return h.runExecuteModeAgent(ctx, cv, m)
+	}
+	return h.executeActiveflow(ctx, cv, m, flowID)
+}

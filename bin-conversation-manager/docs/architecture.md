@@ -51,7 +51,13 @@ ListenHandler routes over `bin-manager.conversation-manager.request`:
 | `POST /v1/accounts` | Create messaging platform account |
 | `GET /v1/conversations?` | List conversations (paginated) |
 | `GET/PUT /v1/conversations/<uuid>` | Get / update conversation |
-| `POST /v1/conversations` | Create conversation |
+| `POST /v1/conversations` | Create conversation (refuses type `poppy`) |
+| `POST /v1/poppy_conversations` | Create a Poppy conversation with its first message (optionally a Direct conversation under a parent) |
+| `POST /v1/poppy_conversations/<uuid>/messages` | Add a message of the user |
+| `GET /v1/poppy_conversations/<uuid>/events` | Read the events after a cursor |
+| `POST /v1/poppy_conversations/<uuid>/handoff` | Ask a person to join (no person can be assigned yet) |
+| `POST /v1/poppy_conversations/<uuid>/handoff/cancel` | Cancel the pending handoff |
+| `POST /v1/poppy_conversations/<uuid>/close` | Close the conversation |
 | `GET /v1/hooks` | Meta hub challenge verification (WhatsApp) |
 | `POST /v1/hooks` | Incoming platform webhook (LINE, WhatsApp, KakaoTalk, etc.) |
 | `GET /v1/messages?` | List messages (paginated) |

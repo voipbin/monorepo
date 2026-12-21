@@ -85,4 +85,5 @@ const (
 	TypeEmail     Type = "email" // outbound email
 	TypeWebchat   Type = "webchat"
 	TypeKakaoTalk Type = "kakaotalk" // counseling talk via a dealer
+	TypePoppy     Type = "poppy"     // Personal Agent Protocol (Poppy) conversation
 )
