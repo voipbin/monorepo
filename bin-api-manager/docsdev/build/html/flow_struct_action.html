@@ -2181,7 +2181,7 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
 <p><strong>Do not trust the variables alone</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">verify.*</span></code> variables are set by the platform when the activeflow is created, but any later <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action or AI tool can change variables of an activeflow. For an action that must be allowed only to a verified visitor, run <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> right before it and branch on <code class="docutils literal notranslate"><span class="pre">verify.result</span></code>. Do not use the verified phone number alone for high risk requests such as a payment or an account change: the check only proves that the visitor of this chat can read the SMS of that number.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">verify.*</span></code> variables are set by the platform when the activeflow is created, but any later <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action or AI tool can change variables of an activeflow, except the keys that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code>, which only the platform writes. For an action that must be allowed only to a verified visitor, run <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> right before it and branch on <code class="docutils literal notranslate"><span class="pre">verify.result</span></code>. Do not use the verified phone number alone for high risk requests such as a payment or an account change: the check only proves that the visitor of this chat can read the SMS of that number.</p>
 </div>
 </section>
 </section>
@@ -2550,7 +2550,7 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Variable name to set. Use dot notation for namespacing (e.g., <code class="docutils literal notranslate"><span class="pre">customer.language</span></code>). This variable can then be referenced in subsequent actions using <code class="docutils literal notranslate"><span class="pre">${key}</span></code> syntax.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">key</span></code> (String): Variable name to set. Use dot notation for namespacing (e.g., <code class="docutils literal notranslate"><span class="pre">customer.language</span></code>). This variable can then be referenced in subsequent actions using <code class="docutils literal notranslate"><span class="pre">${key}</span></code> syntax. Keys that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> are reserved for the platform: the action is skipped for such a key and the flow goes on to the next action.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">value</span></code> (String): Variable value to set. Supports <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> substitution from existing variables.</p></li>
 </ul>
 </section>

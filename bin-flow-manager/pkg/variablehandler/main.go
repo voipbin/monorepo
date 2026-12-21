@@ -4,6 +4,7 @@ package variablehandler
 
 import (
 	"context"
+	"errors"
 	"regexp"
 
 	"github.com/gofrs/uuid"
@@ -15,6 +16,20 @@ import (
 
 const (
 	constVariableReferenceData = "voipbin.flow.reference_data"
+
+	// ReservedPrefixPoppy is the prefix of the variables that only the trusted write
+	// (SetPoppyVariables) can set. The generic writes reject every key under this prefix.
+	ReservedPrefixPoppy = "voipbin.poppy."
+)
+
+var (
+	// ErrReservedVariableKey is returned by the generic writes (SetVariable, DeleteVariable)
+	// for a key under ReservedPrefixPoppy.
+	ErrReservedVariableKey = errors.New("the variable key is reserved")
+
+	// ErrInvalidPoppyVariableKey is returned by SetPoppyVariables for a key that is not
+	// exactly under ReservedPrefixPoppy.
+	ErrInvalidPoppyVariableKey = errors.New("the key is not a poppy variable key")
 )
 
 // variableHandler struct
@@ -31,6 +46,7 @@ type VariableHandler interface {
 
 	SetVariable(ctx context.Context, id uuid.UUID, variables map[string]string) error
 	DeleteVariable(ctx context.Context, id uuid.UUID, key string) error
+	SetPoppyVariables(ctx context.Context, id uuid.UUID, variables map[string]string) error
 
 	Substitute(ctx context.Context, id uuid.UUID, data string) (string, error)
 	SubstituteOption(ctx context.Context, data map[string]any, vars *variable.Variable)

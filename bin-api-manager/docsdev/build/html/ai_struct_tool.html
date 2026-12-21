@@ -1053,7 +1053,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Variables set via <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> are accessible in subsequent flow actions using the <code class="docutils literal notranslate"><span class="pre">${variable_name}</span></code> syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events.</p>
+<p>Variables set via <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> are accessible in subsequent flow actions using the <code class="docutils literal notranslate"><span class="pre">${variable_name}</span></code> syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">

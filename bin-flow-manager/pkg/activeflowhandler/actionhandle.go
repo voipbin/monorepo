@@ -35,6 +35,7 @@ import (
 	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/flow"
+	"monorepo/bin-flow-manager/pkg/variablehandler"
 )
 
 // actionHandleGotoLoop handles goto action's loop condition.
@@ -863,7 +864,11 @@ func (h *activeflowHandler) actionHandleBranch(ctx context.Context, af *activefl
 	}
 	log.Debugf("Resetting a variable. variable: %s", tmpVar)
 	if errVar := h.variableHandler.SetVariable(ctx, af.ID, variables); errVar != nil {
-		log.Errorf("Could not reset the variable. But Keep going the flow. err: %v", err)
+		if errors.Is(errVar, variablehandler.ErrReservedVariableKey) {
+			log.Warnf("Skipped the reset of a reserved variable. But Keep going the flow. err: %v", errVar)
+		} else {
+			log.Errorf("Could not reset the variable. But Keep going the flow. err: %v", errVar)
+		}
 	}
 
 	targetID, ok := opt.TargetIDs[targetVar]
@@ -1003,6 +1008,11 @@ func (h *activeflowHandler) actionHandleVariableSet(ctx context.Context, af *act
 		opt.Key: opt.Value,
 	}
 	if errVariable := h.variableHandler.SetVariable(ctx, af.ID, variables); errVariable != nil {
+		if errors.Is(errVariable, variablehandler.ErrReservedVariableKey) {
+			// the key is reserved by the platform. The action is skipped and the flow goes on.
+			log.Warnf("Skipped the variable_set action of a reserved variable. err: %v", errVariable)
+			return nil
+		}
 		return fmt.Errorf("could not set varialbe. err: %w", errVariable)
 	}
 

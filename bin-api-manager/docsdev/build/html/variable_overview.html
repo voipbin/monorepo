@@ -770,6 +770,11 @@
 <li><p>If a size or count limit is exceeded, the entire <code class="docutils literal notranslate"><span class="pre">variables</span></code> injection is discarded (all keys, not just the offending one). The call or activeflow is still created, but with no externally supplied variables. Reserved keys, by contrast, are dropped individually.</p></li>
 </ul>
 </div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Keys beginning with</strong> <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code></p>
+<p>Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> (compared after trimming spaces and ignoring case) can be written only by the platform. The <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action, the reset of a <code class="docutils literal notranslate"><span class="pre">branch</span></code> action and the AI <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> tool do not write them: a <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action or a <code class="docutils literal notranslate"><span class="pre">branch</span></code> reset on such a key is skipped and the flow goes on, and <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> returns a failed tool result and sets none of the given variables. Reading them with <code class="docutils literal notranslate"><span class="pre">${...}</span></code> is allowed. Use your own namespace for your variables.</p>
+</div>
 </section>
 </section>
 <section id="integration-with-applications">

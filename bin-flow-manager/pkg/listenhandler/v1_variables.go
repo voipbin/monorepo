@@ -88,6 +88,42 @@ func (h *listenHandler) v1VariablesIDVariablesPost(ctx context.Context, m *sock.
 	return res, nil
 }
 
+// v1VariablesIDPoppyVariablesPost handles /v1/variables/{id}/poppy_variables POST request.
+// It is the trusted write of the voipbin.poppy.* variables. The generic variables route rejects
+// those keys, and this route accepts nothing else.
+func (h *listenHandler) v1VariablesIDPoppyVariablesPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func": "v1VariablesIDPoppyVariablesPost",
+	})
+
+	u, err := url.Parse(m.URI)
+	if err != nil {
+		return nil, err
+	}
+
+	// "/v1/variables/a6f4eae8-8a74-11ea-af75-3f1e61b9a236/poppy_variables"
+	tmpVals := strings.Split(u.Path, "/")
+	variableID := uuid.FromStringOrNil(tmpVals[3])
+
+	var req request.V1DataVariablesIDVariablesPost
+	if err := json.Unmarshal(m.Data, &req); err != nil {
+		log.Errorf("Could not unmarshal the data. err: %v", err)
+		return nil, err
+	}
+
+	if err := h.variableHandler.SetPoppyVariables(ctx, variableID, req.Variables); err != nil {
+		log.Errorf("Could not set the poppy variables. variable_id: %s, err: %v", variableID, err)
+		return nil, err
+	}
+
+	res := &sock.Response{
+		StatusCode: 200,
+		DataType:   "application/json",
+	}
+
+	return res, nil
+}
+
 // v1VariablesIDVariablesKeyDelete handles /v1/variables/{id}/variables/{key} POST request
 func (h *listenHandler) v1VariablesIDVariablesKeyDelete(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{
