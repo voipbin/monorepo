@@ -24,6 +24,7 @@ type Config struct {
 	RedisAddress            string
 	RedisDatabase           int
 	RedisPassword           string
+	APIPublicBaseURL        string
 }
 
 // Bootstrap initializes configuration with Cobra command and Viper
@@ -44,6 +45,7 @@ func Bootstrap(rootCmd *cobra.Command) error {
 	f.String("redis_address", "127.0.0.1:6379", "Address of the Redis server")
 	f.String("redis_password", "", "Password for authenticating with the Redis server")
 	f.Int("redis_database", 1, "Redis database index to use")
+	f.String("api_public_base_url", "https://api.voipbin.net", "Public address of the API. The issuers of the Poppy configurations are below it")
 
 	bindings := map[string]string{
 		"database_dsn":              "DATABASE_DSN",
@@ -53,6 +55,7 @@ func Bootstrap(rootCmd *cobra.Command) error {
 		"redis_address":             "REDIS_ADDRESS",
 		"redis_password":            "REDIS_PASSWORD",
 		"redis_database":            "REDIS_DATABASE",
+		"api_public_base_url":       "API_PUBLIC_BASE_URL",
 	}
 
 	for flagKey, envKey := range bindings {
@@ -74,6 +77,7 @@ func Bootstrap(rootCmd *cobra.Command) error {
 		RedisAddress:            viper.GetString("redis_address"),
 		RedisDatabase:           viper.GetInt("redis_database"),
 		RedisPassword:           viper.GetString("redis_password"),
+		APIPublicBaseURL:        viper.GetString("api_public_base_url"),
 	}
 
 	return nil
@@ -90,6 +94,7 @@ func LoadGlobalConfig() {
 			RedisAddress:            viper.GetString("redis_address"),
 			RedisDatabase:           viper.GetInt("redis_database"),
 			RedisPassword:           viper.GetString("redis_password"),
+			APIPublicBaseURL:        viper.GetString("api_public_base_url"),
 		}
 	})
 }

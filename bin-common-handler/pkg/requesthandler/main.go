@@ -1774,6 +1774,9 @@ type RequestHandler interface {
 		blockedClientIDs *[]string,
 	) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyDelete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
+	WebchatV1PoppyDocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
+	WebchatV1PoppyDomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.DomainCheckResult, error)
+	WebchatV1PoppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error)
 
 	// webchat-manager sessions
 	WebchatV1SessionCreate(ctx context.Context, id uuid.UUID, customerID uuid.UUID, widgetID uuid.UUID, pageURL string, referrer string) (*wcsession.Session, error)

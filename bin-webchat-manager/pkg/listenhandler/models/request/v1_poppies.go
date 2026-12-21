@@ -57,3 +57,18 @@ type V1DataPoppiesIDPut struct {
 type V1DataPoppiesIDDelete struct {
 	CustomerID uuid.UUID `json:"customer_id,omitempty"`
 }
+
+// V1DataPoppiesIDDocumentsGet is
+// v1 data type request struct for
+// /v1/poppies/<poppy-id>/documents GET
+type V1DataPoppiesIDDocumentsGet struct {
+	CustomerID uuid.UUID `json:"customer_id,omitempty"`
+	Domain     string    `json:"domain,omitempty"`
+}
+
+// V1DataPoppiesIDDomainCheckPost is
+// v1 data type request struct for
+// /v1/poppies/<poppy-id>/domain-check POST
+type V1DataPoppiesIDDomainCheckPost struct {
+	CustomerID uuid.UUID `json:"customer_id,omitempty"`
+}

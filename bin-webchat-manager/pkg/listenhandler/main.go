@@ -63,6 +63,10 @@ var (
 	regV1PoppiesSlug = regexp.MustCompile("^/v1/poppies/slug/([a-z0-9-]{1,63})$")
 	reqV1PoppiesID   = regexp.MustCompile("^/v1/poppies/" + regUUID + "$")
 
+	regV1PoppiesSlugPublicState = regexp.MustCompile("^/v1/poppies/slug/([a-z0-9-]{1,63})/public-state$")
+	reqV1PoppiesIDDocuments     = regexp.MustCompile("^/v1/poppies/" + regUUID + "/documents$")
+	reqV1PoppiesIDDomainCheck   = regexp.MustCompile("^/v1/poppies/" + regUUID + "/domain-check$")
+
 	// sessions
 	regV1SessionsGet   = regexp.MustCompile(`/v1/sessions\?` + regAny + "$")
 	regV1Sessions      = regexp.MustCompile("/v1/sessions$")
@@ -216,6 +220,21 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1Poppies.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1PoppiesPost(ctx, m)
 		requestType = "/v1/poppies"
+
+	// GET /poppies/slug/<slug>/public-state
+	case regV1PoppiesSlugPublicState.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesSlugPublicStateGet(ctx, m)
+		requestType = "/v1/poppies/slug/<slug>/public-state"
+
+	// GET /poppies/<poppy-id>/documents
+	case reqV1PoppiesIDDocuments.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesIDDocumentsGet(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/documents"
+
+	// POST /poppies/<poppy-id>/domain-check
+	case reqV1PoppiesIDDomainCheck.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDDomainCheckPost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/domain-check"
 
 	// GET /poppies/slug/<slug>
 	case regV1PoppiesSlug.MatchString(m.URI) && m.Method == sock.RequestMethodGet:

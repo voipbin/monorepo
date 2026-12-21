@@ -56,3 +56,4 @@ bin-webchat-manager deploys via Komodo (VOIP-1347 Tier 1 rollout, following the 
 | `REDIS_DATABASE` | Redis DB index | `1` |
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
+| `API_PUBLIC_BASE_URL` | Public address of the API. The issuers of the Poppy configurations are `<address>/poppies/<slug>`. It has to be an `https` address on port 443 without path, otherwise Poppy configurations can not be verified or served | `https://api.voipbin.net` |

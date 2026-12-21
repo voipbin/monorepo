@@ -16,6 +16,7 @@ import (
 	session "monorepo/bin-webchat-manager/models/session"
 	widget "monorepo/bin-webchat-manager/models/widget"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -161,6 +162,21 @@ func (mr *MockDBHandlerMockRecorder) PoppyGetActiveBySlug(ctx, slug any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGetActiveBySlug", reflect.TypeOf((*MockDBHandler)(nil).PoppyGetActiveBySlug), ctx, slug)
 }
 
+// PoppyGetFresh mocks base method.
+func (m *MockDBHandler) PoppyGetFresh(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyGetFresh", ctx, id)
+	ret0, _ := ret[0].(*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyGetFresh indicates an expected call of PoppyGetFresh.
+func (mr *MockDBHandlerMockRecorder) PoppyGetFresh(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGetFresh", reflect.TypeOf((*MockDBHandler)(nil).PoppyGetFresh), ctx, id)
+}
+
 // PoppyList mocks base method.
 func (m *MockDBHandler) PoppyList(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
@@ -176,6 +192,21 @@ func (mr *MockDBHandlerMockRecorder) PoppyList(ctx, size, token, filters any) *g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyList", reflect.TypeOf((*MockDBHandler)(nil).PoppyList), ctx, size, token, filters)
 }
 
+// PoppyListDomainCheckDue mocks base method.
+func (m *MockDBHandler) PoppyListDomainCheckDue(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyListDomainCheckDue", ctx, before, limit)
+	ret0, _ := ret[0].([]*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyListDomainCheckDue indicates an expected call of PoppyListDomainCheckDue.
+func (mr *MockDBHandlerMockRecorder) PoppyListDomainCheckDue(ctx, before, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyListDomainCheckDue", reflect.TypeOf((*MockDBHandler)(nil).PoppyListDomainCheckDue), ctx, before, limit)
+}
+
 // PoppyUpdate mocks base method.
 func (m *MockDBHandler) PoppyUpdate(ctx context.Context, id uuid.UUID, fields map[poppy.Field]any) error {
 	m.ctrl.T.Helper()
@@ -188,6 +219,21 @@ func (m *MockDBHandler) PoppyUpdate(ctx context.Context, id uuid.UUID, fields ma
 func (mr *MockDBHandlerMockRecorder) PoppyUpdate(ctx, id, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyUpdate", reflect.TypeOf((*MockDBHandler)(nil).PoppyUpdate), ctx, id, fields)
+}
+
+// PoppyUpdateDomainCheck mocks base method.
+func (m *MockDBHandler) PoppyUpdateDomainCheck(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, status poppy.DomainStatus, checkedAt *time.Time) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyUpdateDomainCheck", ctx, id, baseTMUpdate, status, checkedAt)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyUpdateDomainCheck indicates an expected call of PoppyUpdateDomainCheck.
+func (mr *MockDBHandlerMockRecorder) PoppyUpdateDomainCheck(ctx, id, baseTMUpdate, status, checkedAt any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyUpdateDomainCheck", reflect.TypeOf((*MockDBHandler)(nil).PoppyUpdateDomainCheck), ctx, id, baseTMUpdate, status, checkedAt)
 }
 
 // SessionCreate mocks base method.

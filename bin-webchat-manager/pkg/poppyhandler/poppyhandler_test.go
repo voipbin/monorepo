@@ -16,6 +16,7 @@ import (
 
 	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
+	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
 )
 
 var (
@@ -29,7 +30,13 @@ func newTestHandler(mc *gomock.Controller) (*poppyHandler, *dbhandler.MockDBHand
 	mockDB := dbhandler.NewMockDBHandler(mc)
 	mockUtil := utilhandler.NewMockUtilHandler(mc)
 
-	return &poppyHandler{utilHandler: mockUtil, db: mockDB}, mockDB, mockUtil
+	return &poppyHandler{
+		utilHandler: mockUtil,
+		db:          mockDB,
+		domainCheck: domaincheckhandler.NewMockDomainCheckHandler(mc),
+		issuerBase:  "https://api.example.net",
+		checkSlots:  make(chan struct{}, domainCheckOnDemandSlots),
+	}, mockDB, mockUtil
 }
 
 func testPoppy() *poppy.Poppy {
@@ -64,14 +71,18 @@ func Test_NewPoppyHandler(t *testing.T) {
 	defer mc.Finish()
 
 	mockDB := dbhandler.NewMockDBHandler(mc)
-	res := NewPoppyHandler(mockDB)
+	mockCheck := domaincheckhandler.NewMockDomainCheckHandler(mc)
+	res := NewPoppyHandler(mockDB, mockCheck, "https://api.example.net:443/")
 
 	h, ok := res.(*poppyHandler)
 	if !ok {
 		t.Fatalf("Wrong type. got: %T", res)
 	}
-	if h.db != mockDB || h.utilHandler == nil {
+	if h.db != mockDB || h.utilHandler == nil || h.domainCheck != mockCheck || cap(h.checkSlots) != domainCheckOnDemandSlots {
 		t.Errorf("handlers are not wired")
+	}
+	if h.issuerBase != "https://api.example.net" {
+		t.Errorf("Wrong match. expect: the normalized base, got: %q", h.issuerBase)
 	}
 }
 
@@ -444,21 +455,40 @@ func Test_Update(t *testing.T) {
 	tests := []struct {
 		name string
 
+		old        func(p *poppy.Poppy)
 		customerID uuid.UUID
 		domains    []string
 		status     *poppy.Status
 		blocked    *[]string
 		updName    string
+		updOrg     string
+		updDesc    string
 
 		expectFields func(t *testing.T, f map[poppy.Field]any)
 		expectReason string
 		expectNoCall bool
 	}{
 		{
-			name: "same domains keep the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme 2",
+			name: "unchanged inputs write no input field and keep the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme",
 			expectFields: func(t *testing.T, f map[poppy.Field]any) {
-				if _, ok := f[poppy.FieldDomainStatus]; ok {
-					t.Errorf("Wrong match. the domain status must not be written: %v", f)
+				for _, k := range []poppy.Field{poppy.FieldName, poppy.FieldOrganizationName, poppy.FieldAgentDescription, poppy.FieldDomains, poppy.FieldDomainStatus, poppy.FieldTMDomainCheck, poppy.FieldStatus, poppy.FieldBlockedClientIDs} {
+					if _, ok := f[k]; ok {
+						t.Errorf("Wrong match. %s must not be written: %v", k, f)
+					}
+				}
+				if _, ok := f[poppy.FieldSessionFlowID]; !ok {
+					t.Errorf("Wrong match. the flow ids are always written: %v", f)
+				}
+				if _, ok := f[poppy.FieldMessageFlowID]; !ok {
+					t.Errorf("Wrong match. the flow ids are always written: %v", f)
+				}
+			},
+		},
+		{
+			name: "name change without an organization name resets the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme 2",
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if f[poppy.FieldName] != "Acme 2" || f[poppy.FieldDomainStatus] != poppy.DomainStatusUnverified {
+					t.Errorf("Wrong match. got: %v", f)
 				}
 				if _, ok := f[poppy.FieldStatus]; ok {
 					t.Errorf("Wrong match. an omitted status must be kept: %v", f)
@@ -466,14 +496,79 @@ func Test_Update(t *testing.T) {
 				if _, ok := f[poppy.FieldBlockedClientIDs]; ok {
 					t.Errorf("Wrong match. omitted blocked ids must be kept: %v", f)
 				}
+			},
+		},
+		{
+			name: "name change with an organization name keeps the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme 2", updOrg: "Acme Inc",
+			old: func(p *poppy.Poppy) { p.OrganizationName = "Acme Inc" },
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
 				if f[poppy.FieldName] != "Acme 2" {
 					t.Errorf("Wrong match. name: %v", f[poppy.FieldName])
+				}
+				if _, ok := f[poppy.FieldDomainStatus]; ok {
+					t.Errorf("Wrong match. the document does not carry the name: %v", f)
+				}
+			},
+		},
+		{
+			name: "organization name from empty to the name keeps the verification but is written", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme", updOrg: "Acme",
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if f[poppy.FieldOrganizationName] != "Acme" {
+					t.Errorf("Wrong match. organization name: %v", f[poppy.FieldOrganizationName])
+				}
+				if _, ok := f[poppy.FieldDomainStatus]; ok {
+					t.Errorf("Wrong match. the effective value is the same: %v", f)
+				}
+			},
+		},
+		{
+			name: "organization name change resets the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme", updOrg: "Acme Inc",
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if f[poppy.FieldOrganizationName] != "Acme Inc" || f[poppy.FieldDomainStatus] != poppy.DomainStatusUnverified {
+					t.Errorf("Wrong match. got: %v", f)
+				}
+				if v, ok := f[poppy.FieldTMDomainCheck]; !ok || v != nil {
+					t.Errorf("Wrong match. tm_domain_check: %v", v)
+				}
+			},
+		},
+		{
+			name: "description change resets the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme", updDesc: "Order help",
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if f[poppy.FieldAgentDescription] != "Order help" || f[poppy.FieldDomainStatus] != poppy.DomainStatusUnverified {
+					t.Errorf("Wrong match. got: %v", f)
+				}
+			},
+		},
+		{
+			name: "description from empty to the fixed fallback text is written but keeps the verification", customerID: testCustomerID, domains: []string{"example.com"}, updName: "Acme", updDesc: poppy.FallbackAgentDescription,
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if f[poppy.FieldAgentDescription] != poppy.FallbackAgentDescription {
+					t.Errorf("Wrong match. description: %v", f[poppy.FieldAgentDescription])
+				}
+				if _, ok := f[poppy.FieldDomainStatus]; ok {
+					t.Errorf("Wrong match. the effective value is the same: %v", f)
 				}
 			},
 		},
 		{
 			name: "uppercase same domains are equal", customerID: testCustomerID, domains: []string{"EXAMPLE.com"}, updName: "Acme",
 			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if _, ok := f[poppy.FieldDomainStatus]; ok {
+					t.Errorf("Wrong match. the domain status must not be written: %v", f)
+				}
+				if _, ok := f[poppy.FieldDomains]; ok {
+					t.Errorf("Wrong match. the domains must not be written: %v", f)
+				}
+			},
+		},
+		{
+			name: "domains in another order are not written and keep the verification", customerID: testCustomerID, domains: []string{"shop.example.com", "example.com"}, updName: "Acme",
+			old: func(p *poppy.Poppy) { p.Domains = []string{"example.com", "shop.example.com"} },
+			expectFields: func(t *testing.T, f map[poppy.Field]any) {
+				if _, ok := f[poppy.FieldDomains]; ok {
+					t.Errorf("Wrong match. the stored order stays: %v", f)
+				}
 				if _, ok := f[poppy.FieldDomainStatus]; ok {
 					t.Errorf("Wrong match. the domain status must not be written: %v", f)
 				}
@@ -538,7 +633,11 @@ func Test_Update(t *testing.T) {
 			h, mockDB, _ := newTestHandler(mc)
 			ctx := context.Background()
 
-			mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
+			oldPoppy := testPoppy()
+			if tt.old != nil {
+				tt.old(oldPoppy)
+			}
+			mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(oldPoppy, nil)
 			if tt.expectReason == "" && !tt.expectNoCall {
 				mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).DoAndReturn(
 					func(_ context.Context, _ uuid.UUID, f map[poppy.Field]any) error {
@@ -554,7 +653,7 @@ func Test_Update(t *testing.T) {
 				mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
 			}
 
-			res, err := h.Update(ctx, tt.customerID, testPoppyID, tt.updName, "", "", tt.domains, uuid.Nil, uuid.Nil, tt.status, tt.blocked)
+			res, err := h.Update(ctx, tt.customerID, testPoppyID, tt.updName, tt.updOrg, tt.updDesc, tt.domains, uuid.Nil, uuid.Nil, tt.status, tt.blocked)
 			if tt.expectReason != "" {
 				assertReason(t, err, tt.expectReason, 400)
 				return
@@ -582,7 +681,7 @@ func Test_Update_lostRaceToDelete(t *testing.T) {
 	after := testPoppy()
 	after.TMDelete = &deleted
 
-	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
+	mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(testPoppy(), nil)
 	mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).Return(nil)
 	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(after, nil)
 
@@ -600,7 +699,7 @@ func Test_Update_dbErrors(t *testing.T) {
 		h, mockDB, _ := newTestHandler(mc)
 		ctx := context.Background()
 
-		mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
+		mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(testPoppy(), nil)
 		mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).Return(expectErr)
 
 		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil); !errors.Is(err, expectErr) {
@@ -614,7 +713,7 @@ func Test_Update_dbErrors(t *testing.T) {
 		h, mockDB, _ := newTestHandler(mc)
 		ctx := context.Background()
 
-		mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
+		mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(testPoppy(), nil)
 		mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).Return(nil)
 		mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(nil, expectErr)
 
@@ -664,7 +763,8 @@ func Test_Delete(t *testing.T) {
 		h, mockDB, _ := newTestHandler(mc)
 		ctx := context.Background()
 
-		mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(deletedPoppy, nil).Times(3)
+		mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(deletedPoppy, nil).Times(2)
+		mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(deletedPoppy, nil)
 
 		if _, err := h.Get(ctx, testCustomerID, testPoppyID); !errors.Is(err, dbhandler.ErrNotFound) {
 			t.Errorf("Wrong match. get after delete. expect: %v, got: %v", dbhandler.ErrNotFound, err)

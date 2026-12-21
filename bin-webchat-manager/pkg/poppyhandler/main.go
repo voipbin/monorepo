@@ -4,6 +4,7 @@ package poppyhandler
 
 import (
 	"context"
+	"time"
 
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
@@ -11,6 +12,7 @@ import (
 
 	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
+	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
 )
 
 // list of page size
@@ -62,17 +64,60 @@ type PoppyHandler interface {
 
 	// Delete soft-deletes the poppy and returns the deleted record.
 	Delete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error)
+
+	// DocumentsGenerate returns the two documents the customer publishes on one of the domains of the poppy.
+	DocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*poppy.Documents, error)
+
+	// DomainCheck checks the domains of the poppy now and stores the result.
+	DomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.DomainCheckResult, error)
+
+	// PublicState tells whether the active poppy of the slug may be served by a public route.
+	PublicState(ctx context.Context, slug string) (*poppy.PublicState, error)
+
+	// DomainCheckRun checks the domains of the poppies that are due. The periodic job calls it.
+	DomainCheckRun(ctx context.Context)
 }
+
+// limits of the domain check
+const (
+	// domainCheckInterval is how long a check result is not repeated by the periodic job.
+	domainCheckInterval = time.Hour
+
+	// domainCheckValidity is how long a verified result allows serving: three intervals.
+	domainCheckValidity = 3 * domainCheckInterval
+
+	// domainCheckBatchSize is the number of poppies one pass of the periodic job checks at most.
+	domainCheckBatchSize uint64 = 100
+
+	// domainCheckPoppyTimeout is the time limit of the periodic check of one poppy.
+	domainCheckPoppyTimeout = 30 * time.Second
+
+	// domainCheckOnDemandTimeout is the time limit of an on-demand check. It is shorter than the RPC timeout of the caller.
+	domainCheckOnDemandTimeout = 25 * time.Second
+
+	// domainCheckMinInterval is the shortest time between two on-demand checks of one poppy.
+	domainCheckMinInterval = 30 * time.Second
+
+	// domainCheckOnDemandSlots is the number of on-demand checks that run at the same time in one instance.
+	domainCheckOnDemandSlots = 3
+)
 
 type poppyHandler struct {
 	utilHandler utilhandler.UtilHandler
 	db          dbhandler.DBHandler
+	domainCheck domaincheckhandler.DomainCheckHandler
+	issuerBase  string        // normalized base URL of the issuers, empty when the configured URL is not usable
+	checkSlots  chan struct{} // limits the on-demand checks that run at the same time
 }
 
-// NewPoppyHandler returns PoppyHandler interface
-func NewPoppyHandler(dbHandler dbhandler.DBHandler) PoppyHandler {
+// NewPoppyHandler returns PoppyHandler interface. apiPublicBaseURL is the public address of the API:
+// the issuers of the poppies are below it. A poppy can not be verified or served when it is not usable.
+func NewPoppyHandler(dbHandler dbhandler.DBHandler, domainCheckHandler domaincheckhandler.DomainCheckHandler, apiPublicBaseURL string) PoppyHandler {
 	return &poppyHandler{
 		utilHandler: utilhandler.NewUtilHandler(),
 		db:          dbHandler,
+		domainCheck: domainCheckHandler,
+		issuerBase:  parseIssuerBase(apiPublicBaseURL),
+		checkSlots:  make(chan struct{}, domainCheckOnDemandSlots),
 	}
 }

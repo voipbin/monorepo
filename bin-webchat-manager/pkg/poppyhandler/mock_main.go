@@ -72,6 +72,48 @@ func (mr *MockPoppyHandlerMockRecorder) Delete(ctx, customerID, id any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockPoppyHandler)(nil).Delete), ctx, customerID, id)
 }
 
+// DocumentsGenerate mocks base method.
+func (m *MockPoppyHandler) DocumentsGenerate(ctx context.Context, customerID, id uuid.UUID, domain string) (*poppy.Documents, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DocumentsGenerate", ctx, customerID, id, domain)
+	ret0, _ := ret[0].(*poppy.Documents)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DocumentsGenerate indicates an expected call of DocumentsGenerate.
+func (mr *MockPoppyHandlerMockRecorder) DocumentsGenerate(ctx, customerID, id, domain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DocumentsGenerate", reflect.TypeOf((*MockPoppyHandler)(nil).DocumentsGenerate), ctx, customerID, id, domain)
+}
+
+// DomainCheck mocks base method.
+func (m *MockPoppyHandler) DomainCheck(ctx context.Context, customerID, id uuid.UUID) (*poppy.DomainCheckResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DomainCheck", ctx, customerID, id)
+	ret0, _ := ret[0].(*poppy.DomainCheckResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DomainCheck indicates an expected call of DomainCheck.
+func (mr *MockPoppyHandlerMockRecorder) DomainCheck(ctx, customerID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DomainCheck", reflect.TypeOf((*MockPoppyHandler)(nil).DomainCheck), ctx, customerID, id)
+}
+
+// DomainCheckRun mocks base method.
+func (m *MockPoppyHandler) DomainCheckRun(ctx context.Context) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "DomainCheckRun", ctx)
+}
+
+// DomainCheckRun indicates an expected call of DomainCheckRun.
+func (mr *MockPoppyHandlerMockRecorder) DomainCheckRun(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DomainCheckRun", reflect.TypeOf((*MockPoppyHandler)(nil).DomainCheckRun), ctx)
+}
+
 // Get mocks base method.
 func (m *MockPoppyHandler) Get(ctx context.Context, customerID, id uuid.UUID) (*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
@@ -115,6 +157,21 @@ func (m *MockPoppyHandler) List(ctx context.Context, size uint64, token string, 
 func (mr *MockPoppyHandlerMockRecorder) List(ctx, size, token, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockPoppyHandler)(nil).List), ctx, size, token, filters)
+}
+
+// PublicState mocks base method.
+func (m *MockPoppyHandler) PublicState(ctx context.Context, slug string) (*poppy.PublicState, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublicState", ctx, slug)
+	ret0, _ := ret[0].(*poppy.PublicState)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PublicState indicates an expected call of PublicState.
+func (mr *MockPoppyHandlerMockRecorder) PublicState(ctx, slug any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicState", reflect.TypeOf((*MockPoppyHandler)(nil).PublicState), ctx, slug)
 }
 
 // Update mocks base method.

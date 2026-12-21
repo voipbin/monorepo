@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/gofrs/uuid"
@@ -296,4 +297,116 @@ func (h *handler) PoppyDelete(ctx context.Context, id uuid.UUID) error {
 	_ = h.poppyUpdateToCache(ctx, id)
 
 	return nil
+}
+
+// PoppyGetFresh returns the poppy from the database, ignoring the cache, and writes it to the cache.
+// A deleted poppy is returned too (tm_delete is set).
+func (h *handler) PoppyGetFresh(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
+	res, err := h.poppyGetFromDB(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	// heal the cache
+	_ = h.poppySetToCache(ctx, res)
+
+	return res, nil
+}
+
+// PoppyListDomainCheckDue returns the active poppies that are not deleted and whose domains were not checked
+// before the given time (never checked included), the least recently checked first.
+func (h *handler) PoppyListDomainCheckDue(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error) {
+	fields := commondatabasehandler.GetDBFields(&poppy.Poppy{})
+
+	sb := squirrel.
+		Select(fields...).
+		From(webchatPoppiesTable).
+		Where(squirrel.Eq{string(poppy.FieldStatus): string(poppy.StatusActive)}).
+		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
+		Where(squirrel.Or{
+			squirrel.Eq{string(poppy.FieldTMDomainCheck): nil},
+			squirrel.Lt{string(poppy.FieldTMDomainCheck): before},
+		}).
+		OrderBy(string(poppy.FieldTMDomainCheck)+" ASC", string(poppy.FieldTMCreate)+" ASC").
+		Limit(limit).
+		PlaceholderFormat(squirrel.Question)
+
+	query, args, err := sb.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("could not build query. PoppyListDomainCheckDue. err: %w", err)
+	}
+
+	rows, err := h.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("could not query. PoppyListDomainCheckDue. err: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	res := []*poppy.Poppy{}
+	for rows.Next() {
+		u, err := h.poppyGetFromRow(rows)
+		if err != nil {
+			return nil, fmt.Errorf("could not get data. PoppyListDomainCheckDue, err: %w", err)
+		}
+		res = append(res, u)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error. PoppyListDomainCheckDue. err: %w", err)
+	}
+
+	return res, nil
+}
+
+// PoppyUpdateDomainCheck writes the result of a domain check, only if the poppy was not changed since it was
+// read: baseTMUpdate is the tm_update of that read (nil when it was never updated). It returns false when
+// the result was not written (the poppy was changed, deleted or written by another check), and the caller
+// discards the result. tm_update is set to the time of the write.
+func (h *handler) PoppyUpdateDomainCheck(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, status poppy.DomainStatus, checkedAt *time.Time) (bool, error) {
+	now := h.utilHandler.TimeNow()
+
+	fields, err := commondatabasehandler.PrepareFields(map[poppy.Field]any{
+		poppy.FieldDomainStatus:  status,
+		poppy.FieldTMDomainCheck: checkedAt,
+		poppy.FieldTMUpdate:      now,
+	})
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateDomainCheck: prepare fields failed: %w", err)
+	}
+
+	q := squirrel.Update(webchatPoppiesTable).
+		SetMap(fields).
+		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
+		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
+		PlaceholderFormat(squirrel.Question)
+
+	if baseTMUpdate == nil {
+		q = q.Where(squirrel.Eq{string(poppy.FieldTMUpdate): nil})
+	} else {
+		q = q.Where(squirrel.Eq{string(poppy.FieldTMUpdate): *baseTMUpdate})
+	}
+
+	sqlStr, args, err := q.ToSql()
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateDomainCheck: build SQL failed: %w", err)
+	}
+
+	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateDomainCheck: exec failed: %w", err)
+	}
+
+	// tm_update always changes to the time of this write, so a matching row is always counted as affected
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateDomainCheck: could not get the affected rows: %w", err)
+	}
+	if affected == 0 {
+		return false, nil
+	}
+
+	_ = h.poppyUpdateToCache(ctx, id)
+
+	return true, nil
 }
