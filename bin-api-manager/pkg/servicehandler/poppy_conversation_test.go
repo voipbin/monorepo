@@ -223,6 +223,15 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 			expectCode:   poppy.CodeInvalidToken,
 		},
 		{
+			name:         "bearer in lower case",
+			mutate:       func(in *poppy.SessionInput) { in.AuthorizationCount = 1; in.Authorization = "bearer tok-3" },
+			verifyClaims: claims,
+			expectToken:  "tok-3",
+			expectHTU:    state.ConversationEndpoint,
+			expectMethod: "POST",
+			expectCode:   poppy.CodeInvalidToken,
+		},
+		{
 			name:         "DPoP credential is read",
 			mutate:       func(in *poppy.SessionInput) { in.AuthorizationCount = 1; in.Authorization = "dpop tok-2" },
 			verifyClaims: claims,
@@ -647,6 +656,7 @@ func Test_PoppyConversationEventList(t *testing.T) {
 		expectErr    error
 	}{
 		{name: "no wait reads once", wait: 0, reads: []*cvpoppy.EventList{working}, expectReads: 1, expectResult: working},
+		{name: "working starts and ends without events", wait: time.Second, reads: []*cvpoppy.EventList{idle, working, idle}, expectReads: 3, expectResult: idle},
 		{name: "ready at once", wait: time.Second, reads: []*cvpoppy.EventList{answered}, expectReads: 1, expectResult: answered},
 		{name: "events after two polls", wait: time.Second, reads: []*cvpoppy.EventList{working, working, answered}, expectReads: 3, expectResult: answered},
 		{name: "working ends", wait: time.Second, reads: []*cvpoppy.EventList{working, idle}, expectReads: 2, expectResult: idle},
@@ -773,5 +783,35 @@ func Test_serviceHandler_poppyDefaults(t *testing.T) {
 	h = &serviceHandler{poppyPollInterval: time.Millisecond, poppyWaitMax: time.Second, poppyWaitLimit: 3}
 	if h.pollInterval() != time.Millisecond || h.waitMax() != time.Second || h.waitLimit() != 3 {
 		t.Errorf("Wrong match. the set values are wrong: %v %v %v", h.pollInterval(), h.waitMax(), h.waitLimit())
+	}
+}
+
+func Test_PoppyConversationEventList_waitLimitBoundary(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	a := newTestAccess()
+	working := &cvpoppy.EventList{Working: true}
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &serviceHandler{reqHandler: mockReq, poppyWaitLimit: 2, poppyPollInterval: 5 * time.Millisecond}
+	ctx := context.Background()
+
+	// one request is waiting and the limit is two: this request may wait too
+	h.poppyWaiting.Store(1)
+	calls := 0
+	mockReq.EXPECT().ConversationV1PoppyConversationEventList(ctx, poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).
+		DoAndReturn(func(context.Context, cvpoppy.Owner, uuid.UUID, string, int) (*cvpoppy.EventList, error) {
+			calls++
+			return working, nil
+		}).AnyTimes()
+
+	if _, err := h.PoppyConversationEventList(ctx, a, testConversationID, "", 60*time.Millisecond); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if calls < 3 {
+		t.Errorf("Wrong match. expect: the request waited and polled, got: %d reads", calls)
+	}
+	if n := h.poppyWaiting.Load(); n != 1 {
+		t.Errorf("Wrong match. expect: the counter is back to 1, got: %d", n)
 	}
 }

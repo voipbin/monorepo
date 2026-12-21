@@ -401,6 +401,7 @@ func poppyQuery(c *gin.Context) (cursor string, wait time.Duration, hasWait bool
 			return "", 0, false, poppy.NewErrorf(poppy.CodeInvalidRequest, "wait must be a whole number of seconds")
 		}
 
+		// the service caps the hold; this bound only keeps the Duration conversion from overflowing
 		seconds, errParse := strconv.ParseInt(values[0], 10, 64)
 		if errParse != nil || seconds > 3600 {
 			seconds = 3600

@@ -41,11 +41,15 @@ All routes are below ``https://<api host>/poppies/{slug}/conversations``.
      - ``.../{conversation_id}/close``
      - ``202``. Closes the conversation.
 
-A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not a whole number are answered with ``invalid_request``. Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` or ``human``.
+A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not made of the digits 0 to 9 only are answered with ``invalid_request``. Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` or ``human``.
 
 Reading events
 --------------
 ``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A process holds at most 256 requests that wait at the same time; a request over that limit is answered at once, as if ``wait`` were 0. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. A request for ``text/event-stream`` is answered with JSON as well. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
+
+Repeated requests
+-----------------
+A request that is sent again with the same ``id`` must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written ``1`` and a number written ``1.0`` differ. A request without a ``message`` that names a ``parent_conversation_id`` is a Direct conversation start without a user request: the parent is checked, and the request is answered with ``invalid_request`` because no ``user_requested`` event exists.
 
 Which Flow answers
 ------------------
@@ -60,11 +64,11 @@ The Poppy-Session header
 The header holds a signed token (``ES256``) that the agent's delegation key vouches for. VoIPBin checks, for every request:
 
 * the token, its delegation and their signatures against the keys the agent publishes (the agent's ``client_id`` is the ``https`` URL of its client metadata, on the default port 443, which names the ``jwks_uri`` on the same host);
-* ``aud`` is the issuer of the Poppy, character for character, ``htm`` and ``htu`` are the method and the URL of the request, ``iat`` is within a minute in the past and half a minute ahead;
+* ``aud`` is the issuer of the Poppy, character for character, ``htm`` and ``htu`` are the method and the URL of the request without the query and the fragment (``wait`` and ``cursor`` are not signed), ``iat`` is within a minute in the past and half a minute ahead;
 * the delegation lasts at most 24 hours;
 * the ``client_id`` is not one the company has blocked.
 
-A request that fails is answered with ``400`` and ``{"error": "invalid_session"}``. A ``Poppy-Version`` that is missing or of another major version is answered with ``version_unsupported``. The agent's keys are cached for ten minutes.
+A request that fails is answered with ``400`` and ``{"error": "invalid_session"}``. A ``Poppy-Version`` that is missing, not written as ``major.minor`` or of another major version is answered with ``version_unsupported``. A Poppy that is not served is answered with ``404`` and ``RESOURCE_NOT_FOUND`` before any header is read. The agent's keys are cached for ten minutes.
 
 Errors
 ------
@@ -109,4 +113,4 @@ A request over the limit is answered with ``429`` and a ``Retry-After`` header. 
 
 .. note:: **AI Implementation Hint**
 
-   Send ``Poppy-Version: 1.0`` and a fresh ``Poppy-Session`` with every request, with ``htu`` set to the exact URL you call. Pass ``wait`` on the ``POST`` to get the reply in the same request.
+   Send ``Poppy-Version: 1.0`` and a fresh ``Poppy-Session`` with every request, with ``htu`` set to the URL you call, without the query. Pass ``wait`` on the ``POST`` to get the reply in the same request.

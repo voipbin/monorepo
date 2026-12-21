@@ -487,6 +487,9 @@ func Test_PoppyConversation_events(t *testing.T) {
 			if w.Code != http.StatusOK {
 				t.Fatalf("Wrong status. expect: 200, got: %d. body: %s", w.Code, w.Body.String())
 			}
+			if cc := w.Header().Get("Cache-Control"); cc != "no-store" {
+				t.Errorf("Wrong match. expect: no-store, got: %s", cc)
+			}
 			if ct := w.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
 				t.Errorf("Wrong match. expect: JSON, got: %s", ct)
 			}

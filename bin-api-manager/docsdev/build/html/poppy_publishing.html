@@ -679,18 +679,18 @@
 <section id="download-the-documents">
 <h2>Download the documents<a class="headerlink" href="#download-the-documents" title="Link to this heading">¶</a></h2>
 <p>For every domain of a Poppy, VoIPBin generates the two documents you publish on that domain. The documents contain the issuer address of the Poppy and the organization details you configured. Download them and publish them unchanged.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents?token=&lt;your-token&gt;'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents?token=&lt;your-token&gt;&#39;
 
 {
-    "domain": "www.example.com",
-    "poppy_json": "{ ... }\n",
-    "oauth_protected_resource": "{ ... }\n"
+    &quot;domain&quot;: &quot;www.example.com&quot;,
+    &quot;poppy_json&quot;: &quot;{ ... }\n&quot;,
+    &quot;oauth_protected_resource&quot;: &quot;{ ... }\n&quot;
 }
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">poppy_json</span></code> is the exact text to publish at <code class="docutils literal notranslate"><span class="pre">/.well-known/poppy.json</span></code> and <code class="docutils literal notranslate"><span class="pre">oauth_protected_resource</span></code> is the exact text to publish at <code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-protected-resource</span></code> on the domain.</p>
 <p>To download one document as a file with the exact bytes, name it in the path. <code class="docutils literal notranslate"><span class="pre">name</span></code> is <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> or <code class="docutils literal notranslate"><span class="pre">oauth-protected-resource</span></code>.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json?token=&lt;your-token&gt;' \
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json?token=&lt;your-token&gt;&#39; \
     --output poppy.json
 </pre></div>
 </div>
@@ -742,15 +742,15 @@
 <p>The issuer of a Poppy is <code class="docutils literal notranslate"><span class="pre">https://&lt;api</span> <span class="pre">host&gt;/poppies/{slug}</span></code>.</p>
 <section id="issuer-metadata">
 <h3>Issuer metadata<a class="headerlink" href="#issuer-metadata" title="Link to this heading">¶</a></h3>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET 'https://api.voipbin.net/.well-known/oauth-authorization-server/poppies/acme-support'
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/.well-known/oauth-authorization-server/poppies/acme-support&#39;
 
 {
-    "issuer": "https://api.voipbin.net/poppies/acme-support",
-    "token_endpoint": "https://api.voipbin.net/poppies/acme-support/token",
-    "revocation_endpoint": "https://api.voipbin.net/poppies/acme-support/revoke",
-    "grant_types_supported": ["refresh_token"],
-    "response_types_supported": [],
-    "protected_resources": ["https://www.example.com"]
+    &quot;issuer&quot;: &quot;https://api.voipbin.net/poppies/acme-support&quot;,
+    &quot;token_endpoint&quot;: &quot;https://api.voipbin.net/poppies/acme-support/token&quot;,
+    &quot;revocation_endpoint&quot;: &quot;https://api.voipbin.net/poppies/acme-support/revoke&quot;,
+    &quot;grant_types_supported&quot;: [&quot;refresh_token&quot;],
+    &quot;response_types_supported&quot;: [],
+    &quot;protected_resources&quot;: [&quot;https://www.example.com&quot;]
 }
 </pre></div>
 </div>
@@ -768,7 +768,7 @@
 </section>
 <section id="answers-for-a-poppy-that-is-not-served">
 <h3>Answers for a Poppy that is not served<a class="headerlink" href="#answers-for-a-poppy-that-is-not-served" title="Link to this heading">¶</a></h3>
-<p>A slug that does not exist, a Poppy that is <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code> on every public route, so the answer does not tell which case it is. The conversation routes (see <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Conversations</span></a>) answer a Poppy that is not served the same way, before they read any header. Every answer of these routes carries <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>.</p>
+<p>A slug that does not exist, a Poppy that is <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code> on every public route, so the answer does not tell which case it is. The conversation routes (see <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Conversations</span></a>) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>.</p>
 </section>
 <section id="rate-limit">
 <h3>Rate limit<a class="headerlink" href="#rate-limit" title="Link to this heading">¶</a></h3>

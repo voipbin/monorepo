@@ -201,8 +201,15 @@ func (v *verifier) fetchAndStore(ctx context.Context, clientID string, prior *po
 	return keys, nil
 }
 
+// storeTimeout bounds one write of an agent record. The write has a budget of its own, so that a lookup that
+// used up the time of its fetches still records its result.
+const storeTimeout = 2 * time.Second
+
 func (v *verifier) store(ctx context.Context, clientID string, rec *poppy.AgentRecord, ttl time.Duration) {
-	if err := v.cache.PoppyAgentSet(ctx, clientID, rec, ttl); err != nil {
+	storeCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), storeTimeout)
+	defer cancel()
+
+	if err := v.cache.PoppyAgentSet(storeCtx, clientID, rec, ttl); err != nil {
 		logrus.WithField("func", "store").Debugf("Could not store the agent record. err: %v", err)
 	}
 }

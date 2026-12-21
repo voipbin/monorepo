@@ -208,6 +208,13 @@ func Test_Verify_refusedBeforeLookup(t *testing.T) {
 		{"delegation without exp", func(*testAgent) buildOpts {
 			return buildOpts{dlgClaims: func(c jwt.MapClaims) { delete(c, "exp") }}
 		}, nil},
+		{"delegated key of another type with the same curve member", func(a *testAgent) buildOpts {
+			return buildOpts{dlgClaims: func(c jwt.MapClaims) {
+				jwk := ecJWK("", &a.sess.PublicKey)
+				jwk["kty"] = "OKP"
+				c["cnf"] = map[string]any{"jwk": jwk}
+			}}
+		}, nil},
 		{"delegated key with a private member", func(a *testAgent) buildOpts {
 			return buildOpts{dlgClaims: func(c jwt.MapClaims) {
 				jwk := ecJWK("", &a.sess.PublicKey)

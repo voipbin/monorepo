@@ -729,3 +729,150 @@ func Test_Verify_responseHeaderTooLarge(t *testing.T) {
 	_, err := v.Verify(context.Background(), a.input(a.build(buildOpts{})))
 	assertLookupFailure(t, err)
 }
+
+// seedRecord stores a record of the agent with its key set, as an earlier lookup would have.
+func (a *testAgent) seedRecord(fetchedAgo, refreshedAgo time.Duration, failed bool) {
+	a.t.Helper()
+
+	rec := &poppy.AgentRecord{FetchedAt: testNow.Add(-fetchedAgo).Unix(), RefreshedAt: testNow.Add(-refreshedAgo).Unix(), Failed: failed}
+	if !failed {
+		for _, raw := range a.keys() {
+			k, ok := agentKey(raw.(map[string]any))
+			if !ok {
+				a.t.Fatalf("could not build the key set")
+			}
+			rec.Keys = append(rec.Keys, k)
+		}
+	}
+
+	if err := a.cache.PoppyAgentSet(context.Background(), testClientID, rec, time.Hour); err != nil {
+		a.t.Fatalf("could not seed the record: %v", err)
+	}
+}
+
+func Test_Verify_recordBoundaries(t *testing.T) {
+	tests := []struct {
+		name         string
+		fetchedAgo   time.Duration
+		refreshedAgo time.Duration
+		failed       bool
+		kid          string
+
+		expectHits int
+		expectOK   bool
+	}{
+		{"record of exactly 10 minutes is used", recordLifetime, recordLifetime, false, "dlg-ec", 0, true},
+		{"record older than 10 minutes is fetched again", recordLifetime + time.Second, recordLifetime + time.Second, false, "dlg-ec", 2, true},
+		{"known kid is not refreshed although the record is old", 5 * time.Minute, 5 * time.Minute, false, "dlg-ec", 0, true},
+		{"unknown kid with a record refreshed 29 seconds ago", time.Minute, 29 * time.Second, false, "new-kid", 0, false},
+		{"unknown kid with a record refreshed 30 seconds ago", time.Minute, refreshInterval, false, "new-kid", 2, false},
+		{"failed mark of 29 seconds is answered without a request", 29 * time.Second, 29 * time.Second, true, "dlg-ec", 0, false},
+		{"failed mark of 30 seconds is tried again", failedLifetime, failedLifetime, true, "dlg-ec", 2, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := newTestAgent(t)
+			a.seedRecord(tt.fetchedAgo, tt.refreshedAgo, tt.failed)
+			v := a.verifier(Options{})
+
+			_, err := v.Verify(context.Background(), a.input(a.build(buildOpts{dlgKID: tt.kid})))
+			if tt.expectOK && err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+			if !tt.expectOK {
+				assertInvalid(t, err)
+			}
+			if hits := a.totalHits(); hits != tt.expectHits {
+				t.Errorf("Wrong match. expect: %d requests, got: %d", tt.expectHits, hits)
+			}
+		})
+	}
+}
+
+// A refresh that fails keeps the cached keys; the answer is then about the key, not about the lookup.
+func Test_Verify_refreshFailureAnswer(t *testing.T) {
+	a := newTestAgent(t)
+	a.seedRecord(time.Minute, time.Minute, false)
+	a.setJWKS(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) })
+	v := a.verifier(Options{})
+
+	_, err := v.Verify(context.Background(), a.input(a.build(buildOpts{dlgKID: "new-kid"})))
+	pe := assertInvalid(t, err)
+	if pe.Description == lookupDescription {
+		t.Errorf("Wrong match. expect: the answer of an unknown key, got the lookup description")
+	}
+	if a.hitCount("/jwks.json") != 1 {
+		t.Errorf("Wrong match. expect: the refresh was tried once, got: %d", a.hitCount("/jwks.json"))
+	}
+}
+
+func Test_limiter_release(t *testing.T) {
+	ctx := context.Background()
+
+	// the host slot that a release returns lets a waiting request of the same host go on
+	l := newLimiter(2, 2, 1)
+	r1, err := l.acquire(ctx, "h.example", false)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	done := make(chan error, 1)
+	go func() {
+		waitCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		defer cancel()
+
+		r2, errAcquire := l.acquire(waitCtx, "h.example", true)
+		if errAcquire == nil {
+			r2()
+		}
+		done <- errAcquire
+	}()
+
+	time.Sleep(30 * time.Millisecond)
+	r1()
+
+	if err := <-done; err != nil {
+		t.Errorf("Wrong match. expect: the waiting request goes on after the release, got: %v", err)
+	}
+	if n := l.hostCount(); n != 0 {
+		t.Errorf("Wrong match. expect: no host entry is left, got: %d", n)
+	}
+}
+
+func Test_limiter_classFailureReturnsHostSlot(t *testing.T) {
+	ctx := context.Background()
+	short := func() context.Context {
+		c, cancel := context.WithTimeout(ctx, 20*time.Millisecond)
+		t.Cleanup(cancel)
+		return c
+	}
+
+	// one slot for new agents, two for refreshes, two per host
+	l := newLimiter(1, 2, 2)
+
+	holdNew, err := l.acquire(ctx, "a.example", false)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	holdB, err := l.acquire(ctx, "b.example", true)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	// the class of new agents is full: this request holds the host slot of b for a moment and gives it back
+	if _, err := l.acquire(short(), "b.example", false); !errors.Is(err, poppy.ErrBusy) {
+		t.Fatalf("Wrong match. expect: ErrBusy, got: %v", err)
+	}
+
+	// so that b still has its second host slot
+	second, err := l.acquire(short(), "b.example", true)
+	if err != nil {
+		t.Errorf("Wrong match. expect: the host slot was returned, got: %v", err)
+	} else {
+		second()
+	}
+
+	holdB()
+	holdNew()
+}
