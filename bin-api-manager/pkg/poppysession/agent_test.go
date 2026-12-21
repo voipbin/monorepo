@@ -35,16 +35,33 @@ func Test_Verify_lookupFailures(t *testing.T) {
 	}{
 		{"redirect of the client metadata", func(a *testAgent) {
 			a.setMeta(func(w http.ResponseWriter, r *http.Request) {
-				http.Redirect(w, r, "https://example.com/other.json", http.StatusFound)
+				http.Redirect(w, r, "https://example.com/alt-agent.json", http.StatusFound)
 			})
 		}},
 		{"redirect of the key set", func(a *testAgent) {
 			a.setJWKS(func(w http.ResponseWriter, r *http.Request) {
-				http.Redirect(w, r, "https://example.com/other.json", http.StatusMovedPermanently)
+				http.Redirect(w, r, "https://example.com/alt-jwks.json", http.StatusMovedPermanently)
 			})
 		}},
 		{"status 500", func(a *testAgent) {
 			a.setMeta(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusInternalServerError) })
+		}},
+		{"status 500 with a valid document", func(a *testAgent) {
+			a.setMeta(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusInternalServerError)
+				a.writeJSON(w, map[string]any{"client_id": testClientID, "jwks_uri": testJWKSURI})
+			})
+		}},
+		{"status 203 with a valid document", func(a *testAgent) {
+			a.setJWKS(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(http.StatusNonAuthoritativeInfo)
+				a.writeJSON(w, map[string]any{"keys": a.keys()})
+			})
+		}},
+		{"oversize valid metadata", func(a *testAgent) {
+			a.setMeta(func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = w.Write([]byte(`{"client_id":"` + testClientID + `","jwks_uri":"` + testJWKSURI + `"}` + strings.Repeat(" ", documentMaxBytes)))
+			})
 		}},
 		{"status 404 of the key set", func(a *testAgent) {
 			a.setJWKS(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) })
@@ -573,7 +590,7 @@ func Test_agentKey(t *testing.T) {
 		{"RSA 1024", rsaJWK("k5", &small.PublicKey), false},
 		{"RSA modulus over 4096 bits", mut(goodRSA, "n", base64Raw(bigN)), false},
 		{"RSA exponent 1", mut(goodRSA, "e", base64Raw([]byte{1})), false},
-		{"RSA even exponent", mut(goodRSA, "e", base64Raw([]byte{2})), false},
+		{"RSA even exponent", mut(goodRSA, "e", base64Raw([]byte{4})), false},
 	}
 
 	for _, tt := range tests {
@@ -630,5 +647,41 @@ func Test_Verify_sessionAlgorithmRSA(t *testing.T) {
 		if a.totalHits() != 0 {
 			t.Errorf("Wrong match. expect: no request for %s, got: %d", m.Alg(), a.totalHits())
 		}
+	}
+}
+
+// Test_Verify_redirectNotFollowed proves that a redirect is refused even when its target would answer with a
+// valid document: the target is never requested.
+func Test_Verify_redirectNotFollowed(t *testing.T) {
+	tests := []struct {
+		name   string
+		prep   func(a *testAgent)
+		target string
+	}{
+		{"client metadata", func(a *testAgent) {
+			a.setMeta(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "https://example.com/alt-agent.json", http.StatusFound)
+			})
+		}, "/alt-agent.json"},
+		{"key set", func(a *testAgent) {
+			a.setJWKS(func(w http.ResponseWriter, r *http.Request) {
+				http.Redirect(w, r, "https://example.com/alt-jwks.json", http.StatusTemporaryRedirect)
+			})
+		}, "/alt-jwks.json"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			a := newTestAgent(t)
+			tt.prep(a)
+			v := a.verifier(Options{})
+
+			_, err := v.Verify(context.Background(), a.input(a.build(buildOpts{})))
+			assertLookupFailure(t, err)
+
+			if hits := a.hitCount(tt.target); hits != 0 {
+				t.Errorf("Wrong match. expect: the redirect target is not requested, got: %d", hits)
+			}
+		})
 	}
 }

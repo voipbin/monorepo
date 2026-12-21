@@ -691,3 +691,19 @@ func contextCancelled() (context.Context, context.CancelFunc) {
 
 	return ctx, cancel
 }
+
+func Test_PoppyConversation_trailingSlash(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	// the engine's own redirect answers before any handler: no Session check runs
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	r := convEngine(mockSvc, passThrough)
+
+	for _, path := range []string{convBase + "/", convBase + "/" + convID + "/close/"} {
+		w := convDo(r, "POST", path, `{"id":"r"}`, nil)
+		if w.Code != http.StatusTemporaryRedirect {
+			t.Errorf("Wrong status for %s. expect: 307, got: %d", path, w.Code)
+		}
+	}
+}

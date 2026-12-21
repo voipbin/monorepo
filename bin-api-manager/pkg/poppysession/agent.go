@@ -164,7 +164,7 @@ func (v *verifier) fetchAndStore(ctx context.Context, clientID string, prior *po
 	}
 
 	slotCtx, slotCancel := context.WithTimeout(ctx, v.slotWait)
-	release, err := v.limit.acquire(slotCtx, strings.ToLower(u.Hostname()), prior != nil)
+	release, err := v.limit.acquire(slotCtx, strings.TrimSuffix(strings.ToLower(u.Hostname()), "."), prior != nil)
 	slotCancel()
 	if err != nil {
 		return nil, err

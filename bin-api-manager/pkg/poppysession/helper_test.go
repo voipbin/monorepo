@@ -215,6 +215,10 @@ func (a *testAgent) serve(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		a.writeJSON(w, map[string]any{"client_id": testClientID, "jwks_uri": testJWKSURI})
+	case "/alt-agent.json":
+		a.writeJSON(w, map[string]any{"client_id": testClientID, "jwks_uri": testJWKSURI})
+	case "/alt-jwks.json":
+		a.writeJSON(w, map[string]any{"keys": a.keys()})
 	case "/agent2.json":
 		a.writeJSON(w, map[string]any{"client_id": testClientID2, "jwks_uri": testJWKSURI})
 	case "/jwks.json":

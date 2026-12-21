@@ -77,6 +77,10 @@ const (
 	CodeInsufficientScope     = "insufficient_scope"
 )
 
+// AgentNotVerified is the one description of a request whose agent could not be verified: a failed lookup,
+// a blocked client and an owner that is not accepted all use it, so that an answer tells nothing more.
+const AgentNotVerified = "agent identity could not be verified"
+
 var codeStatus = map[string]int{
 	CodeInvalidSession:        http.StatusBadRequest,
 	CodeSessionEnded:          http.StatusBadRequest,

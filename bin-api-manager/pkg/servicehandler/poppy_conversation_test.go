@@ -364,7 +364,10 @@ func Test_PoppyConversationAccess_precheck(t *testing.T) {
 					t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
 				}
 				if err != nil {
-					assertPoppyError(t, err, poppy.CodeInvalidSession)
+					pe := assertPoppyError(t, err, poppy.CodeInvalidSession)
+					if pe.Description != poppy.AgentNotVerified {
+						t.Errorf("Wrong match. expect: %s, got: %s", poppy.AgentNotVerified, pe.Description)
+					}
 				}
 
 				return nil, errors.New("stop")

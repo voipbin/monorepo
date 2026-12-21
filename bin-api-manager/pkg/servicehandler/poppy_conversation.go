@@ -127,12 +127,12 @@ func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug strin
 // poppyCheckClient refuses a blocked client id and an owner that the conversation service would not accept.
 func poppyCheckClient(blocked []string, poppyID, customerID uuid.UUID, clientID, userID string) error {
 	if slices.Contains(blocked, clientID) {
-		return poppy.NewErrorf(poppy.CodeInvalidSession, "the client is not accepted by this endpoint")
+		return poppy.NewErrorf(poppy.CodeInvalidSession, "%s", poppy.AgentNotVerified)
 	}
 
 	owner := cvpoppy.Owner{CustomerID: customerID, PoppyID: poppyID, ClientID: clientID, UserID: userID}
 	if err := owner.Validate(); err != nil {
-		return poppy.NewErrorf(poppy.CodeInvalidSession, "the client id or the subject is not accepted by this endpoint")
+		return poppy.NewErrorf(poppy.CodeInvalidSession, "%s", poppy.AgentNotVerified)
 	}
 
 	return nil

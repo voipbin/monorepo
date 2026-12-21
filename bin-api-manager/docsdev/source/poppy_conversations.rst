@@ -41,11 +41,11 @@ All routes are below ``https://<api host>/poppies/{slug}/conversations``.
      - ``.../{conversation_id}/close``
      - ``202``. Closes the conversation.
 
-Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` or ``human``.
+A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not a whole number are answered with ``invalid_request``. Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` or ``human``.
 
 Reading events
 --------------
-``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. A request for ``text/event-stream`` is answered with JSON as well.
+``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. A request for ``text/event-stream`` is answered with JSON as well. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
 
 Which Flow answers
 ------------------

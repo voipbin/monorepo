@@ -22,7 +22,7 @@ var refusedHeaderMembers = []string{"jku", "x5u", "jwk", "crit"}
 
 // lookupDescription is the one description of every failed lookup of an agent, so that an answer does not
 // tell what a chosen address did when this service fetched it.
-const lookupDescription = "agent identity could not be verified"
+const lookupDescription = poppy.AgentNotVerified
 
 func invalid(format string, args ...any) *poppy.Error {
 	return poppy.NewErrorf(poppy.CodeInvalidSession, format, args...)
@@ -289,7 +289,7 @@ func delegationKey(keys []poppy.AgentKey, kid, alg string) (any, error) {
 // numericDate reads a JWT NumericDate.
 func numericDate(raw any) (time.Time, bool) {
 	f, ok := raw.(float64)
-	if !ok || math.IsNaN(f) || math.IsInf(f, 0) || f <= 0 || f >= 1e11 {
+	if !ok || math.IsNaN(f) || math.IsInf(f, 0) || f <= 0 || f >= 9e9 {
 		return time.Time{}, false
 	}
 

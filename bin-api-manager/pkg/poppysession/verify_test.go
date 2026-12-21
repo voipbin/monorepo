@@ -178,6 +178,18 @@ func Test_Verify_refusedBeforeLookup(t *testing.T) {
 		{"delegation longer than 24 hours", func(a *testAgent) buildOpts {
 			return buildOpts{dlgClaims: func(c jwt.MapClaims) { c["exp"] = a.clock().Add(poppy.DelegationMax + time.Second).Unix() }}
 		}, nil},
+		{"delegation expired in the past", func(a *testAgent) buildOpts {
+			return buildOpts{dlgClaims: func(c jwt.MapClaims) {
+				c["iat"] = a.clock().Add(-2 * time.Hour).Unix()
+				c["exp"] = a.clock().Add(-time.Hour).Unix()
+			}}
+		}, nil},
+		{"delegation exp before iat but after now", func(a *testAgent) buildOpts {
+			return buildOpts{dlgClaims: func(c jwt.MapClaims) {
+				c["iat"] = a.clock().Add(20 * time.Second).Unix()
+				c["exp"] = a.clock().Add(10 * time.Second).Unix()
+			}}
+		}, nil},
 		{"delegation exp not after iat", func(a *testAgent) buildOpts {
 			return buildOpts{dlgClaims: func(c jwt.MapClaims) { c["iat"] = a.clock().Add(30*time.Minute).Unix() - 1800; c["exp"] = c["iat"] }}
 		}, nil},
@@ -267,6 +279,12 @@ func Test_Verify_refusedBeforeLookup(t *testing.T) {
 		{"htu with a query", func(*testAgent) buildOpts {
 			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["htu"] = testHTU + "?wait=5" }}
 		}, nil},
+		{"htu with an empty query", func(*testAgent) buildOpts {
+			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["htu"] = testHTU + "?" }}
+		}, nil},
+		{"htu with an empty fragment", func(*testAgent) buildOpts {
+			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["htu"] = testHTU + "#" }}
+		}, nil},
 		{"htu with a fragment", func(*testAgent) buildOpts {
 			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["htu"] = testHTU + "#x" }}
 		}, nil},
@@ -320,8 +338,9 @@ func Test_Verify_refusedBeforeLookup(t *testing.T) {
 		{"iss with a port other than 443", func(*testAgent) buildOpts {
 			return buildOpts{clientID: "https://example.com:8443/agent.json"}
 		}, nil},
-		{"token over 16 KiB", func(*testAgent) buildOpts { return buildOpts{} },
-			func(_ *testAgent, in *VerifyInput) { in.Token = strings.Repeat("a", poppy.SessionHeaderMax+1) }},
+		{"token over 16 KiB", func(*testAgent) buildOpts {
+			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["pad"] = strings.Repeat("a", poppy.SessionHeaderMax) }}
+		}, nil},
 		{"token with two parts", func(*testAgent) buildOpts { return buildOpts{} },
 			func(_ *testAgent, in *VerifyInput) { in.Token = "a.b" }},
 		{"empty token", func(*testAgent) buildOpts { return buildOpts{} },
@@ -417,6 +436,16 @@ func Test_Verify_refusedAfterLookup(t *testing.T) {
 				return []any{k}
 			},
 			opts: func(*testAgent) buildOpts { return buildOpts{} },
+		},
+		{
+			name: "session signature that is not canonical base64url",
+			opts: func(*testAgent) buildOpts { return buildOpts{} },
+			edit: func(token string) string {
+				// the last character of a 64 byte signature carries 4 bits that are not data
+				const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+				last := strings.IndexByte(alphabet, token[len(token)-1])
+				return token[:len(token)-1] + string(alphabet[last^1])
+			},
 		},
 		{
 			name: "tampered session signature",
