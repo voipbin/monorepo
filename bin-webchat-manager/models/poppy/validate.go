@@ -89,6 +89,11 @@ func NormalizeDomains(domains []string) ([]string, error) {
 
 	seen := map[string]struct{}{}
 	for _, d := range domains {
+		// Only ASCII is accepted: lowercasing first would fold some non-ASCII
+		// characters (for example U+212A) into ASCII letters.
+		if hasNonASCII(d) {
+			return nil, ErrDomainsInvalid
+		}
 		d = strings.ToLower(d)
 		if !isHostName(d) {
 			return nil, ErrDomainsInvalid
@@ -104,7 +109,7 @@ func NormalizeDomains(domains []string) ([]string, error) {
 }
 
 // isHostName returns true for a lowercase host name with at least two labels
-// whose last label holds a letter (this rejects dotted IPv4 literals).
+// whose last label starts with a letter.
 func isHostName(d string) bool {
 	if d == "" || len(d) > 253 {
 		return false
@@ -120,8 +125,19 @@ func isHostName(d string) bool {
 		}
 	}
 
+	// a top-level label starts with a letter (this rejects dotted IPv4 literals and numeric labels)
 	last := labels[len(labels)-1]
-	return strings.IndexFunc(last, func(r rune) bool { return r >= 'a' && r <= 'z' }) >= 0
+	return last[0] >= 'a' && last[0] <= 'z'
+}
+
+func hasNonASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return true
+		}
+	}
+
+	return false
 }
 
 // DomainsEqual returns true if both lists hold the same normalized domains,

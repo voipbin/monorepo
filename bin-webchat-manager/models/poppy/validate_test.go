@@ -85,6 +85,8 @@ func Test_NormalizeDomains(t *testing.T) {
 		{name: "trailing hyphen label", domains: []string{"a-.example.com"}, expectErr: true},
 		{name: "ipv4", domains: []string{"192.0.2.1"}, expectErr: true},
 		{name: "numeric last label", domains: []string{"example.123"}, expectErr: true},
+		{name: "kelvin sign folds to k", domains: []string{"examp\u212ae.com"}, expectErr: true},
+		{name: "ipv4 with letter suffix", domains: []string{"1.2.3.4a"}, expectErr: true},
 		{name: "underscore", domains: []string{"a_b.example.com"}, expectErr: true},
 		{name: "non ascii", domains: []string{"exämple.com"}, expectErr: true},
 		{name: "space", domains: []string{" example.com"}, expectErr: true},
