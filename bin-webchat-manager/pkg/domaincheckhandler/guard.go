@@ -17,33 +17,39 @@ var errBlockedAddress = errors.New("the address is not allowed")
 
 const allowedPort = "443"
 
-// refusedPrefixes are the ranges that are refused although they are global unicast addresses to net/netip
-// (documentation, translation, tunnel, reserved and carrier-grade NAT ranges). Private, loopback, link-local,
-// multicast and unspecified addresses are refused by the classifiers of net/netip.
+// refusedPrefixes are the ranges that are refused although they are global unicast addresses to net/netip.
+// They follow the IANA IPv4 and IPv6 Special-Purpose Address Registries (retrieved 2026-12-22, last updated
+// 2025-10-09): documentation, translation, tunnel, reserved, shared-address, protocol-assignment, anycast
+// (/128 anycast addresses inside 2001::/23, AS112, AMT) and benchmarking ranges. A customer domain has no
+// reason to resolve to any of them, so the globally reachable ones are refused too. Private, loopback,
+// link-local, multicast, unspecified and broadcast addresses are refused by the classifiers of net/netip.
+// The two entries marked as not in the registry are deprecated ranges that are refused as well.
 var refusedPrefixes = []netip.Prefix{
 	netip.MustParsePrefix("0.0.0.0/8"),
 	netip.MustParsePrefix("100.64.0.0/10"),
 	netip.MustParsePrefix("192.0.0.0/24"),
 	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("192.31.196.0/24"),
+	netip.MustParsePrefix("192.52.193.0/24"),
 	netip.MustParsePrefix("192.88.99.0/24"),
+	netip.MustParsePrefix("192.175.48.0/24"),
 	netip.MustParsePrefix("198.18.0.0/15"),
 	netip.MustParsePrefix("198.51.100.0/24"),
 	netip.MustParsePrefix("203.0.113.0/24"),
 	netip.MustParsePrefix("240.0.0.0/4"),
 
-	netip.MustParsePrefix("::/96"),
+	netip.MustParsePrefix("::/96"), // not in the registry: deprecated IPv4-compatible addresses
 	netip.MustParsePrefix("64:ff9b::/96"),
 	netip.MustParsePrefix("64:ff9b:1::/48"),
 	netip.MustParsePrefix("100::/64"),
-	netip.MustParsePrefix("2001::/32"),
-	netip.MustParsePrefix("2001:2::/48"),
-	netip.MustParsePrefix("2001:10::/28"),
-	netip.MustParsePrefix("2001:20::/28"),
+	netip.MustParsePrefix("100:0:0:1::/64"),
+	netip.MustParsePrefix("2001::/23"),
 	netip.MustParsePrefix("2001:db8::/32"),
 	netip.MustParsePrefix("2002::/16"),
+	netip.MustParsePrefix("2620:4f:8000::/48"),
 	netip.MustParsePrefix("3fff::/20"),
 	netip.MustParsePrefix("5f00::/16"),
-	netip.MustParsePrefix("fec0::/10"),
+	netip.MustParsePrefix("fec0::/10"), // not in the registry: deprecated site-local addresses
 }
 
 // isAllowedIP returns true if a connection to the address is allowed.
