@@ -48,10 +48,11 @@ var (
 	// v1
 
 	// messages
-	regV1MessagesGet = regexp.MustCompile(`/v1/messages\?`)
-	regV1Messages    = regexp.MustCompile(`/v1/messages$`)
-	regV1MessagesMMS = regexp.MustCompile(`/v1/messages/mms$`)
-	regV1MessagesID  = regexp.MustCompile("/v1/messages/" + regUUID + "$")
+	regV1MessagesGet      = regexp.MustCompile(`/v1/messages\?`)
+	regV1Messages         = regexp.MustCompile(`/v1/messages$`)
+	regV1MessagesMMS      = regexp.MustCompile(`/v1/messages/mms$`)
+	regV1MessagesRedacted = regexp.MustCompile(`/v1/messages/redacted$`)
+	regV1MessagesID       = regexp.MustCompile("/v1/messages/" + regUUID + "$")
 
 	// hooks
 	regV1Hooks = regexp.MustCompile(`/v1/hooks$`)
@@ -160,6 +161,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		response, err = h.processV1MessagesMMSPost(ctx, m)
 		requestType = "/v1/messages/mms"
 
+	// POST /messages/redacted
+	case regV1MessagesRedacted.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1MessagesRedactedPost(ctx, m)
+		requestType = "/v1/messages/redacted"
+
 	// GET /messages/<id>
 	case regV1MessagesID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
 		response, err = h.processV1MessagesIDGet(ctx, m)
@@ -211,9 +217,10 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 }
 
 // loggableRequest returns the request to put in a log field. The body of a provider hook carries the numbers, the
-// text and the media urls of a received message, so it is left out for the hooks uri.
+// text and the media urls of a received message, and the body of a redacted send carries the text that must not be
+// logged, so the body is left out for the hooks uri and the redacted uri.
 func loggableRequest(m *sock.Request) *sock.Request {
-	if m == nil || !regV1Hooks.MatchString(m.URI) {
+	if m == nil || (!regV1Hooks.MatchString(m.URI) && !regV1MessagesRedacted.MatchString(m.URI)) {
 		return m
 	}
 

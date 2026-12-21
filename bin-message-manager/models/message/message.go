@@ -42,6 +42,10 @@ const (
 	TypeMMS Type = "mms"
 )
 
+// TextRedacted is the text that is stored, published and returned instead of the real text of a message that is
+// sent with a redacted body. The provider receives the real text.
+const TextRedacted = "[redacted]"
+
 // Direction defines
 type Direction string
 

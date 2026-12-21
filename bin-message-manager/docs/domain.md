@@ -114,6 +114,16 @@ Uses Squirrel SQL builder (not raw SQL):
 sq.Select("*").From("messages").Where(sq.Eq{"id": id}).Where(sq.Eq{"tm_delete": DefaultTimeStamp})
 ```
 
+### Redacted Send
+
+`POST /v1/messages/redacted` (`messagehandler.SendRedacted`) is an internal route for a text that must not stay readable, such as a sign-in code. It runs the same steps as `POST /v1/messages`, with these differences:
+
+- The message is created with the text `message.TextRedacted` (`[redacted]`). The database row, the cache, `List` and `Get`, the `message_*` events and webhooks, the RPC response and the conversation record of the outbound message all hold the placeholder.
+- The segment count, the type (sms or promoted mms), `Target.Parts` and the balance check follow the real text.
+- The providers receive the real text. It is held only in the arguments of the dispatch: it is not stored and not read back, so nothing resends it after a restart.
+- The request, its body and the length of the text are not logged (`loggableRequest` clears the body of this URI, and the handler logs no request field).
+- The route has its own URI so that an older instance that does not know it answers 404 and never stores the text. A caller must not fall back to `POST /v1/messages`. The public API does not reach this route.
+
 ### MMS Send Flow
 
 `POST /v1/messages/mms` (`messagehandler.SendMMS`) sends a message with media attachments:

@@ -36,12 +36,34 @@ const (
 // carry the segment count of the text in parts. The type and the parts are decided here, before the message is created,
 // because the message_created event, which the billing reads, is published when the message is created.
 func (h *messageHandler) Send(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string) (*message.Message, error) {
+	return h.send(ctx, id, customerID, source, destinations, text, false)
+}
+
+// SendRedacted sends the message like Send, but the stored message holds message.TextRedacted instead of the text, so
+// the text is in no record, event, webhook, response or log of this service. The provider receives the real text, and
+// the segments, the type, the parts and the balance check follow the real text. The real text is kept only in the
+// arguments of the dispatch, nothing is stored for a retry.
+func (h *messageHandler) SendRedacted(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string) (*message.Message, error) {
+	return h.send(ctx, id, customerID, source, destinations, text, true)
+}
+
+// send is the body of Send and SendRedacted. redact selects the text that is stored and keeps the length of the text
+// out of the log.
+func (h *messageHandler) send(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string, redact bool) (*message.Message, error) {
+	funcName := "Send"
+	if redact {
+		funcName = "SendRedacted"
+	}
 	log := logrus.WithFields(logrus.Fields{
-		"func":        "Send",
+		"func":        funcName,
 		"customer_id": customerID,
 		"recipients":  len(destinations),
 	})
-	log.Debugf("Sending the message. message_len: %d", len(text))
+	if redact {
+		log.Debugf("Sending the message with a redacted text.")
+	} else {
+		log.Debugf("Sending the message. message_len: %d", len(text))
+	}
 
 	// gate: customer identity verification (fail-closed for unverified customers).
 	// The helper logs the rejection reason, so we do not log again here.
@@ -120,7 +142,11 @@ func (h *messageHandler) Send(ctx context.Context, id uuid.UUID, customerID uuid
 
 	// the first provider of the order of the message is recorded; the final write of the dispatch replaces it with the
 	// provider that accepted the most targets.
-	res, err := h.create(ctx, id, customerID, source, targets, order[0], text, message.DirectionOutbound, msgType)
+	storedText := text
+	if redact {
+		storedText = message.TextRedacted
+	}
+	res, err := h.create(ctx, id, customerID, source, targets, order[0], storedText, message.DirectionOutbound, msgType)
 	if err != nil {
 		log.Errorf("Could not create a new message. err: %v", err)
 		return nil, err

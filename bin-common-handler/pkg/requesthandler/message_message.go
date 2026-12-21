@@ -47,6 +47,40 @@ func (r *requestHandler) MessageV1MessageSend(ctx context.Context, id uuid.UUID,
 	return &res, nil
 }
 
+// MessageV1MessageSendRedacted sends a message like MessageV1MessageSend, but message-manager stores, publishes and
+// returns a placeholder instead of the text. It uses its own route, so a message-manager that does not know it answers
+// 404 and never stores the text. The caller must not send the same text again through MessageV1MessageSend when the
+// call fails.
+func (r *requestHandler) MessageV1MessageSendRedacted(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *address.Address, destinations []address.Address, text string) (*mmmessage.Message, error) {
+
+	uri := "/v1/messages/redacted"
+
+	reqData := &mmrequest.V1DataMessagesPost{
+		ID:           id,
+		CustomerID:   customerID,
+		Source:       source,
+		Destinations: destinations,
+		Text:         text,
+	}
+
+	m, err := json.Marshal(reqData)
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestMessage(ctx, uri, sock.RequestMethodPost, "message/messages/redacted", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res mmmessage.Message
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
 // MessageV1MessageSendMMS sends a message with medias.
 //
 // It uses its own route and not the route of MessageV1MessageSend, so a message-manager that does

@@ -5855,6 +5855,21 @@ func (mr *MockRequestHandlerMockRecorder) MessageV1MessageSendMMS(ctx, id, custo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageV1MessageSendMMS", reflect.TypeOf((*MockRequestHandler)(nil).MessageV1MessageSendMMS), ctx, id, customerID, source, destinations, text, medias)
 }
 
+// MessageV1MessageSendRedacted mocks base method.
+func (m *MockRequestHandler) MessageV1MessageSendRedacted(ctx context.Context, id, customerID uuid.UUID, source *address.Address, destinations []address.Address, text string) (*message1.Message, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MessageV1MessageSendRedacted", ctx, id, customerID, source, destinations, text)
+	ret0, _ := ret[0].(*message1.Message)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// MessageV1MessageSendRedacted indicates an expected call of MessageV1MessageSendRedacted.
+func (mr *MockRequestHandlerMockRecorder) MessageV1MessageSendRedacted(ctx, id, customerID, source, destinations, text any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageV1MessageSendRedacted", reflect.TypeOf((*MockRequestHandler)(nil).MessageV1MessageSendRedacted), ctx, id, customerID, source, destinations, text)
+}
+
 // NumberV1AvailableNumberList mocks base method.
 func (m *MockRequestHandler) NumberV1AvailableNumberList(ctx context.Context, pageSize uint64, filters map[string]any) ([]availablenumber.AvailableNumber, error) {
 	m.ctrl.T.Helper()

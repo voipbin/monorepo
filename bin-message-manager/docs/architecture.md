@@ -54,6 +54,7 @@ The `listenhandler` consumes from queue `bin-manager.message-manager.request` an
 |--------|------------|---------|
 | POST | `/v1/messages` | Send SMS (balance check → create → async dispatch to provider) |
 | POST | `/v1/messages/mms` | Send a message with medias (media check → balance check → signed URL refresh → create → async dispatch, the provider that owns the source number first and the other providers for the targets that it refused) |
+| POST | `/v1/messages/redacted` | Internal send with a redacted text: the same flow as `POST /v1/messages`, but the stored, published and returned text is the placeholder `[redacted]` and the request is never logged (the provider receives the real text) |
 | GET | `/v1/messages?` | List messages (pagination) |
 | GET | `/v1/messages/{uuid}` | Get message details |
 | DELETE | `/v1/messages/{uuid}` | Delete message |

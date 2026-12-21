@@ -184,6 +184,24 @@ func TestRegexPatterns(t *testing.T) {
 			shouldMatch: false,
 		},
 		{
+			name:        "messages_redacted_post",
+			uri:         "/v1/messages/redacted",
+			regexMatch:  regV1MessagesRedacted.MatchString,
+			shouldMatch: true,
+		},
+		{
+			name:        "messages_redacted_with_query_is_not_routed",
+			uri:         "/v1/messages/redacted?x=1",
+			regexMatch:  regV1MessagesRedacted.MatchString,
+			shouldMatch: false,
+		},
+		{
+			name:        "messages_post_does_not_match_redacted_uri",
+			uri:         "/v1/messages/redacted",
+			regexMatch:  regV1Messages.MatchString,
+			shouldMatch: false,
+		},
+		{
 			name:        "messages_get_no_query",
 			uri:         "/v1/messages",
 			regexMatch:  regV1MessagesGet.MatchString,

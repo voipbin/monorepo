@@ -497,3 +497,78 @@ func Test_MessageV1MessageSendMMS_unknownRoute(t *testing.T) {
 		t.Errorf("Wrong match. expect: error and no message, got: res: %v, err: %v", res, err)
 	}
 }
+
+func Test_MessageV1MessageSendRedacted(t *testing.T) {
+
+	id := uuid.FromStringOrNil("dde92b9a-f179-11ec-adc4-931faecc6a89")
+	customerID := uuid.FromStringOrNil("96ed3008-a2b2-11ec-b585-bf3e19b7355a")
+	source := &address.Address{Type: address.TypeTel, Target: "+15550100001"}
+	destinations := []address.Address{{Type: address.TypeTel, Target: "+15550100002"}}
+
+	expectReq := &sock.Request{
+		URI:      "/v1/messages/redacted",
+		Method:   sock.RequestMethodPost,
+		DataType: "application/json",
+		Data:     []byte(`{"id":"dde92b9a-f179-11ec-adc4-931faecc6a89","customer_id":"96ed3008-a2b2-11ec-b585-bf3e19b7355a","source":{"type":"tel","target":"+15550100001"},"destinations":[{"type":"tel","target":"+15550100002"}],"text":"hello world"}`),
+	}
+
+	tests := []struct {
+		name string
+
+		response *sock.Response
+
+		expectRes *mmmessage.Message
+		expectErr bool
+	}{
+		{
+			name: "normal",
+			response: &sock.Response{
+				StatusCode: 200,
+				DataType:   "application/json",
+				Data:       []byte(`{"id":"dde92b9a-f179-11ec-adc4-931faecc6a89","text":"[redacted]"}`),
+			},
+			expectRes: &mmmessage.Message{
+				Identity: identity.Identity{ID: id},
+				Text:     "[redacted]",
+			},
+		},
+		{
+			name: "an older message-manager does not know the route",
+			response: &sock.Response{
+				StatusCode: 404,
+			},
+			expectErr: true,
+		},
+		{
+			name: "the response is not a message",
+			response: &sock.Response{
+				StatusCode: 200,
+				DataType:   "application/json",
+				Data:       []byte(`{"id":`),
+			},
+			expectErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			reqHandler := requestHandler{
+				sock: mockSock,
+			}
+
+			mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.message-manager.request", expectReq).Return(tt.response, nil)
+
+			res, err := reqHandler.MessageV1MessageSendRedacted(context.Background(), id, customerID, source, destinations, "hello world")
+			if (err != nil) != tt.expectErr {
+				t.Fatalf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
+			}
+			if !reflect.DeepEqual(res, tt.expectRes) {
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectRes, res)
+			}
+		})
+	}
+}
