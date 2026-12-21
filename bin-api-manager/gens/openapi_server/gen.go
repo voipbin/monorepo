@@ -1793,6 +1793,7 @@ const (
 	ConversationManagerConversationTypeLine      ConversationManagerConversationType = "line"
 	ConversationManagerConversationTypeMessage   ConversationManagerConversationType = "message"
 	ConversationManagerConversationTypeNone      ConversationManagerConversationType = ""
+	ConversationManagerConversationTypePoppy     ConversationManagerConversationType = "poppy"
 	ConversationManagerConversationTypeWhatsApp  ConversationManagerConversationType = "whatsapp"
 )
 
@@ -1808,6 +1809,8 @@ func (e ConversationManagerConversationType) Valid() bool {
 	case ConversationManagerConversationTypeMessage:
 		return true
 	case ConversationManagerConversationTypeNone:
+		return true
+	case ConversationManagerConversationTypePoppy:
 		return true
 	case ConversationManagerConversationTypeWhatsApp:
 		return true
@@ -1880,6 +1883,7 @@ const (
 	ConversationManagerMessageReferenceTypeLine      ConversationManagerMessageReferenceType = "line"
 	ConversationManagerMessageReferenceTypeMessage   ConversationManagerMessageReferenceType = "message"
 	ConversationManagerMessageReferenceTypeNone      ConversationManagerMessageReferenceType = ""
+	ConversationManagerMessageReferenceTypePoppy     ConversationManagerMessageReferenceType = "poppy"
 	ConversationManagerMessageReferenceTypeWhatsApp  ConversationManagerMessageReferenceType = "whatsapp"
 )
 
@@ -1895,6 +1899,8 @@ func (e ConversationManagerMessageReferenceType) Valid() bool {
 	case ConversationManagerMessageReferenceTypeMessage:
 		return true
 	case ConversationManagerMessageReferenceTypeNone:
+		return true
+	case ConversationManagerMessageReferenceTypePoppy:
 		return true
 	case ConversationManagerMessageReferenceTypeWhatsApp:
 		return true
@@ -3712,6 +3718,45 @@ func (e WebchatManagerMessageStatus) Valid() bool {
 	case WebchatManagerMessageStatusFailed:
 		return true
 	case WebchatManagerMessageStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebchatManagerPoppyDomainStatus.
+const (
+	WebchatManagerPoppyDomainStatusFailed     WebchatManagerPoppyDomainStatus = "failed"
+	WebchatManagerPoppyDomainStatusUnverified WebchatManagerPoppyDomainStatus = "unverified"
+	WebchatManagerPoppyDomainStatusVerified   WebchatManagerPoppyDomainStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the WebchatManagerPoppyDomainStatus enum.
+func (e WebchatManagerPoppyDomainStatus) Valid() bool {
+	switch e {
+	case WebchatManagerPoppyDomainStatusFailed:
+		return true
+	case WebchatManagerPoppyDomainStatusUnverified:
+		return true
+	case WebchatManagerPoppyDomainStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebchatManagerPoppyStatus.
+const (
+	WebchatManagerPoppyStatusActive   WebchatManagerPoppyStatus = "active"
+	WebchatManagerPoppyStatusInactive WebchatManagerPoppyStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the WebchatManagerPoppyStatus enum.
+func (e WebchatManagerPoppyStatus) Valid() bool {
+	switch e {
+	case WebchatManagerPoppyStatusActive:
+		return true
+	case WebchatManagerPoppyStatusInactive:
 		return true
 	default:
 		return false
@@ -9440,6 +9485,63 @@ type WebchatManagerMessageDirection string
 // WebchatManagerMessageStatus The status of the message.
 type WebchatManagerMessageStatus string
 
+// WebchatManagerPoppy A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer.
+type WebchatManagerPoppy struct {
+	// AgentDescription Short description of what a personal agent can do here.
+	AgentDescription string `json:"agent_description"`
+
+	// BlockedClientIds Client ids the customer blocks. Always an array, empty when none are blocked.
+	BlockedClientIds []string `json:"blocked_client_ids"`
+
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	CustomerId string `json:"customer_id"`
+
+	// DomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+	DomainStatus WebchatManagerPoppyDomainStatus `json:"domain_status"`
+
+	// Domains Host names of the customer, lowercase. Always an array, empty when none are set.
+	Domains []string `json:"domains"`
+
+	// Id The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response.
+	Id string `json:"id"`
+
+	// MessageFlowId Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	MessageFlowId string `json:"message_flow_id"`
+
+	// Name Display name of the configuration.
+	Name string `json:"name"`
+
+	// OrganizationName Company name used in the documents the customer publishes.
+	OrganizationName string `json:"organization_name"`
+
+	// SessionFlowId Fires once per conversation. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	SessionFlowId string `json:"session_flow_id"`
+
+	// Slug Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete.
+	Slug string `json:"slug"`
+
+	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
+	Status WebchatManagerPoppyStatus `json:"status"`
+
+	// TmCreate Timestamp when the poppy was created.
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmDelete Timestamp when the poppy was deleted.
+	TmDelete *string `json:"tm_delete,omitempty"`
+
+	// TmDomainCheck Timestamp of the last domain check. Omitted when the domains were never checked.
+	TmDomainCheck *string `json:"tm_domain_check,omitempty"`
+
+	// TmUpdate Timestamp when the poppy was last updated.
+	TmUpdate *string `json:"tm_update,omitempty"`
+}
+
+// WebchatManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+type WebchatManagerPoppyDomainStatus string
+
+// WebchatManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
+type WebchatManagerPoppyStatus string
+
 // WebchatManagerSession A webchat visitor session. Session.id doubles as the visitor's continuity token.
 type WebchatManagerSession struct {
 	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
@@ -11407,6 +11509,66 @@ type PutOutplansIdDialInfoJSONBody struct {
 	TryInterval *int `json:"try_interval,omitempty"`
 }
 
+// GetPoppiesParams defines parameters for GetPoppies.
+type GetPoppiesParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
+// PostPoppiesJSONBody defines parameters for PostPoppies.
+type PostPoppiesJSONBody struct {
+	// AgentDescription Optional. Short description of what a personal agent can do here, at most 1024 characters.
+	AgentDescription *string `json:"agent_description,omitempty"`
+
+	// Domains Optional. Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Uppercase letters are lowercased. A `null` value is the same as an empty list.
+	Domains *[]string `json:"domains,omitempty"`
+
+	// MessageFlowId Optional. Fires on every inbound message. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	MessageFlowId *string `json:"message_flow_id,omitempty"`
+
+	// Name Display name of the configuration, 1 to 255 characters.
+	Name string `json:"name"`
+
+	// OrganizationName Optional. Company name used in the documents the customer publishes, at most 255 characters.
+	OrganizationName *string `json:"organization_name,omitempty"`
+
+	// SessionFlowId Optional. Fires once per conversation. Omit it, send `null` or the nil UUID (00000000-0000-0000-0000-000000000000) for no Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// Slug Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409).
+	Slug string `json:"slug"`
+}
+
+// PutPoppiesIdJSONBody defines parameters for PutPoppiesId.
+type PutPoppiesIdJSONBody struct {
+	// AgentDescription Short description of what a personal agent can do here, at most 1024 characters. Omitting it clears it.
+	AgentDescription *string `json:"agent_description,omitempty"`
+
+	// BlockedClientIds Optional. Client ids the customer blocks, at most 100 entries of 1 to 512 characters, no duplicates. Omitting it or sending `null` keeps the stored list; an empty array clears it.
+	BlockedClientIds *[]string `json:"blocked_client_ids,omitempty"`
+
+	// Domains Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Omitting it or sending `null` clears the list. A change of the list resets `domain_status` to `unverified`.
+	Domains *[]string `json:"domains,omitempty"`
+
+	// MessageFlowId Fires on every inbound message. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	MessageFlowId *string `json:"message_flow_id,omitempty"`
+
+	// Name Display name of the configuration, 1 to 255 characters.
+	Name string `json:"name"`
+
+	// OrganizationName Company name used in the documents the customer publishes, at most 255 characters. Omitting it clears it.
+	OrganizationName *string `json:"organization_name,omitempty"`
+
+	// SessionFlowId Fires once per conversation. Omitting it, `null` and the nil UUID (00000000-0000-0000-0000-000000000000) clear a previously set Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
+	Status *WebchatManagerPoppyStatus `json:"status,omitempty"`
+}
+
 // GetProvidercallsParams defines parameters for GetProvidercalls.
 type GetProvidercallsParams struct {
 	// PageSize Number of results to return per page.
@@ -13103,6 +13265,12 @@ type PutOutplansIdJSONRequestBody PutOutplansIdJSONBody
 // PutOutplansIdDialInfoJSONRequestBody defines body for PutOutplansIdDialInfo for application/json ContentType.
 type PutOutplansIdDialInfoJSONRequestBody PutOutplansIdDialInfoJSONBody
 
+// PostPoppiesJSONRequestBody defines body for PostPoppies for application/json ContentType.
+type PostPoppiesJSONRequestBody PostPoppiesJSONBody
+
+// PutPoppiesIdJSONRequestBody defines body for PutPoppiesId for application/json ContentType.
+type PutPoppiesIdJSONRequestBody PutPoppiesIdJSONBody
+
 // PostProvidercallsJSONRequestBody defines body for PostProvidercalls for application/json ContentType.
 type PostProvidercallsJSONRequestBody PostProvidercallsJSONBody
 
@@ -14119,6 +14287,21 @@ type ServerInterface interface {
 	// Update dial information of an existing outplan.
 	// (PUT /outplans/{id}/dial_info)
 	PutOutplansIdDialInfo(c *gin.Context, id string)
+	// Get a list of poppies.
+	// (GET /poppies)
+	GetPoppies(c *gin.Context, params GetPoppiesParams)
+	// Create a new poppy.
+	// (POST /poppies)
+	PostPoppies(c *gin.Context)
+	// Delete a poppy.
+	// (DELETE /poppies/{id})
+	DeletePoppiesId(c *gin.Context, id openapi_types.UUID)
+	// Get poppy details.
+	// (GET /poppies/{id})
+	GetPoppiesId(c *gin.Context, id openapi_types.UUID)
+	// Update a poppy.
+	// (PUT /poppies/{id})
+	PutPoppiesId(c *gin.Context, id openapi_types.UUID)
 	// Check whether the provider diagnosis helper is available
 	// (GET /provider_helper/status)
 	GetProviderHelperStatus(c *gin.Context)
@@ -21516,6 +21699,129 @@ func (siw *ServerInterfaceWrapper) PutOutplansIdDialInfo(c *gin.Context) {
 	siw.Handler.PutOutplansIdDialInfo(c, id)
 }
 
+// GetPoppies operation middleware
+func (siw *ServerInterfaceWrapper) GetPoppies(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetPoppiesParams
+
+	// ------------- Optional query parameter "page_size" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_size", c.Request.URL.Query(), &params.PageSize, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page_size: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "page_token" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "page_token", c.Request.URL.Query(), &params.PageToken, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter page_token: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetPoppies(c, params)
+}
+
+// PostPoppies operation middleware
+func (siw *ServerInterfaceWrapper) PostPoppies(c *gin.Context) {
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostPoppies(c)
+}
+
+// DeletePoppiesId operation middleware
+func (siw *ServerInterfaceWrapper) DeletePoppiesId(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.DeletePoppiesId(c, id)
+}
+
+// GetPoppiesId operation middleware
+func (siw *ServerInterfaceWrapper) GetPoppiesId(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetPoppiesId(c, id)
+}
+
+// PutPoppiesId operation middleware
+func (siw *ServerInterfaceWrapper) PutPoppiesId(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PutPoppiesId(c, id)
+}
+
 // GetProviderHelperStatus operation middleware
 func (siw *ServerInterfaceWrapper) GetProviderHelperStatus(c *gin.Context) {
 
@@ -27544,6 +27850,11 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.GET(options.BaseURL+"/outplans/:id", wrapper.GetOutplansId)
 	router.PUT(options.BaseURL+"/outplans/:id", wrapper.PutOutplansId)
 	router.PUT(options.BaseURL+"/outplans/:id/dial_info", wrapper.PutOutplansIdDialInfo)
+	router.GET(options.BaseURL+"/poppies", wrapper.GetPoppies)
+	router.POST(options.BaseURL+"/poppies", wrapper.PostPoppies)
+	router.DELETE(options.BaseURL+"/poppies/:id", wrapper.DeletePoppiesId)
+	router.GET(options.BaseURL+"/poppies/:id", wrapper.GetPoppiesId)
+	router.PUT(options.BaseURL+"/poppies/:id", wrapper.PutPoppiesId)
 	router.GET(options.BaseURL+"/provider_helper/status", wrapper.GetProviderHelperStatus)
 	router.GET(options.BaseURL+"/providercalls", wrapper.GetProvidercalls)
 	router.POST(options.BaseURL+"/providercalls", wrapper.PostProvidercalls)
@@ -49577,6 +49888,471 @@ func (response PutOutplansIdDialInfo500JSONResponse) VisitPutOutplansIdDialInfoR
 	return err
 }
 
+type GetPoppiesRequestObject struct {
+	Params GetPoppiesParams
+}
+
+type GetPoppiesResponseObject interface {
+	VisitGetPoppiesResponse(w http.ResponseWriter) error
+}
+
+type GetPoppies200JSONResponse struct {
+	// NextPageToken Cursor token for the next page of results. Pass this value as the page_token parameter in the next request.
+	NextPageToken *string                `json:"next_page_token,omitempty"`
+	Result        *[]WebchatManagerPoppy `json:"result,omitempty"`
+}
+
+func (response GetPoppies200JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppies400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPoppies400JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppies401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetPoppies401JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppies403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetPoppies403JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPoppies500JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesRequestObject struct {
+	Body *PostPoppiesJSONRequestBody
+}
+
+type PostPoppiesResponseObject interface {
+	VisitPostPoppiesResponse(w http.ResponseWriter) error
+}
+
+type PostPoppies200JSONResponse WebchatManagerPoppy
+
+func (response PostPoppies200JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostPoppies400JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostPoppies401JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostPoppies403JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostPoppies404JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostPoppies409JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppies500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostPoppies500JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesIdRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type DeletePoppiesIdResponseObject interface {
+	VisitDeletePoppiesIdResponse(w http.ResponseWriter) error
+}
+
+type DeletePoppiesId200JSONResponse WebchatManagerPoppy
+
+func (response DeletePoppiesId200JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesId400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response DeletePoppiesId400JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesId401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response DeletePoppiesId401JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesId403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response DeletePoppiesId403JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesId404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response DeletePoppiesId404JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeletePoppiesId500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response DeletePoppiesId500JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type GetPoppiesIdResponseObject interface {
+	VisitGetPoppiesIdResponse(w http.ResponseWriter) error
+}
+
+type GetPoppiesId200JSONResponse WebchatManagerPoppy
+
+func (response GetPoppiesId200JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesId400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPoppiesId400JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesId401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetPoppiesId401JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesId403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetPoppiesId403JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesId404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPoppiesId404JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesId500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPoppiesId500JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesIdRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *PutPoppiesIdJSONRequestBody
+}
+
+type PutPoppiesIdResponseObject interface {
+	VisitPutPoppiesIdResponse(w http.ResponseWriter) error
+}
+
+type PutPoppiesId200JSONResponse WebchatManagerPoppy
+
+func (response PutPoppiesId200JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesId400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PutPoppiesId400JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesId401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PutPoppiesId401JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesId403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PutPoppiesId403JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesId404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PutPoppiesId404JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutPoppiesId500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PutPoppiesId500JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProviderHelperStatusRequestObject struct {
 }
 
@@ -68341,6 +69117,21 @@ type StrictServerInterface interface {
 	// Update dial information of an existing outplan.
 	// (PUT /outplans/{id}/dial_info)
 	PutOutplansIdDialInfo(ctx context.Context, request PutOutplansIdDialInfoRequestObject) (PutOutplansIdDialInfoResponseObject, error)
+	// Get a list of poppies.
+	// (GET /poppies)
+	GetPoppies(ctx context.Context, request GetPoppiesRequestObject) (GetPoppiesResponseObject, error)
+	// Create a new poppy.
+	// (POST /poppies)
+	PostPoppies(ctx context.Context, request PostPoppiesRequestObject) (PostPoppiesResponseObject, error)
+	// Delete a poppy.
+	// (DELETE /poppies/{id})
+	DeletePoppiesId(ctx context.Context, request DeletePoppiesIdRequestObject) (DeletePoppiesIdResponseObject, error)
+	// Get poppy details.
+	// (GET /poppies/{id})
+	GetPoppiesId(ctx context.Context, request GetPoppiesIdRequestObject) (GetPoppiesIdResponseObject, error)
+	// Update a poppy.
+	// (PUT /poppies/{id})
+	PutPoppiesId(ctx context.Context, request PutPoppiesIdRequestObject) (PutPoppiesIdResponseObject, error)
 	// Check whether the provider diagnosis helper is available
 	// (GET /provider_helper/status)
 	GetProviderHelperStatus(ctx context.Context, request GetProviderHelperStatusRequestObject) (GetProviderHelperStatusResponseObject, error)
@@ -76467,6 +77258,148 @@ func (sh *strictHandler) PutOutplansIdDialInfo(ctx *gin.Context, id string) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PutOutplansIdDialInfoResponseObject); ok {
 		if err := validResponse.VisitPutOutplansIdDialInfoResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPoppies operation middleware
+func (sh *strictHandler) GetPoppies(ctx *gin.Context, params GetPoppiesParams) {
+	var request GetPoppiesRequestObject
+
+	request.Params = params
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPoppies(ctx, request.(GetPoppiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPoppies")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetPoppiesResponseObject); ok {
+		if err := validResponse.VisitGetPoppiesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostPoppies operation middleware
+func (sh *strictHandler) PostPoppies(ctx *gin.Context) {
+	var request PostPoppiesRequestObject
+
+	var body PostPoppiesJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostPoppies(ctx, request.(PostPoppiesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostPoppies")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostPoppiesResponseObject); ok {
+		if err := validResponse.VisitPostPoppiesResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeletePoppiesId operation middleware
+func (sh *strictHandler) DeletePoppiesId(ctx *gin.Context, id openapi_types.UUID) {
+	var request DeletePoppiesIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.DeletePoppiesId(ctx, request.(DeletePoppiesIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeletePoppiesId")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(DeletePoppiesIdResponseObject); ok {
+		if err := validResponse.VisitDeletePoppiesIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPoppiesId operation middleware
+func (sh *strictHandler) GetPoppiesId(ctx *gin.Context, id openapi_types.UUID) {
+	var request GetPoppiesIdRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPoppiesId(ctx, request.(GetPoppiesIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPoppiesId")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetPoppiesIdResponseObject); ok {
+		if err := validResponse.VisitGetPoppiesIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PutPoppiesId operation middleware
+func (sh *strictHandler) PutPoppiesId(ctx *gin.Context, id openapi_types.UUID) {
+	var request PutPoppiesIdRequestObject
+
+	request.Id = id
+
+	var body PutPoppiesIdJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(ctx, err)
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PutPoppiesId(ctx, request.(PutPoppiesIdRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PutPoppiesId")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PutPoppiesIdResponseObject); ok {
+		if err := validResponse.VisitPutPoppiesIdResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

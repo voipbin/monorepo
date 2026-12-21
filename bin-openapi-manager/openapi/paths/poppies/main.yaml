@@ -1,0 +1,99 @@
+get:
+  summary: Get a list of poppies.
+  description: Retrieves a paginated list of the Poppy (Personal Agent Protocol) configurations of the authenticated customer, newest first. Deleted configurations are not listed. A `page_size` outside 1 to 100 is corrected to 100.
+  tags:
+    - Poppy
+  parameters:
+    - $ref: '#/components/parameters/PageSize'
+    - $ref: '#/components/parameters/PageToken'
+  responses:
+    '200':
+      description: A list of poppies.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/CommonPagination'
+              - type: object
+                properties:
+                  result:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/WebchatManagerPoppy'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '500':
+      $ref: '#/components/responses/InternalError'
+
+post:
+  summary: Create a new poppy.
+  description: Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `slug` becomes part of the issuer address, so it cannot be changed afterwards and is never handed to another configuration, not even after a delete.
+  tags:
+    - Poppy
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Display name of the configuration, 1 to 255 characters.
+              example: "Acme support agent access"
+            slug:
+              type: string
+              description: "Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409)."
+              example: "acme-support"
+            organization_name:
+              type: string
+              description: "Optional. Company name used in the documents the customer publishes, at most 255 characters."
+              example: "Acme Corporation"
+            agent_description:
+              type: string
+              description: "Optional. Short description of what a personal agent can do here, at most 1024 characters."
+              example: "Ask about orders, returns and opening hours."
+            domains:
+              type: array
+              description: "Optional. Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Uppercase letters are lowercased. A `null` value is the same as an empty list."
+              items:
+                type: string
+                example: "www.example.com"
+            session_flow_id:
+              type: string
+              format: uuid
+              x-go-type: string
+              description: "Optional. Fires once per conversation. Omit it, send `null` or the nil UUID (00000000-0000-0000-0000-000000000000) for no Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
+              example: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            message_flow_id:
+              type: string
+              format: uuid
+              x-go-type: string
+              description: "Optional. Fires on every inbound message. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
+              example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+          required:
+            - name
+            - slug
+  responses:
+    '200':
+      description: Details of the created poppy.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebchatManagerPoppy'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '500':
+      $ref: '#/components/responses/InternalError'

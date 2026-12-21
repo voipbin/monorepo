@@ -29,6 +29,8 @@ One Personal Agent Protocol ("Poppy") configuration (`webchat_poppies`): one com
 
 Text fields are trimmed, counted in characters, and must not contain a character above U+FFFF. `domains` and `blocked_client_ids` are always lists in responses, never `null`.
 
+The external response type of the management API is `poppy.WebhookMessage` (`models/poppy/webhook.go`): the same fields with the flow ids as strings, and empty lists instead of `null`.
+
 ## Key Business Rules
 
 - **Slug.** A unique key covers deleted rows too, so a slug is never handed to another configuration. A duplicate is reported as `AlreadyExists` (`POPPY_SLUG_ALREADY_EXISTS`). The reserved list applies to new slugs only.

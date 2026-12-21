@@ -1785,6 +1785,7 @@ const (
 	ConversationManagerConversationTypeLine      ConversationManagerConversationType = "line"
 	ConversationManagerConversationTypeMessage   ConversationManagerConversationType = "message"
 	ConversationManagerConversationTypeNone      ConversationManagerConversationType = ""
+	ConversationManagerConversationTypePoppy     ConversationManagerConversationType = "poppy"
 	ConversationManagerConversationTypeWhatsApp  ConversationManagerConversationType = "whatsapp"
 )
 
@@ -1800,6 +1801,8 @@ func (e ConversationManagerConversationType) Valid() bool {
 	case ConversationManagerConversationTypeMessage:
 		return true
 	case ConversationManagerConversationTypeNone:
+		return true
+	case ConversationManagerConversationTypePoppy:
 		return true
 	case ConversationManagerConversationTypeWhatsApp:
 		return true
@@ -1872,6 +1875,7 @@ const (
 	ConversationManagerMessageReferenceTypeLine      ConversationManagerMessageReferenceType = "line"
 	ConversationManagerMessageReferenceTypeMessage   ConversationManagerMessageReferenceType = "message"
 	ConversationManagerMessageReferenceTypeNone      ConversationManagerMessageReferenceType = ""
+	ConversationManagerMessageReferenceTypePoppy     ConversationManagerMessageReferenceType = "poppy"
 	ConversationManagerMessageReferenceTypeWhatsApp  ConversationManagerMessageReferenceType = "whatsapp"
 )
 
@@ -1887,6 +1891,8 @@ func (e ConversationManagerMessageReferenceType) Valid() bool {
 	case ConversationManagerMessageReferenceTypeMessage:
 		return true
 	case ConversationManagerMessageReferenceTypeNone:
+		return true
+	case ConversationManagerMessageReferenceTypePoppy:
 		return true
 	case ConversationManagerMessageReferenceTypeWhatsApp:
 		return true
@@ -3704,6 +3710,45 @@ func (e WebchatManagerMessageStatus) Valid() bool {
 	case WebchatManagerMessageStatusFailed:
 		return true
 	case WebchatManagerMessageStatusSent:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebchatManagerPoppyDomainStatus.
+const (
+	WebchatManagerPoppyDomainStatusFailed     WebchatManagerPoppyDomainStatus = "failed"
+	WebchatManagerPoppyDomainStatusUnverified WebchatManagerPoppyDomainStatus = "unverified"
+	WebchatManagerPoppyDomainStatusVerified   WebchatManagerPoppyDomainStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the WebchatManagerPoppyDomainStatus enum.
+func (e WebchatManagerPoppyDomainStatus) Valid() bool {
+	switch e {
+	case WebchatManagerPoppyDomainStatusFailed:
+		return true
+	case WebchatManagerPoppyDomainStatusUnverified:
+		return true
+	case WebchatManagerPoppyDomainStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for WebchatManagerPoppyStatus.
+const (
+	WebchatManagerPoppyStatusActive   WebchatManagerPoppyStatus = "active"
+	WebchatManagerPoppyStatusInactive WebchatManagerPoppyStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the WebchatManagerPoppyStatus enum.
+func (e WebchatManagerPoppyStatus) Valid() bool {
+	switch e {
+	case WebchatManagerPoppyStatusActive:
+		return true
+	case WebchatManagerPoppyStatusInactive:
 		return true
 	default:
 		return false
@@ -12069,6 +12114,95 @@ type WebchatManagerMessageDirection string
 // Example: sent
 type WebchatManagerMessageStatus string
 
+// WebchatManagerPoppy A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer.
+type WebchatManagerPoppy struct {
+	// AgentDescription Short description of what a personal agent can do here.
+	//
+	// Example: Ask about orders, returns and opening hours.
+	AgentDescription string `json:"agent_description"`
+
+	// BlockedClientIds Client ids the customer blocks. Always an array, empty when none are blocked.
+	BlockedClientIds []string `json:"blocked_client_ids"`
+
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	//
+	// Example: 7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d
+	CustomerId string `json:"customer_id"`
+
+	// DomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+	//
+	// Example: unverified
+	DomainStatus WebchatManagerPoppyDomainStatus `json:"domain_status"`
+
+	// Domains Host names of the customer, lowercase. Always an array, empty when none are set.
+	Domains []string `json:"domains"`
+
+	// Id The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response.
+	//
+	// Example: 550e8400-e29b-41d4-a716-446655440000
+	Id string `json:"id"`
+
+	// MessageFlowId Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	//
+	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
+	MessageFlowId string `json:"message_flow_id"`
+
+	// Name Display name of the configuration.
+	//
+	// Example: Acme support agent access
+	Name string `json:"name"`
+
+	// OrganizationName Company name used in the documents the customer publishes.
+	//
+	// Example: Acme Corporation
+	OrganizationName string `json:"organization_name"`
+
+	// SessionFlowId Fires once per conversation. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	//
+	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+	SessionFlowId string `json:"session_flow_id"`
+
+	// Slug Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete.
+	//
+	// Example: acme-support
+	Slug string `json:"slug"`
+
+	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
+	//
+	// Example: active
+	Status WebchatManagerPoppyStatus `json:"status"`
+
+	// TmCreate Timestamp when the poppy was created.
+	//
+	// Example: 2026-01-15T09:30:00.000000Z
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmDelete Timestamp when the poppy was deleted.
+	//
+	// Example: 2026-01-15T09:30:00.000000Z
+	TmDelete *string `json:"tm_delete,omitempty"`
+
+	// TmDomainCheck Timestamp of the last domain check. Omitted when the domains were never checked.
+	//
+	// Example: 2026-01-15T09:30:00.000000Z
+	TmDomainCheck *string `json:"tm_domain_check,omitempty"`
+
+	// TmUpdate Timestamp when the poppy was last updated.
+	//
+	// Example: 2026-01-15T09:30:00.000000Z
+	TmUpdate *string `json:"tm_update,omitempty"`
+}
+
+// WebchatManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+//
+// Example: unverified
+type WebchatManagerPoppyDomainStatus string
+
+// WebchatManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
+//
+// Example: active
+type WebchatManagerPoppyStatus string
+
 // WebchatManagerSession A webchat visitor session. Session.id doubles as the visitor's continuity token.
 type WebchatManagerSession struct {
 	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
@@ -14329,6 +14463,90 @@ type PutOutplansIdDialInfoJSONBody struct {
 	TryInterval *int `json:"try_interval,omitempty"`
 }
 
+// GetPoppiesParams defines parameters for GetPoppies.
+type GetPoppiesParams struct {
+	// PageSize Number of results to return per page.
+	PageSize *PageSize `form:"page_size,omitempty" json:"page_size,omitempty"`
+
+	// PageToken Cursor token for pagination. Use the `next_page_token` value from the previous response.
+	PageToken *PageToken `form:"page_token,omitempty" json:"page_token,omitempty"`
+}
+
+// PostPoppiesJSONBody defines parameters for PostPoppies.
+type PostPoppiesJSONBody struct {
+	// AgentDescription Optional. Short description of what a personal agent can do here, at most 1024 characters.
+	//
+	// Example: Ask about orders, returns and opening hours.
+	AgentDescription *string `json:"agent_description,omitempty"`
+
+	// Domains Optional. Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Uppercase letters are lowercased. A `null` value is the same as an empty list.
+	Domains *[]string `json:"domains,omitempty"`
+
+	// MessageFlowId Optional. Fires on every inbound message. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	//
+	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
+	MessageFlowId *string `json:"message_flow_id,omitempty"`
+
+	// Name Display name of the configuration, 1 to 255 characters.
+	//
+	// Example: Acme support agent access
+	Name string `json:"name"`
+
+	// OrganizationName Optional. Company name used in the documents the customer publishes, at most 255 characters.
+	//
+	// Example: Acme Corporation
+	OrganizationName *string `json:"organization_name,omitempty"`
+
+	// SessionFlowId Optional. Fires once per conversation. Omit it, send `null` or the nil UUID (00000000-0000-0000-0000-000000000000) for no Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	//
+	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// Slug Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409).
+	//
+	// Example: acme-support
+	Slug string `json:"slug"`
+}
+
+// PutPoppiesIdJSONBody defines parameters for PutPoppiesId.
+type PutPoppiesIdJSONBody struct {
+	// AgentDescription Short description of what a personal agent can do here, at most 1024 characters. Omitting it clears it.
+	//
+	// Example: Ask about orders, returns and opening hours.
+	AgentDescription *string `json:"agent_description,omitempty"`
+
+	// BlockedClientIds Optional. Client ids the customer blocks, at most 100 entries of 1 to 512 characters, no duplicates. Omitting it or sending `null` keeps the stored list; an empty array clears it.
+	BlockedClientIds *[]string `json:"blocked_client_ids,omitempty"`
+
+	// Domains Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Omitting it or sending `null` clears the list. A change of the list resets `domain_status` to `unverified`.
+	Domains *[]string `json:"domains,omitempty"`
+
+	// MessageFlowId Fires on every inbound message. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	//
+	// Example: bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb
+	MessageFlowId *string `json:"message_flow_id,omitempty"`
+
+	// Name Display name of the configuration, 1 to 255 characters.
+	//
+	// Example: Acme support agent access
+	Name string `json:"name"`
+
+	// OrganizationName Company name used in the documents the customer publishes, at most 255 characters. Omitting it clears it.
+	//
+	// Example: Acme Corporation
+	OrganizationName *string `json:"organization_name,omitempty"`
+
+	// SessionFlowId Fires once per conversation. Omitting it, `null` and the nil UUID (00000000-0000-0000-0000-000000000000) clear a previously set Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
+	//
+	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
+	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
+	//
+	// Example: active
+	Status *WebchatManagerPoppyStatus `json:"status,omitempty"`
+}
+
 // GetProvidercallsParams defines parameters for GetProvidercalls.
 type GetProvidercallsParams struct {
 	// PageSize Number of results to return per page.
@@ -16264,6 +16482,12 @@ type PutOutplansIdJSONRequestBody PutOutplansIdJSONBody
 
 // PutOutplansIdDialInfoJSONRequestBody defines body for PutOutplansIdDialInfo for application/json ContentType.
 type PutOutplansIdDialInfoJSONRequestBody PutOutplansIdDialInfoJSONBody
+
+// PostPoppiesJSONRequestBody defines body for PostPoppies for application/json ContentType.
+type PostPoppiesJSONRequestBody PostPoppiesJSONBody
+
+// PutPoppiesIdJSONRequestBody defines body for PutPoppiesId for application/json ContentType.
+type PutPoppiesIdJSONRequestBody PutPoppiesIdJSONBody
 
 // PostProvidercallsJSONRequestBody defines body for PostProvidercalls for application/json ContentType.
 type PostProvidercallsJSONRequestBody PostProvidercallsJSONBody

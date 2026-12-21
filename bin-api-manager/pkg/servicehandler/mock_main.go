@@ -93,6 +93,7 @@ import (
 	speaking "monorepo/bin-tts-manager/models/speaking"
 	streaming "monorepo/bin-tts-manager/models/streaming"
 	message3 "monorepo/bin-webchat-manager/models/message"
+	poppy "monorepo/bin-webchat-manager/models/poppy"
 	session "monorepo/bin-webchat-manager/models/session"
 	widget "monorepo/bin-webchat-manager/models/widget"
 	http "net/http"
@@ -7187,6 +7188,81 @@ func (m *MockServiceHandler) WebchatMessageList(ctx context.Context, a *auth.Aut
 func (mr *MockServiceHandlerMockRecorder) WebchatMessageList(ctx, a, size, token, sessionID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatMessageList", reflect.TypeOf((*MockServiceHandler)(nil).WebchatMessageList), ctx, a, size, token, sessionID)
+}
+
+// WebchatPoppyCreate mocks base method.
+func (m *MockServiceHandler) WebchatPoppyCreate(ctx context.Context, a *auth.AuthIdentity, name, slug, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID) (*poppy.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatPoppyCreate", ctx, a, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	ret0, _ := ret[0].(*poppy.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatPoppyCreate indicates an expected call of WebchatPoppyCreate.
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyCreate(ctx, a, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyCreate", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyCreate), ctx, a, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+}
+
+// WebchatPoppyDelete mocks base method.
+func (m *MockServiceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*poppy.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatPoppyDelete", ctx, a, poppyID)
+	ret0, _ := ret[0].(*poppy.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatPoppyDelete indicates an expected call of WebchatPoppyDelete.
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyDelete(ctx, a, poppyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyDelete", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyDelete), ctx, a, poppyID)
+}
+
+// WebchatPoppyGet mocks base method.
+func (m *MockServiceHandler) WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*poppy.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatPoppyGet", ctx, a, poppyID)
+	ret0, _ := ret[0].(*poppy.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatPoppyGet indicates an expected call of WebchatPoppyGet.
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyGet(ctx, a, poppyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyGet", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyGet), ctx, a, poppyID)
+}
+
+// WebchatPoppyList mocks base method.
+func (m *MockServiceHandler) WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*poppy.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatPoppyList", ctx, a, size, token)
+	ret0, _ := ret[0].([]*poppy.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatPoppyList indicates an expected call of WebchatPoppyList.
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyList(ctx, a, size, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyList", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyList), ctx, a, size, token)
+}
+
+// WebchatPoppyUpdate mocks base method.
+func (m *MockServiceHandler) WebchatPoppyUpdate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID, status *poppy.Status, blockedClientIDs *[]string) (*poppy.WebhookMessage, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatPoppyUpdate", ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	ret0, _ := ret[0].(*poppy.WebhookMessage)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatPoppyUpdate indicates an expected call of WebchatPoppyUpdate.
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyUpdate(ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyUpdate", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyUpdate), ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
 }
 
 // WebchatSessionCreate mocks base method.

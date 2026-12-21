@@ -1,0 +1,147 @@
+get:
+  summary: Get poppy details.
+  description: Retrieves a Poppy configuration of the authenticated customer by its ID. A configuration of another customer, a deleted one and an unknown ID are all reported as not found.
+  tags:
+    - Poppy
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+  responses:
+    '200':
+      description: Details of the requested poppy.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebchatManagerPoppy'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'
+
+put:
+  summary: Update a poppy.
+  description: |
+    Updates a Poppy configuration and returns the updated resource.
+
+    The descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. Changing `domains` resets `domain_status` to `unverified`, so send the current `domains` when editing other fields.
+
+    `status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.
+
+    The `slug` cannot be changed: a body that contains a `slug` key (any case, any value) is rejected with 400. Read-only and unknown keys are ignored.
+  tags:
+    - Poppy
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          type: object
+          properties:
+            name:
+              type: string
+              description: Display name of the configuration, 1 to 255 characters.
+              example: "Acme support agent access"
+            organization_name:
+              type: string
+              description: "Company name used in the documents the customer publishes, at most 255 characters. Omitting it clears it."
+              example: "Acme Corporation"
+            agent_description:
+              type: string
+              description: "Short description of what a personal agent can do here, at most 1024 characters. Omitting it clears it."
+              example: "Ask about orders, returns and opening hours."
+            domains:
+              type: array
+              description: "Host names of the customer (lowercase, no scheme, port or path, at least two labels, at most 10, no duplicates). Omitting it or sending `null` clears the list. A change of the list resets `domain_status` to `unverified`."
+              items:
+                type: string
+                example: "www.example.com"
+            session_flow_id:
+              type: string
+              format: uuid
+              x-go-type: string
+              description: "Fires once per conversation. Omitting it, `null` and the nil UUID (00000000-0000-0000-0000-000000000000) clear a previously set Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
+              example: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+            message_flow_id:
+              type: string
+              format: uuid
+              x-go-type: string
+              description: "Fires on every inbound message. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
+              example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+            status:
+              $ref: '#/components/schemas/WebchatManagerPoppyStatus'
+              description: "Optional. Omitting it or sending `null` keeps the stored status. `inactive` hides the configuration from the public routes."
+            blocked_client_ids:
+              type: array
+              description: "Optional. Client ids the customer blocks, at most 100 entries of 1 to 512 characters, no duplicates. Omitting it or sending `null` keeps the stored list; an empty array clears it."
+              items:
+                type: string
+                example: "https://agent.example.org/client.json"
+          required:
+            - name
+  responses:
+    '200':
+      description: Details of the updated poppy.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebchatManagerPoppy'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'
+
+delete:
+  summary: Delete a poppy.
+  description: Deletes a Poppy configuration of the authenticated customer. The deleted record is returned once with `tm_delete` set; a later read, update or delete of the same ID is not found. The slug stays taken and cannot be used by another configuration.
+  tags:
+    - Poppy
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+  responses:
+    '200':
+      description: Poppy successfully deleted.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebchatManagerPoppy'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'

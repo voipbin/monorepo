@@ -222,6 +222,12 @@ tags:
       description: Team Tutorial
       url: https://api.voipbin.net/docs/team_overview.html
 
+  - name: Poppy
+    description: Operations related to Poppy (Personal Agent Protocol) configurations
+    externalDocs:
+      description: Find more about Poppy
+      url: https://api.voipbin.net/docs/poppy_overview.html
+
 
 components:
 
@@ -2759,6 +2765,128 @@ components:
         - session_flow_id
         - session_idle_timeout
 
+    WebchatManagerPoppyStatus:
+      type: string
+      description: "The status of the poppy configuration. `inactive` hides it from the public routes."
+      enum:
+        - "active"
+        - "inactive"
+      x-enum-varnames:
+        - WebchatManagerPoppyStatusActive
+        - WebchatManagerPoppyStatusInactive
+      example: "active"
+
+    WebchatManagerPoppyDomainStatus:
+      type: string
+      description: "The result of the last domain check. A change of `domains` resets it to `unverified`."
+      enum:
+        - "unverified"
+        - "verified"
+        - "failed"
+      x-enum-varnames:
+        - WebchatManagerPoppyDomainStatusUnverified
+        - WebchatManagerPoppyDomainStatusVerified
+        - WebchatManagerPoppyDomainStatusFailed
+      example: "unverified"
+
+    WebchatManagerPoppy:
+      type: object
+      description: "A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer."
+      properties:
+        id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+          example: "550e8400-e29b-41d4-a716-446655440000"
+        customer_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "The unique identifier of the associated customer. Returned from the `GET /customers` response."
+          example: "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d"
+        name:
+          type: string
+          description: "Display name of the configuration."
+          example: "Acme support agent access"
+        slug:
+          type: string
+          description: "Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete."
+          example: "acme-support"
+        status:
+          $ref: '#/components/schemas/WebchatManagerPoppyStatus'
+        organization_name:
+          type: string
+          description: "Company name used in the documents the customer publishes."
+          example: "Acme Corporation"
+        agent_description:
+          type: string
+          description: "Short description of what a personal agent can do here."
+          example: "Ask about orders, returns and opening hours."
+        domains:
+          type: array
+          description: "Host names of the customer, lowercase. Always an array, empty when none are set."
+          items:
+            type: string
+            example: "www.example.com"
+        session_flow_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "Fires once per conversation. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response."
+          example: "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+        message_flow_id:
+          type: string
+          format: uuid
+          x-go-type: string
+          description: "Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response."
+          example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        domain_status:
+          $ref: '#/components/schemas/WebchatManagerPoppyDomainStatus'
+        tm_domain_check:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp of the last domain check. Omitted when the domains were never checked."
+          example: "2026-01-15T09:30:00.000000Z"
+        blocked_client_ids:
+          type: array
+          description: "Client ids the customer blocks. Always an array, empty when none are blocked."
+          items:
+            type: string
+            example: "https://agent.example.org/client.json"
+        tm_create:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the poppy was created."
+          example: "2026-01-15T09:30:00.000000Z"
+        tm_update:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the poppy was last updated."
+          example: "2026-01-15T09:30:00.000000Z"
+        tm_delete:
+          type: string
+          format: date-time
+          x-go-type: string
+          description: "Timestamp when the poppy was deleted."
+          example: "2026-01-15T09:30:00.000000Z"
+      required:
+        - id
+        - customer_id
+        - name
+        - slug
+        - status
+        - organization_name
+        - agent_description
+        - domains
+        - session_flow_id
+        - message_flow_id
+        - domain_status
+        - blocked_client_ids
+
     WebchatManagerSessionStatus:
       type: string
       description: "The status of the session."
@@ -5022,6 +5150,7 @@ components:
         - whatsapp
         - email
         - kakaotalk
+        - poppy
       x-enum-varnames:
         - ConversationManagerConversationTypeNone
         - ConversationManagerConversationTypeMessage
@@ -5029,6 +5158,7 @@ components:
         - ConversationManagerConversationTypeWhatsApp
         - ConversationManagerConversationTypeEmail
         - ConversationManagerConversationTypeKakaoTalk
+        - ConversationManagerConversationTypePoppy
     ConversationManagerConversation:
       type: object
       properties:
@@ -5190,6 +5320,7 @@ components:
         - whatsapp
         - email
         - kakaotalk
+        - poppy
       x-enum-varnames:
         - ConversationManagerMessageReferenceTypeNone
         - ConversationManagerMessageReferenceTypeMessage
@@ -5197,6 +5328,7 @@ components:
         - ConversationManagerMessageReferenceTypeWhatsApp
         - ConversationManagerMessageReferenceTypeEmail
         - ConversationManagerMessageReferenceTypeKakaoTalk
+        - ConversationManagerMessageReferenceTypePoppy
     ConversationManagerMessageStatus:
       type: string
       description: Delivery status of the message.
@@ -10226,6 +10358,11 @@ paths:
     $ref: './paths/teams/id_direct_hash_regenerate.yaml'
   /teams:
     $ref: './paths/teams/main.yaml'
+
+  /poppies:
+    $ref: './paths/poppies/main.yaml'
+  /poppies/{id}:
+    $ref: './paths/poppies/id.yaml'
 
   /webchat_widgets:
     $ref: './paths/webchat_widgets/main.yaml'
