@@ -187,3 +187,67 @@ func (r *requestHandler) WebchatV1PoppyDelete(ctx context.Context, customerID uu
 
 	return &res, nil
 }
+
+// WebchatV1PoppyDocumentsGenerate sends a request to webchat-manager to get the documents
+// (poppy.json and oauth-protected-resource) the customer publishes on one domain of the poppy.
+func (r *requestHandler) WebchatV1PoppyDocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*wcpoppy.Documents, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s/documents", id)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDDocumentsGet{CustomerID: customerID, Domain: domain})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/<poppy-id>/documents", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Documents
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyDomainCheck sends a request to webchat-manager to check the domains of the poppy now.
+// The check calls the customer domains, so it can take up to 25 seconds.
+func (r *requestHandler) WebchatV1PoppyDomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.DomainCheckResult, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s/domain-check", id)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDDomainCheckPost{CustomerID: customerID})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodPost, "webchat/poppies/<poppy-id>/domain-check", requestTimeoutLong, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.DomainCheckResult
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyPublicState sends a request to webchat-manager to get whether the active poppy of the slug
+// may be served. It is used by the public routes and has no customer.
+func (r *requestHandler) WebchatV1PoppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error) {
+	uri := fmt.Sprintf("/v1/poppies/slug/%s/public-state", slug)
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/slug/<slug>/public-state", requestTimeoutDefault, 0, ContentTypeNone, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.PublicState
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}

@@ -18,8 +18,22 @@ const (
 	reasonStatusInvalid           = "POPPY_STATUS_INVALID"
 	reasonBlockedClientIDsInvalid = "POPPY_BLOCKED_CLIENT_IDS_INVALID"
 	reasonPageTokenInvalid        = "POPPY_PAGE_TOKEN_INVALID"
+
+	reasonDomainNotFound         = "POPPY_DOMAIN_NOT_FOUND"
+	reasonIssuerUnavailable      = "POPPY_ISSUER_UNAVAILABLE"
+	reasonDomainCheckTooFrequent = "POPPY_DOMAIN_CHECK_TOO_FREQUENT"
+	reasonDomainCheckBusy        = "POPPY_DOMAIN_CHECK_BUSY"
+	reasonDomainCheckSuperseded  = "POPPY_DOMAIN_CHECK_SUPERSEDED"
 )
 
 func invalidArgument(reason string, message string) error {
 	return cerrors.InvalidArgument(commonoutline.ServiceNameWebchatManager, reason, message)
+}
+
+func failedPrecondition(reason string, message string) error {
+	return cerrors.FailedPrecondition(commonoutline.ServiceNameWebchatManager, reason, message)
+}
+
+func resourceExhausted(reason string, message string) error {
+	return cerrors.ResourceExhausted(commonoutline.ServiceNameWebchatManager, reason, message)
 }

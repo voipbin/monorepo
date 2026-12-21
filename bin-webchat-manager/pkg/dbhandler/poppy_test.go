@@ -458,3 +458,226 @@ func Test_PoppyGet_notFound(t *testing.T) {
 		t.Errorf("Wrong match. expect: %v, got: %v", ErrNotFound, err)
 	}
 }
+
+func Test_PoppyGetFresh(t *testing.T) {
+	created := time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockUtil := utilhandler.NewMockUtilHandler(mc)
+	mockCache := cachehandler.NewMockCacheHandler(mc)
+	h := &handler{utilHandler: mockUtil, db: dbTest, cache: mockCache}
+	ctx := context.Background()
+
+	id := uuid.FromStringOrNil("a9100000-0000-4000-8000-000000000001")
+	mockCache.EXPECT().PoppySet(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	mockCache.EXPECT().PoppyGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("miss")).AnyTimes()
+	mockUtil.EXPECT().TimeNow().Return(&created)
+	if err := h.PoppyCreate(ctx, &poppy.Poppy{
+		Identity: commonidentity.Identity{ID: id, CustomerID: uuid.FromStringOrNil("c6000000-0000-4000-8000-000000000001")},
+		Name:     "fresh",
+		Slug:     "db-get-fresh",
+		Status:   poppy.StatusActive,
+	}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	// the cache holds an old value: the read ignores it and writes the database value to the cache
+	mockCache2 := cachehandler.NewMockCacheHandler(mc)
+	h.cache = mockCache2
+	var cached *poppy.Poppy
+	mockCache2.EXPECT().PoppySet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, p *poppy.Poppy) error {
+		cached = p
+		return nil
+	})
+
+	res, err := h.PoppyGetFresh(ctx, id)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res.Name != "fresh" || cached == nil || cached.ID != id {
+		t.Errorf("Wrong match. got: %+v, cached: %+v", res, cached)
+	}
+
+	// not found
+	if _, err := h.PoppyGetFresh(ctx, uuid.FromStringOrNil("a9100000-0000-4000-8000-0000000000ff")); err != ErrNotFound {
+		t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+	}
+}
+
+func Test_PoppyUpdateDomainCheck(t *testing.T) {
+	created := time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)
+	edited := time.Date(2023, time.February, 15, 4, 0, 0, 123456000, time.UTC)
+	checkedAt := time.Date(2023, time.February, 15, 5, 0, 0, 0, time.UTC)
+	written := time.Date(2023, time.February, 15, 5, 0, 1, 500000000, time.UTC)
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	h, mockUtil := newPoppyTestHandler(mc)
+	ctx := context.Background()
+
+	id := uuid.FromStringOrNil("a7000000-0000-4000-8000-000000000001")
+	mockUtil.EXPECT().TimeNow().Return(&created)
+	if err := h.PoppyCreate(ctx, &poppy.Poppy{
+		Identity: commonidentity.Identity{ID: id, CustomerID: uuid.FromStringOrNil("c7000000-0000-4000-8000-000000000001")},
+		Name:     "check",
+		Slug:     "db-update-check",
+		Status:   poppy.StatusActive,
+		Domains:  []string{"example.com"},
+	}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	// never updated: tm_update is NULL, and the base is nil
+	read, err := h.PoppyGetFresh(ctx, id)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if read.TMUpdate != nil {
+		t.Fatalf("Wrong match. expect: nil tm_update, got: %v", read.TMUpdate)
+	}
+
+	// a base that does not match the NULL is not written
+	wrongBase := created
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err := h.PoppyUpdateDomainCheck(ctx, id, &wrongBase, poppy.DomainStatusVerified, &checkedAt)
+	if err != nil || ok {
+		t.Errorf("Wrong match. expect: not written, got: %v, %v", ok, err)
+	}
+
+	// the NULL base matches
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, id, nil, poppy.DomainStatusVerified, &checkedAt)
+	if err != nil || !ok {
+		t.Fatalf("Wrong match. expect: written, got: %v, %v", ok, err)
+	}
+	res, err := h.PoppyGetFresh(ctx, id)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res.DomainStatus != poppy.DomainStatusVerified || res.TMDomainCheck == nil || !res.TMDomainCheck.Equal(checkedAt) || res.TMUpdate == nil || !res.TMUpdate.Equal(written) {
+		t.Errorf("Wrong match. got: %+v", res)
+	}
+
+	// the value read from the database is the base: it matches once, and a second use of the same base does not
+	base := res.TMUpdate
+	mockUtil.EXPECT().TimeNow().Return(&edited)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, id, base, poppy.DomainStatusFailed, &checkedAt)
+	if err != nil || !ok {
+		t.Fatalf("Wrong match. expect: written with the value read from the database, got: %v, %v", ok, err)
+	}
+	res, _ = h.PoppyGetFresh(ctx, id)
+	if res.DomainStatus != poppy.DomainStatusFailed || res.TMUpdate == nil || !res.TMUpdate.Equal(edited) {
+		t.Errorf("Wrong match. got: %+v", res)
+	}
+
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, id, base, poppy.DomainStatusVerified, &checkedAt)
+	if err != nil || ok {
+		t.Errorf("Wrong match. expect: a stale base is not written, got: %v, %v", ok, err)
+	}
+	res, _ = h.PoppyGetFresh(ctx, id)
+	if res.DomainStatus != poppy.DomainStatusFailed {
+		t.Errorf("Wrong match. expect: unchanged status, got: %s", res.DomainStatus)
+	}
+
+	// a nil checked time clears tm_domain_check
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, id, res.TMUpdate, poppy.DomainStatusUnverified, nil)
+	if err != nil || !ok {
+		t.Fatalf("Wrong match. expect: written, got: %v, %v", ok, err)
+	}
+	res, _ = h.PoppyGetFresh(ctx, id)
+	if res.TMDomainCheck != nil || res.DomainStatus != poppy.DomainStatusUnverified {
+		t.Errorf("Wrong match. got: %+v", res)
+	}
+
+	// a deleted poppy is not written
+	deletedAt := time.Date(2023, time.February, 16, 0, 0, 0, 0, time.UTC)
+	mockUtil.EXPECT().TimeNow().Return(&deletedAt)
+	if err := h.PoppyDelete(ctx, id); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	res, _ = h.PoppyGetFresh(ctx, id)
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, id, res.TMUpdate, poppy.DomainStatusVerified, &checkedAt)
+	if err != nil || ok {
+		t.Errorf("Wrong match. expect: a deleted poppy is not written, got: %v, %v", ok, err)
+	}
+
+	// an unknown id is not written
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, uuid.FromStringOrNil("a7000000-0000-4000-8000-0000000000ff"), nil, poppy.DomainStatusVerified, &checkedAt)
+	if err != nil || ok {
+		t.Errorf("Wrong match. expect: not written, got: %v, %v", ok, err)
+	}
+}
+
+func Test_PoppyListDomainCheckDue(t *testing.T) {
+	now := time.Date(2023, time.March, 1, 12, 0, 0, 0, time.UTC)
+	before := now.Add(-time.Hour)
+	older := now.Add(-5 * time.Hour)
+	recent := now.Add(-10 * time.Minute)
+	boundary := before
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	h, mockUtil := newPoppyTestHandler(mc)
+	ctx := context.Background()
+
+	customer := uuid.FromStringOrNil("c8000000-0000-4000-8000-000000000001")
+	create := func(n int, slug string, status poppy.Status, checked *time.Time, createdAt time.Time) uuid.UUID {
+		id := uuid.FromStringOrNil(fmt.Sprintf("a8000000-0000-4000-8000-%012d", n))
+		mockUtil.EXPECT().TimeNow().Return(&createdAt)
+		if err := h.PoppyCreate(ctx, &poppy.Poppy{
+			Identity:      commonidentity.Identity{ID: id, CustomerID: customer},
+			Name:          slug,
+			Slug:          slug,
+			Status:        status,
+			DomainStatus:  poppy.DomainStatusVerified,
+			TMDomainCheck: checked,
+		}); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		return id
+	}
+
+	tmCreate := time.Date(2023, time.February, 1, 0, 0, 0, 0, time.UTC)
+	idNever := create(1, "due-never", poppy.StatusActive, nil, tmCreate.Add(2*time.Second))
+	idNever2 := create(2, "due-never-2", poppy.StatusActive, nil, tmCreate.Add(1*time.Second))
+	idOlder := create(3, "due-older", poppy.StatusActive, &older, tmCreate)
+	idRecent := create(4, "due-recent", poppy.StatusActive, &recent, tmCreate)
+	idBoundary := create(5, "due-boundary", poppy.StatusActive, &boundary, tmCreate)
+	idInactive := create(6, "due-inactive", poppy.StatusInactive, nil, tmCreate)
+	idDeleted := create(7, "due-deleted", poppy.StatusActive, nil, tmCreate)
+	deletedAt := tmCreate.Add(time.Hour)
+	mockUtil.EXPECT().TimeNow().Return(&deletedAt)
+	if err := h.PoppyDelete(ctx, idDeleted); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	res, err := h.PoppyListDomainCheckDue(ctx, &before, 100)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	// only the rows of this test, in the order: never checked (oldest created first), then the oldest check
+	mine := map[uuid.UUID]bool{idNever: true, idNever2: true, idOlder: true, idRecent: true, idBoundary: true, idInactive: true, idDeleted: true}
+	got := []uuid.UUID{}
+	for _, p := range res {
+		if mine[p.ID] {
+			got = append(got, p.ID)
+		}
+	}
+	expect := []uuid.UUID{idNever2, idNever, idOlder}
+	if !reflect.DeepEqual(got, expect) {
+		t.Errorf("Wrong match.\nexpect: %v\ngot: %v", expect, got)
+	}
+
+	// the limit
+	res, err = h.PoppyListDomainCheckDue(ctx, &before, 1)
+	if err != nil || len(res) != 1 {
+		t.Errorf("Wrong match. expect: 1 row, got: %d, %v", len(res), err)
+	}
+}

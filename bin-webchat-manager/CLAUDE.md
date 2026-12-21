@@ -18,6 +18,7 @@ Website chat service. Owns the widget configuration, the visitor sessions and th
 | `cmd/webchat-control` | Admin CLI; only `migrate` for now (database only, bypasses Redis and RabbitMQ) |
 | `pkg/listenhandler` | RabbitMQ RPC router (regex dispatch) |
 | `pkg/widgethandler`, `pkg/sessionhandler`, `pkg/messagehandler`, `pkg/poppyhandler` | Business logic |
+| `pkg/domaincheckhandler` | Fetches the two Poppy documents of a customer domain (address-guarded HTTPS client) and compares them with the generated ones |
 | `pkg/dbhandler`, `pkg/cachehandler` | MySQL and Redis |
 | `migrations` | Embedded schema migration files |
 
@@ -52,6 +53,7 @@ golangci-lint run -v --timeout 5m
 | `REDIS_DATABASE` | Redis DB index | `1` |
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics port | `:2112` |
+| `API_PUBLIC_BASE_URL` | Public API address; the Poppy issuers are below it (`https`, port 443, no path) | `https://api.voipbin.net` |
 
 ## Further reading
 

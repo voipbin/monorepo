@@ -13,7 +13,7 @@ import (
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 )
 
-// getOwned returns the poppy if it belongs to the customer and is not deleted.
+// getOwned returns the poppy (possibly from the cache) if it belongs to the customer and is not deleted.
 // Any other case is reported as not found, so the existence of an id is not revealed.
 func (h *poppyHandler) getOwned(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error) {
 	if customerID == uuid.Nil {
@@ -117,7 +117,8 @@ func (h *poppyHandler) Update(
 	})
 	log.Debug("Updating the poppy.")
 
-	old, err := h.getOwned(ctx, customerID, id)
+	// the old row is read from the database: a stale cache entry must not hide an input change
+	old, err := h.getOwnedFresh(ctx, customerID, id)
 	if err != nil {
 		return nil, err
 	}
@@ -139,17 +140,31 @@ func (h *poppyHandler) Update(
 		return nil, invalidArgument(reasonDomainsInvalid, "Each domain must be a host name without scheme, port or path, and at most 10 domains are allowed.")
 	}
 
+	// A document input is written only when it differs from the stored value, so resending an unchanged value
+	// never overwrites a newer one written by another request.
 	fields := map[poppy.Field]any{
-		poppy.FieldName:             n,
-		poppy.FieldOrganizationName: org,
-		poppy.FieldAgentDescription: desc,
-		poppy.FieldDomains:          doms,
-		poppy.FieldSessionFlowID:    sessionFlowID,
-		poppy.FieldMessageFlowID:    messageFlowID,
+		poppy.FieldSessionFlowID: sessionFlowID,
+		poppy.FieldMessageFlowID: messageFlowID,
+	}
+	if n != old.Name {
+		fields[poppy.FieldName] = n
+	}
+	if org != old.OrganizationName {
+		fields[poppy.FieldOrganizationName] = org
+	}
+	if desc != old.AgentDescription {
+		fields[poppy.FieldAgentDescription] = desc
+	}
+	domainsChanged := !poppy.DomainsEqual(old.Domains, doms)
+	if domainsChanged {
+		fields[poppy.FieldDomains] = doms
 	}
 
-	// An earlier domain check does not apply to a different domain list.
-	if !poppy.DomainsEqual(old.Domains, doms) {
+	// An earlier domain check does not apply to documents that differ: a changed domain list, or a changed
+	// effective organization name or description (the values the published documents carry).
+	if domainsChanged ||
+		poppy.EffectiveOrganizationName(org, n) != poppy.EffectiveOrganizationName(old.OrganizationName, old.Name) ||
+		poppy.EffectiveAgentDescription(desc) != poppy.EffectiveAgentDescription(old.AgentDescription) {
 		fields[poppy.FieldDomainStatus] = poppy.DomainStatusUnverified
 		fields[poppy.FieldTMDomainCheck] = nil
 	}

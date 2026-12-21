@@ -31,6 +31,7 @@ func Test_logStartup(t *testing.T) {
 		"PrometheusListenAddress": "prometheus_listen_address",
 		"RedisAddress":            "redis_address",
 		"RedisDatabase":           "redis_database",
+		"APIPublicBaseURL":        "api_public_base_url",
 	}
 
 	var cfg config.Config

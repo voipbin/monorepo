@@ -1,10 +1,12 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
@@ -26,6 +28,7 @@ import (
 	"monorepo/bin-webchat-manager/migrations"
 	"monorepo/bin-webchat-manager/pkg/cachehandler"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
+	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
 	"monorepo/bin-webchat-manager/pkg/listenhandler"
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
 	"monorepo/bin-webchat-manager/pkg/poppyhandler"
@@ -34,6 +37,9 @@ import (
 )
 
 const serviceName = commonoutline.ServiceNameWebchatManager
+
+// domainCheckTick is how often the periodic job looks for Poppy configurations whose domains are due for a check.
+const domainCheckTick = 5 * time.Minute
 
 // channels
 var chSigs = make(chan os.Signal, 1)
@@ -85,7 +91,10 @@ func runDaemon() error {
 
 	db := dbhandler.NewHandler(sqlDB, cache)
 
-	if errRun := run(db); errRun != nil {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	if errRun := run(ctx, db); errRun != nil {
 		return errors.Wrapf(errRun, "run func has finished")
 	}
 
@@ -115,7 +124,7 @@ func initProm(endpoint, listen string) {
 }
 
 // run runs the listen
-func run(db dbhandler.DBHandler) error {
+func run(ctx context.Context, db dbhandler.DBHandler) error {
 	log := logrus.WithFields(
 		logrus.Fields{
 			"func": "run",
@@ -132,7 +141,10 @@ func run(db dbhandler.DBHandler) error {
 	widgetHandler := widgethandler.NewWidgetHandler(reqHandler, db)
 	sessionHandler := sessionhandler.NewSessionHandler(reqHandler, notifyHandler, db, widgetHandler)
 	messageHandler := messagehandler.NewMessageHandler(reqHandler, notifyHandler, db)
-	poppyHandler := poppyhandler.NewPoppyHandler(db)
+	poppyHandler := poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), config.Get().APIPublicBaseURL)
+
+	// check the domains of the Poppy configurations periodically
+	go runDomainCheck(ctx, poppyHandler, domainCheckTick)
 
 	// run listen
 	if err := runListen(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler); err != nil {
@@ -141,6 +153,23 @@ func run(db dbhandler.DBHandler) error {
 	}
 
 	return nil
+}
+
+// runDomainCheck runs the periodic domain check until the context is done. A pass that takes longer than
+// the interval makes the ticker skip ticks, so the passes of one instance never overlap. The passes are
+// idempotent, so the instances need no coordination.
+func runDomainCheck(ctx context.Context, h poppyhandler.PoppyHandler, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			h.DomainCheckRun(ctx)
+		}
+	}
 }
 
 // runListen runs the listen service
@@ -168,5 +197,6 @@ func logStartup(log *logrus.Entry, cfg *config.Config) {
 		"prometheus_listen_address": cfg.PrometheusListenAddress,
 		"redis_address":             cfg.RedisAddress,
 		"redis_database":            cfg.RedisDatabase,
+		"api_public_base_url":       cfg.APIPublicBaseURL,
 	}).Info("Starting webchat-manager...")
 }
