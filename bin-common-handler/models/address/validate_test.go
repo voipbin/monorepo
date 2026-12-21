@@ -65,6 +65,8 @@ func TestValidate(t *testing.T) {
 		// TypeKakaoTalk (opaque, only non-empty)
 		{"kakaotalk valid", Address{Type: TypeKakaoTalk, Target: "UserKey_aB-9"}, false},
 		{"kakaotalk empty", Address{Type: TypeKakaoTalk, Target: ""}, true},
+		{"poppy valid", Address{Type: TypePoppy, Target: "User_aB-9"}, false},
+		{"poppy empty", Address{Type: TypePoppy, Target: ""}, true},
 
 		// TypeWebSession (UUID)
 		{"web_session valid", Address{Type: TypeWebSession, Target: "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f"}, false},
@@ -118,6 +120,8 @@ func TestValidateTarget(t *testing.T) {
 		{"web_session valid", TypeWebSession, "c5e7f18c-fc5a-4520-8326-e534e2ca0b8f", false},
 		{"kakaotalk valid", TypeKakaoTalk, "UserKey_aB-9", false},
 		{"kakaotalk empty", TypeKakaoTalk, "", true},
+		{"poppy valid", TypePoppy, "User_aB-9", false},
+		{"poppy empty", TypePoppy, "", true},
 		{"web_session invalid", TypeWebSession, "not-a-uuid", true},
 
 		// TypeNone

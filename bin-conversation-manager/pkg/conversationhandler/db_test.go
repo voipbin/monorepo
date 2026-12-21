@@ -370,9 +370,15 @@ func Test_Update(t *testing.T) {
 			// If the case triggers the pre-fetch (owner_id non-nil), expect
 			// h.Get -> ConversationGet to load the existing conversation, and
 			// expect AgentV1AgentGet for per-id agent lookup.
+			if _, hasOwner := tt.fields[conversation.FieldOwnerID]; hasOwner {
+				existing := tt.existingConversation
+				if existing == nil {
+					// the owner change loads the conversation to refuse a poppy conversation.
+					existing = &conversation.Conversation{Identity: commonidentity.Identity{ID: tt.id}}
+				}
+				mockDB.EXPECT().ConversationGet(ctx, tt.id).Return(existing, nil)
+			}
 			if tt.existingConversation != nil {
-				mockDB.EXPECT().ConversationGet(ctx, tt.id).Return(tt.existingConversation, nil)
-
 				ownerID := tt.fields[conversation.FieldOwnerID].(uuid.UUID)
 				mockReq.EXPECT().AgentV1AgentGet(ctx, ownerID).Return(tt.agentGetResponse, nil)
 			}

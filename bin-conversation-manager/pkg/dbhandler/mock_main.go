@@ -16,6 +16,7 @@ import (
 	conversation "monorepo/bin-conversation-manager/models/conversation"
 	media "monorepo/bin-conversation-manager/models/media"
 	message "monorepo/bin-conversation-manager/models/message"
+	poppy "monorepo/bin-conversation-manager/models/poppy"
 	reflect "reflect"
 	time "time"
 
@@ -349,4 +350,80 @@ func (m *MockDBHandler) MessageUpdateStatus(ctx context.Context, id uuid.UUID, s
 func (mr *MockDBHandlerMockRecorder) MessageUpdateStatus(ctx, id, status any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageUpdateStatus", reflect.TypeOf((*MockDBHandler)(nil).MessageUpdateStatus), ctx, id, status)
+}
+
+// PoppyEventGetByID mocks base method.
+func (m *MockDBHandler) PoppyEventGetByID(ctx context.Context, eventID string) (uuid.UUID, int64, *poppy.Event, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyEventGetByID", ctx, eventID)
+	ret0, _ := ret[0].(uuid.UUID)
+	ret1, _ := ret[1].(int64)
+	ret2, _ := ret[2].(*poppy.Event)
+	ret3, _ := ret[3].(error)
+	return ret0, ret1, ret2, ret3
+}
+
+// PoppyEventGetByID indicates an expected call of PoppyEventGetByID.
+func (mr *MockDBHandlerMockRecorder) PoppyEventGetByID(ctx, eventID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyEventGetByID", reflect.TypeOf((*MockDBHandler)(nil).PoppyEventGetByID), ctx, eventID)
+}
+
+// PoppyEventList mocks base method.
+func (m *MockDBHandler) PoppyEventList(ctx context.Context, conversationID uuid.UUID, afterSeq int64, limit int) ([]*poppy.Event, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyEventList", ctx, conversationID, afterSeq, limit)
+	ret0, _ := ret[0].([]*poppy.Event)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyEventList indicates an expected call of PoppyEventList.
+func (mr *MockDBHandlerMockRecorder) PoppyEventList(ctx, conversationID, afterSeq, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyEventList", reflect.TypeOf((*MockDBHandler)(nil).PoppyEventList), ctx, conversationID, afterSeq, limit)
+}
+
+// PoppyRequestGet mocks base method.
+func (m *MockDBHandler) PoppyRequestGet(ctx context.Context, ownerHash, requestID string) (*poppy.Request, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyRequestGet", ctx, ownerHash, requestID)
+	ret0, _ := ret[0].(*poppy.Request)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyRequestGet indicates an expected call of PoppyRequestGet.
+func (mr *MockDBHandlerMockRecorder) PoppyRequestGet(ctx, ownerHash, requestID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyRequestGet", reflect.TypeOf((*MockDBHandler)(nil).PoppyRequestGet), ctx, ownerHash, requestID)
+}
+
+// PoppyStateGet mocks base method.
+func (m *MockDBHandler) PoppyStateGet(ctx context.Context, conversationID uuid.UUID) (*poppy.State, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyStateGet", ctx, conversationID)
+	ret0, _ := ret[0].(*poppy.State)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyStateGet indicates an expected call of PoppyStateGet.
+func (mr *MockDBHandlerMockRecorder) PoppyStateGet(ctx, conversationID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyStateGet", reflect.TypeOf((*MockDBHandler)(nil).PoppyStateGet), ctx, conversationID)
+}
+
+// PoppyWrite mocks base method.
+func (m *MockDBHandler) PoppyWrite(ctx context.Context, w *poppy.Write) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyWrite", ctx, w)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyWrite indicates an expected call of PoppyWrite.
+func (mr *MockDBHandlerMockRecorder) PoppyWrite(ctx, w any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyWrite", reflect.TypeOf((*MockDBHandler)(nil).PoppyWrite), ctx, w)
 }

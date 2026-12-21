@@ -118,6 +118,20 @@ func (mr *MockConversationHandlerMockRecorder) Event(ctx, conversationType, data
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Event", reflect.TypeOf((*MockConversationHandler)(nil).Event), ctx, conversationType, data)
 }
 
+// ExecuteFlow mocks base method.
+func (m_2 *MockConversationHandler) ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error {
+	m_2.ctrl.T.Helper()
+	ret := m_2.ctrl.Call(m_2, "ExecuteFlow", ctx, cv, m, flowID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ExecuteFlow indicates an expected call of ExecuteFlow.
+func (mr *MockConversationHandlerMockRecorder) ExecuteFlow(ctx, cv, m, flowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExecuteFlow", reflect.TypeOf((*MockConversationHandler)(nil).ExecuteFlow), ctx, cv, m, flowID)
+}
+
 // Get mocks base method.
 func (m *MockConversationHandler) Get(ctx context.Context, id uuid.UUID) (*conversation.Conversation, error) {
 	m.ctrl.T.Helper()

@@ -13,7 +13,7 @@ Platform-specific credentials for sending messages. Stored in `conversation_acco
 ### Conversation
 A communication thread between two parties. Persisted in `conversation_conversations` table.
 
-- `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `kakaotalk` (KakaoTalk counseling talk)
+- `type`: `message` (SMS/MMS) | `line` (LINE) | `whatsapp` (WhatsApp) | `kakaotalk` (KakaoTalk counseling talk) | `poppy` (Personal Agent Protocol; see Poppy conversation below)
 - `dialog_id` — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, KakaoTalk user key, SMS thread ID)
 - `self` — platform address of the VoIPbin-side participant (e.g., phone number, LINE user ID)
 - `peer` — platform address of the customer/end user
@@ -25,11 +25,20 @@ Individual message within a conversation. Persisted in `conversation_messages` t
 
 - `direction`: `incoming` | `outgoing`
 - `status`: `progressing` | `done` | `failed`
-- `reference_type` — source resource type: `message` (SMS/MMS) | `line` | `whatsapp` | `kakaotalk`
+- `reference_type` — source resource type: `message` (SMS/MMS) | `line` | `whatsapp` | `kakaotalk` | `poppy`
 - `transaction_id` — external platform message ID for dedup
 - `medias` — JSON array of media attachments
 
 `*message.Message` implements `eventtopic.SubscriptionIdentifier` (pointer receiver) returning `ConversationID`, not its own id (VOIP-1405 Category B). A message id is stable, but it first appears in the very event that announces the message, so it is not an address anybody can bind to in advance; the consumption axis is the conversation. `Conversation` and `Account` need no override — their own ids already are their subscription addresses.
+
+### Poppy conversation
+A conversation of type `poppy` is a thread between a person that a Personal Agent Protocol agent represents and the company flow. The base row is in `conversation_conversations` (`self` is `{poppy, <poppy id>}`, `peer` is `{poppy, <agent-chosen User ID>}`; the peer is a pseudonym and never a CRM contact). Only the poppy create path makes one; the generic create paths and the owner change refuse it.
+
+- `conversation_poppy_conversations` — ownership (`poppy_id`, `client_id`, `user_id`; compared byte by byte), the four state fields (`handoff` none|pending, `responder` agent|human, `closed`, and the working state derived from `pending_requests` and `tm_pending`), `parent_conversation_id` and `open_direct_id` (a Direct conversation has a parent, and a parent has at most one open Direct conversation) and `event_seq`.
+- `conversation_poppy_events` — the ordered events (`message`, `state`, `authorization`, `user_requested`, `direct_opened`, `direct_closed`) read by cursor; the cursor is an event id.
+- `conversation_poppy_requests` — one row per accepted request id and owner, written in the same transaction as the events, so a repeated request replays its first response.
+
+Every write is one transaction (`dbhandler.PoppyWrite`). A message of the user triggers the flow; the flow answer goes through `messagehandler.Send` and is stored as a `message` event of role `company`. A handoff request is accepted, goes back to `none` at once (no person can be assigned yet) and leaves an explanation message.
 
 ### Media
 Media attachment metadata for messages. Stored in `conversation_medias` table.
@@ -96,6 +105,9 @@ Tables (schemas in `scripts/database_scripts_test/`):
 | `conversation_conversations` | Conversation threads (type, dialog_id, self, peer) |
 | `conversation_messages` | Individual messages (direction, status, text, medias JSON) |
 | `conversation_medias` | Media attachment metadata |
+| `conversation_poppy_conversations` | Poppy ownership, state and Direct relation |
+| `conversation_poppy_events` | Ordered Poppy events |
+| `conversation_poppy_requests` | Poppy request id records |
 
 **Soft deletes:** `tm_delete = "9999-01-01 00:00:00.000000"` for active records.
 

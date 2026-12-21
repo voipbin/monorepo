@@ -20,6 +20,7 @@ import (
 	"monorepo/bin-conversation-manager/pkg/conversationhandler"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
+	"monorepo/bin-conversation-manager/pkg/poppyhandler"
 )
 
 // pagination parameters
@@ -54,6 +55,14 @@ var (
 	regV1ConversationsCreateAndExecuteFlow     = regexp.MustCompile(`/v1/conversations/create_and_execute_flow$`)
 	regV1ConversationsID                       = regexp.MustCompile("/v1/conversations/" + regUUID + "$")
 	regV1ConversationsIDMetadata               = regexp.MustCompile("/v1/conversations/" + regUUID + "/metadata$")
+
+	// poppy conversations
+	regV1PoppyConversations                = regexp.MustCompile(`/v1/poppy_conversations$`)
+	regV1PoppyConversationsIDMessages      = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/messages$")
+	regV1PoppyConversationsIDEvents        = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/events$")
+	regV1PoppyConversationsIDHandoff       = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/handoff$")
+	regV1PoppyConversationsIDHandoffCancel = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/handoff/cancel$")
+	regV1PoppyConversationsIDClose         = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/close$")
 
 	// hooks
 	regV1Hooks = regexp.MustCompile(`/v1/hooks$`)
@@ -105,6 +114,7 @@ type listenHandler struct {
 	accountHandler      accounthandler.AccountHandler
 	conversationHandler conversationhandler.ConversationHandler
 	messageHandler      messagehandler.MessageHandler
+	poppyHandler        poppyhandler.PoppyHandler
 }
 
 // NewListenHandler return ListenHandler interface
@@ -113,6 +123,7 @@ func NewListenHandler(
 	accountHandler accounthandler.AccountHandler,
 	conversationHandler conversationhandler.ConversationHandler,
 	messageHandler messagehandler.MessageHandler,
+	poppyHandler poppyhandler.PoppyHandler,
 ) ListenHandler {
 	h := &listenHandler{
 		sockHandler: sockHandler,
@@ -121,6 +132,7 @@ func NewListenHandler(
 		accountHandler:      accountHandler,
 		conversationHandler: conversationHandler,
 		messageHandler:      messageHandler,
+		poppyHandler:        poppyHandler,
 	}
 
 	return h
@@ -232,6 +244,39 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1ConversationsID.MatchString(m.URI) && m.Method == sock.RequestMethodPut:
 		response, err = h.processV1ConversationsIDPut(ctx, m)
 		requestType = "/v1/conversations/<conversation-id>"
+
+	////////////////////
+	// poppy conversations
+	////////////////////
+	// POST /poppy_conversations
+	case regV1PoppyConversations.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppyConversationsPost(ctx, m)
+		requestType = "/v1/poppy_conversations"
+
+	// POST /poppy_conversations/<conversation-id>/messages
+	case regV1PoppyConversationsIDMessages.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppyConversationsIDMessagesPost(ctx, m)
+		requestType = "/v1/poppy_conversations/<conversation-id>/messages"
+
+	// GET /poppy_conversations/<conversation-id>/events
+	case regV1PoppyConversationsIDEvents.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppyConversationsIDEventsGet(ctx, m)
+		requestType = "/v1/poppy_conversations/<conversation-id>/events"
+
+	// POST /poppy_conversations/<conversation-id>/handoff
+	case regV1PoppyConversationsIDHandoff.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppyConversationsIDAction(ctx, m, h.poppyHandler.Handoff)
+		requestType = "/v1/poppy_conversations/<conversation-id>/handoff"
+
+	// POST /poppy_conversations/<conversation-id>/handoff/cancel
+	case regV1PoppyConversationsIDHandoffCancel.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppyConversationsIDAction(ctx, m, h.poppyHandler.HandoffCancel)
+		requestType = "/v1/poppy_conversations/<conversation-id>/handoff/cancel"
+
+	// POST /poppy_conversations/<conversation-id>/close
+	case regV1PoppyConversationsIDClose.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppyConversationsIDAction(ctx, m, h.poppyHandler.Close)
+		requestType = "/v1/poppy_conversations/<conversation-id>/close"
 
 	////////////////////
 	// hooks

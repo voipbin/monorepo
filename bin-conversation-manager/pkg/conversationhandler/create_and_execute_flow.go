@@ -42,6 +42,10 @@ func (h *conversationHandler) CreateAndExecuteFlow(
 	})
 	log.Debug("Creating a new conversation and triggering its flow.")
 
+	if conversationType == conversation.TypePoppy {
+		return nil, errPoppyCreatePathOnly()
+	}
+
 	id := h.utilHandler.UUIDCreate()
 
 	// Canonicalize self/peer through the shared address normalization

@@ -1,0 +1,463 @@
+package dbhandler
+
+import (
+	"context"
+	"errors"
+	"testing"
+	"time"
+
+	"github.com/gofrs/uuid"
+	gomock "go.uber.org/mock/gomock"
+
+	commonidentity "monorepo/bin-common-handler/models/identity"
+	"monorepo/bin-common-handler/pkg/utilhandler"
+
+	"monorepo/bin-conversation-manager/models/conversation"
+	"monorepo/bin-conversation-manager/models/message"
+	"monorepo/bin-conversation-manager/models/poppy"
+	"monorepo/bin-conversation-manager/pkg/cachehandler"
+)
+
+func poppyTestHandler(t *testing.T) (*handler, *cachehandler.MockCacheHandler) {
+	mc := gomock.NewController(t)
+	t.Cleanup(mc.Finish)
+
+	mockCache := cachehandler.NewMockCacheHandler(mc)
+	return &handler{
+		utilHandler: utilhandler.NewUtilHandler(),
+		db:          dbTest,
+		cache:       mockCache,
+	}, mockCache
+}
+
+func poppyNewState(id, parent uuid.UUID, userID string, pending int) *poppy.State {
+	var tm *time.Time
+	if pending > 0 {
+		now := time.Now().UTC()
+		tm = &now
+	}
+	return &poppy.State{
+		ConversationID:       id,
+		CustomerID:           uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001"),
+		PoppyID:              uuid.FromStringOrNil("22222222-0000-0000-0000-000000000001"),
+		ClientID:             "client-a",
+		UserID:               userID,
+		ParentConversationID: parent,
+		Handoff:              poppy.HandoffNone,
+		Responder:            poppy.ResponderAgent,
+		PendingRequests:      pending,
+		TMPending:            tm,
+	}
+}
+
+func poppyMessageEvent(id string) *poppy.Event {
+	return &poppy.Event{Type: poppy.EventTypeMessage, Message: &poppy.Message{ID: id, Role: poppy.RoleUser, Text: "hello"}}
+}
+
+// poppyCreate writes a new conversation with its first message.
+func poppyCreate(t *testing.T, h *handler, mockCache *cachehandler.MockCacheHandler, id uuid.UUID, requestID string, parent *poppy.StateChange, parentID uuid.UUID) error {
+	cv := &conversation.Conversation{
+		Identity: commonidentity.Identity{ID: id, CustomerID: uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001")},
+		Type:     conversation.TypePoppy,
+	}
+	msgID := h.utilHandler.UUIDCreate()
+	w := &poppy.Write{
+		Request:         &poppy.Request{OwnerHash: t.Name(), RequestID: requestID, RequestHash: "h1", ConversationID: id},
+		Parent:          parent,
+		NewConversation: cv,
+		NewState:        poppyNewState(id, parentID, "user-"+id.String(), 1),
+		Self:            &poppy.StateChange{ConversationID: id, RequireOpen: true, Events: []*poppy.Event{poppyMessageEvent(requestID)}},
+		Message: &message.Message{
+			Identity:       commonidentity.Identity{ID: msgID, CustomerID: cv.CustomerID},
+			ConversationID: id,
+			Direction:      message.DirectionIncoming,
+			Status:         message.StatusDone,
+			ReferenceType:  message.ReferenceTypePoppy,
+			ReferenceID:    msgID,
+			Text:           "hello",
+		},
+	}
+	mockCache.EXPECT().ConversationSet(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
+	return h.PoppyWrite(context.Background(), w)
+}
+
+func Test_PoppyWrite_CreateAndSequence(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000001")
+
+	if err := poppyCreate(t, h, mockCache, id, "req1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	st, err := h.PoppyStateGet(ctx, id)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if st.EventSeq != 1 || st.PendingRequests != 1 || st.Closed || st.Handoff != poppy.HandoffNone || st.Responder != poppy.ResponderAgent {
+		t.Errorf("Wrong state. got: %+v", st)
+	}
+	if !st.Working(time.Now()) {
+		t.Errorf("Wrong match. expect: working, got: not working")
+	}
+
+	// second write: a message plus two state events in one change, numbered 2, 3, 4
+	pending := poppy.HandoffPending
+	none := poppy.HandoffNone
+	w := &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "req2", RequestHash: "h2", ConversationID: id},
+		Self: &poppy.StateChange{
+			ConversationID: id, RequireOpen: true, SetHandoff: &none, Pending: poppy.PendingDec,
+			Events: []*poppy.Event{
+				poppy.NewStateEvent(pending, poppy.ResponderAgent, false),
+				poppy.NewStateEvent(none, poppy.ResponderAgent, false),
+				poppyMessageEvent("req2"),
+			},
+		},
+	}
+	if err := h.PoppyWrite(ctx, w); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	events, err := h.PoppyEventList(ctx, id, 0, 10)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if len(events) != 4 {
+		t.Fatalf("Wrong match. expect: 4, got: %d", len(events))
+	}
+	for i, ev := range events {
+		if ev.ID == "" || ev.CreatedAt == "" {
+			t.Errorf("Wrong event. index: %d, got: %+v", i, ev)
+		}
+	}
+	if events[1].Type != poppy.EventTypeState || events[1].Closed == nil || *events[1].Closed {
+		t.Errorf("Wrong state event. got: %+v", events[1])
+	}
+
+	st, _ = h.PoppyStateGet(ctx, id)
+	if st.EventSeq != 4 || st.PendingRequests != 0 {
+		t.Errorf("Wrong state. got: %+v", st)
+	}
+	if st.Working(time.Now()) {
+		t.Errorf("Wrong match. expect: not working")
+	}
+
+	// paging by sequence
+	page, _ := h.PoppyEventList(ctx, id, 2, 10)
+	if len(page) != 2 || page[0].ID != events[2].ID {
+		t.Errorf("Wrong page. got: %d", len(page))
+	}
+	convID, seq, ev, err := h.PoppyEventGetByID(ctx, events[2].ID)
+	if err != nil || convID != id || seq != 3 || ev.ID != events[2].ID {
+		t.Errorf("Wrong match. got: %v, %d, %v, %v", convID, seq, ev, err)
+	}
+	if _, _, _, err := h.PoppyEventGetByID(ctx, "evt_unknown"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+	}
+}
+
+func Test_PoppyWrite_RequestRecord(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000002")
+
+	if err := poppyCreate(t, h, mockCache, id, "req1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	// the same request id is a duplicate and writes nothing
+	err := h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "req1", RequestHash: "h1", ConversationID: id},
+		Self:    &poppy.StateChange{ConversationID: id, Events: []*poppy.Event{poppyMessageEvent("req1")}},
+	})
+	if !errors.Is(err, ErrDuplicateRequest) {
+		t.Fatalf("Wrong match. expect: ErrDuplicateRequest, got: %v", err)
+	}
+	st, _ := h.PoppyStateGet(ctx, id)
+	if st.EventSeq != 1 {
+		t.Errorf("Wrong match. expect: 1, got: %d", st.EventSeq)
+	}
+
+	// the request ids are case sensitive
+	if err := h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "REQ1", RequestHash: "h3", ConversationID: id},
+	}); err != nil {
+		t.Errorf("Wrong match. expect: ok (request only write), got: %v", err)
+	}
+
+	got, err := h.PoppyRequestGet(ctx, t.Name(), "req1")
+	if err != nil || got.RequestHash != "h1" || got.ConversationID != id {
+		t.Errorf("Wrong match. got: %+v, %v", got, err)
+	}
+	got, err = h.PoppyRequestGet(ctx, t.Name(), "REQ1")
+	if err != nil || got.RequestHash != "h3" {
+		t.Errorf("Wrong match. got: %+v, %v", got, err)
+	}
+	if _, err := h.PoppyRequestGet(ctx, t.Name(), "missing"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+	}
+}
+
+func Test_PoppyWrite_ConditionFailedRollsBack(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000003")
+
+	if err := poppyCreate(t, h, mockCache, id, "req1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	pending := poppy.HandoffPending
+	err := h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "req2", RequestHash: "h2", ConversationID: id},
+		Self: &poppy.StateChange{
+			ConversationID: id, RequireOpen: true, ExpectHandoff: &pending,
+			Events: []*poppy.Event{poppyMessageEvent("req2")},
+		},
+	})
+	if !errors.Is(err, ErrConditionFailed) {
+		t.Fatalf("Wrong match. expect: ErrConditionFailed, got: %v", err)
+	}
+
+	// neither the request record nor the sequence was consumed
+	if _, err := h.PoppyRequestGet(ctx, t.Name(), "req2"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+	}
+	st, _ := h.PoppyStateGet(ctx, id)
+	if st.EventSeq != 1 {
+		t.Errorf("Wrong match. expect: 1, got: %d", st.EventSeq)
+	}
+
+	// a closed conversation does not accept a write that requires it open
+	closed := true
+	if err := h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "req3", RequestHash: "h", ConversationID: id},
+		Self:    &poppy.StateChange{ConversationID: id, RequireOpen: true, SetClosed: &closed, Pending: poppy.PendingReset, Events: []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, poppy.ResponderAgent, true)}},
+	}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	err = h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "req4", RequestHash: "h", ConversationID: id},
+		Self:    &poppy.StateChange{ConversationID: id, RequireOpen: true, Events: []*poppy.Event{poppyMessageEvent("req4")}},
+	})
+	if !errors.Is(err, ErrConditionFailed) {
+		t.Errorf("Wrong match. expect: ErrConditionFailed, got: %v", err)
+	}
+}
+
+func Test_PoppyWrite_Direct(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	parentID := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000004")
+	directID := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000005")
+	other := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000006")
+
+	if err := poppyCreate(t, h, mockCache, parentID, "p1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	nilID := uuid.Nil
+	open := func(directID uuid.UUID) *poppy.StateChange {
+		return &poppy.StateChange{
+			ConversationID: parentID, RequireOpen: true, ExpectOpenDirectID: &nilID, SetOpenDirectID: &directID,
+			Events: []*poppy.Event{{Type: poppy.EventTypeDirectOpened, ConversationID: directID.String()}},
+		}
+	}
+
+	if err := poppyCreate(t, h, mockCache, directID, "d1", open(directID), parentID); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	st, _ := h.PoppyStateGet(ctx, parentID)
+	if st.OpenDirectID != directID || st.EventSeq != 2 {
+		t.Errorf("Wrong parent state. got: %+v", st)
+	}
+	dst, _ := h.PoppyStateGet(ctx, directID)
+	if dst.ParentConversationID != parentID || !dst.IsDirect() {
+		t.Errorf("Wrong direct state. got: %+v", dst)
+	}
+
+	// a second Direct cannot be opened and nothing of it is written
+	err := poppyCreate(t, h, mockCache, other, "d2", open(other), parentID)
+	if !errors.Is(err, ErrConditionFailed) {
+		t.Fatalf("Wrong match. expect: ErrConditionFailed, got: %v", err)
+	}
+	if _, err := h.PoppyStateGet(ctx, other); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+	}
+
+	// closing the parent closes the open Direct in the same write: the parent gets the state
+	// and the direct_closed events (2 and 3 after the earlier ones), the Direct gets its state event.
+	closed := true
+	none := poppy.HandoffNone
+	err = h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "pc", RequestHash: "h", ConversationID: parentID},
+		Self: &poppy.StateChange{
+			ConversationID: parentID, RequireOpen: true, ExpectOpenDirectID: &directID,
+			SetClosed: &closed, SetHandoff: &none, SetOpenDirectID: &nilID, Pending: poppy.PendingReset,
+			Events: []*poppy.Event{
+				poppy.NewStateEvent(none, poppy.ResponderAgent, true),
+				{Type: poppy.EventTypeDirectClosed, ConversationID: directID.String()},
+			},
+		},
+		Child: &poppy.StateChange{
+			ConversationID: directID, RequireOpen: true, SetClosed: &closed, SetHandoff: &none, Pending: poppy.PendingReset,
+			Events: []*poppy.Event{poppy.NewStateEvent(none, poppy.ResponderAgent, true)},
+		},
+	})
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	st, _ = h.PoppyStateGet(ctx, parentID)
+	if !st.Closed || st.OpenDirectID != uuid.Nil || st.EventSeq != 4 {
+		t.Errorf("Wrong parent state. got: %+v", st)
+	}
+	dst, _ = h.PoppyStateGet(ctx, directID)
+	if !dst.Closed || dst.EventSeq != 2 {
+		t.Errorf("Wrong direct state. got: %+v", dst)
+	}
+	events, _ := h.PoppyEventList(ctx, parentID, 0, 10)
+	if len(events) != 4 || events[2].Type != poppy.EventTypeState || events[3].Type != poppy.EventTypeDirectClosed {
+		t.Errorf("Wrong parent events. got: %d", len(events))
+	}
+}
+
+func Test_PoppyWrite_Pending(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000007")
+
+	if err := poppyCreate(t, h, mockCache, id, "r0", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	write := func(requestID string, op poppy.PendingOp) {
+		t.Helper()
+		if err := h.PoppyWrite(ctx, &poppy.Write{
+			Request: &poppy.Request{OwnerHash: t.Name(), RequestID: requestID, RequestHash: "h", ConversationID: id},
+			Self:    &poppy.StateChange{ConversationID: id, RequireOpen: true, Pending: op, Events: []*poppy.Event{poppyMessageEvent(requestID)}},
+		}); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+	}
+
+	write("r1", poppy.PendingInc)
+	st, _ := h.PoppyStateGet(ctx, id)
+	if st.PendingRequests != 2 {
+		t.Errorf("Wrong match. expect: 2, got: %d", st.PendingRequests)
+	}
+
+	write("r2", poppy.PendingDec)
+	write("r3", poppy.PendingDec)
+	write("r4", poppy.PendingDec) // never below zero
+	st, _ = h.PoppyStateGet(ctx, id)
+	if st.PendingRequests != 0 {
+		t.Errorf("Wrong match. expect: 0, got: %d", st.PendingRequests)
+	}
+
+	// an expired pending counter restarts from one
+	write("r5", poppy.PendingInc)
+	write("r6", poppy.PendingInc)
+	old := time.Now().UTC().Add(-2 * poppy.WorkingTimeout)
+	if _, err := dbTest.ExecContext(ctx, "UPDATE conversation_poppy_conversations SET tm_pending = ? WHERE conversation_id = ?", old, id.Bytes()); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	st, _ = h.PoppyStateGet(ctx, id)
+	if st.Working(time.Now()) {
+		t.Errorf("Wrong match. expect: not working after the safety limit")
+	}
+	write("r7", poppy.PendingInc)
+	st, _ = h.PoppyStateGet(ctx, id)
+	if st.PendingRequests != 1 || !st.Working(time.Now()) {
+		t.Errorf("Wrong match. expect: pending 1 and working, got: %+v", st)
+	}
+}
+
+func Test_PoppyWrite_Invalid(t *testing.T) {
+	h, _ := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000008")
+
+	// a state change without an event is rejected and rolled back
+	err := h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "x", RequestHash: "h", ConversationID: id},
+		Self:    &poppy.StateChange{ConversationID: id},
+	})
+	if err == nil {
+		t.Errorf("Wrong match. expect: error without events")
+	}
+	if _, err := h.PoppyRequestGet(ctx, t.Name(), "x"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("Wrong match. expect: ErrNotFound, got: %v", err)
+	}
+}
+
+func Test_PoppyWrite_CloseResetsPending(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000010")
+
+	if err := poppyCreate(t, h, mockCache, id, "req1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	st, _ := h.PoppyStateGet(ctx, id)
+	if st.PendingRequests != 1 || !st.Working(time.Now().UTC()) {
+		t.Fatalf("Wrong match. expect: a working conversation, got: %+v", st)
+	}
+
+	closed := true
+	if err := h.PoppyWrite(ctx, &poppy.Write{
+		Request: &poppy.Request{OwnerHash: t.Name(), RequestID: "req2", RequestHash: "h", ConversationID: id},
+		Self: &poppy.StateChange{
+			ConversationID: id, RequireOpen: true, SetClosed: &closed, Pending: poppy.PendingReset,
+			Events: []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, poppy.ResponderAgent, true)},
+		},
+	}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	st, _ = h.PoppyStateGet(ctx, id)
+	if !st.Closed || st.PendingRequests != 0 || st.Working(time.Now().UTC()) {
+		t.Errorf("Wrong match. expect: closed and not working, got: %+v", st)
+	}
+}
+
+func Test_PoppyWrite_ExpectResponder(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000011")
+
+	if err := poppyCreate(t, h, mockCache, id, "req1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	write := func(requestID string, expect poppy.Responder) error {
+		return h.PoppyWrite(ctx, &poppy.Write{
+			Request: &poppy.Request{OwnerHash: t.Name(), RequestID: requestID, RequestHash: "h", ConversationID: id},
+			Self: &poppy.StateChange{
+				ConversationID: id, RequireOpen: true, ExpectResponder: &expect,
+				Events: []*poppy.Event{poppyMessageEvent(requestID)},
+			},
+		})
+	}
+
+	if err := write("req2", poppy.ResponderHuman); !errors.Is(err, ErrConditionFailed) {
+		t.Errorf("Wrong match. expect: ErrConditionFailed, got: %v", err)
+	}
+	if err := write("req3", poppy.ResponderAgent); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+func Test_PoppyWrite_CacheSet(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-000000000012")
+
+	// the first expectation is the one the new conversation must use: it is registered before poppyCreate
+	// registers its catch-all, and gomock finishes with an error if it is not called exactly once.
+	mockCache.EXPECT().ConversationSet(gomock.Any(), gomock.Any()).Return(nil).Times(1)
+
+	if err := poppyCreate(t, h, mockCache, id, "req1", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+}

@@ -29,6 +29,8 @@ func channelLabel(t conversation.Type) string {
 		return "Webchat"
 	case conversation.TypeKakaoTalk:
 		return "KakaoTalk"
+	case conversation.TypePoppy:
+		return "Poppy"
 	default:
 		return string(t)
 	}

@@ -15,6 +15,7 @@ import (
 	"monorepo/bin-conversation-manager/pkg/accounthandler"
 	"monorepo/bin-conversation-manager/pkg/conversationhandler"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
+	"monorepo/bin-conversation-manager/pkg/poppyhandler"
 )
 
 var errBrokerTest = errors.New("broker failure")
@@ -35,7 +36,7 @@ func Test_runListen(t *testing.T) {
 				return nil
 			}).Times(1)
 
-		err := runListen(mockSock, accounthandler.NewMockAccountHandler(mc), conversationhandler.NewMockConversationHandler(mc), messagehandler.NewMockMessageHandler(mc))
+		err := runListen(mockSock, accounthandler.NewMockAccountHandler(mc), conversationhandler.NewMockConversationHandler(mc), messagehandler.NewMockMessageHandler(mc), poppyhandler.NewMockPoppyHandler(mc))
 		if err != nil {
 			t.Fatalf("runListen() error = %v", err)
 		}
@@ -56,7 +57,7 @@ func Test_runListen(t *testing.T) {
 		mockSock := sockhandler.NewMockSockHandler(mc)
 		mockSock.EXPECT().QueueCreate(queue, "normal").Return(errBrokerTest).Times(1)
 
-		err := runListen(mockSock, accounthandler.NewMockAccountHandler(mc), conversationhandler.NewMockConversationHandler(mc), messagehandler.NewMockMessageHandler(mc))
+		err := runListen(mockSock, accounthandler.NewMockAccountHandler(mc), conversationhandler.NewMockConversationHandler(mc), messagehandler.NewMockMessageHandler(mc), poppyhandler.NewMockPoppyHandler(mc))
 		if !errors.Is(err, errBrokerTest) {
 			t.Errorf("runListen() error = %v, want %v wrapped", err, errBrokerTest)
 		}

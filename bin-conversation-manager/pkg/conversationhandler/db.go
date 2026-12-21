@@ -16,6 +16,7 @@ import (
 
 	"monorepo/bin-conversation-manager/internal/convtitle"
 	"monorepo/bin-conversation-manager/models/conversation"
+	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
 )
 
@@ -54,6 +55,10 @@ func (h *conversationHandler) GetOrCreateBySelfAndPeer(
 		"self": self,
 		"peer": peer,
 	})
+
+	if conversationType == conversation.TypePoppy {
+		return nil, errPoppyCreatePathOnly()
+	}
 
 	// Canonicalize self/peer BEFORE the dedup lookup so the lookup key and the
 	// stored value share one canonical form. NormalizeTarget is loss-proof, so
@@ -117,6 +122,10 @@ func (h *conversationHandler) Create(
 	log := logrus.WithFields(logrus.Fields{
 		"func": "Create",
 	})
+
+	if conversationType == conversation.TypePoppy {
+		return nil, errPoppyCreatePathOnly()
+	}
 
 	id := h.utilHandler.UUIDCreate()
 
@@ -185,6 +194,26 @@ func (h *conversationHandler) Update(ctx context.Context, id uuid.UUID, fields m
 	})
 	log.Debugf("Updating conversation. conversation_id: %s", id)
 
+	// The owner of a poppy conversation is not changed here: the state of the conversation
+	// (the responder) must change together with it.
+	var cvOwner *conversation.Conversation
+	_, hasOwnerID := fields[conversation.FieldOwnerID].(uuid.UUID)
+	_, hasOwnerType := fields[conversation.FieldOwnerType]
+	if hasOwnerID || hasOwnerType {
+		tmp, errGet := h.Get(ctx, id)
+		if errGet != nil {
+			return nil, errors.Wrapf(errGet, "could not load conversation for validation. id: %s", id)
+		}
+		if tmp.Type == conversation.TypePoppy {
+			return nil, cerrors.FailedPrecondition(
+				commonoutline.ServiceNameConversationManager,
+				poppy.ReasonOwnerChangeNotAllow,
+				"The owner of this conversation can not be changed.",
+			)
+		}
+		cvOwner = tmp
+	}
+
 	if v, ok := fields[conversation.FieldOwnerID]; ok {
 		ownerID, okType := v.(uuid.UUID)
 		if !okType {
@@ -197,10 +226,7 @@ func (h *conversationHandler) Update(ctx context.Context, id uuid.UUID, fields m
 		if ownerID != uuid.Nil {
 			// Need cv.CustomerID for the same-customer constraint — fetch the
 			// existing conversation. Update did not previously load it.
-			cv, errGet := h.Get(ctx, id)
-			if errGet != nil {
-				return nil, errors.Wrapf(errGet, "could not load conversation for validation. id: %s", id)
-			}
+			cv := cvOwner
 
 			// Validate agent existence and the same-customer constraint via
 			// per-id Get. Two distinct error reasons surface through the
@@ -289,4 +315,14 @@ func (h *conversationHandler) UpdateMetadata(ctx context.Context, id uuid.UUID, 
 	}
 
 	return res, nil
+}
+
+// errPoppyCreatePathOnly is the error of creating a poppy conversation through a generic path.
+// A poppy conversation needs its state and its first event, so only the poppy create path makes one.
+func errPoppyCreatePathOnly() error {
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameConversationManager,
+		poppy.ReasonCreatePathOnly,
+		"A poppy conversation can not be created by this path.",
+	)
 }

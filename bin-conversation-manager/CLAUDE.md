@@ -14,7 +14,7 @@ Multi-channel conversation management service. Handles SMS/MMS, LINE, WhatsApp, 
 ## Key concepts
 
 - **Account** — platform credentials (LINE channel secret/token, SMS provider, WhatsApp Meta credentials, KakaoTalk counseling talk API key and sender key); type: `sms` | `line` | `whatsapp` | `kakaotalk`
-- **Conversation** — thread between two parties identified by `(account_id, dialog_id)`; type: `message` | `line` | `whatsapp` | `kakaotalk`
+- **Conversation** — thread between two parties identified by `(account_id, dialog_id)`; type: `message` | `line` | `whatsapp` | `kakaotalk` | `poppy` (Personal Agent Protocol; own RPC `/v1/poppy_conversations`, see `docs/domain.md`)
 - **Message** — individual message; direction `incoming`/`outgoing`, status `progressing`/`done`/`failed`
 - **DialogID** — external platform conversation identifier (LINE chatroom ID, WhatsApp recipient phone, SMS thread)
 - Incoming LINE/WhatsApp/KakaoTalk messages arrive via `POST /v1/hooks`; incoming SMS/MMS arrive via `message-manager` event subscription

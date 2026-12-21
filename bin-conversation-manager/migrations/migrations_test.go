@@ -28,7 +28,7 @@ func Test_noStrayFiles(t *testing.T) {
 }
 
 func Test_embeddedMigrations(t *testing.T) {
-	// The four tables use the database default table options, so no table option is declared.
+	// The tables use the database default table options, so no table option is declared.
 	if problems := migrationcheck.Check(FS, migrationcheck.Options{}); len(problems) > 0 {
 		t.Errorf("Wrong migration files:\n%s", strings.Join(problems, "\n"))
 	}

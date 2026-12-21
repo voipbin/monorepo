@@ -34,6 +34,7 @@ import (
 	"monorepo/bin-conversation-manager/pkg/linehandler"
 	"monorepo/bin-conversation-manager/pkg/listenhandler"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
+	"monorepo/bin-conversation-manager/pkg/poppyhandler"
 	"monorepo/bin-conversation-manager/pkg/smshandler"
 	"monorepo/bin-conversation-manager/pkg/subscribehandler"
 	"monorepo/bin-conversation-manager/pkg/whatsapphandler"
@@ -146,8 +147,10 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler, cfg *config.Config) err
 	messageHandler := messagehandler.NewMessageHandler(db, notifyHandler, reqHandler, accountHandler, lineHandler, smsHandler, whatsAppHandler, kakaotalkHandler)
 	conversationHandler := conversationhandler.NewConversationHandler(db, notifyHandler, reqHandler, accountHandler, messageHandler, lineHandler, smsHandler, whatsAppHandler, kakaotalkHandler)
 
+	poppyHandler := poppyhandler.NewPoppyHandler(db, notifyHandler, conversationHandler)
+
 	// run listen
-	if err := runListen(sockHandler, accountHandler, conversationHandler, messageHandler); err != nil {
+	if err := runListen(sockHandler, accountHandler, conversationHandler, messageHandler, poppyHandler); err != nil {
 		log.Errorf("Could not start runListen. err: %v", err)
 		return err
 	}
@@ -167,10 +170,11 @@ func runListen(
 	accountHandler accounthandler.AccountHandler,
 	conversationHandler conversationhandler.ConversationHandler,
 	messageHandler messagehandler.MessageHandler,
+	poppyHandler poppyhandler.PoppyHandler,
 ) error {
 	log := logrus.WithField("func", "runListen")
 
-	listenHandler := listenhandler.NewListenHandler(sockListen, accountHandler, conversationHandler, messageHandler)
+	listenHandler := listenhandler.NewListenHandler(sockListen, accountHandler, conversationHandler, messageHandler, poppyHandler)
 
 	// run the service
 	if err := listenHandler.Run(string(commonoutline.QueueNameConversationRequest), string(commonoutline.QueueNameDelay)); err != nil {

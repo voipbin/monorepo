@@ -62,6 +62,9 @@ func (h *messageHandler) Send(ctx context.Context, cv *conversation.Conversation
 	case conversation.TypeEmail:
 		return h.sendEmail(ctx, cv, text)
 
+	case conversation.TypePoppy:
+		return h.sendPoppy(ctx, cv, text)
+
 	default:
 		log.Errorf("Unsupported reference type. reference_type: %s", cv.Type)
 		return nil, fmt.Errorf("unsupported reference type. reference_type: %s", cv.Type)

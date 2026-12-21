@@ -59,7 +59,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-campaign-manager | campaign_campaigncalls, campaign_campaigns, campaign_outplans | `bin-campaign-manager/migrations/` |
 | bin-conference-manager | conference_conferencecalls, conference_conferences | `bin-conference-manager/migrations/` |
 | bin-contact-manager | contact_activities, contact_address_ownership_periods, contact_addresses, contact_case_notes, contact_cases, contact_contacts, contact_list_members, contact_lists, contact_stars, contact_tag_assignments | `bin-contact-manager/migrations/` |
-| bin-conversation-manager | conversation_accounts, conversation_conversations, conversation_medias, conversation_messages | `bin-conversation-manager/migrations/` |
+| bin-conversation-manager | conversation_accounts, conversation_conversations, conversation_medias, conversation_messages, conversation_poppy_conversations, conversation_poppy_events, conversation_poppy_requests | `bin-conversation-manager/migrations/` |
 | bin-customer-manager | customer_accesskeys, customer_customers | `bin-customer-manager/migrations/` |
 | bin-direct-manager | direct_directs | `bin-direct-manager/migrations/` |
 | bin-email-manager | email_config_histories, email_configs, email_emails | `bin-email-manager/migrations/` |
@@ -134,6 +134,9 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | conversation_conversations | bin-conversation-manager | Conversation threads |
 | conversation_medias | bin-conversation-manager | Media attachments in conversations |
 | conversation_messages | bin-conversation-manager | Individual conversation messages |
+| conversation_poppy_conversations | bin-conversation-manager | State and ownership of Poppy conversations |
+| conversation_poppy_events | bin-conversation-manager | Ordered events of Poppy conversations |
+| conversation_poppy_requests | bin-conversation-manager | Request id records of Poppy conversations |
 | customer_accesskeys | bin-customer-manager | API access key credentials |
 | customer_customers | bin-customer-manager | Customer account records |
 | direct_directs | bin-direct-manager | Direct SIP trunk definitions |

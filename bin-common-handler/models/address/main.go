@@ -28,6 +28,7 @@ const (
 	TypeWebSession Type = "web_session" // target is webchat-manager's Session.ID (the visitor's continuity token)
 	TypeWhatsApp   Type = "whatsapp"    // target is WhatsApp phone number
 	TypeKakaoTalk  Type = "kakaotalk"   // target is the counseling-talk user key (opaque, per channel)
+	TypePoppy      Type = "poppy"       // target is the poppy configuration id (self) or the agent-chosen pseudonymous User ID (peer)
 )
 
 // IsExternalEndpoint reports whether a target of type t is a value the user
