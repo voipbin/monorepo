@@ -2,6 +2,8 @@ package cachehandler
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"reflect"
 	"testing"
 	"time"
@@ -33,6 +35,13 @@ func Test_PoppyAgentSetGet(t *testing.T) {
 	}
 
 	key := poppyAgentKey(clientID)
+	sum := sha256.Sum256([]byte(clientID))
+	if expect := "api-manager.poppy_agent." + hex.EncodeToString(sum[:]); key != expect {
+		t.Errorf("Wrong key. expect: %s, got: %s", expect, key)
+	}
+	if !mr.Exists(key) {
+		t.Errorf("Wrong match. expect: the record is stored under the key")
+	}
 	if ttl := mr.TTL(key); ttl != 10*time.Minute {
 		t.Errorf("Wrong ttl. expect: %v, got: %v", 10*time.Minute, ttl)
 	}

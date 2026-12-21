@@ -202,7 +202,7 @@ func (h *PoppyPublicServer) GetConversationEvents(c *gin.Context) {
 		return
 	}
 
-	c.JSON(http.StatusOK, res)
+	c.JSON(http.StatusOK, poppyEventsBody(res))
 }
 
 // poppyPrepare runs the checks that every POST has: the Session check, the conversation id, the query, the body.
@@ -304,11 +304,11 @@ func poppyMessageParse(raw json.RawMessage, required bool) (*cvpoppy.Message, *p
 	}
 
 	var msg cvpoppy.Message
-	if err := json.Unmarshal(raw, &msg); err != nil || !strings.HasPrefix(trimmed, "{") {
+	if err := json.Unmarshal(raw, &msg); err != nil {
 		return nil, poppy.NewErrorf(poppy.CodeInvalidRequest, "the message must be a JSON object")
 	}
-	if msg.Author == nil || (msg.Author.Type != cvpoppy.AuthorTypeAgent && msg.Author.Type != cvpoppy.AuthorTypeHuman) {
-		return nil, poppy.NewErrorf(poppy.CodeInvalidRequest, "the message needs an author of type agent or human")
+	if msg.Author == nil || msg.Author.Type == "" {
+		return nil, poppy.NewErrorf(poppy.CodeInvalidRequest, "the message needs an author with a type")
 	}
 
 	return &msg, nil
@@ -335,7 +335,18 @@ func (h *PoppyPublicServer) poppyWritePost(c *gin.Context, req *poppyRequest, st
 		return
 	}
 
-	c.JSON(status, events)
+	c.JSON(status, poppyEventsBody(events))
+}
+
+// poppyEventsBody makes sure that an empty event list is written as an empty list.
+func poppyEventsBody(res *cvpoppy.EventList) *cvpoppy.EventList {
+	if res != nil && res.Events == nil {
+		cp := *res
+		cp.Events = []*cvpoppy.Event{}
+		return &cp
+	}
+
+	return res
 }
 
 // poppySessionInput collects the headers of the Session check. The values are never logged.

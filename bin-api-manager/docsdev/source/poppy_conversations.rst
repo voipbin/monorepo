@@ -41,7 +41,7 @@ All routes are below ``https://<api host>/poppies/{slug}/conversations``.
      - ``.../{conversation_id}/close``
      - ``202``. Closes the conversation.
 
-A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not made of the digits 0 to 9 only are answered with ``invalid_request``. Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` or ``human``.
+A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not made of the digits 0 to 9 only are answered with ``invalid_request``. Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` if the agent wrote the message and ``human`` if the user did. A type that is not known is read as ``agent``.
 
 Reading events
 --------------

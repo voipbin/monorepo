@@ -98,6 +98,26 @@ func Test_PoppyConversation_routes(t *testing.T) {
 			},
 		},
 		{
+			name: "author type that is not known is passed on", method: "POST", path: convBase, body: `{"id":"req-1","message":{"text":"hello","author":{"type":"robot"}}}`, expectStatus: http.StatusCreated,
+			expectCall: func(m *servicehandler.MockServiceHandler) {
+				m.EXPECT().PoppyConversationCreate(gomock.Any(), convAccess, "req-1", gomock.Any(), uuid.Nil, "", gomock.Any()).
+					DoAndReturn(func(_ any, _ *poppy.Access, _, _ string, _ uuid.UUID, _ string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error) {
+						if msg == nil || msg.Author.Type != "robot" {
+							t.Errorf("Wrong match. message: %v", msg)
+						}
+						return accepted, nil
+					})
+			},
+		},
+		{
+			name: "create with null members", method: "POST", path: convBase,
+			body:         `{"id":"req-1","message":null,"parent_conversation_id":null,"user_requested_event_id":null,"x":null}`,
+			expectStatus: http.StatusCreated,
+			expectCall: func(m *servicehandler.MockServiceHandler) {
+				m.EXPECT().PoppyConversationCreate(gomock.Any(), convAccess, "req-1", gomock.Any(), uuid.Nil, "", nil).Return(accepted, nil)
+			},
+		},
+		{
 			name: "create with an upper case parent", method: "POST", path: convBase,
 			body:         `{"id":"req-1","parent_conversation_id":"0A1B2C3D-4E5F-6A7B-8C9D-0E1F2A3B4C5D","message":{"text":"x","author":{"type":"human"}}}`,
 			expectStatus: http.StatusCreated,
@@ -322,7 +342,8 @@ func Test_PoppyConversation_inputErrors(t *testing.T) {
 		{"message is a string", "POST", convBase, `{"id":"r","message":"hello"}`, 400, "invalid_request"},
 		{"message is an array", "POST", convBase, `{"id":"r","message":[]}`, 400, "invalid_request"},
 		{"message without author", "POST", convBase, `{"id":"r","message":{"text":"x"}}`, 400, "invalid_request"},
-		{"message with another author type", "POST", convBase, `{"id":"r","message":{"text":"x","author":{"type":"company"}}}`, 400, "invalid_request"},
+		{"message with an empty author type", "POST", convBase, `{"id":"r","message":{"text":"x","author":{"type":""}}}`, 400, "invalid_request"},
+		{"message with an author that is not an object", "POST", convBase, `{"id":"r","message":{"text":"x","author":"agent"}}`, 400, "invalid_request"},
 		{"message route without message", "POST", convBase + "/" + convID + "/messages", `{"id":"r"}`, 400, "invalid_request"},
 		{"message route with null message", "POST", convBase + "/" + convID + "/messages", `{"id":"r","message":null}`, 400, "invalid_request"},
 		{"parent with a bad character", "POST", convBase, `{"id":"r","parent_conversation_id":"a/b","message":{"text":"x","author":{"type":"agent"}}}`, 400, "invalid_request"},
@@ -710,5 +731,59 @@ func Test_PoppyConversation_trailingSlash(t *testing.T) {
 		if w.Code != http.StatusTemporaryRedirect {
 			t.Errorf("Wrong status for %s. expect: 307, got: %d", path, w.Code)
 		}
+	}
+}
+
+func Test_PoppyConversation_emptyEventsAreAList(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	r := convEngine(mockSvc, passThrough)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationEventList(gomock.Any(), convAccess, uuid.FromStringOrNil(convID), "", time.Duration(0)).
+		Return(&cvpoppy.EventList{ConversationID: convID}, nil)
+
+	w := convDo(r, "GET", convBase+"/"+convID+"/events", "", nil)
+	if w.Code != http.StatusOK || !strings.Contains(w.Body.String(), `"events":[]`) {
+		t.Errorf("Wrong match. expect: an empty list, got: %d %s", w.Code, w.Body.String())
+	}
+}
+
+func Test_PoppyConversation_directOpenWithoutDetails(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	r := convEngine(mockSvc, passThrough)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+
+	// a service error of this reason without details must not break the answer
+	noDetails := cerrors.FailedPrecondition(commonoutline.ServiceNameConversationManager, cvpoppy.ReasonDirectConversationOp, "open")
+	mockSvc.EXPECT().PoppyConversationClose(gomock.Any(), convAccess, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, noDetails)
+
+	w := convDo(r, "POST", convBase+"/"+convID+"/close", `{"id":"r"}`, nil)
+	body := convJSON(t, w)
+	if w.Code != http.StatusConflict || body["error"] != "direct_conversation_open" {
+		t.Errorf("Wrong match. got: %d %v", w.Code, body)
+	}
+	if _, ok := body["conversation_id"]; ok {
+		t.Errorf("Wrong match. expect: no conversation_id, got: %v", body)
+	}
+}
+
+func Test_PoppyConversation_postWaitWithoutConversationID(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	r := convEngine(mockSvc, passThrough)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationClose(gomock.Any(), convAccess, gomock.Any(), gomock.Any(), gomock.Any()).Return(&cvpoppy.Accepted{ConversationID: "not-a-uuid"}, nil)
+
+	// no read is made for an answer without a usable conversation id
+	w := convDo(r, "POST", convBase+"/"+convID+"/close?wait=5", `{"id":"r"}`, nil)
+	if w.Code != http.StatusAccepted || convJSON(t, w)["conversation_id"] != "not-a-uuid" {
+		t.Errorf("Wrong match. got: %d %s", w.Code, w.Body.String())
 	}
 }
