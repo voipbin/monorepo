@@ -73,6 +73,7 @@ import (
 	qmqueue "monorepo/bin-queue-manager/models/queue"
 	qmqueuecall "monorepo/bin-queue-manager/models/queuecall"
 	wcmessage "monorepo/bin-webchat-manager/models/message"
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 	wcsession "monorepo/bin-webchat-manager/models/session"
 	wcwidget "monorepo/bin-webchat-manager/models/widget"
 
@@ -990,6 +991,34 @@ type ServiceHandler interface {
 	) (*wcwidget.WebhookMessage, error)
 	WebchatWidgetDelete(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)
 	WebchatWidgetDirectHashRegenerate(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)
+
+	WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
+	WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*wcpoppy.WebhookMessage, error)
+	WebchatPoppyCreate(
+		ctx context.Context,
+		a *auth.AuthIdentity,
+		name string,
+		slug string,
+		organizationName string,
+		agentDescription string,
+		domains []string,
+		sessionFlowID uuid.UUID,
+		messageFlowID uuid.UUID,
+	) (*wcpoppy.WebhookMessage, error)
+	WebchatPoppyUpdate(
+		ctx context.Context,
+		a *auth.AuthIdentity,
+		poppyID uuid.UUID,
+		name string,
+		organizationName string,
+		agentDescription string,
+		domains []string,
+		sessionFlowID uuid.UUID,
+		messageFlowID uuid.UUID,
+		status *wcpoppy.Status,
+		blockedClientIDs *[]string,
+	) (*wcpoppy.WebhookMessage, error)
+	WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
 
 	WebchatSessionGet(ctx context.Context, a *auth.AuthIdentity, sessionID uuid.UUID) (*wcsession.WebhookMessage, error)
 	WebchatSessionList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string, widgetID uuid.UUID) ([]*wcsession.WebhookMessage, error)

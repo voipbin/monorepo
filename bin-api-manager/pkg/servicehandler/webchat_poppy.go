@@ -1,0 +1,251 @@
+package servicehandler
+
+import (
+	"context"
+
+	"monorepo/bin-api-manager/models/auth"
+	"monorepo/bin-api-manager/pkg/serviceerrors"
+
+	amagent "monorepo/bin-agent-manager/models/agent"
+
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+
+	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
+)
+
+// poppyGet reads the poppy of the customer. The request is scoped to the customer,
+// and the result is checked again here, so that the tenant isolation does not rest
+// on the stored resource alone: a poppy of another customer and a deleted poppy
+// are both reported as not found.
+func (h *serviceHandler) poppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "poppyGet",
+		"customer_id": customerID,
+		"poppy_id":    id,
+	})
+
+	res, err := h.reqHandler.WebchatV1PoppyGet(ctx, customerID, id)
+	if err != nil {
+		log.Errorf("Could not get the poppy info. err: %v", err)
+		return nil, err
+	}
+
+	if res.CustomerID != customerID || res.TMDelete != nil {
+		log.Info("The poppy does not belong to the customer or is deleted.")
+		return nil, serviceerrors.ErrNotFound
+	}
+
+	return res, nil
+}
+
+// poppyCheckFlows verifies that each referenced flow belongs to the customer.
+// The session flow is checked first. The nil uuid means no flow and is skipped.
+func (h *serviceHandler) poppyCheckFlows(ctx context.Context, customerID uuid.UUID, sessionFlowID uuid.UUID, messageFlowID uuid.UUID) error {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "poppyCheckFlows",
+		"customer_id": customerID,
+	})
+
+	for _, flowID := range []uuid.UUID{sessionFlowID, messageFlowID} {
+		if flowID == uuid.Nil {
+			continue
+		}
+
+		f, err := h.flowGet(ctx, flowID)
+		if err != nil {
+			log.Errorf("Could not get the flow. flow_id: %s, err: %v", flowID, err)
+			return err
+		}
+
+		if f.CustomerID != customerID {
+			log.Infof("The flow does not belong to the customer. flow_id: %s", flowID)
+			return serviceerrors.ErrPermissionDenied
+		}
+	}
+
+	return nil
+}
+
+// poppyAllowed returns the permission error when the caller is not a customer admin or manager.
+func (h *serviceHandler) poppyAllowed(ctx context.Context, a *auth.AuthIdentity) error {
+	if a.IsDirect() {
+		return serviceerrors.ErrDirectAccessNotSupported
+	}
+
+	if !h.hasPermission(ctx, a, a.CustomerID, amagent.PermissionCustomerAdmin|amagent.PermissionCustomerManager) {
+		return serviceerrors.ErrPermissionDenied
+	}
+
+	return nil
+}
+
+// WebchatPoppyGet sends a request to webchat-manager to get the poppy.
+func (h *serviceHandler) WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "WebchatPoppyGet",
+		"customer_id": a.CustomerID,
+		"username":    a.DisplayName(),
+		"poppy_id":    poppyID,
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	tmp, err := h.poppyGet(ctx, a.CustomerID, poppyID)
+	if err != nil {
+		return nil, err
+	}
+
+	return tmp.ConvertWebhookMessage(), nil
+}
+
+// WebchatPoppyList sends a request to webchat-manager to get a list of poppies.
+func (h *serviceHandler) WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*wcpoppy.WebhookMessage, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "WebchatPoppyList",
+		"customer_id": a.CustomerID,
+		"username":    a.DisplayName(),
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	if token == "" {
+		token = h.utilHandler.TimeGetCurTime()
+	}
+
+	filters := map[wcpoppy.Field]any{
+		wcpoppy.FieldCustomerID: a.CustomerID,
+		wcpoppy.FieldDeleted:    false,
+	}
+
+	tmps, err := h.reqHandler.WebchatV1PoppyList(ctx, token, size, filters)
+	if err != nil {
+		log.Errorf("Could not get poppies from the webchat-manager. err: %v", err)
+		return nil, err
+	}
+
+	res := []*wcpoppy.WebhookMessage{}
+	for _, tmp := range tmps {
+		res = append(res, tmp.ConvertWebhookMessage())
+	}
+
+	return res, nil
+}
+
+// WebchatPoppyCreate sends a request to webchat-manager to create a poppy.
+func (h *serviceHandler) WebchatPoppyCreate(
+	ctx context.Context,
+	a *auth.AuthIdentity,
+	name string,
+	slug string,
+	organizationName string,
+	agentDescription string,
+	domains []string,
+	sessionFlowID uuid.UUID,
+	messageFlowID uuid.UUID,
+) (*wcpoppy.WebhookMessage, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "WebchatPoppyCreate",
+		"customer_id": a.CustomerID,
+		"username":    a.DisplayName(),
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	// A flow of another customer would let this customer start that flow through the poppy.
+	if err := h.poppyCheckFlows(ctx, a.CustomerID, sessionFlowID, messageFlowID); err != nil {
+		return nil, err
+	}
+
+	tmp, err := h.reqHandler.WebchatV1PoppyCreate(ctx, a.CustomerID, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	if err != nil {
+		log.Errorf("Could not create the poppy. err: %v", err)
+		return nil, err
+	}
+	log.WithField("poppy", tmp).Debug("Created a new poppy.")
+
+	return tmp.ConvertWebhookMessage(), nil
+}
+
+// WebchatPoppyUpdate sends a request to webchat-manager to update the poppy.
+func (h *serviceHandler) WebchatPoppyUpdate(
+	ctx context.Context,
+	a *auth.AuthIdentity,
+	poppyID uuid.UUID,
+	name string,
+	organizationName string,
+	agentDescription string,
+	domains []string,
+	sessionFlowID uuid.UUID,
+	messageFlowID uuid.UUID,
+	status *wcpoppy.Status,
+	blockedClientIDs *[]string,
+) (*wcpoppy.WebhookMessage, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "WebchatPoppyUpdate",
+		"customer_id": a.CustomerID,
+		"username":    a.DisplayName(),
+		"poppy_id":    poppyID,
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	// The pre-read comes before any change: another customer's poppy and a deleted
+	// poppy end here as not found, and no changing request is sent.
+	if _, err := h.poppyGet(ctx, a.CustomerID, poppyID); err != nil {
+		return nil, err
+	}
+
+	if err := h.poppyCheckFlows(ctx, a.CustomerID, sessionFlowID, messageFlowID); err != nil {
+		return nil, err
+	}
+
+	tmp, err := h.reqHandler.WebchatV1PoppyUpdate(ctx, a.CustomerID, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	if err != nil {
+		log.Errorf("Could not update the poppy. err: %v", err)
+		return nil, err
+	}
+	log.WithField("poppy", tmp).Debugf("Updated poppy. poppy_id: %s", tmp.ID)
+
+	return tmp.ConvertWebhookMessage(), nil
+}
+
+// WebchatPoppyDelete sends a request to webchat-manager to delete the poppy.
+func (h *serviceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "WebchatPoppyDelete",
+		"customer_id": a.CustomerID,
+		"username":    a.DisplayName(),
+		"poppy_id":    poppyID,
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	if _, err := h.poppyGet(ctx, a.CustomerID, poppyID); err != nil {
+		return nil, err
+	}
+
+	tmp, err := h.reqHandler.WebchatV1PoppyDelete(ctx, a.CustomerID, poppyID)
+	if err != nil {
+		log.Errorf("Could not delete the poppy. err: %v", err)
+		return nil, err
+	}
+	log.WithField("poppy", tmp).Debugf("Deleted poppy. poppy_id: %s", tmp.ID)
+
+	return tmp.ConvertWebhookMessage(), nil
+}

@@ -75,6 +75,7 @@ What you can build
    talk
    conversation
    webchat
+   poppy
 
 .. toctree::
    :maxdepth: 2
