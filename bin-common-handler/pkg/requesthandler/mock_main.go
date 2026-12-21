@@ -8920,10 +8920,10 @@ func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppyDelete(ctx, customerID, 
 }
 
 // WebchatV1PoppyDocumentsGenerate mocks base method.
-func (m *MockRequestHandler) WebchatV1PoppyDocumentsGenerate(ctx context.Context, customerID, id uuid.UUID, domain string) (*poppy.Documents, error) {
+func (m *MockRequestHandler) WebchatV1PoppyDocumentsGenerate(ctx context.Context, customerID, id uuid.UUID, domain string) (*poppy0.Documents, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "WebchatV1PoppyDocumentsGenerate", ctx, customerID, id, domain)
-	ret0, _ := ret[0].(*poppy.Documents)
+	ret0, _ := ret[0].(*poppy0.Documents)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -8935,10 +8935,10 @@ func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppyDocumentsGenerate(ctx, c
 }
 
 // WebchatV1PoppyDomainCheck mocks base method.
-func (m *MockRequestHandler) WebchatV1PoppyDomainCheck(ctx context.Context, customerID, id uuid.UUID) (*poppy.DomainCheckResult, error) {
+func (m *MockRequestHandler) WebchatV1PoppyDomainCheck(ctx context.Context, customerID, id uuid.UUID) (*poppy0.DomainCheckResult, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "WebchatV1PoppyDomainCheck", ctx, customerID, id)
-	ret0, _ := ret[0].(*poppy.DomainCheckResult)
+	ret0, _ := ret[0].(*poppy0.DomainCheckResult)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
@@ -8995,10 +8995,10 @@ func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppyList(ctx, pageToken, pag
 }
 
 // WebchatV1PoppyPublicState mocks base method.
-func (m *MockRequestHandler) WebchatV1PoppyPublicState(ctx context.Context, slug string) (*poppy.PublicState, error) {
+func (m *MockRequestHandler) WebchatV1PoppyPublicState(ctx context.Context, slug string) (*poppy0.PublicState, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "WebchatV1PoppyPublicState", ctx, slug)
-	ret0, _ := ret[0].(*poppy.PublicState)
+	ret0, _ := ret[0].(*poppy0.PublicState)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
