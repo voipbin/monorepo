@@ -262,4 +262,15 @@ func Test_SendRedacted_createFails(t *testing.T) {
 	if !lg.HasLevel(logrus.ErrorLevel) {
 		t.Errorf("Wrong match. expect: an error log line to check")
 	}
+
+	// the log of the send names the redacted function, and the line of the failed create is written by it
+	found := false
+	for _, e := range lg.Entries() {
+		if strings.HasPrefix(e.Message, "Could not create a new message") && e.Data["func"] == "SendRedacted" {
+			found = true
+		}
+	}
+	if !found {
+		t.Errorf("Wrong match. expect: the failed create logged by SendRedacted, got: %s", lg.Dump())
+	}
 }
