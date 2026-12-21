@@ -679,32 +679,32 @@
 <p>This page describes how to manage the configuration. The management API only stores and returns the configuration; it does not publish anything by itself.</p>
 <section id="create-a-poppy">
 <h2>Create a Poppy<a class="headerlink" href="#create-a-poppy" title="Link to this heading">¶</a></h2>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/poppies?token=&lt;your-token&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data &#39;{
-        &quot;name&quot;: &quot;Acme support agent access&quot;,
-        &quot;slug&quot;: &quot;acme-support&quot;,
-        &quot;organization_name&quot;: &quot;Acme Corporation&quot;,
-        &quot;agent_description&quot;: &quot;Ask about orders, returns and opening hours.&quot;,
-        &quot;domains&quot;: [&quot;www.example.com&quot;],
-        &quot;session_flow_id&quot;: &quot;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&quot;,
-        &quot;message_flow_id&quot;: &quot;bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb&quot;
-    }&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST 'https://api.voipbin.net/v1.0/poppies?token=&lt;your-token&gt;' \
+    --header 'Content-Type: application/json' \
+    --data '{
+        "name": "Acme support agent access",
+        "slug": "acme-support",
+        "organization_name": "Acme Corporation",
+        "agent_description": "Ask about orders, returns and opening hours.",
+        "domains": ["www.example.com"],
+        "session_flow_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+        "message_flow_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+    }'
 
 {
-    &quot;id&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot;,
-    &quot;customer_id&quot;: &quot;7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d&quot;,
-    &quot;name&quot;: &quot;Acme support agent access&quot;,
-    &quot;slug&quot;: &quot;acme-support&quot;,
-    &quot;status&quot;: &quot;active&quot;,
-    &quot;organization_name&quot;: &quot;Acme Corporation&quot;,
-    &quot;agent_description&quot;: &quot;Ask about orders, returns and opening hours.&quot;,
-    &quot;domains&quot;: [&quot;www.example.com&quot;],
-    &quot;session_flow_id&quot;: &quot;aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa&quot;,
-    &quot;message_flow_id&quot;: &quot;bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb&quot;,
-    &quot;domain_status&quot;: &quot;unverified&quot;,
-    &quot;blocked_client_ids&quot;: [],
-    &quot;tm_create&quot;: &quot;2026-01-15T09:30:00.000000Z&quot;
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "customer_id": "7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d",
+    "name": "Acme support agent access",
+    "slug": "acme-support",
+    "status": "active",
+    "organization_name": "Acme Corporation",
+    "agent_description": "Ask about orders, returns and opening hours.",
+    "domains": ["www.example.com"],
+    "session_flow_id": "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa",
+    "message_flow_id": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb",
+    "domain_status": "unverified",
+    "blocked_client_ids": [],
+    "tm_create": "2026-01-15T09:30:00.000000Z"
 }
 </pre></div>
 </div>
@@ -721,9 +721,9 @@
 </section>
 <section id="list-get-and-delete">
 <h2>List, get and delete<a class="headerlink" href="#list-get-and-delete" title="Link to this heading">¶</a></h2>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/v1.0/poppies?token=&lt;your-token&gt;&amp;page_size=20&#39;
-$ curl --request GET &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;&#39;
-$ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET 'https://api.voipbin.net/v1.0/poppies?token=&lt;your-token&gt;&amp;page_size=20'
+$ curl --request GET 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;'
+$ curl --request DELETE 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;'
 </pre></div>
 </div>
 <p>The list returns the Poppies of your customer, newest first, without the deleted ones. <code class="docutils literal notranslate"><span class="pre">page_size</span></code> is 1 to 100 and a value outside that range is corrected to 100. Pass the <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> of a response as <code class="docutils literal notranslate"><span class="pre">page_token</span></code> to read the next page; a token that is not a valid timestamp is refused with the reason <code class="docutils literal notranslate"><span class="pre">POPPY_PAGE_TOKEN_INVALID</span></code>.</p>
@@ -732,14 +732,14 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 </section>
 <section id="update-a-poppy">
 <h2>Update a Poppy<a class="headerlink" href="#update-a-poppy" title="Link to this heading">¶</a></h2>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request PUT &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data &#39;{
-        &quot;name&quot;: &quot;Acme support agent access&quot;,
-        &quot;organization_name&quot;: &quot;Acme Corporation&quot;,
-        &quot;domains&quot;: [&quot;www.example.com&quot;],
-        &quot;status&quot;: &quot;inactive&quot;
-    }&#39;
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request PUT 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;' \
+    --header 'Content-Type: application/json' \
+    --data '{
+        "name": "Acme support agent access",
+        "organization_name": "Acme Corporation",
+        "domains": ["www.example.com"],
+        "status": "inactive"
+    }'
 </pre></div>
 </div>
 <p><code class="docutils literal notranslate"><span class="pre">PUT</span></code> follows two rules:</p>

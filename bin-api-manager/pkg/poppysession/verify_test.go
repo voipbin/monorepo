@@ -321,6 +321,9 @@ func Test_Verify_refusedBeforeLookup(t *testing.T) {
 		{"jti too long", func(*testAgent) buildOpts {
 			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["jti"] = longValue }}
 		}, nil},
+		{"agent_id over 256", func(*testAgent) buildOpts {
+			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["agent_id"] = longValue }}
+		}, nil},
 		{"agent_id is a number", func(*testAgent) buildOpts {
 			return buildOpts{sessClaims: func(c jwt.MapClaims) { c["agent_id"] = 7 }}
 		}, nil},

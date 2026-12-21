@@ -45,7 +45,7 @@ A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not
 
 Reading events
 --------------
-``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. A request for ``text/event-stream`` is answered with JSON as well. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
+``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A process holds at most 256 requests that wait at the same time; a request over that limit is answered at once, as if ``wait`` were 0. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. A request for ``text/event-stream`` is answered with JSON as well. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
 
 Which Flow answers
 ------------------
@@ -53,7 +53,7 @@ The first message of a conversation, which is sent with the request that starts 
 
 Requests for a person
 ---------------------
-``handoff`` is always accepted. When no person is available the conversation returns to ``handoff`` ``none`` and a message tells the agent why.
+``handoff`` is accepted unless one of the errors below applies (for example ``conversation_closed``). When no person is available the conversation returns to ``handoff`` ``none`` and a message tells the agent why.
 
 The Poppy-Session header
 ------------------------
@@ -88,7 +88,7 @@ An error is ``{"error": "<code>"}`` with an optional ``error_description``.
      - The body, an id or a query value is malformed.
    * - ``invalid_cursor``
      - 400
-     - The ``cursor`` is not a cursor of the conversation.
+     - The ``cursor`` is not a cursor of the conversation, or is longer than 256 bytes.
    * - ``conversation_not_found``
      - 404
      - The conversation does not exist or belongs to someone else.

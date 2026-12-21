@@ -123,6 +123,12 @@ func (v *verifier) agentKeys(ctx context.Context, clientID string, kid string) (
 	return keys, nil
 }
 
+// hostSlotKey returns the name that the per host slots count under: the host in lower case without the
+// trailing dot, so that every notation of one host shares the limit.
+func hostSlotKey(u *url.URL) string {
+	return strings.TrimSuffix(strings.ToLower(u.Hostname()), ".")
+}
+
 func hasKID(keys []poppy.AgentKey, kid string) bool {
 	for _, k := range keys {
 		if k.KID == kid {
@@ -164,7 +170,7 @@ func (v *verifier) fetchAndStore(ctx context.Context, clientID string, prior *po
 	}
 
 	slotCtx, slotCancel := context.WithTimeout(ctx, v.slotWait)
-	release, err := v.limit.acquire(slotCtx, strings.TrimSuffix(strings.ToLower(u.Hostname()), "."), prior != nil)
+	release, err := v.limit.acquire(slotCtx, hostSlotKey(u), prior != nil)
 	slotCancel()
 	if err != nil {
 		return nil, err

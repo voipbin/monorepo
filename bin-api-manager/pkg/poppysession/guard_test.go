@@ -67,6 +67,8 @@ func Test_isAllowedIP(t *testing.T) {
 		// refused: IPv6 ranges
 		{"::2", false},
 		{"64:ff9b::808:808", false},
+		{"::ffff:0:7f00:1", false},
+		{"::ffff:0:808:808", false},
 		{"64:ff9b:1::1", false},
 		{"100::1", false},
 		{"2001::1", false},

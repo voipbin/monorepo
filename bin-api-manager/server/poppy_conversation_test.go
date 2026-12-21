@@ -338,8 +338,10 @@ func Test_PoppyConversation_inputErrors(t *testing.T) {
 		{"wait is empty", "POST", convBase + "?wait=", good, 400, "invalid_request"},
 		{"wait is repeated", "POST", convBase + "?wait=1&wait=2", good, 400, "invalid_request"},
 		{"wait is an exponent", "POST", convBase + "?wait=1e3", good, 400, "invalid_request"},
-		{"cursor over 256", "POST", convBase + "?cursor=" + strings.Repeat("a", 257), good, 400, "invalid_request"},
-		{"cursor repeated", "GET", convBase + "/" + convID + "/events?cursor=a&cursor=b", "", 400, "invalid_request"},
+		{"cursor over 256", "POST", convBase + "?cursor=" + strings.Repeat("a", 257), good, 400, "invalid_cursor"},
+		{"id in another case", "POST", convBase, `{"ID":"r","message":{"text":"x","author":{"type":"agent"}}}`, 400, "invalid_request"},
+		{"id only in another case next to a valid one is ignored", "POST", convBase + "/" + convID + "/messages", `{"id":"r","ID":"b!","Message":{"text":"x"}}`, 400, "invalid_request"},
+		{"cursor repeated", "GET", convBase + "/" + convID + "/events?cursor=a&cursor=b", "", 400, "invalid_cursor"},
 		{"events wait is a fraction", "GET", convBase + "/" + convID + "/events?wait=0.5", "", 400, "invalid_request"},
 		{"events id that is not a uuid", "GET", convBase + "/abc/events", "", 404, "conversation_not_found"},
 	}

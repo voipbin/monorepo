@@ -587,6 +587,13 @@ func Test_agentKey(t *testing.T) {
 		{"unknown type", mut(good, "kty", "oct"), false},
 		{"curve P-384", mut(good, "crv", "P-384"), false},
 		{"point off the curve", mut(good, "y", coord([]byte{1})), false},
+		{"x with bits after the data", func() map[string]any {
+			k := mut(good, "x", nil)
+			x := good["x"].(string)
+			const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
+			k["x"] = x[:len(x)-1] + string(alphabet[strings.IndexByte(alphabet, x[len(x)-1])^1])
+			return k
+		}(), false},
 		{"RSA 1024", rsaJWK("k5", &small.PublicKey), false},
 		{"RSA modulus over 4096 bits", mut(goodRSA, "n", base64Raw(bigN)), false},
 		{"RSA exponent 1", mut(goodRSA, "e", base64Raw([]byte{1})), false},
@@ -684,4 +691,41 @@ func Test_Verify_redirectNotFollowed(t *testing.T) {
 			}
 		})
 	}
+}
+
+func Test_hostSlotKey(t *testing.T) {
+	tests := []struct {
+		raw string
+
+		expectRes string
+	}{
+		{"https://example.com/a.json", "example.com"},
+		{"https://EXAMPLE.com/a.json", "example.com"},
+		{"https://example.com./a.json", "example.com"},
+		{"https://Example.COM.:443/a.json", "example.com"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.raw, func(t *testing.T) {
+			u, err := validateClientID(tt.raw)
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if got := hostSlotKey(u); got != tt.expectRes {
+				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, got)
+			}
+		})
+	}
+}
+
+func Test_Verify_responseHeaderTooLarge(t *testing.T) {
+	a := newTestAgent(t)
+	a.setMeta(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("X-Pad", strings.Repeat("a", 20<<10))
+		a.writeJSON(w, map[string]any{"client_id": testClientID, "jwks_uri": testJWKSURI})
+	})
+	v := a.verifier(Options{})
+
+	_, err := v.Verify(context.Background(), a.input(a.build(buildOpts{})))
+	assertLookupFailure(t, err)
 }

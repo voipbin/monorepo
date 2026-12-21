@@ -37,12 +37,42 @@ func (h *PoppyPublicServer) RegisterConversationRoutes(app gin.IRouter, limit gi
 	conversations.POST("/:slug/conversations/:id/close", h.PostConversationClose)
 }
 
-// poppyBody is the part of a request body that every POST has.
+// poppyBody is the part of a request body that every POST has. The keys are read with their exact case.
 type poppyBody struct {
-	ID                   string          `json:"id"`
-	Message              json.RawMessage `json:"message"`
-	ParentConversationID *string         `json:"parent_conversation_id"`
-	UserRequestedEventID string          `json:"user_requested_event_id"`
+	ID                   string
+	Message              json.RawMessage
+	ParentConversationID *string
+	UserRequestedEventID string
+}
+
+// poppyBodyParse reads the body: a JSON object whose `id` is a string. Other members are read when they are
+// present and have the right type.
+func poppyBodyParse(raw []byte) (*poppyBody, error) {
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil || m == nil {
+		return nil, errors.New("the body is not a JSON object")
+	}
+
+	var res poppyBody
+	if err := json.Unmarshal(m["id"], &res.ID); err != nil {
+		return nil, errors.New("id is not a string")
+	}
+	res.Message = m["message"]
+
+	if v, ok := m["parent_conversation_id"]; ok && string(v) != "null" {
+		var parent string
+		if err := json.Unmarshal(v, &parent); err != nil {
+			return nil, errors.New("parent_conversation_id is not a string")
+		}
+		res.ParentConversationID = &parent
+	}
+	if v, ok := m["user_requested_event_id"]; ok && string(v) != "null" {
+		if err := json.Unmarshal(v, &res.UserRequestedEventID); err != nil {
+			return nil, errors.New("user_requested_event_id is not a string")
+		}
+	}
+
+	return &res, nil
 }
 
 // poppyRequest is a request that passed the Session check and the input checks.
@@ -220,8 +250,8 @@ func (h *PoppyPublicServer) poppyPrepare(c *gin.Context, suffix string, create b
 		return nil, false
 	}
 
-	var body poppyBody
-	if errParse := json.Unmarshal(raw, &body); errParse != nil || !poppy.IsID(body.ID) {
+	body, errParse := poppyBodyParse(raw)
+	if errParse != nil || !poppy.IsID(body.ID) {
 		abortPoppy(c, poppy.NewErrorf(poppy.CodeInvalidRequest, "the body must be a JSON object with an id"))
 		return nil, false
 	}
@@ -361,7 +391,7 @@ func poppyQuery(c *gin.Context) (cursor string, wait time.Duration, hasWait bool
 
 	if values, ok := query["cursor"]; ok {
 		if len(values) != 1 || len(values[0]) > poppy.CursorMaxBytes {
-			return "", 0, false, poppy.NewErrorf(poppy.CodeInvalidRequest, "cursor is not valid")
+			return "", 0, false, poppy.NewErrorf(poppy.CodeInvalidCursor, "cursor is not valid")
 		}
 		cursor = values[0]
 	}
