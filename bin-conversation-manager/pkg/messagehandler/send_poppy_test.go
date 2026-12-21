@@ -54,6 +54,24 @@ func Test_sendPoppy(t *testing.T) {
 		}
 	})
 
+	t.Run("Send dispatches a poppy conversation to sendPoppy", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+		h, m := newSendErrorHandler(mc)
+		cv := newPoppyConversation()
+
+		m.db.EXPECT().PoppyStateGet(gomock.Any(), cv.ID).Return(&poppy.State{ConversationID: cv.ID, Responder: poppy.ResponderAgent}, nil)
+		m.util.EXPECT().UUIDCreate().Return(testSendMessageID)
+		m.db.EXPECT().PoppyWrite(gomock.Any(), gomock.Any()).Return(nil)
+		m.db.EXPECT().MessageGet(gomock.Any(), testSendMessageID).Return(&message.Message{Text: "answer"}, nil)
+		m.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), message.EventTypeMessageCreated, gomock.Any())
+
+		res, err := h.Send(context.Background(), cv, "answer", nil)
+		if err != nil || res.Text != "answer" {
+			t.Fatalf("Wrong match. got: %v, %v", res, err)
+		}
+	})
+
 	tests := []struct {
 		name   string
 		state  func() (*poppy.State, error)

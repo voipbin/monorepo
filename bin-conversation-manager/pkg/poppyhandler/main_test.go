@@ -3,8 +3,10 @@ package poppyhandler
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -149,6 +151,40 @@ func Test_Create(t *testing.T) {
 	}
 	if w.Parent != nil {
 		t.Errorf("Wrong match. expect: no parent change")
+	}
+}
+
+func Test_Create_longValues(t *testing.T) {
+	e := newTestEnv(t)
+	owner := testOwner()
+	owner.UserID = strings.Repeat("u", poppy.UserIDMaxBytes)
+	requestID := strings.Repeat("r", poppy.RequestIDMaxBytes)
+	var w *poppy.Write
+
+	e.expectNewRequest()
+	e.expectWrite(&w, nil)
+	e.db.EXPECT().ConversationGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*conversation.Conversation, error) {
+		return testConversation(id), nil
+	})
+	e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*message.Message, error) {
+		return &message.Message{Identity: commonidentity.Identity{ID: id, CustomerID: testCustomerID}}, nil
+	})
+	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, conversation.EventTypeConversationCreated, gomock.Any())
+	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, message.EventTypeMessageCreated, gomock.Any())
+	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+
+	if _, err := e.h.Create(context.Background(), owner, requestID, "h", testFlowID, uuid.Nil, "", &poppy.Message{Text: "hello"}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	if got := utf8.RuneCountInString(w.NewConversation.Name); got != 255 {
+		t.Errorf("Wrong name length. expect: 255, got: %d", got)
+	}
+	if got := len(w.Message.TransactionID); got != 255 {
+		t.Errorf("Wrong transaction id length. expect: 255, got: %d", got)
+	}
+	if w.Request.RequestID != requestID || w.NewState.UserID != owner.UserID || w.Self.Events[0].Message.ID != requestID {
+		t.Errorf("Wrong match. the full request id and user id must be kept. got: %+v", w.Request)
 	}
 }
 

@@ -22,6 +22,19 @@ import (
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
 )
 
+// columnMaxChars is the length of the varchar(255) columns that hold the request id and the name.
+const columnMaxChars = 255
+
+// fitColumn cuts a value to the length of a varchar(255) column. The full request id and the full user id
+// stay in the request record and the state row.
+func fitColumn(s string) string {
+	r := []rune(s)
+	if len(r) <= columnMaxChars {
+		return s
+	}
+	return string(r[:columnMaxChars])
+}
+
 // newUserMessage returns the message row of a message of the user.
 func newUserMessage(cv *conversation.Conversation, messageID uuid.UUID, requestID string, text string) *message.Message {
 	source, destination := messagehandler.DeriveEndpoints(cv, message.DirectionIncoming)
@@ -34,7 +47,7 @@ func newUserMessage(cv *conversation.Conversation, messageID uuid.UUID, requestI
 		ReferenceID:    messageID,
 		Source:         source,
 		Destination:    destination,
-		TransactionID:  requestID,
+		TransactionID:  fitColumn(requestID),
 		Text:           text,
 	}
 }
@@ -84,6 +97,7 @@ func (h *poppyHandler) Create(
 		self := commonaddress.Address{Type: commonaddress.TypePoppy, Target: owner.PoppyID.String()}
 		peer := commonaddress.Address{Type: commonaddress.TypePoppy, Target: owner.UserID}
 		name, detail := convtitle.Build(conversation.TypePoppy, peer)
+		name = fitColumn(name)
 		cv := &conversation.Conversation{
 			Identity: commonidentity.Identity{ID: id, CustomerID: owner.CustomerID},
 			Owner:    commonidentity.Owner{OwnerType: commonidentity.OwnerTypeNone, OwnerID: uuid.Nil},

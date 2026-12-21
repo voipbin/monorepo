@@ -3,6 +3,7 @@
 package poppy
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -196,6 +197,14 @@ type Message struct {
 	Extensions  json.RawMessage `json:"extensions,omitempty"`
 }
 
+// dropNull treats a json null the same as an absent field.
+func dropNull(raw json.RawMessage) json.RawMessage {
+	if string(bytes.TrimSpace(raw)) == "null" {
+		return nil
+	}
+	return raw
+}
+
 func isJSONObject(raw json.RawMessage) bool {
 	if len(raw) == 0 {
 		return true
@@ -206,6 +215,10 @@ func isJSONObject(raw json.RawMessage) bool {
 
 // Validate validates a message sent by the user. It also normalizes the fields the server owns.
 func (m *Message) Validate(requestID string) error {
+	m.Data = dropNull(m.Data)
+	m.Context = dropNull(m.Context)
+	m.Extensions = dropNull(m.Extensions)
+
 	if len(m.Text) == 0 && len(m.Data) == 0 && len(m.Context) == 0 && len(m.Extensions) == 0 {
 		return fmt.Errorf("a message needs text, data, context or extensions")
 	}
