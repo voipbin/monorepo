@@ -11,4 +11,5 @@ Let a customer's personal AI agents talk to your company through the Personal Ag
    :maxdepth: 2
 
    poppy_overview
+   poppy_publishing
    poppy_struct_poppy

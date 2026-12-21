@@ -2789,6 +2789,27 @@ components:
         - WebchatManagerPoppyDomainStatusFailed
       example: "unverified"
 
+    WebchatManagerPoppyDocuments:
+      type: object
+      description: "The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish."
+      required:
+        - domain
+        - poppy_json
+        - oauth_protected_resource
+      properties:
+        domain:
+          type: string
+          description: "The domain the documents are for. One of the `domains` values returned from the `GET /poppies/{id}` response."
+          example: "support.example.com"
+        poppy_json:
+          type: string
+          description: "The content of the document published at `/.well-known/poppy.json` on the domain."
+          example: "{\"version\":\"1.0\"}\n"
+        oauth_protected_resource:
+          type: string
+          description: "The content of the document published at `/.well-known/oauth-protected-resource` on the domain."
+          example: "{\"resource\":\"https://support.example.com\"}\n"
+
     WebchatManagerPoppy:
       type: object
       description: "A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer."
@@ -10363,6 +10384,10 @@ paths:
     $ref: './paths/poppies/main.yaml'
   /poppies/{id}:
     $ref: './paths/poppies/id.yaml'
+  /poppies/{id}/domains/{domain}/documents:
+    $ref: './paths/poppies/id_documents.yaml'
+  /poppies/{id}/domains/{domain}/documents/{name}:
+    $ref: './paths/poppies/id_documents_name.yaml'
 
   /webchat_widgets:
     $ref: './paths/webchat_widgets/main.yaml'

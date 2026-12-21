@@ -5016,6 +5016,145 @@
         }
       }
     },
+    "/poppies/{id}/domains/{domain}/documents": {
+      "get": {
+        "summary": "Get the documents to publish on a domain of a poppy.",
+        "description": "Returns the two documents the customer publishes on one domain of the poppy: `poppy.json` (at `/.well-known/poppy.json`) and the OAuth protected resource metadata (at `/.well-known/oauth-protected-resource`). Each document is returned as the exact text to publish.\n\nThe `domain` must be one of the domains of the poppy. The poppy may be active or inactive. A poppy of another customer, a deleted poppy and an unknown ID are all reported as not found.\n\nOnly a customer admin or a customer manager can call this endpoint.\n",
+        "tags": [
+          "Poppy"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+          },
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 253,
+              "example": "support.example.com"
+            },
+            "description": "A domain of the poppy. One of the `domains` values returned from the `GET /poppies/{id}` response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The documents of the domain.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebchatManagerPoppyDocuments"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/poppies/{id}/domains/{domain}/documents/{name}": {
+      "get": {
+        "summary": "Download one document to publish on a domain of a poppy.",
+        "description": "Returns one document as a file, with the exact bytes the customer publishes. `name` selects the document: `poppy.json` is published at `/.well-known/poppy.json`, and `oauth-protected-resource` is published at `/.well-known/oauth-protected-resource`.\n\nThe `domain` must be one of the domains of the poppy. The poppy may be active or inactive. A poppy of another customer, a deleted poppy and an unknown ID are all reported as not found.\n\nOnly a customer admin or a customer manager can call this endpoint.\n",
+        "tags": [
+          "Poppy"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+          },
+          {
+            "name": "domain",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 253,
+              "example": "support.example.com"
+            },
+            "description": "A domain of the poppy. One of the `domains` values returned from the `GET /poppies/{id}` response."
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "poppy.json",
+                "oauth-protected-resource"
+              ],
+              "example": "poppy.json"
+            },
+            "description": "The document to download."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document, as a file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "description": "The document as published. Its members are defined by the Personal Agent Protocol."
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/webchat_widgets": {
       "get": {
         "summary": "Get a list of webchat widgets.",
@@ -31122,6 +31261,32 @@
           "WebchatManagerPoppyDomainStatusFailed"
         ],
         "example": "unverified"
+      },
+      "WebchatManagerPoppyDocuments": {
+        "type": "object",
+        "description": "The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish.",
+        "required": [
+          "domain",
+          "poppy_json",
+          "oauth_protected_resource"
+        ],
+        "properties": {
+          "domain": {
+            "type": "string",
+            "description": "The domain the documents are for. One of the `domains` values returned from the `GET /poppies/{id}` response.",
+            "example": "support.example.com"
+          },
+          "poppy_json": {
+            "type": "string",
+            "description": "The content of the document published at `/.well-known/poppy.json` on the domain.",
+            "example": "{\"version\":\"1.0\"}\n"
+          },
+          "oauth_protected_resource": {
+            "type": "string",
+            "description": "The content of the document published at `/.well-known/oauth-protected-resource` on the domain.",
+            "example": "{\"resource\":\"https://support.example.com\"}\n"
+          }
+        }
       },
       "WebchatManagerPoppy": {
         "type": "object",

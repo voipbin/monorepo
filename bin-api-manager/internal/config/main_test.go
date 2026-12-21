@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"github.com/spf13/viper"
 )
 
 // postBootstrapRuns makes the prometheus endpoint of TestPostBootstrap unique for
@@ -249,4 +250,37 @@ func TestInitLog(t *testing.T) {
 		}
 	}()
 	initLog()
+}
+
+func Test_Bootstrap_poppyPublicRateLimit(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+
+		expectRPS   float64
+		expectBurst int
+	}{
+		{"defaults", nil, 10, 20},
+		{"override", map[string]string{"RATE_LIMIT_POPPY_PUBLIC_RPS": "3.5", "RATE_LIMIT_POPPY_PUBLIC_BURST": "7"}, 3.5, 7},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for k, v := range tt.env {
+				t.Setenv(k, v)
+			}
+
+			cmd := &cobra.Command{Use: "test"}
+			if err := Bootstrap(cmd); err != nil {
+				t.Fatalf("Bootstrap() returned error: %v", err)
+			}
+
+			if got := viper.GetFloat64("rate_limit_poppy_public_rps"); got != tt.expectRPS {
+				t.Errorf("Wrong rps. expect: %v, got: %v", tt.expectRPS, got)
+			}
+			if got := viper.GetInt("rate_limit_poppy_public_burst"); got != tt.expectBurst {
+				t.Errorf("Wrong burst. expect: %v, got: %v", tt.expectBurst, got)
+			}
+		})
+	}
 }

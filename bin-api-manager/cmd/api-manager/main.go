@@ -299,6 +299,10 @@ func runListenHTTP(serviceHandler servicehandler.ServiceHandler, rateLimiter rat
 		})
 	})
 
+	// Public (unauthenticated) Poppy issuer routes. Both route groups share one
+	// per-IP rate limiter instance.
+	server.NewPoppyPublicServer(serviceHandler).RegisterRoutes(app, middleware.RateLimit("poppy_public", cfg.RateLimitPoppyPublicRPS, cfg.RateLimitPoppyPublicBurst))
+
 	// register basic services
 	app.GET("/ping", service.GetPing)
 	auth := app.Group("/auth")

@@ -1,0 +1,56 @@
+get:
+  summary: Download one document to publish on a domain of a poppy.
+  description: |
+    Returns one document as a file, with the exact bytes the customer publishes. `name` selects the document: `poppy.json` is published at `/.well-known/poppy.json`, and `oauth-protected-resource` is published at `/.well-known/oauth-protected-resource`.
+
+    The `domain` must be one of the domains of the poppy. The poppy may be active or inactive. A poppy of another customer, a deleted poppy and an unknown ID are all reported as not found.
+
+    Only a customer admin or a customer manager can call this endpoint.
+  tags:
+    - Poppy
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+    - name: domain
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 253
+        example: "support.example.com"
+      description: "A domain of the poppy. One of the `domains` values returned from the `GET /poppies/{id}` response."
+    - name: name
+      in: path
+      required: true
+      schema:
+        type: string
+        enum:
+          - poppy.json
+          - oauth-protected-resource
+        example: "poppy.json"
+      description: "The document to download."
+  responses:
+    '200':
+      description: The document, as a file.
+      content:
+        application/json:
+          schema:
+            type: object
+            description: "The document as published. Its members are defined by the Personal Agent Protocol."
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '500':
+      $ref: '#/components/responses/InternalError'

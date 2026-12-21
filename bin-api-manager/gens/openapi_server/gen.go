@@ -4381,6 +4381,24 @@ func (e PutMcpserversIdJSONBodyStatus) Valid() bool {
 	}
 }
 
+// Defines values for GetPoppiesIdDomainsDomainDocumentsNameParamsName.
+const (
+	OauthProtectedResource GetPoppiesIdDomainsDomainDocumentsNameParamsName = "oauth-protected-resource"
+	PoppyJson              GetPoppiesIdDomainsDomainDocumentsNameParamsName = "poppy.json"
+)
+
+// Valid indicates whether the value is a known member of the GetPoppiesIdDomainsDomainDocumentsNameParamsName enum.
+func (e GetPoppiesIdDomainsDomainDocumentsNameParamsName) Valid() bool {
+	switch e {
+	case OauthProtectedResource:
+		return true
+	case PoppyJson:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostProvidercallsJSONBodyAnonymous.
 const (
 	PostProvidercallsJSONBodyAnonymousAuto PostProvidercallsJSONBodyAnonymous = "auto"
@@ -9536,6 +9554,18 @@ type WebchatManagerPoppy struct {
 	TmUpdate *string `json:"tm_update,omitempty"`
 }
 
+// WebchatManagerPoppyDocuments The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish.
+type WebchatManagerPoppyDocuments struct {
+	// Domain The domain the documents are for. One of the `domains` values returned from the `GET /poppies/{id}` response.
+	Domain string `json:"domain"`
+
+	// OauthProtectedResource The content of the document published at `/.well-known/oauth-protected-resource` on the domain.
+	OauthProtectedResource string `json:"oauth_protected_resource"`
+
+	// PoppyJson The content of the document published at `/.well-known/poppy.json` on the domain.
+	PoppyJson string `json:"poppy_json"`
+}
+
 // WebchatManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
 type WebchatManagerPoppyDomainStatus string
 
@@ -11568,6 +11598,9 @@ type PutPoppiesIdJSONBody struct {
 	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
 	Status *WebchatManagerPoppyStatus `json:"status,omitempty"`
 }
+
+// GetPoppiesIdDomainsDomainDocumentsNameParamsName defines parameters for GetPoppiesIdDomainsDomainDocumentsName.
+type GetPoppiesIdDomainsDomainDocumentsNameParamsName string
 
 // GetProvidercallsParams defines parameters for GetProvidercalls.
 type GetProvidercallsParams struct {
@@ -14302,6 +14335,12 @@ type ServerInterface interface {
 	// Update a poppy.
 	// (PUT /poppies/{id})
 	PutPoppiesId(c *gin.Context, id openapi_types.UUID)
+	// Get the documents to publish on a domain of a poppy.
+	// (GET /poppies/{id}/domains/{domain}/documents)
+	GetPoppiesIdDomainsDomainDocuments(c *gin.Context, id openapi_types.UUID, domain string)
+	// Download one document to publish on a domain of a poppy.
+	// (GET /poppies/{id}/domains/{domain}/documents/{name})
+	GetPoppiesIdDomainsDomainDocumentsName(c *gin.Context, id openapi_types.UUID, domain string, name GetPoppiesIdDomainsDomainDocumentsNameParamsName)
 	// Check whether the provider diagnosis helper is available
 	// (GET /provider_helper/status)
 	GetProviderHelperStatus(c *gin.Context)
@@ -21822,6 +21861,83 @@ func (siw *ServerInterfaceWrapper) PutPoppiesId(c *gin.Context) {
 	siw.Handler.PutPoppiesId(c, id)
 }
 
+// GetPoppiesIdDomainsDomainDocuments operation middleware
+func (siw *ServerInterfaceWrapper) GetPoppiesIdDomainsDomainDocuments(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "domain" -------------
+	var domain string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "domain", c.Param("domain"), &domain, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter domain: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetPoppiesIdDomainsDomainDocuments(c, id, domain)
+}
+
+// GetPoppiesIdDomainsDomainDocumentsName operation middleware
+func (siw *ServerInterfaceWrapper) GetPoppiesIdDomainsDomainDocumentsName(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "domain" -------------
+	var domain string
+
+	err = runtime.BindStyledParameterWithOptions("simple", "domain", c.Param("domain"), &domain, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter domain: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Path parameter "name" -------------
+	var name GetPoppiesIdDomainsDomainDocumentsNameParamsName
+
+	err = runtime.BindStyledParameterWithOptions("simple", "name", c.Param("name"), &name, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter name: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.GetPoppiesIdDomainsDomainDocumentsName(c, id, domain, name)
+}
+
 // GetProviderHelperStatus operation middleware
 func (siw *ServerInterfaceWrapper) GetProviderHelperStatus(c *gin.Context) {
 
@@ -27855,6 +27971,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.DELETE(options.BaseURL+"/poppies/:id", wrapper.DeletePoppiesId)
 	router.GET(options.BaseURL+"/poppies/:id", wrapper.GetPoppiesId)
 	router.PUT(options.BaseURL+"/poppies/:id", wrapper.PutPoppiesId)
+	router.GET(options.BaseURL+"/poppies/:id/domains/:domain/documents", wrapper.GetPoppiesIdDomainsDomainDocuments)
+	router.GET(options.BaseURL+"/poppies/:id/domains/:domain/documents/:name", wrapper.GetPoppiesIdDomainsDomainDocumentsName)
 	router.GET(options.BaseURL+"/provider_helper/status", wrapper.GetProviderHelperStatus)
 	router.GET(options.BaseURL+"/providercalls", wrapper.GetProvidercalls)
 	router.POST(options.BaseURL+"/providercalls", wrapper.PostProvidercalls)
@@ -50353,6 +50471,221 @@ func (response PutPoppiesId500JSONResponse) VisitPutPoppiesIdResponse(w http.Res
 	return err
 }
 
+type GetPoppiesIdDomainsDomainDocumentsRequestObject struct {
+	Id     openapi_types.UUID `json:"id"`
+	Domain string             `json:"domain"`
+}
+
+type GetPoppiesIdDomainsDomainDocumentsResponseObject interface {
+	VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error
+}
+
+type GetPoppiesIdDomainsDomainDocuments200JSONResponse WebchatManagerPoppyDocuments
+
+func (response GetPoppiesIdDomainsDomainDocuments200JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments400JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments401JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments403JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments404JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments409JSONResponse struct{ ConflictJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments409JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocuments500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocuments500JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsNameRequestObject struct {
+	Id     openapi_types.UUID                               `json:"id"`
+	Domain string                                           `json:"domain"`
+	Name   GetPoppiesIdDomainsDomainDocumentsNameParamsName `json:"name"`
+}
+
+type GetPoppiesIdDomainsDomainDocumentsNameResponseObject interface {
+	VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName200JSONResponse map[string]interface{}
+
+func (response GetPoppiesIdDomainsDomainDocumentsName200JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName400JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName401JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName403JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName404JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName409JSONResponse struct{ ConflictJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName409JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetPoppiesIdDomainsDomainDocumentsName500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response GetPoppiesIdDomainsDomainDocumentsName500JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProviderHelperStatusRequestObject struct {
 }
 
@@ -69132,6 +69465,12 @@ type StrictServerInterface interface {
 	// Update a poppy.
 	// (PUT /poppies/{id})
 	PutPoppiesId(ctx context.Context, request PutPoppiesIdRequestObject) (PutPoppiesIdResponseObject, error)
+	// Get the documents to publish on a domain of a poppy.
+	// (GET /poppies/{id}/domains/{domain}/documents)
+	GetPoppiesIdDomainsDomainDocuments(ctx context.Context, request GetPoppiesIdDomainsDomainDocumentsRequestObject) (GetPoppiesIdDomainsDomainDocumentsResponseObject, error)
+	// Download one document to publish on a domain of a poppy.
+	// (GET /poppies/{id}/domains/{domain}/documents/{name})
+	GetPoppiesIdDomainsDomainDocumentsName(ctx context.Context, request GetPoppiesIdDomainsDomainDocumentsNameRequestObject) (GetPoppiesIdDomainsDomainDocumentsNameResponseObject, error)
 	// Check whether the provider diagnosis helper is available
 	// (GET /provider_helper/status)
 	GetProviderHelperStatus(ctx context.Context, request GetProviderHelperStatusRequestObject) (GetProviderHelperStatusResponseObject, error)
@@ -77400,6 +77739,61 @@ func (sh *strictHandler) PutPoppiesId(ctx *gin.Context, id openapi_types.UUID) {
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(PutPoppiesIdResponseObject); ok {
 		if err := validResponse.VisitPutPoppiesIdResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPoppiesIdDomainsDomainDocuments operation middleware
+func (sh *strictHandler) GetPoppiesIdDomainsDomainDocuments(ctx *gin.Context, id openapi_types.UUID, domain string) {
+	var request GetPoppiesIdDomainsDomainDocumentsRequestObject
+
+	request.Id = id
+	request.Domain = domain
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPoppiesIdDomainsDomainDocuments(ctx, request.(GetPoppiesIdDomainsDomainDocumentsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPoppiesIdDomainsDomainDocuments")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetPoppiesIdDomainsDomainDocumentsResponseObject); ok {
+		if err := validResponse.VisitGetPoppiesIdDomainsDomainDocumentsResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetPoppiesIdDomainsDomainDocumentsName operation middleware
+func (sh *strictHandler) GetPoppiesIdDomainsDomainDocumentsName(ctx *gin.Context, id openapi_types.UUID, domain string, name GetPoppiesIdDomainsDomainDocumentsNameParamsName) {
+	var request GetPoppiesIdDomainsDomainDocumentsNameRequestObject
+
+	request.Id = id
+	request.Domain = domain
+	request.Name = name
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.GetPoppiesIdDomainsDomainDocumentsName(ctx, request.(GetPoppiesIdDomainsDomainDocumentsNameRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetPoppiesIdDomainsDomainDocumentsName")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(GetPoppiesIdDomainsDomainDocumentsNameResponseObject); ok {
+		if err := validResponse.VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {
