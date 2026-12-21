@@ -582,6 +582,17 @@ func Test_PoppyUpdateDomainCheck(t *testing.T) {
 		t.Errorf("Wrong match. expect: unchanged status, got: %s", res.DomainStatus)
 	}
 
+	// a nil base matches only a row that was never updated: this row has a tm_update now
+	mockUtil.EXPECT().TimeNow().Return(&written)
+	ok, err = h.PoppyUpdateDomainCheck(ctx, id, nil, poppy.DomainStatusVerified, &checkedAt)
+	if err != nil || ok {
+		t.Errorf("Wrong match. expect: a nil base does not match a row with tm_update, got: %v, %v", ok, err)
+	}
+	res, _ = h.PoppyGetFresh(ctx, id)
+	if res.DomainStatus != poppy.DomainStatusFailed {
+		t.Errorf("Wrong match. expect: unchanged status, got: %s", res.DomainStatus)
+	}
+
 	// a nil checked time clears tm_domain_check
 	mockUtil.EXPECT().TimeNow().Return(&written)
 	ok, err = h.PoppyUpdateDomainCheck(ctx, id, res.TMUpdate, poppy.DomainStatusUnverified, nil)

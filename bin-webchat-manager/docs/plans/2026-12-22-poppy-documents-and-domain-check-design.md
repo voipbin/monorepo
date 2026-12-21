@@ -1,10 +1,9 @@
-# bin-webchat-manager: Poppy documents and domain check (step L3)
+# bin-webchat-manager: Poppy documents and domain check
 
-Status: DRAFT
 Date: 2026-12-22
 Ticket: VOIP-1818
 
-A Poppy configuration (`poppies`, step L1) names the customer domains that publish two documents: `/.well-known/poppy.json` and `/.well-known/oauth-protected-resource`. This change generates the expected content of both documents, checks that each domain really publishes it, keeps the result in the configuration, and tells the public routes (later changes) whether a configuration may be served.
+A Poppy configuration (`poppies`) names the customer domains that publish two documents: `/.well-known/poppy.json` and `/.well-known/oauth-protected-resource`. This change generates the expected content of both documents, checks that each domain really publishes it, keeps the result in the configuration, and tells the public routes (later changes) whether a configuration may be served.
 
 ## 1. Background and verified facts
 
@@ -148,7 +147,7 @@ Order of evaluation: the slug lookup (active and not deleted, else 404) → issu
 ## 3. Files
 
 - `models/poppy/document.go`, `check.go` (types: `Documents`, `DomainCheck`, `DocumentCheck`, `CheckReason`, `DomainCheckResult`, `PublicState`, `PublicStateReason`, effective-value helpers), tests.
-- `pkg/domaincheckhandler/main.go` (interface, `mockgen`), `guard.go` (client builder, address check), `compare.go` (token walk and comparison), `check.go`, tests, `mock_main.go`.
+- `pkg/domaincheckhandler/main.go` (interface, `mockgen`, the check of one document), `guard.go` (client builder, address check), `compare.go` (token walk and comparison), tests, `mock_main.go`.
 - `pkg/poppyhandler/issuer.go`, `document.go`, `domaincheck.go`, `publicstate.go`, `main.go` (interface and constructor), `db.go` (Update), tests, `mock_main.go`.
 - `pkg/dbhandler/poppy.go` (3 methods), `main.go` (interface), tests, `mock_main.go`.
 - `pkg/listenhandler/main.go`, `v1_poppies.go`, `models/request/v1_poppies.go`, tests (`Test_processRequest` routing table, `Test_NewListenHandler`). The `ListenHandler` interface is unchanged.
@@ -165,7 +164,7 @@ Order of evaluation: the slug lookup (active and not deleted, else 404) → issu
 - Handler: documents (ownership, domain not listed, inactive allowed, issuer unavailable); on-demand check (all pass, one failing domain, no domains, too frequent, busy, superseded, issuer unavailable, inactive allowed); periodic run (due selection, no domains written as unverified, issuer unavailable does nothing, discarded write, per-poppy error continues); public state for every reason, the future-time and 3-hour boundaries, and serving; issuer parsing table; Update table of 2.7 (including the existing L1 cases that change).
 - dbhandler (sqlite): `PoppyGetFresh` heals a stale cache; `PoppyUpdateDomainCheck` matches the read value, matches NULL, rejects a changed or deleted row, and sets the cache; the due query's order and filters.
 - listenhandler and requesthandler: routes, request decoding, error mapping, response shapes.
-- Guard behavior through the production builder against local servers: a host with refused and public addresses connects only to the public one (resolver stub), an environment proxy variable is ignored, HTTP/2 is not negotiated, an address refusal is mapped to `blocked` by `Check` and a refused connection (nothing listening) to `unreachable`.
+- Guard behavior through the guarded client builder against local servers: an environment proxy variable is ignored, HTTP/2 is not negotiated even by a server that offers it, an address refusal is mapped to `blocked` by `Check` and a refused connection (nothing listening) to `unreachable`. A host name that resolves to refused and public addresses is reached through its public addresses only: the dial loop of the standard library offers every resolved address to the `Control` hook one by one, and the hook is covered by the address tests.
 - Installation with a base URL on port 8443: `documents` and `domain-check` return `POPPY_ISSUER_UNAVAILABLE`, the periodic run writes nothing, the public state is `issuer_unavailable`.
 - Config: default value, environment override.
 - Tests follow the repository rules: `Test_` names, a `gomock` controller named `mc`, `reflect.DeepEqual` with `t.Errorf`, no assertion libraries.

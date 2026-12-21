@@ -412,3 +412,52 @@ func Test_NewDomainCheckHandler(t *testing.T) {
 		t.Errorf("Wrong match. got: %#v", res)
 	}
 }
+
+// Test_Check_ignoresProxyEnvironment sets the proxy variables of the process: the requests still go to
+// the dialed server, never to the proxy.
+func Test_Check_ignoresProxyEnvironment(t *testing.T) {
+	var proxyHits int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		atomic.AddInt32(&proxyHits, 1)
+		w.WriteHeader(http.StatusBadGateway)
+	}))
+	defer proxy.Close()
+
+	t.Setenv("HTTPS_PROXY", proxy.URL)
+	t.Setenv("https_proxy", proxy.URL)
+	t.Setenv("HTTP_PROXY", proxy.URL)
+	t.Setenv("ALL_PROXY", proxy.URL)
+	t.Setenv("NO_PROXY", "")
+
+	srv := docServer(t, sp(testPoppyJSON), sp(testProtectedRsrc))
+	h := newTestHandler(t, srv, 3*time.Second)
+
+	res := h.Check(context.Background(), testDomain, []byte(testPoppyJSON), []byte(testProtectedRsrc))
+	if !res.Verified {
+		t.Errorf("Wrong match. expect: verified, got: %+v", res)
+	}
+	if got := atomic.LoadInt32(&proxyHits); got != 0 {
+		t.Errorf("Wrong match. the proxy must not be used. hits: %d", got)
+	}
+}
+
+// Test_Check_http2NotNegotiated uses a server that offers HTTP/2: the guarded client stays on HTTP/1.1.
+func Test_Check_http2NotNegotiated(t *testing.T) {
+	var proto string
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		proto = r.Proto
+		_, _ = w.Write([]byte(testPoppyJSON))
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	defer srv.Close()
+
+	h := newTestHandler(t, srv, 3*time.Second)
+	res := h.checkDocument(context.Background(), testDomain, pathPoppyJSON, []byte(testPoppyJSON))
+	if !res.Verified {
+		t.Fatalf("Wrong match. expect: verified, got: %+v", res)
+	}
+	if proto != "HTTP/1.1" {
+		t.Errorf("Wrong match. expect: HTTP/1.1, got: %s", proto)
+	}
+}

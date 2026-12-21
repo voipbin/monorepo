@@ -83,6 +83,11 @@ func Test_isAllowedIP(t *testing.T) {
 		{"::ffff:127.0.0.1", false},
 		{"::ffff:169.254.169.254", false},
 		{"::ffff:93.184.216.34", true},
+		{"::ffff:100.64.0.1", false},
+		{"::ffff:192.0.2.1", false},
+		{"::ffff:198.18.0.1", false},
+		{"::ffff:203.0.113.9", false},
+		{"::ffff:240.0.0.1", false},
 	}
 
 	for _, tt := range tests {
@@ -123,6 +128,8 @@ func Test_checkAddress(t *testing.T) {
 		{"private on 443", "10.0.0.5:443", false},
 		{"metadata address on 443", "169.254.169.254:443", false},
 		{"IPv4-mapped private on 443", "[::ffff:10.0.0.5]:443", false},
+		{"IPv4-mapped carrier-grade NAT on 443", "[::ffff:100.64.0.1]:443", false},
+		{"IPv4-mapped documentation range on 443", "[::ffff:192.0.2.1]:443", false},
 		{"host name instead of an address", "example.com:443", false},
 		{"no port", "93.184.216.34", false},
 	}
