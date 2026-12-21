@@ -1,4 +1,4 @@
-# bin-api-manager: `/poppies` management API (step L4)
+# bin-api-manager: `/poppies` management API
 
 Status: DRAFT
 Date: 2026-12-22
@@ -17,7 +17,7 @@ Premises re-verified on origin/main d42fbceb0 (after `git fetch`).
 | `webchat_widgets` is the pattern to follow | Confirmed for routes, permission (`PermissionCustomerAdmin\|PermissionCustomerManager`), direct-identity rejection (`ErrDirectAccessNotSupported`), `WebhookMessage` conversion, list pagination, flow ownership checks. Not followed for ownership resolution (see 2.4) |
 | "PUT replaces the whole resource unless the resource says otherwise" | The widget PUT replaces everything except `run_message_flow_after_session_flow`. The poppy RPC PUT replaces the descriptive fields and keeps `status` and `blocked_client_ids` when omitted (pointer fields in `V1DataPoppiesIDPut`). The API follows the RPC; see 2.3 |
 | The RPC checks ownership | Confirmed and different from the widget RPC: every id-based poppy RPC takes `customer_id` and reports another customer's or a deleted poppy as not found. The widget RPC does not check the customer, and the widget servicehandler resolves the owner first. See 2.4 |
-| `Poppy` has an external response type | Wrong: `models/poppy` has no `WebhookMessage` (the L1 design deferred it to this change). This change adds `bin-webchat-manager/models/poppy/webhook.go` |
+| `Poppy` has an external response type | Wrong: `models/poppy` has no `WebhookMessage` (the design of the resource deferred it to this change). This change adds `bin-webchat-manager/models/poppy/webhook.go` |
 | Enum values `poppy` can be added to `ConversationManagerConversationType` (`openapi.yaml:5014-5031`, values 5018-5024, `x-enum-varnames` 5025-5031) and `ConversationManagerMessageReferenceType` (`5182-5199`, values 5186-5192, varnames 5193-5199) | Confirmed: each enum has a values list and a matching `x-enum-varnames` list, and both lists get the new entry (`ConversationManagerConversationTypePoppy`, `ConversationManagerMessageReferenceTypePoppy`). Nothing emits the value yet: `conversation.Type` and `message.ReferenceType` in bin-conversation-manager have `TypeWebchat` and `ReferenceTypeWebchat` but no poppy constant (`conversation.go:81-87`, `message.go:128-134`); a later change adds them. This change only declares the value in the public contract, so no response of this API contains it. `webchat` is absent from both enums today (an existing gap); it is not added here because it is outside this change and the declared contract of a new value must not widen an unrelated one |
 | Other consumers of the changed contract | The two enums are consumed only through generated Go constants; `git grep` for the generated constant names outside the `gens` directories returns no hit, so adding a value breaks no Go consumer. `/poppies` is a new path: no route table, scope list or rate-limit list in api-manager names `webchat_widgets` outside the generated server, the handler files and tests. The widget-related consumers are the direct-token ones (`lib/middleware/direct_resource_scope.go`, `pkg/servicehandler/boot.go:26,102-108`, `ResourceTypeWebchatWidget`): a direct token is bound to one resource type and id (an aicall or a webchat session), a poppy is not a direct resource type, and `/poppies` rejects direct identities in the servicehandler, so no entry is needed |
 
@@ -123,7 +123,7 @@ Public routes, document generation and download, domain verification job, sendin
 | Area | File | Change |
 |---|---|---|
 | bin-webchat-manager | `models/poppy/webhook.go`, `webhook_test.go` | new `WebhookMessage` and `ConvertWebhookMessage()` (2.2) |
-| bin-webchat-manager | `docs/domain.md` | the `Poppy` entry lists the external fields (service docs sync) |
+| bin-webchat-manager | `docs/domain.md` | one sentence naming the external response type (service docs sync) |
 | bin-openapi-manager | `openapi/openapi.yaml` | `Poppy` tag, three schemas, two path entries, two enum values and varnames |
 | bin-openapi-manager | `openapi/paths/poppies/main.yaml`, `id.yaml` | new |
 | bin-openapi-manager | `gens/models/gen.go` | regenerated |
@@ -223,7 +223,7 @@ Red-first: each test is written before its implementation and run to fail; the m
 
 * `poppy.rst`: title, one paragraph, API reference link (`#tag/Poppy`), toctree of the two pages below; added to `index.rst` under Messaging after `webchat`.
 * `poppy_overview.rst`: AI-context note block (complexity, cost: none for configuration, async: none) as in the webchat page; what the resource is; the fields a customer sets; a usage flow with example `curl` calls (create, get, update with the replace and keep rules, delete) using fake ids and a documentation domain; slug rules; domain rules; the two documents the customer publishes on their own domain and that a self-hosted deployment needs its API host on public TLS port 443; the super admin note; the not-yet-available parts are not described.
-* `poppy_struct_poppy.rst`: the resource JSON, field list with provenance, the status and domain status tables, the error reasons.
+* `poppy_struct_poppy.rst`: the resource JSON, the field list, and the status and domain status tables. The error reasons are listed in `poppy_overview.rst`.
 * Rules for the text: no internal host or address, no mention of other products, "opensource" as one word, English, no dashes of the em or en kind.
 
 ### 3.7 Generation, verification and merge order
