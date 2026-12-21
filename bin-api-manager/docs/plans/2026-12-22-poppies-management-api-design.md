@@ -2,7 +2,6 @@
 
 Status: DRAFT
 Date: 2026-12-22
-Ticket: VOIP-1818
 
 This change adds the customer-facing management API of the Poppy (Personal Agent Protocol) configuration resource: `GET/POST /poppies` and `GET/PUT/DELETE /poppies/{id}`. The stored resource and its internal RPC already exist in bin-webchat-manager and bin-common-handler `requesthandler` (`WebchatV1Poppy*`). Public routes (discovery, conversation endpoints), document generation, and domain verification are separate changes.
 

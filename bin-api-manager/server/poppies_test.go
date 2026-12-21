@@ -98,6 +98,7 @@ func Test_GetPoppies(t *testing.T) {
 	cases := []s3Case{
 		listCase("default size and the token of the last item", "", 100, "", []*wcpoppy.WebhookMessage{item1, item2}, "2026-12-21T01:02:03.000005Z"),
 		listCase("size and token are forwarded", "?page_size=5&page_token=2026-12-22T00:00:00.000000Z", 5, "2026-12-22T00:00:00.000000Z", []*wcpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
+		listCase("token of a non-UTC last item is converted to UTC", "", 100, "", []*wcpoppy.WebhookMessage{poppyMessage(poppyIDString, poppyTime("2026-12-22T10:02:03.000004+09:00"))}, "2026-12-22T01:02:03.000004Z"),
 		listCase("size zero is corrected to 100", "?page_size=0", 100, "", []*wcpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
 		listCase("size above the maximum is corrected to 100", "?page_size=101", 100, "", []*wcpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
 		{
