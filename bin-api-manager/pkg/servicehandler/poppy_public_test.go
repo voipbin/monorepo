@@ -46,9 +46,9 @@ func Test_poppyPublicState_notFound(t *testing.T) {
 		name string
 		slug string
 
-		callRPC      bool
-		responseErr  error
-		responseSate *wcpoppy.PublicState
+		callRPC       bool
+		responseErr   error
+		responseState *wcpoppy.PublicState
 	}{
 		{name: "two character slug sends no rpc", slug: "ab"},
 		{name: "64 character slug sends no rpc", slug: strings.Repeat("a", 64)},
@@ -59,32 +59,36 @@ func Test_poppyPublicState_notFound(t *testing.T) {
 		{name: "bare not found", slug: "acme-support", callRPC: true, responseErr: requesthandler.ErrNotFound},
 		{name: "service not found", slug: "acme-support", callRPC: true, responseErr: serviceerrors.ErrNotFound},
 		{name: "nil state", slug: "acme-support", callRPC: true},
-		{name: "not serving not_verified", slug: "acme-support", callRPC: true, responseSate: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonNotVerified}},
-		{name: "not serving verification_failed", slug: "acme-support", callRPC: true, responseSate: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonVerificationFailed}},
-		{name: "not serving verification_stale", slug: "acme-support", callRPC: true, responseSate: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonVerificationStale}},
-		{name: "not serving no_domains", slug: "acme-support", callRPC: true, responseSate: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonNoDomains}},
-		{name: "not serving issuer_unavailable", slug: "acme-support", callRPC: true, responseSate: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonIssuerUnavailable}},
+		{name: "not serving not_verified", slug: "acme-support", callRPC: true, responseState: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonNotVerified}},
+		{name: "not serving verification_failed", slug: "acme-support", callRPC: true, responseState: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonVerificationFailed}},
+		{name: "not serving verification_stale", slug: "acme-support", callRPC: true, responseState: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonVerificationStale}},
+		{name: "not serving no_domains", slug: "acme-support", callRPC: true, responseState: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonNoDomains}},
+		{name: "not serving issuer_unavailable", slug: "acme-support", callRPC: true, responseState: &wcpoppy.PublicState{Reason: wcpoppy.PublicStateReasonIssuerUnavailable}},
 		{
 			name: "not serving with a complete state", slug: "acme-support", callRPC: true,
-			responseSate: func() *wcpoppy.PublicState {
+			responseState: func() *wcpoppy.PublicState {
 				st := newServingState("acme-support", []string{"example.com"})
 				st.Serving = false
 				st.Reason = wcpoppy.PublicStateReasonVerificationStale
 				return st
 			}(),
 		},
-		{name: "serving without a poppy", slug: "acme-support", callRPC: true, responseSate: &wcpoppy.PublicState{Serving: true, Issuer: "https://api.example.net/poppies/acme-support"}},
+		{name: "serving without a poppy", slug: "acme-support", callRPC: true, responseState: &wcpoppy.PublicState{Serving: true, Issuer: "https://api.example.net/poppies/acme-support"}},
 		{
-			name: "serving with another slug", slug: "acme-support", callRPC: true,
-			responseSate: newServingState("other-slug", []string{"example.com"}),
+			name: "serving with another slug in the poppy", slug: "acme-support", callRPC: true,
+			responseState: func() *wcpoppy.PublicState {
+				st := newServingState("acme-support", []string{"example.com"})
+				st.Poppy.Slug = "other-slug"
+				return st
+			}(),
 		},
 		{
 			name: "serving without domains", slug: "acme-support", callRPC: true,
-			responseSate: newServingState("acme-support", []string{}),
+			responseState: newServingState("acme-support", []string{}),
 		},
 		{
 			name: "serving with an issuer that is not https", slug: "acme-support", callRPC: true,
-			responseSate: func() *wcpoppy.PublicState {
+			responseState: func() *wcpoppy.PublicState {
 				st := newServingState("acme-support", []string{"example.com"})
 				st.Issuer = "http://api.example.net/poppies/acme-support"
 				return st
@@ -92,7 +96,7 @@ func Test_poppyPublicState_notFound(t *testing.T) {
 		},
 		{
 			name: "serving with an issuer of another path", slug: "acme-support", callRPC: true,
-			responseSate: func() *wcpoppy.PublicState {
+			responseState: func() *wcpoppy.PublicState {
 				st := newServingState("acme-support", []string{"example.com"})
 				st.Issuer = "https://api.example.net/poppies/other-slug"
 				return st
@@ -110,7 +114,7 @@ func Test_poppyPublicState_notFound(t *testing.T) {
 			ctx := context.Background()
 
 			if tt.callRPC {
-				mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, tt.slug).Return(tt.responseSate, tt.responseErr)
+				mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, tt.slug).Return(tt.responseState, tt.responseErr)
 			}
 
 			if err := h.PoppyPublicServe(ctx, tt.slug); !errors.Is(err, serviceerrors.ErrNotFound) {
@@ -118,7 +122,7 @@ func Test_poppyPublicState_notFound(t *testing.T) {
 			}
 
 			if tt.callRPC {
-				mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, tt.slug).Return(tt.responseSate, tt.responseErr)
+				mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, tt.slug).Return(tt.responseState, tt.responseErr)
 			}
 
 			res, err := h.PoppyPublicMetadataGet(ctx, tt.slug)

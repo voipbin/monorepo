@@ -56,6 +56,10 @@ func Test_GetPoppiesIdDomainsDomainDocuments(t *testing.T) {
 			wantStatus: cerrors.StatusUnauthenticated, wantReason: "AUTHENTICATION_REQUIRED",
 		},
 		{
+			name: "nil id", method: "GET", path: "/poppies/" + poppyNilUUID + "/domains/example.com/documents",
+			wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_ID",
+		},
+		{
 			name: "domain of 254 characters", method: "GET", path: "/poppies/" + poppyIDString + "/domains/" + longDomain(254) + "/documents",
 			wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_REQUEST_PARAMETER",
 		},
@@ -152,6 +156,10 @@ func Test_GetPoppiesIdDomainsDomainDocumentsName_errors(t *testing.T) {
 		{
 			name: "unknown document name", method: "GET", path: poppyDocumentsBase + "/other.json",
 			wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_REQUEST_PARAMETER",
+		},
+		{
+			name: "nil id", method: "GET", path: "/poppies/" + poppyNilUUID + "/domains/example.com/documents/poppy.json",
+			wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_ID",
 		},
 		{
 			name: "no authentication", method: "GET", path: poppyDocumentsBase + "/poppy.json", noAuth: true,
