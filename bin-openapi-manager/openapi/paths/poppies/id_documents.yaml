@@ -1,0 +1,45 @@
+get:
+  summary: Get the documents to publish on a domain of a poppy.
+  description: |
+    Returns the two documents the customer publishes on one domain of the poppy: `poppy.json` (at `/.well-known/poppy.json`) and the OAuth protected resource metadata (at `/.well-known/oauth-protected-resource`). Each document is returned as the exact text to publish.
+
+    The `domain` must be one of the domains of the poppy. The poppy may be active or inactive. A poppy of another customer, a deleted poppy and an unknown ID are all reported as not found.
+
+    Only a customer admin or a customer manager can call this endpoint.
+  tags:
+    - Poppy
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+    - name: domain
+      in: path
+      required: true
+      schema:
+        type: string
+        maxLength: 253
+        example: "support.example.com"
+      description: "A domain of the poppy. One of the `domains` values returned from the `GET /poppies/{id}` response."
+  responses:
+    '200':
+      description: The documents of the domain.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebchatManagerPoppyDocuments'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
+    '500':
+      $ref: '#/components/responses/InternalError'

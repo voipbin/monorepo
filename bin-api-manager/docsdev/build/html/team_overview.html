@@ -364,6 +364,7 @@
 </li>
 <li class="toctree-l1 has-children"><a class="reference internal" href="poppy.html">Poppy</a><input aria-label="Toggle navigation of Poppy" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul>
 <li class="toctree-l2"><a class="reference internal" href="poppy_overview.html">Overview</a></li>
+<li class="toctree-l2"><a class="reference internal" href="poppy_publishing.html">Publishing and public routes</a></li>
 <li class="toctree-l2"><a class="reference internal" href="poppy_struct_poppy.html">Poppy</a></li>
 </ul>
 </li>
@@ -697,7 +698,7 @@
               |
    +----------v----------+       +---------------------+
    |   Member A           |       |   Member B           |
-   |   "Receptionist"     |------&gt;|   "Billing Agent"    |
+   |   &quot;Receptionist&quot;     |------&gt;|   &quot;Billing Agent&quot;    |
    |   ai_id: &lt;uuid-A&gt;   | xfer  |   ai_id: &lt;uuid-B&gt;   |
    +-----------+----------+ _to_  +---------------------+
                |            billing
@@ -706,7 +707,7 @@
                v
    +---------------------+
    |   Member C           |
-   |   "Support Agent"    |
+   |   &quot;Support Agent&quot;    |
    |   ai_id: &lt;uuid-C&gt;   |
    +---------------------+
 
@@ -714,11 +715,11 @@
 
    Caller  ──&gt;  Member A (Receptionist)
                    │
-                   │ LLM invokes "xfer_to_billing"
+                   │ LLM invokes &quot;xfer_to_billing&quot;
                    v
                 Member B (Billing Agent)
                    │
-                   │ LLM invokes "xfer_to_support"  (if defined)
+                   │ LLM invokes &quot;xfer_to_support&quot;  (if defined)
                    v
                 Member C (Support Agent)
 </pre></div>

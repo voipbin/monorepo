@@ -86,6 +86,26 @@ Authenticated endpoints on the same prefix. These are registered on the `authPro
 
 ---
 
+## Poppy
+
+Public endpoints — no authentication required, no `/v1.0` prefix. They answer only for a slug whose Poppy is active and whose domains are verified; every other slug gets the same `404`. One per-IP rate limit tier (`poppy_public`) covers all four routes.
+
+| HTTP Method | Path | Backend Service | Notes |
+|------------|------|----------------|-------|
+| GET | `/.well-known/oauth-authorization-server/poppies/:slug` | bin-webchat-manager (public state) | RFC 8414 issuer metadata |
+| POST | `/poppies/:slug/token` | bin-webchat-manager (public state) | Always an OAuth error answer: `invalid_grant` for `refresh_token`, `unsupported_grant_type` otherwise, `invalid_request` for a malformed request |
+| POST | `/poppies/:slug/revoke` | bin-webchat-manager (public state) | `200`, empty body |
+| GET | `/.well-known/oauth-protected-resource/poppies/:slug/conversations` | — | Always `404` |
+
+Authenticated (customer admin or manager):
+
+| HTTP Method | Path | Backend Service | Notes |
+|------------|------|----------------|-------|
+| GET | `/poppies/:id/domains/:domain/documents` | bin-webchat-manager | Both documents of one domain as JSON |
+| GET | `/poppies/:id/domains/:domain/documents/:name` | bin-webchat-manager | One document (`poppy.json` or `oauth-protected-resource`) as a file |
+
+---
+
 ## Provisioning
 
 Public endpoint — no authentication required. Redeems a token issued by `POST /extensions/:id/provisioning-token`.

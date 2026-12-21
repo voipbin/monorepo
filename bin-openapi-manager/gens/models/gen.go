@@ -4373,6 +4373,24 @@ func (e PutMcpserversIdJSONBodyStatus) Valid() bool {
 	}
 }
 
+// Defines values for GetPoppiesIdDomainsDomainDocumentsNameParamsName.
+const (
+	OauthProtectedResource GetPoppiesIdDomainsDomainDocumentsNameParamsName = "oauth-protected-resource"
+	PoppyJson              GetPoppiesIdDomainsDomainDocumentsNameParamsName = "poppy.json"
+)
+
+// Valid indicates whether the value is a known member of the GetPoppiesIdDomainsDomainDocumentsNameParamsName enum.
+func (e GetPoppiesIdDomainsDomainDocumentsNameParamsName) Valid() bool {
+	switch e {
+	case OauthProtectedResource:
+		return true
+	case PoppyJson:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PostProvidercallsJSONBodyAnonymous.
 const (
 	PostProvidercallsJSONBodyAnonymousAuto PostProvidercallsJSONBodyAnonymous = "auto"
@@ -12193,6 +12211,24 @@ type WebchatManagerPoppy struct {
 	TmUpdate *string `json:"tm_update,omitempty"`
 }
 
+// WebchatManagerPoppyDocuments The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish.
+type WebchatManagerPoppyDocuments struct {
+	// Domain The domain the documents are for. One of the `domains` values returned from the `GET /poppies/{id}` response.
+	//
+	// Example: support.example.com
+	Domain string `json:"domain"`
+
+	// OauthProtectedResource The content of the document published at `/.well-known/oauth-protected-resource` on the domain.
+	//
+	// Example: {"resource":"https://support.example.com"}
+	OauthProtectedResource string `json:"oauth_protected_resource"`
+
+	// PoppyJson The content of the document published at `/.well-known/poppy.json` on the domain.
+	//
+	// Example: {"version":"1.0"}
+	PoppyJson string `json:"poppy_json"`
+}
+
 // WebchatManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
 //
 // Example: unverified
@@ -14546,6 +14582,9 @@ type PutPoppiesIdJSONBody struct {
 	// Example: active
 	Status *WebchatManagerPoppyStatus `json:"status,omitempty"`
 }
+
+// GetPoppiesIdDomainsDomainDocumentsNameParamsName defines parameters for GetPoppiesIdDomainsDomainDocumentsName.
+type GetPoppiesIdDomainsDomainDocumentsNameParamsName string
 
 // GetProvidercallsParams defines parameters for GetProvidercalls.
 type GetProvidercallsParams struct {

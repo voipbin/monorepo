@@ -1,0 +1,93 @@
+package servicehandler
+
+import (
+	"context"
+	stderrors "errors"
+	"strings"
+
+	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/serviceerrors"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	"monorepo/bin-common-handler/pkg/requesthandler"
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+
+	"github.com/sirupsen/logrus"
+)
+
+// isPoppyNotFound returns true if the error of the public state call says that there is no such slug.
+func isPoppyNotFound(err error) bool {
+	var ve *cerrors.VoipbinError
+	if stderrors.As(err, &ve) && ve.Status == cerrors.StatusNotFound {
+		return true
+	}
+
+	return stderrors.Is(err, requesthandler.ErrNotFound) || stderrors.Is(err, serviceerrors.ErrNotFound)
+}
+
+// poppyPublicState is the gate of the public Poppy routes. It returns the public state of the slug
+// only when the configuration may be answered; every other case, whatever the reason, is
+// serviceerrors.ErrNotFound so that the routes answer one and the same 404.
+func (h *serviceHandler) poppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error) {
+	if !wcpoppy.IsSlugFormatValid(slug) {
+		return nil, serviceerrors.ErrNotFound
+	}
+
+	log := logrus.WithFields(logrus.Fields{
+		"func": "poppyPublicState",
+		"slug": slug,
+	})
+
+	state, err := h.reqHandler.WebchatV1PoppyPublicState(ctx, slug)
+	if err != nil {
+		if isPoppyNotFound(err) {
+			return nil, serviceerrors.ErrNotFound
+		}
+
+		log.Errorf("Could not get the public state of the poppy. err: %v", err)
+		return nil, err
+	}
+
+	if state == nil || !state.Serving || state.Poppy == nil {
+		if state != nil {
+			log.Debugf("The poppy is not served. reason: %s", state.Reason)
+		}
+		return nil, serviceerrors.ErrNotFound
+	}
+
+	if state.Poppy.Slug != slug || len(state.Poppy.Domains) == 0 ||
+		!strings.HasPrefix(state.Issuer, "https://") || !strings.HasSuffix(state.Issuer, "/poppies/"+slug) {
+		log.Errorf("The public state of the poppy is inconsistent. issuer: %s", state.Issuer)
+		return nil, serviceerrors.ErrNotFound
+	}
+
+	return state, nil
+}
+
+// PoppyPublicServe returns nil if the public routes may answer for the slug,
+// and serviceerrors.ErrNotFound if they must answer the same 404 for it.
+func (h *serviceHandler) PoppyPublicServe(ctx context.Context, slug string) error {
+	_, err := h.poppyPublicState(ctx, slug)
+	return err
+}
+
+// PoppyPublicMetadataGet returns the RFC 8414 metadata of the issuer of the slug.
+func (h *serviceHandler) PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error) {
+	state, err := h.poppyPublicState(ctx, slug)
+	if err != nil {
+		return nil, err
+	}
+
+	resources := make([]string, 0, len(state.Poppy.Domains))
+	for _, domain := range state.Poppy.Domains {
+		resources = append(resources, "https://"+domain)
+	}
+
+	return &poppy.AuthorizationServerMetadata{
+		Issuer:                 state.Issuer,
+		TokenEndpoint:          state.Issuer + poppy.TokenEndpointSuffix,
+		RevocationEndpoint:     state.Issuer + poppy.RevocationEndpointSuffix,
+		GrantTypesSupported:    []string{poppy.GrantTypeRefreshToken},
+		ResponseTypesSupported: []string{},
+		ProtectedResources:     resources,
+	}, nil
+}

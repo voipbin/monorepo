@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"monorepo/bin-api-manager/gens/openapi_server"
+	"monorepo/bin-api-manager/models/poppy"
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 	cmoutboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -991,6 +992,11 @@ type ServiceHandler interface {
 	) (*wcwidget.WebhookMessage, error)
 	WebchatWidgetDelete(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)
 	WebchatWidgetDirectHashRegenerate(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)
+
+	// poppy public issuer routes (no identity) and the document download of the management API
+	PoppyPublicServe(ctx context.Context, slug string) error
+	PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error)
+	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 
 	WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
 	WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*wcpoppy.WebhookMessage, error)

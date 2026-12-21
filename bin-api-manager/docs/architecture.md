@@ -62,7 +62,7 @@ Requests pass through the following middleware layers before reaching a handler:
 
 3. **Request ID injection** — A unique request ID is attached to each request and propagated through logs and error envelopes.
 
-4. **Rate limiting, per-IP** (`lib/middleware/ratelimit.go`) — Per-IP, in-memory token-bucket limiting, applied per route group before authentication (`auth_public`, `auth_protected`, `v1`, `provisioning_public` tiers). See [operations.md](operations.md#rate-limiting) for tier defaults, disable semantics, and caveats.
+4. **Rate limiting, per-IP** (`lib/middleware/ratelimit.go`) — Per-IP, in-memory token-bucket limiting, applied per route group before authentication (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public` tiers). See [operations.md](operations.md#rate-limiting) for tier defaults, disable semantics, and caveats.
 
 5. **JWT / Accesskey authentication** (`lib/middleware/authenticate.go`, `Authenticate()`) — Parses credentials and stores the resulting `*auth.AuthIdentity` in the gin context (`auth_identity`) before any protected handler runs. `Authenticate()` does **not** by itself enforce account status — see step 7. See [auth.md](auth.md) for details.
 
@@ -89,6 +89,11 @@ Public endpoints (no authentication required):
   emits its own token-free structured log line instead.
   See [routing.md](routing.md#provisioning) and [operations.md](operations.md#rate-limiting)
   (`provisioning_public` tier).
+- `GET /.well-known/oauth-authorization-server/poppies/:slug`, `POST /poppies/:slug/token`,
+  `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
+  Poppy issuer routes, registered on the engine without the `/v1.0` prefix in `server/poppy_public.go`
+  (`RegisterRoutes`) and covered by one `poppy_public` rate limit middleware. A slug that does not serve
+  is answered with `404 RESOURCE_NOT_FOUND`. See [routing.md](routing.md#poppy).
 
 ---
 
