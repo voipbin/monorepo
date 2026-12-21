@@ -14,6 +14,7 @@ import (
 	"monorepo/bin-common-handler/pkg/logtest"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-message-manager/models/message"
@@ -227,4 +228,38 @@ func Test_SendRedacted_rejected(t *testing.T) {
 		}
 		assertVoipbinError(t, err, cerrors.StatusInvalidArgument, "TEXT_TOO_LONG")
 	})
+}
+
+// Test_SendRedacted_createFails checks the error logs of a message that could not be created: the message that dbCreate
+// puts into its log fields already holds the placeholder.
+func Test_SendRedacted_createFails(t *testing.T) {
+	lg := logtest.New(t)
+	f := newSendFixture(t)
+	ctx := context.Background()
+
+	source := &commonaddress.Address{Type: commonaddress.TypeTel, Target: testSourceOwned}
+	destinations := []commonaddress.Address{{Type: commonaddress.TypeTel, Target: testRedactDest}}
+
+	f.expectVerified()
+	f.expectSourceOwned()
+	f.req.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(gomock.Any(), testCustomerID, bmbilling.ReferenceTypeSMS, "", 1).Return(true, nil)
+
+	var created *message.Message
+	f.db.EXPECT().MessageCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, m *message.Message) error {
+		created = m
+		return errTestRPC
+	})
+
+	res, err := f.handler.SendRedacted(ctx, testMessageID, testCustomerID, source, destinations, testRedactCode)
+	if err == nil || res != nil {
+		t.Fatalf("Wrong match. expect: error, got: %v, %v", res, err)
+	}
+	if created == nil || created.Text != message.TextRedacted {
+		t.Errorf("Wrong match. the message that was given to the database must hold the placeholder, got: %v", created)
+	}
+
+	lg.AssertAbsent(t, "482913", "sign-in code", "message_len")
+	if !lg.HasLevel(logrus.ErrorLevel) {
+		t.Errorf("Wrong match. expect: an error log line to check")
+	}
 }

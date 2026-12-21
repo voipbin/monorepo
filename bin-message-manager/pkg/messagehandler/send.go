@@ -50,8 +50,12 @@ func (h *messageHandler) SendRedacted(ctx context.Context, id uuid.UUID, custome
 // send is the body of Send and SendRedacted. redact selects the text that is stored and keeps the length of the text
 // out of the log.
 func (h *messageHandler) send(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string, redact bool) (*message.Message, error) {
+	funcName := "Send"
+	if redact {
+		funcName = "SendRedacted"
+	}
 	log := logrus.WithFields(logrus.Fields{
-		"func":        "Send",
+		"func":        funcName,
 		"customer_id": customerID,
 		"recipients":  len(destinations),
 	})
