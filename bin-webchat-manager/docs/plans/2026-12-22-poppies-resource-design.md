@@ -192,3 +192,14 @@ New: `migrations/000003_webchat_poppies_create_table.{up,down}.sql`, `models/pop
 - Flow ids are not ownership-checked here; the API layer must do it.
 - Rolling deploy: nothing calls the new RPC until the API layer ships; an old webchat-manager returns 404 for the new routes.
 - The cache and the slug lookup read the database; a slug lookup on a high-volume public route may need a cache later (trigger above).
+
+## Impact analysis (schema change)
+
+Migration `000003_webchat_poppies_create_table` adds one new table. It is not destructive.
+
+- **Destructive operations (a-1):** DROP of table, column, index, constraint, view, trigger or procedure: none in up (the down file drops the new table only, marked `-- DOWN-LOSSY`). TRUNCATE, UPDATE, DELETE, INSERT SELECT: none. Column type narrowing or change, default removal, rename, enum value removal: none (no existing column is touched). NOT NULL, UNIQUE, FK or CHECK added on existing data: none (the UNIQUE key is created together with the empty table). NOT NULL column without default added to an existing table: none. Not applicable to ClickHouse. `[DESTRUCTIVE]` is not set.
+- **Rolling deploy compatibility (a-2, d):** `git grep` for `webchat_poppies` and `poppy` on main finds no other user of the table. Old code with the new schema: it does not know the table, so nothing changes. New code with the old schema: the migration runs at service start before the service listens, so the new code never sees the old schema.
+- **Lock and duration (a-3):** the statement creates a new empty table. No existing table is locked, and it takes metadata time only.
+- **Rollback (a-4):** the down file drops the table. Because the new table holds only new configuration, an older image keeps working with the table present (it ignores it), so rolling back the image alone is also safe.
+- **Data loss (a-5):** none on up. Down discards the poppy configurations created after the up.
+- **Evidence:** `scripts/verify-service-migrations.sh bin-webchat-manager` on MariaDB 12.3 and MySQL 8.0 scratch containers: up/down/up (3 to 2 to 3), concurrent up, dirty refusal, default-collation database, restricted account, all PASS (failures: 0).
