@@ -13,6 +13,7 @@ import (
 	uuid "github.com/gofrs/uuid"
 
 	"monorepo/bin-webchat-manager/models/message"
+	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/models/session"
 	"monorepo/bin-webchat-manager/models/widget"
 	"monorepo/bin-webchat-manager/pkg/cachehandler"
@@ -26,6 +27,14 @@ type DBHandler interface {
 	WidgetList(ctx context.Context, size uint64, token string, filters map[widget.Field]any) ([]*widget.Widget, error)
 	WidgetUpdate(ctx context.Context, id uuid.UUID, fields map[widget.Field]any) error
 	WidgetDelete(ctx context.Context, id uuid.UUID) error
+
+	// Poppy operations
+	PoppyCreate(ctx context.Context, p *poppy.Poppy) error
+	PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
+	PoppyGetActiveBySlug(ctx context.Context, slug string) (*poppy.Poppy, error)
+	PoppyList(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error)
+	PoppyUpdate(ctx context.Context, id uuid.UUID, fields map[poppy.Field]any) error
+	PoppyDelete(ctx context.Context, id uuid.UUID) error
 
 	// Session operations
 	SessionCreate(ctx context.Context, s *session.Session) error

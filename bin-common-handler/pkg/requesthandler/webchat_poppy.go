@@ -1,0 +1,189 @@
+package requesthandler
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+
+	"monorepo/bin-common-handler/models/sock"
+
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	wcrequest "monorepo/bin-webchat-manager/pkg/listenhandler/models/request"
+
+	"github.com/gofrs/uuid"
+)
+
+// WebchatV1PoppyCreate sends a request to webchat-manager to create a poppy.
+func (r *requestHandler) WebchatV1PoppyCreate(
+	ctx context.Context,
+	customerID uuid.UUID,
+	name string,
+	slug string,
+	organizationName string,
+	agentDescription string,
+	domains []string,
+	sessionFlowID uuid.UUID,
+	messageFlowID uuid.UUID,
+) (*wcpoppy.Poppy, error) {
+	uri := "/v1/poppies"
+
+	data := &wcrequest.V1DataPoppiesPost{
+		CustomerID:       customerID,
+		Name:             name,
+		Slug:             slug,
+		OrganizationName: organizationName,
+		AgentDescription: agentDescription,
+		Domains:          domains,
+		SessionFlowID:    sessionFlowID,
+		MessageFlowID:    messageFlowID,
+	}
+
+	m, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodPost, "webchat/poppies", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Poppy
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyGet sends a request to webchat-manager to get the poppy of the customer.
+func (r *requestHandler) WebchatV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s", id)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDGet{CustomerID: customerID})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/<poppy-id>", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Poppy
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyGetBySlug sends a request to webchat-manager to get the active poppy of the slug.
+// It is used by the public routes and has no customer.
+func (r *requestHandler) WebchatV1PoppyGetBySlug(ctx context.Context, slug string) (*wcpoppy.Poppy, error) {
+	uri := fmt.Sprintf("/v1/poppies/slug/%s", slug)
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/slug/<slug>", requestTimeoutDefault, 0, ContentTypeNone, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Poppy
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyList sends a request to webchat-manager to get a list of poppies.
+// The filters must carry the customer_id.
+func (r *requestHandler) WebchatV1PoppyList(ctx context.Context, pageToken string, pageSize uint64, filters map[wcpoppy.Field]any) ([]*wcpoppy.Poppy, error) {
+	uri := fmt.Sprintf("/v1/poppies?page_token=%s&page_size=%d", pageToken, pageSize)
+
+	m, err := json.Marshal(filters)
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res []*wcpoppy.Poppy
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return res, nil
+}
+
+// WebchatV1PoppyUpdate sends a request to webchat-manager to update the poppy.
+// The slug can not be changed. A nil status or blockedClientIDs keeps the stored value.
+func (r *requestHandler) WebchatV1PoppyUpdate(
+	ctx context.Context,
+	customerID uuid.UUID,
+	id uuid.UUID,
+	name string,
+	organizationName string,
+	agentDescription string,
+	domains []string,
+	sessionFlowID uuid.UUID,
+	messageFlowID uuid.UUID,
+	status *wcpoppy.Status,
+	blockedClientIDs *[]string,
+) (*wcpoppy.Poppy, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s", id)
+
+	data := &wcrequest.V1DataPoppiesIDPut{
+		CustomerID:       customerID,
+		Name:             name,
+		OrganizationName: organizationName,
+		AgentDescription: agentDescription,
+		Domains:          domains,
+		SessionFlowID:    sessionFlowID,
+		MessageFlowID:    messageFlowID,
+		Status:           status,
+		BlockedClientIDs: blockedClientIDs,
+	}
+
+	m, err := json.Marshal(data)
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodPut, "webchat/poppies/<poppy-id>", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Poppy
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyDelete sends a request to webchat-manager to delete the poppy of the customer.
+func (r *requestHandler) WebchatV1PoppyDelete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s", id)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDDelete{CustomerID: customerID})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodDelete, "webchat/poppies/<poppy-id>", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Poppy
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}

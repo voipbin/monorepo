@@ -19,6 +19,7 @@ import (
 
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
+	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
@@ -37,6 +38,7 @@ type testMocks struct {
 	widget  *widgethandler.MockWidgetHandler
 	session *sessionhandler.MockSessionHandler
 	message *messagehandler.MockMessageHandler
+	poppy   *poppyhandler.MockPoppyHandler
 }
 
 func newTestHandler(mc *gomock.Controller) (*listenHandler, *testMocks) {
@@ -45,12 +47,14 @@ func newTestHandler(mc *gomock.Controller) (*listenHandler, *testMocks) {
 		widget:  widgethandler.NewMockWidgetHandler(mc),
 		session: sessionhandler.NewMockSessionHandler(mc),
 		message: messagehandler.NewMockMessageHandler(mc),
+		poppy:   poppyhandler.NewMockPoppyHandler(mc),
 	}
 	h := &listenHandler{
 		sockHandler:    m.sock,
 		widgetHandler:  m.widget,
 		sessionHandler: m.session,
 		messageHandler: m.message,
+		poppyHandler:   m.poppy,
 	}
 	return h, m
 }
@@ -207,14 +211,15 @@ func Test_NewListenHandler(t *testing.T) {
 	mockWidget := widgethandler.NewMockWidgetHandler(mc)
 	mockSession := sessionhandler.NewMockSessionHandler(mc)
 	mockMessage := messagehandler.NewMockMessageHandler(mc)
+	mockPoppy := poppyhandler.NewMockPoppyHandler(mc)
 
-	res := NewListenHandler(mockSock, mockWidget, mockSession, mockMessage)
+	res := NewListenHandler(mockSock, mockWidget, mockSession, mockMessage, mockPoppy)
 
 	h, ok := res.(*listenHandler)
 	if !ok {
 		t.Fatalf("Wrong type. got: %T", res)
 	}
-	if h.sockHandler != mockSock || h.widgetHandler != mockWidget || h.sessionHandler != mockSession || h.messageHandler != mockMessage {
+	if h.sockHandler != mockSock || h.widgetHandler != mockWidget || h.sessionHandler != mockSession || h.messageHandler != mockMessage || h.poppyHandler != mockPoppy {
 		t.Errorf("handlers are not wired to the given instances")
 	}
 	if h.utilHanlder == nil {

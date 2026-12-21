@@ -1,0 +1,22 @@
+CREATE TABLE IF NOT EXISTS webchat_poppies (
+  id binary(16) NOT NULL,
+  customer_id binary(16) NOT NULL,
+  name varchar(255) DEFAULT NULL,
+  slug varchar(63) NOT NULL,
+  status varchar(16) NOT NULL,
+  organization_name varchar(255) DEFAULT NULL,
+  agent_description varchar(1024) DEFAULT NULL,
+  domains json DEFAULT NULL,
+  session_flow_id binary(16) DEFAULT NULL,
+  message_flow_id binary(16) DEFAULT NULL,
+  domain_status varchar(16) NOT NULL,
+  tm_domain_check datetime(6) DEFAULT NULL,
+  blocked_client_ids json DEFAULT NULL,
+  tm_create datetime(6) DEFAULT NULL,
+  tm_update datetime(6) DEFAULT NULL,
+  tm_delete datetime(6) DEFAULT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY idx_webchat_poppies_slug (slug),
+  KEY idx_webchat_poppies_customer_id_tm_create (customer_id, tm_create),
+  KEY idx_webchat_poppies_customer_id_tm_delete (customer_id, tm_delete)
+);

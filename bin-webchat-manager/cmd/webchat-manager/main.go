@@ -28,6 +28,7 @@ import (
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 	"monorepo/bin-webchat-manager/pkg/listenhandler"
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
+	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
@@ -131,9 +132,10 @@ func run(db dbhandler.DBHandler) error {
 	widgetHandler := widgethandler.NewWidgetHandler(reqHandler, db)
 	sessionHandler := sessionhandler.NewSessionHandler(reqHandler, notifyHandler, db, widgetHandler)
 	messageHandler := messagehandler.NewMessageHandler(reqHandler, notifyHandler, db)
+	poppyHandler := poppyhandler.NewPoppyHandler(db)
 
 	// run listen
-	if err := runListen(sockHandler, widgetHandler, sessionHandler, messageHandler); err != nil {
+	if err := runListen(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler); err != nil {
 		log.Errorf("Could not run listen. err: %v", err)
 		return err
 	}
@@ -147,8 +149,9 @@ func runListen(
 	widgetHandler widgethandler.WidgetHandler,
 	sessionHandler sessionhandler.SessionHandler,
 	messageHandler messagehandler.MessageHandler,
+	poppyHandler poppyhandler.PoppyHandler,
 ) error {
-	listenHandler := listenhandler.NewListenHandler(sockHandler, widgetHandler, sessionHandler, messageHandler)
+	listenHandler := listenhandler.NewListenHandler(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler)
 
 	// run
 	if err := listenHandler.Run(string(commonoutline.QueueNameWebchatRequest), string(commonoutline.QueueNameDelay)); err != nil {

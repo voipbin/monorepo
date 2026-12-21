@@ -10,6 +10,7 @@ import (
 	"github.com/gofrs/uuid"
 
 	"monorepo/bin-webchat-manager/models/message"
+	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/models/session"
 	"monorepo/bin-webchat-manager/models/widget"
 )
@@ -41,6 +42,29 @@ func (h *handler) WidgetSet(ctx context.Context, u *widget.Widget) error {
 	key := fmt.Sprintf("webchat:widget:%s", u.ID)
 
 	if err := h.setSerialize(ctx, key, u); err != nil {
+		return err
+	}
+
+	return nil
+}
+
+// PoppyGet returns cached poppy info
+func (h *handler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
+	key := fmt.Sprintf("webchat:poppy:%s", id)
+
+	var res poppy.Poppy
+	if err := h.getSerialize(ctx, key, &res); err != nil {
+		return nil, err
+	}
+
+	return &res, nil
+}
+
+// PoppySet sets the poppy info into the cache.
+func (h *handler) PoppySet(ctx context.Context, p *poppy.Poppy) error {
+	key := fmt.Sprintf("webchat:poppy:%s", p.ID)
+
+	if err := h.setSerialize(ctx, key, p); err != nil {
 		return err
 	}
 
