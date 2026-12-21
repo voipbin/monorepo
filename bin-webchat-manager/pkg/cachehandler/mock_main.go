@@ -12,6 +12,7 @@ package cachehandler
 import (
 	context "context"
 	message "monorepo/bin-webchat-manager/models/message"
+	poppy "monorepo/bin-webchat-manager/models/poppy"
 	session "monorepo/bin-webchat-manager/models/session"
 	widget "monorepo/bin-webchat-manager/models/widget"
 	reflect "reflect"
@@ -85,6 +86,35 @@ func (m *MockCacheHandler) MessageSet(ctx context.Context, u *message.Message) e
 func (mr *MockCacheHandlerMockRecorder) MessageSet(ctx, u any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageSet", reflect.TypeOf((*MockCacheHandler)(nil).MessageSet), ctx, u)
+}
+
+// PoppyGet mocks base method.
+func (m *MockCacheHandler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyGet", ctx, id)
+	ret0, _ := ret[0].(*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyGet indicates an expected call of PoppyGet.
+func (mr *MockCacheHandlerMockRecorder) PoppyGet(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyGet), ctx, id)
+}
+
+// PoppySet mocks base method.
+func (m *MockCacheHandler) PoppySet(ctx context.Context, p *poppy.Poppy) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppySet", ctx, p)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppySet indicates an expected call of PoppySet.
+func (mr *MockCacheHandlerMockRecorder) PoppySet(ctx, p any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppySet", reflect.TypeOf((*MockCacheHandler)(nil).PoppySet), ctx, p)
 }
 
 // SessionGet mocks base method.

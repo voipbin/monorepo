@@ -20,6 +20,7 @@ import (
 
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
+	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
@@ -42,6 +43,7 @@ type listenHandler struct {
 	widgetHandler  widgethandler.WidgetHandler
 	sessionHandler sessionhandler.SessionHandler
 	messageHandler messagehandler.MessageHandler
+	poppyHandler   poppyhandler.PoppyHandler
 }
 
 var (
@@ -54,6 +56,12 @@ var (
 	regV1Widgets                       = regexp.MustCompile("/v1/widgets$")
 	reqV1WidgetsID                     = regexp.MustCompile("/v1/widgets/" + regUUID + "$")
 	reqV1WidgetsIDDirectHashRegenerate = regexp.MustCompile("/v1/widgets/" + regUUID + "/direct-hash-regenerate$")
+
+	// poppies
+	regV1PoppiesGet  = regexp.MustCompile(`^/v1/poppies\?` + regAny + "$")
+	regV1Poppies     = regexp.MustCompile("^/v1/poppies$")
+	regV1PoppiesSlug = regexp.MustCompile("^/v1/poppies/slug/([a-z0-9-]{1,63})$")
+	reqV1PoppiesID   = regexp.MustCompile("^/v1/poppies/" + regUUID + "$")
 
 	// sessions
 	regV1SessionsGet   = regexp.MustCompile(`/v1/sessions\?` + regAny + "$")
@@ -108,6 +116,7 @@ func NewListenHandler(
 	widgetHandler widgethandler.WidgetHandler,
 	sessionHandler sessionhandler.SessionHandler,
 	messageHandler messagehandler.MessageHandler,
+	poppyHandler poppyhandler.PoppyHandler,
 ) ListenHandler {
 	h := &listenHandler{
 		utilHanlder: utilhandler.NewUtilHandler(),
@@ -116,6 +125,7 @@ func NewListenHandler(
 		widgetHandler:  widgetHandler,
 		sessionHandler: sessionHandler,
 		messageHandler: messageHandler,
+		poppyHandler:   poppyHandler,
 	}
 
 	return h
@@ -193,6 +203,39 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case reqV1WidgetsIDDirectHashRegenerate.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1WidgetsIDDirectHashRegeneratePost(ctx, m)
 		requestType = "/v1/widgets/<widget-id>/direct-hash-regenerate"
+
+	////////////
+	// poppies
+	////////////
+	// GET /poppies
+	case regV1PoppiesGet.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesGet(ctx, m)
+		requestType = "/v1/poppies"
+
+	// POST /poppies
+	case regV1Poppies.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesPost(ctx, m)
+		requestType = "/v1/poppies"
+
+	// GET /poppies/slug/<slug>
+	case regV1PoppiesSlug.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesSlugGet(ctx, m)
+		requestType = "/v1/poppies/slug/<slug>"
+
+	// GET /poppies/<poppy-id>
+	case reqV1PoppiesID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesIDGet(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/"
+
+	// PUT /poppies/<poppy-id>
+	case reqV1PoppiesID.MatchString(m.URI) && m.Method == sock.RequestMethodPut:
+		response, err = h.processV1PoppiesIDPut(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/"
+
+	// DELETE /poppies/<poppy-id>
+	case reqV1PoppiesID.MatchString(m.URI) && m.Method == sock.RequestMethodDelete:
+		response, err = h.processV1PoppiesIDDelete(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/"
 
 	/////////////
 	// sessions

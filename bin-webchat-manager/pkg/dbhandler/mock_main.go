@@ -12,6 +12,7 @@ package dbhandler
 import (
 	context "context"
 	message "monorepo/bin-webchat-manager/models/message"
+	poppy "monorepo/bin-webchat-manager/models/poppy"
 	session "monorepo/bin-webchat-manager/models/session"
 	widget "monorepo/bin-webchat-manager/models/widget"
 	reflect "reflect"
@@ -100,6 +101,93 @@ func (m *MockDBHandler) MessageList(ctx context.Context, size uint64, token stri
 func (mr *MockDBHandlerMockRecorder) MessageList(ctx, size, token, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageList", reflect.TypeOf((*MockDBHandler)(nil).MessageList), ctx, size, token, filters)
+}
+
+// PoppyCreate mocks base method.
+func (m *MockDBHandler) PoppyCreate(ctx context.Context, p *poppy.Poppy) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyCreate", ctx, p)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyCreate indicates an expected call of PoppyCreate.
+func (mr *MockDBHandlerMockRecorder) PoppyCreate(ctx, p any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyCreate", reflect.TypeOf((*MockDBHandler)(nil).PoppyCreate), ctx, p)
+}
+
+// PoppyDelete mocks base method.
+func (m *MockDBHandler) PoppyDelete(ctx context.Context, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyDelete", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyDelete indicates an expected call of PoppyDelete.
+func (mr *MockDBHandlerMockRecorder) PoppyDelete(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDelete", reflect.TypeOf((*MockDBHandler)(nil).PoppyDelete), ctx, id)
+}
+
+// PoppyGet mocks base method.
+func (m *MockDBHandler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyGet", ctx, id)
+	ret0, _ := ret[0].(*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyGet indicates an expected call of PoppyGet.
+func (mr *MockDBHandlerMockRecorder) PoppyGet(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGet", reflect.TypeOf((*MockDBHandler)(nil).PoppyGet), ctx, id)
+}
+
+// PoppyGetActiveBySlug mocks base method.
+func (m *MockDBHandler) PoppyGetActiveBySlug(ctx context.Context, slug string) (*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyGetActiveBySlug", ctx, slug)
+	ret0, _ := ret[0].(*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyGetActiveBySlug indicates an expected call of PoppyGetActiveBySlug.
+func (mr *MockDBHandlerMockRecorder) PoppyGetActiveBySlug(ctx, slug any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGetActiveBySlug", reflect.TypeOf((*MockDBHandler)(nil).PoppyGetActiveBySlug), ctx, slug)
+}
+
+// PoppyList mocks base method.
+func (m *MockDBHandler) PoppyList(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyList", ctx, size, token, filters)
+	ret0, _ := ret[0].([]*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyList indicates an expected call of PoppyList.
+func (mr *MockDBHandlerMockRecorder) PoppyList(ctx, size, token, filters any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyList", reflect.TypeOf((*MockDBHandler)(nil).PoppyList), ctx, size, token, filters)
+}
+
+// PoppyUpdate mocks base method.
+func (m *MockDBHandler) PoppyUpdate(ctx context.Context, id uuid.UUID, fields map[poppy.Field]any) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyUpdate", ctx, id, fields)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyUpdate indicates an expected call of PoppyUpdate.
+func (mr *MockDBHandlerMockRecorder) PoppyUpdate(ctx, id, fields any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyUpdate", reflect.TypeOf((*MockDBHandler)(nil).PoppyUpdate), ctx, id, fields)
 }
 
 // SessionCreate mocks base method.

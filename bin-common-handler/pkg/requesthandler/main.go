@@ -128,6 +128,7 @@ import (
 	tmtransfer "monorepo/bin-transfer-manager/models/transfer"
 
 	wcmessage "monorepo/bin-webchat-manager/models/message"
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 	wcsession "monorepo/bin-webchat-manager/models/session"
 	wcwidget "monorepo/bin-webchat-manager/models/widget"
 
@@ -1731,6 +1732,36 @@ type RequestHandler interface {
 	) (*wcwidget.Widget, error)
 	WebchatV1WidgetDelete(ctx context.Context, id uuid.UUID) (*wcwidget.Widget, error)
 	WebchatV1WidgetDirectHashRegenerate(ctx context.Context, id uuid.UUID) (*wcwidget.Widget, error)
+
+	// webchat-manager poppies
+	WebchatV1PoppyCreate(
+		ctx context.Context,
+		customerID uuid.UUID,
+		name string,
+		slug string,
+		organizationName string,
+		agentDescription string,
+		domains []string,
+		sessionFlowID uuid.UUID,
+		messageFlowID uuid.UUID,
+	) (*wcpoppy.Poppy, error)
+	WebchatV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
+	WebchatV1PoppyGetBySlug(ctx context.Context, slug string) (*wcpoppy.Poppy, error)
+	WebchatV1PoppyList(ctx context.Context, pageToken string, pageSize uint64, filters map[wcpoppy.Field]any) ([]*wcpoppy.Poppy, error)
+	WebchatV1PoppyUpdate(
+		ctx context.Context,
+		customerID uuid.UUID,
+		id uuid.UUID,
+		name string,
+		organizationName string,
+		agentDescription string,
+		domains []string,
+		sessionFlowID uuid.UUID,
+		messageFlowID uuid.UUID,
+		status *wcpoppy.Status,
+		blockedClientIDs *[]string,
+	) (*wcpoppy.Poppy, error)
+	WebchatV1PoppyDelete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
 
 	// webchat-manager sessions
 	WebchatV1SessionCreate(ctx context.Context, id uuid.UUID, customerID uuid.UUID, widgetID uuid.UUID, pageURL string, referrer string) (*wcsession.Session, error)
