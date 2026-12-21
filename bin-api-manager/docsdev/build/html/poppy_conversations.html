@@ -728,11 +728,14 @@
 </section>
 <section id="repeated-requests">
 <h2>Repeated requests<a class="headerlink" href="#repeated-requests" title="Link to this heading">¶</a></h2>
-<p>A request that is sent again with the same <code class="docutils literal notranslate"><span class="pre">id</span></code> must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written <code class="docutils literal notranslate"><span class="pre">1</span></code> and a number written <code class="docutils literal notranslate"><span class="pre">1.0</span></code> differ. A request without a <code class="docutils literal notranslate"><span class="pre">message</span></code> that names a <code class="docutils literal notranslate"><span class="pre">parent_conversation_id</span></code> is a Direct conversation start without a user request: the parent is checked, and the request is answered with <code class="docutils literal notranslate"><span class="pre">invalid_request</span></code> because no <code class="docutils literal notranslate"><span class="pre">user_requested</span></code> event exists.</p>
+<p>A request that is sent again with the same <code class="docutils literal notranslate"><span class="pre">id</span></code> must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written <code class="docutils literal notranslate"><span class="pre">1</span></code> and a number written <code class="docutils literal notranslate"><span class="pre">1.0</span></code> differ.
+Which Flow answers
+——————
+The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow. So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.</p>
 </section>
-<section id="which-flow-answers">
-<h2>Which Flow answers<a class="headerlink" href="#which-flow-answers" title="Link to this heading">¶</a></h2>
-<p>The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow. So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.</p>
+<section id="direct-conversations">
+<h2>Direct conversations<a class="headerlink" href="#direct-conversations" title="Link to this heading">¶</a></h2>
+<p>A request without a <code class="docutils literal notranslate"><span class="pre">message</span></code> that names a <code class="docutils literal notranslate"><span class="pre">parent_conversation_id</span></code> is a Direct conversation start without a user request: the parent is checked, and the request is answered with <code class="docutils literal notranslate"><span class="pre">invalid_request</span></code> because no <code class="docutils literal notranslate"><span class="pre">user_requested</span></code> event exists.</p>
 </section>
 <section id="requests-for-a-person">
 <h2>Requests for a person<a class="headerlink" href="#requests-for-a-person" title="Link to this heading">¶</a></h2>
@@ -805,7 +808,7 @@
 </tbody>
 </table>
 </div>
-<p>A request over the limit is answered with <code class="docutils literal notranslate"><span class="pre">429</span></code> and a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header. A busy lookup of an agent is answered with <code class="docutils literal notranslate"><span class="pre">503</span></code> and <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code>. The limit is per client IP address, 30 requests per second with a burst of 60 by default, apart from the issuer routes.</p>
+<p>A request over the limit is answered with <code class="docutils literal notranslate"><span class="pre">429</span></code> and a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header. The <code class="docutils literal notranslate"><span class="pre">429</span></code> and <code class="docutils literal notranslate"><span class="pre">503</span></code> answers carry the API error envelope (<code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:</span> <span class="pre">{&quot;status&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;reason&quot;:</span> <span class="pre">...,</span> <span class="pre">&quot;message&quot;:</span> <span class="pre">...}}</span></code>) and not the one-string <code class="docutils literal notranslate"><span class="pre">error</span></code> form of the table. A busy lookup of an agent is answered with <code class="docutils literal notranslate"><span class="pre">503</span></code> and <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code>. The limit is per client IP address, 30 requests per second with a burst of 60 by default, apart from the issuer routes.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -876,7 +879,7 @@
 <li><a class="reference internal" href="#routes">Routes</a></li>
 <li><a class="reference internal" href="#reading-events">Reading events</a></li>
 <li><a class="reference internal" href="#repeated-requests">Repeated requests</a></li>
-<li><a class="reference internal" href="#which-flow-answers">Which Flow answers</a></li>
+<li><a class="reference internal" href="#direct-conversations">Direct conversations</a></li>
 <li><a class="reference internal" href="#requests-for-a-person">Requests for a person</a></li>
 <li><a class="reference internal" href="#the-poppy-session-header">The Poppy-Session header</a></li>
 <li><a class="reference internal" href="#errors">Errors</a></li>

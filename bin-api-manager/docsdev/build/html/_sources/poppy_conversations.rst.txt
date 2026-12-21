@@ -49,11 +49,14 @@ Reading events
 
 Repeated requests
 -----------------
-A request that is sent again with the same ``id`` must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written ``1`` and a number written ``1.0`` differ. A request without a ``message`` that names a ``parent_conversation_id`` is a Direct conversation start without a user request: the parent is checked, and the request is answered with ``invalid_request`` because no ``user_requested`` event exists.
-
+A request that is sent again with the same ``id`` must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written ``1`` and a number written ``1.0`` differ. 
 Which Flow answers
 ------------------
 The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow. So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.
+
+Direct conversations
+--------------------
+A request without a ``message`` that names a ``parent_conversation_id`` is a Direct conversation start without a user request: the parent is checked, and the request is answered with ``invalid_request`` because no ``user_requested`` event exists.
 
 Requests for a person
 ---------------------
@@ -109,7 +112,7 @@ An error is ``{"error": "<code>"}`` with an optional ``error_description``.
      - 401
      - An access token was sent. This issuer issues none.
 
-A request over the limit is answered with ``429`` and a ``Retry-After`` header. A busy lookup of an agent is answered with ``503`` and ``Retry-After``. The limit is per client IP address, 30 requests per second with a burst of 60 by default, apart from the issuer routes.
+A request over the limit is answered with ``429`` and a ``Retry-After`` header. The ``429`` and ``503`` answers carry the API error envelope (``{"error": {"status": ..., "reason": ..., "message": ...}}``) and not the one-string ``error`` form of the table. A busy lookup of an agent is answered with ``503`` and ``Retry-After``. The limit is per client IP address, 30 requests per second with a burst of 60 by default, apart from the issuer routes.
 
 .. note:: **AI Implementation Hint**
 
