@@ -12,8 +12,8 @@ Checked against origin/main d42fbceb0.
 |---|---|
 | The `poppies` resource, `domain_status` and `tm_domain_check` exist | Confirmed: `models/poppy`, `migrations/000003`, `pkg/poppyhandler/db.go` (Update resets the status when the domain list changes) |
 | No document generation or domain check exists | Confirmed: `git grep` for `DomainStatus` finds only the L1 code; no open or merged change adds it |
-| The API host comes from the existing `API_PUBLIC_BASE_URL` | Partly wrong: only bin-api-manager reads that variable (`bin-api-manager/internal/config/main.go`), and the install compose passes it to api-manager only. webchat-manager gets the same optional variable (see 2.9) |
-| Reuse the ai-manager SSRF client | Partly insufficient: `bin-ai-manager/pkg/mcpserverhandler/ssrf.go` checks no port, does not reject carrier-grade NAT, reserved, documentation or translation ranges, and its `.invalid` guard depends on an ai-manager package. The dial-time `Control` pattern is reused with a stricter address check (see 2.3) |
+| The API host comes from `API_PUBLIC_BASE_URL` | webchat-manager reads the same optional variable (see 2.9) |
+| Address guard of the domain check | Dial-time `Control` hook with port 443 only and a refused range list (see 2.3) |
 | Redirects are not followed | A decision of this change. The protocol lets agents follow redirects from a `poppy.json` URL, but the check requires each domain to serve the documents itself (see 2.10) |
 | Every `agent.protocols[]` entry needs a `description` | Confirmed in the protocol text ("The Company MUST include a `description` in every entry"); an empty `agent_description` therefore needs a fixed fallback (2.1) |
 
