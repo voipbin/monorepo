@@ -489,6 +489,7 @@ func Test_PoppyConversation_events(t *testing.T) {
 	}{
 		{"no query", "", nil, "", 0},
 		{"cursor and wait", "?cursor=c1&wait=10", nil, "c1", 10 * time.Second},
+		{"cursor of exactly 256 bytes", "?cursor=" + strings.Repeat("a", 256), nil, strings.Repeat("a", 256), 0},
 		{"wait zero", "?wait=0", nil, "", 0},
 		{"huge wait is capped by the service", "?wait=99999999999999999999999", nil, "", time.Hour},
 		{"event stream request gets JSON", "", map[string]string{"Accept": "text/event-stream"}, "", 0},

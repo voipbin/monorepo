@@ -68,6 +68,7 @@ func Test_Challenge(t *testing.T) {
 		{"insufficient scope", "r", CodeInsufficientScope, "poppy:orders", `Bearer realm="r", error="insufficient_scope", scope="poppy:orders"`},
 		{"quote is escaped", `a"b`, CodeInvalidToken, "", `Bearer realm="a\"b", error="invalid_token"`},
 		{"nothing", "", "", "", "Bearer"},
+		{"backslash is escaped", `a\b`, CodeInvalidToken, "", `Bearer realm="a\\b", error="invalid_token"`},
 	}
 
 	for _, tt := range tests {

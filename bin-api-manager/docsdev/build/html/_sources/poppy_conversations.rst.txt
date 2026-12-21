@@ -49,7 +49,8 @@ Reading events
 
 Repeated requests
 -----------------
-A request that is sent again with the same ``id`` must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written ``1`` and a number written ``1.0`` differ. 
+A request that is sent again with the same ``id`` must have the same method, path and body; the body is compared as JSON, so the order of members and white space do not matter, but a number written ``1`` and a number written ``1.0`` differ.
+
 Which Flow answers
 ------------------
 The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow. So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.
