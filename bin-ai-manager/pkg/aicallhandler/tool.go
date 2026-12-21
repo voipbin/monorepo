@@ -963,6 +963,14 @@ func (h *aicallHandler) toolHandleMediaStop(ctx context.Context, c *aicall.AIcal
 	return res
 }
 
+const (
+	// setVariablesReservedPrefix is the prefix of the variables that the set_variables tool must not write.
+	// Only the platform writes them (flow-manager trusted write).
+	setVariablesReservedPrefix = "voipbin.poppy."
+	// setVariablesMaxKeyLog limits the length of a user controlled key in a tool result.
+	setVariablesMaxKeyLog = 128
+)
+
 func (h *aicallHandler) toolHandleSetVariables(ctx context.Context, c *aicall.AIcall, tool *message.ToolCall) *messageContent {
 	log := logrus.WithFields(logrus.Fields{
 		"func":      "toolHandleSetVariables",
@@ -984,6 +992,16 @@ func (h *aicallHandler) toolHandleSetVariables(ctx context.Context, c *aicall.AI
 	if errUnmarshal := json.Unmarshal([]byte(tool.Function.Arguments), &req); errUnmarshal != nil {
 		fillFailed(res, errUnmarshal)
 		return res
+	}
+
+	for k := range req.Variables {
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(k)), setVariablesReservedPrefix) {
+			if len(k) > setVariablesMaxKeyLog {
+				k = k[:setVariablesMaxKeyLog]
+			}
+			fillFailed(res, fmt.Errorf("reserved variable key is not allowed: %q", k))
+			return res
+		}
 	}
 
 	log.Debugf("Setting the activeflow variables. activeflow_id: %s", c.ActiveflowID)

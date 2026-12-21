@@ -135,6 +135,10 @@ The ``variables`` field is currently accepted on:
    * Keys beginning with ``voipbin.`` are reserved for system variables and are silently ignored if supplied. Use your own namespace (e.g. ``campaign_id``, not ``voipbin.campaign_id``).
    * If a size or count limit is exceeded, the entire ``variables`` injection is discarded (all keys, not just the offending one). The call or activeflow is still created, but with no externally supplied variables. Reserved keys, by contrast, are dropped individually.
 
+.. note:: **Keys beginning with** ``voipbin.poppy.``
+
+   Keys beginning with ``voipbin.poppy.`` (compared after trimming spaces and ignoring case) can be written only by the platform. The ``variable_set`` action, the reset of a ``branch`` action and the AI ``set_variables`` tool do not write them: a ``variable_set`` action or a ``branch`` reset on such a key is skipped and the flow goes on, and ``set_variables`` returns a failed tool result and sets none of the given variables. Reading them with ``${...}`` is allowed. Use your own namespace for your variables.
+
 Integration with Applications
 =============================
 

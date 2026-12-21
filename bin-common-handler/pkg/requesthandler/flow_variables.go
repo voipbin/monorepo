@@ -59,6 +59,35 @@ func (r *requestHandler) FlowV1VariableSetVariable(ctx context.Context, variable
 	return nil
 }
 
+// FlowV1VariableSetPoppyVariables sends a request to flow-manager
+// to set the voipbin.poppy.* variables. It is the only way to write those keys:
+// FlowV1VariableSetVariable and FlowV1VariableDeleteVariable are rejected for them.
+// The caller must build the variables from the system's own decision, never from user input as a key,
+// and it fails if any key is not exactly under the voipbin.poppy. prefix.
+func (r *requestHandler) FlowV1VariableSetPoppyVariables(ctx context.Context, variableID uuid.UUID, variables map[string]string) error {
+	uri := fmt.Sprintf("/v1/variables/%s/poppy_variables", variableID)
+
+	data := &fmrequest.V1DataVariablesIDVariablesPost{
+		Variables: variables,
+	}
+
+	m, err := json.Marshal(data)
+	if err != nil {
+		return err
+	}
+
+	tmp, err := r.sendRequestFlow(ctx, uri, sock.RequestMethodPost, "flow/variables", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return err
+	}
+
+	if errParse := parseResponse(tmp, nil); errParse != nil {
+		return errParse
+	}
+
+	return nil
+}
+
 // FlowV1VariableDeleteVariable sends a request to flow-manager
 // to delete the variable info.
 func (r *requestHandler) FlowV1VariableDeleteVariable(ctx context.Context, variableID uuid.UUID, key string) error {

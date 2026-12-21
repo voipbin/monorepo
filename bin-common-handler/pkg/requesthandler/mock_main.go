@@ -5543,6 +5543,20 @@ func (mr *MockRequestHandlerMockRecorder) FlowV1VariableGet(ctx, variableID any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VariableGet", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VariableGet), ctx, variableID)
 }
 
+// FlowV1VariableSetPoppyVariables mocks base method.
+func (m *MockRequestHandler) FlowV1VariableSetPoppyVariables(ctx context.Context, variableID uuid.UUID, variables map[string]string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1VariableSetPoppyVariables", ctx, variableID, variables)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// FlowV1VariableSetPoppyVariables indicates an expected call of FlowV1VariableSetPoppyVariables.
+func (mr *MockRequestHandlerMockRecorder) FlowV1VariableSetPoppyVariables(ctx, variableID, variables any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VariableSetPoppyVariables", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VariableSetPoppyVariables), ctx, variableID, variables)
+}
+
 // FlowV1VariableSetVariable mocks base method.
 func (m *MockRequestHandler) FlowV1VariableSetVariable(ctx context.Context, variableID uuid.UUID, variables map[string]string) error {
 	m.ctrl.T.Helper()

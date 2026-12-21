@@ -100,6 +100,20 @@ func (mr *MockVariableHandlerMockRecorder) Set(ctx, t any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Set", reflect.TypeOf((*MockVariableHandler)(nil).Set), ctx, t)
 }
 
+// SetPoppyVariables mocks base method.
+func (m *MockVariableHandler) SetPoppyVariables(ctx context.Context, id uuid.UUID, variables map[string]string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetPoppyVariables", ctx, id, variables)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetPoppyVariables indicates an expected call of SetPoppyVariables.
+func (mr *MockVariableHandlerMockRecorder) SetPoppyVariables(ctx, id, variables any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetPoppyVariables", reflect.TypeOf((*MockVariableHandler)(nil).SetPoppyVariables), ctx, id, variables)
+}
+
 // SetVariable mocks base method.
 func (m *MockVariableHandler) SetVariable(ctx context.Context, id uuid.UUID, variables map[string]string) error {
 	m.ctrl.T.Helper()

@@ -378,7 +378,7 @@ Saves key-value data to the flow context for later use by downstream actions.
 
 .. note:: **AI Implementation Hint**
 
-   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events.
+   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with ``voipbin.poppy.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
 
 **When to use:**
 

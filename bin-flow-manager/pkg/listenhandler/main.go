@@ -77,10 +77,11 @@ var (
 	regV1FlowsIDDirectHashRegenerate = regexp.MustCompile("/v1/flows/" + regUUID + "/direct-hash-regenerate$")
 
 	// variables
-	regV1VariablesID             = regexp.MustCompile("/v1/variables/" + regUUID + "$")
-	regV1VariablesIDSubstitute   = regexp.MustCompile("/v1/variables/" + regUUID + "/substitute$")
-	regV1VariablesIDVariables    = regexp.MustCompile("/v1/variables/" + regUUID + "/variables$")
-	regV1VariablesIDVariablesKey = regexp.MustCompile("/v1/variables/" + regUUID + "/variables/" + regAny + "$")
+	regV1VariablesID               = regexp.MustCompile("/v1/variables/" + regUUID + "$")
+	regV1VariablesIDSubstitute     = regexp.MustCompile("/v1/variables/" + regUUID + "/substitute$")
+	regV1VariablesIDVariables      = regexp.MustCompile("/v1/variables/" + regUUID + "/variables$")
+	regV1VariablesIDVariablesKey   = regexp.MustCompile("/v1/variables/" + regUUID + "/variables/" + regAny + "$")
+	regV1VariablesIDPoppyVariables = regexp.MustCompile("/v1/variables/" + regUUID + "/poppy_variables$")
 )
 
 var (
@@ -299,6 +300,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1VariablesIDVariables.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		requestType = "/variables/<variable-id>/variables"
 		response, err = h.v1VariablesIDVariablesPost(ctx, m)
+
+	// variables/<variable-id>/poppy_variables
+	case regV1VariablesIDPoppyVariables.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/variables/<variable-id>/poppy_variables"
+		response, err = h.v1VariablesIDPoppyVariablesPost(ctx, m)
 
 	// variables/<variable-id>/variables/key
 	case regV1VariablesIDVariablesKey.MatchString(m.URI) && m.Method == sock.RequestMethodDelete:
