@@ -31,6 +31,7 @@ type MessageHandler interface {
 	Delete(ctx context.Context, id uuid.UUID) (*message.Message, error)
 
 	Send(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string) (*message.Message, error)
+	SendRedacted(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string) (*message.Message, error)
 	SendMMS(ctx context.Context, id uuid.UUID, customerID uuid.UUID, source *commonaddress.Address, destinations []commonaddress.Address, text string, medias []uuid.UUID) (*message.Message, error)
 
 	// Hook handles a hook message. signature is the signature header of the provider request (twilio only).

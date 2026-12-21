@@ -78,6 +78,18 @@ func Test_loggableRequest(t *testing.T) {
 	if string(hook.Data) != "body" {
 		t.Errorf("Wrong match. the original request must not change")
 	}
+	redacted := &sock.Request{URI: "/v1/messages/redacted", Method: sock.RequestMethodPost, Data: []byte("body")}
+	gotRedacted := loggableRequest(redacted)
+	if gotRedacted.Data != nil || gotRedacted.URI != redacted.URI {
+		t.Errorf("Wrong match. the body of a redacted send must not be logged. got: %v", gotRedacted)
+	}
+	if string(redacted.Data) != "body" {
+		t.Errorf("Wrong match. the original request must not change")
+	}
+	mms := &sock.Request{URI: "/v1/messages/mms", Method: sock.RequestMethodPost, Data: []byte("body")}
+	if loggableRequest(mms) != mms {
+		t.Errorf("Wrong match. a request of the mms uri is logged as it is")
+	}
 	if loggableRequest(other) != other {
 		t.Errorf("Wrong match. a request of another uri is logged as it is")
 	}

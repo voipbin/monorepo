@@ -131,3 +131,18 @@ func (mr *MockMessageHandlerMockRecorder) SendMMS(ctx, id, customerID, source, d
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendMMS", reflect.TypeOf((*MockMessageHandler)(nil).SendMMS), ctx, id, customerID, source, destinations, text, medias)
 }
+
+// SendRedacted mocks base method.
+func (m *MockMessageHandler) SendRedacted(ctx context.Context, id, customerID uuid.UUID, source *address.Address, destinations []address.Address, text string) (*message.Message, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SendRedacted", ctx, id, customerID, source, destinations, text)
+	ret0, _ := ret[0].(*message.Message)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendRedacted indicates an expected call of SendRedacted.
+func (mr *MockMessageHandlerMockRecorder) SendRedacted(ctx, id, customerID, source, destinations, text any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendRedacted", reflect.TypeOf((*MockMessageHandler)(nil).SendRedacted), ctx, id, customerID, source, destinations, text)
+}
