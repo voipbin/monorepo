@@ -31599,7 +31599,7 @@
           },
           "sign_in_enabled": {
             "type": "boolean",
-            "description": "Whether sign-in is turned on. The published documents do not change with it.",
+            "description": "Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.",
             "example": false
           },
           "sign_in_source_number": {

@@ -47,8 +47,14 @@ and the consent pages list both.
 "auth": {
   "disabled": false,
   "issuer": "https://api.example/poppies/shop",
-  "scopes": { "orders:read": "See your orders" },
-  "scope_hints": { "orders:read": { "changes": "none", "personal_data": true } }
+  "scopes": {
+    "orders:read": "See your orders",
+    "voipbin:history": "Read your previous conversations with this company."
+  },
+  "scope_hints": {
+    "orders:read": { "changes": "none", "personal_data": true },
+    "voipbin:history": { "changes": "none", "personal_data": true }
+  }
 }
 ```
 
@@ -96,7 +102,7 @@ Device review a failed lookup shows the domain as the name. The document is cach
 
 ## 6. Flows
 
-The screens are the approved design: no script, forms only, one style block, the footer
+The screens have no script, forms only, one style block, the footer
 "Sign-in page hosted by VoIPBin for (organization)". All permissions are approved or declined
 together. Every page a user approves on (approve, Device review and Device code) says "Your
 verified phone number will be shared with (organization).", whatever the permissions are.
@@ -253,7 +259,6 @@ sign-in. In both cases conversations keep working.
   including concurrent reservations.
 - The document bytes of a sign-in-off configuration are pinned; the domain check is tested with
   old and new documents in both directions.
-- Screen captures of the implementation next to the approved design.
 - No real text message is sent.
 
 ## 12. Implementation
@@ -280,7 +285,7 @@ sign-in. In both cases conversations keep working.
 | `pkg/servicehandler/poppy_signin_sms.go` | limit reservation, code, redacted send, code verification |
 | `pkg/servicehandler/poppy_public.go` | metadata of a configuration with sign-in on |
 | `server/poppy_pages.go` | routes, form reading (8 KiB, one value per name), cookie, client address, headers |
-| `server/poppypages/` | embedded templates and the style sheet of the approved design |
+| `server/poppypages/` | embedded templates and the style sheet of the pages |
 | `lib/logmask` | `user_code`, `state`, `__Host-poppy_browser` |
 | `cmd/api-manager/main.go` | route registration; limiter `poppy_sign_in` with the values of `poppy_public` |
 | `docsdev/source/poppy_*.rst` and the built HTML | sign-in setup, both flows, limits, republishing |
@@ -298,7 +303,7 @@ assertion before it counts against the agent's limit.
 
 ### Flow record
 
-`version`, `kind`, `poppy_id`, `slug`, `browser_hash`, `step`, `client_id`, `client_name`,
+`version`, `device`, `poppy_id`, `slug`, `browser_hash`, `step`, `client_id`, `client_name`,
 `scopes`, `redirect_uri`, `state`, `code_challenge`, `user_code`, `phone`, `code_hash`,
 `code_expire`, `tries`, `codes_sent`, `send_seq`, `sending_until`, `approving_until`,
 `approve_unanswered`, `result_url`, `ended`.

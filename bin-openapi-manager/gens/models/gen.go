@@ -12247,7 +12247,7 @@ type WebchatManagerPoppy struct {
 	// Example: 300
 	SignInDailySendLimit int `json:"sign_in_daily_send_limit"`
 
-	// SignInEnabled Whether sign-in is turned on. The published documents do not change with it.
+	// SignInEnabled Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.
 	//
 	// Example: false
 	SignInEnabled bool `json:"sign_in_enabled"`
