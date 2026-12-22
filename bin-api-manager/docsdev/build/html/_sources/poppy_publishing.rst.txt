@@ -112,8 +112,14 @@ Without sign-in, ``poppy.json`` carries ``auth.disabled`` ``true``. While the Po
     "auth": {
       "disabled": false,
       "issuer": "https://api.voipbin.net/poppies/acme-support",
-      "scopes": {"orders:read": "See your orders"},
-      "scope_hints": {"orders:read": {"changes": "none", "personal_data": true}}
+      "scopes": {
+        "orders:read": "See your orders",
+        "voipbin:history": "Read your previous conversations with this company."
+      },
+      "scope_hints": {
+        "orders:read": {"changes": "none", "personal_data": true},
+        "voipbin:history": {"changes": "none", "personal_data": true}
+      }
     }
 
 Download the document again after you turn sign-in on or off or edit a scope, and publish it. The domain check does not compare ``auth.disabled``, ``auth.scopes`` and ``auth.scope_hints``, so your Poppy stays verified until you do. What a sign-in allows is decided by the settings of the Poppy, not by the published document.

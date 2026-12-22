@@ -781,8 +781,14 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;auth&quot;</span><span class="p">:</span> <span class="p">{</span>
   <span class="s2">&quot;disabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
   <span class="s2">&quot;issuer&quot;</span><span class="p">:</span> <span class="s2">&quot;https://api.voipbin.net/poppies/acme-support&quot;</span><span class="p">,</span>
-  <span class="s2">&quot;scopes&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;orders:read&quot;</span><span class="p">:</span> <span class="s2">&quot;See your orders&quot;</span><span class="p">},</span>
-  <span class="s2">&quot;scope_hints&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;orders:read&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;changes&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;personal_data&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">}}</span>
+  <span class="s2">&quot;scopes&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;orders:read&quot;</span><span class="p">:</span> <span class="s2">&quot;See your orders&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;voipbin:history&quot;</span><span class="p">:</span> <span class="s2">&quot;Read your previous conversations with this company.&quot;</span>
+  <span class="p">},</span>
+  <span class="s2">&quot;scope_hints&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;orders:read&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;changes&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;personal_data&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">},</span>
+    <span class="s2">&quot;voipbin:history&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;changes&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;personal_data&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">}</span>
+  <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
 </div>

@@ -1,6 +1,12 @@
 package domaincheckhandler
 
-import "testing"
+import (
+	"fmt"
+	"strings"
+	"testing"
+
+	"monorepo/bin-webchat-manager/models/poppy"
+)
 
 func Test_documentsEqual_signInMembers(t *testing.T) {
 	const off = `{"auth":{"disabled":true,"issuer":"https://api.example.net/poppies/shop"},"agent":{}}`
@@ -29,5 +35,27 @@ func Test_documentsEqual_signInMembers(t *testing.T) {
 				t.Errorf("Wrong match. expect: %t, got: %t", tt.equal, res)
 			}
 		})
+	}
+}
+
+// the largest sign-in settings still give a document the check reads completely
+func Test_maxDocumentBytes_fitsTheLargestSignIn(t *testing.T) {
+	personal := true
+	p := &poppy.Poppy{Name: "Shop", SignInEnabled: true, SignInSourceNumber: "+12025550100"}
+	for i := range poppy.MaxSignInScopes {
+		name := fmt.Sprintf("%02d", i)
+		p.SignInScopes = append(p.SignInScopes, poppy.Scope{
+			Name:        name + strings.Repeat("s", poppy.MaxScopeNameLength-len(name)),
+			Description: strings.Repeat("\U0001F600", poppy.MaxScopeDescriptionRunes),
+			ScopeHints:  poppy.ScopeHints{Changes: poppy.ScopeChangesIrreversible, PersonalData: &personal},
+		})
+	}
+
+	res, err := poppy.BuildPoppyJSON(p, "example.com", "https://api.example.net/poppies/shop")
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if len(res) > maxDocumentBytes {
+		t.Errorf("Wrong match. document: %d bytes, limit: %d", len(res), maxDocumentBytes)
 	}
 }

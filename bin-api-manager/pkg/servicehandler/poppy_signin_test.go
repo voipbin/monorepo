@@ -443,6 +443,23 @@ func Test_PoppySignIn_browserBinding(t *testing.T) {
 	if err != nil || res.Screen != poppy.ScreenRequestExpired {
 		t.Errorf("Wrong match. device step: %+v, %v", res, err)
 	}
+	// a flow of one slug is not one of another slug, even for the same configuration
+	other := *f.poppy
+	other.Slug = "other"
+	f.req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), other.Slug).Return(&wcpoppy.PublicState{
+		Serving: true, Poppy: &other, Issuer: strings.Replace(siIssuer, siSlug, other.Slug, 1),
+	}, nil)
+	res, err = f.h.PoppyAuthorizeStep(context.Background(), other.Slug, f.caller, f.input(page, poppy.ActionSend, siPhone))
+	if err != nil || res.Screen != poppy.ScreenRequestExpired {
+		t.Errorf("Wrong match. another slug: %+v, %v", res, err)
+	}
+
+	// nor one of another configuration under the same slug
+	f.poppy.ID = uuid.FromStringOrNil("0d6f1c4e-9a3b-4f0e-8a55-6a2f3f1b9c11")
+	res, err = f.h.PoppyAuthorizeStep(context.Background(), siSlug, f.caller, f.input(page, poppy.ActionSend, siPhone))
+	if err != nil || res.Screen != poppy.ScreenRequestExpired {
+		t.Errorf("Wrong match. another configuration: %+v, %v", res, err)
+	}
 	if f.sent() != 0 {
 		t.Errorf("Wrong match. nothing is sent: %d", f.sent())
 	}
