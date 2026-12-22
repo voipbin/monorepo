@@ -255,6 +255,7 @@ func Test_processV1PoppiesIDPut(t *testing.T) {
 			"renamed", "Acme Inc", "Support agent", []string{"example.com"},
 			uuid.Nil, uuid.Nil,
 			&inactive, &blocked,
+			poppy.SignInChange{},
 		).Return(expect, nil)
 
 		data := `{"customer_id":"` + testIDCust + `","name":"renamed","organization_name":"Acme Inc","agent_description":"Support agent","domains":["example.com"],"status":"inactive","blocked_client_ids":["client-a"]}`
@@ -271,8 +272,8 @@ func Test_processV1PoppiesIDPut(t *testing.T) {
 		h, m := newTestHandler(mc)
 		empty := []string{}
 
-		m.poppy.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any(), "a", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, nil).Return(testPoppy(testIDPoppy), nil)
-		m.poppy.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any(), "b", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, &empty).Return(testPoppy(testIDPoppy), nil)
+		m.poppy.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any(), "a", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, nil, poppy.SignInChange{}).Return(testPoppy(testIDPoppy), nil)
+		m.poppy.EXPECT().Update(gomock.Any(), gomock.Any(), gomock.Any(), "b", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, &empty, poppy.SignInChange{}).Return(testPoppy(testIDPoppy), nil)
 
 		for _, data := range []string{
 			`{"customer_id":"` + testIDCust + `","name":"a"}`,
@@ -330,7 +331,7 @@ func Test_processV1PoppiesIDPut(t *testing.T) {
 		defer mc.Finish()
 		h, m := newTestHandler(mc)
 
-		m.poppy.EXPECT().Update(gomock.Any(), uuid.FromStringOrNil(testIDOther), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
+		m.poppy.EXPECT().Update(gomock.Any(), uuid.FromStringOrNil(testIDOther), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
 
 		res, _ := h.processV1PoppiesIDPut(context.Background(), newTestRequest(sock.RequestMethodPut, uri, `{"customer_id":"`+testIDOther+`","name":"x"}`))
 		if res.StatusCode != http.StatusNotFound {
@@ -501,7 +502,7 @@ func Test_processRequest_poppiesRouting(t *testing.T) {
 		{
 			name: "put by id", method: sock.RequestMethodPut, uri: "/v1/poppies/" + testIDPoppy, data: `{"customer_id":"` + testIDCust + `","name":"x"}`,
 			expect: func(m *testMocks) {
-				m.poppy.EXPECT().Update(gomock.Any(), gomock.Any(), uuid.FromStringOrNil(testIDPoppy), "x", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, nil).Return(testPoppy(testIDPoppy), nil)
+				m.poppy.EXPECT().Update(gomock.Any(), gomock.Any(), uuid.FromStringOrNil(testIDPoppy), "x", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, nil, poppy.SignInChange{}).Return(testPoppy(testIDPoppy), nil)
 			},
 			expectStatus: 200,
 		},

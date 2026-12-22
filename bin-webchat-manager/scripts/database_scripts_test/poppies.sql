@@ -20,6 +20,11 @@ create table webchat_poppies(
 
   blocked_client_ids    json,
 
+  sign_in_enabled          tinyint(1),
+  sign_in_source_number    varchar(32),
+  sign_in_scopes           json,
+  sign_in_daily_send_limit int,
+
   tm_create             datetime(6),
   tm_update             datetime(6),
   tm_delete             datetime(6),

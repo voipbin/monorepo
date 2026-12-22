@@ -85,10 +85,13 @@ Update a Poppy
             "status": "inactive"
         }'
 
-``PUT`` follows two rules:
+``PUT`` follows these rules:
 
-* The descriptive fields ``name``, ``organization_name``, ``agent_description``, ``domains``, ``session_flow_id`` and ``message_flow_id`` are replaced as a whole. A field you omit, or send as ``null``, is cleared: text becomes empty, ``domains`` becomes an empty list and a flow is removed. ``name`` is always required. Changing ``domains`` resets ``domain_status`` to ``unverified``, so send the current ``domains`` when you edit other fields.
+* The descriptive fields ``name``, ``organization_name``, ``agent_description``, ``domains``, ``session_flow_id`` and ``message_flow_id`` are replaced as a whole. A field you omit, or send as ``null``, is cleared: text becomes empty, ``domains`` becomes an empty list and a flow is removed. ``name`` is always required. A change of ``domains``, or of the organization name or description the published documents carry (``name`` is used when ``organization_name`` is empty), resets ``domain_status`` to ``unverified``, so send the current values when you edit other fields.
 * ``status`` and ``blocked_client_ids`` keep their stored value when you omit them or send ``null``, so editing the descriptive fields cannot reactivate, deactivate or unblock by accident. ``status`` is ``active`` or ``inactive``. A ``blocked_client_ids`` list holds at most 100 client ids; send an empty list to clear it.
+* The sign-in settings ``sign_in_enabled``, ``sign_in_source_number``, ``sign_in_scopes`` and ``sign_in_daily_send_limit`` keep their stored value when you omit them or send ``null``. An empty string clears the source number and an empty list clears the scopes.
+
+Sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with ``400`` and the reason ``SOURCE_NOT_OWNED``. Turning the setting on or off does not change the documents you publish.
 
 The ``slug`` cannot be changed. A body that contains a ``slug`` key, in any letter case and with any value, is refused with ``400`` and the reason ``SLUG_NOT_CHANGEABLE``. Read-only fields such as ``id``, ``customer_id``, ``domain_status`` and ``tm_domain_check`` are ignored if you send them.
 

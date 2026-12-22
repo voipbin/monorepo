@@ -11,7 +11,9 @@ import (
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+	"monorepo/bin-common-handler/pkg/envsecret"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
+	"monorepo/bin-common-handler/pkg/secretcrypto"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -26,13 +28,16 @@ import (
 
 	"monorepo/bin-webchat-manager/internal/config"
 	"monorepo/bin-webchat-manager/migrations"
+	"monorepo/bin-webchat-manager/models/signin"
 	"monorepo/bin-webchat-manager/pkg/cachehandler"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
+	"monorepo/bin-webchat-manager/pkg/keyhandler"
 	"monorepo/bin-webchat-manager/pkg/listenhandler"
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
 	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
+	"monorepo/bin-webchat-manager/pkg/signinhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
 
@@ -141,13 +146,22 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 	widgetHandler := widgethandler.NewWidgetHandler(reqHandler, db)
 	sessionHandler := sessionhandler.NewSessionHandler(reqHandler, notifyHandler, db, widgetHandler)
 	messageHandler := messagehandler.NewMessageHandler(reqHandler, notifyHandler, db)
-	poppyHandler := poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), config.Get().APIPublicBaseURL)
+	poppyCrypto, err := newPoppyCrypto()
+	if err != nil {
+		return err
+	}
+	keyHandler := keyhandler.NewKeyHandler(db, poppyCrypto)
+	poppyHandler := poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), keyHandler, config.Get().APIPublicBaseURL)
+	signinHandler := signinhandler.NewSigninHandler(db, keyHandler, config.Get().APIPublicBaseURL)
+
+	// remove the ended sign-in items periodically
+	go runSigninCleanup(ctx, signinHandler, signin.CleanupInterval)
 
 	// check the domains of the Poppy configurations periodically
 	go runDomainCheck(ctx, poppyHandler, domainCheckTick)
 
 	// run listen
-	if err := runListen(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler); err != nil {
+	if err := runListen(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler, signinHandler); err != nil {
 		log.Errorf("Could not run listen. err: %v", err)
 		return err
 	}
@@ -172,6 +186,41 @@ func runDomainCheck(ctx context.Context, h poppyhandler.PoppyHandler, interval t
 	}
 }
 
+// envPoppyEncryptionKeys is the key list ("<version>:<base64 32 bytes>[,...]") the issuer signing
+// keys are encrypted with.
+const envPoppyEncryptionKeys = "POPPY_ENCRYPTION_KEYS"
+
+// newPoppyCrypto reads the key list. Unset, empty or an unresolved deployment placeholder means not
+// configured: the service starts and the operations that need a key are refused. A value that is
+// not a valid key list stops the start; the error never holds the value.
+func newPoppyCrypto() (*secretcrypto.Crypto, error) {
+	raw, _ := envsecret.Lookup(envPoppyEncryptionKeys)
+
+	res, err := secretcrypto.New(raw)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not read %s", envPoppyEncryptionKeys)
+	}
+	logrus.WithField("configured", res.HasKey()).Info("Read the Poppy encryption keys.")
+
+	return res, nil
+}
+
+// runSigninCleanup removes the ended sign-in items until the context is done. The passes are
+// idempotent, so the instances need no coordination.
+func runSigninCleanup(ctx context.Context, h signinhandler.SigninHandler, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			h.CleanupRun(ctx)
+		}
+	}
+}
+
 // runListen runs the listen service
 func runListen(
 	sockHandler sockhandler.SockHandler,
@@ -179,8 +228,9 @@ func runListen(
 	sessionHandler sessionhandler.SessionHandler,
 	messageHandler messagehandler.MessageHandler,
 	poppyHandler poppyhandler.PoppyHandler,
+	signinHandler signinhandler.SigninHandler,
 ) error {
-	listenHandler := listenhandler.NewListenHandler(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler)
+	listenHandler := listenhandler.NewListenHandler(sockHandler, widgetHandler, sessionHandler, messageHandler, poppyHandler, signinHandler)
 
 	// run
 	if err := listenHandler.Run(string(commonoutline.QueueNameWebchatRequest), string(commonoutline.QueueNameDelay)); err != nil {

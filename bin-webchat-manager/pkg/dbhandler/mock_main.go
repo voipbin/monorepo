@@ -14,6 +14,7 @@ import (
 	message "monorepo/bin-webchat-manager/models/message"
 	poppy "monorepo/bin-webchat-manager/models/poppy"
 	session "monorepo/bin-webchat-manager/models/session"
+	signin "monorepo/bin-webchat-manager/models/signin"
 	widget "monorepo/bin-webchat-manager/models/widget"
 	reflect "reflect"
 	time "time"
@@ -177,6 +178,35 @@ func (mr *MockDBHandlerMockRecorder) PoppyGetFresh(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGetFresh", reflect.TypeOf((*MockDBHandler)(nil).PoppyGetFresh), ctx, id)
 }
 
+// PoppyKeyCreate mocks base method.
+func (m *MockDBHandler) PoppyKeyCreate(ctx context.Context, k *signin.Key) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyKeyCreate", ctx, k)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyKeyCreate indicates an expected call of PoppyKeyCreate.
+func (mr *MockDBHandlerMockRecorder) PoppyKeyCreate(ctx, k any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyCreate", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyCreate), ctx, k)
+}
+
+// PoppyKeyList mocks base method.
+func (m *MockDBHandler) PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*signin.Key, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyKeyList", ctx, poppyID)
+	ret0, _ := ret[0].([]*signin.Key)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyKeyList indicates an expected call of PoppyKeyList.
+func (mr *MockDBHandlerMockRecorder) PoppyKeyList(ctx, poppyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyList", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyList), ctx, poppyID)
+}
+
 // PoppyList mocks base method.
 func (m *MockDBHandler) PoppyList(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
@@ -234,6 +264,21 @@ func (m *MockDBHandler) PoppyUpdateDomainCheck(ctx context.Context, id uuid.UUID
 func (mr *MockDBHandlerMockRecorder) PoppyUpdateDomainCheck(ctx, id, baseTMUpdate, status, checkedAt any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyUpdateDomainCheck", reflect.TypeOf((*MockDBHandler)(nil).PoppyUpdateDomainCheck), ctx, id, baseTMUpdate, status, checkedAt)
+}
+
+// PoppyUpdateIfUnchanged mocks base method.
+func (m *MockDBHandler) PoppyUpdateIfUnchanged(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, fields map[poppy.Field]any) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyUpdateIfUnchanged", ctx, id, baseTMUpdate, fields)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyUpdateIfUnchanged indicates an expected call of PoppyUpdateIfUnchanged.
+func (mr *MockDBHandlerMockRecorder) PoppyUpdateIfUnchanged(ctx, id, baseTMUpdate, fields any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyUpdateIfUnchanged", reflect.TypeOf((*MockDBHandler)(nil).PoppyUpdateIfUnchanged), ctx, id, baseTMUpdate, fields)
 }
 
 // SessionCreate mocks base method.
@@ -306,6 +351,197 @@ func (m *MockDBHandler) SessionUpdate(ctx context.Context, id uuid.UUID, fields 
 func (mr *MockDBHandlerMockRecorder) SessionUpdate(ctx, id, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SessionUpdate", reflect.TypeOf((*MockDBHandler)(nil).SessionUpdate), ctx, id, fields)
+}
+
+// SigninAuthorizationCodeCreate mocks base method.
+func (m *MockDBHandler) SigninAuthorizationCodeCreate(ctx context.Context, g *signin.Grant, c *signin.AuthorizationCode) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninAuthorizationCodeCreate", ctx, g, c)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SigninAuthorizationCodeCreate indicates an expected call of SigninAuthorizationCodeCreate.
+func (mr *MockDBHandlerMockRecorder) SigninAuthorizationCodeCreate(ctx, g, c any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninAuthorizationCodeCreate", reflect.TypeOf((*MockDBHandler)(nil).SigninAuthorizationCodeCreate), ctx, g, c)
+}
+
+// SigninAuthorizationCodeGet mocks base method.
+func (m *MockDBHandler) SigninAuthorizationCodeGet(ctx context.Context, codeHash []byte) (*signin.AuthorizationCode, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninAuthorizationCodeGet", ctx, codeHash)
+	ret0, _ := ret[0].(*signin.AuthorizationCode)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninAuthorizationCodeGet indicates an expected call of SigninAuthorizationCodeGet.
+func (mr *MockDBHandlerMockRecorder) SigninAuthorizationCodeGet(ctx, codeHash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninAuthorizationCodeGet", reflect.TypeOf((*MockDBHandler)(nil).SigninAuthorizationCodeGet), ctx, codeHash)
+}
+
+// SigninCleanup mocks base method.
+func (m *MockDBHandler) SigninCleanup(ctx context.Context, before time.Time) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninCleanup", ctx, before)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SigninCleanup indicates an expected call of SigninCleanup.
+func (mr *MockDBHandlerMockRecorder) SigninCleanup(ctx, before any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninCleanup", reflect.TypeOf((*MockDBHandler)(nil).SigninCleanup), ctx, before)
+}
+
+// SigninDeviceCodeApprove mocks base method.
+func (m *MockDBHandler) SigninDeviceCodeApprove(ctx context.Context, deviceCodeHash []byte, g *signin.Grant) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninDeviceCodeApprove", ctx, deviceCodeHash, g)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninDeviceCodeApprove indicates an expected call of SigninDeviceCodeApprove.
+func (mr *MockDBHandlerMockRecorder) SigninDeviceCodeApprove(ctx, deviceCodeHash, g any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninDeviceCodeApprove", reflect.TypeOf((*MockDBHandler)(nil).SigninDeviceCodeApprove), ctx, deviceCodeHash, g)
+}
+
+// SigninDeviceCodeCreate mocks base method.
+func (m *MockDBHandler) SigninDeviceCodeCreate(ctx context.Context, c *signin.DeviceCode) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninDeviceCodeCreate", ctx, c)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SigninDeviceCodeCreate indicates an expected call of SigninDeviceCodeCreate.
+func (mr *MockDBHandlerMockRecorder) SigninDeviceCodeCreate(ctx, c any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninDeviceCodeCreate", reflect.TypeOf((*MockDBHandler)(nil).SigninDeviceCodeCreate), ctx, c)
+}
+
+// SigninDeviceCodeDeny mocks base method.
+func (m *MockDBHandler) SigninDeviceCodeDeny(ctx context.Context, deviceCodeHash []byte) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninDeviceCodeDeny", ctx, deviceCodeHash)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninDeviceCodeDeny indicates an expected call of SigninDeviceCodeDeny.
+func (mr *MockDBHandlerMockRecorder) SigninDeviceCodeDeny(ctx, deviceCodeHash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninDeviceCodeDeny", reflect.TypeOf((*MockDBHandler)(nil).SigninDeviceCodeDeny), ctx, deviceCodeHash)
+}
+
+// SigninDeviceCodeGet mocks base method.
+func (m *MockDBHandler) SigninDeviceCodeGet(ctx context.Context, deviceCodeHash []byte) (*signin.DeviceCode, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninDeviceCodeGet", ctx, deviceCodeHash)
+	ret0, _ := ret[0].(*signin.DeviceCode)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninDeviceCodeGet indicates an expected call of SigninDeviceCodeGet.
+func (mr *MockDBHandlerMockRecorder) SigninDeviceCodeGet(ctx, deviceCodeHash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninDeviceCodeGet", reflect.TypeOf((*MockDBHandler)(nil).SigninDeviceCodeGet), ctx, deviceCodeHash)
+}
+
+// SigninDeviceCodeGetByUserCode mocks base method.
+func (m *MockDBHandler) SigninDeviceCodeGetByUserCode(ctx context.Context, poppyID uuid.UUID, userCodeHash []byte) (*signin.DeviceCode, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninDeviceCodeGetByUserCode", ctx, poppyID, userCodeHash)
+	ret0, _ := ret[0].(*signin.DeviceCode)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninDeviceCodeGetByUserCode indicates an expected call of SigninDeviceCodeGetByUserCode.
+func (mr *MockDBHandlerMockRecorder) SigninDeviceCodeGetByUserCode(ctx, poppyID, userCodeHash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninDeviceCodeGetByUserCode", reflect.TypeOf((*MockDBHandler)(nil).SigninDeviceCodeGetByUserCode), ctx, poppyID, userCodeHash)
+}
+
+// SigninDeviceCodePollMark mocks base method.
+func (m *MockDBHandler) SigninDeviceCodePollMark(ctx context.Context, deviceCodeHash []byte, notAfter time.Time) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninDeviceCodePollMark", ctx, deviceCodeHash, notAfter)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninDeviceCodePollMark indicates an expected call of SigninDeviceCodePollMark.
+func (mr *MockDBHandlerMockRecorder) SigninDeviceCodePollMark(ctx, deviceCodeHash, notAfter any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninDeviceCodePollMark", reflect.TypeOf((*MockDBHandler)(nil).SigninDeviceCodePollMark), ctx, deviceCodeHash, notAfter)
+}
+
+// SigninExchange mocks base method.
+func (m *MockDBHandler) SigninExchange(ctx context.Context, e *SigninExchange) (SigninExchangeResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninExchange", ctx, e)
+	ret0, _ := ret[0].(SigninExchangeResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninExchange indicates an expected call of SigninExchange.
+func (mr *MockDBHandlerMockRecorder) SigninExchange(ctx, e any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninExchange", reflect.TypeOf((*MockDBHandler)(nil).SigninExchange), ctx, e)
+}
+
+// SigninGrantGet mocks base method.
+func (m *MockDBHandler) SigninGrantGet(ctx context.Context, id uuid.UUID) (*signin.Grant, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninGrantGet", ctx, id)
+	ret0, _ := ret[0].(*signin.Grant)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninGrantGet indicates an expected call of SigninGrantGet.
+func (mr *MockDBHandlerMockRecorder) SigninGrantGet(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninGrantGet", reflect.TypeOf((*MockDBHandler)(nil).SigninGrantGet), ctx, id)
+}
+
+// SigninGrantRevoke mocks base method.
+func (m *MockDBHandler) SigninGrantRevoke(ctx context.Context, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninGrantRevoke", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SigninGrantRevoke indicates an expected call of SigninGrantRevoke.
+func (mr *MockDBHandlerMockRecorder) SigninGrantRevoke(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninGrantRevoke", reflect.TypeOf((*MockDBHandler)(nil).SigninGrantRevoke), ctx, id)
+}
+
+// SigninRefreshTokenGet mocks base method.
+func (m *MockDBHandler) SigninRefreshTokenGet(ctx context.Context, tokenHash []byte) (*signin.RefreshToken, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninRefreshTokenGet", ctx, tokenHash)
+	ret0, _ := ret[0].(*signin.RefreshToken)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninRefreshTokenGet indicates an expected call of SigninRefreshTokenGet.
+func (mr *MockDBHandlerMockRecorder) SigninRefreshTokenGet(ctx, tokenHash any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninRefreshTokenGet", reflect.TypeOf((*MockDBHandler)(nil).SigninRefreshTokenGet), ctx, tokenHash)
 }
 
 // WidgetCreate mocks base method.

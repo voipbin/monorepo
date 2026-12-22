@@ -25,6 +25,20 @@ Poppy struct
         "domain_status": "<string>",
         "tm_domain_check": "<string>",
         "blocked_client_ids": ["<string>"],
+        "sign_in_enabled": false,
+        "sign_in_source_number": "<string>",
+        "sign_in_scopes": [
+            {
+                "name": "<string>",
+                "description": "<string>",
+                "risk": "low",
+                "scope_hints": {
+                    "changes": "<string>",
+                    "personal_data": false
+                }
+            }
+        ],
+        "sign_in_daily_send_limit": 300,
         "tm_create": "<string>",
         "tm_update": "<string>",
         "tm_delete": "<string>"
@@ -43,9 +57,25 @@ Poppy struct
 * ``domain_status`` (enum string): See :ref:`Domain status <poppy-struct-poppy-domain-status>`. Read-only.
 * ``tm_domain_check`` (String, ISO 8601 timestamp, optional): When the domains were last checked. Omitted when they were never checked. Read-only.
 * ``blocked_client_ids`` (Array of String): The client ids you block. Always an array; empty when none are blocked.
+* ``sign_in_enabled`` (Boolean): Whether sign-in is turned on. The documents you publish do not change with it.
+* ``sign_in_source_number`` (String): The number that sends the sign-in codes, in E.164 format. An active number of your own, obtained from the ``number`` field of ``GET /numbers``. Empty when none is set.
+* ``sign_in_scopes`` (Array of :ref:`Scope <poppy-struct-poppy-scope>`): What a personal agent can ask your user to allow. Always an array; empty when none are set.
+* ``sign_in_daily_send_limit`` (Integer): The largest number of sign-in code messages per day, 1 to 1000. The default is 300.
 * ``tm_create`` (String, ISO 8601 timestamp): Timestamp when the Poppy was created.
 * ``tm_update`` (String, ISO 8601 timestamp): Timestamp when the Poppy was last updated. Omitted if never updated.
 * ``tm_delete`` (String, ISO 8601 timestamp): Timestamp when the Poppy was deleted. Omitted while it exists.
+
+.. _poppy-struct-poppy-scope:
+
+Scope
+-----
+One permission a personal agent can ask for. A configuration holds at most 50.
+
+* ``name`` (String): An OAuth scope token of at most 128 characters, unique in the list. Names starting with ``poppy:`` or ``voipbin:`` are reserved.
+* ``description`` (String): What the user is asked to allow, 1 to 256 characters.
+* ``risk`` (enum string): ``low``. A ``high`` risk scope is refused when it is saved.
+* ``scope_hints.changes`` (enum string): ``none``, ``reversible`` or ``irreversible``.
+* ``scope_hints.personal_data`` (Boolean): Whether the scope gives access to personal data.
 
 .. _poppy-struct-poppy-status:
 

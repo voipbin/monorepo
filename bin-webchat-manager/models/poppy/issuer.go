@@ -1,4 +1,4 @@
-package poppyhandler
+package poppy
 
 import (
 	"net/netip"
@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-// parseIssuerBase returns the normalized base URL of the issuers (https://<host>), or an empty string when
+// ParseIssuerBase returns the normalized base URL of the issuers (https://<host>), or an empty string when
 // the configured public API address can not carry issuers: the scheme is not https, the host is not a
 // name, the port is not 443, or the address has user information, a query, a fragment or a path.
-func parseIssuerBase(raw string) string {
+func ParseIssuerBase(raw string) string {
 	u, err := url.Parse(strings.TrimSpace(raw))
 	if err != nil || u.Scheme != "https" || u.Opaque != "" {
 		return ""

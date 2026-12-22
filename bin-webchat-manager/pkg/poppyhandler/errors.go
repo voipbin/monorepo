@@ -19,6 +19,13 @@ const (
 	reasonBlockedClientIDsInvalid = "POPPY_BLOCKED_CLIENT_IDS_INVALID"
 	reasonPageTokenInvalid        = "POPPY_PAGE_TOKEN_INVALID"
 
+	reasonSignInSourceInvalid         = "POPPY_SIGN_IN_SOURCE_INVALID"
+	reasonSignInSourceRequired        = "POPPY_SIGN_IN_SOURCE_REQUIRED"
+	reasonSignInScopesInvalid         = "POPPY_SIGN_IN_SCOPES_INVALID"
+	reasonSignInDailySendLimitInvalid = "POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID"
+	reasonSignInNotConfigured         = "POPPY_SIGN_IN_NOT_CONFIGURED"
+	reasonUpdateConflict              = "POPPY_UPDATE_CONFLICT"
+
 	reasonDomainNotFound         = "POPPY_DOMAIN_NOT_FOUND"
 	reasonIssuerUnavailable      = "POPPY_ISSUER_UNAVAILABLE"
 	reasonDomainCheckTooFrequent = "POPPY_DOMAIN_CHECK_TOO_FREQUENT"

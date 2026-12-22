@@ -80,7 +80,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-timeline-manager | timeline_analyses | `bin-timeline-manager/migrations/mysql/` |
 | bin-transcribe-manager | transcribe_config_histories, transcribe_configs, transcribe_transcribes, transcribe_transcripts | `bin-transcribe-manager/migrations/` |
 | bin-tts-manager | tts_config_histories, tts_configs, tts_manager_speaking | `bin-tts-manager/migrations/` |
-| bin-webchat-manager | webchat_messages, webchat_poppies, webchat_sessions, webchat_widgets | `bin-webchat-manager/migrations/` |
+| bin-webchat-manager | webchat_messages, webchat_poppies, webchat_poppy_authorization_codes, webchat_poppy_device_codes, webchat_poppy_grants, webchat_poppy_keys, webchat_poppy_refresh_tokens, webchat_sessions, webchat_widgets | `bin-webchat-manager/migrations/` |
 
 This list is derived from the `CREATE TABLE` statements in each service's `migrations/` directory (`bin-timeline-manager` keeps its MySQL migrations under `migrations/mysql/` next to its ClickHouse migrations; `bin-rag-manager` uses PostgreSQL and is not part of `bin_manager`). A PR that adds or drops a table updates this document.
 
@@ -191,5 +191,10 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | tts_manager_speaking | bin-tts-manager | Text-to-speech speaking sessions |
 | webchat_messages | bin-webchat-manager | Individual inbound/outbound webchat messages |
 | webchat_poppies | bin-webchat-manager | Personal Agent Protocol (Poppy) configuration: slug, domains, flows, domain check state |
+| webchat_poppy_authorization_codes | bin-webchat-manager | Hashed Poppy authorization codes |
+| webchat_poppy_device_codes | bin-webchat-manager | Hashed Poppy device and user codes |
+| webchat_poppy_grants | bin-webchat-manager | Approvals of Poppy sign-in |
+| webchat_poppy_keys | bin-webchat-manager | Encrypted signing keys of the Poppy issuers |
+| webchat_poppy_refresh_tokens | bin-webchat-manager | Hashed Poppy refresh tokens |
 | webchat_sessions | bin-webchat-manager | Visitor conversation sessions per widget |
 | webchat_widgets | bin-webchat-manager | Website chat widget configuration (flow_id, theme, direct-access hash) |

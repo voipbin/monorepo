@@ -56,6 +56,8 @@ var (
 	// introduce a second, more specific error for either sub-case.
 	ErrCaseDestinationNotAssociated = stderrors.New("destination is not associated with this case")
 
+	// ErrCaseSourceNotOwned is also returned for the sign-in source number of a Poppy.
+	//
 	// ErrCaseSourceNotOwned is returned by design §4.5 step 3 (round-17
 	// correction) when the given source number is not an active, normal
 	// number owned by the case's customer.

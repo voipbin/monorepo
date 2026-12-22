@@ -7,6 +7,7 @@ import (
 	stderrors "errors"
 	"fmt"
 	"regexp"
+	"strings"
 	"time"
 
 	cerrors "monorepo/bin-common-handler/models/errors"
@@ -22,6 +23,7 @@ import (
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
 	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
+	"monorepo/bin-webchat-manager/pkg/signinhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
 
@@ -44,6 +46,7 @@ type listenHandler struct {
 	sessionHandler sessionhandler.SessionHandler
 	messageHandler messagehandler.MessageHandler
 	poppyHandler   poppyhandler.PoppyHandler
+	signinHandler  signinhandler.SigninHandler
 }
 
 var (
@@ -66,6 +69,18 @@ var (
 	regV1PoppiesSlugPublicState = regexp.MustCompile("^/v1/poppies/slug/([a-z0-9-]{1,63})/public-state$")
 	reqV1PoppiesIDDocuments     = regexp.MustCompile("^/v1/poppies/" + regUUID + "/documents$")
 	reqV1PoppiesIDDomainCheck   = regexp.MustCompile("^/v1/poppies/" + regUUID + "/domain-check$")
+
+	// poppy sign-in
+	reqV1PoppiesIDKeys                     = regexp.MustCompile("^/v1/poppies/" + regUUID + "/keys$")
+	reqV1PoppiesIDTokens                   = regexp.MustCompile("^/v1/poppies/" + regUUID + "/tokens$")
+	reqV1PoppiesIDAuthorizationCodes       = regexp.MustCompile("^/v1/poppies/" + regUUID + "/authorization-codes$")
+	reqV1PoppiesIDAuthorizationCodesRedeem = regexp.MustCompile("^/v1/poppies/" + regUUID + "/authorization-codes/redeem$")
+	reqV1PoppiesIDDeviceCodes              = regexp.MustCompile("^/v1/poppies/" + regUUID + "/device-codes$")
+	reqV1PoppiesIDDeviceCodesUserCode      = regexp.MustCompile("^/v1/poppies/" + regUUID + "/device-codes/(lookup|approve|deny)$")
+	reqV1PoppiesIDDeviceCodesPoll          = regexp.MustCompile("^/v1/poppies/" + regUUID + "/device-codes/poll$")
+	reqV1PoppiesIDRefreshTokensRotate      = regexp.MustCompile("^/v1/poppies/" + regUUID + "/refresh-tokens/rotate$")
+	reqV1PoppiesIDRefreshTokensRevoke      = regexp.MustCompile("^/v1/poppies/" + regUUID + "/refresh-tokens/revoke$")
+	reqV1PoppiesIDGrantsID                 = regexp.MustCompile("^/v1/poppies/" + regUUID + "/grants/" + regUUID + "$")
 
 	// sessions
 	regV1SessionsGet   = regexp.MustCompile(`/v1/sessions\?` + regAny + "$")
@@ -121,6 +136,7 @@ func NewListenHandler(
 	sessionHandler sessionhandler.SessionHandler,
 	messageHandler messagehandler.MessageHandler,
 	poppyHandler poppyhandler.PoppyHandler,
+	signinHandler signinhandler.SigninHandler,
 ) ListenHandler {
 	h := &listenHandler{
 		utilHanlder: utilhandler.NewUtilHandler(),
@@ -130,6 +146,7 @@ func NewListenHandler(
 		sessionHandler: sessionHandler,
 		messageHandler: messageHandler,
 		poppyHandler:   poppyHandler,
+		signinHandler:  signinHandler,
 	}
 
 	return h
@@ -161,6 +178,15 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 			"func":    "processRequest",
 			"request": m,
 		})
+	// the poppy requests carry codes, tokens and phone numbers: their bodies are not logged
+	isPoppy := strings.HasPrefix(m.URI, "/v1/poppies")
+	if isPoppy {
+		log = logrus.WithFields(logrus.Fields{
+			"func":   "processRequest",
+			"method": m.Method,
+			"uri":    m.URI,
+		})
+	}
 
 	var requestType string
 	var err error
@@ -256,6 +282,56 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		response, err = h.processV1PoppiesIDDelete(ctx, m)
 		requestType = "/v1/poppies/<poppy-id>/"
 
+	// GET /poppies/<poppy-id>/keys
+	case reqV1PoppiesIDKeys.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesIDKeysGet(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/keys"
+
+	// POST /poppies/<poppy-id>/tokens
+	case reqV1PoppiesIDTokens.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDTokensPost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/tokens"
+
+	// POST /poppies/<poppy-id>/authorization-codes
+	case reqV1PoppiesIDAuthorizationCodes.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDAuthorizationCodesPost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/authorization-codes"
+
+	// POST /poppies/<poppy-id>/authorization-codes/redeem
+	case reqV1PoppiesIDAuthorizationCodesRedeem.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDAuthorizationCodesRedeemPost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/authorization-codes/redeem"
+
+	// POST /poppies/<poppy-id>/device-codes
+	case reqV1PoppiesIDDeviceCodes.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDDeviceCodesPost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/device-codes"
+
+	// POST /poppies/<poppy-id>/device-codes/<action>
+	case reqV1PoppiesIDDeviceCodesUserCode.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDDeviceCodesUserCodePost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/device-codes/<action>"
+
+	// POST /poppies/<poppy-id>/device-codes/poll
+	case reqV1PoppiesIDDeviceCodesPoll.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDDeviceCodesPollPost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/device-codes/poll"
+
+	// POST /poppies/<poppy-id>/refresh-tokens/rotate
+	case reqV1PoppiesIDRefreshTokensRotate.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDRefreshTokensRotatePost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/refresh-tokens/rotate"
+
+	// POST /poppies/<poppy-id>/refresh-tokens/revoke
+	case reqV1PoppiesIDRefreshTokensRevoke.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDRefreshTokensRevokePost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/refresh-tokens/revoke"
+
+	// GET /poppies/<poppy-id>/grants/<grant-id>
+	case reqV1PoppiesIDGrantsID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
+		response, err = h.processV1PoppiesIDGrantsIDGet(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/grants/<grant-id>"
+
 	/////////////
 	// sessions
 	/////////////
@@ -337,7 +413,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		err = nil
 	}
 
-	log.WithField("response", response).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
+	if isPoppy {
+		log.WithField("status_code", response.StatusCode).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
+	} else {
+		log.WithField("response", response).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
+	}
 
 	return response, err
 }

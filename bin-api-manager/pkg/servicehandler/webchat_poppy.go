@@ -8,6 +8,8 @@ import (
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 
+	nmnumber "monorepo/bin-number-manager/models/number"
+
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 
 	"github.com/gofrs/uuid"
@@ -62,6 +64,53 @@ func (h *serviceHandler) poppyCheckFlows(ctx context.Context, customerID uuid.UU
 			log.Infof("The flow does not belong to the customer. flow_id: %s", flowID)
 			return serviceerrors.ErrPermissionDenied
 		}
+	}
+
+	return nil
+}
+
+// poppyCheckSignInSource verifies that the number the sign-in codes are sent from is a normal,
+// active number of the customer: the number of the request, or the stored one when the request turns
+// sign-in on without a number. Clearing the number needs no check.
+func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, signIn wcpoppy.SignInChange) error {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "poppyCheckSignInSource",
+		"customer_id": customerID,
+		"poppy_id":    poppyID,
+	})
+
+	number := ""
+	switch {
+	case signIn.SourceNumber != nil:
+		number = *signIn.SourceNumber
+	case signIn.Enabled != nil && *signIn.Enabled:
+		// the stored row, not a cached one
+		stored, err := h.reqHandler.WebchatV1PoppyGetFresh(ctx, customerID, poppyID)
+		if err != nil {
+			log.Errorf("Could not get the poppy info. err: %v", err)
+			return err
+		}
+		number = stored.SignInSourceNumber
+	}
+	if number == "" {
+		// webchat-manager refuses to turn sign-in on without a number
+		return nil
+	}
+
+	numbers, err := h.reqHandler.NumberV1NumberList(ctx, "", 1, map[nmnumber.Field]any{
+		nmnumber.FieldCustomerID: customerID,
+		nmnumber.FieldNumber:     number,
+		nmnumber.FieldType:       nmnumber.TypeNormal,
+		nmnumber.FieldStatus:     nmnumber.StatusActive,
+		nmnumber.FieldDeleted:    false,
+	})
+	if err != nil {
+		log.Errorf("Could not list numbers. err: %v", err)
+		return err
+	}
+	if len(numbers) == 0 {
+		log.Info("The sign-in source number is not an active number of the customer.")
+		return serviceerrors.ErrCaseSourceNotOwned
 	}
 
 	return nil
@@ -189,6 +238,7 @@ func (h *serviceHandler) WebchatPoppyUpdate(
 	messageFlowID uuid.UUID,
 	status *wcpoppy.Status,
 	blockedClientIDs *[]string,
+	signIn wcpoppy.SignInChange,
 ) (*wcpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyUpdate",
@@ -212,12 +262,17 @@ func (h *serviceHandler) WebchatPoppyUpdate(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.WebchatV1PoppyUpdate(ctx, a.CustomerID, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	// The sign-in codes are sent from the source number, so it has to be a number of the customer.
+	if err := h.poppyCheckSignInSource(ctx, a.CustomerID, poppyID, signIn); err != nil {
+		return nil, err
+	}
+
+	tmp, err := h.reqHandler.WebchatV1PoppyUpdate(ctx, a.CustomerID, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
 	if err != nil {
 		log.Errorf("Could not update the poppy. err: %v", err)
 		return nil, err
 	}
-	log.WithField("poppy", tmp).Debugf("Updated poppy. poppy_id: %s", tmp.ID)
+	log.Debugf("Updated poppy. poppy_id: %s", tmp.ID)
 
 	return tmp.ConvertWebhookMessage(), nil
 }

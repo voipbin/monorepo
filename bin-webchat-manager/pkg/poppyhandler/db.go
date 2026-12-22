@@ -2,8 +2,11 @@ package poppyhandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
 	"github.com/gofrs/uuid"
@@ -11,7 +14,11 @@ import (
 
 	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
+	"monorepo/bin-webchat-manager/pkg/keyhandler"
 )
+
+// updateAttempts is how often a conditional settings write is tried.
+const updateAttempts = 3
 
 // getOwned returns the poppy (possibly from the cache) if it belongs to the customer and is not deleted.
 // Any other case is reported as not found, so the existence of an id is not revealed.
@@ -40,6 +47,11 @@ func (h *poppyHandler) Get(ctx context.Context, customerID uuid.UUID, id uuid.UU
 	}
 
 	return res, nil
+}
+
+// GetFresh returns the poppy of the customer as stored in the database.
+func (h *poppyHandler) GetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error) {
+	return h.getOwnedFresh(ctx, customerID, id)
 }
 
 // GetBySlug returns the active, not deleted poppy of the slug.
@@ -109,6 +121,7 @@ func (h *poppyHandler) Update(
 	messageFlowID uuid.UUID,
 	status *poppy.Status,
 	blockedClientIDs *[]string,
+	signIn poppy.SignInChange,
 ) (*poppy.Poppy, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "Update",
@@ -117,27 +130,89 @@ func (h *poppyHandler) Update(
 	})
 	log.Debug("Updating the poppy.")
 
+	// A write of sign-in settings is conditional on the row not having changed, so two concurrent
+	// writes can not leave sign-in on without a source number. It is retried on a change.
+	for attempt := 0; ; attempt++ {
+		old, fields, err := h.updateFields(ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+		if err != nil {
+			return nil, err
+		}
+
+		if signIn.IsEmpty() {
+			if err := h.db.PoppyUpdate(ctx, id, fields); err != nil {
+				log.Errorf("Could not update the poppy. err: %v", err)
+				return nil, err
+			}
+			break
+		}
+
+		if err := h.signInFields(ctx, old, signIn, fields); err != nil {
+			return nil, err
+		}
+
+		written, err := h.db.PoppyUpdateIfUnchanged(ctx, id, old.TMUpdate, fields)
+		if err != nil {
+			log.Errorf("Could not update the poppy. err: %v", err)
+			return nil, err
+		}
+		if written {
+			break
+		}
+		if attempt == updateAttempts-1 {
+			return nil, cerrors.Unavailable(commonoutline.ServiceNameWebchatManager, reasonUpdateConflict, "The poppy was changed at the same time. Try again.")
+		}
+	}
+
+	res, err := h.db.PoppyGet(ctx, id)
+	if err != nil {
+		log.Errorf("Could not get updated poppy info. err: %v", err)
+		return nil, err
+	}
+
+	// a delete that won the race leaves a deleted row; the update did not apply to it
+	if res.TMDelete != nil {
+		return nil, dbhandler.ErrNotFound
+	}
+
+	return res, nil
+}
+
+// updateFields reads the poppy from the database and returns it with the validated descriptive
+// fields to write.
+func (h *poppyHandler) updateFields(
+	ctx context.Context,
+	customerID uuid.UUID,
+	id uuid.UUID,
+	name string,
+	organizationName string,
+	agentDescription string,
+	domains []string,
+	sessionFlowID uuid.UUID,
+	messageFlowID uuid.UUID,
+	status *poppy.Status,
+	blockedClientIDs *[]string,
+) (*poppy.Poppy, map[poppy.Field]any, error) {
 	// the old row is read from the database: a stale cache entry must not hide an input change
 	old, err := h.getOwnedFresh(ctx, customerID, id)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 
 	n, err := poppy.NormalizeText(name, poppy.MaxNameRunes, true)
 	if err != nil {
-		return nil, invalidArgument(reasonNameInvalid, "The name is required and must be at most 255 characters.")
+		return nil, nil, invalidArgument(reasonNameInvalid, "The name is required and must be at most 255 characters.")
 	}
 	org, err := poppy.NormalizeText(organizationName, poppy.MaxOrganizationNameRunes, false)
 	if err != nil {
-		return nil, invalidArgument(reasonOrganizationNameInvalid, "The organization name must be at most 255 characters.")
+		return nil, nil, invalidArgument(reasonOrganizationNameInvalid, "The organization name must be at most 255 characters.")
 	}
 	desc, err := poppy.NormalizeText(agentDescription, poppy.MaxAgentDescriptionRunes, false)
 	if err != nil {
-		return nil, invalidArgument(reasonAgentDescriptionInvalid, "The agent description must be at most 1024 characters.")
+		return nil, nil, invalidArgument(reasonAgentDescriptionInvalid, "The agent description must be at most 1024 characters.")
 	}
 	doms, err := poppy.NormalizeDomains(domains)
 	if err != nil {
-		return nil, invalidArgument(reasonDomainsInvalid, "Each domain must be a host name without scheme, port or path, and at most 10 domains are allowed.")
+		return nil, nil, invalidArgument(reasonDomainsInvalid, "Each domain must be a host name without scheme, port or path, and at most 10 domains are allowed.")
 	}
 
 	// A document input is written only when it differs from the stored value, so resending an unchanged value
@@ -172,35 +247,67 @@ func (h *poppyHandler) Update(
 	// status and blocked_client_ids: omitted keeps the stored value
 	if status != nil {
 		if !status.IsValid() {
-			return nil, invalidArgument(reasonStatusInvalid, "The status must be active or inactive.")
+			return nil, nil, invalidArgument(reasonStatusInvalid, "The status must be active or inactive.")
 		}
 		fields[poppy.FieldStatus] = *status
 	}
 	if blockedClientIDs != nil {
 		ids, errIDs := poppy.NormalizeBlockedClientIDs(*blockedClientIDs)
 		if errIDs != nil {
-			return nil, invalidArgument(reasonBlockedClientIDsInvalid, "Each blocked client id must be 1 to 512 characters without duplicates, and at most 100 are allowed.")
+			return nil, nil, invalidArgument(reasonBlockedClientIDsInvalid, "Each blocked client id must be 1 to 512 characters without duplicates, and at most 100 are allowed.")
 		}
 		fields[poppy.FieldBlockedClientIDs] = ids
 	}
 
-	if err := h.db.PoppyUpdate(ctx, id, fields); err != nil {
-		log.Errorf("Could not update the poppy. err: %v", err)
-		return nil, err
+	return old, fields, nil
+}
+
+// signInFields merges the change into the stored settings, validates the result and adds the
+// changed columns to the fields.
+func (h *poppyHandler) signInFields(ctx context.Context, old *poppy.Poppy, c poppy.SignInChange, fields map[poppy.Field]any) error {
+	enabled := old.SignInEnabled
+	number := old.SignInSourceNumber
+
+	if c.SourceNumber != nil {
+		number = *c.SourceNumber
+		if number != "" && !poppy.IsPhoneNumber(number) {
+			return invalidArgument(reasonSignInSourceInvalid, "The sign-in source number must be an E.164 phone number.")
+		}
+		fields[poppy.FieldSignInSourceNumber] = number
+	}
+	if c.Scopes != nil {
+		scopes, err := poppy.NormalizeScopes(*c.Scopes)
+		if errors.Is(err, poppy.ErrScopeHighRisk) {
+			return invalidArgument(reasonSignInScopesInvalid, "A high risk scope is not allowed.")
+		} else if err != nil {
+			return invalidArgument(reasonSignInScopesInvalid, "Each scope needs a unique name, a description, a low risk level and both scope hints, and at most 50 scopes are allowed.")
+		}
+		fields[poppy.FieldSignInScopes] = scopes
+	}
+	if c.DailySendLimit != nil {
+		if *c.DailySendLimit < poppy.MinSignInDailySendLimit || *c.DailySendLimit > poppy.MaxSignInDailySendLimit {
+			return invalidArgument(reasonSignInDailySendLimitInvalid, "The daily send limit must be between 1 and 1000.")
+		}
+		fields[poppy.FieldSignInDailySendLimit] = *c.DailySendLimit
+	}
+	if c.Enabled != nil {
+		enabled = *c.Enabled
+		fields[poppy.FieldSignInEnabled] = enabled
 	}
 
-	res, err := h.db.PoppyGet(ctx, id)
-	if err != nil {
-		log.Errorf("Could not get updated poppy info. err: %v", err)
-		return nil, err
+	if enabled && number == "" {
+		return invalidArgument(reasonSignInSourceRequired, "Sign-in needs a source number.")
 	}
 
-	// a delete that won the race leaves a deleted row; the update did not apply to it
-	if res.TMDelete != nil {
-		return nil, dbhandler.ErrNotFound
+	if enabled && !old.SignInEnabled {
+		if err := h.keys.Ensure(ctx, old.ID); errors.Is(err, keyhandler.ErrNotUsable) {
+			return failedPrecondition(reasonSignInNotConfigured, "Sign-in is not available on this platform.")
+		} else if err != nil {
+			return fmt.Errorf("could not prepare the signing key. err: %w", err)
+		}
 	}
 
-	return res, nil
+	return nil
 }
 
 // Delete soft-deletes the poppy and returns the deleted record.

@@ -1,0 +1,336 @@
+package signinhandler
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
+
+	"monorepo/bin-webchat-manager/models/poppy"
+	"monorepo/bin-webchat-manager/models/signin"
+	"monorepo/bin-webchat-manager/pkg/dbhandler"
+)
+
+// PublicKeys returns the public signing keys of the configuration.
+func (h *signinHandler) PublicKeys(ctx context.Context, poppyID uuid.UUID) ([]*signin.PublicKey, error) {
+	p, err := h.config(ctx, poppyID)
+	if err != nil {
+		return nil, err
+	}
+
+	return h.keys.PublicKeys(ctx, p.ID)
+}
+
+// Sign signs the access token claims.
+func (h *signinHandler) Sign(ctx context.Context, poppyID uuid.UUID, claims map[string]any) (*signin.SignedToken, error) {
+	p, err := h.config(ctx, poppyID)
+	if err != nil {
+		return nil, err
+	}
+
+	exp, ok := claims["exp"].(float64)
+	now := h.utilHandler.TimeNow().Unix()
+	if !ok || int64(exp) <= now || int64(exp) > now+int64(signin.TokenMaxTTL/time.Second) {
+		return nil, errInvalidRequest("The claims need an expiry within 24 hours.")
+	}
+
+	signer, err := h.signer(ctx, p)
+	if err != nil {
+		return nil, err
+	}
+
+	res := make(map[string]any, len(claims)+1)
+	for k, v := range claims {
+		res[k] = v
+	}
+	res["iss"] = poppy.Issuer(h.issuerBase, p.Slug)
+
+	token, err := signer.Sign(res)
+	if err != nil {
+		return nil, fmt.Errorf("could not sign the token. err: %w", err)
+	}
+
+	return &signin.SignedToken{Token: token, KID: signer.KID}, nil
+}
+
+// exchange stores a new refresh token for a single use item and builds the result.
+// e.GrantID and the item of e are set by the caller.
+func (h *signinHandler) exchange(ctx context.Context, e *dbhandler.SigninExchange, g *signin.Grant, scopes []string) (*signin.TokenGrant, error) {
+	secret, err := newSecret()
+	if err != nil {
+		return nil, fmt.Errorf("could not generate a refresh token. err: %w", err)
+	}
+
+	now := h.utilHandler.TimeNow()
+	grantExpire := g.TMExpire
+	if e.GrantExpire != nil {
+		grantExpire = e.GrantExpire
+	}
+	expire := now.Add(signin.RefreshTokenTTL)
+	if grantExpire != nil && grantExpire.Before(expire) {
+		expire = *grantExpire
+	}
+	e.Token = &signin.RefreshToken{
+		TokenHash: hash(secret),
+		GrantID:   g.ID,
+		TMExpire:  &expire,
+	}
+
+	res, err := h.db.SigninExchange(ctx, e)
+	if err != nil {
+		return nil, fmt.Errorf("could not exchange. err: %w", err)
+	}
+	switch res {
+	case dbhandler.SigninExchangeDone:
+	case dbhandler.SigninExchangeReused:
+		logrus.WithFields(logrus.Fields{"func": "exchange", "grant_id": g.ID}).Info("A single use item was used again. Revoked the grant.")
+		return nil, errInvalidGrant()
+	default:
+		return nil, errInvalidGrant()
+	}
+
+	g.TMExpire = grantExpire
+	g.Scopes = scopes
+
+	return &signin.TokenGrant{
+		Grant:                 g,
+		RefreshToken:          secret,
+		RefreshTokenExpiresIn: int(expire.Sub(*now).Round(time.Second) / time.Second),
+	}, nil
+}
+
+// revokeReused revokes the grant of an item that was used before and returns the refusal.
+func (h *signinHandler) revokeReused(ctx context.Context, grantID uuid.UUID) error {
+	logrus.WithFields(logrus.Fields{"func": "revokeReused", "grant_id": grantID}).Info("A single use item was used again. Revoking the grant.")
+	if err := h.db.SigninGrantRevoke(ctx, grantID); err != nil {
+		return fmt.Errorf("could not revoke the grant. err: %w", err)
+	}
+
+	return errInvalidGrant()
+}
+
+// grant returns the grant of the configuration and client, or the invalid grant refusal.
+func (h *signinHandler) grant(ctx context.Context, grantID uuid.UUID, poppyID uuid.UUID, clientID string) (*signin.Grant, error) {
+	g, err := h.db.SigninGrantGet(ctx, grantID)
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil, errInvalidGrant()
+	} else if err != nil {
+		return nil, fmt.Errorf("could not get the grant. err: %w", err)
+	}
+	if g.PoppyID != poppyID || g.ClientID != clientID {
+		return nil, errInvalidGrant()
+	}
+
+	return g, nil
+}
+
+// isLive tells whether the grant is neither revoked nor expired.
+func (h *signinHandler) isLive(g *signin.Grant) bool {
+	return g.TMRevoke == nil && !h.isPast(g.TMExpire)
+}
+
+func (h *signinHandler) isPast(t *time.Time) bool {
+	return t == nil || !t.After(*h.utilHandler.TimeNow())
+}
+
+// AuthorizationCodeCreate creates a grant and its authorization code.
+func (h *signinHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, scopes []string, redirectURI string, codeChallenge string) (*signin.IssuedCode, error) {
+	if !isClientID(clientID) || !isRedirectURI(redirectURI) || !regCodeChallenge.MatchString(codeChallenge) || !poppy.IsPhoneNumber(phoneNumber) {
+		return nil, errInvalidRequest("The client id, redirect uri, code challenge or phone number is invalid.")
+	}
+
+	p, err := h.config(ctx, poppyID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkNewSignIn(p, clientID); err != nil {
+		return nil, err
+	}
+	granted, ok := subset(scopes, p.ScopeNames())
+	if !ok {
+		return nil, errInvalidScope()
+	}
+
+	code, err := newSecret()
+	if err != nil {
+		return nil, fmt.Errorf("could not generate a code. err: %w", err)
+	}
+	expire := h.utilHandler.TimeNow().Add(signin.AuthorizationCodeTTL)
+	g := &signin.Grant{
+		ID:          h.utilHandler.UUIDCreate(),
+		CustomerID:  p.CustomerID,
+		PoppyID:     p.ID,
+		ClientID:    clientID,
+		PhoneNumber: phoneNumber,
+		Scopes:      granted,
+		TMExpire:    &expire,
+	}
+	if err := h.db.SigninAuthorizationCodeCreate(ctx, g, &signin.AuthorizationCode{
+		CodeHash:      hash(code),
+		GrantID:       g.ID,
+		RedirectURI:   redirectURI,
+		CodeChallenge: codeChallenge,
+		TMExpire:      &expire,
+	}); err != nil {
+		return nil, fmt.Errorf("could not store the authorization code. err: %w", err)
+	}
+
+	return &signin.IssuedCode{Code: code, ExpiresIn: int(signin.AuthorizationCodeTTL / time.Second), GrantID: g.ID}, nil
+}
+
+// AuthorizationCodeRedeem exchanges an authorization code for a refresh token.
+func (h *signinHandler) AuthorizationCodeRedeem(ctx context.Context, poppyID uuid.UUID, code string, clientID string, redirectURI string, codeVerifier string) (*signin.TokenGrant, error) {
+	c, err := h.db.SigninAuthorizationCodeGet(ctx, hash(code))
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil, errInvalidGrant()
+	} else if err != nil {
+		return nil, fmt.Errorf("could not get the code. err: %w", err)
+	}
+	g, err := h.grant(ctx, c.GrantID, poppyID, clientID)
+	if err != nil {
+		return nil, err
+	}
+	// a request that does not prove it is the client of the code changes nothing
+	if c.RedirectURI != redirectURI || !verifyPKCE(codeVerifier, c.CodeChallenge) {
+		return nil, errInvalidGrant()
+	}
+	if c.TMUsed != nil {
+		return nil, h.revokeReused(ctx, g.ID)
+	}
+	if h.isPast(c.TMExpire) || !h.isLive(g) {
+		return nil, errInvalidGrant()
+	}
+
+	p, err := h.config(ctx, poppyID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkNewSignIn(p, clientID); err != nil {
+		return nil, err
+	}
+	scopes := effectiveScopes(p, g.Scopes)
+	if len(scopes) == 0 {
+		return nil, errInvalidScope()
+	}
+	if _, err := h.signer(ctx, p); err != nil {
+		return nil, err
+	}
+
+	grantExpire := h.utilHandler.TimeNow().Add(signin.GrantTTL)
+
+	return h.exchange(ctx, &dbhandler.SigninExchange{
+		GrantID:               g.ID,
+		AuthorizationCodeHash: c.CodeHash,
+		GrantExpire:           &grantExpire,
+	}, g, scopes)
+}
+
+// RefreshTokenRotate replaces the refresh token.
+func (h *signinHandler) RefreshTokenRotate(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string, scopes []string) (*signin.TokenGrant, error) {
+	rt, err := h.db.SigninRefreshTokenGet(ctx, hash(refreshToken))
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil, errInvalidGrant()
+	} else if err != nil {
+		return nil, fmt.Errorf("could not get the refresh token. err: %w", err)
+	}
+	g, err := h.grant(ctx, rt.GrantID, poppyID, clientID)
+	if err != nil {
+		return nil, err
+	}
+	if rt.TMUsed != nil {
+		return nil, h.revokeReused(ctx, g.ID)
+	}
+	if h.isPast(rt.TMExpire) || !h.isLive(g) {
+		return nil, errInvalidGrant()
+	}
+
+	p, err := h.config(ctx, poppyID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkClient(p, clientID); err != nil {
+		return nil, err
+	}
+	effective := effectiveScopes(p, g.Scopes)
+	if len(effective) == 0 {
+		return nil, errInvalidScope()
+	}
+	if len(scopes) > 0 {
+		asked, ok := subset(scopes, effective)
+		if !ok {
+			return nil, errInvalidScope()
+		}
+		effective = asked
+	}
+	if _, err := h.signer(ctx, p); err != nil {
+		return nil, err
+	}
+
+	return h.exchange(ctx, &dbhandler.SigninExchange{
+		GrantID:          g.ID,
+		RefreshTokenHash: rt.TokenHash,
+	}, g, effective)
+}
+
+// RefreshTokenRevoke revokes the grant of the refresh token. It works whatever the state of the
+// configuration is. An unknown token is a success (RFC 7009).
+func (h *signinHandler) RefreshTokenRevoke(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string) error {
+	rt, err := h.db.SigninRefreshTokenGet(ctx, hash(refreshToken))
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil
+	} else if err != nil {
+		return fmt.Errorf("could not get the refresh token. err: %w", err)
+	}
+	g, err := h.db.SigninGrantGet(ctx, rt.GrantID)
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil
+	} else if err != nil {
+		return fmt.Errorf("could not get the grant. err: %w", err)
+	}
+	if g.PoppyID != poppyID || g.ClientID != clientID {
+		return errInvalidGrant()
+	}
+
+	if err := h.db.SigninGrantRevoke(ctx, g.ID); err != nil {
+		return fmt.Errorf("could not revoke the grant. err: %w", err)
+	}
+
+	return nil
+}
+
+// GrantGet returns a live grant of the configuration with its effective scopes.
+func (h *signinHandler) GrantGet(ctx context.Context, poppyID uuid.UUID, grantID uuid.UUID) (*signin.Grant, error) {
+	g, err := h.db.SigninGrantGet(ctx, grantID)
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil, errGrantNotFound()
+	} else if err != nil {
+		return nil, fmt.Errorf("could not get the grant. err: %w", err)
+	}
+	if g.PoppyID != poppyID || !h.isLive(g) {
+		return nil, errGrantNotFound()
+	}
+
+	p, err := h.config(ctx, poppyID)
+	if err != nil {
+		return nil, err
+	}
+	if err := checkClient(p, g.ClientID); err != nil {
+		return nil, err
+	}
+	g.Scopes = effectiveScopes(p, g.Scopes)
+	if len(g.Scopes) == 0 {
+		return nil, errInvalidScope()
+	}
+
+	return g, nil
+}
+
+// CleanupRun removes ended items.
+func (h *signinHandler) CleanupRun(ctx context.Context) {
+	if err := h.db.SigninCleanup(ctx, h.utilHandler.TimeNow().Add(-signin.CleanupRetention)); err != nil {
+		logrus.WithField("func", "CleanupRun").Errorf("Could not clean up the sign-in items. err: %v", err)
+	}
+}

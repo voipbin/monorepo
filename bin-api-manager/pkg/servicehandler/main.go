@@ -1035,6 +1035,7 @@ type ServiceHandler interface {
 		messageFlowID uuid.UUID,
 		status *wcpoppy.Status,
 		blockedClientIDs *[]string,
+		signIn wcpoppy.SignInChange,
 	) (*wcpoppy.WebhookMessage, error)
 	WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
 

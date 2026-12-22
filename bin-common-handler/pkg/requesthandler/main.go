@@ -131,6 +131,7 @@ import (
 	wcmessage "monorepo/bin-webchat-manager/models/message"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 	wcsession "monorepo/bin-webchat-manager/models/session"
+	wcsignin "monorepo/bin-webchat-manager/models/signin"
 	wcwidget "monorepo/bin-webchat-manager/models/widget"
 
 	tmspeaking "monorepo/bin-tts-manager/models/speaking"
@@ -1758,6 +1759,7 @@ type RequestHandler interface {
 		messageFlowID uuid.UUID,
 	) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
+	WebchatV1PoppyGetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyGetBySlug(ctx context.Context, slug string) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyList(ctx context.Context, pageToken string, pageSize uint64, filters map[wcpoppy.Field]any) ([]*wcpoppy.Poppy, error)
 	WebchatV1PoppyUpdate(
@@ -1772,11 +1774,26 @@ type RequestHandler interface {
 		messageFlowID uuid.UUID,
 		status *wcpoppy.Status,
 		blockedClientIDs *[]string,
+		signIn wcpoppy.SignInChange,
 	) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyDelete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyDocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 	WebchatV1PoppyDomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.DomainCheckResult, error)
 	WebchatV1PoppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error)
+
+	// webchat-manager poppy sign-in
+	WebchatV1PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*wcsignin.PublicKey, error)
+	WebchatV1PoppyTokenSign(ctx context.Context, poppyID uuid.UUID, claims map[string]any) (*wcsignin.SignedToken, error)
+	WebchatV1PoppyAuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, scopes []string, redirectURI string, codeChallenge string) (*wcsignin.IssuedCode, error)
+	WebchatV1PoppyAuthorizationCodeRedeem(ctx context.Context, poppyID uuid.UUID, code string, clientID string, redirectURI string, codeVerifier string) (*wcsignin.TokenGrant, error)
+	WebchatV1PoppyDeviceCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, scopes []string) (*wcsignin.DeviceAuthorization, error)
+	WebchatV1PoppyDeviceCodeLookup(ctx context.Context, poppyID uuid.UUID, userCode string) (*wcsignin.DeviceRequest, error)
+	WebchatV1PoppyDeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, scopes []string) (*wcsignin.DeviceRequest, error)
+	WebchatV1PoppyDeviceCodeDeny(ctx context.Context, poppyID uuid.UUID, userCode string) (*wcsignin.DeviceRequest, error)
+	WebchatV1PoppyDeviceCodePoll(ctx context.Context, poppyID uuid.UUID, deviceCode string, clientID string) (*wcsignin.TokenGrant, error)
+	WebchatV1PoppyRefreshTokenRotate(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string, scopes []string) (*wcsignin.TokenGrant, error)
+	WebchatV1PoppyRefreshTokenRevoke(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string) error
+	WebchatV1PoppyGrantGet(ctx context.Context, poppyID uuid.UUID, grantID uuid.UUID) (*wcsignin.Grant, error)
 
 	// webchat-manager sessions
 	WebchatV1SessionCreate(ctx context.Context, id uuid.UUID, customerID uuid.UUID, widgetID uuid.UUID, pageURL string, referrer string) (*wcsession.Session, error)

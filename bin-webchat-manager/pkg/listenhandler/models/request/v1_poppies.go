@@ -27,6 +27,9 @@ type V1DataPoppiesPost struct {
 // /v1/poppies/<poppy-id> GET
 type V1DataPoppiesIDGet struct {
 	CustomerID uuid.UUID `json:"customer_id,omitempty"`
+
+	// Fresh asks for the stored row instead of a cached one.
+	Fresh bool `json:"fresh,omitempty"`
 }
 
 // V1DataPoppiesIDPut is
@@ -49,6 +52,12 @@ type V1DataPoppiesIDPut struct {
 	// nil (omitted) keeps the stored value; an empty list clears BlockedClientIDs.
 	Status           *poppy.Status `json:"status,omitempty"`
 	BlockedClientIDs *[]string     `json:"blocked_client_ids,omitempty"`
+
+	// sign-in settings: nil keeps the stored value; an empty string or list clears.
+	SignInEnabled        *bool          `json:"sign_in_enabled,omitempty"`
+	SignInSourceNumber   *string        `json:"sign_in_source_number,omitempty"`
+	SignInScopes         *[]poppy.Scope `json:"sign_in_scopes,omitempty"`
+	SignInDailySendLimit *int           `json:"sign_in_daily_send_limit,omitempty"`
 }
 
 // V1DataPoppiesIDDelete is

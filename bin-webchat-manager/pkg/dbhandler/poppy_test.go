@@ -78,6 +78,9 @@ func Test_PoppyCreate(t *testing.T) {
 				TMDomainCheck:    &checked,
 				BlockedClientIDs: []string{"client-a", "client-b"},
 				TMCreate:         &now,
+
+				SignInScopes:         []poppy.Scope{},
+				SignInDailySendLimit: 300,
 			},
 		},
 		{
@@ -104,6 +107,9 @@ func Test_PoppyCreate(t *testing.T) {
 				DomainStatus:     poppy.DomainStatusUnverified,
 				BlockedClientIDs: []string{},
 				TMCreate:         &now,
+
+				SignInScopes:         []poppy.Scope{},
+				SignInDailySendLimit: 300,
 			},
 		},
 	}
