@@ -47,6 +47,9 @@ type PoppyHandler interface {
 	Handoff(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*poppy.Accepted, error)
 	HandoffCancel(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*poppy.Accepted, error)
 	Close(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*poppy.Accepted, error)
+
+	// HandoffExpire ends the requests for a person that waited too long.
+	HandoffExpire(ctx context.Context) error
 }
 
 type poppyHandler struct {

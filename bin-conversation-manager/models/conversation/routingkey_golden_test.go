@@ -126,6 +126,12 @@ func TestGoldenRoutingKeys(t *testing.T) {
 			conversationData,
 			"conversation-manager.conversation.6b0d9f70-0000-4000-8000-000000000001.updated",
 		},
+		{
+			"conversation_handoff_updated",
+			conversation.EventTypeConversationHandoffUpdated,
+			conversation.NewHandoffEvent(conversationData, "pending", "agent", conversation.HandoffReasonRequested),
+			"conversation-manager.conversation.6b0d9f70-0000-4000-8000-000000000001.handoff_updated",
+		},
 
 		// account resource -- an independent resource addressed by its own id.
 		{

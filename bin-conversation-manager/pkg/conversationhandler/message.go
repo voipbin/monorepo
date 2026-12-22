@@ -43,6 +43,27 @@ func (h *conversationHandler) MessageSend(ctx context.Context, conversationID uu
 	return m, nil
 }
 
+// MessageSendByAgent sends the message of an agent to the conversation. A poppy conversation takes
+// the sender as a person when the agent belongs to the customer of the conversation.
+func (h *conversationHandler) MessageSendByAgent(ctx context.Context, conversationID uuid.UUID, text string, medias []media.Media, agentID uuid.UUID) (*message.Message, error) {
+	cv, err := h.Get(ctx, conversationID)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not get the conversation. conversation_id: %s", conversationID)
+	}
+
+	if cv.Type == conversation.TypePoppy {
+		ag, errAgent := h.reqHandler.AgentV1AgentGet(ctx, agentID)
+		if errAgent != nil {
+			return nil, errors.Wrapf(errAgent, "could not get the agent. agent_id: %s", agentID)
+		}
+		if ag.CustomerID == cv.CustomerID {
+			return h.messageHandler.SendByAgent(ctx, cv, text, medias, agentID)
+		}
+	}
+
+	return h.messageHandler.Send(ctx, cv, text, medias)
+}
+
 // executeActiveflow creates and executes an activeflow for the given conversation, given a non-nil flowID.
 // Returns nil if flowID is uuid.Nil (no flow configured for this conversation source).
 func (h *conversationHandler) executeActiveflow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error {

@@ -4189,6 +4189,10 @@ components:
             - sip
             - tel
             - web_session
+            - poppy
+            - webchat
+            - whatsapp
+            - kakaotalk
           x-enum-varnames:
             - CommonAddressTypeNone
             - CommonAddressTypeAgent
@@ -4199,6 +4203,10 @@ components:
             - CommonAddressTypeSIP
             - CommonAddressTypeTel
             - CommonAddressTypeWebSession
+            - CommonAddressTypePoppy
+            - CommonAddressTypeWebchat
+            - CommonAddressTypeWhatsApp
+            - CommonAddressTypeKakaoTalk
         target:
           type: string
           description: "The address endpoint. Format depends on type: phone number for tel (e.g. +14155551234), UUID for agent/conference/extension, email for email, SIP URI for sip."

@@ -8,7 +8,7 @@
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Overview - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -767,6 +767,9 @@
 <tr class="row-odd"><td><p>webchat</p></td>
 <td><p>Conversations originating from an embedded webchat widget session</p></td>
 </tr>
+<tr class="row-even"><td><p>poppy</p></td>
+<td><p>Conversations started by a personal agent through a <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Poppy</span></a></p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1156,6 +1159,9 @@ POST<span class="w"> </span>https://api.voipbin.net/v1.0/conversations/&lt;conve
 </tr>
 <tr class="row-odd"><td><p>conversation_message_deleted</p></td>
 <td><p>Message deleted from conversation</p></td>
+</tr>
+<tr class="row-even"><td><p>conversation_handoff_updated</p></td>
+<td><p>The request for a person or the responder of a <code class="docutils literal notranslate"><span class="pre">poppy</span></code> conversation changed</p></td>
 </tr>
 </tbody>
 </table>

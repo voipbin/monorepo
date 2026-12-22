@@ -11,6 +11,7 @@ import (
 	"monorepo/bin-conversation-manager/pkg/listenhandler/models/request"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
 
+	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 )
 
@@ -29,7 +30,13 @@ func (h *listenHandler) processV1MessagesPost(ctx context.Context, m *sock.Reque
 		return simpleResponse(400), nil
 	}
 
-	tmp, err := h.conversationHandler.MessageSend(ctx, req.ConversationID, req.Text, req.Medias)
+	var tmp *message.Message
+	var err error
+	if req.AgentID != nil && *req.AgentID != uuid.Nil {
+		tmp, err = h.conversationHandler.MessageSendByAgent(ctx, req.ConversationID, req.Text, req.Medias, *req.AgentID)
+	} else {
+		tmp, err = h.conversationHandler.MessageSend(ctx, req.ConversationID, req.Text, req.Medias)
+	}
 	if err != nil {
 		log.Errorf("Could not send the message. err: %v", err)
 		return errorResponse(err), nil

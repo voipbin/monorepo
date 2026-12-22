@@ -26,6 +26,17 @@ import (
 	wcmessage "monorepo/bin-webchat-manager/models/message"
 )
 
+// SendByAgent sends the message of a person of the customer to the given conversation. Only the poppy
+// conversation tells the sender apart. The other types send it as Send does.
+func (h *messageHandler) SendByAgent(ctx context.Context, cv *conversation.Conversation, text string, medias []media.Media, agentID uuid.UUID) (*message.Message, error) {
+	if cv.Type == conversation.TypePoppy {
+		// the medias are not sent, as in Send.
+		return h.sendPoppy(ctx, cv, text, agentID)
+	}
+
+	return h.Send(ctx, cv, text, medias)
+}
+
 // Send sends the message to the given conversation
 func (h *messageHandler) Send(ctx context.Context, cv *conversation.Conversation, text string, medias []media.Media) (*message.Message, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -63,7 +74,7 @@ func (h *messageHandler) Send(ctx context.Context, cv *conversation.Conversation
 		return h.sendEmail(ctx, cv, text)
 
 	case conversation.TypePoppy:
-		return h.sendPoppy(ctx, cv, text)
+		return h.sendPoppy(ctx, cv, text, uuid.Nil)
 
 	default:
 		log.Errorf("Unsupported reference type. reference_type: %s", cv.Type)

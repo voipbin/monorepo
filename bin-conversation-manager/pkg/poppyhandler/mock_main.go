@@ -117,6 +117,20 @@ func (mr *MockPoppyHandlerMockRecorder) HandoffCancel(ctx, owner, conversationID
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HandoffCancel", reflect.TypeOf((*MockPoppyHandler)(nil).HandoffCancel), ctx, owner, conversationID, requestID, requestHash)
 }
 
+// HandoffExpire mocks base method.
+func (m *MockPoppyHandler) HandoffExpire(ctx context.Context) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HandoffExpire", ctx)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// HandoffExpire indicates an expected call of HandoffExpire.
+func (mr *MockPoppyHandlerMockRecorder) HandoffExpire(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HandoffExpire", reflect.TypeOf((*MockPoppyHandler)(nil).HandoffExpire), ctx)
+}
+
 // MessageCreate mocks base method.
 func (m *MockPoppyHandler) MessageCreate(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID, requestHash string, flowID uuid.UUID, msg *poppy.Message) (*poppy.Accepted, error) {
 	m.ctrl.T.Helper()

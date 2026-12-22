@@ -119,6 +119,21 @@ func (mr *MockMessageHandlerMockRecorder) Send(ctx, cv, text, medias any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Send", reflect.TypeOf((*MockMessageHandler)(nil).Send), ctx, cv, text, medias)
 }
 
+// SendByAgent mocks base method.
+func (m *MockMessageHandler) SendByAgent(ctx context.Context, cv *conversation.Conversation, text string, medias []media.Media, agentID uuid.UUID) (*message.Message, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SendByAgent", ctx, cv, text, medias, agentID)
+	ret0, _ := ret[0].(*message.Message)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SendByAgent indicates an expected call of SendByAgent.
+func (mr *MockMessageHandlerMockRecorder) SendByAgent(ctx, cv, text, medias, agentID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SendByAgent", reflect.TypeOf((*MockMessageHandler)(nil).SendByAgent), ctx, cv, text, medias, agentID)
+}
+
 // UpdateStatus mocks base method.
 func (m *MockMessageHandler) UpdateStatus(ctx context.Context, id uuid.UUID, status message.Status) (*message.Message, error) {
 	m.ctrl.T.Helper()

@@ -51,6 +51,7 @@ type DBHandler interface {
 	PoppyEventGetByID(ctx context.Context, eventID string) (uuid.UUID, int64, *poppy.Event, error)
 	PoppyEventList(ctx context.Context, conversationID uuid.UUID, afterSeq int64, limit int) ([]*poppy.Event, error)
 	PoppyWrite(ctx context.Context, w *poppy.Write) error
+	PoppyHandoffExpiredList(ctx context.Context, before time.Time, limit int) ([]uuid.UUID, error)
 
 	HookLockTry(ctx context.Context, key string, token string, ttl time.Duration) (bool, error)
 	HookLockRelease(ctx context.Context, key string, token string) error

@@ -206,7 +206,7 @@ Topics follow a consistent format for event filtering.
    * - chat
      - chat_created, chatmessage_created, chatparticipant_added
    * - conversation
-     - conversation_created, conversation_updated, conversation_deleted, conversation_message_created
+     - conversation_created, conversation_updated, conversation_deleted, conversation_handoff_updated, conversation_message_created
 
 **Matching All Resources of a Type**
 

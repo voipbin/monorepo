@@ -461,3 +461,154 @@ func Test_PoppyWrite_CacheSet(t *testing.T) {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 }
+
+func Test_PoppyWrite_HandoffAndOwner(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-0000000000f1")
+	agentID := uuid.FromStringOrNil("bbbbbbbb-0000-0000-0000-0000000000f1")
+	if err := poppyCreate(t, h, mockCache, id, "hreq", nil, uuid.Nil); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	pending := poppy.HandoffPending
+	none := poppy.HandoffNone
+	agent := poppy.ResponderAgent
+	human := poppy.ResponderHuman
+
+	// request: the time of the request is recorded
+	if err := h.PoppyWrite(ctx, &poppy.Write{Self: &poppy.StateChange{
+		ConversationID: id, RequireOpen: true, ExpectHandoff: &none, ExpectResponder: &agent,
+		SetHandoff: &pending, SetHandoffTime: true,
+		Events: []*poppy.Event{poppy.NewStateEvent(pending, agent, false)},
+	}}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	list, err := h.PoppyHandoffExpiredList(ctx, time.Now().UTC().Add(-time.Hour), 10)
+	if err != nil || poppyContains(list, id) {
+		t.Errorf("Wrong match. a fresh request is not expired. list: %v, err: %v", list, err)
+	}
+	list, err = h.PoppyHandoffExpiredList(ctx, time.Now().UTC().Add(time.Hour), 10)
+	if err != nil || !poppyContains(list, id) {
+		t.Errorf("Wrong match. expect: the conversation in the list. list: %v, err: %v", list, err)
+	}
+
+	// a cutoff older than the request does not match
+	old := time.Now().UTC().Add(-time.Hour)
+	err = h.PoppyWrite(ctx, &poppy.Write{Self: &poppy.StateChange{
+		ConversationID: id, ExpectHandoffBefore: &old, SetHandoff: &none,
+		Events: []*poppy.Event{poppy.NewStateEvent(none, agent, false)},
+	}})
+	if !errors.Is(err, ErrConditionFailed) {
+		t.Errorf("Wrong match. expect: %v, got: %v", ErrConditionFailed, err)
+	}
+
+	// a failed state condition leaves the conversation row as it was
+	ownerFields := func() map[conversation.Field]any {
+		return map[conversation.Field]any{
+			conversation.FieldOwnerType: commonidentity.OwnerTypeAgent,
+			conversation.FieldOwnerID:   agentID,
+		}
+	}
+	err = h.PoppyWrite(ctx, &poppy.Write{
+		Self: &poppy.StateChange{
+			ConversationID: id, ExpectResponder: &human, LockOnly: true,
+		},
+		ConversationUpdate: &poppy.ConversationUpdate{ID: id, Fields: ownerFields()},
+	})
+	if !errors.Is(err, ErrConditionFailed) {
+		t.Errorf("Wrong match. expect: %v, got: %v", ErrConditionFailed, err)
+	}
+	var ownerType string
+	if errScan := dbTest.QueryRow("SELECT COALESCE(owner_type, '') FROM conversation_conversations WHERE id = ?", id.Bytes()).Scan(&ownerType); errScan != nil || ownerType != "" {
+		t.Errorf("Wrong match. expect: no owner, got: %q, err: %v", ownerType, errScan)
+	}
+
+	// assignment: state and owner are written together and the cache is refreshed
+	cached := 0
+	h, mockCache = poppyTestHandler(t)
+	mockCache.EXPECT().ConversationSet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, cv *conversation.Conversation) error {
+		cached++
+		if cv.OwnerID != agentID {
+			t.Errorf("Wrong match. expect: %s, got: %s", agentID, cv.OwnerID)
+		}
+		return nil
+	}).Times(1)
+	if err := h.PoppyWrite(ctx, &poppy.Write{
+		Self: &poppy.StateChange{
+			ConversationID: id, RequireOpen: true, ExpectHandoff: &pending, ExpectResponder: &agent,
+			SetHandoff: &none, SetResponder: &human,
+			Events: []*poppy.Event{poppy.NewStateEvent(none, human, false)},
+		},
+		ConversationUpdate: &poppy.ConversationUpdate{ID: id, Fields: ownerFields()},
+	}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if cached != 1 {
+		t.Errorf("Wrong match. expect: the cache refreshed once, got: %d", cached)
+	}
+	st, err := h.PoppyStateGet(ctx, id)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if st.Handoff != none || st.Responder != human {
+		t.Errorf("Wrong state. got: %+v", st)
+	}
+	seq := st.EventSeq
+
+	// a lock only change writes no event
+	if err := h.PoppyWrite(ctx, &poppy.Write{Self: &poppy.StateChange{ConversationID: id, ExpectResponder: &human, LockOnly: true}}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	st, _ = h.PoppyStateGet(ctx, id)
+	if st.EventSeq != seq {
+		t.Errorf("Wrong match. expect: %d, got: %d", seq, st.EventSeq)
+	}
+}
+
+func poppyContains(list []uuid.UUID, id uuid.UUID) bool {
+	for _, v := range list {
+		if v == id {
+			return true
+		}
+	}
+	return false
+}
+
+func Test_PoppyHandoffExpiredList(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	older := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-0000000000e1")
+	newer := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-0000000000e2")
+	done := uuid.FromStringOrNil("aaaaaaaa-0000-0000-0000-0000000000e3")
+	base := time.Date(2000, 1, 1, 0, 0, 0, 0, time.UTC)
+
+	// the ended request keeps its time and is the oldest row.
+	rows := []struct {
+		id      uuid.UUID
+		request string
+		handoff poppy.Handoff
+		at      time.Time
+	}{
+		{newer, "ereq1", poppy.HandoffPending, base.Add(2 * time.Minute)},
+		{older, "ereq2", poppy.HandoffPending, base.Add(time.Minute)},
+		{done, "ereq3", poppy.HandoffNone, base},
+	}
+	for _, r := range rows {
+		if err := poppyCreate(t, h, mockCache, r.id, r.request, nil, uuid.Nil); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		if _, err := dbTest.Exec("UPDATE conversation_poppy_conversations SET handoff = ?, tm_handoff = ? WHERE conversation_id = ?", string(r.handoff), r.at, r.id.Bytes()); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+	}
+
+	got, err := h.PoppyHandoffExpiredList(ctx, base.Add(time.Hour), 2)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if len(got) != 2 || got[0] != older || got[1] != newer {
+		t.Errorf("Wrong match. expect: [%s %s], got: %v", older, newer, got)
+	}
+}

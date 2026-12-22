@@ -17,6 +17,7 @@ func Test_caseMessagePeerTypeToConversationType(t *testing.T) {
 		{"whatsapp", commonaddress.TypeWhatsApp, cvconversation.TypeWhatsApp},
 		{"email", commonaddress.TypeEmail, cvconversation.TypeEmail},
 		{"kakaotalk", commonaddress.TypeKakaoTalk, cvconversation.TypeKakaoTalk},
+		{"poppy is not sent as an sms", commonaddress.TypePoppy, cvconversation.TypePoppy},
 		{"tel", commonaddress.TypeTel, cvconversation.TypeMessage},
 		{"unknown", commonaddress.Type("unknown"), cvconversation.TypeMessage},
 	}

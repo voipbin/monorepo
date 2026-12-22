@@ -6,6 +6,7 @@ import (
 
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
+	cvconversation "monorepo/bin-conversation-manager/models/conversation"
 	cvmedia "monorepo/bin-conversation-manager/models/media"
 	cvmessage "monorepo/bin-conversation-manager/models/message"
 
@@ -134,7 +135,7 @@ func (h *serviceHandler) ConversationMessageSend(
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
-	tmp, err := h.conversationMessageSend(ctx, a, conversationID, text, medias)
+	tmp, err := h.conversationMessageSend(ctx, a, c, text, medias)
 	if err != nil {
 		return nil, errors.Wrapf(err, "Could not send the message.")
 	}
@@ -147,10 +148,11 @@ func (h *serviceHandler) ConversationMessageSend(
 func (h *serviceHandler) conversationMessageSend(
 	ctx context.Context,
 	a *auth.AuthIdentity,
-	conversationID uuid.UUID,
+	c *cvconversation.Conversation,
 	text string,
 	medias []cvmedia.Media,
 ) (*cvmessage.Message, error) {
+	conversationID := c.ID
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "conversationMessageSend",
 		"agent":           a,
@@ -160,7 +162,14 @@ func (h *serviceHandler) conversationMessageSend(
 	})
 	log.Debugf("Sending a message. conversation_id: %s", conversationID)
 
-	res, err := h.reqHandler.ConversationV1MessageSend(ctx, conversationID, text, medias)
+	var res *cvmessage.Message
+	var err error
+	if c.Type == cvconversation.TypePoppy && a.IsAgent() && a.Agent != nil && a.Agent.CustomerID == c.CustomerID {
+		// an agent of the customer answers as a person. Only the poppy conversation tells the sender apart.
+		res, err = h.reqHandler.ConversationV1MessageSendByAgent(ctx, conversationID, a.Agent.ID, text, medias)
+	} else {
+		res, err = h.reqHandler.ConversationV1MessageSend(ctx, conversationID, text, medias)
+	}
 	if err != nil {
 		log.Errorf("Could not send the message correctly. err: %v", err)
 		return nil, fmt.Errorf("%w: could not send the message", err)
