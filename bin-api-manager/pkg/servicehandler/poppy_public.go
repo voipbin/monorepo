@@ -75,12 +75,39 @@ func (h *serviceHandler) PoppyPublicMetadataGet(ctx context.Context, slug string
 		resources = append(resources, "https://"+domain)
 	}
 
-	return &poppy.AuthorizationServerMetadata{
+	res := &poppy.AuthorizationServerMetadata{
 		Issuer:                 state.Issuer,
 		TokenEndpoint:          state.Issuer + poppy.TokenEndpointSuffix,
 		RevocationEndpoint:     state.Issuer + poppy.RevocationEndpointSuffix,
 		GrantTypesSupported:    []string{poppy.GrantTypeRefreshToken},
 		ResponseTypesSupported: []string{},
 		ProtectedResources:     resources,
-	}, nil
+	}
+	if !state.Poppy.OffersSignIn() {
+		return res, nil
+	}
+
+	// an issuer without a signing key can not answer a sign-in. A failed call is an error, so that
+	// a temporary problem is never answered as a company without sign-in.
+	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, state.Poppy.ID)
+	if err != nil {
+		return nil, err
+	}
+	if len(keys) == 0 {
+		return res, nil
+	}
+
+	res.AuthorizationEndpoint = state.Issuer + poppy.AuthorizationEndpointSuffix
+	res.DeviceAuthorizationEndpoint = state.Issuer + poppy.DeviceAuthorizationEndpointSuffix
+	res.GrantTypesSupported = []string{poppy.GrantTypeRefreshToken, poppy.GrantTypeAuthorizationCode, poppy.GrantTypeDeviceCode}
+	res.ResponseTypesSupported = []string{"code"}
+	res.CodeChallengeMethodsSupported = []string{"S256"}
+	res.ScopesSupported = state.Poppy.ScopeNames()
+	res.AuthorizationResponseIssParameterSupported = true
+	res.TokenEndpointAuthMethodsSupported = []string{"private_key_jwt"}
+	res.TokenEndpointAuthSigningAlgs = []string{"ES256", "PS384"}
+	res.RevocationEndpointAuthMethodsSupported = []string{"private_key_jwt"}
+	res.RevocationEndpointAuthSigningAlgs = []string{"ES256", "PS384"}
+
+	return res, nil
 }

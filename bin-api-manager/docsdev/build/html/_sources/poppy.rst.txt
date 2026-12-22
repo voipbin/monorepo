@@ -12,5 +12,6 @@ Let a customer's personal AI agents talk to your company through the Personal Ag
 
    poppy_overview
    poppy_publishing
+   poppy_signin
    poppy_conversations
    poppy_struct_poppy

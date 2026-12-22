@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Conversations" href="poppy_conversations.html"><link rel="prev" title="Overview" href="poppy_overview.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Sign-in" href="poppy_signin.html"><link rel="prev" title="Overview" href="poppy_overview.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
@@ -365,6 +365,7 @@
 <li class="toctree-l1 current has-children"><a class="reference internal" href="poppy.html">Poppy</a><input aria-label="Toggle navigation of Poppy" checked="" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="poppy_overview.html">Overview</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Publishing and public routes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="poppy_signin.html">Sign-in</a></li>
 <li class="toctree-l2"><a class="reference internal" href="poppy_conversations.html">Conversations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="poppy_struct_poppy.html">Poppy</a></li>
 </ul>
@@ -670,7 +671,7 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> Low – two read-only download endpoints for the management API, and five public routes. They take no VoIPBin credentials.</p></li>
+<li><p><strong>Complexity:</strong> Low – two read-only download endpoints for the management API, and the public routes. They take no VoIPBin credentials.</p></li>
 <li><p><strong>Cost:</strong> No charge.</p></li>
 <li><p><strong>Async:</strong> All operations are synchronous.</p></li>
 </ul>
@@ -736,7 +737,19 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/revoke</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with an empty body, or an OAuth error answer.</p></td>
 </tr>
-<tr class="row-even"><td><p>GET</p></td>
+<tr class="row-even"><td><p>GET, POST</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/authorize</span></code></p></td>
+<td><p>The pages of Direct Sign-In (see <a class="reference internal" href="poppy_signin.html#poppy-signin"><span class="std std-ref">Poppy sign-in</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>POST</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/device_authorization</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with a device code and a user code, or an OAuth error answer.</p></td>
+</tr>
+<tr class="row-even"><td><p>GET, POST</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/device</span></code></p></td>
+<td><p>The verification pages of Device Sign-In.</p></td>
+</tr>
+<tr class="row-odd"><td><p>GET</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-protected-resource/poppies/{slug}/conversations</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">404</span></code>. The conversation endpoint publishes no metadata.</p></td>
 </tr>
@@ -759,7 +772,27 @@
 }
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">protected_resources</span></code> lists <code class="docutils literal notranslate"><span class="pre">https://&lt;domain&gt;</span></code> for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified. The <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> document carries <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code>: sign-in is not offered to personal agents yet.</p>
+<p><code class="docutils literal notranslate"><span class="pre">protected_resources</span></code> lists <code class="docutils literal notranslate"><span class="pre">https://&lt;domain&gt;</span></code> for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified.</p>
+<p>While the Poppy offers sign-in, the metadata also carries <code class="docutils literal notranslate"><span class="pre">authorization_endpoint</span></code>, <code class="docutils literal notranslate"><span class="pre">device_authorization_endpoint</span></code>, <code class="docutils literal notranslate"><span class="pre">grant_types_supported</span></code> with <code class="docutils literal notranslate"><span class="pre">authorization_code</span></code> and <code class="docutils literal notranslate"><span class="pre">urn:ietf:params:oauth:grant-type:device_code</span></code>, <code class="docutils literal notranslate"><span class="pre">response_types_supported</span></code> <code class="docutils literal notranslate"><span class="pre">[&quot;code&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">code_challenge_methods_supported</span></code> <code class="docutils literal notranslate"><span class="pre">[&quot;S256&quot;]</span></code>, <code class="docutils literal notranslate"><span class="pre">scopes_supported</span></code>, <code class="docutils literal notranslate"><span class="pre">authorization_response_iss_parameter_supported</span></code> and, for the token and revocation endpoints, <code class="docutils literal notranslate"><span class="pre">private_key_jwt</span></code> with <code class="docutils literal notranslate"><span class="pre">ES256</span></code> and <code class="docutils literal notranslate"><span class="pre">PS384</span></code>.</p>
+</section>
+<section id="changing-the-sign-in-settings">
+<h3>Changing the sign-in settings<a class="headerlink" href="#changing-the-sign-in-settings" title="Link to this heading">¶</a></h3>
+<p>Without sign-in, <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> carries <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code> <code class="docutils literal notranslate"><span class="pre">true</span></code>. While the Poppy offers sign-in it carries <code class="docutils literal notranslate"><span class="pre">disabled</span></code> <code class="docutils literal notranslate"><span class="pre">false</span></code>, <code class="docutils literal notranslate"><span class="pre">scopes</span></code> (name and description) and <code class="docutils literal notranslate"><span class="pre">scope_hints</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;auth&quot;</span><span class="p">:</span> <span class="p">{</span>
+  <span class="s2">&quot;disabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
+  <span class="s2">&quot;issuer&quot;</span><span class="p">:</span> <span class="s2">&quot;https://api.voipbin.net/poppies/acme-support&quot;</span><span class="p">,</span>
+  <span class="s2">&quot;scopes&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;orders:read&quot;</span><span class="p">:</span> <span class="s2">&quot;See your orders&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;voipbin:history&quot;</span><span class="p">:</span> <span class="s2">&quot;Read your previous conversations with this company.&quot;</span>
+  <span class="p">},</span>
+  <span class="s2">&quot;scope_hints&quot;</span><span class="p">:</span> <span class="p">{</span>
+    <span class="s2">&quot;orders:read&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;changes&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;personal_data&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">},</span>
+    <span class="s2">&quot;voipbin:history&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;changes&quot;</span><span class="p">:</span> <span class="s2">&quot;none&quot;</span><span class="p">,</span> <span class="s2">&quot;personal_data&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">}</span>
+  <span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Download the document again after you turn sign-in on or off or edit a scope, and publish it. The domain check does not compare <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code>, <code class="docutils literal notranslate"><span class="pre">auth.scopes</span></code> and <code class="docutils literal notranslate"><span class="pre">auth.scope_hints</span></code>, so your Poppy stays verified until you do. What a sign-in allows is decided by the settings of the Poppy, not by the published document.</p>
 </section>
 <section id="token-and-revocation-endpoints">
 <h3>Token and revocation endpoints<a class="headerlink" href="#token-and-revocation-endpoints" title="Link to this heading">¶</a></h3>
@@ -845,12 +878,12 @@
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="poppy_conversations.html">
+          <a class="next-page" href="poppy_signin.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Conversations</div>
+                <div class="title">Sign-in</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>
@@ -902,6 +935,7 @@
 <li><a class="reference internal" href="#download-the-documents">Download the documents</a></li>
 <li><a class="reference internal" href="#public-routes">Public routes</a><ul>
 <li><a class="reference internal" href="#issuer-metadata">Issuer metadata</a></li>
+<li><a class="reference internal" href="#changing-the-sign-in-settings">Changing the sign-in settings</a></li>
 <li><a class="reference internal" href="#token-and-revocation-endpoints">Token and revocation endpoints</a></li>
 <li><a class="reference internal" href="#answers-for-a-poppy-that-is-not-served">Answers for a Poppy that is not served</a></li>
 <li><a class="reference internal" href="#rate-limit">Rate limit</a></li>

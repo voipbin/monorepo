@@ -38,3 +38,12 @@ func Test_Middlewares_recoveryDumpMasksPoppySession(t *testing.T) {
 		})
 	}
 }
+
+func Test_Mask_poppySignIn(t *testing.T) {
+	in := "GET /poppies/shop/device?user_code=KTRM-WBHZ&state=st-1\nCookie: __Host-poppy_browser=abc"
+	expect := "GET /poppies/shop/device?user_code=***&state=***\nCookie: __Host-poppy_browser=***"
+
+	if res := Mask(in); res != expect {
+		t.Errorf("Wrong match. expect: %q, got: %q", expect, res)
+	}
+}

@@ -523,20 +523,25 @@ func Test_cleanup(t *testing.T) {
 	}
 }
 
-// The published documents do not change with the sign-in settings.
-func Test_documentsUnchanged(t *testing.T) {
+// The published poppy.json follows the sign-in settings; a configuration with sign-in off names no scope.
+func Test_documentsFollowSignInSettings(t *testing.T) {
 	f := newFixture(t)
 	on, err := poppy.BuildPoppyJSON(f.poppy, "example.com", poppy.Issuer(testBaseURL, f.poppy.Slug))
 	if err != nil {
 		t.Fatalf("could not build. err: %v", err)
 	}
 	off := *f.poppy
-	off.SignInEnabled, off.SignInSourceNumber, off.SignInScopes = false, "", nil
+	off.SignInEnabled = false
 	res, err := poppy.BuildPoppyJSON(&off, "example.com", poppy.Issuer(testBaseURL, f.poppy.Slug))
 	if err != nil {
 		t.Fatalf("could not build. err: %v", err)
 	}
-	if string(on) != string(res) || !strings.Contains(strings.ReplaceAll(string(on), " ", ""), `"disabled":true`) {
+
+	compact := func(b []byte) string { return strings.ReplaceAll(string(b), " ", "") }
+	if !strings.Contains(compact(on), `"disabled":false`) || !strings.Contains(compact(on), `"scope_hints"`) {
 		t.Errorf("Wrong document. got: %s", on)
+	}
+	if !strings.Contains(compact(res), `"disabled":true`) || strings.Contains(compact(res), `"scope`) {
+		t.Errorf("Wrong document. got: %s", res)
 	}
 }

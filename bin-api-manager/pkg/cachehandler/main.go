@@ -35,6 +35,22 @@ type CacheHandler interface {
 	// PoppyAssertionUse records the jti of a client assertion for the ttl. It returns false when the
 	// jti of the client was recorded before.
 	PoppyAssertionUse(ctx context.Context, clientID string, jti string, ttl time.Duration) (bool, error)
+
+	// PoppyFlowCreate stores a new sign-in flow for the ttl.
+	PoppyFlowCreate(ctx context.Context, key string, flow *poppy.Flow, ttl time.Duration) error
+	// PoppyFlowGet returns the sign-in flow, or nil without an error when there is none.
+	PoppyFlowGet(ctx context.Context, key string) (*poppy.Flow, error)
+	// PoppyFlowSwap stores the flow when nobody changed it since it was read.
+	PoppyFlowSwap(ctx context.Context, key string, flow *poppy.Flow) (bool, error)
+	// PoppyLimitReserve counts one operation against all the limits or none. It returns the position
+	// of the first used up limit and the time until its window ends, or -1.
+	PoppyLimitReserve(ctx context.Context, limits []poppy.Limit) (int, time.Duration, error)
+	// PoppyLimitRelease takes back one reservation of the limits.
+	PoppyLimitRelease(ctx context.Context, limits []poppy.Limit) error
+	// PoppyClientDocGet returns the cached client metadata of an agent, or nil on a miss.
+	PoppyClientDocGet(ctx context.Context, key string) (*poppy.ClientDocument, error)
+	// PoppyClientDocSet stores the client metadata of an agent for the ttl.
+	PoppyClientDocSet(ctx context.Context, key string, doc *poppy.ClientDocument, ttl time.Duration) error
 }
 
 // NewHandler creates DBHandler

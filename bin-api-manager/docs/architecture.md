@@ -36,7 +36,7 @@ graph TD
 | `pkg/streamhandler/` | Media stream (pull) | Creates the external media on the Asterisk websocket channel, dials it and relays it with the customer WebSocket through `bin-call-manager/pkg/streamrelay` (media modes json and binary, control messages start, stop, clear, mark) |
 | `pkg/pubsubhandler/` | In-process pub/sub | Broker + per-WebSocket subscribers; prefix-matched event fan-out from subscribehandler to WebSocket connections |
 | `lib/middleware/` | HTTP middleware | Per-IP rate limiting, JWT/accesskey authentication, customer frozen check |
-| `lib/logmask/` | Log credential masking | Masks `accesskey`, `token` and the Poppy token parameters (query and cookies) in the gin access log and panic recovery dump |
+| `lib/logmask/` | Log credential masking | Masks `accesskey`, `token`, the Poppy token parameters, `user_code`, `state` and the Poppy browser cookie (query and cookies) in the gin access log and panic recovery dump |
 | `gens/openapi_server/` | Generated code | oapi-codegen output from `bin-openapi-manager/openapi/openapi.yaml` |
 
 ### Code Generation
@@ -62,7 +62,7 @@ Requests pass through the following middleware layers before reaching a handler:
 
 3. **Request ID injection** — A unique request ID is attached to each request and propagated through logs and error envelopes.
 
-4. **Rate limiting, per-IP** (`lib/middleware/ratelimit.go`) — Per-IP, in-memory token-bucket limiting, applied per route group before authentication (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`, `poppy_conversation` tiers). See [operations.md](operations.md#rate-limiting) for tier defaults, disable semantics, and caveats.
+4. **Rate limiting, per-IP** (`lib/middleware/ratelimit.go`) — Per-IP, in-memory token-bucket limiting, applied per route group before authentication (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`, `poppy_sign_in`, `poppy_conversation` tiers). See [operations.md](operations.md#rate-limiting) for tier defaults, disable semantics, and caveats.
 
 5. **JWT / Accesskey authentication** (`lib/middleware/authenticate.go`, `Authenticate()`) — Parses credentials and stores the resulting `*auth.AuthIdentity` in the gin context (`auth_identity`) before any protected handler runs. `Authenticate()` does **not** by itself enforce account status — see step 7. See [auth.md](auth.md) for details.
 
@@ -93,7 +93,7 @@ Public endpoints (no authentication required):
   `POST /poppies/:slug/token`, `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
   Poppy issuer routes, registered on the engine without the `/v1.0` prefix in `server/poppy_public.go`
   (`RegisterRoutes`) and covered by one `poppy_public` rate limit middleware. The six conversation routes are registered in `server/poppy_conversation.go` (`RegisterConversationRoutes`) under the `poppy_conversation` tier; the `Poppy-Session` header is verified by `pkg/poppysession` and the agent's key set is cached in Redis. The events route also answers as a server-sent event stream (`server/poppy_stream.go`, `pkg/servicehandler/poppy_stream.go`), which polls the event read once a second; the server is built by `server.NewHTTPServer`, whose `ConnContext` keeps the connection for the streams. A slug that does not serve
-  is answered with `404 RESOURCE_NOT_FOUND`. Token and revocation requests authenticate the agent with a client assertion (`pkg/poppysession`, the same guarded lookup and cache; the `jti` is kept in Redis); the sign-in storage and the signing are in bin-webchat-manager. See [routing.md](routing.md#poppy).
+  is answered with `404 RESOURCE_NOT_FOUND`. Token and revocation requests authenticate the agent with a client assertion (`pkg/poppysession`, the same guarded lookup and cache; the `jti` is kept in Redis); the sign-in storage and the signing are in bin-webchat-manager. The sign-in pages and the device authorization endpoint are registered in `server/poppy_pages.go` (`RegisterSignInRoutes`, `poppy_sign_in` tier, embedded templates in `server/poppypages/`); the flows are in `pkg/servicehandler/poppy_signin*.go`, their state and send limits in Redis (`pkg/cachehandler/poppy_signin.go`). See [routing.md](routing.md#poppy).
 
 ---
 

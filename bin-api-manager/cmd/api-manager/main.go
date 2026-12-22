@@ -316,6 +316,7 @@ func runListenHTTP(serviceHandler servicehandler.ServiceHandler, rateLimiter rat
 	// per-IP rate limiter instance.
 	poppyPublicServer := server.NewPoppyPublicServer(serviceHandler)
 	poppyPublicServer.RegisterRoutes(app, middleware.RateLimit("poppy_public", cfg.RateLimitPoppyPublicRPS, cfg.RateLimitPoppyPublicBurst))
+	poppyPublicServer.RegisterSignInRoutes(app, middleware.RateLimit("poppy_sign_in", cfg.RateLimitPoppyPublicRPS, cfg.RateLimitPoppyPublicBurst))
 	// The six Poppy conversation routes share one per-IP limiter of their own.
 	poppyPublicServer.RegisterConversationRoutes(app, middleware.RateLimit("poppy_conversation", cfg.RateLimitPoppyConversationRPS, cfg.RateLimitPoppyConversationBurst))
 

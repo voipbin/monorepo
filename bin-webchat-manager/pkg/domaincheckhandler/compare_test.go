@@ -78,8 +78,8 @@ func Test_documentsEqual_nestedDocument(t *testing.T) {
 		t.Errorf("Wrong match. an extra field inside a list item must not match")
 	}
 
-	disabledFalse := `{"auth":{"disabled":false},"agent":{"protocols":[{"endpoint":"https://api.example.net/poppies/a-b/conversations","type":"poppy"}]}}`
-	if documentsEqual([]byte(disabledFalse), []byte(expected)) {
-		t.Errorf("Wrong match. a different boolean must not match")
+	otherType := `{"auth":{"disabled":true},"agent":{"protocols":[{"endpoint":"https://api.example.net/poppies/a-b/conversations","type":"mcp"}]}}`
+	if documentsEqual([]byte(otherType), []byte(expected)) {
+		t.Errorf("Wrong match. a different value inside a list item must not match")
 	}
 }

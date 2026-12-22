@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/cachehandler"
 
 	"github.com/gofrs/uuid"
 	"github.com/golang-jwt/jwt/v5"
@@ -95,6 +96,12 @@ func rsaJWK(kid string, pub *rsa.PublicKey) map[string]any {
 
 // fakeCache is a CacheHandler of the agent records for the tests.
 type fakeCache struct {
+	// the sign-in flow methods are not used by the verifier
+	cachehandler.CacheHandler
+
+	docs    map[string]*poppy.ClientDocument
+	docTTLs map[string]time.Duration
+
 	mu     sync.Mutex
 	recs   map[string]*poppy.AgentRecord
 	ttls   map[string]time.Duration
@@ -106,7 +113,27 @@ type fakeCache struct {
 }
 
 func newFakeCache() *fakeCache {
-	return &fakeCache{recs: map[string]*poppy.AgentRecord{}, ttls: map[string]time.Duration{}}
+	return &fakeCache{
+		recs: map[string]*poppy.AgentRecord{}, ttls: map[string]time.Duration{},
+		docs: map[string]*poppy.ClientDocument{}, docTTLs: map[string]time.Duration{},
+	}
+}
+
+func (c *fakeCache) PoppyClientDocGet(_ context.Context, key string) (*poppy.ClientDocument, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	return c.docs[key], nil
+}
+
+func (c *fakeCache) PoppyClientDocSet(_ context.Context, key string, doc *poppy.ClientDocument, ttl time.Duration) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	c.docs[key] = doc
+	c.docTTLs[key] = ttl
+
+	return nil
 }
 
 func (c *fakeCache) Connect() error { return nil }

@@ -58,7 +58,7 @@ Metrics are exposed on the configured listen address (default `:2112/metrics`).
 |--------|------|--------|-------------|
 | `api_manager_receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | RabbitMQ event processing latency |
 | `api_manager_pubsub_dropped_message_total` | Counter | — | In-process pub/sub messages dropped because a subscriber buffer was full |
-| `api_manager_rate_limit_allowed_total` | Counter | `tier` | Requests allowed by the rate limiter, by tier (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`, `poppy_conversation`) |
+| `api_manager_rate_limit_allowed_total` | Counter | `tier` | Requests allowed by the rate limiter, by tier (`auth_public`, `auth_protected`, `v1`, `provisioning_public`, `poppy_public`, `poppy_sign_in`, `poppy_conversation`) |
 | `api_manager_rate_limit_rejected_total` | Counter | `tier` | Requests rejected (429) by the rate limiter, by tier |
 | `api_manager_builder_timeout_total` | Counter | - | Assistant builder requests that ended with a deadline. Measured against the 55 second RPC wait, and it also counts the caller's own request context running out; a cancel is not counted. Does not match ai-manager's `llm_error` count, which is measured against `ai_builder_llm_timeout_seconds` |
 | `api_manager_builder_circuit_open_total` | Counter | - | Assistant builder chat requests refused because the circuit to ai-manager was open (chat only; a refused status check is shown as available=false and is not counted here) |
@@ -132,6 +132,7 @@ Circuit-breaker metrics for each RabbitMQ RPC target are also registered under t
 | `v1` | Entire authenticated `v1.0` API surface (~346 routes) | 200 req/s, burst 400 | `Authenticate()` |
 | `provisioning_public` | Unauthenticated `/provisioning/*` (extension QR provisioning) | 5 req/s, burst 10 | (no auth) |
 | `poppy_public` | Unauthenticated Poppy issuer routes (`/poppies/{slug}/jwks.json`, `/poppies/{slug}/token`, `/poppies/{slug}/revoke`, `/.well-known/*/poppies/*`), one shared budget | 10 req/s, burst 20 | (no auth) |
+| `poppy_sign_in` | Poppy sign-in pages and device authorization (`/poppies/{slug}/authorize`, `/device_authorization`, `/device`), values of `poppy_public` | 10 req/s, burst 20 | (no auth) |
 | `poppy_conversation` | Poppy conversation routes (`/poppies/{slug}/conversations*`), one shared budget; the Session check runs after it | 30 req/s, burst 60 | (`Poppy-Session` header) |
 
 `POST /auth/email-verify-resend` additionally carries a per-account 60s cooldown and a 5-per-day cap enforced in bin-customer-manager (keyed on `customer_id`), because the per-IP tier alone cannot stop a distributed mailbomb against one address.

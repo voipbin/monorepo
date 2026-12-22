@@ -11,6 +11,7 @@ package poppysession
 
 import (
 	context "context"
+	poppy "monorepo/bin-api-manager/models/poppy"
 	reflect "reflect"
 
 	gomock "go.uber.org/mock/gomock"
@@ -38,6 +39,21 @@ func NewMockVerifier(ctrl *gomock.Controller) *MockVerifier {
 // EXPECT returns an object that allows the caller to indicate expected use.
 func (m *MockVerifier) EXPECT() *MockVerifierMockRecorder {
 	return m.recorder
+}
+
+// ClientDocument mocks base method.
+func (m *MockVerifier) ClientDocument(ctx context.Context, clientID string) (*poppy.ClientDocument, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ClientDocument", ctx, clientID)
+	ret0, _ := ret[0].(*poppy.ClientDocument)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ClientDocument indicates an expected call of ClientDocument.
+func (mr *MockVerifierMockRecorder) ClientDocument(ctx, clientID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ClientDocument", reflect.TypeOf((*MockVerifier)(nil).ClientDocument), ctx, clientID)
 }
 
 // Verify mocks base method.

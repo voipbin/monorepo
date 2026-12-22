@@ -365,6 +365,7 @@
 <li class="toctree-l1 current has-children"><a class="reference internal" href="poppy.html">Poppy</a><input aria-label="Toggle navigation of Poppy" checked="" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="poppy_overview.html">Overview</a></li>
 <li class="toctree-l2"><a class="reference internal" href="poppy_publishing.html">Publishing and public routes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="poppy_signin.html">Sign-in</a></li>
 <li class="toctree-l2"><a class="reference internal" href="poppy_conversations.html">Conversations</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Poppy</a></li>
 </ul>
@@ -717,7 +718,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">domain_status</span></code> (enum string): See <a class="reference internal" href="#poppy-struct-poppy-domain-status"><span class="std std-ref">Domain status</span></a>. Read-only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_domain_check</span></code> (String, ISO 8601 timestamp, optional): When the domains were last checked. Omitted when they were never checked. Read-only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">blocked_client_ids</span></code> (Array of String): The client ids you block. Always an array; empty when none are blocked.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code> (Boolean): Whether sign-in is turned on. The documents you publish do not change with it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code> (Boolean): Whether sign-in is turned on. Sign-in is offered when it is on and <code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code> is set. See <a class="reference internal" href="poppy_signin.html#poppy-signin"><span class="std std-ref">Poppy sign-in</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code> (String): The number that sends the sign-in codes, in E.164 format. An active number of your own of type <code class="docutils literal notranslate"><span class="pre">normal</span></code> (not a virtual number), obtained from the <code class="docutils literal notranslate"><span class="pre">number</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Empty when none is set.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sign_in_scopes</span></code> (Array of <a class="reference internal" href="#poppy-struct-poppy-scope"><span class="std std-ref">Scope</span></a>): What a personal agent can ask your user to allow. Always an array; empty when none are set.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sign_in_daily_send_limit</span></code> (Integer): The largest number of sign-in code messages per day, 1 to 1000. The default is 300.</p></li>

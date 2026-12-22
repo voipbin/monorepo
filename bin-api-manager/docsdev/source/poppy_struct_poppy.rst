@@ -57,7 +57,7 @@ Poppy struct
 * ``domain_status`` (enum string): See :ref:`Domain status <poppy-struct-poppy-domain-status>`. Read-only.
 * ``tm_domain_check`` (String, ISO 8601 timestamp, optional): When the domains were last checked. Omitted when they were never checked. Read-only.
 * ``blocked_client_ids`` (Array of String): The client ids you block. Always an array; empty when none are blocked.
-* ``sign_in_enabled`` (Boolean): Whether sign-in is turned on. The documents you publish do not change with it.
+* ``sign_in_enabled`` (Boolean): Whether sign-in is turned on. Sign-in is offered when it is on and ``sign_in_source_number`` is set. See :ref:`Poppy sign-in <poppy-signin>`.
 * ``sign_in_source_number`` (String): The number that sends the sign-in codes, in E.164 format. An active number of your own of type ``normal`` (not a virtual number), obtained from the ``number`` field of ``GET /numbers``. Empty when none is set.
 * ``sign_in_scopes`` (Array of :ref:`Scope <poppy-struct-poppy-scope>`): What a personal agent can ask your user to allow. Always an array; empty when none are set.
 * ``sign_in_daily_send_limit`` (Integer): The largest number of sign-in code messages per day, 1 to 1000. The default is 300.

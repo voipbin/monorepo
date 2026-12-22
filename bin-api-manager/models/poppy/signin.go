@@ -58,6 +58,8 @@ const (
 type OAuthError struct {
 	Status int
 	Code   string
+	// RetryAfter is how long to wait after a request over a limit.
+	RetryAfter time.Duration
 }
 
 // Error implements the error interface.
@@ -73,6 +75,11 @@ func NewOAuthError(code string) *OAuthError {
 	}
 
 	return &OAuthError{Status: status, Code: code}
+}
+
+// NewOAuthRateLimited is the answer of a request over a limit: 429 with the time to wait.
+func NewOAuthRateLimited(wait time.Duration) *OAuthError {
+	return &OAuthError{Status: http.StatusTooManyRequests, Code: OAuthTemporarilyUnavailable, RetryAfter: wait}
 }
 
 // SignIn is what the token, revocation and key set routes need of a served configuration.
