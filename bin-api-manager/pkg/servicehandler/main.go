@@ -1009,6 +1009,8 @@ type ServiceHandler interface {
 	PoppyConversationCreate(ctx context.Context, a *poppy.Access, requestID string, requestHash string, parentID uuid.UUID, userRequestedEventID string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
 	PoppyConversationMessageCreate(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
 	PoppyConversationEventList(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, cursor string, wait time.Duration) (*cvpoppy.EventList, error)
+	PoppyConversationEventStream(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, cursor string, sink PoppyStreamSink) error
+	PoppyStreamShutdown(ctx context.Context)
 	PoppyConversationHandoff(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 	PoppyConversationHandoffCancel(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 	PoppyConversationClose(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
@@ -1417,6 +1419,10 @@ type serviceHandler struct {
 	poppyWaitMax      time.Duration
 	poppyWaitLimit    int64
 	poppyWaiting      atomic.Int64
+
+	// Poppy event streams. A zero value of the settings is the default.
+	poppyStreamSettings poppyStreamSettings
+	poppyStreams        poppyStreams
 }
 
 // NewServiceHandler return ServiceHandler interface

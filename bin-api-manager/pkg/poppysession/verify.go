@@ -163,8 +163,13 @@ func verifySignatures(in *VerifyInput, now time.Time, sess *sessionParts, dlg *d
 	parser := func(alg string) *jwt.Parser {
 		return jwt.NewParser(jwt.WithValidMethods([]string{alg}), jwt.WithoutClaimsValidation(), jwt.WithStrictDecoding())
 	}
-	if _, errParse := parser(dlg.alg).Parse(dlg.raw, func(*jwt.Token) (any, error) { return dlgKey, nil }); errParse != nil {
+	delegation, errParse := parser(dlg.alg).Parse(dlg.raw, func(*jwt.Token) (any, error) { return dlgKey, nil })
+	if errParse != nil {
 		return nil, invalid("the delegation signature is not valid")
+	}
+	expiry, err := delegationExpiry(delegation)
+	if err != nil {
+		return nil, err
 	}
 
 	verified, err := parser(poppy.AlgSession).Parse(in.Token, func(*jwt.Token) (any, error) { return dlg.sessionKey, nil })
@@ -176,7 +181,28 @@ func verifySignatures(in *VerifyInput, now time.Time, sess *sessionParts, dlg *d
 		return nil, invalid("the Session JWT claims are malformed")
 	}
 
-	return sessionClaims(verifiedClaims, in, now)
+	res, err := sessionClaims(verifiedClaims, in, now)
+	if err != nil {
+		return nil, err
+	}
+	res.DelegationExpiry = expiry
+
+	return res, nil
+}
+
+// delegationExpiry reads the exp of a verified delegation.
+func delegationExpiry(delegation *jwt.Token) (time.Time, error) {
+	claims, ok := delegation.Claims.(jwt.MapClaims)
+	if !ok {
+		return time.Time{}, invalid("the delegation claims are malformed")
+	}
+
+	res, ok := numericDate(claims["exp"])
+	if !ok {
+		return time.Time{}, invalid("the delegation has no iat or no exp")
+	}
+
+	return res, nil
 }
 
 func parseUnverified(token string) (*jwt.Token, error) {

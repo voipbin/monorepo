@@ -492,7 +492,9 @@ func Test_PoppyConversation_events(t *testing.T) {
 		{"cursor of exactly 256 bytes", "?cursor=" + strings.Repeat("a", 256), nil, strings.Repeat("a", 256), 0},
 		{"wait zero", "?wait=0", nil, "", 0},
 		{"huge wait is capped by the service", "?wait=99999999999999999999999", nil, "", time.Hour},
-		{"event stream request gets JSON", "", map[string]string{"Accept": "text/event-stream"}, "", 0},
+		{"another accept gets JSON", "", map[string]string{"Accept": "application/json"}, "", 0},
+		{"wildcard accept gets JSON", "", map[string]string{"Accept": "*/*"}, "", 0},
+		{"last event id is ignored without a stream", "?cursor=c1", map[string]string{"Last-Event-ID": "c9"}, "c1", 0},
 	}
 
 	for _, tt := range tests {

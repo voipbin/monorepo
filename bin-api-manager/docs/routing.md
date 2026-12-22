@@ -99,7 +99,7 @@ Public endpoints — no authentication required, no `/v1.0` prefix. They answer 
 | GET | `/.well-known/oauth-protected-resource/poppies/:slug/conversations` | — | Always `404` |
 | POST | `/poppies/:slug/conversations` | bin-conversation-manager (via the public state) | Starts a conversation; `201`. Needs `Poppy-Session` and `Poppy-Version` headers |
 | POST | `/poppies/:slug/conversations/:id/messages` | bin-conversation-manager | Adds a message; `202` |
-| GET | `/poppies/:slug/conversations/:id/events` | bin-conversation-manager | Reads events from a `cursor`, optional `wait` (long poll, at most 25 s); `200` JSON |
+| GET | `/poppies/:slug/conversations/:id/events` | bin-conversation-manager | Reads events from a `cursor`, optional `wait` (long poll, at most 25 s); `200` JSON, or server-sent events with `Accept: text/event-stream` (resume with `Last-Event-ID`) |
 | POST | `/poppies/:slug/conversations/:id/handoff` | bin-conversation-manager | Asks for a person; `202` |
 | POST | `/poppies/:slug/conversations/:id/handoff/cancel` | bin-conversation-manager | Withdraws the request; `202` |
 | POST | `/poppies/:slug/conversations/:id/close` | bin-conversation-manager | Closes the conversation; `202` |

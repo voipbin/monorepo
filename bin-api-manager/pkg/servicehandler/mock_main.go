@@ -4187,6 +4187,20 @@ func (mr *MockServiceHandlerMockRecorder) PoppyConversationEventList(ctx, a, con
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyConversationEventList", reflect.TypeOf((*MockServiceHandler)(nil).PoppyConversationEventList), ctx, a, conversationID, cursor, wait)
 }
 
+// PoppyConversationEventStream mocks base method.
+func (m *MockServiceHandler) PoppyConversationEventStream(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, cursor string, sink PoppyStreamSink) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyConversationEventStream", ctx, a, conversationID, cursor, sink)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyConversationEventStream indicates an expected call of PoppyConversationEventStream.
+func (mr *MockServiceHandlerMockRecorder) PoppyConversationEventStream(ctx, a, conversationID, cursor, sink any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyConversationEventStream", reflect.TypeOf((*MockServiceHandler)(nil).PoppyConversationEventStream), ctx, a, conversationID, cursor, sink)
+}
+
 // PoppyConversationHandoff mocks base method.
 func (m *MockServiceHandler) PoppyConversationHandoff(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID, requestHash string) (*poppy0.Accepted, error) {
 	m.ctrl.T.Helper()
@@ -4319,6 +4333,18 @@ func (m *MockServiceHandler) PoppyPublicToken(ctx context.Context, signIn *poppy
 func (mr *MockServiceHandlerMockRecorder) PoppyPublicToken(ctx, signIn, req any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicToken", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicToken), ctx, signIn, req)
+}
+
+// PoppyStreamShutdown mocks base method.
+func (m *MockServiceHandler) PoppyStreamShutdown(ctx context.Context) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "PoppyStreamShutdown", ctx)
+}
+
+// PoppyStreamShutdown indicates an expected call of PoppyStreamShutdown.
+func (mr *MockServiceHandlerMockRecorder) PoppyStreamShutdown(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyStreamShutdown", reflect.TypeOf((*MockServiceHandler)(nil).PoppyStreamShutdown), ctx)
 }
 
 // ProviderCallCreate mocks base method.

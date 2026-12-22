@@ -170,7 +170,7 @@ func (h *PoppyPublicServer) PostConversationClose(c *gin.Context) {
 }
 
 // GetConversationEvents reads the events of a conversation. A request with `Accept: text/event-stream`
-// is answered with JSON as well.
+// is answered with a stream.
 func (h *PoppyPublicServer) GetConversationEvents(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
@@ -194,6 +194,20 @@ func (h *PoppyPublicServer) GetConversationEvents(c *gin.Context) {
 	if errQuery != nil {
 		abortPoppy(c, errQuery)
 		return
+	}
+
+	if poppyWantsStream(c.Request.Header.Values("Accept")) {
+		streamCursor, errLast := poppyLastEventID(c, cursor)
+		if errLast != nil {
+			abortPoppy(c, errLast)
+			return
+		}
+
+		req := &poppyRequest{access: access, conversationID: conversationID, cursor: streamCursor, wait: wait}
+		if h.poppyStreamEvents(c, req) {
+			return
+		}
+		cursor, wait = req.cursor, req.wait
 	}
 
 	res, err := h.serviceHandler.PoppyConversationEventList(c.Request.Context(), access, conversationID, cursor, wait)

@@ -5,7 +5,7 @@ Publishing and public routes
 
 .. note:: **AI Context**
 
-   * **Complexity:** Low -- two read-only download endpoints for the management API, and four public routes that need no credentials.
+   * **Complexity:** Low -- two read-only download endpoints for the management API, and five public routes. They take no VoIPBin credentials.
    * **Cost:** No charge.
    * **Async:** All operations are synchronous.
 
@@ -46,7 +46,7 @@ Besides the common errors, these reasons are returned:
 
 Public routes
 -------------
-These routes are served on the API host and need no credentials. They have no ``/v1.0`` prefix. ``{slug}`` is the slug of the Poppy.
+These routes are served on the API host and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no ``/v1.0`` prefix. ``{slug}`` is the slug of the Poppy.
 
 .. list-table::
    :header-rows: 1
@@ -133,7 +133,7 @@ A successful answer:
 
 The access token is a JWT (``RS256``, ``typ`` ``at+jwt``) with ``iss`` and ``aud`` of the issuer, ``sub`` (the id of the sign-in, not the phone number of the user), ``client_id``, ``scope``, ``iat``, ``exp`` and ``jti``. It lives one hour at most, and never longer than the sign-in.
 
-A refresh token is used once: each refresh returns a new one. When the answer of a refresh does not arrive, send the same refresh token again within 60 seconds, with a new client assertion; the answer holds the same new refresh token. A second use after those 60 seconds, or after the new refresh token was used, ends the sign-in.
+A refresh token is used once: each refresh returns a new one. A refresh token expires 30 days after it was issued, and a sign-in ends 90 days after its code was exchanged. When the answer of a refresh does not arrive, send the same refresh token again within 60 seconds, with a new client assertion; the answer holds the same new refresh token. A second use after those 60 seconds, or after the new refresh token was used, ends the sign-in.
 
 Error codes of the token endpoint:
 
@@ -144,9 +144,9 @@ Error codes of the token endpoint:
 * ``unauthorized_client``: sign-in is off and the grant would start a new sign-in.
 * ``unsupported_grant_type``.
 * ``authorization_pending``, ``slow_down``, ``access_denied``, ``expired_token``: device code grant (RFC 8628).
-* ``temporarily_unavailable`` (``503``, with ``Retry-After``): the request could not be handled now. Keep the refresh token and send the request again, with a new client assertion. A code of the other two grants is single use: when sending it again is answered with ``invalid_grant``, start the sign-in again.
+* ``temporarily_unavailable`` (``503``, with ``Retry-After``): the request could not be handled now. Keep the refresh token and send the request again after the time in ``Retry-After``, with a new client assertion. Send a refresh again within 60 seconds of the first attempt: the new refresh token may already be issued, and a later repeat ends the sign-in. A code of the other two grants is single use: when sending it again is answered with ``invalid_grant``, start the sign-in again.
 
-The revocation endpoint takes ``token`` with the client assertion and ends the sign-in of that refresh token. A value that is not a refresh token, an access token included, is answered with ``200`` too. A refresh token of another agent or of another Poppy is ``invalid_grant``.
+The revocation endpoint takes ``token`` with the client assertion and ends the sign-in of that refresh token. A value that is not a refresh token, an access token included, is answered with ``200`` too. A refresh token of another agent or of another Poppy is ``invalid_grant``. The endpoint also answers ``invalid_request``, ``invalid_client`` and ``temporarily_unavailable`` as the token endpoint does.
 
 Answers for a Poppy that is not served
 ++++++++++++++++++++++++++++++++++++++

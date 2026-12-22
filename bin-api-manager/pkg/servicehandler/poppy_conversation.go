@@ -121,6 +121,8 @@ func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug strin
 		UserID:        claims.UserID,
 		SessionID:     claims.SessionID,
 		AgentID:       claims.AgentID,
+
+		DelegationExpiry: claims.DelegationExpiry,
 	}, nil
 }
 

@@ -162,6 +162,14 @@ Each tier is independently tunable via the `RATE_LIMIT_*` environment variables 
 
 ---
 
+### Poppy event streams
+
+`GET /poppies/{slug}/conversations/{id}/events` with `Accept: text/event-stream` holds a request open for up to 5 minutes. Per process: 256 streams, 64 per agent `client_id`, 4 per conversation; a request over a limit gets the JSON answer. Each stream reads the events from bin-conversation-manager once a second. The values are code defaults.
+
+* A proxy in front of the service must not buffer `text/event-stream` answers, and its idle timeout has to be well above the keep-alive interval (15 seconds).
+* A write of a stream that does not return within 60 seconds closes the TCP connection of the request, with every request on that connection.
+* On a termination signal the process ends the open streams (at most 2 seconds) before it exits.
+
 ## Debugging Guide
 
 ### Check service health
