@@ -71,6 +71,36 @@ func (mr *MockKeyHandlerMockRecorder) PublicKeys(ctx, poppyID any) *gomock.Call 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicKeys", reflect.TypeOf((*MockKeyHandler)(nil).PublicKeys), ctx, poppyID)
 }
 
+// Reencrypt mocks base method.
+func (m *MockKeyHandler) Reencrypt(ctx context.Context) (*ReencryptResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Reencrypt", ctx)
+	ret0, _ := ret[0].(*ReencryptResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Reencrypt indicates an expected call of Reencrypt.
+func (mr *MockKeyHandlerMockRecorder) Reencrypt(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Reencrypt", reflect.TypeOf((*MockKeyHandler)(nil).Reencrypt), ctx)
+}
+
+// Rotate mocks base method.
+func (m *MockKeyHandler) Rotate(ctx context.Context, poppyID uuid.UUID, revokePrevious bool) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Rotate", ctx, poppyID, revokePrevious)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Rotate indicates an expected call of Rotate.
+func (mr *MockKeyHandlerMockRecorder) Rotate(ctx, poppyID, revokePrevious any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Rotate", reflect.TypeOf((*MockKeyHandler)(nil).Rotate), ctx, poppyID, revokePrevious)
+}
+
 // Signer mocks base method.
 func (m *MockKeyHandler) Signer(ctx context.Context, poppyID uuid.UUID) (*Signer, error) {
 	m.ctrl.T.Helper()

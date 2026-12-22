@@ -20,7 +20,9 @@ import (
 	"math/big"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 
+	"monorepo/bin-common-handler/pkg/envsecret"
 	"monorepo/bin-common-handler/pkg/secretcrypto"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
@@ -38,6 +40,40 @@ const (
 // ErrNotUsable is returned when no signing key can be used: no encryption key is configured, the
 // configuration has no signing key, or the newest one can not be decrypted.
 var ErrNotUsable = errors.New("no usable signing key")
+
+// errors of a rotation
+var (
+	// ErrNoKey is returned when the configuration has no signing key to rotate.
+	ErrNoKey = errors.New("no signing key to rotate")
+	// ErrKeyLimit is returned when the configuration holds the maximum number of keys.
+	ErrKeyLimit = errors.New("the signing key limit is reached")
+)
+
+// EnvEncryptionKeys is the key list ("<version>:<base64 32 bytes>[,...]") the issuer signing keys
+// are encrypted with.
+const EnvEncryptionKeys = "POPPY_ENCRYPTION_KEYS"
+
+// NewCryptoFromEnv reads the key list. Unset, empty or an unresolved deployment placeholder means
+// not configured: the service starts and the operations that need a key are refused. A value that is
+// not a valid key list is an error that never holds the value.
+func NewCryptoFromEnv() (*secretcrypto.Crypto, error) {
+	raw, _ := envsecret.Lookup(EnvEncryptionKeys)
+
+	res, err := secretcrypto.New(raw)
+	if err != nil {
+		return nil, fmt.Errorf("could not read %s. err: %w", EnvEncryptionKeys, err)
+	}
+	logrus.WithField("configured", res.HasKey()).Info("Read the Poppy encryption keys.")
+
+	return res, nil
+}
+
+// ReencryptResult is the result of moving the stored keys to the current encryption key.
+type ReencryptResult struct {
+	Moved    int         // keys moved by this call
+	Failed   int         // keys that could not be moved
+	Versions map[int]int // number of keys per encryption key version after the call
+}
 
 // Signer signs with the newest key of one configuration.
 type Signer struct {
@@ -57,6 +93,14 @@ type KeyHandler interface {
 	// PublicKeys returns the public keys of the configuration, the newest first. It needs no
 	// encryption key.
 	PublicKeys(ctx context.Context, poppyID uuid.UUID) ([]*signin.PublicKey, error)
+
+	// Rotate stores a new signing key, which signs from then on, and returns its kid. With
+	// revokePrevious the keys that existed before are deleted at once.
+	Rotate(ctx context.Context, poppyID uuid.UUID, revokePrevious bool) (string, error)
+
+	// Reencrypt encrypts the private keys stored under another encryption key version with the
+	// current one.
+	Reencrypt(ctx context.Context) (*ReencryptResult, error)
 }
 
 type keyHandler struct {
@@ -86,7 +130,9 @@ func (h *keyHandler) Ensure(ctx context.Context, poppyID uuid.UUID) error {
 		return err
 	}
 
-	return h.create(ctx, poppyID)
+	_, err = h.create(ctx, poppyID)
+
+	return err
 }
 
 // Signer returns the signer of the newest key.
@@ -135,20 +181,105 @@ func (h *keyHandler) PublicKeys(ctx context.Context, poppyID uuid.UUID) ([]*sign
 	return res, nil
 }
 
-// create generates, encrypts and stores a new key.
-func (h *keyHandler) create(ctx context.Context, poppyID uuid.UUID) error {
+// Rotate stores a new signing key.
+func (h *keyHandler) Rotate(ctx context.Context, poppyID uuid.UUID, revokePrevious bool) (string, error) {
+	if !h.crypto.HasKey() {
+		return "", ErrNotUsable
+	}
+
+	keys, err := h.db.PoppyKeyList(ctx, poppyID)
+	if err != nil {
+		return "", fmt.Errorf("could not list the signing keys. err: %w", err)
+	}
+	if len(keys) == 0 {
+		return "", ErrNoKey
+	}
+	if !revokePrevious && len(keys) >= signin.MaxKeys {
+		return "", ErrKeyLimit
+	}
+
+	res, err := h.create(ctx, poppyID)
+	if err != nil {
+		return "", err
+	}
+
+	if revokePrevious {
+		// only the keys read before the new one was stored: calls at the same time keep a key
+		ids := make([]uuid.UUID, 0, len(keys))
+		for _, k := range keys {
+			ids = append(ids, k.ID)
+		}
+		if err := h.db.PoppyKeyDelete(ctx, ids); err != nil {
+			return "", fmt.Errorf("could not delete the previous signing keys. err: %w", err)
+		}
+	}
+
+	return res, nil
+}
+
+// Reencrypt moves the stored keys to the current encryption key.
+func (h *keyHandler) Reencrypt(ctx context.Context) (*ReencryptResult, error) {
+	if !h.crypto.HasKey() {
+		return nil, ErrNotUsable
+	}
+
+	keys, err := h.db.PoppyKeyListAll(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("could not list the signing keys. err: %w", err)
+	}
+
+	res := &ReencryptResult{Versions: map[int]int{}}
+	current := h.crypto.CurrentVersion()
+	for _, k := range keys {
+		if k.EncryptionKeyVersion == current {
+			continue
+		}
+
+		// the errors carry no key material
+		der, err := h.crypto.Decrypt(k.PrivateKeyCiphertext, k.EncryptionKeyVersion)
+		if err != nil {
+			logrus.Errorf("Could not decrypt a signing key. kid: %s, version: %d, err: %v", k.KID, k.EncryptionKeyVersion, err)
+			res.Failed++
+			continue
+		}
+		ciphertext, version, err := h.crypto.Encrypt(der)
+		if err != nil {
+			return nil, fmt.Errorf("could not encrypt a signing key. err: %w", err)
+		}
+		moved, err := h.db.PoppyKeyUpdateEncryption(ctx, k.ID, k.EncryptionKeyVersion, ciphertext, version)
+		if err != nil {
+			return nil, fmt.Errorf("could not store a signing key. err: %w", err)
+		}
+		if moved {
+			res.Moved++
+		}
+	}
+
+	left, err := h.db.PoppyKeyListAll(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("could not list the signing keys. err: %w", err)
+	}
+	for _, k := range left {
+		res.Versions[k.EncryptionKeyVersion]++
+	}
+
+	return res, nil
+}
+
+// create generates, encrypts and stores a new key and returns its kid.
+func (h *keyHandler) create(ctx context.Context, poppyID uuid.UUID) (string, error) {
 	key, err := rsa.GenerateKey(rand.Reader, keyBits)
 	if err != nil {
-		return fmt.Errorf("could not generate a signing key. err: %w", err)
+		return "", fmt.Errorf("could not generate a signing key. err: %w", err)
 	}
 
 	der, err := x509.MarshalPKCS8PrivateKey(key)
 	if err != nil {
-		return fmt.Errorf("could not encode the signing key. err: %w", err)
+		return "", fmt.Errorf("could not encode the signing key. err: %w", err)
 	}
 	ciphertext, version, err := h.crypto.Encrypt(string(der))
 	if err != nil {
-		return fmt.Errorf("could not encrypt the signing key. err: %w", err)
+		return "", fmt.Errorf("could not encrypt the signing key. err: %w", err)
 	}
 
 	n := base64.RawURLEncoding.EncodeToString(key.N.Bytes())
@@ -167,7 +298,7 @@ func (h *keyHandler) create(ctx context.Context, poppyID uuid.UUID) error {
 		"e":   e,
 	})
 	if err != nil {
-		return fmt.Errorf("could not encode the public key. err: %w", err)
+		return "", fmt.Errorf("could not encode the public key. err: %w", err)
 	}
 
 	if err := h.db.PoppyKeyCreate(ctx, &signin.Key{
@@ -178,10 +309,10 @@ func (h *keyHandler) create(ctx context.Context, poppyID uuid.UUID) error {
 		PrivateKeyCiphertext: ciphertext,
 		EncryptionKeyVersion: version,
 	}); err != nil {
-		return fmt.Errorf("could not store the signing key. err: %w", err)
+		return "", fmt.Errorf("could not store the signing key. err: %w", err)
 	}
 
-	return nil
+	return kid, nil
 }
 
 // Sign returns the RS256 signed JWT of the claims.

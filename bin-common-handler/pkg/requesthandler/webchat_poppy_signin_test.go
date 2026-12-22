@@ -20,6 +20,32 @@ func Test_WebchatV1PoppySigninWrappers(t *testing.T) {
 
 	cases := []rpcCase{
 		{
+			name:           "signing_key_rotate",
+			queue:          webchatQueue,
+			expectURI:      "/v1/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/signing-keys/rotate",
+			expectMethod:   sock.RequestMethodPost,
+			expectDataType: ContentTypeJSON,
+			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","revoke_previous":true}`,
+			responseData:   `{"kid":"k2"}`,
+			call: func(h *requestHandler) (any, error) {
+				return h.WebchatV1PoppySigningKeyRotate(context.Background(), customerID, poppyID, true)
+			},
+			expectRes: &wcsignin.KeyRotation{KID: "k2"},
+		},
+		{
+			name:           "grants_revoke",
+			queue:          webchatQueue,
+			expectURI:      "/v1/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/grants/revoke",
+			expectMethod:   sock.RequestMethodPost,
+			expectDataType: ContentTypeJSON,
+			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30"}`,
+			responseData:   `{"revoked":4}`,
+			call: func(h *requestHandler) (any, error) {
+				return h.WebchatV1PoppyGrantsRevoke(context.Background(), customerID, poppyID)
+			},
+			expectRes: &wcsignin.GrantsRevocation{Revoked: 4},
+		},
+		{
 			name:           "keys",
 			queue:          webchatQueue,
 			expectURI:      "/v1/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/keys",

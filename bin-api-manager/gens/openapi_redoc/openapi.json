@@ -5038,6 +5038,123 @@
         }
       }
     },
+    "/poppies/{id}/signing_key_rotate": {
+      "post": {
+        "summary": "Rotate the signing key of a poppy.",
+        "description": "Stores a new signing key of the issuer. Access tokens are signed with the new key from then on.\n\nThe earlier key stays in the key set (`/poppies/{slug}/jwks.json`) for 25 hours, so access tokens signed with it keep verifying. With `revoke_previous: true` the earlier keys are removed at once: use it when a key has leaked. Access tokens signed with a removed key no longer verify; refresh tokens stay valid.\n\nThe configuration must have a signing key, which it gets when sign-in is turned on. Without `revoke_previous` a configuration can hold at most 10 keys. The call works while the poppy is inactive. If a call with `revoke_previous` fails, send it again: the earlier keys can still be published.\n\nOnly a customer admin or a customer manager can call this endpoint.\n",
+        "tags": [
+          "Poppy"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "revoke_previous": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Remove the earlier keys at once.",
+                    "example": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The new signing key.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebchatManagerPoppySigningKeyRotation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
+    "/poppies/{id}/grants_revoke": {
+      "post": {
+        "summary": "Revoke every sign-in of a poppy.",
+        "description": "Ends every sign-in of the configuration. From the next request on, the refresh tokens of the revoked grants are refused, and so is a code that was not exchanged yet. An access token that was already issued is a valid JWT until it expires, at most one hour.\n\nThe call changes no setting. While sign-in is on, a user can sign in again: turn sign-in off first (`sign_in_enabled: false`) to stop that. The call works while the poppy is inactive.\n\nOnly a customer admin or a customer manager can call this endpoint.\n",
+        "tags": [
+          "Poppy"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The number of grants revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebchatManagerPoppyGrantsRevocation"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/PermissionDenied"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          }
+        }
+      }
+    },
     "/poppies/{id}/domains/{domain}/documents": {
       "get": {
         "summary": "Get the documents to publish on a domain of a poppy.",
@@ -31368,6 +31485,35 @@
           "description",
           "risk",
           "scope_hints"
+        ]
+      },
+      "WebchatManagerPoppySigningKeyRotation": {
+        "type": "object",
+        "description": "The result of a signing key rotation.",
+        "properties": {
+          "kid": {
+            "type": "string",
+            "description": "The key id of the new signing key, as published in the key set.",
+            "example": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
+          }
+        },
+        "required": [
+          "kid"
+        ]
+      },
+      "WebchatManagerPoppyGrantsRevocation": {
+        "type": "object",
+        "description": "The result of revoking the sign-ins of a poppy.",
+        "properties": {
+          "revoked": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The number of grants revoked.",
+            "example": 12
+          }
+        },
+        "required": [
+          "revoked"
         ]
       },
       "WebchatManagerPoppy": {

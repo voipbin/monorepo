@@ -1,0 +1,35 @@
+post:
+  summary: Revoke every sign-in of a poppy.
+  description: |
+    Ends every sign-in of the configuration. From the next request on, the refresh tokens of the revoked grants are refused, and so is a code that was not exchanged yet. An access token that was already issued is a valid JWT until it expires, at most one hour.
+
+    The call changes no setting. While sign-in is on, a user can sign in again: turn sign-in off first (`sign_in_enabled: false`) to stop that. The call works while the poppy is inactive.
+
+    Only a customer admin or a customer manager can call this endpoint.
+  tags:
+    - Poppy
+  parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: "The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response."
+  responses:
+    '200':
+      description: The number of grants revoked.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/WebchatManagerPoppyGrantsRevocation'
+    '400':
+      $ref: '#/components/responses/BadRequest'
+    '401':
+      $ref: '#/components/responses/Unauthenticated'
+    '403':
+      $ref: '#/components/responses/PermissionDenied'
+    '404':
+      $ref: '#/components/responses/NotFound'
+    '500':
+      $ref: '#/components/responses/InternalError'

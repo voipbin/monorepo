@@ -12,6 +12,7 @@ package poppyhandler
 import (
 	context "context"
 	poppy "monorepo/bin-webchat-manager/models/poppy"
+	signin "monorepo/bin-webchat-manager/models/signin"
 	reflect "reflect"
 
 	uuid "github.com/gofrs/uuid"
@@ -159,6 +160,21 @@ func (mr *MockPoppyHandlerMockRecorder) GetFresh(ctx, customerID, id any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFresh", reflect.TypeOf((*MockPoppyHandler)(nil).GetFresh), ctx, customerID, id)
 }
 
+// GrantsRevoke mocks base method.
+func (m *MockPoppyHandler) GrantsRevoke(ctx context.Context, customerID, id uuid.UUID) (*signin.GrantsRevocation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GrantsRevoke", ctx, customerID, id)
+	ret0, _ := ret[0].(*signin.GrantsRevocation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GrantsRevoke indicates an expected call of GrantsRevoke.
+func (mr *MockPoppyHandlerMockRecorder) GrantsRevoke(ctx, customerID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GrantsRevoke", reflect.TypeOf((*MockPoppyHandler)(nil).GrantsRevoke), ctx, customerID, id)
+}
+
 // List mocks base method.
 func (m *MockPoppyHandler) List(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
@@ -187,6 +203,21 @@ func (m *MockPoppyHandler) PublicState(ctx context.Context, slug string) (*poppy
 func (mr *MockPoppyHandlerMockRecorder) PublicState(ctx, slug any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicState", reflect.TypeOf((*MockPoppyHandler)(nil).PublicState), ctx, slug)
+}
+
+// SigningKeyRotate mocks base method.
+func (m *MockPoppyHandler) SigningKeyRotate(ctx context.Context, customerID, id uuid.UUID, revokePrevious bool) (*signin.KeyRotation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigningKeyRotate", ctx, customerID, id, revokePrevious)
+	ret0, _ := ret[0].(*signin.KeyRotation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigningKeyRotate indicates an expected call of SigningKeyRotate.
+func (mr *MockPoppyHandlerMockRecorder) SigningKeyRotate(ctx, customerID, id, revokePrevious any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigningKeyRotate", reflect.TypeOf((*MockPoppyHandler)(nil).SigningKeyRotate), ctx, customerID, id, revokePrevious)
 }
 
 // Update mocks base method.

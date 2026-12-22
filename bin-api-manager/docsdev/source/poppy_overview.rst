@@ -95,6 +95,59 @@ Sign-in can be turned on only with a source number. The number has to be an acti
 
 The ``slug`` cannot be changed. A body that contains a ``slug`` key, in any letter case and with any value, is refused with ``400`` and the reason ``SLUG_NOT_CHANGEABLE``. Read-only fields such as ``id``, ``customer_id``, ``domain_status`` and ``tm_domain_check`` are ignored if you send them.
 
+Rotate the signing key
+----------------------
+The issuer signs access tokens with a signing key that the Poppy gets when sign-in is turned on. Replace it with:
+
+.. code::
+
+    $ curl --request POST 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/signing_key_rotate?token=<your-token>' \
+        --header 'Content-Type: application/json' \
+        --data '{"revoke_previous": false}'
+
+    {"kid": "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"}
+
+* The new key signs at once. A verifier that meets an unknown ``kid`` has to read the key set again.
+* Without ``revoke_previous`` the earlier key stays in the key set for 25 hours, so tokens signed with it keep verifying. A Poppy holds at most 10 keys this way.
+* With ``"revoke_previous": true`` the earlier keys are removed at once. Use it when a key has leaked. Tokens signed with a removed key no longer verify against the key set; a verifier that caches the key set can accept them until its cache expires. Refresh tokens stay valid, so an agent gets a new access token with its next refresh.
+
+Keys are not rotated on a schedule. The request body is optional. The call works while the Poppy is inactive. If a call with ``revoke_previous`` fails, send it again: the earlier keys can still be published.
+
+End every sign-in
+-----------------
+.. code::
+
+    $ curl --request POST 'https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/grants_revoke?token=<your-token>'
+
+    {"revoked": 12}
+
+``revoked`` is the number of sign-ins ended. From the next request on, their refresh tokens are refused, and so is a code that was not exchanged yet. An access token that was already issued is a valid JWT until it expires, at most one hour. The call changes no setting, so while sign-in is on a user can sign in again: turn sign-in off first and then revoke.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 28 24 24 24
+
+   * -
+     - ``sign_in_enabled: false``
+     - ``status: inactive``
+     - ``grants_revoke``
+   * - New sign-in
+     - refused
+     - refused
+     - possible while sign-in is on
+   * - Refresh of an existing sign-in
+     - keeps working
+     - refused
+     - refused
+   * - Token, revocation and key set routes
+     - answer
+     - ``404``
+     - answer
+   * - Existing sign-ins
+     - kept
+     - kept, they work again after ``active``
+     - ended for good
+
 What you publish on your own domain
 -----------------------------------
 A personal agent finds your company through two documents that you publish on your own domain, not on VoIPBin:
@@ -118,7 +171,9 @@ Besides the common errors, these reasons are returned:
 * ``POPPY_NAME_INVALID``, ``POPPY_SLUG_INVALID``, ``POPPY_SLUG_RESERVED``, ``POPPY_ORGANIZATION_NAME_INVALID``, ``POPPY_AGENT_DESCRIPTION_INVALID``, ``POPPY_DOMAINS_INVALID``, ``POPPY_STATUS_INVALID``, ``POPPY_BLOCKED_CLIENT_IDS_INVALID`` (400): the value of the named field is not accepted.
 * ``POPPY_SIGN_IN_SOURCE_REQUIRED``, ``POPPY_SIGN_IN_SCOPES_INVALID``, ``POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID`` (400): a sign-in setting is not accepted, or sign-in would be on without a source number.
 * ``SOURCE_NOT_OWNED`` (400): the source number is not an active ``normal`` number of your own.
-* ``POPPY_SIGN_IN_NOT_CONFIGURED`` (409): sign-in is not available on this deployment, so it can not be turned on.
+* ``POPPY_SIGN_IN_NOT_CONFIGURED`` (409): sign-in is not available on this deployment, so it can not be turned on and the signing key can not be rotated.
+* ``POPPY_SIGNING_KEY_NOT_FOUND`` (409): the Poppy has no signing key to rotate. It gets one when sign-in is turned on.
+* ``POPPY_SIGNING_KEY_LIMIT`` (409): the Poppy holds 10 signing keys. Rotate with ``revoke_previous``, or wait until earlier keys are removed.
 * ``POPPY_UPDATE_CONFLICT`` (503): the Poppy was changed at the same time. Send the request again.
 * ``POPPY_PAGE_TOKEN_INVALID`` (400): the ``page_token`` is not a valid timestamp.
 * ``POPPY_SLUG_ALREADY_EXISTS`` (409): the slug is taken.

@@ -177,3 +177,33 @@ func (h *listenHandler) processV1PoppiesIDGrantsIDGet(ctx context.Context, m *so
 	tmp, err := h.signinHandler.GrantGet(ctx, id, uuid.FromStringOrNil(uriItems[len(uriItems)-1]))
 	return signinResponse(log, tmp, err)
 }
+
+// processV1PoppiesIDSigningKeysRotatePost handles POST /v1/poppies/<poppy-id>/signing-keys/rotate
+func (h *listenHandler) processV1PoppiesIDSigningKeysRotatePost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	var req request.V1DataPoppiesIDSigningKeysRotatePost
+	log, id, res := signinRequest(m, &req)
+	if res != nil {
+		return res, nil
+	}
+	if req.CustomerID == uuid.Nil {
+		return simpleResponse(400), nil
+	}
+
+	tmp, err := h.poppyHandler.SigningKeyRotate(ctx, req.CustomerID, id, req.RevokePrevious)
+	return signinResponse(log, tmp, err)
+}
+
+// processV1PoppiesIDGrantsRevokePost handles POST /v1/poppies/<poppy-id>/grants/revoke
+func (h *listenHandler) processV1PoppiesIDGrantsRevokePost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	var req request.V1DataPoppiesIDGrantsRevokePost
+	log, id, res := signinRequest(m, &req)
+	if res != nil {
+		return res, nil
+	}
+	if req.CustomerID == uuid.Nil {
+		return simpleResponse(400), nil
+	}
+
+	tmp, err := h.poppyHandler.GrantsRevoke(ctx, req.CustomerID, id)
+	return signinResponse(log, tmp, err)
+}

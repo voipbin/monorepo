@@ -79,6 +79,7 @@ import (
 	wcmessage "monorepo/bin-webchat-manager/models/message"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 	wcsession "monorepo/bin-webchat-manager/models/session"
+	wcsignin "monorepo/bin-webchat-manager/models/signin"
 	wcwidget "monorepo/bin-webchat-manager/models/widget"
 
 	pmdevice "monorepo/bin-push-manager/models/device"
@@ -1043,6 +1044,8 @@ type ServiceHandler interface {
 		signIn wcpoppy.SignInChange,
 	) (*wcpoppy.WebhookMessage, error)
 	WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
+	WebchatPoppySigningKeyRotate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error)
+	WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error)
 
 	WebchatSessionGet(ctx context.Context, a *auth.AuthIdentity, sessionID uuid.UUID) (*wcsession.WebhookMessage, error)
 	WebchatSessionList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string, widgetID uuid.UUID) ([]*wcsession.WebhookMessage, error)

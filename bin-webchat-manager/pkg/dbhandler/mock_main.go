@@ -178,6 +178,20 @@ func (mr *MockDBHandlerMockRecorder) PoppyGetFresh(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGetFresh", reflect.TypeOf((*MockDBHandler)(nil).PoppyGetFresh), ctx, id)
 }
 
+// PoppyKeyCleanup mocks base method.
+func (m *MockDBHandler) PoppyKeyCleanup(ctx context.Context, supersededBefore, deletedBefore time.Time) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyKeyCleanup", ctx, supersededBefore, deletedBefore)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyKeyCleanup indicates an expected call of PoppyKeyCleanup.
+func (mr *MockDBHandlerMockRecorder) PoppyKeyCleanup(ctx, supersededBefore, deletedBefore any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyCleanup", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyCleanup), ctx, supersededBefore, deletedBefore)
+}
+
 // PoppyKeyCreate mocks base method.
 func (m *MockDBHandler) PoppyKeyCreate(ctx context.Context, k *signin.Key) error {
 	m.ctrl.T.Helper()
@@ -190,6 +204,20 @@ func (m *MockDBHandler) PoppyKeyCreate(ctx context.Context, k *signin.Key) error
 func (mr *MockDBHandlerMockRecorder) PoppyKeyCreate(ctx, k any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyCreate", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyCreate), ctx, k)
+}
+
+// PoppyKeyDelete mocks base method.
+func (m *MockDBHandler) PoppyKeyDelete(ctx context.Context, ids []uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyKeyDelete", ctx, ids)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyKeyDelete indicates an expected call of PoppyKeyDelete.
+func (mr *MockDBHandlerMockRecorder) PoppyKeyDelete(ctx, ids any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyDelete", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyDelete), ctx, ids)
 }
 
 // PoppyKeyList mocks base method.
@@ -205,6 +233,36 @@ func (m *MockDBHandler) PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]
 func (mr *MockDBHandlerMockRecorder) PoppyKeyList(ctx, poppyID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyList", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyList), ctx, poppyID)
+}
+
+// PoppyKeyListAll mocks base method.
+func (m *MockDBHandler) PoppyKeyListAll(ctx context.Context) ([]*signin.Key, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyKeyListAll", ctx)
+	ret0, _ := ret[0].([]*signin.Key)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyKeyListAll indicates an expected call of PoppyKeyListAll.
+func (mr *MockDBHandlerMockRecorder) PoppyKeyListAll(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyListAll", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyListAll), ctx)
+}
+
+// PoppyKeyUpdateEncryption mocks base method.
+func (m *MockDBHandler) PoppyKeyUpdateEncryption(ctx context.Context, id uuid.UUID, oldVersion int, ciphertext []byte, version int) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyKeyUpdateEncryption", ctx, id, oldVersion, ciphertext, version)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyKeyUpdateEncryption indicates an expected call of PoppyKeyUpdateEncryption.
+func (mr *MockDBHandlerMockRecorder) PoppyKeyUpdateEncryption(ctx, id, oldVersion, ciphertext, version any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyKeyUpdateEncryption", reflect.TypeOf((*MockDBHandler)(nil).PoppyKeyUpdateEncryption), ctx, id, oldVersion, ciphertext, version)
 }
 
 // PoppyList mocks base method.
@@ -527,6 +585,21 @@ func (m *MockDBHandler) SigninGrantRevoke(ctx context.Context, id uuid.UUID) err
 func (mr *MockDBHandlerMockRecorder) SigninGrantRevoke(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninGrantRevoke", reflect.TypeOf((*MockDBHandler)(nil).SigninGrantRevoke), ctx, id)
+}
+
+// SigninGrantRevokeByPoppy mocks base method.
+func (m *MockDBHandler) SigninGrantRevokeByPoppy(ctx context.Context, poppyID uuid.UUID) (int64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SigninGrantRevokeByPoppy", ctx, poppyID)
+	ret0, _ := ret[0].(int64)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SigninGrantRevokeByPoppy indicates an expected call of SigninGrantRevokeByPoppy.
+func (mr *MockDBHandlerMockRecorder) SigninGrantRevokeByPoppy(ctx, poppyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SigninGrantRevokeByPoppy", reflect.TypeOf((*MockDBHandler)(nil).SigninGrantRevokeByPoppy), ctx, poppyID)
 }
 
 // SigninRefreshTokenGet mocks base method.

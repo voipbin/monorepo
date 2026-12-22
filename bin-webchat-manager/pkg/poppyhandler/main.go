@@ -11,6 +11,7 @@ import (
 	"github.com/gofrs/uuid"
 
 	"monorepo/bin-webchat-manager/models/poppy"
+	"monorepo/bin-webchat-manager/models/signin"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
 	"monorepo/bin-webchat-manager/pkg/keyhandler"
@@ -66,6 +67,13 @@ type PoppyHandler interface {
 		blockedClientIDs *[]string,
 		signIn poppy.SignInChange,
 	) (*poppy.Poppy, error)
+
+	// SigningKeyRotate stores a new signing key of the issuer. With revokePrevious the earlier keys
+	// are deleted at once. It works for an inactive poppy too.
+	SigningKeyRotate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, revokePrevious bool) (*signin.KeyRotation, error)
+
+	// GrantsRevoke ends every sign-in of the poppy. It works for an inactive poppy too.
+	GrantsRevoke(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*signin.GrantsRevocation, error)
 
 	// Delete soft-deletes the poppy and returns the deleted record.
 	Delete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error)

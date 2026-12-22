@@ -12300,6 +12300,14 @@ type WebchatManagerPoppyDocuments struct {
 // Example: unverified
 type WebchatManagerPoppyDomainStatus string
 
+// WebchatManagerPoppyGrantsRevocation The result of revoking the sign-ins of a poppy.
+type WebchatManagerPoppyGrantsRevocation struct {
+	// Revoked The number of grants revoked.
+	//
+	// Example: 12
+	Revoked int64 `json:"revoked"`
+}
+
 // WebchatManagerPoppyScope One permission a personal agent can ask the user for at sign-in.
 type WebchatManagerPoppyScope struct {
 	// Description What the user is asked to allow, 1 to 256 characters.
@@ -12327,6 +12335,14 @@ type WebchatManagerPoppyScope struct {
 		// Example: true
 		PersonalData *bool `json:"personal_data"`
 	} `json:"scope_hints"`
+}
+
+// WebchatManagerPoppySigningKeyRotation The result of a signing key rotation.
+type WebchatManagerPoppySigningKeyRotation struct {
+	// Kid The key id of the new signing key, as published in the key set.
+	//
+	// Example: NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs
+	Kid string `json:"kid"`
 }
 
 // WebchatManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
@@ -14699,6 +14715,14 @@ type PutPoppiesIdJSONBody struct {
 // GetPoppiesIdDomainsDomainDocumentsNameParamsName defines parameters for GetPoppiesIdDomainsDomainDocumentsName.
 type GetPoppiesIdDomainsDomainDocumentsNameParamsName string
 
+// PostPoppiesIdSigningKeyRotateJSONBody defines parameters for PostPoppiesIdSigningKeyRotate.
+type PostPoppiesIdSigningKeyRotateJSONBody struct {
+	// RevokePrevious Remove the earlier keys at once.
+	//
+	// Example: false
+	RevokePrevious *bool `json:"revoke_previous,omitempty"`
+}
+
 // GetProvidercallsParams defines parameters for GetProvidercalls.
 type GetProvidercallsParams struct {
 	// PageSize Number of results to return per page.
@@ -16640,6 +16664,9 @@ type PostPoppiesJSONRequestBody PostPoppiesJSONBody
 
 // PutPoppiesIdJSONRequestBody defines body for PutPoppiesId for application/json ContentType.
 type PutPoppiesIdJSONRequestBody PutPoppiesIdJSONBody
+
+// PostPoppiesIdSigningKeyRotateJSONRequestBody defines body for PostPoppiesIdSigningKeyRotate for application/json ContentType.
+type PostPoppiesIdSigningKeyRotateJSONRequestBody PostPoppiesIdSigningKeyRotateJSONBody
 
 // PostProvidercallsJSONRequestBody defines body for PostProvidercalls for application/json ContentType.
 type PostProvidercallsJSONRequestBody PostProvidercallsJSONBody

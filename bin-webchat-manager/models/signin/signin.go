@@ -32,6 +32,13 @@ const (
 	// TokenMaxTTL is the longest time ahead an access token may expire.
 	TokenMaxTTL = 24 * time.Hour
 
+	// KeyRetention is how long a superseded signing key stays published: the longest access token
+	// lifetime plus one hour for verifiers that cache the key set.
+	KeyRetention = TokenMaxTTL + time.Hour
+
+	// MaxKeys is the number of signing keys a configuration can hold without dropping old ones.
+	MaxKeys = 10
+
 	// CleanupInterval is how often expired items are removed, CleanupRetention how long after
 	// its end an item is kept.
 	CleanupInterval  = 10 * time.Minute
@@ -55,6 +62,16 @@ type PublicKey struct {
 	KID string          `json:"kid"`
 	Alg string          `json:"alg"`
 	JWK json.RawMessage `json:"jwk"`
+}
+
+// KeyRotation is the result of a signing key rotation.
+type KeyRotation struct {
+	KID string `json:"kid"`
+}
+
+// GrantsRevocation is the result of revoking the grants of a configuration.
+type GrantsRevocation struct {
+	Revoked int64 `json:"revoked"`
 }
 
 // Grant is one approval of a user.

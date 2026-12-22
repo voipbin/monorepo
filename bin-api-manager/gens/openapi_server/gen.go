@@ -9629,6 +9629,12 @@ type WebchatManagerPoppyDocuments struct {
 // WebchatManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
 type WebchatManagerPoppyDomainStatus string
 
+// WebchatManagerPoppyGrantsRevocation The result of revoking the sign-ins of a poppy.
+type WebchatManagerPoppyGrantsRevocation struct {
+	// Revoked The number of grants revoked.
+	Revoked int64 `json:"revoked"`
+}
+
 // WebchatManagerPoppyScope One permission a personal agent can ask the user for at sign-in.
 type WebchatManagerPoppyScope struct {
 	// Description What the user is asked to allow, 1 to 256 characters.
@@ -9646,6 +9652,12 @@ type WebchatManagerPoppyScope struct {
 		// PersonalData Whether the scope gives access to personal data.
 		PersonalData *bool `json:"personal_data"`
 	} `json:"scope_hints"`
+}
+
+// WebchatManagerPoppySigningKeyRotation The result of a signing key rotation.
+type WebchatManagerPoppySigningKeyRotation struct {
+	// Kid The key id of the new signing key, as published in the key set.
+	Kid string `json:"kid"`
 }
 
 // WebchatManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
@@ -11693,6 +11705,12 @@ type PutPoppiesIdJSONBody struct {
 // GetPoppiesIdDomainsDomainDocumentsNameParamsName defines parameters for GetPoppiesIdDomainsDomainDocumentsName.
 type GetPoppiesIdDomainsDomainDocumentsNameParamsName string
 
+// PostPoppiesIdSigningKeyRotateJSONBody defines parameters for PostPoppiesIdSigningKeyRotate.
+type PostPoppiesIdSigningKeyRotateJSONBody struct {
+	// RevokePrevious Remove the earlier keys at once.
+	RevokePrevious *bool `json:"revoke_previous,omitempty"`
+}
+
 // GetProvidercallsParams defines parameters for GetProvidercalls.
 type GetProvidercallsParams struct {
 	// PageSize Number of results to return per page.
@@ -13395,6 +13413,9 @@ type PostPoppiesJSONRequestBody PostPoppiesJSONBody
 // PutPoppiesIdJSONRequestBody defines body for PutPoppiesId for application/json ContentType.
 type PutPoppiesIdJSONRequestBody PutPoppiesIdJSONBody
 
+// PostPoppiesIdSigningKeyRotateJSONRequestBody defines body for PostPoppiesIdSigningKeyRotate for application/json ContentType.
+type PostPoppiesIdSigningKeyRotateJSONRequestBody PostPoppiesIdSigningKeyRotateJSONBody
+
 // PostProvidercallsJSONRequestBody defines body for PostProvidercalls for application/json ContentType.
 type PostProvidercallsJSONRequestBody PostProvidercallsJSONBody
 
@@ -14432,6 +14453,12 @@ type ServerInterface interface {
 	// Download one document to publish on a domain of a poppy.
 	// (GET /poppies/{id}/domains/{domain}/documents/{name})
 	GetPoppiesIdDomainsDomainDocumentsName(c *gin.Context, id openapi_types.UUID, domain string, name GetPoppiesIdDomainsDomainDocumentsNameParamsName)
+	// Revoke every sign-in of a poppy.
+	// (POST /poppies/{id}/grants_revoke)
+	PostPoppiesIdGrantsRevoke(c *gin.Context, id openapi_types.UUID)
+	// Rotate the signing key of a poppy.
+	// (POST /poppies/{id}/signing_key_rotate)
+	PostPoppiesIdSigningKeyRotate(c *gin.Context, id openapi_types.UUID)
 	// Check whether the provider diagnosis helper is available
 	// (GET /provider_helper/status)
 	GetProviderHelperStatus(c *gin.Context)
@@ -22029,6 +22056,56 @@ func (siw *ServerInterfaceWrapper) GetPoppiesIdDomainsDomainDocumentsName(c *gin
 	siw.Handler.GetPoppiesIdDomainsDomainDocumentsName(c, id, domain, name)
 }
 
+// PostPoppiesIdGrantsRevoke operation middleware
+func (siw *ServerInterfaceWrapper) PostPoppiesIdGrantsRevoke(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostPoppiesIdGrantsRevoke(c, id)
+}
+
+// PostPoppiesIdSigningKeyRotate operation middleware
+func (siw *ServerInterfaceWrapper) PostPoppiesIdSigningKeyRotate(c *gin.Context) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id openapi_types.UUID
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", c.Param("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter id: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		middleware(c)
+		if c.IsAborted() {
+			return
+		}
+	}
+
+	siw.Handler.PostPoppiesIdSigningKeyRotate(c, id)
+}
+
 // GetProviderHelperStatus operation middleware
 func (siw *ServerInterfaceWrapper) GetProviderHelperStatus(c *gin.Context) {
 
@@ -28064,6 +28141,8 @@ func RegisterHandlersWithOptions(router gin.IRouter, si ServerInterface, options
 	router.PUT(options.BaseURL+"/poppies/:id", wrapper.PutPoppiesId)
 	router.GET(options.BaseURL+"/poppies/:id/domains/:domain/documents", wrapper.GetPoppiesIdDomainsDomainDocuments)
 	router.GET(options.BaseURL+"/poppies/:id/domains/:domain/documents/:name", wrapper.GetPoppiesIdDomainsDomainDocumentsName)
+	router.POST(options.BaseURL+"/poppies/:id/grants_revoke", wrapper.PostPoppiesIdGrantsRevoke)
+	router.POST(options.BaseURL+"/poppies/:id/signing_key_rotate", wrapper.PostPoppiesIdSigningKeyRotate)
 	router.GET(options.BaseURL+"/provider_helper/status", wrapper.GetProviderHelperStatus)
 	router.GET(options.BaseURL+"/providercalls", wrapper.GetProvidercalls)
 	router.POST(options.BaseURL+"/providercalls", wrapper.PostProvidercalls)
@@ -50777,6 +50856,205 @@ func (response GetPoppiesIdDomainsDomainDocumentsName500JSONResponse) VisitGetPo
 	return err
 }
 
+type PostPoppiesIdGrantsRevokeRequestObject struct {
+	Id openapi_types.UUID `json:"id"`
+}
+
+type PostPoppiesIdGrantsRevokeResponseObject interface {
+	VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error
+}
+
+type PostPoppiesIdGrantsRevoke200JSONResponse WebchatManagerPoppyGrantsRevocation
+
+func (response PostPoppiesIdGrantsRevoke200JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdGrantsRevoke400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke400JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdGrantsRevoke401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke401JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdGrantsRevoke403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke403JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdGrantsRevoke404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke404JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdGrantsRevoke500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostPoppiesIdGrantsRevoke500JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotateRequestObject struct {
+	Id   openapi_types.UUID `json:"id"`
+	Body *PostPoppiesIdSigningKeyRotateJSONRequestBody
+}
+
+type PostPoppiesIdSigningKeyRotateResponseObject interface {
+	VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error
+}
+
+type PostPoppiesIdSigningKeyRotate200JSONResponse WebchatManagerPoppySigningKeyRotation
+
+func (response PostPoppiesIdSigningKeyRotate200JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate400JSONResponse struct{ BadRequestJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate400JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate401JSONResponse struct{ UnauthenticatedJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate401JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate403JSONResponse struct{ PermissionDeniedJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate403JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate404JSONResponse struct{ NotFoundJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate404JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate409JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PostPoppiesIdSigningKeyRotate500JSONResponse struct{ InternalErrorJSONResponse }
+
+func (response PostPoppiesIdSigningKeyRotate500JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(500)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetProviderHelperStatusRequestObject struct {
 }
 
@@ -69562,6 +69840,12 @@ type StrictServerInterface interface {
 	// Download one document to publish on a domain of a poppy.
 	// (GET /poppies/{id}/domains/{domain}/documents/{name})
 	GetPoppiesIdDomainsDomainDocumentsName(ctx context.Context, request GetPoppiesIdDomainsDomainDocumentsNameRequestObject) (GetPoppiesIdDomainsDomainDocumentsNameResponseObject, error)
+	// Revoke every sign-in of a poppy.
+	// (POST /poppies/{id}/grants_revoke)
+	PostPoppiesIdGrantsRevoke(ctx context.Context, request PostPoppiesIdGrantsRevokeRequestObject) (PostPoppiesIdGrantsRevokeResponseObject, error)
+	// Rotate the signing key of a poppy.
+	// (POST /poppies/{id}/signing_key_rotate)
+	PostPoppiesIdSigningKeyRotate(ctx context.Context, request PostPoppiesIdSigningKeyRotateRequestObject) (PostPoppiesIdSigningKeyRotateResponseObject, error)
 	// Check whether the provider diagnosis helper is available
 	// (GET /provider_helper/status)
 	GetProviderHelperStatus(ctx context.Context, request GetProviderHelperStatusRequestObject) (GetProviderHelperStatusResponseObject, error)
@@ -77885,6 +78169,68 @@ func (sh *strictHandler) GetPoppiesIdDomainsDomainDocumentsName(ctx *gin.Context
 		sh.options.HandlerErrorFunc(ctx, err)
 	} else if validResponse, ok := response.(GetPoppiesIdDomainsDomainDocumentsNameResponseObject); ok {
 		if err := validResponse.VisitGetPoppiesIdDomainsDomainDocumentsNameResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostPoppiesIdGrantsRevoke operation middleware
+func (sh *strictHandler) PostPoppiesIdGrantsRevoke(ctx *gin.Context, id openapi_types.UUID) {
+	var request PostPoppiesIdGrantsRevokeRequestObject
+
+	request.Id = id
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostPoppiesIdGrantsRevoke(ctx, request.(PostPoppiesIdGrantsRevokeRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostPoppiesIdGrantsRevoke")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostPoppiesIdGrantsRevokeResponseObject); ok {
+		if err := validResponse.VisitPostPoppiesIdGrantsRevokeResponse(ctx.Writer); err != nil {
+			sh.options.ResponseErrorHandlerFunc(ctx, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(ctx, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// PostPoppiesIdSigningKeyRotate operation middleware
+func (sh *strictHandler) PostPoppiesIdSigningKeyRotate(ctx *gin.Context, id openapi_types.UUID) {
+	var request PostPoppiesIdSigningKeyRotateRequestObject
+
+	request.Id = id
+
+	var body PostPoppiesIdSigningKeyRotateJSONRequestBody
+	if err := ctx.ShouldBindJSON(&body); err != nil {
+		if !errors.Is(err, io.EOF) {
+			sh.options.RequestErrorHandlerFunc(ctx, err)
+			return
+		}
+	} else {
+		request.Body = &body
+	}
+
+	handler := func(ctx *gin.Context, request interface{}) (interface{}, error) {
+		return sh.ssi.PostPoppiesIdSigningKeyRotate(ctx, request.(PostPoppiesIdSigningKeyRotateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "PostPoppiesIdSigningKeyRotate")
+	}
+
+	response, err := handler(ctx, request)
+
+	if err != nil {
+		sh.options.HandlerErrorFunc(ctx, err)
+	} else if validResponse, ok := response.(PostPoppiesIdSigningKeyRotateResponseObject); ok {
+		if err := validResponse.VisitPostPoppiesIdSigningKeyRotateResponse(ctx.Writer); err != nil {
 			sh.options.ResponseErrorHandlerFunc(ctx, err)
 		}
 	} else if response != nil {

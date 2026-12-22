@@ -9130,6 +9130,21 @@ func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppyGrantGet(ctx, poppyID, g
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1PoppyGrantGet", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1PoppyGrantGet), ctx, poppyID, grantID)
 }
 
+// WebchatV1PoppyGrantsRevoke mocks base method.
+func (m *MockRequestHandler) WebchatV1PoppyGrantsRevoke(ctx context.Context, customerID, poppyID uuid.UUID) (*signin.GrantsRevocation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatV1PoppyGrantsRevoke", ctx, customerID, poppyID)
+	ret0, _ := ret[0].(*signin.GrantsRevocation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatV1PoppyGrantsRevoke indicates an expected call of WebchatV1PoppyGrantsRevoke.
+func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppyGrantsRevoke(ctx, customerID, poppyID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1PoppyGrantsRevoke", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1PoppyGrantsRevoke), ctx, customerID, poppyID)
+}
+
 // WebchatV1PoppyKeyList mocks base method.
 func (m *MockRequestHandler) WebchatV1PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*signin.PublicKey, error) {
 	m.ctrl.T.Helper()
@@ -9202,6 +9217,21 @@ func (m *MockRequestHandler) WebchatV1PoppyRefreshTokenRotate(ctx context.Contex
 func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppyRefreshTokenRotate(ctx, poppyID, refreshToken, clientID, scopes any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1PoppyRefreshTokenRotate", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1PoppyRefreshTokenRotate), ctx, poppyID, refreshToken, clientID, scopes)
+}
+
+// WebchatV1PoppySigningKeyRotate mocks base method.
+func (m *MockRequestHandler) WebchatV1PoppySigningKeyRotate(ctx context.Context, customerID, poppyID uuid.UUID, revokePrevious bool) (*signin.KeyRotation, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "WebchatV1PoppySigningKeyRotate", ctx, customerID, poppyID, revokePrevious)
+	ret0, _ := ret[0].(*signin.KeyRotation)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// WebchatV1PoppySigningKeyRotate indicates an expected call of WebchatV1PoppySigningKeyRotate.
+func (mr *MockRequestHandlerMockRecorder) WebchatV1PoppySigningKeyRotate(ctx, customerID, poppyID, revokePrevious any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatV1PoppySigningKeyRotate", reflect.TypeOf((*MockRequestHandler)(nil).WebchatV1PoppySigningKeyRotate), ctx, customerID, poppyID, revokePrevious)
 }
 
 // WebchatV1PoppyTokenSign mocks base method.
