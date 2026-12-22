@@ -3,6 +3,7 @@ package campaignhandler
 import (
 	"context"
 	stderrors "errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,6 +19,8 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"
+	"github.com/sirupsen/logrus"
+	logrustest "github.com/sirupsen/logrus/hooks/test"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-campaign-manager/models/campaign"
@@ -717,6 +720,9 @@ func Test_Create_errors(t *testing.T) {
 		outdial   uuid.UUID
 		setup     func(ctx context.Context, m *executeMocks)
 		expectErr string
+
+		// message part of the expected flow cleanup log. empty means no cleanup log.
+		expectCleanupLog string
 	}{
 		{
 			name:     "invalid resource is rejected before the flow is created",
@@ -741,8 +747,20 @@ func Test_Create_errors(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.req.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeCampaign, "", "", gomock.Any(), uuid.Nil, true).Return(flow, nil)
 				m.db.EXPECT().CampaignCreate(ctx, gomock.Any()).Return(stderrors.New("create error"))
+				m.req.EXPECT().FlowV1FlowDelete(ctx, flowID).Return(flow, nil)
 			},
 			expectErr: "create error",
+		},
+		{
+			name:     "db create error and flow delete error",
+			createID: id,
+			setup: func(ctx context.Context, m *executeMocks) {
+				m.req.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeCampaign, "", "", gomock.Any(), uuid.Nil, true).Return(flow, nil)
+				m.db.EXPECT().CampaignCreate(ctx, gomock.Any()).Return(stderrors.New("create error"))
+				m.req.EXPECT().FlowV1FlowDelete(ctx, flowID).Return(nil, stderrors.New("delete error"))
+			},
+			expectErr:        "create error",
+			expectCleanupLog: "delete error",
 		},
 		{
 			name:     "nil id is generated and the read back error is returned",
@@ -787,9 +805,35 @@ func Test_Create_errors(t *testing.T) {
 
 			tt.setup(ctx, m)
 
+			logger := logrus.StandardLogger()
+			oldHooks := logger.ReplaceHooks(logrus.LevelHooks{})
+			defer logger.ReplaceHooks(oldHooks)
+			hook := logrustest.NewLocal(logger)
+
 			res, err := call(ctx, h, tt.createID, tt.outdial)
 			if err == nil || err.Error() != tt.expectErr || res != nil {
 				t.Errorf("Wrong match. expect error: %s, got: %v, res: %v", tt.expectErr, err, res)
+			}
+
+			// the save failure has its own error entry. the cleanup entry is the one with a flow_id.
+			cleanupLogs := []*logrus.Entry{}
+			for _, e := range hook.AllEntries() {
+				if _, ok := e.Data["flow_id"]; ok && e.Level == logrus.ErrorLevel {
+					cleanupLogs = append(cleanupLogs, e)
+				}
+			}
+			if tt.expectCleanupLog == "" {
+				if len(cleanupLogs) != 0 {
+					t.Errorf("Wrong match. expect: no cleanup log, got: %s", cleanupLogs[0].Message)
+				}
+				return
+			}
+			if len(cleanupLogs) != 1 {
+				t.Fatalf("Wrong match. expect: 1 cleanup log, got: %d", len(cleanupLogs))
+			}
+			e := cleanupLogs[0]
+			if e.Data["flow_id"] != flowID || e.Data["customer_id"] != customerID || !strings.Contains(e.Message, tt.expectCleanupLog) {
+				t.Errorf("Wrong match. expect: flow_id %s, customer_id %s, message with %q, got: %v, %s", flowID, customerID, tt.expectCleanupLog, e.Data, e.Message)
 			}
 		})
 	}
