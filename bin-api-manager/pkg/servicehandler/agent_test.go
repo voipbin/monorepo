@@ -2,6 +2,8 @@ package servicehandler
 
 import (
 	"context"
+	stderrors "errors"
+	"fmt"
 	"reflect"
 	"testing"
 
@@ -11,6 +13,8 @@ import (
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 	"monorepo/bin-api-manager/models/auth"
+	"monorepo/bin-api-manager/pkg/serviceerrors"
+	csaccesskey "monorepo/bin-customer-manager/models/accesskey"
 
 	"github.com/gofrs/uuid"
 	"github.com/stretchr/testify/assert"
@@ -130,6 +134,86 @@ func Test_AgentCreate(t *testing.T) {
 
 			if !reflect.DeepEqual(*res, *tt.expectRes) {
 				t.Errorf("Wrong match.\nexpect:%v\ngot:%v\n", *tt.expectRes, *res)
+			}
+		})
+	}
+}
+
+func Test_AgentCreate_Permission(t *testing.T) {
+
+	customerID := uuid.FromStringOrNil("1ed3b04a-7ffa-11ec-a974-cbbe9a9538b3")
+
+	agentIdentity := func(p amagent.Permission) *auth.AuthIdentity {
+		return auth.NewAgentIdentity(&amagent.Agent{
+			Identity: commonidentity.Identity{
+				ID:         uuid.FromStringOrNil("14003656-8e5e-11ee-b952-0ff7940c8c0e"),
+				CustomerID: customerID,
+			},
+			Permission: p,
+		})
+	}
+
+	customerAdmin := agentIdentity(amagent.PermissionCustomerAdmin)
+	customerManager := agentIdentity(amagent.PermissionCustomerManager)
+	customerAgent := agentIdentity(amagent.PermissionCustomerAgent)
+	projectSuperAdmin := agentIdentity(amagent.PermissionProjectSuperAdmin)
+	accesskey := auth.NewAccesskeyIdentity(&csaccesskey.Accesskey{CustomerID: customerID})
+	delegate := auth.NewDelegateIdentity(&auth.DelegateScope{CustomerID: customerID})
+	direct := auth.NewDirectIdentity(&auth.DirectScope{CustomerID: customerID})
+
+	projectLevel := []amagent.Permission{1, 2, 4, 8, 15, 33, 34, 65535}
+	customerLevel := []amagent.Permission{0, 16, 32, 64, 240}
+	allPermissions := append(append([]amagent.Permission{}, projectLevel...), customerLevel...)
+
+	type test struct {
+		name       string
+		identity   *auth.AuthIdentity
+		permission amagent.Permission
+		expectErr  error
+	}
+	tests := []test{}
+	add := func(caller string, a *auth.AuthIdentity, perms []amagent.Permission, expectErr error) {
+		for _, p := range perms {
+			tests = append(tests, test{fmt.Sprintf("%s permission %d", caller, p), a, p, expectErr})
+		}
+	}
+	for _, caller := range []struct {
+		name     string
+		identity *auth.AuthIdentity
+	}{
+		{"customer admin", customerAdmin},
+		{"customer manager", customerManager},
+		{"accesskey", accesskey},
+		{"delegate", delegate},
+	} {
+		add(caller.name, caller.identity, projectLevel, serviceerrors.ErrPermissionDenied)
+		add(caller.name, caller.identity, customerLevel, nil)
+	}
+	// a project level bit other than super admin does not allow setting project level permission.
+	add("customer admin with project bit", agentIdentity(amagent.PermissionCustomerAdmin|0x0002), projectLevel, serviceerrors.ErrPermissionDenied)
+	add("project super admin", projectSuperAdmin, allPermissions, nil)
+	add("customer agent", customerAgent, allPermissions, serviceerrors.ErrPermissionDenied)
+	add("direct", direct, allPermissions, serviceerrors.ErrDirectAccessNotSupported)
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockReq := requesthandler.NewMockRequestHandler(mc)
+			h := serviceHandler{
+				reqHandler: mockReq,
+			}
+			ctx := context.Background()
+
+			// without an expectation, any call to the mock fails the test.
+			if tt.expectErr == nil {
+				mockReq.EXPECT().AgentV1AgentCreate(ctx, 30000, customerID, "test1", "password1", "name", "detail", amagent.RingMethod(amagent.RingMethodRingAll), tt.permission, []uuid.UUID{}, []commonaddress.Address{}).Return(&amagent.Agent{}, nil)
+			}
+
+			_, err := h.AgentCreate(ctx, tt.identity, "test1", "password1", "name", "detail", amagent.RingMethodRingAll, tt.permission, []uuid.UUID{}, []commonaddress.Address{})
+			if !stderrors.Is(err, tt.expectErr) {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
 			}
 		})
 	}

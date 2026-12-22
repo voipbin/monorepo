@@ -63,6 +63,12 @@ func (h *serviceHandler) AgentCreate(
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
+	// same rule as AgentUpdatePermission: only a project level permission owner can set project level permission.
+	if permission&amagent.PermissionProjectAll != 0 && !h.hasPermission(ctx, a, uuid.Nil, amagent.PermissionNone) {
+		log.Debugf("The agent has no project level permission.")
+		return nil, serviceerrors.ErrPermissionDenied
+	}
+
 	// send request
 	log.Debug("Creating a new agent.")
 	tmp, err := h.reqHandler.AgentV1AgentCreate(ctx, 30000, a.CustomerID, username, password, name, detail, ringMethod, permission, tagIDs, addresses)
