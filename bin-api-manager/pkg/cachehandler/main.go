@@ -6,6 +6,7 @@ import (
 	"context"
 	"time"
 
+	"monorepo/bin-api-manager/models/poppy"
 	"monorepo/bin-common-handler/pkg/cachehelper"
 
 	"github.com/go-redis/redis/v8"
@@ -26,6 +27,11 @@ type CacheHandler interface {
 
 	ProvisioningTokenSet(ctx context.Context, token string, extensionID uuid.UUID, ttl time.Duration) error
 	ProvisioningTokenGet(ctx context.Context, token string) (uuid.UUID, error)
+
+	// PoppyAgentGet returns the cached identity record of a Poppy agent, or nil without an error on a miss.
+	PoppyAgentGet(ctx context.Context, clientID string) (*poppy.AgentRecord, error)
+	// PoppyAgentSet stores the identity record of a Poppy agent for the ttl.
+	PoppyAgentSet(ctx context.Context, clientID string, rec *poppy.AgentRecord, ttl time.Duration) error
 }
 
 // NewHandler creates DBHandler

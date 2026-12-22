@@ -3,7 +3,7 @@
   <head><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark"><meta name="viewport" content="width=device-width, initial-scale=1" />
-<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Poppy" href="poppy_struct_poppy.html"><link rel="prev" title="Overview" href="poppy_overview.html">
+<link rel="index" title="Index" href="genindex.html"><link rel="search" title="Search" href="search.html"><link rel="next" title="Conversations" href="poppy_conversations.html"><link rel="prev" title="Overview" href="poppy_overview.html">
         <link rel="prefetch" href="_static/voipbin-high-resolution-logo-white-transparent.png" as="image">
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
@@ -365,6 +365,7 @@
 <li class="toctree-l1 current has-children"><a class="reference internal" href="poppy.html">Poppy</a><input aria-label="Toggle navigation of Poppy" checked="" class="toctree-checkbox" id="toctree-checkbox-18" name="toctree-checkbox-18" role="switch" type="checkbox"/><label for="toctree-checkbox-18"><span class="icon"><svg><use href="#svg-arrow-right"></use></svg></span></label><ul class="current">
 <li class="toctree-l2"><a class="reference internal" href="poppy_overview.html">Overview</a></li>
 <li class="toctree-l2 current current-page"><a class="current reference internal" href="#">Publishing and public routes</a></li>
+<li class="toctree-l2"><a class="reference internal" href="poppy_conversations.html">Conversations</a></li>
 <li class="toctree-l2"><a class="reference internal" href="poppy_struct_poppy.html">Poppy</a></li>
 </ul>
 </li>
@@ -767,11 +768,11 @@
 </section>
 <section id="answers-for-a-poppy-that-is-not-served">
 <h3>Answers for a Poppy that is not served<a class="headerlink" href="#answers-for-a-poppy-that-is-not-served" title="Link to this heading">¶</a></h3>
-<p>A slug that does not exist, a Poppy that is <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code> on every public route, so the answer does not tell which case it is. Every answer of these routes carries <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>.</p>
+<p>A slug that does not exist, a Poppy that is <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code> on every public route, so the answer does not tell which case it is. The conversation routes (see <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Conversations</span></a>) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>.</p>
 </section>
 <section id="rate-limit">
 <h3>Rate limit<a class="headerlink" href="#rate-limit" title="Link to this heading">¶</a></h3>
-<p>The public routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. A request over the limit is answered with <code class="docutils literal notranslate"><span class="pre">429</span></code> and <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code>, and a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header tells how many seconds to wait.</p>
+<p>The issuer routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. The conversation routes have a budget of their own (default 30 requests per second with a burst of 60). A request over the limit is answered with <code class="docutils literal notranslate"><span class="pre">429</span></code> and <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code>, and a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header tells how many seconds to wait.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -786,12 +787,12 @@
       <footer>
         
         <div class="related-pages">
-          <a class="next-page" href="poppy_struct_poppy.html">
+          <a class="next-page" href="poppy_conversations.html">
               <div class="page-info">
                 <div class="context">
                   <span>Next</span>
                 </div>
-                <div class="title">Poppy</div>
+                <div class="title">Conversations</div>
               </div>
               <svg class="furo-related-icon"><use href="#svg-arrow-right"></use></svg>
             </a>

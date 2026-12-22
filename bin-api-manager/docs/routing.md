@@ -88,7 +88,7 @@ Authenticated endpoints on the same prefix. These are registered on the `authPro
 
 ## Poppy
 
-Public endpoints — no authentication required, no `/v1.0` prefix. They answer only for a slug whose Poppy is active and whose domains are verified; every other slug gets the same `404`. One per-IP rate limit tier (`poppy_public`) covers all four routes.
+Public endpoints — no authentication required, no `/v1.0` prefix. They answer only for a slug whose Poppy is active and whose domains are verified; every other slug gets the same `404`. The four issuer routes below share one per-IP rate limit tier (`poppy_public`); the six conversation routes have their own (`poppy_conversation`).
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
@@ -96,6 +96,14 @@ Public endpoints — no authentication required, no `/v1.0` prefix. They answer 
 | POST | `/poppies/:slug/token` | bin-webchat-manager (public state) | Always an OAuth error answer: `invalid_grant` for `refresh_token`, `unsupported_grant_type` otherwise, `invalid_request` for a malformed request |
 | POST | `/poppies/:slug/revoke` | bin-webchat-manager (public state) | `200`, empty body |
 | GET | `/.well-known/oauth-protected-resource/poppies/:slug/conversations` | — | Always `404` |
+| POST | `/poppies/:slug/conversations` | bin-conversation-manager (via the public state) | Starts a conversation; `201`. Needs `Poppy-Session` and `Poppy-Version` headers |
+| POST | `/poppies/:slug/conversations/:id/messages` | bin-conversation-manager | Adds a message; `202` |
+| GET | `/poppies/:slug/conversations/:id/events` | bin-conversation-manager | Reads events from a `cursor`, optional `wait` (long poll, at most 25 s); `200` JSON |
+| POST | `/poppies/:slug/conversations/:id/handoff` | bin-conversation-manager | Asks for a person; `202` |
+| POST | `/poppies/:slug/conversations/:id/handoff/cancel` | bin-conversation-manager | Withdraws the request; `202` |
+| POST | `/poppies/:slug/conversations/:id/close` | bin-conversation-manager | Closes the conversation; `202` |
+
+The conversation routes answer errors as `{"error": "<code>"}` (protocol error codes) and sit behind the `Poppy-Session` check described in `pkg/poppysession`.
 
 Authenticated (customer admin or manager):
 
