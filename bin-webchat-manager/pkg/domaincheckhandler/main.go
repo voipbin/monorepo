@@ -15,7 +15,7 @@ import (
 // limits of one fetch
 const (
 	requestTimeout   = 5 * time.Second // covers connecting, TLS, the headers and the body
-	maxDocumentBytes = 64 << 10
+	maxDocumentBytes = 256 << 10
 
 	pathPoppyJSON         = "/.well-known/poppy.json"
 	pathProtectedResource = "/.well-known/oauth-protected-resource"

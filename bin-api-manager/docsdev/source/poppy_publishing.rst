@@ -5,7 +5,7 @@ Publishing and public routes
 
 .. note:: **AI Context**
 
-   * **Complexity:** Low -- two read-only download endpoints for the management API, and five public routes. They take no VoIPBin credentials.
+   * **Complexity:** Low -- two read-only download endpoints for the management API, and the public routes. They take no VoIPBin credentials.
    * **Cost:** No charge.
    * **Async:** All operations are synchronous.
 
@@ -67,6 +67,15 @@ These routes are served on the API host and take no VoIPBin credentials. Once si
    * - POST
      - ``/poppies/{slug}/revoke``
      - ``200`` with an empty body, or an OAuth error answer.
+   * - GET, POST
+     - ``/poppies/{slug}/authorize``
+     - The pages of Direct Sign-In (see :ref:`Poppy sign-in <poppy-signin>`).
+   * - POST
+     - ``/poppies/{slug}/device_authorization``
+     - ``200`` with a device code and a user code, or an OAuth error answer.
+   * - GET, POST
+     - ``/poppies/{slug}/device``
+     - The verification pages of Device Sign-In.
    * - GET
      - ``/.well-known/oauth-protected-resource/poppies/{slug}/conversations``
      - ``404``. The conversation endpoint publishes no metadata.
@@ -90,7 +99,24 @@ Issuer metadata
         "protected_resources": ["https://www.example.com"]
     }
 
-``protected_resources`` lists ``https://<domain>`` for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified. The ``poppy.json`` document carries ``auth.disabled``: sign-in is not offered to personal agents yet.
+``protected_resources`` lists ``https://<domain>`` for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified.
+
+While the Poppy offers sign-in, the metadata also carries ``authorization_endpoint``, ``device_authorization_endpoint``, ``grant_types_supported`` with ``authorization_code`` and ``urn:ietf:params:oauth:grant-type:device_code``, ``response_types_supported`` ``["code"]``, ``code_challenge_methods_supported`` ``["S256"]``, ``scopes_supported``, ``authorization_response_iss_parameter_supported`` and, for the token and revocation endpoints, ``private_key_jwt`` with ``ES256`` and ``PS384``.
+
+Changing the sign-in settings
++++++++++++++++++++++++++++++
+Without sign-in, ``poppy.json`` carries ``auth.disabled`` ``true``. While the Poppy offers sign-in it carries ``disabled`` ``false``, ``scopes`` (name and description) and ``scope_hints``:
+
+.. code::
+
+    "auth": {
+      "disabled": false,
+      "issuer": "https://api.voipbin.net/poppies/acme-support",
+      "scopes": {"orders:read": "See your orders"},
+      "scope_hints": {"orders:read": {"changes": "none", "personal_data": true}}
+    }
+
+Download the document again after you turn sign-in on or off or edit a scope, and publish it. The domain check does not compare ``auth.disabled``, ``auth.scopes`` and ``auth.scope_hints``, so your Poppy stays verified until you do. What a sign-in allows is decided by the settings of the Poppy, not by the published document.
 
 Token and revocation endpoints
 ++++++++++++++++++++++++++++++

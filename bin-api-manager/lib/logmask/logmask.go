@@ -32,6 +32,11 @@ var secretNames = map[string]struct{}{
 	"code_verifier":    {},
 	"device_code":      {},
 	"refresh_token":    {},
+
+	// The query of a sign-in page and the cookie of its browser.
+	"user_code":            {},
+	"state":                {},
+	"__Host-poppy_browser": {},
 }
 
 var (

@@ -1003,6 +1003,13 @@ type ServiceHandler interface {
 	PoppyPublicToken(ctx context.Context, signIn *poppy.SignIn, req *poppy.TokenRequest) (*poppy.TokenResponse, error)
 	PoppyPublicRevoke(ctx context.Context, signIn *poppy.SignIn, req *poppy.RevokeRequest) error
 	PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error)
+
+	// Poppy sign-in pages and the device authorization endpoint
+	PoppyAuthorizeStart(ctx context.Context, slug string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error)
+	PoppyAuthorizeStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
+	PoppyDeviceStart(ctx context.Context, slug string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error)
+	PoppyDeviceStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
+	PoppyDeviceAuthorization(ctx context.Context, slug string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error)
 	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 
 	// poppy public conversation routes (no identity; the Poppy-Session header is the credential)

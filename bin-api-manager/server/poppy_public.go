@@ -5,6 +5,7 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
+	"strconv"
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
@@ -223,8 +224,11 @@ func abortPoppyOAuth(c *gin.Context, err error) {
 		"slug":            c.Param("slug"),
 	}).Infof("Refused the request. error: %s", oe.Code)
 
-	if oe.Status == http.StatusServiceUnavailable {
+	switch oe.Status {
+	case http.StatusServiceUnavailable:
 		c.Header("Retry-After", poppyRetryAfter)
+	case http.StatusTooManyRequests:
+		c.Header("Retry-After", strconv.FormatInt(int64(max(oe.RetryAfter+time.Second-1, time.Second)/time.Second), 10))
 	}
 	c.Abort()
 	c.Data(oe.Status, poppyTokenContentType, []byte(`{"error":"`+oe.Code+`"}`))

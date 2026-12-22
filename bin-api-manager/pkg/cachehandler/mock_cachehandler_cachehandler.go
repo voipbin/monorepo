@@ -101,6 +101,109 @@ func (mr *MockCacheHandlerMockRecorder) PoppyAssertionUse(ctx, clientID, jti, tt
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAssertionUse", reflect.TypeOf((*MockCacheHandler)(nil).PoppyAssertionUse), ctx, clientID, jti, ttl)
 }
 
+// PoppyClientDocGet mocks base method.
+func (m *MockCacheHandler) PoppyClientDocGet(ctx context.Context, key string) (*poppy.ClientDocument, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyClientDocGet", ctx, key)
+	ret0, _ := ret[0].(*poppy.ClientDocument)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyClientDocGet indicates an expected call of PoppyClientDocGet.
+func (mr *MockCacheHandlerMockRecorder) PoppyClientDocGet(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyClientDocGet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyClientDocGet), ctx, key)
+}
+
+// PoppyClientDocSet mocks base method.
+func (m *MockCacheHandler) PoppyClientDocSet(ctx context.Context, key string, doc *poppy.ClientDocument, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyClientDocSet", ctx, key, doc, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyClientDocSet indicates an expected call of PoppyClientDocSet.
+func (mr *MockCacheHandlerMockRecorder) PoppyClientDocSet(ctx, key, doc, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyClientDocSet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyClientDocSet), ctx, key, doc, ttl)
+}
+
+// PoppyFlowCreate mocks base method.
+func (m *MockCacheHandler) PoppyFlowCreate(ctx context.Context, key string, flow *poppy.Flow, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyFlowCreate", ctx, key, flow, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyFlowCreate indicates an expected call of PoppyFlowCreate.
+func (mr *MockCacheHandlerMockRecorder) PoppyFlowCreate(ctx, key, flow, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyFlowCreate", reflect.TypeOf((*MockCacheHandler)(nil).PoppyFlowCreate), ctx, key, flow, ttl)
+}
+
+// PoppyFlowGet mocks base method.
+func (m *MockCacheHandler) PoppyFlowGet(ctx context.Context, key string) (*poppy.Flow, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyFlowGet", ctx, key)
+	ret0, _ := ret[0].(*poppy.Flow)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyFlowGet indicates an expected call of PoppyFlowGet.
+func (mr *MockCacheHandlerMockRecorder) PoppyFlowGet(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyFlowGet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyFlowGet), ctx, key)
+}
+
+// PoppyFlowSwap mocks base method.
+func (m *MockCacheHandler) PoppyFlowSwap(ctx context.Context, key string, flow *poppy.Flow) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyFlowSwap", ctx, key, flow)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyFlowSwap indicates an expected call of PoppyFlowSwap.
+func (mr *MockCacheHandlerMockRecorder) PoppyFlowSwap(ctx, key, flow any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyFlowSwap", reflect.TypeOf((*MockCacheHandler)(nil).PoppyFlowSwap), ctx, key, flow)
+}
+
+// PoppyLimitRelease mocks base method.
+func (m *MockCacheHandler) PoppyLimitRelease(ctx context.Context, limits []poppy.Limit) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyLimitRelease", ctx, limits)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// PoppyLimitRelease indicates an expected call of PoppyLimitRelease.
+func (mr *MockCacheHandlerMockRecorder) PoppyLimitRelease(ctx, limits any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyLimitRelease", reflect.TypeOf((*MockCacheHandler)(nil).PoppyLimitRelease), ctx, limits)
+}
+
+// PoppyLimitReserve mocks base method.
+func (m *MockCacheHandler) PoppyLimitReserve(ctx context.Context, limits []poppy.Limit) (int, time.Duration, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyLimitReserve", ctx, limits)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(time.Duration)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// PoppyLimitReserve indicates an expected call of PoppyLimitReserve.
+func (mr *MockCacheHandlerMockRecorder) PoppyLimitReserve(ctx, limits any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyLimitReserve", reflect.TypeOf((*MockCacheHandler)(nil).PoppyLimitReserve), ctx, limits)
+}
+
 // ProvisioningTokenGet mocks base method.
 func (m *MockCacheHandler) ProvisioningTokenGet(ctx context.Context, token string) (uuid.UUID, error) {
 	m.ctrl.T.Helper()

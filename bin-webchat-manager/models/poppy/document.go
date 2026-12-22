@@ -56,8 +56,10 @@ type documentOrganization struct {
 }
 
 type documentAuth struct {
-	Disabled bool   `json:"disabled"`
-	Issuer   string `json:"issuer"`
+	Disabled   bool                  `json:"disabled"`
+	Issuer     string                `json:"issuer"`
+	Scopes     map[string]string     `json:"scopes,omitempty"`
+	ScopeHints map[string]ScopeHints `json:"scope_hints,omitempty"`
 }
 
 type documentAgent struct {
@@ -89,8 +91,27 @@ func encodeDocument(v any) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
+// documentSignIn returns the "auth" member of poppy.json. A configuration that offers no sign-in
+// still names its issuer, which exists from the start.
+func documentSignIn(p *Poppy, issuer string) documentAuth {
+	res := documentAuth{Disabled: true, Issuer: issuer}
+	if !p.OffersSignIn() {
+		return res
+	}
+
+	res.Disabled = false
+	res.Scopes = map[string]string{}
+	res.ScopeHints = map[string]ScopeHints{}
+	for _, s := range p.OfferedScopes() {
+		res.Scopes[s.Name] = s.Description
+		res.ScopeHints[s.Name] = s.ScopeHints
+	}
+
+	return res
+}
+
 // BuildPoppyJSON returns the poppy.json document the customer publishes on the domain.
-// Sign-in is disabled (the issuer exists from the start) and no access hint or extension is listed.
+// No access hint or extension is listed.
 func BuildPoppyJSON(p *Poppy, domain string, issuer string) ([]byte, error) {
 	return encodeDocument(&documentPoppyJSON{
 		ProtocolVersion: ProtocolVersion,
@@ -98,10 +119,7 @@ func BuildPoppyJSON(p *Poppy, domain string, issuer string) ([]byte, error) {
 			Name:   EffectiveOrganizationName(strings.TrimSpace(p.OrganizationName), p.Name),
 			Domain: domain,
 		},
-		Auth: documentAuth{
-			Disabled: true,
-			Issuer:   issuer,
-		},
+		Auth: documentSignIn(p, issuer),
 		Agent: documentAgent{
 			Protocols: []documentProtocol{
 				{

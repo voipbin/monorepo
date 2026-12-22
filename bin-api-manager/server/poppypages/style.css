@@ -1,0 +1,66 @@
+:root{color-scheme:light dark;--page:#eef0f2;--sheet:#fff;--ink:#15191e;--soft:#535c66;--line:#d5dae0;--edge:#7b8590;--field:#fff;--hover:#eef0f2;--act:#15191e;--act-hover:#353c45;--on-act:#fff;--link:#15191e;--focus:#2563d9;--bad:#b3261e;--good:#1a7f4b;--warn-bg:#fdf0d5;--warn-line:#c98a1b;--warn-ink:#6b4300;--r:10px}
+@media (prefers-color-scheme:dark){:root{--page:#0e1114;--sheet:#181c21;--ink:#eef1f4;--soft:#a7b0ba;--line:#343b44;--edge:#7d8894;--field:#101317;--hover:#242a31;--act:#eef1f4;--act-hover:#cfd5dc;--on-act:#15191e;--link:#eef1f4;--focus:#7fb0ff;--bad:#ff9b92;--good:#63cf97;--warn-bg:#3a2a0b;--warn-line:#a87722;--warn-ink:#ffd68a}}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--page);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+ul{list-style:none}
+h1{font-weight:650;text-wrap:balance;overflow-wrap:anywhere}
+p,li,dd,dt,strong{overflow-wrap:anywhere}
+form{margin:0}
+form:empty{display:none}
+.nowrap{white-space:nowrap}
+.domain{font-weight:600}
+.lead,.hint,.note{color:var(--soft)}
+.lead strong{color:var(--ink)}
+.hint,.note{font-size:14px}
+.field label{display:block;font-weight:600}
+.field .hint{margin-top:2px}
+.field input{display:block;width:100%;height:52px;margin-top:8px;padding:0 14px;border:1px solid var(--edge);border-radius:var(--r);background:var(--field);color:var(--ink);font:inherit;font-size:18px}
+.field input{scroll-margin:140px 0}
+.field input.code{font-size:22px;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.field.bad input{border:2px solid var(--bad)}
+.error{margin-top:6px;color:var(--bad);font-weight:600;font-size:15px}
+button,.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;padding:12px 18px;border:1px solid transparent;border-radius:var(--r);font:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer;overflow-wrap:anywhere}
+.btn{display:block}
+.primary{background:var(--act);color:var(--on-act)}
+.primary:hover{background:var(--act-hover)}
+.secondary{background:transparent;border-color:var(--edge);color:var(--ink)}
+.secondary:hover{background:var(--hover)}
+button.text{display:inline-flex;width:auto;min-height:44px;padding:8px 0;background:none;color:var(--link);text-decoration:underline;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.tag{padding:1px 8px;border:1px solid var(--line);border-radius:4px;color:var(--soft);font-size:13px}
+.tag.strong{border-color:var(--warn-line);background:var(--warn-bg);color:var(--warn-ink);font-weight:600}
+.pick{display:flex;gap:12px;align-items:flex-start;min-height:44px;cursor:pointer}
+.pick input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--act)}
+.small{display:flex;flex-wrap:wrap;gap:0 24px}
+.small form{display:none}
+.small .wait{flex-basis:100%;font-weight:600}
+.mark{display:block;width:44px;height:44px;fill:none;stroke:var(--soft);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.mark.ok{stroke:var(--good)}
+footer{color:var(--soft);font-size:13px}
+@media (forced-colors:active){button,.btn{border-color:ButtonText}}
+
+.wrap{max-width:460px;margin:0 auto;padding:0 0 24px}
+main{background:var(--sheet);padding:20px 20px 24px}
+.org{padding-bottom:16px;margin-bottom:20px;border-bottom:1px solid var(--line)}
+.org b{display:block;font-size:17px;line-height:1.35;overflow-wrap:anywhere}
+.org .domain{color:var(--soft);font-size:14px;font-weight:400;overflow-wrap:anywhere}
+h1{font-size:24px;line-height:1.25}
+.stack>*+*{margin-top:16px}
+.who{padding:12px 14px;border:1px solid var(--line);border-radius:var(--r)}
+.who .domain{display:block;font-size:17px;overflow-wrap:anywhere}
+.who .note{margin-top:2px}
+.facts dt{color:var(--soft);font-size:14px}
+.facts dd{font-weight:600}
+.facts div+div{margin-top:12px}
+.perms{border-top:1px solid var(--line)}
+.perms li{padding:12px 0;border-bottom:1px solid var(--line)}
+h2{font-size:16px;font-weight:650;margin-bottom:8px}
+.caution{padding:12px 14px;border-radius:var(--r);background:var(--warn-bg);color:var(--warn-ink)}
+.actions>*+*{margin-top:12px}
+.actions form{display:none}
+footer{padding:16px 20px 0}
+@media (min-width:600px){.wrap{padding:56px 0 40px}main{border-radius:16px;padding:32px 36px 36px;border:1px solid var(--line)}footer{padding:16px 36px 0}}

@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"monorepo/bin-api-manager/models/poppy"
 	"monorepo/bin-api-manager/pkg/cachehandler"
 
 	"golang.org/x/sync/singleflight"
@@ -36,6 +37,9 @@ type Verifier interface {
 	// VerifyAssertion verifies the client assertion of the token and revocation endpoints and returns
 	// its client id. A failed check is a *poppy.OAuthError; any other error says nothing about the client.
 	VerifyAssertion(ctx context.Context, in *AssertionInput) (string, error)
+	// ClientDocument returns the name and redirect URIs of the client metadata of an agent.
+	// A failure by the agent's side is ErrClientDocument, no free lookup slot is poppy.ErrBusy.
+	ClientDocument(ctx context.Context, clientID string) (*poppy.ClientDocument, error)
 }
 
 // VerifyInput is the input of Verify.
@@ -82,7 +86,9 @@ type verifier struct {
 	slotWait     time.Duration
 
 	limit *limiter
-	group singleflight.Group
+	// clientLimit bounds the lookups of the sign-in pages, apart from the ones of limit.
+	clientLimit *limiter
+	group       singleflight.Group
 }
 
 // NewVerifier creates the verifier.
@@ -119,6 +125,7 @@ func NewVerifier(cache cachehandler.CacheHandler, opts Options) Verifier {
 		hostSlots = defaultHostSlots
 	}
 	v.limit = newLimiter(newSlots, refreshSlots, hostSlots)
+	v.clientLimit = newLimiter(newSlots, refreshSlots, hostSlots)
 
 	return v
 }

@@ -12,8 +12,14 @@ const maxDocumentDepth = 32
 
 var errNotComparable = errors.New("the document can not be compared")
 
-// documentsEqual returns true if the body and the expected document are the same JSON object.
-// Key order and white space do not matter. An extra field, a different value and a repeated key do.
+// signInMembers are the members of "auth" of poppy.json that follow the sign-in settings. They are not
+// compared: a published document that is older than a change of the settings keeps a configuration
+// served. What a sign-in allows is decided by the stored settings, never by the published document.
+var signInMembers = []string{"disabled", "scopes", "scope_hints"}
+
+// documentsEqual returns true if the body and the expected document are the same JSON object,
+// apart from the sign-in members when the expected document has an "auth" object.
+// Key order and white space do not matter. Any other extra field, a different value and a repeated key do.
 func documentsEqual(body []byte, expected []byte) bool {
 	got, err := parseDocument(body)
 	if err != nil {
@@ -23,6 +29,17 @@ func documentsEqual(body []byte, expected []byte) bool {
 	want, err := parseDocument(expected)
 	if err != nil {
 		return false
+	}
+
+	if wantAuth, ok := want["auth"].(map[string]any); ok {
+		gotAuth, ok := got["auth"].(map[string]any)
+		if !ok {
+			return false
+		}
+		for _, member := range signInMembers {
+			delete(wantAuth, member)
+			delete(gotAuth, member)
+		}
 	}
 
 	return reflect.DeepEqual(got, want)

@@ -1,0 +1,108 @@
+{{define "page"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+{{if .AutoReturn}}<meta http-equiv="refresh" content="1;url={{.ReturnURL}}">
+{{end}}<title>{{template "title" .}} - {{.OrganizationName}}</title>
+{{.Style}}
+</head>
+<body>
+<div class="wrap"><main><div class="org"><b><bdi>{{.OrganizationName}}</bdi></b><bdi class="domain">{{.OrganizationDomain}}</bdi></div><div class="stack">
+{{- if eq .Screen "phone"}}{{template "phone" .}}
+{{- else if eq .Screen "code"}}{{template "code" .}}
+{{- else if or (eq .Screen "code_expired") (eq .Screen "too_many_tries")}}{{template "newcode" .}}
+{{- else if eq .Screen "approve"}}{{template "approve" .}}
+{{- else if eq .Screen "review"}}{{template "review" .}}
+{{- else if eq .Screen "user_code"}}{{template "usercode" .}}
+{{- else}}{{template "result" .}}
+{{- end}}</div></main><footer>Sign-in page hosted by VoIPBin for <bdi>{{.OrganizationName}}</bdi></footer></div>
+</body>
+</html>
+{{end}}
+
+{{define "title" -}}
+{{- if eq .Screen "approve" "review"}}Connect an agent
+{{- else if eq .Screen "done"}}Approved
+{{- else if eq .Screen "declined"}}Declined
+{{- else if eq .Screen "user_code"}}Connect an agent
+{{- else}}Sign in
+{{- end}}
+{{- end}}
+
+{{define "agent"}}<bdi>{{if .AgentName}}{{.AgentName}}{{else}}your agent{{end}}</bdi>{{end}}
+
+{{define "hidden"}}<input type="hidden" name="flow" value="{{.FlowID}}"><input type="hidden" name="csrf" value="{{.CSRF}}">{{end}}
+
+{{define "action"}}{{if .Device}}device{{else}}authorize{{end}}{{end}}
+
+{{define "who"}}<div class="who"><span class="note">{{template "agent" .}} at</span><bdi class="domain">{{.AgentDomain}}</bdi><p class="note">The agent chose its own name. Check that you know the domain.</p></div>{{end}}
+
+{{define "intro"}}<h1>{{template "agent" .}} wants to connect to your <bdi>{{.OrganizationName}}</bdi> account</h1><div class="who"><bdi class="domain">{{.AgentDomain}}</bdi><p class="note">The agent chose its own name. Check that you know the domain.</p></div>{{end}}
+
+{{define "caution"}}<p class="caution"><strong>Only continue if you just asked {{template "agent" .}} to do this.</strong> If someone else sent you {{if .Device}}here{{else}}this link{{end}}, decline.</p>{{end}}
+
+{{define "lifetime"}}<div><dt>How long it lasts</dt><dd>Up to 90 days. Ends sooner if it isn't used for 30 days.</dd></div>{{end}}
+
+{{define "facts"}}<dl class="facts"><div><dt>Your account</dt><dd class="nowrap">{{.Phone}}</dd></div>{{template "lifetime" .}}</dl>{{end}}
+
+{{define "perms"}}<section><h2>{{template "agent" .}} will be able to</h2><ul class="perms">{{range .Scopes}}<li><span>{{.Description}}{{if or .Irreversible .Changes .PersonalData}}<span class="tags">{{if .Irreversible}}<span class="tag strong">Can't be undone</span>{{end}}{{if .Changes}}<span class="tag">Makes changes</span>{{end}}{{if .PersonalData}}<span class="tag">Personal data</span>{{end}}</span>{{end}}</span></li>{{end}}</ul></section>{{end}}
+
+{{define "shared"}}<p class="note">Your verified phone number will be shared with <bdi>{{.OrganizationName}}</bdi>.</p>{{end}}
+
+{{define "decline"}}<form hidden id="decline" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="decline"></form><button type="submit" form="decline" class="secondary">Decline</button>{{end}}
+
+{{define "change"}}<form hidden id="change" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="change"></form><button type="submit" form="change" class="text">Use a different number</button>{{end}}
+
+{{define "alert"}}{{if eq .Note "try_again"}}<p class="error" role="alert">Something went wrong on our side. Try again.</p>{{end}}{{end}}
+
+{{define "phone"}}{{if .Device}}<h1>Sign in with your mobile number</h1>{{template "who" .}}<p class="lead">We'll text you a code.{{if not .Unanswered}} Nothing is approved yet.{{end}}</p>{{else}}{{template "intro" .}}{{template "caution" .}}<p class="lead">Sign in with your mobile number. We'll text you a code.</p>{{end}}<form id="main" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="send"><div class="field{{if .Error}} bad{{end}}"><label for="phone">Mobile number</label><p class="hint" id="phone-hint">Start with + and your country code, for example +44.</p>{{if .Error}}<p class="error" id="phone-error" role="alert">
+{{- if eq .Error "invalid_phone"}}That doesn't look like a full number. Add + and your country code.
+{{- else if eq .Error "number_not_supported"}}We can't text this number. Try a different one.
+{{- else}}Too many codes were requested. Try again in {{.WaitText}}.
+{{- end}}</p>{{end}}<input id="phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="24" value="{{.PhoneValue}}" required {{if .Error}}aria-describedby="phone-hint phone-error" aria-invalid="true" autofocus{{else}}aria-describedby="phone-hint"{{end}}></div></form>{{template "alert" .}}<div class="actions"><button type="submit" form="main" class="primary">Text me a code</button>{{template "decline" .}}</div>{{end}}
+
+{{define "note" -}}
+{{- if eq .Note "resent"}}We texted you a new code. Use the newest one.
+{{- else if eq .Note "resend_wait"}}You can get a new code in {{.WaitText}}.{{if eq .Screen "code"}} The last one still works.{{end}}
+{{- else if eq .Note "daily_limit"}}We can't send another code today.{{if eq .Screen "code"}} The last one still works.{{end}}
+{{- else if eq .Note "no_more_codes"}}We can't send more codes for this request.{{if eq .Screen "code"}} The last one still works.{{end}}
+{{- else}}Something went wrong on our side. Try again.
+{{- end}}
+{{- end}}
+
+{{define "code"}}{{if .Device}}<h1>Check the request, then enter the code</h1>{{template "who" .}}{{template "caution" .}}{{template "facts" .}}{{template "perms" .}}{{template "shared" .}}{{else}}<h1>Enter the code we texted you</h1>{{template "who" .}}{{end}}<p class="lead">We texted a code to <strong class="nowrap">{{.Phone}}</strong>. It works for 5 minutes.</p><form id="main" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="verify"><div class="field{{if .Error}} bad{{end}}"><label for="code">6-digit code</label>{{if .Error}}<p class="error" id="code-error" role="alert">That code isn't right. You have {{.TriesLeft}} {{if eq .TriesLeft 1}}try{{else}}tries{{end}} left.</p>{{end}}<input id="code" name="code" type="text" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required {{if .Error}}aria-describedby="code-error" aria-invalid="true" autofocus{{else if .Note}}aria-describedby="code-note" autofocus{{end}}></div></form><div class="small">{{if .Note}}<p class="wait" id="code-note" role="status">{{template "note" .}}</p>{{end}}{{if not (eq .Note "daily_limit" "no_more_codes")}}<form hidden id="resend" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="resend"></form><button type="submit" form="resend" class="text">Send a new code</button>{{template "change" .}}{{end}}</div><div class="actions"><button type="submit" form="main" class="primary">{{if .Device}}Verify and approve{{else}}Continue{{end}}</button>{{template "decline" .}}</div>{{end}}
+
+{{define "newcode"}}<h1>{{if eq .Screen "code_expired"}}Your code expired{{else}}Too many wrong codes{{end}}</h1>{{template "who" .}}<p class="lead">We can text a new code to <strong class="nowrap">{{.Phone}}</strong>.</p><form hidden id="main" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="resend"></form><div class="small">{{if .Note}}<p class="wait" role="status">{{template "note" .}}</p>{{end}}{{template "change" .}}</div><div class="actions"><button type="submit" form="main" class="primary">Send a new code</button>{{template "decline" .}}</div>{{end}}
+
+{{define "approve"}}{{template "intro" .}}{{template "caution" .}}{{template "facts" .}}{{template "perms" .}}{{template "shared" .}}<form hidden id="main" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="approve"></form>{{template "alert" .}}<div class="actions"><button type="submit" form="main" class="primary">Approve</button>{{template "decline" .}}</div>{{end}}
+
+{{define "review"}}{{template "intro" .}}{{template "caution" .}}<dl class="facts"><div class="wide"><dt>Code (must match the one your agent shows)</dt><dd>{{.UserCode}}</dd></div>{{template "lifetime" .}}</dl>{{template "perms" .}}{{template "shared" .}}<form hidden id="main" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="continue"></form>{{template "alert" .}}<div class="actions"><button type="submit" form="main" class="primary">Continue</button>{{template "decline" .}}</div>{{end}}
+
+{{define "usercode"}}<h1>Connect an agent to your <bdi>{{.OrganizationName}}</bdi> account</h1><p class="lead">{{if and .UserCode (not .Error)}}Check that this is the code your agent is showing you.{{else}}Enter the code your agent is showing you.{{end}}</p><form id="main" method="post" action="device"><input type="hidden" name="csrf" value="{{.CSRF}}"><input type="hidden" name="action" value="lookup"><div class="field{{if .Error}} bad{{end}}"><label for="user_code">Code from your agent</label><p class="hint" id="user_code-hint">8 letters, for example BCDF-GHJK.</p>{{if .Error}}<p class="error" id="user_code-error" role="alert">
+{{- if eq .Error "unknown_user_code"}}We don't have a request for this code. Check it, or get a new one from your agent if it's older than 10 minutes.
+{{- else}}Too many tries. Wait {{.WaitText}} and try again.
+{{- end}}</p>{{end}}<input id="user_code" name="user_code" type="text" class="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="12" value="{{.UserCode}}" required {{if .Error}}aria-describedby="user_code-hint user_code-error" aria-invalid="true" autofocus{{else}}aria-describedby="user_code-hint"{{end}}></div></form><p class="caution"><strong>Only use a code you just asked for.</strong> If someone else gave it to you, close this page.</p><div class="actions"><button type="submit" form="main" class="primary">Continue</button></div>{{end}}
+
+{{define "result" -}}
+{{- if eq .Screen "done"}}<svg class="mark ok" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M12 20.5l5.5 5.5L28.5 15"/></svg>{{if .Device}}<h1>Approved. Go back to {{template "agent" .}}</h1><p class="lead">{{template "agent" .}} will connect in a few seconds. You can close this page.</p>{{else}}<h1>Approved. Taking you back to {{template "agent" .}}</h1><p class="lead">If nothing happens, use the button below.</p><p class="hint">If {{template "agent" .}} still says it isn't connected, start again from there.</p>{{end}}
+{{- else if eq .Screen "declined"}}<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M14 14l12 12M26 14L14 26"/></svg><h1>You declined the connection</h1><p class="lead">{{template "agent" .}} didn't get access to your <bdi>{{.OrganizationName}}</bdi> account. {{if .Device}}You can close this page.{{else}}Taking you back now.{{end}}</p>
+{{- else}}<svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><path d="M20 11v11M20 27.5v.5"/></svg>
+{{- if eq .Screen "request_expired"}}<h1>This request expired</h1><p class="lead">Nothing was approved. Go back to {{template "agent" .}} and start again.</p>
+{{- else if eq .Screen "request_changed"}}<h1>This request changed</h1><p class="lead">The permissions of this request changed. Nothing was approved. Start again from {{template "agent" .}}.</p>
+{{- else if eq .Screen "invalid_request"}}<h1>This sign-in request isn't valid</h1><p class="lead">Nothing was approved. Go back to {{template "agent" .}} and start again.</p>
+{{- else if eq .Screen "bad_link"}}<h1>This link doesn't work</h1><p class="lead">The sign-in link is incomplete or was changed. Go back to your agent and start again.</p>
+{{- else if eq .Screen "sign_in_off"}}<h1><bdi>{{.OrganizationName}}</bdi> isn't accepting agent sign-ins</h1><p class="lead">You can't connect an agent to your account right now. Contact <bdi>{{.OrganizationName}}</bdi> for help.</p>
+{{- else if eq .Screen "agent_blocked"}}<h1><bdi>{{.OrganizationName}}</bdi> doesn't accept this agent</h1><p class="lead">{{template "agent" .}}{{if .AgentDomain}} (<bdi class="domain">{{.AgentDomain}}</bdi>){{end}} can't connect to your account. Contact <bdi>{{.OrganizationName}}</bdi> for help.</p>
+{{- else if eq .Screen "daily_limit"}}<h1>We can't text a code today</h1><p class="lead"><bdi>{{.OrganizationName}}</bdi> has reached its limit for sign-in codes. Start again from {{template "agent" .}} tomorrow.</p>
+{{- else if eq .Screen "cant_send"}}<h1>We couldn't text you a code</h1><p class="lead">The problem is on our side, not your number. Start again from {{template "agent" .}} in a few minutes.</p>
+{{- else if eq .Screen "already_used"}}<h1>This code was already used</h1><p class="lead">The request was approved or declined before. To connect again, get a new code from your agent.</p>
+{{- else if eq .Screen "wait"}}<h1>Too many requests</h1><p class="lead">Wait {{.WaitText}} and try again.</p>
+{{- else}}<h1>Try again in a few minutes</h1><p class="lead">We couldn't complete this right now. Go back to your agent and start again.</p>
+{{- end}}
+{{- end}}
+{{- if .ReturnURL}}<div class="actions"><a class="btn {{if eq .Screen "done" "declined"}}primary{{else}}secondary{{end}}" href="{{.ReturnURL}}">{{if eq .Screen "request_changed"}}Start again from{{else}}Return to{{end}} {{template "agent" .}}</a></div>{{end}}
+{{- end}}
