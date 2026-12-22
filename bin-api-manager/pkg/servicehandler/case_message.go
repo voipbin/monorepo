@@ -34,6 +34,10 @@ func caseMessagePeerTypeToConversationType(peerType commonaddress.Type) cvconver
 		return cvconversation.TypeWhatsApp
 	case commonaddress.TypeEmail:
 		return cvconversation.TypeEmail
+	case commonaddress.TypePoppy:
+		// a poppy conversation is not created here, so the request fails. The mapping only keeps the
+		// peer out of the sms default.
+		return cvconversation.TypePoppy
 	case commonaddress.TypeKakaoTalk:
 		// no account is attached to a conversation created here, so a send is rejected by the
 		// conversation-manager. The mapping only keeps the peer out of the sms default.
@@ -200,7 +204,7 @@ func (h *serviceHandler) CaseMessageSend(
 	// above), not the conversation's, so ConversationMessageSend's own
 	// permission check (against the conversation's customer_id) would be
 	// redundant/wrong here.
-	msg, err := h.conversationMessageSend(ctx, a, conv.ID, text, nil)
+	msg, err := h.conversationMessageSend(ctx, a, conv, text, nil)
 	if err != nil {
 		log.Errorf("Could not send the message. err: %v", err)
 		return nil, err

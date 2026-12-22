@@ -1188,6 +1188,36 @@ The notification message for a conversation update (e.g. assignment to an agent)
 * ``type`` (enum string): The webhook type. Value: ``"conversation_updated"``.
 * ``data`` (Object): The detail of the conversation. See detail :ref:`here <conversation-struct-conversation>`.
 
+.. _webhook-struct-webhook-conversation_handoff_updated:
+
+conversation_handoff_updated
+--------------------------------
+The notification message for a change of the request for a person or of the responder of a ``poppy`` conversation.
+
+.. code::
+
+    {
+        "type": "conversation_handoff_updated",
+        "data": {
+            "id": "a7bc0fd4-1f5a-4f0b-9b61-0e6a7b1f4c2d",
+            "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
+            "owner_type": "",
+            "owner_id": "00000000-0000-0000-0000-000000000000",
+            "type": "poppy",
+            ...
+            "handoff": "pending",
+            "responder": "agent",
+            "reason": "requested"
+        }
+    }
+
+* ``type`` (enum string): The webhook type. Value: ``"conversation_handoff_updated"``.
+* ``data`` (Object): The detail of the conversation (see :ref:`here <conversation-struct-conversation>`) with these fields.
+
+  * ``handoff`` (enum string): ``pending`` while a person is asked for, otherwise ``none``.
+  * ``responder`` (enum string): ``human`` while an agent of the customer answers, otherwise ``agent``.
+  * ``reason`` (enum string): What happened: ``requested``, ``assigned``, ``unassigned``, ``canceled``, ``expired`` or ``closed``. ``closed`` is sent only when a conversation with a pending request is closed.
+
 .. _webhook-struct-webhook-conversation_message_created:
 
 conversation_message_created

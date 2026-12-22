@@ -1144,6 +1144,7 @@ type RequestHandler interface {
 		destination commonaddress.Address,
 	) (*cvmessage.Message, error)
 	ConversationV1MessageSend(ctx context.Context, conversationID uuid.UUID, text string, medias []cvmedia.Media) (*cvmessage.Message, error)
+	ConversationV1MessageSendByAgent(ctx context.Context, conversationID uuid.UUID, agentID uuid.UUID, text string, medias []cvmedia.Media) (*cvmessage.Message, error)
 
 	// email-manager email
 	EmailV1EmailList(ctx context.Context, pageToken string, pageSize uint64, filters map[ememail.Field]any) ([]ememail.Email, error)

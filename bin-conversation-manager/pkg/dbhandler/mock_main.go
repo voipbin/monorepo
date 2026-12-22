@@ -384,6 +384,21 @@ func (mr *MockDBHandlerMockRecorder) PoppyEventList(ctx, conversationID, afterSe
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyEventList", reflect.TypeOf((*MockDBHandler)(nil).PoppyEventList), ctx, conversationID, afterSeq, limit)
 }
 
+// PoppyHandoffExpiredList mocks base method.
+func (m *MockDBHandler) PoppyHandoffExpiredList(ctx context.Context, before time.Time, limit int) ([]uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyHandoffExpiredList", ctx, before, limit)
+	ret0, _ := ret[0].([]uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyHandoffExpiredList indicates an expected call of PoppyHandoffExpiredList.
+func (mr *MockDBHandlerMockRecorder) PoppyHandoffExpiredList(ctx, before, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyHandoffExpiredList", reflect.TypeOf((*MockDBHandler)(nil).PoppyHandoffExpiredList), ctx, before, limit)
+}
+
 // PoppyRequestGet mocks base method.
 func (m *MockDBHandler) PoppyRequestGet(ctx context.Context, ownerHash, requestID string) (*poppy.Request, error) {
 	m.ctrl.T.Helper()

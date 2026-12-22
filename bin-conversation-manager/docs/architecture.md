@@ -55,7 +55,7 @@ ListenHandler routes over `bin-manager.conversation-manager.request`:
 | `POST /v1/poppy_conversations` | Create a Poppy conversation with its first message (optionally a Direct conversation under a parent) |
 | `POST /v1/poppy_conversations/<uuid>/messages` | Add a message of the user |
 | `GET /v1/poppy_conversations/<uuid>/events` | Read the events after a cursor |
-| `POST /v1/poppy_conversations/<uuid>/handoff` | Ask a person to join (no person can be assigned yet) |
+| `POST /v1/poppy_conversations/<uuid>/handoff` | Ask a person to join. A background task (every 10 seconds) ends a request nobody joined within 5 minutes |
 | `POST /v1/poppy_conversations/<uuid>/handoff/cancel` | Cancel the pending handoff |
 | `POST /v1/poppy_conversations/<uuid>/close` | Close the conversation |
 | `GET /v1/hooks` | Meta hub challenge verification (WhatsApp) |
@@ -94,6 +94,7 @@ Exchange: the global topic exchange `bin-manager.event` (see "Global topic excha
 | `account.EventTypeAccountDeleted` | Account deleted | `conversation-manager.account.<account-id>.deleted` |
 | `conversation.EventTypeConversationCreated` | New conversation thread created | `conversation-manager.conversation.<conversation-id>.created` |
 | `conversation.EventTypeConversationUpdated` | Conversation metadata updated | `conversation-manager.conversation.<conversation-id>.updated` |
+| `conversation.EventTypeConversationHandoffUpdated` | The handoff or the responder of a Poppy conversation changed | `conversation-manager.conversation.<conversation-id>.handoff_updated` |
 | `message.EventTypeMessageCreated` | New message added to conversation | `conversation-manager.conversation.<conversation-id>.message_created` |
 | `message.EventTypeMessageDeleted` | Message deleted | `conversation-manager.conversation.<conversation-id>.message_deleted` |
 | `message.EventTypeMessageUpdated` | Message status updated | `conversation-manager.conversation.<conversation-id>.message_updated` |

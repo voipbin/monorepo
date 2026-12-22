@@ -166,3 +166,32 @@ func Test_runSubscribe(t *testing.T) {
 		}
 	})
 }
+
+func Test_runHandoffExpiry(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockPoppy := poppyhandler.NewMockPoppyHandler(mc)
+	ctx, cancel := context.WithCancel(context.Background())
+	calls := 0
+	// a failed run does not stop the next one.
+	mockPoppy.EXPECT().HandoffExpire(gomock.Any()).DoAndReturn(func(context.Context) error {
+		calls++
+		if calls == 2 {
+			cancel()
+		}
+		return errors.New("down")
+	}).MinTimes(2)
+
+	done := make(chan struct{})
+	go func() {
+		runHandoffExpiry(ctx, mockPoppy, time.Millisecond)
+		close(done)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("Wrong match. expect: stopped")
+	}
+}

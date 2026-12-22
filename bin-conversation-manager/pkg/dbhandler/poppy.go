@@ -16,6 +16,7 @@ import (
 
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
+	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/poppy"
 )
 
@@ -256,6 +257,9 @@ func (h *handler) PoppyWrite(ctx context.Context, w *poppy.Write) error {
 	if w.NewConversation != nil {
 		_ = h.conversationUpdateToCache(ctx, w.NewConversation.ID)
 	}
+	if w.ConversationUpdate != nil {
+		_ = h.conversationUpdateToCache(ctx, w.ConversationUpdate.ID)
+	}
 	return nil
 }
 
@@ -339,12 +343,70 @@ func (h *handler) poppyWriteTx(ctx context.Context, w *poppy.Write) error {
 		}
 	}
 
+	if w.ConversationUpdate != nil {
+		if err := h.poppyUpdateConversation(ctx, tx, w.ConversationUpdate, now); err != nil {
+			return err
+		}
+	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("could not commit the transaction. PoppyWrite. err: %w", err)
 	}
 	committed = true
 
 	return nil
+}
+
+// poppyUpdateConversation updates the conversation row. It runs after the state changes, so the
+// state row is locked first.
+func (h *handler) poppyUpdateConversation(ctx context.Context, tx execer, u *poppy.ConversationUpdate, now time.Time) error {
+	fields := map[conversation.Field]any{conversation.FieldTMUpdate: &now}
+	for k, v := range u.Fields {
+		fields[k] = v
+	}
+
+	prepared, err := commondatabasehandler.PrepareFields(fields)
+	if err != nil {
+		return fmt.Errorf("could not prepare fields. poppyUpdateConversation. err: %w", err)
+	}
+
+	query, args, err := squirrel.Update(conversationsTable).SetMap(prepared).Where(squirrel.Eq{"id": u.ID.Bytes()}).PlaceholderFormat(squirrel.Question).ToSql()
+	if err != nil {
+		return fmt.Errorf("could not build the update. poppyUpdateConversation. err: %w", err)
+	}
+
+	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+		return fmt.Errorf("could not update the conversation. poppyUpdateConversation. err: %w", err)
+	}
+	return nil
+}
+
+// PoppyHandoffExpiredList returns the conversations whose handoff request is pending and was made at
+// or before the given time, oldest first.
+func (h *handler) PoppyHandoffExpiredList(ctx context.Context, before time.Time, limit int) ([]uuid.UUID, error) {
+	query := "SELECT conversation_id FROM " + poppyStatesTable + " WHERE handoff = ? AND tm_handoff <= ? ORDER BY tm_handoff ASC LIMIT ?"
+
+	rows, err := h.db.QueryContext(ctx, query, string(poppy.HandoffPending), before, limit)
+	if err != nil {
+		return nil, fmt.Errorf("could not query. PoppyHandoffExpiredList. err: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	res := []uuid.UUID{}
+	for rows.Next() {
+		var id []byte
+		if errScan := rows.Scan(&id); errScan != nil {
+			return nil, fmt.Errorf("could not scan. PoppyHandoffExpiredList. err: %w", errScan)
+		}
+		res = append(res, uuidFromBytes(id))
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("could not iterate. PoppyHandoffExpiredList. err: %w", err)
+	}
+
+	return res, nil
 }
 
 type execer interface {
@@ -372,7 +434,7 @@ func (h *handler) poppyInsertRow(ctx context.Context, tx execer, table string, r
 // The update always advances event_seq, so the affected row count only tells that the condition matched.
 func (h *handler) poppyApplyChange(ctx context.Context, tx *sql.Tx, c *poppy.StateChange, now time.Time) error {
 	n := len(c.Events)
-	if n == 0 {
+	if n == 0 && !c.LockOnly {
 		return fmt.Errorf("a state change needs at least one event")
 	}
 
@@ -395,6 +457,12 @@ func (h *handler) poppyApplyChange(ctx context.Context, tx *sql.Tx, c *poppy.Sta
 	if c.SetHandoff != nil {
 		sb = sb.Set("handoff", string(*c.SetHandoff))
 	}
+	if c.SetResponder != nil {
+		sb = sb.Set("responder", string(*c.SetResponder))
+	}
+	if c.SetHandoffTime {
+		sb = sb.Set("tm_handoff", now)
+	}
 	if c.SetClosed != nil {
 		sb = sb.Set("closed", boolToInt(*c.SetClosed))
 	}
@@ -416,6 +484,10 @@ func (h *handler) poppyApplyChange(ctx context.Context, tx *sql.Tx, c *poppy.Sta
 		sb = sb.Where(squirrel.Eq{"responder": string(*c.ExpectResponder)})
 	}
 
+	if c.ExpectHandoffBefore != nil {
+		sb = sb.Where(squirrel.LtOrEq{"tm_handoff": *c.ExpectHandoffBefore})
+	}
+
 	query, args, err := sb.ToSql()
 	if err != nil {
 		return fmt.Errorf("could not build the update. poppyApplyChange. err: %w", err)
@@ -431,6 +503,10 @@ func (h *handler) poppyApplyChange(ctx context.Context, tx *sql.Tx, c *poppy.Sta
 	}
 	if affected != 1 {
 		return ErrConditionFailed
+	}
+
+	if n == 0 {
+		return nil
 	}
 
 	// the update holds the row lock, so the sequence read here belongs to this transaction.

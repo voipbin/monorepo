@@ -194,8 +194,8 @@ func (h *conversationHandler) Update(ctx context.Context, id uuid.UUID, fields m
 	})
 	log.Debugf("Updating conversation. conversation_id: %s", id)
 
-	// The owner of a poppy conversation is not changed here: the state of the conversation
-	// (the responder) must change together with it.
+	// The owner of a poppy conversation is changed together with the state of the conversation
+	// (the responder), see updatePoppyOwner.
 	var cvOwner *conversation.Conversation
 	_, hasOwnerID := fields[conversation.FieldOwnerID].(uuid.UUID)
 	_, hasOwnerType := fields[conversation.FieldOwnerType]
@@ -204,7 +204,8 @@ func (h *conversationHandler) Update(ctx context.Context, id uuid.UUID, fields m
 		if errGet != nil {
 			return nil, errors.Wrapf(errGet, "could not load conversation for validation. id: %s", id)
 		}
-		if tmp.Type == conversation.TypePoppy {
+		if tmp.Type == conversation.TypePoppy && !hasOwnerID {
+			// the owner type follows the owner id: it is not changed alone.
 			return nil, cerrors.FailedPrecondition(
 				commonoutline.ServiceNameConversationManager,
 				poppy.ReasonOwnerChangeNotAllow,
@@ -273,6 +274,10 @@ func (h *conversationHandler) Update(ctx context.Context, id uuid.UUID, fields m
 		} else {
 			fields[conversation.FieldOwnerType] = commonidentity.OwnerTypeAgent
 		}
+	}
+
+	if cvOwner != nil && cvOwner.Type == conversation.TypePoppy {
+		return h.updatePoppyOwner(ctx, cvOwner, fields)
 	}
 
 	if errUpdate := h.db.ConversationUpdate(ctx, id, fields); errUpdate != nil {

@@ -32790,7 +32790,11 @@
               "line",
               "sip",
               "tel",
-              "web_session"
+              "web_session",
+              "poppy",
+              "webchat",
+              "whatsapp",
+              "kakaotalk"
             ],
             "x-enum-varnames": [
               "CommonAddressTypeNone",
@@ -32801,7 +32805,11 @@
               "CommonAddressTypeLine",
               "CommonAddressTypeSIP",
               "CommonAddressTypeTel",
-              "CommonAddressTypeWebSession"
+              "CommonAddressTypeWebSession",
+              "CommonAddressTypePoppy",
+              "CommonAddressTypeWebchat",
+              "CommonAddressTypeWhatsApp",
+              "CommonAddressTypeKakaoTalk"
             ]
           },
           "target": {

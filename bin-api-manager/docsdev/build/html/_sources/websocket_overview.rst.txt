@@ -283,6 +283,8 @@ The webhook event type strings below use the same underscored naming as :ref:`We
      - Agent availability changed
    * - conversation_created, conversation_updated, conversation_deleted
      - Conversation created or updated (including owner changes)
+   * - conversation_handoff_updated
+     - The request for a person or the responder of a ``poppy`` conversation changed
    * - conversation_message_created, conversation_message_updated, conversation_message_deleted
      - Conversation message events. When the conversation is owned by an agent, these frames also carry ``owner_id`` and ``owner_type``, which are the owner of the conversation the message belongs to (not of the message itself). An agent subscribed to ``agent_id:<agent-id>:conversation`` receives these for the conversations it owns.
 

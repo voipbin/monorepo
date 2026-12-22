@@ -350,3 +350,37 @@ func Test_processV1MessagesCreatePost(t *testing.T) {
 		})
 	}
 }
+
+func Test_processV1MessagesPost_agent(t *testing.T) {
+	conversationID := uuid.FromStringOrNil("f6d0a7a0-1bd3-11f0-9e4d-6f54fac53b80")
+	agentID := uuid.FromStringOrNil("a6d0a7a0-1bd3-11f0-9e4d-6f54fac53b80")
+
+	tests := []struct {
+		name        string
+		data        string
+		expectAgent bool
+	}{
+		{"a message of an agent", `{"conversation_id":"f6d0a7a0-1bd3-11f0-9e4d-6f54fac53b80","text":"hi","agent_id":"a6d0a7a0-1bd3-11f0-9e4d-6f54fac53b80"}`, true},
+		{"a nil agent id is no agent", `{"conversation_id":"f6d0a7a0-1bd3-11f0-9e4d-6f54fac53b80","text":"hi","agent_id":"00000000-0000-0000-0000-000000000000"}`, false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockConversation := conversationhandler.NewMockConversationHandler(mc)
+			h := &listenHandler{conversationHandler: mockConversation}
+
+			if tt.expectAgent {
+				mockConversation.EXPECT().MessageSendByAgent(gomock.Any(), conversationID, "hi", nil, agentID).Return(&message.Message{}, nil)
+			} else {
+				mockConversation.EXPECT().MessageSend(gomock.Any(), conversationID, "hi", nil).Return(&message.Message{}, nil)
+			}
+
+			res, err := h.processRequest(&sock.Request{URI: "/v1/messages", Method: sock.RequestMethodPost, DataType: "application/json", Data: []byte(tt.data)})
+			if err != nil || res.StatusCode != 200 {
+				t.Errorf("Wrong match. got: %v, %v", res, err)
+			}
+		})
+	}
+}

@@ -105,3 +105,5 @@ Conversation's type.
 +------------------+------------------------------------------------------------------+
 | kakaotalk        | Conversation initiated via KakaoTalk counseling talk.            |
 +------------------+------------------------------------------------------------------+
+| poppy            | Conversation started by a personal agent through a Poppy.        |
++------------------+------------------------------------------------------------------+

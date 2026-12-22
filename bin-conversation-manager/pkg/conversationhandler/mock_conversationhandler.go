@@ -221,6 +221,21 @@ func (mr *MockConversationHandlerMockRecorder) MessageSend(ctx, conversationID, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageSend", reflect.TypeOf((*MockConversationHandler)(nil).MessageSend), ctx, conversationID, text, medias)
 }
 
+// MessageSendByAgent mocks base method.
+func (m *MockConversationHandler) MessageSendByAgent(ctx context.Context, conversationID uuid.UUID, text string, medias []media.Media, agentID uuid.UUID) (*message.Message, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MessageSendByAgent", ctx, conversationID, text, medias, agentID)
+	ret0, _ := ret[0].(*message.Message)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// MessageSendByAgent indicates an expected call of MessageSendByAgent.
+func (mr *MockConversationHandlerMockRecorder) MessageSendByAgent(ctx, conversationID, text, medias, agentID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageSendByAgent", reflect.TypeOf((*MockConversationHandler)(nil).MessageSendByAgent), ctx, conversationID, text, medias, agentID)
+}
+
 // Update mocks base method.
 func (m *MockConversationHandler) Update(ctx context.Context, id uuid.UUID, fields map[conversation.Field]any) (*conversation.Conversation, error) {
 	m.ctrl.T.Helper()

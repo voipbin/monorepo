@@ -1773,6 +1773,36 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> (Object): The detail of the conversation. See detail <a class="reference internal" href="conversation_struct_conversation.html#conversation-struct-conversation"><span class="std std-ref">here</span></a>.</p></li>
 </ul>
 </section>
+<section id="conversation-handoff-updated">
+<span id="webhook-struct-webhook-conversation-handoff-updated"></span><h2>conversation_handoff_updated<a class="headerlink" href="#conversation-handoff-updated" title="Link to this heading">¶</a></h2>
+<p>The notification message for a change of the request for a person or of the responder of a <code class="docutils literal notranslate"><span class="pre">poppy</span></code> conversation.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_handoff_updated&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a7bc0fd4-1f5a-4f0b-9b61-0e6a7b1f4c2d&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;owner_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;owner_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;poppy&quot;</span><span class="p">,</span>
+        <span class="o">...</span>
+        <span class="s2">&quot;handoff&quot;</span><span class="p">:</span> <span class="s2">&quot;pending&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;responder&quot;</span><span class="p">:</span> <span class="s2">&quot;agent&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;reason&quot;</span><span class="p">:</span> <span class="s2">&quot;requested&quot;</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): The webhook type. Value: <code class="docutils literal notranslate"><span class="pre">&quot;conversation_handoff_updated&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">data</span></code> (Object): The detail of the conversation (see <a class="reference internal" href="conversation_struct_conversation.html#conversation-struct-conversation"><span class="std std-ref">here</span></a>) with these fields.</p>
+<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">handoff</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">pending</span></code> while a person is asked for, otherwise <code class="docutils literal notranslate"><span class="pre">none</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">responder</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">human</span></code> while an agent of the customer answers, otherwise <code class="docutils literal notranslate"><span class="pre">agent</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">reason</span></code> (enum string): What happened: <code class="docutils literal notranslate"><span class="pre">requested</span></code>, <code class="docutils literal notranslate"><span class="pre">assigned</span></code>, <code class="docutils literal notranslate"><span class="pre">unassigned</span></code>, <code class="docutils literal notranslate"><span class="pre">canceled</span></code>, <code class="docutils literal notranslate"><span class="pre">expired</span></code> or <code class="docutils literal notranslate"><span class="pre">closed</span></code>. <code class="docutils literal notranslate"><span class="pre">closed</span></code> is sent only when a conversation with a pending request is closed.</p></li>
+</ul>
+</li>
+</ul>
+</section>
 <section id="conversation-message-created">
 <span id="webhook-struct-webhook-conversation-message-created"></span><h2>conversation_message_created<a class="headerlink" href="#conversation-message-created" title="Link to this heading">¶</a></h2>
 <p>The notification message for a new message within a conversation.</p>
@@ -2044,6 +2074,7 @@
 </ul>
 </li>
 <li><a class="reference internal" href="#conversation-updated">conversation_updated</a></li>
+<li><a class="reference internal" href="#conversation-handoff-updated">conversation_handoff_updated</a></li>
 <li><a class="reference internal" href="#conversation-message-created">conversation_message_created</a><ul>
 <li><a class="reference internal" href="#id18">Example</a></li>
 </ul>
