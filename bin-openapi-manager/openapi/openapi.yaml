@@ -2857,6 +2857,29 @@ components:
         - risk
         - scope_hints
 
+    WebchatManagerPoppySigningKeyRotation:
+      type: object
+      description: "The result of a signing key rotation."
+      properties:
+        kid:
+          type: string
+          description: "The key id of the new signing key, as published in the key set."
+          example: "NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs"
+      required:
+        - kid
+
+    WebchatManagerPoppyGrantsRevocation:
+      type: object
+      description: "The result of revoking the sign-ins of a poppy."
+      properties:
+        revoked:
+          type: integer
+          format: int64
+          description: "The number of grants revoked."
+          example: 12
+      required:
+        - revoked
+
     WebchatManagerPoppy:
       type: object
       description: "A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer."
@@ -10460,6 +10483,10 @@ paths:
     $ref: './paths/poppies/main.yaml'
   /poppies/{id}:
     $ref: './paths/poppies/id.yaml'
+  /poppies/{id}/signing_key_rotate:
+    $ref: './paths/poppies/id_signing_key_rotate.yaml'
+  /poppies/{id}/grants_revoke:
+    $ref: './paths/poppies/id_grants_revoke.yaml'
   /poppies/{id}/domains/{domain}/documents:
     $ref: './paths/poppies/id_documents.yaml'
   /poppies/{id}/domains/{domain}/documents/{name}:

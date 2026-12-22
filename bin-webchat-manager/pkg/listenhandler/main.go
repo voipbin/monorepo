@@ -80,6 +80,8 @@ var (
 	reqV1PoppiesIDDeviceCodesPoll          = regexp.MustCompile("^/v1/poppies/" + regUUID + "/device-codes/poll$")
 	reqV1PoppiesIDRefreshTokensRotate      = regexp.MustCompile("^/v1/poppies/" + regUUID + "/refresh-tokens/rotate$")
 	reqV1PoppiesIDRefreshTokensRevoke      = regexp.MustCompile("^/v1/poppies/" + regUUID + "/refresh-tokens/revoke$")
+	reqV1PoppiesIDSigningKeysRotate        = regexp.MustCompile("^/v1/poppies/" + regUUID + "/signing-keys/rotate$")
+	reqV1PoppiesIDGrantsRevoke             = regexp.MustCompile("^/v1/poppies/" + regUUID + "/grants/revoke$")
 	reqV1PoppiesIDGrantsID                 = regexp.MustCompile("^/v1/poppies/" + regUUID + "/grants/" + regUUID + "$")
 
 	// sessions
@@ -326,6 +328,16 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case reqV1PoppiesIDRefreshTokensRevoke.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1PoppiesIDRefreshTokensRevokePost(ctx, m)
 		requestType = "/v1/poppies/<poppy-id>/refresh-tokens/revoke"
+
+	// POST /poppies/<poppy-id>/signing-keys/rotate
+	case reqV1PoppiesIDSigningKeysRotate.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDSigningKeysRotatePost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/signing-keys/rotate"
+
+	// POST /poppies/<poppy-id>/grants/revoke
+	case reqV1PoppiesIDGrantsRevoke.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppiesIDGrantsRevokePost(ctx, m)
+		requestType = "/v1/poppies/<poppy-id>/grants/revoke"
 
 	// GET /poppies/<poppy-id>/grants/<grant-id>
 	case reqV1PoppiesIDGrantsID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:

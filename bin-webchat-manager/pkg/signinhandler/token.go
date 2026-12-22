@@ -432,7 +432,12 @@ func (h *signinHandler) GrantGet(ctx context.Context, poppyID uuid.UUID, grantID
 
 // CleanupRun removes ended items.
 func (h *signinHandler) CleanupRun(ctx context.Context) {
-	if err := h.db.SigninCleanup(ctx, h.utilHandler.TimeNow().Add(-signin.CleanupRetention)); err != nil {
+	now := *h.utilHandler.TimeNow()
+
+	if err := h.db.SigninCleanup(ctx, now.Add(-signin.CleanupRetention)); err != nil {
 		logrus.WithField("func", "CleanupRun").Errorf("Could not clean up the sign-in items. err: %v", err)
+	}
+	if err := h.db.PoppyKeyCleanup(ctx, now.Add(-signin.KeyRetention), now.Add(-signin.CleanupRetention)); err != nil {
+		logrus.WithField("func", "CleanupRun").Errorf("Could not clean up the signing keys. err: %v", err)
 	}
 }

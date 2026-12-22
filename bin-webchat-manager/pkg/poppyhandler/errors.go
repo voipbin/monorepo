@@ -25,6 +25,8 @@ const (
 	reasonSignInDailySendLimitInvalid = "POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID"
 	reasonSignInNotConfigured         = "POPPY_SIGN_IN_NOT_CONFIGURED"
 	reasonUpdateConflict              = "POPPY_UPDATE_CONFLICT"
+	reasonSigningKeyNotFound          = "POPPY_SIGNING_KEY_NOT_FOUND"
+	reasonSigningKeyLimit             = "POPPY_SIGNING_KEY_LIMIT"
 
 	reasonDomainNotFound         = "POPPY_DOMAIN_NOT_FOUND"
 	reasonIssuerUnavailable      = "POPPY_ISSUER_UNAVAILABLE"

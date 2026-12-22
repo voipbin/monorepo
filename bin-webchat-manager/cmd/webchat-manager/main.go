@@ -11,9 +11,7 @@ import (
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
-	"monorepo/bin-common-handler/pkg/envsecret"
 	"monorepo/bin-common-handler/pkg/migrationhandler"
-	"monorepo/bin-common-handler/pkg/secretcrypto"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -146,7 +144,7 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 	widgetHandler := widgethandler.NewWidgetHandler(reqHandler, db)
 	sessionHandler := sessionhandler.NewSessionHandler(reqHandler, notifyHandler, db, widgetHandler)
 	messageHandler := messagehandler.NewMessageHandler(reqHandler, notifyHandler, db)
-	poppyCrypto, err := newPoppyCrypto()
+	poppyCrypto, err := keyhandler.NewCryptoFromEnv()
 	if err != nil {
 		return err
 	}
@@ -184,25 +182,6 @@ func runDomainCheck(ctx context.Context, h poppyhandler.PoppyHandler, interval t
 			h.DomainCheckRun(ctx)
 		}
 	}
-}
-
-// envPoppyEncryptionKeys is the key list ("<version>:<base64 32 bytes>[,...]") the issuer signing
-// keys are encrypted with.
-const envPoppyEncryptionKeys = "POPPY_ENCRYPTION_KEYS"
-
-// newPoppyCrypto reads the key list. Unset, empty or an unresolved deployment placeholder means not
-// configured: the service starts and the operations that need a key are refused. A value that is
-// not a valid key list stops the start; the error never holds the value.
-func newPoppyCrypto() (*secretcrypto.Crypto, error) {
-	raw, _ := envsecret.Lookup(envPoppyEncryptionKeys)
-
-	res, err := secretcrypto.New(raw)
-	if err != nil {
-		return nil, errors.Wrapf(err, "could not read %s", envPoppyEncryptionKeys)
-	}
-	logrus.WithField("configured", res.HasKey()).Info("Read the Poppy encryption keys.")
-
-	return res, nil
 }
 
 // runSigninCleanup removes the ended sign-in items until the context is done. The passes are

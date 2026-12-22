@@ -15,7 +15,7 @@ Website chat service. Owns the widget configuration, the visitor sessions and th
 | Package | Role |
 |---------|------|
 | `cmd/webchat-manager` | Daemon entry point |
-| `cmd/webchat-control` | Admin CLI; only `migrate` for now (database only, bypasses Redis and RabbitMQ) |
+| `cmd/webchat-control` | Admin CLI: `migrate` and `poppy-key reencrypt` (database only, bypasses Redis and RabbitMQ) |
 | `pkg/listenhandler` | RabbitMQ RPC router (regex dispatch) |
 | `pkg/widgethandler`, `pkg/sessionhandler`, `pkg/messagehandler`, `pkg/poppyhandler` | Business logic |
 | `pkg/signinhandler`, `pkg/keyhandler` | Poppy sign-in: grants, codes, refresh tokens; issuer signing keys |

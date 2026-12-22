@@ -264,3 +264,48 @@ func (r *requestHandler) WebchatV1PoppyGrantGet(ctx context.Context, poppyID uui
 
 	return &res, nil
 }
+
+// WebchatV1PoppySigningKeyRotate sends a request to webchat-manager to store a new signing key.
+func (r *requestHandler) WebchatV1PoppySigningKeyRotate(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s/signing-keys/rotate", poppyID)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDSigningKeysRotatePost{CustomerID: customerID, RevokePrevious: revokePrevious})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodPost, "webchat/poppies/<poppy-id>/signing-keys/rotate", requestTimeoutLong, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcsignin.KeyRotation
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
+// WebchatV1PoppyGrantsRevoke sends a request to webchat-manager to end every sign-in of the
+// configuration.
+func (r *requestHandler) WebchatV1PoppyGrantsRevoke(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s/grants/revoke", poppyID)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDGrantsRevokePost{CustomerID: customerID})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodPost, "webchat/poppies/<poppy-id>/grants/revoke", requestTimeoutLong, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcsignin.GrantsRevocation
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}

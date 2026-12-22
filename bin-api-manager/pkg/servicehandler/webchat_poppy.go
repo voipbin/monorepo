@@ -11,6 +11,7 @@ import (
 	nmnumber "monorepo/bin-number-manager/models/number"
 
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	wcsignin "monorepo/bin-webchat-manager/models/signin"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
@@ -303,4 +304,62 @@ func (h *serviceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIde
 	log.WithField("poppy", tmp).Debugf("Deleted poppy. poppy_id: %s", tmp.ID)
 
 	return tmp.ConvertWebhookMessage(), nil
+}
+
+// WebchatPoppySigningKeyRotate sends a request to webchat-manager to store a new signing key of the
+// issuer.
+func (h *serviceHandler) WebchatPoppySigningKeyRotate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":            "WebchatPoppySigningKeyRotate",
+		"customer_id":     a.CustomerID,
+		"username":        a.DisplayName(),
+		"poppy_id":        poppyID,
+		"revoke_previous": revokePrevious,
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	if _, err := h.poppyGet(ctx, a.CustomerID, poppyID); err != nil {
+		return nil, err
+	}
+
+	res, err := h.reqHandler.WebchatV1PoppySigningKeyRotate(ctx, a.CustomerID, poppyID, revokePrevious)
+	if err != nil {
+		log.Errorf("Could not rotate the signing key. err: %v", err)
+		return nil, err
+	}
+	log.Infof("Rotated the signing key. kid: %s", res.KID)
+
+	return res, nil
+}
+
+// WebchatPoppyGrantsRevoke sends a request to webchat-manager to end every sign-in of the poppy.
+func (h *serviceHandler) WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "WebchatPoppyGrantsRevoke",
+		"customer_id": a.CustomerID,
+		"username":    a.DisplayName(),
+		"poppy_id":    poppyID,
+	})
+
+	if err := h.poppyAllowed(ctx, a); err != nil {
+		log.Infof("The caller is not allowed. err: %v", err)
+		return nil, err
+	}
+
+	if _, err := h.poppyGet(ctx, a.CustomerID, poppyID); err != nil {
+		return nil, err
+	}
+
+	res, err := h.reqHandler.WebchatV1PoppyGrantsRevoke(ctx, a.CustomerID, poppyID)
+	if err != nil {
+		log.Errorf("Could not revoke the grants. err: %v", err)
+		return nil, err
+	}
+	log.Infof("Revoked the grants. count: %d", res.Revoked)
+
+	return res, nil
 }

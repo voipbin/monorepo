@@ -25,6 +25,7 @@ create table webchat_poppy_grants(
 );
 create index idx_webchat_poppy_grants_tm_expire on webchat_poppy_grants(tm_expire);
 create index idx_webchat_poppy_grants_tm_revoke on webchat_poppy_grants(tm_revoke);
+create index idx_webchat_poppy_grants_poppy_id_tm_revoke on webchat_poppy_grants(poppy_id, tm_revoke);
 
 create table webchat_poppy_authorization_codes(
   code_hash binary(32),

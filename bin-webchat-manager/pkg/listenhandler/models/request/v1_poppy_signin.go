@@ -1,5 +1,7 @@
 package request
 
+import "github.com/gofrs/uuid"
+
 // V1DataPoppiesIDTokensPost is
 // v1 data type request struct for
 // /v1/poppies/<poppy-id>/tokens POST
@@ -62,4 +64,19 @@ type V1DataPoppiesIDRefreshTokensPost struct {
 	RefreshToken string   `json:"refresh_token,omitempty"`
 	ClientID     string   `json:"client_id,omitempty"`
 	Scopes       []string `json:"scopes,omitempty"`
+}
+
+// V1DataPoppiesIDSigningKeysRotatePost is
+// v1 data type request struct for
+// /v1/poppies/<poppy-id>/signing-keys/rotate POST
+type V1DataPoppiesIDSigningKeysRotatePost struct {
+	CustomerID     uuid.UUID `json:"customer_id"`
+	RevokePrevious bool      `json:"revoke_previous,omitempty"`
+}
+
+// V1DataPoppiesIDGrantsRevokePost is
+// v1 data type request struct for
+// /v1/poppies/<poppy-id>/grants/revoke POST
+type V1DataPoppiesIDGrantsRevokePost struct {
+	CustomerID uuid.UUID `json:"customer_id"`
 }

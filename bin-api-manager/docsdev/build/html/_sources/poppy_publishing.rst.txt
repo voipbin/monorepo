@@ -73,6 +73,8 @@ These routes are served on the API host and take no VoIPBin credentials. Once si
 
 The issuer of a Poppy is ``https://<api host>/poppies/{slug}``.
 
+The key set can hold more than one key. A new key signs as soon as the customer rotates it, so a verifier that meets an unknown ``kid`` has to read the key set again.
+
 Issuer metadata
 +++++++++++++++
 .. code::

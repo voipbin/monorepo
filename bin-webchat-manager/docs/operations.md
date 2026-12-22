@@ -58,3 +58,11 @@ bin-webchat-manager deploys via Komodo (VOIP-1347 Tier 1 rollout, following the 
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
 | `POPPY_ENCRYPTION_KEYS` | Keys the issuer signing keys are encrypted with: `<version>:<base64 of 32 bytes>[,...]`. The highest version encrypts new keys, keep the earlier ones. Unset, empty or an unresolved placeholder: the service starts, and turning sign-in on and signing are refused. A value that is not a valid list stops the start | empty |
 | `API_PUBLIC_BASE_URL` | Public address of the API. The issuers of the Poppy configurations are `<address>/poppies/<slug>`. It has to be an `https` address on port 443 without path, otherwise Poppy configurations can not be verified or served | `https://api.voipbin.net` |
+
+## Changing the Poppy Encryption Key
+
+1. Add the new version to `POPPY_ENCRYPTION_KEYS` and keep the earlier one. Deploy every replica in one go.
+2. Run `webchat-control poppy-key reencrypt`. It needs `DATABASE_DSN` and `POPPY_ENCRYPTION_KEYS`, prints the number of keys per version and exits non-zero when a key could not be moved.
+3. When no key is left on the earlier version, remove it from the list.
+
+While replicas hold different lists, a signing key created in that window (sign-in turned on for the first time, or a rotation) is stored under the version of the replica that created it. A replica without that version can not sign with it and answers the token request with `temporarily_unavailable`; an authorization or device code used in that request may be consumed, so the sign-in has to be started again. A refresh token can be sent again within 60 seconds.

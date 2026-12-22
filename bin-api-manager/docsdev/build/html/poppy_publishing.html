@@ -744,6 +744,7 @@
 </table>
 </div>
 <p>The issuer of a Poppy is <code class="docutils literal notranslate"><span class="pre">https://&lt;api</span> <span class="pre">host&gt;/poppies/{slug}</span></code>.</p>
+<p>The key set can hold more than one key. A new key signs as soon as the customer rotates it, so a verifier that meets an unknown <code class="docutils literal notranslate"><span class="pre">kid</span></code> has to read the key set again.</p>
 <section id="issuer-metadata">
 <h3>Issuer metadata<a class="headerlink" href="#issuer-metadata" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/.well-known/oauth-authorization-server/poppies/acme-support&#39;

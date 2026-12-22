@@ -45,10 +45,15 @@ type DBHandler interface {
 	// Poppy signing key operations
 	PoppyKeyCreate(ctx context.Context, k *signin.Key) error
 	PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*signin.Key, error)
+	PoppyKeyListAll(ctx context.Context) ([]*signin.Key, error)
+	PoppyKeyDelete(ctx context.Context, ids []uuid.UUID) error
+	PoppyKeyUpdateEncryption(ctx context.Context, id uuid.UUID, oldVersion int, ciphertext []byte, version int) (bool, error)
+	PoppyKeyCleanup(ctx context.Context, supersededBefore time.Time, deletedBefore time.Time) error
 
 	// Poppy grant store operations
 	SigninGrantGet(ctx context.Context, id uuid.UUID) (*signin.Grant, error)
 	SigninGrantRevoke(ctx context.Context, id uuid.UUID) error
+	SigninGrantRevokeByPoppy(ctx context.Context, poppyID uuid.UUID) (int64, error)
 	SigninAuthorizationCodeCreate(ctx context.Context, g *signin.Grant, c *signin.AuthorizationCode) error
 	SigninAuthorizationCodeGet(ctx context.Context, codeHash []byte) (*signin.AuthorizationCode, error)
 	SigninDeviceCodeCreate(ctx context.Context, c *signin.DeviceCode) error

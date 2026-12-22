@@ -751,6 +751,71 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <p>Sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code>. These are settings only: sign-in is not offered to personal agents yet, and turning the setting on or off does not change the documents you publish.</p>
 <p>The <code class="docutils literal notranslate"><span class="pre">slug</span></code> cannot be changed. A body that contains a <code class="docutils literal notranslate"><span class="pre">slug</span></code> key, in any letter case and with any value, is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">SLUG_NOT_CHANGEABLE</span></code>. Read-only fields such as <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">customer_id</span></code>, <code class="docutils literal notranslate"><span class="pre">domain_status</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_domain_check</span></code> are ignored if you send them.</p>
 </section>
+<section id="rotate-the-signing-key">
+<h2>Rotate the signing key<a class="headerlink" href="#rotate-the-signing-key" title="Link to this heading">¶</a></h2>
+<p>The issuer signs access tokens with a signing key that the Poppy gets when sign-in is turned on. Replace it with:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/signing_key_rotate?token=&lt;your-token&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data &#39;{&quot;revoke_previous&quot;: false}&#39;
+
+{&quot;kid&quot;: &quot;NzbLsXh8uDCcd-6MNwXF4W_7noWXFZAfHkxZsRGC9Xs&quot;}
+</pre></div>
+</div>
+<ul class="simple">
+<li><p>The new key signs at once. A verifier that meets an unknown <code class="docutils literal notranslate"><span class="pre">kid</span></code> has to read the key set again.</p></li>
+<li><p>Without <code class="docutils literal notranslate"><span class="pre">revoke_previous</span></code> the earlier key stays in the key set for 25 hours, so tokens signed with it keep verifying. A Poppy holds at most 10 keys this way.</p></li>
+<li><p>With <code class="docutils literal notranslate"><span class="pre">&quot;revoke_previous&quot;:</span> <span class="pre">true</span></code> the earlier keys are removed at once. Use it when a key has leaked. Tokens signed with a removed key no longer verify against the key set; a verifier that caches the key set can accept them until its cache expires. Refresh tokens stay valid, so an agent gets a new access token with its next refresh.</p></li>
+</ul>
+<p>Keys are not rotated on a schedule. The request body is optional. The call works while the Poppy is inactive.</p>
+</section>
+<section id="end-every-sign-in">
+<h2>End every sign-in<a class="headerlink" href="#end-every-sign-in" title="Link to this heading">¶</a></h2>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/grants_revoke?token=&lt;your-token&gt;&#39;
+
+{&quot;revoked&quot;: 12}
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">revoked</span></code> is the number of sign-ins ended. From the next request on, their refresh tokens are refused, and so is a code that was not exchanged yet. An access token that was already issued is a valid JWT until it expires, at most one hour. The call changes no setting, so while sign-in is on a user can sign in again: turn sign-in off first and then revoke.</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 28.0%" />
+<col style="width: 24.0%" />
+<col style="width: 24.0%" />
+<col style="width: 24.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled:</span> <span class="pre">false</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">inactive</span></code></p></th>
+<th class="head"><p><code class="docutils literal notranslate"><span class="pre">grants_revoke</span></code></p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>New sign-in</p></td>
+<td><p>refused</p></td>
+<td><p>refused</p></td>
+<td><p>possible while sign-in is on</p></td>
+</tr>
+<tr class="row-odd"><td><p>Refresh of an existing sign-in</p></td>
+<td><p>keeps working</p></td>
+<td><p>refused</p></td>
+<td><p>refused</p></td>
+</tr>
+<tr class="row-even"><td><p>Token, revocation and key set routes</p></td>
+<td><p>answer</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">404</span></code></p></td>
+<td><p>answer</p></td>
+</tr>
+<tr class="row-odd"><td><p>Existing sign-ins</p></td>
+<td><p>kept</p></td>
+<td><p>kept, they work again after <code class="docutils literal notranslate"><span class="pre">active</span></code></p></td>
+<td><p>ended for good</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="what-you-publish-on-your-own-domain">
 <h2>What you publish on your own domain<a class="headerlink" href="#what-you-publish-on-your-own-domain" title="Link to this heading">¶</a></h2>
 <p>A personal agent finds your company through two documents that you publish on your own domain, not on VoIPBin:</p>
@@ -775,7 +840,9 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_NAME_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_RESERVED</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_ORGANIZATION_NAME_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_AGENT_DESCRIPTION_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_DOMAINS_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_STATUS_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_BLOCKED_CLIENT_IDS_INVALID</span></code> (400): the value of the named field is not accepted.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_SOURCE_REQUIRED</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_SCOPES_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID</span></code> (400): a sign-in setting is not accepted, or sign-in would be on without a source number.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (400): the source number is not an active <code class="docutils literal notranslate"><span class="pre">normal</span></code> number of your own.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_NOT_CONFIGURED</span></code> (409): sign-in is not available on this deployment, so it can not be turned on.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_NOT_CONFIGURED</span></code> (409): sign-in is not available on this deployment, so it can not be turned on and the signing key can not be rotated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGNING_KEY_NOT_FOUND</span></code> (409): the Poppy has no signing key to rotate. It gets one when sign-in is turned on.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGNING_KEY_LIMIT</span></code> (409): the Poppy holds 10 signing keys. Rotate with <code class="docutils literal notranslate"><span class="pre">revoke_previous</span></code>, or wait until earlier keys are removed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_UPDATE_CONFLICT</span></code> (503): the Poppy was changed at the same time. Send the request again.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_PAGE_TOKEN_INVALID</span></code> (400): the <code class="docutils literal notranslate"><span class="pre">page_token</span></code> is not a valid timestamp.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_ALREADY_EXISTS</span></code> (409): the slug is taken.</p></li>
@@ -845,6 +912,8 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <li><a class="reference internal" href="#create-a-poppy">Create a Poppy</a></li>
 <li><a class="reference internal" href="#list-get-and-delete">List, get and delete</a></li>
 <li><a class="reference internal" href="#update-a-poppy">Update a Poppy</a></li>
+<li><a class="reference internal" href="#rotate-the-signing-key">Rotate the signing key</a></li>
+<li><a class="reference internal" href="#end-every-sign-in">End every sign-in</a></li>
 <li><a class="reference internal" href="#what-you-publish-on-your-own-domain">What you publish on your own domain</a></li>
 <li><a class="reference internal" href="#errors">Errors</a></li>
 </ul>

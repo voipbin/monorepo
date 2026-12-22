@@ -1,4 +1,4 @@
-package main
+package keyhandler
 
 import (
 	"encoding/base64"
@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func Test_newPoppyCrypto(t *testing.T) {
+func Test_NewCryptoFromEnv(t *testing.T) {
 	valid := "1:" + base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32)))
 
 	tests := []struct {
@@ -24,9 +24,9 @@ func Test_newPoppyCrypto(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv(envPoppyEncryptionKeys, tt.value)
+			t.Setenv(EnvEncryptionKeys, tt.value)
 
-			res, err := newPoppyCrypto()
+			res, err := NewCryptoFromEnv()
 			if (err != nil) != tt.expectErr {
 				t.Fatalf("Wrong error. got: %v", err)
 			}

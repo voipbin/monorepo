@@ -13,6 +13,7 @@ import (
 	"monorepo/bin-common-handler/pkg/utilhandler"
 	fmflow "monorepo/bin-flow-manager/models/flow"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	wcsignin "monorepo/bin-webchat-manager/models/signin"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
@@ -97,6 +98,14 @@ func Test_WebchatPoppy_notAllowed(t *testing.T) {
 		},
 		"delete": func(h *serviceHandler, a *auth.AuthIdentity) error {
 			_, err := h.WebchatPoppyDelete(context.Background(), a, poppyID)
+			return err
+		},
+		"signing key rotate": func(h *serviceHandler, a *auth.AuthIdentity) error {
+			_, err := h.WebchatPoppySigningKeyRotate(context.Background(), a, poppyID, true)
+			return err
+		},
+		"grants revoke": func(h *serviceHandler, a *auth.AuthIdentity) error {
+			_, err := h.WebchatPoppyGrantsRevoke(context.Background(), a, poppyID)
 			return err
 		},
 	}
@@ -621,6 +630,42 @@ func Test_WebchatPoppyDelete(t *testing.T) {
 			}
 			if !reflect.DeepEqual(res, tt.expectRes) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
+			}
+		})
+	}
+}
+
+// Test_WebchatPoppy_signInAdmin verifies that the administration calls reach webchat-manager only
+// for a configuration of the customer.
+func Test_WebchatPoppy_signInAdmin(t *testing.T) {
+	a := poppyAgent(poppyCustomerID, amagent.PermissionCustomerManager)
+	ctx := context.Background()
+
+	for name, record := range map[string]*wcpoppy.Poppy{
+		"own":              poppyRecord(poppyCustomerID),
+		"another customer": poppyRecord(poppyOtherCustomerID),
+	} {
+		t.Run(name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			h, mockReq, _ := poppyHandler(mc)
+			own := record.CustomerID == poppyCustomerID
+
+			mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(record, nil).Times(2)
+			if own {
+				mockReq.EXPECT().WebchatV1PoppySigningKeyRotate(ctx, poppyCustomerID, poppyID, true).Return(&wcsignin.KeyRotation{KID: "k"}, nil)
+				mockReq.EXPECT().WebchatV1PoppyGrantsRevoke(ctx, poppyCustomerID, poppyID).Return(&wcsignin.GrantsRevocation{Revoked: 2}, nil)
+			}
+
+			rotation, errRotate := h.WebchatPoppySigningKeyRotate(ctx, a, poppyID, true)
+			revocation, errRevoke := h.WebchatPoppyGrantsRevoke(ctx, a, poppyID)
+			if !own {
+				if !errors.Is(errRotate, serviceerrors.ErrNotFound) || !errors.Is(errRevoke, serviceerrors.ErrNotFound) {
+					t.Errorf("Wrong errors. got: %v, %v", errRotate, errRevoke)
+				}
+				return
+			}
+			if errRotate != nil || errRevoke != nil || rotation.KID != "k" || revocation.Revoked != 2 {
+				t.Errorf("Wrong results. got: %v, %v, %v, %v", rotation, errRotate, revocation, errRevoke)
 			}
 		})
 	}

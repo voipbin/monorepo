@@ -1780,6 +1780,8 @@ type RequestHandler interface {
 	WebchatV1PoppyDelete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyDocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 	WebchatV1PoppyDomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.DomainCheckResult, error)
+	WebchatV1PoppySigningKeyRotate(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error)
+	WebchatV1PoppyGrantsRevoke(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error)
 	WebchatV1PoppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error)
 
 	// webchat-manager poppy sign-in
