@@ -64,6 +64,34 @@ func parsePoppyFlowID(v *string) (uuid.UUID, *cerrors.VoipbinError) {
 	return res, nil
 }
 
+// poppySignInChange returns the sign-in settings of the request. A field that is omitted or null
+// stays nil: the stored value is kept.
+func poppySignInChange(req *openapi_server.PutPoppiesIdJSONBody) wcpoppy.SignInChange {
+	res := wcpoppy.SignInChange{
+		Enabled:        req.SignInEnabled,
+		SourceNumber:   req.SignInSourceNumber,
+		DailySendLimit: req.SignInDailySendLimit,
+	}
+
+	if req.SignInScopes != nil {
+		scopes := make([]wcpoppy.Scope, 0, len(*req.SignInScopes))
+		for _, s := range *req.SignInScopes {
+			scopes = append(scopes, wcpoppy.Scope{
+				Name:        s.Name,
+				Description: s.Description,
+				Risk:        wcpoppy.ScopeRisk(s.Risk),
+				ScopeHints: wcpoppy.ScopeHints{
+					Changes:      wcpoppy.ScopeChanges(s.ScopeHints.Changes),
+					PersonalData: s.ScopeHints.PersonalData,
+				},
+			})
+		}
+		res.Scopes = &scopes
+	}
+
+	return res
+}
+
 func derefStrings(v *[]string) []string {
 	if v == nil {
 		return nil
@@ -275,6 +303,7 @@ func (h *server) PutPoppiesId(c *gin.Context, id openapi_types.UUID) {
 		messageFlowID,
 		status,
 		req.BlockedClientIds,
+		poppySignInChange(&req),
 	)
 	if err != nil {
 		log.Errorf("Could not update the poppy. err: %v", err)

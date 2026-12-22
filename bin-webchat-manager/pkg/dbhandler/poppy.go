@@ -27,12 +27,7 @@ func (h *handler) poppyGetFromRow(row *sql.Rows) (*poppy.Poppy, error) {
 		return nil, fmt.Errorf("could not scan the row. poppyGetFromRow. err: %w", err)
 	}
 
-	if res.Domains == nil {
-		res.Domains = []string{}
-	}
-	if res.BlockedClientIDs == nil {
-		res.BlockedClientIDs = []string{}
-	}
+	res.Normalize()
 
 	return res, nil
 }
@@ -101,6 +96,7 @@ func (h *handler) poppyGetFromCache(ctx context.Context, id uuid.UUID) (*poppy.P
 	if err != nil {
 		return nil, err
 	}
+	res.Normalize() // an entry written by an earlier instance lacks the later fields
 
 	return res, nil
 }
@@ -262,6 +258,50 @@ func (h *handler) PoppyUpdate(ctx context.Context, id uuid.UUID, fields map[popp
 
 	_ = h.poppyUpdateToCache(ctx, id)
 	return nil
+}
+
+// PoppyUpdateIfUnchanged updates the fields only if the poppy was not changed since it was read:
+// baseTMUpdate is the tm_update of that read (nil when it was never updated). It returns false when
+// nothing was written because the poppy was changed or deleted.
+func (h *handler) PoppyUpdateIfUnchanged(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, fields map[poppy.Field]any) (bool, error) {
+	fields[poppy.FieldTMUpdate] = h.utilHandler.TimeNow()
+
+	tmpFields, err := commondatabasehandler.PrepareFields(fields)
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateIfUnchanged: prepare fields failed: %w", err)
+	}
+
+	q := squirrel.Update(webchatPoppiesTable).
+		SetMap(tmpFields).
+		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
+		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
+		PlaceholderFormat(squirrel.Question)
+
+	if baseTMUpdate == nil {
+		q = q.Where(squirrel.Eq{string(poppy.FieldTMUpdate): nil})
+	} else {
+		q = q.Where(squirrel.Eq{string(poppy.FieldTMUpdate): *baseTMUpdate})
+	}
+
+	sqlStr, args, err := q.ToSql()
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateIfUnchanged: build SQL failed: %w", err)
+	}
+
+	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateIfUnchanged: exec failed: %w", err)
+	}
+
+	// tm_update always changes to the time of this write, so a matching row is counted as affected
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("PoppyUpdateIfUnchanged: could not get the affected rows: %w", err)
+	}
+
+	_ = h.poppyUpdateToCache(ctx, id)
+
+	return affected > 0, nil
 }
 
 // PoppyDelete soft-deletes the poppy. A poppy that is already deleted keeps its first deletion time.

@@ -34,9 +34,11 @@ put:
   description: |
     Updates a Poppy configuration and returns the updated resource.
 
-    The descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. Changing `domains` resets `domain_status` to `unverified`, so send the current `domains` when editing other fields.
+    The descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. A change of `domains`, or of the organization name or description the published documents carry (the name is used when `organization_name` is empty), resets `domain_status` to `unverified`, so send the current values when editing other fields.
 
     `status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.
+
+    The sign-in settings (`sign_in_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Sign-in can be turned on only with a source number, which must be an active number of the customer.
 
     The `slug` cannot be changed: a body that contains a `slug` key (any case, any value) is rejected with 400. Read-only and unknown keys are ignored.
   tags:
@@ -95,6 +97,23 @@ put:
               items:
                 type: string
                 example: "https://agent.example.org/client.json"
+            sign_in_enabled:
+              type: boolean
+              description: "Optional. Turns sign-in on or off. It needs a source number. Omitting it keeps the stored value."
+              example: false
+            sign_in_source_number:
+              type: string
+              description: "Optional. Number of the customer that sends the sign-in codes, E.164, an active number of the customer. An empty string clears it; omitting it keeps the stored value."
+              example: "+15551234567"
+            sign_in_scopes:
+              type: array
+              description: "Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list."
+              items:
+                $ref: '#/components/schemas/WebchatManagerPoppyScope'
+            sign_in_daily_send_limit:
+              type: integer
+              description: "Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value."
+              example: 300
           required:
             - name
   responses:

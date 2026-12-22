@@ -7403,18 +7403,18 @@ func (mr *MockServiceHandlerMockRecorder) WebchatPoppyList(ctx, a, size, token a
 }
 
 // WebchatPoppyUpdate mocks base method.
-func (m *MockServiceHandler) WebchatPoppyUpdate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID, status *poppy1.Status, blockedClientIDs *[]string) (*poppy1.WebhookMessage, error) {
+func (m *MockServiceHandler) WebchatPoppyUpdate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID, status *poppy1.Status, blockedClientIDs *[]string, signIn poppy1.SignInChange) (*poppy1.WebhookMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "WebchatPoppyUpdate", ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	ret := m.ctrl.Call(m, "WebchatPoppyUpdate", ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
 	ret0, _ := ret[0].(*poppy1.WebhookMessage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // WebchatPoppyUpdate indicates an expected call of WebchatPoppyUpdate.
-func (mr *MockServiceHandlerMockRecorder) WebchatPoppyUpdate(ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyUpdate(ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyUpdate", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyUpdate), ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyUpdate", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyUpdate), ctx, a, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
 }
 
 // WebchatSessionCreate mocks base method.

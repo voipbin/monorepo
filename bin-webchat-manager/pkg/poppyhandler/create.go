@@ -83,6 +83,9 @@ func (h *poppyHandler) Create(
 		DomainStatus: poppy.DomainStatusUnverified,
 
 		BlockedClientIDs: []string{},
+
+		SignInScopes:         []poppy.Scope{},
+		SignInDailySendLimit: poppy.DefaultSignInDailyLimit,
 	}
 
 	if errCreate := h.db.PoppyCreate(ctx, p); errCreate != nil {

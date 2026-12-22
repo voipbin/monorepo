@@ -89,7 +89,7 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"renamed","session_flow_id":"00000000-0000-0000-0000-000000000000","message_flow_id":"00000000-0000-0000-0000-000000000000","status":"inactive","blocked_client_ids":["client-a"]}`,
 			responseData:   poppyResponse,
 			call: func(h *requestHandler) (any, error) {
-				return h.WebchatV1PoppyUpdate(context.Background(), customerID, poppyID, "renamed", "", "", nil, uuid.Nil, uuid.Nil, &inactive, &blocked)
+				return h.WebchatV1PoppyUpdate(context.Background(), customerID, poppyID, "renamed", "", "", nil, uuid.Nil, uuid.Nil, &inactive, &blocked, wcpoppy.SignInChange{})
 			},
 			expectRes: poppyWant,
 		},
@@ -102,7 +102,7 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"renamed","session_flow_id":"00000000-0000-0000-0000-000000000000","message_flow_id":"00000000-0000-0000-0000-000000000000"}`,
 			responseData:   poppyResponse,
 			call: func(h *requestHandler) (any, error) {
-				return h.WebchatV1PoppyUpdate(context.Background(), customerID, poppyID, "renamed", "", "", nil, uuid.Nil, uuid.Nil, nil, nil)
+				return h.WebchatV1PoppyUpdate(context.Background(), customerID, poppyID, "renamed", "", "", nil, uuid.Nil, uuid.Nil, nil, nil, wcpoppy.SignInChange{})
 			},
 			expectRes: poppyWant,
 		},
@@ -115,7 +115,7 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"renamed","session_flow_id":"00000000-0000-0000-0000-000000000000","message_flow_id":"00000000-0000-0000-0000-000000000000","blocked_client_ids":[]}`,
 			responseData:   poppyResponse,
 			call: func(h *requestHandler) (any, error) {
-				return h.WebchatV1PoppyUpdate(context.Background(), customerID, poppyID, "renamed", "", "", nil, uuid.Nil, uuid.Nil, nil, &empty)
+				return h.WebchatV1PoppyUpdate(context.Background(), customerID, poppyID, "renamed", "", "", nil, uuid.Nil, uuid.Nil, nil, &empty, wcpoppy.SignInChange{})
 			},
 			expectRes: poppyWant,
 		},

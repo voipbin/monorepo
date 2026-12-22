@@ -21,6 +21,7 @@ import (
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
 	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
+	"monorepo/bin-webchat-manager/pkg/signinhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
 
@@ -39,6 +40,7 @@ type testMocks struct {
 	session *sessionhandler.MockSessionHandler
 	message *messagehandler.MockMessageHandler
 	poppy   *poppyhandler.MockPoppyHandler
+	signin  *signinhandler.MockSigninHandler
 }
 
 func newTestHandler(mc *gomock.Controller) (*listenHandler, *testMocks) {
@@ -48,6 +50,7 @@ func newTestHandler(mc *gomock.Controller) (*listenHandler, *testMocks) {
 		session: sessionhandler.NewMockSessionHandler(mc),
 		message: messagehandler.NewMockMessageHandler(mc),
 		poppy:   poppyhandler.NewMockPoppyHandler(mc),
+		signin:  signinhandler.NewMockSigninHandler(mc),
 	}
 	h := &listenHandler{
 		sockHandler:    m.sock,
@@ -55,6 +58,7 @@ func newTestHandler(mc *gomock.Controller) (*listenHandler, *testMocks) {
 		sessionHandler: m.session,
 		messageHandler: m.message,
 		poppyHandler:   m.poppy,
+		signinHandler:  m.signin,
 	}
 	return h, m
 }
@@ -212,14 +216,15 @@ func Test_NewListenHandler(t *testing.T) {
 	mockSession := sessionhandler.NewMockSessionHandler(mc)
 	mockMessage := messagehandler.NewMockMessageHandler(mc)
 	mockPoppy := poppyhandler.NewMockPoppyHandler(mc)
+	mockSignin := signinhandler.NewMockSigninHandler(mc)
 
-	res := NewListenHandler(mockSock, mockWidget, mockSession, mockMessage, mockPoppy)
+	res := NewListenHandler(mockSock, mockWidget, mockSession, mockMessage, mockPoppy, mockSignin)
 
 	h, ok := res.(*listenHandler)
 	if !ok {
 		t.Fatalf("Wrong type. got: %T", res)
 	}
-	if h.sockHandler != mockSock || h.widgetHandler != mockWidget || h.sessionHandler != mockSession || h.messageHandler != mockMessage || h.poppyHandler != mockPoppy {
+	if h.sockHandler != mockSock || h.widgetHandler != mockWidget || h.sessionHandler != mockSession || h.messageHandler != mockMessage || h.poppyHandler != mockPoppy || h.signinHandler != mockSignin {
 		t.Errorf("handlers are not wired to the given instances")
 	}
 	if h.utilHanlder == nil {

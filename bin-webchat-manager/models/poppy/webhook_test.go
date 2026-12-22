@@ -42,6 +42,11 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 				TMDomainCheck:    &tmCheck,
 				BlockedClientIDs: []string{"https://agent.example.com/client.json"},
 				TMCreate:         &tmCreate,
+
+				SignInEnabled:        true,
+				SignInSourceNumber:   "+15550100",
+				SignInScopes:         []Scope{{Name: "orders.read"}},
+				SignInDailySendLimit: 50,
 			},
 
 			expectRes: &WebhookMessage{
@@ -61,6 +66,11 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 				TMDomainCheck:    &tmCheck,
 				BlockedClientIDs: []string{"https://agent.example.com/client.json"},
 				TMCreate:         &tmCreate,
+
+				SignInEnabled:        true,
+				SignInSourceNumber:   "+15550100",
+				SignInScopes:         []Scope{{Name: "orders.read"}},
+				SignInDailySendLimit: 50,
 			},
 		},
 		{
@@ -82,6 +92,7 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 				MessageFlowID:    "00000000-0000-0000-0000-000000000000",
 				DomainStatus:     DomainStatusUnverified,
 				BlockedClientIDs: []string{},
+				SignInScopes:     []Scope{},
 			},
 		},
 	}

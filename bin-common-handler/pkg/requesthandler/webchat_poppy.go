@@ -58,9 +58,19 @@ func (r *requestHandler) WebchatV1PoppyCreate(
 
 // WebchatV1PoppyGet sends a request to webchat-manager to get the poppy of the customer.
 func (r *requestHandler) WebchatV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error) {
+	return r.webchatPoppyGet(ctx, id, &wcrequest.V1DataPoppiesIDGet{CustomerID: customerID})
+}
+
+// WebchatV1PoppyGetFresh is WebchatV1PoppyGet on the stored row instead of a cached one. An earlier
+// webchat-manager ignores the request and may answer from its cache.
+func (r *requestHandler) WebchatV1PoppyGetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error) {
+	return r.webchatPoppyGet(ctx, id, &wcrequest.V1DataPoppiesIDGet{CustomerID: customerID, Fresh: true})
+}
+
+func (r *requestHandler) webchatPoppyGet(ctx context.Context, id uuid.UUID, data *wcrequest.V1DataPoppiesIDGet) (*wcpoppy.Poppy, error) {
 	uri := fmt.Sprintf("/v1/poppies/%s", id)
 
-	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDGet{CustomerID: customerID})
+	m, err := json.Marshal(data)
 	if err != nil {
 		return nil, err
 	}
@@ -120,7 +130,8 @@ func (r *requestHandler) WebchatV1PoppyList(ctx context.Context, pageToken strin
 }
 
 // WebchatV1PoppyUpdate sends a request to webchat-manager to update the poppy.
-// The slug can not be changed. A nil status or blockedClientIDs keeps the stored value.
+// The slug can not be changed. A nil status or blockedClientIDs keeps the stored value, and so does a
+// nil field of signIn.
 func (r *requestHandler) WebchatV1PoppyUpdate(
 	ctx context.Context,
 	customerID uuid.UUID,
@@ -133,6 +144,7 @@ func (r *requestHandler) WebchatV1PoppyUpdate(
 	messageFlowID uuid.UUID,
 	status *wcpoppy.Status,
 	blockedClientIDs *[]string,
+	signIn wcpoppy.SignInChange,
 ) (*wcpoppy.Poppy, error) {
 	uri := fmt.Sprintf("/v1/poppies/%s", id)
 
@@ -146,6 +158,11 @@ func (r *requestHandler) WebchatV1PoppyUpdate(
 		MessageFlowID:    messageFlowID,
 		Status:           status,
 		BlockedClientIDs: blockedClientIDs,
+
+		SignInEnabled:        signIn.Enabled,
+		SignInSourceNumber:   signIn.SourceNumber,
+		SignInScopes:         signIn.Scopes,
+		SignInDailySendLimit: signIn.DailySendLimit,
 	}
 
 	m, err := json.Marshal(data)
