@@ -3,6 +3,7 @@ package server
 import (
 	"mime"
 	"net/http"
+	"time"
 
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	"monorepo/bin-api-manager/pkg/servicehandler"
@@ -25,6 +26,11 @@ const (
 // PoppyPublicServer serves the unauthenticated issuer routes of Poppy.
 type PoppyPublicServer struct {
 	serviceHandler servicehandler.ServiceHandler
+
+	// deadline of a write of an event stream and the delay after which a blocked write closes its
+	// connection. A zero value is the default.
+	streamWriteTimeout time.Duration
+	streamStallTimeout time.Duration
 }
 
 // NewPoppyPublicServer creates the server of the public Poppy issuer routes.

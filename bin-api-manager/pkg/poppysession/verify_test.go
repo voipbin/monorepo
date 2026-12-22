@@ -107,6 +107,15 @@ func Test_Verify_accepted(t *testing.T) {
 			if strings.Contains(tt.name, "agent_id") {
 				expectAgent = "agent-7"
 			}
+			// the expiry is the exp of the delegation, which is in the future and at most 24 hours away
+			if life := res.DelegationExpiry.Sub(a.clock()); life <= 0 || life > poppy.DelegationMax {
+				t.Errorf("Wrong delegation expiry. got: %v", res.DelegationExpiry)
+			}
+			if strings.Contains(tt.name, "24 hours") && !res.DelegationExpiry.Equal(a.clock().Add(poppy.DelegationMax).Truncate(time.Second)) {
+				t.Errorf("Wrong delegation expiry. expect: %v, got: %v", a.clock().Add(poppy.DelegationMax), res.DelegationExpiry)
+			}
+			res.DelegationExpiry = time.Time{}
+
 			expect := &Claims{ClientID: testClientID, UserID: "user-1", SessionID: "sid-1", AgentID: expectAgent}
 			if !reflect.DeepEqual(res, expect) {
 				t.Errorf("Wrong match. expect: %v, got: %v", expect, res)

@@ -92,7 +92,7 @@ Public endpoints (no authentication required):
 - `GET /.well-known/oauth-authorization-server/poppies/:slug`, `POST /poppies/:slug/token`,
   `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
   Poppy issuer routes, registered on the engine without the `/v1.0` prefix in `server/poppy_public.go`
-  (`RegisterRoutes`) and covered by one `poppy_public` rate limit middleware. The six conversation routes are registered in `server/poppy_conversation.go` (`RegisterConversationRoutes`) under the `poppy_conversation` tier; the `Poppy-Session` header is verified by `pkg/poppysession` and the agent's key set is cached in Redis. A slug that does not serve
+  (`RegisterRoutes`) and covered by one `poppy_public` rate limit middleware. The six conversation routes are registered in `server/poppy_conversation.go` (`RegisterConversationRoutes`) under the `poppy_conversation` tier; the `Poppy-Session` header is verified by `pkg/poppysession` and the agent's key set is cached in Redis. The events route also answers as a server-sent event stream (`server/poppy_stream.go`, `pkg/servicehandler/poppy_stream.go`), which polls the event read once a second; the server is built by `server.NewHTTPServer`, whose `ConnContext` keeps the connection for the streams. A slug that does not serve
   is answered with `404 RESOURCE_NOT_FOUND`. See [routing.md](routing.md#poppy).
 
 ---

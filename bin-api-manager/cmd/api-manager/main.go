@@ -46,6 +46,10 @@ import (
 const (
 	constSSLPrivFilename = "/tmp/ssl_privkey.pem"
 	constSSLCertFilename = "/tmp/ssl_cert.pem"
+
+	// on termination the open event streams get this long to end, then this long for their last bytes
+	streamStopTimeout = 2 * time.Second
+	streamStopGrace   = 200 * time.Millisecond
 )
 
 //	@title			VoIPBIN project API
@@ -128,7 +132,7 @@ func runDaemon(cmd *cobra.Command, args []string) {
 	sockHandler := sockhandler.NewSockHandler(sock.TypeRabbitMQ, cfg.RabbitMQAddress)
 	sockHandler.Connect()
 
-	run(ctx, sockHandler, db, cache, rateLimiter)
+	stopStreams := run(ctx, sockHandler, db, cache, rateLimiter)
 
 	// Wait for termination signal
 	chSigs := make(chan os.Signal, 1)
@@ -136,6 +140,10 @@ func runDaemon(cmd *cobra.Command, args []string) {
 
 	sig := <-chSigs
 	log.Infof("Terminating api-manager. sig: %v", sig)
+
+	stopCtx, cancel := context.WithTimeout(ctx, streamStopTimeout)
+	defer cancel()
+	stopStreams(stopCtx)
 }
 
 func run(
@@ -144,7 +152,7 @@ func run(
 	db dbhandler.DBHandler,
 	cache cachehandler.CacheHandler,
 	rateLimiter ratelimithandler.RateLimiter,
-) {
+) func(context.Context) {
 	log := logrus.WithField("func", "run")
 
 	cfg := config.Get()
@@ -167,6 +175,11 @@ func run(
 	go runSubscribe(sockHandler, requestHandler, pubsubBroker, queueNamePod)
 	go runListenHTTP(serviceHandler, rateLimiter) //nolint:contextcheck // request contexts come from the gin request; this goroutine has no lifecycle ctx
 
+	// ends the open event streams before the process exits
+	return func(stopCtx context.Context) {
+		serviceHandler.PoppyStreamShutdown(stopCtx)
+		time.Sleep(streamStopGrace)
+	}
 }
 
 func runSubscribe(
@@ -376,7 +389,7 @@ func runListenHTTP(serviceHandler servicehandler.ServiceHandler, rateLimiter rat
 	// api.ApplyRoutes(app)
 
 	logrus.Debug("Starting the api service.")
-	if errAppRun := app.RunTLS(":443", constSSLCertFilename, constSSLPrivFilename); errAppRun != nil {
+	if errAppRun := server.NewHTTPServer(":443", app.Handler()).ListenAndServeTLS(constSSLCertFilename, constSSLPrivFilename); errAppRun != nil {
 		log.Errorf("The api service ended with error. err: %v", errAppRun)
 	}
 }

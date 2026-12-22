@@ -21,6 +21,7 @@ const (
 	HeaderSession    = "Poppy-Session"
 	HeaderVersion    = "Poppy-Version"
 	HeaderAuthorize  = "Authorization"
+	HeaderLastEvent  = "Last-Event-ID"
 	ConversationsURI = "/conversations"
 )
 
@@ -101,6 +102,12 @@ var codeStatus = map[string]int{
 // ErrBusy is returned when this service has no free slot for the lookup of an agent. It is a condition of
 // this service, so it is answered with 503 and never with invalid_session.
 var ErrBusy = errors.New("no free lookup slot")
+
+// ErrStreamLimit is returned when a limit of open event streams is reached. The read is answered as JSON.
+var ErrStreamLimit = errors.New("the limit of open streams is reached")
+
+// ErrStreamStopping is returned when the process stops and opens no new event stream.
+var ErrStreamStopping = errors.New("the process is stopping")
 
 // Error is an answer of the conversation endpoint that follows the error format of the protocol.
 type Error struct {
@@ -197,6 +204,9 @@ type Access struct {
 	UserID    string
 	SessionID string
 	AgentID   string
+
+	// DelegationExpiry is the exp of the delegation of the Session.
+	DelegationExpiry time.Time
 }
 
 // AgentKey is a public key of the key set of an agent.
