@@ -8,6 +8,8 @@ import (
 
 	"github.com/gofrs/uuid"
 
+	commonidentity "monorepo/bin-common-handler/models/identity"
+
 	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/models/signin"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
@@ -134,8 +136,10 @@ func (h *signinHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID
 
 	// the grant ends with the device code until the code is redeemed
 	approved, err := h.db.SigninDeviceCodeApprove(ctx, dc.DeviceCodeHash, &signin.Grant{
-		ID:          h.utilHandler.UUIDCreate(),
-		CustomerID:  p.CustomerID,
+		Identity: commonidentity.Identity{
+			ID:         h.utilHandler.UUIDCreate(),
+			CustomerID: p.CustomerID,
+		},
 		PoppyID:     p.ID,
 		ClientID:    dc.ClientID,
 		PhoneNumber: phoneNumber,

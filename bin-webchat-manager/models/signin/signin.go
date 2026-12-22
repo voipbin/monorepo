@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"github.com/gofrs/uuid"
+
+	commonidentity "monorepo/bin-common-handler/models/identity"
 )
 
 // lifetimes and intervals
@@ -53,8 +55,8 @@ type PublicKey struct {
 
 // Grant is one approval of a user.
 type Grant struct {
-	ID          uuid.UUID  `json:"id" db:"id,uuid"`
-	CustomerID  uuid.UUID  `json:"customer_id" db:"customer_id,uuid"`
+	commonidentity.Identity
+
 	PoppyID     uuid.UUID  `json:"poppy_id" db:"poppy_id,uuid"`
 	ClientID    string     `json:"client_id" db:"client_id"`
 	PhoneNumber string     `json:"phone_number" db:"phone_number"`

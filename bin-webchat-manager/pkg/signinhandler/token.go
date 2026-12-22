@@ -9,6 +9,8 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 
+	commonidentity "monorepo/bin-common-handler/models/identity"
+
 	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/models/signin"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
@@ -160,8 +162,10 @@ func (h *signinHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uui
 	}
 	expire := h.utilHandler.TimeNow().Add(signin.AuthorizationCodeTTL)
 	g := &signin.Grant{
-		ID:          h.utilHandler.UUIDCreate(),
-		CustomerID:  p.CustomerID,
+		Identity: commonidentity.Identity{
+			ID:         h.utilHandler.UUIDCreate(),
+			CustomerID: p.CustomerID,
+		},
 		PoppyID:     p.ID,
 		ClientID:    clientID,
 		PhoneNumber: phoneNumber,
