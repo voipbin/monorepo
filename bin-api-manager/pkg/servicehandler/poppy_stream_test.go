@@ -507,7 +507,7 @@ func Test_PoppyConversationEventStream_limits(t *testing.T) {
 }
 
 func Test_poppyStreamSettings_defaults(t *testing.T) {
-	expect := poppyStreamSettings{lifetime: 5 * time.Minute, idle: 15 * time.Second, limit: 256, limitPerClient: 64, limitPerConversation: 4}
+	expect := poppyStreamSettings{lifetime: 5 * time.Minute, idle: 15 * time.Second, limit: 256, limitPerClient: 64, limitPerConversation: 4, recheck: 30 * time.Second}
 	if got := (poppyStreamSettings{}).withDefaults(); !reflect.DeepEqual(got, expect) {
 		t.Errorf("Wrong match. expect: %v, got: %v", expect, got)
 	}
@@ -577,7 +577,7 @@ func Test_PoppyConversationAccess_delegationExpiry(t *testing.T) {
 	h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 	ctx := context.Background()
 
-	mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(state, nil)
+	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(state, nil)
 	mockSession.EXPECT().Verify(ctx, gomock.Any()).Return(&poppysession.Claims{ClientID: testPoppyClientID, UserID: "user-1", SessionID: "sid-1", DelegationExpiry: expiry}, nil)
 
 	res, err := h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput())

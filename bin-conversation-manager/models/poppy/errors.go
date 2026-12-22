@@ -45,3 +45,11 @@ func ErrInvalidRequest(message string) *cerrors.VoipbinError {
 func ErrTextRequired() *cerrors.VoipbinError {
 	return cerrors.InvalidArgument(service, ReasonTextRequired, "The text of the message is required.")
 }
+
+// ErrSignInRequired returns the error of a signed out request on a conversation that uses an account.
+// The scope holds the scopes of the sign-in that bound the account, space separated.
+func ErrSignInRequired(scope string) *cerrors.VoipbinError {
+	res := cerrors.Unauthenticated(service, ReasonSignInRequired, "The conversation needs the user to sign in.")
+	res.Details = []map[string]any{{"scope": scope}}
+	return res
+}

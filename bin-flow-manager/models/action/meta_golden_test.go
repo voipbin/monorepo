@@ -48,6 +48,7 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("mute"), ExposureInternal, FlowKindContinue},
 		{Type("phone_number_collect"), ExposureCore, FlowKindContinue},
 		{Type("play"), ExposureCore, FlowKindContinue},
+		{Type("poppy_authorization_request"), ExposureSensitive, FlowKindContinue},
 		{Type("queue_join"), ExposureCore, FlowKindContinue},
 		{Type("recording_start"), ExposureCore, FlowKindContinue},
 		{Type("recording_stop"), ExposureCore, FlowKindContinue},

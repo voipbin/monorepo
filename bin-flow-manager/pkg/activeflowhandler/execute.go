@@ -252,6 +252,13 @@ func (h *activeflowHandler) executeAction(ctx context.Context, af *activeflow.Ac
 		}
 		return &action.ActionNext, nil
 
+	case action.TypePoppyAuthorizationRequest:
+		// a failure to write the granted variable stops the flow: a flow must not branch on a stale value.
+		if errHandle := h.actionHandlePoppyAuthorizationRequest(ctx, af); errHandle != nil {
+			return nil, errHandle
+		}
+		return &action.ActionNext, nil
+
 	case action.TypeEmailSend:
 		if errHandle := h.actionHandleEmailSend(ctx, af); errHandle != nil {
 			log.Errorf("Could not send the email correctly. err: %v", errHandle)

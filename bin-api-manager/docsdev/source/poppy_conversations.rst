@@ -43,6 +43,41 @@ All routes are below ``https://<api host>/poppies/{slug}/conversations``.
 
 A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not made of the digits 0 to 9 only are answered with ``invalid_request``. Every ``POST`` body is a JSON object with an ``id`` chosen by the agent (1 to 256 characters of ``A-Z a-z 0-9 _ -``). Sending the same request again with the same ``id`` returns the first answer; the same ``id`` with a different request is answered with ``request_id_conflict``. A message is the ``message`` object of the body, with ``text``, ``data``, ``context`` or ``extensions`` and an ``author`` whose ``type`` is ``agent`` if the agent wrote the message and ``human`` if the user did. A type that is not known is read as ``agent``.
 
+.. _poppy-conversations-sign-in:
+
+Signing in
+----------
+A request can carry the access token of a sign-in in ``Authorization: Bearer <token>``. A request without it is signed out, also when an earlier request of the conversation was signed in. The ``ath`` claim of the ``Poppy-Session`` has to match the token.
+
+The token is checked on every request: its signature, issuer, audience and expiry, its ``client_id``, which has to be the agent of the ``Poppy-Session`` (else ``400 invalid_session``), and its sign-in, which has to be neither revoked nor ended. A token that fails is answered with ``401 invalid_token``; a ``DPoP`` credential is answered the same way. When the check can not be done the answer is ``503`` with ``Retry-After``.
+
+A revoked sign-in is refused by the next request at once. A request that is waiting for events ends within its ``wait`` (at most 25 seconds). An open stream checks the sign-in every 30 seconds and ends when the sign-in no longer holds, and it ends when the access token expires.
+
+The account of a sign-in is the phone number the user signed in with. The first signed in request on a conversation, other than a repeat of an earlier request id, makes the conversation and its Direct conversations use that account, and from then on:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Request
+     - Answer
+   * - Signed out
+     - ``401`` with ``WWW-Authenticate: Bearer realm="<issuer>", scope="<scopes>"``, without an ``error`` and without a body. The ``scope`` parameter is left out when the Poppy no longer offers any of the scopes. Sign the user in and send the request again.
+   * - The same account
+     - Continues.
+   * - Another account
+     - ``404 conversation_not_found``.
+
+Scopes
+^^^^^^
+The scopes of a sign-in are the ``sign_in_scopes`` of the Poppy and ``voipbin:history``, which lets the company read the previous conversations of the user with this Poppy.
+
+Authorization events
+^^^^^^^^^^^^^^^^^^^^
+When the company needs a sign-in, the conversation gets an event of the type ``authorization`` with ``error`` ``insufficient_scope`` and the space separated ``scope`` names. The event is not a reply: ``working`` stays ``true`` until the company sends a message or the request times out.
+
+A Flow records the event with the :ref:`poppy_authorization_request <flow-struct-action-poppy_authorization_request>` action, and reads the sign-in of a message from the :ref:`Poppy variables <variable-poppy>`.
+
 Reading events
 --------------
 ``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A process holds at most 256 requests that wait at the same time; a request over that limit is answered at once, as if ``wait`` were 0. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
@@ -145,7 +180,7 @@ An error is ``{"error": "<code>"}`` with an optional ``error_description``.
      - The ``cursor`` is not a cursor of the conversation, or is longer than 256 bytes.
    * - ``conversation_not_found``
      - 404
-     - The conversation does not exist or belongs to someone else.
+     - The conversation does not exist, belongs to someone else or uses another account.
    * - ``conversation_closed``
      - 409
      - The conversation is closed.
@@ -157,7 +192,7 @@ An error is ``{"error": "<code>"}`` with an optional ``error_description``.
      - The request ``id`` was used by a different request.
    * - ``invalid_token``
      - 401
-     - An access token was sent. The conversation routes accept none.
+     - The access token is not valid: see :ref:`Signing in <poppy-conversations-sign-in>`.
 
 A request over the limit is answered with ``429`` and a ``Retry-After`` header. The ``429`` and ``503`` answers carry the API error envelope (``{"error": {"status": ..., "reason": ..., "message": ...}}``) and not the one-string ``error`` form of the table. A busy lookup of an agent is answered with ``503`` and ``Retry-After``. The limit is per client IP address, 30 requests per second with a burst of 60 by default, apart from the issuer routes.
 

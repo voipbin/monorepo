@@ -148,7 +148,7 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler, cfg *config.Config) err
 	messageHandler := messagehandler.NewMessageHandler(db, notifyHandler, reqHandler, accountHandler, lineHandler, smsHandler, whatsAppHandler, kakaotalkHandler)
 	conversationHandler := conversationhandler.NewConversationHandler(db, notifyHandler, reqHandler, accountHandler, messageHandler, lineHandler, smsHandler, whatsAppHandler, kakaotalkHandler)
 
-	poppyHandler := poppyhandler.NewPoppyHandler(db, notifyHandler, conversationHandler)
+	poppyHandler := poppyhandler.NewPoppyHandler(reqHandler, db, notifyHandler, conversationHandler)
 
 	// end the poppy requests for a person that nobody answered
 	go runHandoffExpiry(context.Background(), poppyHandler, handoffExpireInterval)

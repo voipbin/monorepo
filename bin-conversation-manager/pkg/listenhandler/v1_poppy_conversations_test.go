@@ -158,3 +158,25 @@ func Test_processRequest_poppyConversations_errors(t *testing.T) {
 		}
 	})
 }
+
+func Test_processRequest_poppyConversationsAuthorization(t *testing.T) {
+	convID := uuid.FromStringOrNil("33333333-0000-0000-0000-000000000001")
+	customerID := uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001")
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockPoppy := poppyhandler.NewMockPoppyHandler(mc)
+	h := &listenHandler{poppyHandler: mockPoppy}
+	mockPoppy.EXPECT().AuthorizationRequest(gomock.Any(), customerID, convID, "a b").Return(nil)
+
+	res, err := h.processRequest(&sock.Request{
+		URI:      "/v1/poppy_conversations/" + convID.String() + "/authorization",
+		Method:   sock.RequestMethodPost,
+		DataType: "application/json",
+		Data:     []byte(`{"customer_id":"` + customerID.String() + `","scope":"a b"}`),
+	})
+	if err != nil || res.StatusCode != 200 {
+		t.Errorf("Wrong match. got: %+v, %v", res, err)
+	}
+}

@@ -99,7 +99,35 @@ const (
 	ReasonCreatePathOnly       = "POPPY_CREATE_PATH_ONLY"
 	ReasonOwnerChangeNotAllow  = "POPPY_OWNER_CHANGE_UNSUPPORTED"
 	ReasonTextRequired         = "POPPY_TEXT_REQUIRED"
+	ReasonSignInRequired       = "POPPY_SIGN_IN_REQUIRED"
 )
+
+// AuthorizationErrorInsufficientScope is the error of an authorization event: the company agent needs the
+// user to sign in with the named scopes.
+const AuthorizationErrorInsufficientScope = "insufficient_scope"
+
+// PhoneNumberMaxBytes is the length limit of the phone number of an account.
+const PhoneNumberMaxBytes = 16
+
+// limits of the history of an account
+const (
+	HistoryMax      = 20
+	HistoryMaxBytes = 8192
+)
+
+// SignIn is the verified sign-in of a request. It is set only by the service that verified the access token
+// of the request.
+type SignIn struct {
+	PhoneNumber string   `json:"phone_number"`
+	Scopes      []string `json:"scopes"`
+}
+
+// HistoryMessage is a message of a previous conversation of an account.
+type HistoryMessage struct {
+	Role      string `json:"role"`
+	Text      string `json:"text"`
+	CreatedAt string `json:"created_at"`
+}
 
 // State is the poppy state of a conversation. One row per poppy conversation.
 type State struct {
@@ -118,6 +146,12 @@ type State struct {
 	PendingRequests int
 	TMPending       *time.Time
 	EventSeq        int64
+
+	// AccountPhoneNumber is the account the conversation uses, empty when it uses none. A conversation and
+	// its Direct conversations always use the same account.
+	AccountPhoneNumber string
+	// AccountScope holds the scopes of the sign-in that bound the account, space separated.
+	AccountScope string
 
 	TMCreate *time.Time
 	TMUpdate *time.Time
@@ -142,6 +176,16 @@ type Owner struct {
 	PoppyID    uuid.UUID `json:"poppy_id"`
 	ClientID   string    `json:"client_id"`
 	UserID     string    `json:"user_id"`
+	SignIn     *SignIn   `json:"sign_in,omitempty"` // nil for a signed out request
+}
+
+// AccountPhoneNumber returns the phone number of the account of the request, or an empty string for a
+// signed out request.
+func (o *Owner) AccountPhoneNumber() string {
+	if o.SignIn == nil {
+		return ""
+	}
+	return o.SignIn.PhoneNumber
 }
 
 // Validate validates the owner.
@@ -154,6 +198,9 @@ func (o *Owner) Validate() error {
 	}
 	if o.UserID == "" || len(o.UserID) > UserIDMaxBytes {
 		return fmt.Errorf("user_id must be 1 to %d bytes", UserIDMaxBytes)
+	}
+	if o.SignIn != nil && (o.SignIn.PhoneNumber == "" || len(o.SignIn.PhoneNumber) > PhoneNumberMaxBytes) {
+		return fmt.Errorf("the phone number of a sign-in must be 1 to %d bytes", PhoneNumberMaxBytes)
 	}
 	return nil
 }
@@ -320,6 +367,8 @@ type StateChange struct {
 	ExpectOpenDirectID *uuid.UUID
 	ExpectHandoff      *Handoff
 	ExpectResponder    *Responder
+	// ExpectAccount matches the account of the conversation. An empty string matches no account.
+	ExpectAccount *string
 	// ExpectHandoffBefore matches a handoff request made at or before the time.
 	ExpectHandoffBefore *time.Time
 

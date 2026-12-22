@@ -3,6 +3,7 @@ package poppyhandler
 import (
 	"context"
 	stderrors "errors"
+	"slices"
 	"strings"
 
 	"github.com/gofrs/uuid"
@@ -46,11 +47,54 @@ func (h *poppyHandler) replay(ctx context.Context, owner *poppy.Owner, requestID
 		return nil, false, poppy.ErrRequestIDConflict()
 	}
 
+	// a repeated request gets the recorded answer only if the account rules still let the caller access
+	// the conversation. A repeat never binds an account.
+	st, err := h.db.PoppyStateGet(ctx, rec.ConversationID)
+	if err != nil {
+		if stderrors.Is(err, dbhandler.ErrNotFound) {
+			return nil, false, poppy.ErrNotFound().Wrap(err)
+		}
+		return nil, false, errors.Wrapf(err, "could not get the poppy state")
+	}
+	if !owner.Matches(st) {
+		return nil, false, poppy.ErrNotFound()
+	}
+	if errAccount := checkAccount(owner, st); errAccount != nil {
+		return nil, false, errAccount
+	}
+
 	return &poppy.Accepted{ConversationID: rec.ConversationID.String()}, true, nil
 }
 
-// getOwned returns the state and the conversation if the conversation belongs to the owner.
-// A conversation of another owner is reported as not found.
+// checkAccount applies the account rules (specification 8.2) to a conversation of the owner: a
+// conversation that uses no account is open to the request, a conversation that uses an account asks a
+// signed out request to sign in and is not found for another account.
+func checkAccount(owner *poppy.Owner, st *poppy.State) error {
+	if st.AccountPhoneNumber == "" {
+		return nil
+	}
+	if owner.SignIn == nil {
+		return poppy.ErrSignInRequired(st.AccountScope)
+	}
+	if owner.AccountPhoneNumber() != st.AccountPhoneNumber {
+		return poppy.ErrNotFound()
+	}
+	return nil
+}
+
+// accountScope returns the scopes of the sign-in of the owner as one space separated string.
+func accountScope(owner *poppy.Owner) string {
+	if owner.SignIn == nil {
+		return ""
+	}
+	scopes := slices.Clone(owner.SignIn.Scopes)
+	slices.Sort(scopes)
+	return strings.Join(scopes, " ")
+}
+
+// getOwned returns the state and the conversation if the conversation belongs to the owner and the
+// account rules let the request access it. A conversation of another owner is reported as not found.
+// A signed in request binds its account to a conversation that uses none.
 func (h *poppyHandler) getOwned(ctx context.Context, owner *poppy.Owner, conversationID uuid.UUID) (*poppy.State, *conversation.Conversation, error) {
 	st, err := h.db.PoppyStateGet(ctx, conversationID)
 	if err != nil {
@@ -74,6 +118,22 @@ func (h *poppyHandler) getOwned(ctx context.Context, owner *poppy.Owner, convers
 		return nil, nil, poppy.ErrNotFound()
 	}
 
+	if st.AccountPhoneNumber == "" && owner.SignIn != nil {
+		rootID := st.ConversationID
+		if st.IsDirect() {
+			rootID = st.ParentConversationID
+		}
+		if errBind := h.db.PoppyAccountBind(ctx, rootID, owner.AccountPhoneNumber(), accountScope(owner)); errBind != nil {
+			return nil, nil, errors.Wrapf(errBind, "could not bind the account")
+		}
+		if st, err = h.db.PoppyStateGet(ctx, conversationID); err != nil {
+			return nil, nil, errors.Wrapf(err, "could not get the poppy state")
+		}
+	}
+	if errAccount := checkAccount(owner, st); errAccount != nil {
+		return nil, nil, errAccount
+	}
+
 	return st, cv, nil
 }
 
@@ -89,9 +149,16 @@ func checkWritable(st *poppy.State) error {
 	return nil
 }
 
-// writeAccepted writes only the request record: the request is accepted and changes nothing.
-func (h *poppyHandler) writeAccepted(ctx context.Context, owner *poppy.Owner, conversationID uuid.UUID, requestID, requestHash string) (*poppy.Accepted, error) {
-	w := &poppy.Write{Request: newRequest(owner, requestID, requestHash, conversationID)}
+// writeAccepted writes only the request record: the request is accepted and changes nothing. The write
+// requires the account that the request was checked against: the dbhandler.ErrConditionFailed tells the
+// caller to read the state again.
+func (h *poppyHandler) writeAccepted(ctx context.Context, owner *poppy.Owner, st *poppy.State, requestID, requestHash string) (*poppy.Accepted, error) {
+	conversationID := st.ConversationID
+	account := st.AccountPhoneNumber
+	w := &poppy.Write{
+		Request: newRequest(owner, requestID, requestHash, conversationID),
+		Self:    &poppy.StateChange{ConversationID: conversationID, ExpectAccount: &account, LockOnly: true},
+	}
 	res, _, err := h.write(ctx, owner, requestID, requestHash, conversationID, w)
 	return res, err
 }
@@ -145,8 +212,9 @@ func newEventID(h *poppyHandler) string {
 	return "msg_" + strings.ReplaceAll(h.utilHandler.UUIDCreate().String(), "-", "")
 }
 
-// publishMessage publishes the standard events of a created message row and runs the flow.
-func (h *poppyHandler) afterMessage(ctx context.Context, cv *conversation.Conversation, messageID uuid.UUID, flowID uuid.UUID) {
+// publishMessage publishes the standard events of a created message row and runs the flow. The flow gets
+// the sign-in state of the request that carried the message.
+func (h *poppyHandler) afterMessage(ctx context.Context, owner *poppy.Owner, cv *conversation.Conversation, messageID uuid.UUID, flowID uuid.UUID) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "afterMessage",
 		"conversation_id": cv.ID,
@@ -163,7 +231,7 @@ func (h *poppyHandler) afterMessage(ctx context.Context, cv *conversation.Conver
 	if flowID == uuid.Nil {
 		return
 	}
-	if errFlow := h.conversationHandler.ExecuteFlow(ctx, cv, m, flowID); errFlow != nil {
+	if errFlow := h.conversationHandler.ExecuteFlow(ctx, cv, m, flowID, h.signInVariables(ctx, owner, cv.ID)); errFlow != nil {
 		// the message is recorded and the request is accepted: the failure is only logged.
 		log.Errorf("Could not execute the flow. flow_id: %s, err: %v", flowID, errFlow)
 	}

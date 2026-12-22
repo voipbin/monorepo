@@ -57,6 +57,7 @@ ListenHandler routes over `bin-manager.conversation-manager.request`:
 | `GET /v1/poppy_conversations/<uuid>/events` | Read the events after a cursor |
 | `POST /v1/poppy_conversations/<uuid>/handoff` | Ask a person to join. A background task (every 10 seconds) ends a request nobody joined within 5 minutes |
 | `POST /v1/poppy_conversations/<uuid>/handoff/cancel` | Cancel the pending handoff |
+| `POST /v1/poppy_conversations/<uuid>/authorization` | Record that the user is asked to sign in with scopes (flow action `poppy_authorization_request`) |
 | `POST /v1/poppy_conversations/<uuid>/close` | Close the conversation |
 | `GET /v1/hooks` | Meta hub challenge verification (WhatsApp) |
 | `POST /v1/hooks` | Incoming platform webhook (LINE, WhatsApp, KakaoTalk, etc.) |

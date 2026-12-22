@@ -42,22 +42,26 @@ func poppyVersionSupported(v string) bool {
 
 // poppyAccessToken reads the credential of an Authorization header value. It returns false for a value
 // that is not a Bearer or DPoP credential.
-func poppyAccessToken(v string) (string, bool) {
+func poppyAccessToken(v string) (token string, bearer bool, ok bool) {
 	scheme, credential, ok := strings.Cut(v, " ")
 	credential = strings.TrimSpace(credential)
 	if !ok || credential == "" || (!strings.EqualFold(scheme, "Bearer") && !strings.EqualFold(scheme, "DPoP")) {
-		return "", false
+		return "", false, false
 	}
 
-	return credential, true
+	return credential, strings.EqualFold(scheme, "Bearer"), true
 }
 
 // PoppyConversationAccess decides whether a request of a Personal Agent may use the conversation routes of the slug.
 // The order of the checks is: the public state of the slug (an unserved slug is a 404 before any header is read),
 // the Session header, the version, the Authorization header, the Session JWT with the block list and the owner shape,
-// and the refusal of an access token (none is issued).
+// and the access token. A request without an access token is signed out.
 func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug string, in *poppy.SessionInput) (*poppy.Access, error) {
-	state, err := h.poppyPublicState(ctx, slug)
+	// the calls to other services do not use the request context: a client that goes away must not count
+	// as a failure of the called service. Every call has its own timeout.
+	rpcCtx := context.WithoutCancel(ctx)
+
+	state, err := h.poppyPublicState(rpcCtx, slug)
 	if err != nil {
 		return nil, err
 	}
@@ -72,16 +76,16 @@ func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug strin
 		return nil, poppy.NewErrorf(poppy.CodeVersionUnsupported, "the Poppy-Version header is missing, repeated or not a version of this endpoint")
 	}
 
-	accessToken := ""
+	accessToken, bearer := "", false
 	if in.AuthorizationCount > 1 {
 		return nil, poppy.NewErrorf(poppy.CodeInvalidSession, "the Authorization header is repeated")
 	}
 	if in.AuthorizationCount == 1 {
-		token, ok := poppyAccessToken(in.Authorization)
+		token, isBearer, ok := poppyAccessToken(in.Authorization)
 		if !ok {
 			return nil, poppy.NewErrorf(poppy.CodeInvalidSession, "the Authorization header is not a Bearer or DPoP credential")
 		}
-		accessToken = token
+		accessToken, bearer = token, isBearer
 	}
 
 	check := func(clientID, userID string) error {
@@ -103,14 +107,7 @@ func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug strin
 		return nil, errCheck
 	}
 
-	// This issuer issues no access token, so a credential in the request is one it never issued.
-	if accessToken != "" {
-		res := poppy.NewErrorf(poppy.CodeInvalidToken, "the access token is not valid")
-		res.Challenge = poppy.Challenge(state.Issuer, poppy.CodeInvalidToken, "")
-		return nil, res
-	}
-
-	return &poppy.Access{
+	res := &poppy.Access{
 		CustomerID:    state.Poppy.CustomerID,
 		PoppyID:       state.Poppy.ID,
 		SessionFlowID: state.Poppy.SessionFlowID,
@@ -123,7 +120,24 @@ func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug strin
 		AgentID:       claims.AgentID,
 
 		DelegationExpiry: claims.DelegationExpiry,
-	}, nil
+
+		Slug:       slug,
+		ScopeNames: state.Poppy.ScopeNames(),
+	}
+
+	if accessToken != "" {
+		// the issuer binds no token to a key, so only a Bearer credential can carry one of its tokens.
+		if !bearer {
+			return nil, poppyInvalidToken(state.Issuer)
+		}
+		signIn, tokenClaims, errToken := h.poppyVerifySignIn(rpcCtx, state.Poppy, state.Issuer, accessToken, claims.ClientID)
+		if errToken != nil {
+			return nil, errToken
+		}
+		res.SignIn, res.GrantID, res.TokenExpiry = signIn, tokenClaims.GrantID, tokenClaims.ExpiresAt
+	}
+
+	return res, nil
 }
 
 // poppyCheckClient refuses a blocked client id and an owner that the conversation service would not accept.
@@ -141,7 +155,7 @@ func poppyCheckClient(blocked []string, poppyID, customerID uuid.UUID, clientID,
 }
 
 func poppyOwner(a *poppy.Access) cvpoppy.Owner {
-	return cvpoppy.Owner{CustomerID: a.CustomerID, PoppyID: a.PoppyID, ClientID: a.ClientID, UserID: a.UserID}
+	return cvpoppy.Owner{CustomerID: a.CustomerID, PoppyID: a.PoppyID, ClientID: a.ClientID, UserID: a.UserID, SignIn: a.SignIn}
 }
 
 // PoppyConversationCreate creates a conversation with its first message. The Session Flow of the configuration
@@ -158,15 +172,16 @@ func (h *serviceHandler) PoppyConversationCreate(
 	msg *cvpoppy.Message,
 ) (*cvpoppy.Accepted, error) {
 	owner := poppyOwner(a)
+	rpcCtx := context.WithoutCancel(ctx)
 
 	if msg == nil {
 		if parentID == uuid.Nil {
 			return nil, poppy.NewErrorf(poppy.CodeInvalidRequest, "a message is required")
 		}
 
-		parent, err := h.reqHandler.ConversationV1PoppyConversationEventList(ctx, owner, parentID, "", 1)
+		parent, err := h.reqHandler.ConversationV1PoppyConversationEventList(rpcCtx, owner, parentID, "", 1)
 		if err != nil {
-			return nil, err
+			return nil, poppyConversationError(a, err)
 		}
 		if parent.Closed {
 			return nil, cvpoppy.ErrClosed()
@@ -180,7 +195,11 @@ func (h *serviceHandler) PoppyConversationCreate(
 		flowID = a.SessionFlowID
 	}
 
-	return h.reqHandler.ConversationV1PoppyConversationCreate(ctx, owner, requestID, requestHash, flowID, parentID, userRequestedEventID, msg)
+	res, err := h.reqHandler.ConversationV1PoppyConversationCreate(rpcCtx, owner, requestID, requestHash, flowID, parentID, userRequestedEventID, msg)
+	if err != nil {
+		return nil, poppyConversationError(a, err)
+	}
+	return res, nil
 }
 
 // PoppyConversationMessageCreate adds a message of the user to a conversation. The Message Flow runs for it.
@@ -192,22 +211,38 @@ func (h *serviceHandler) PoppyConversationMessageCreate(
 	requestHash string,
 	msg *cvpoppy.Message,
 ) (*cvpoppy.Accepted, error) {
-	return h.reqHandler.ConversationV1PoppyConversationMessageCreate(ctx, poppyOwner(a), conversationID, requestID, requestHash, a.MessageFlowID, msg)
+	res, err := h.reqHandler.ConversationV1PoppyConversationMessageCreate(context.WithoutCancel(ctx), poppyOwner(a), conversationID, requestID, requestHash, a.MessageFlowID, msg)
+	if err != nil {
+		return nil, poppyConversationError(a, err)
+	}
+	return res, nil
 }
 
 // PoppyConversationHandoff asks for a person to join the conversation.
 func (h *serviceHandler) PoppyConversationHandoff(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error) {
-	return h.reqHandler.ConversationV1PoppyConversationHandoff(ctx, poppyOwner(a), conversationID, requestID, requestHash)
+	res, err := h.reqHandler.ConversationV1PoppyConversationHandoff(context.WithoutCancel(ctx), poppyOwner(a), conversationID, requestID, requestHash)
+	if err != nil {
+		return nil, poppyConversationError(a, err)
+	}
+	return res, nil
 }
 
 // PoppyConversationHandoffCancel withdraws a handoff request.
 func (h *serviceHandler) PoppyConversationHandoffCancel(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error) {
-	return h.reqHandler.ConversationV1PoppyConversationHandoffCancel(ctx, poppyOwner(a), conversationID, requestID, requestHash)
+	res, err := h.reqHandler.ConversationV1PoppyConversationHandoffCancel(context.WithoutCancel(ctx), poppyOwner(a), conversationID, requestID, requestHash)
+	if err != nil {
+		return nil, poppyConversationError(a, err)
+	}
+	return res, nil
 }
 
 // PoppyConversationClose closes the conversation.
 func (h *serviceHandler) PoppyConversationClose(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error) {
-	return h.reqHandler.ConversationV1PoppyConversationClose(ctx, poppyOwner(a), conversationID, requestID, requestHash)
+	res, err := h.reqHandler.ConversationV1PoppyConversationClose(context.WithoutCancel(ctx), poppyOwner(a), conversationID, requestID, requestHash)
+	if err != nil {
+		return nil, poppyConversationError(a, err)
+	}
+	return res, nil
 }
 
 func (h *serviceHandler) pollInterval() time.Duration {
@@ -269,7 +304,11 @@ func (h *serviceHandler) PoppyConversationEventList(
 	owner := poppyOwner(a)
 
 	read := func() (*cvpoppy.EventList, error) {
-		return h.reqHandler.ConversationV1PoppyConversationEventList(ctx, owner, conversationID, cursor, cvpoppy.EventListSizeMax)
+		res, err := h.reqHandler.ConversationV1PoppyConversationEventList(context.WithoutCancel(ctx), owner, conversationID, cursor, cvpoppy.EventListSizeMax)
+		if err != nil {
+			return nil, poppyConversationError(a, err)
+		}
+		return res, nil
 	}
 
 	last, err := read()

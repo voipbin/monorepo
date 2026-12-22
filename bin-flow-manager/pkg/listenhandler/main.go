@@ -329,7 +329,12 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	// or 404. Other errors keep the legacy 400 — most call sites that hit
 	// this path are JSON unmarshal failures, which are 400-class.
 	if err != nil {
-		log.Errorf("Could not process the request correctly. data: %s", m.Data)
+		if regV1VariablesIDPoppyVariables.MatchString(m.URI) {
+			// the body holds the phone number and the history of a sign-in.
+			log.Errorf("Could not process the request correctly. uri: %s, err: %v", m.URI, err)
+		} else {
+			log.Errorf("Could not process the request correctly. data: %s", m.Data)
+		}
 		var ve *cerrors.VoipbinError
 		switch {
 		case stderrors.As(err, &ve):

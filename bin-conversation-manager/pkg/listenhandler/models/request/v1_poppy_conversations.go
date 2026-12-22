@@ -39,3 +39,10 @@ type V1DataPoppyConversationsIDActionPost struct {
 	RequestID   string      `json:"request_id"`
 	RequestHash string      `json:"request_hash"`
 }
+
+// V1DataPoppyConversationsIDAuthorizationPost is the request of
+// /v1/poppy_conversations/<id>/authorization POST
+type V1DataPoppyConversationsIDAuthorizationPost struct {
+	CustomerID uuid.UUID `json:"customer_id"`
+	Scope      string    `json:"scope"`
+}

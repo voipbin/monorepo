@@ -417,3 +417,35 @@ func benchmarkFire(b *testing.B, registered int) {
 		_ = h.Fire(e)
 	}
 }
+
+func Test_poppySignInValues(t *testing.T) {
+	Reset()
+	defer Reset()
+
+	history := `[{"role":"user","text":"my order ${x} <1234>","created_at":"2026-01-01T00:00:00Z"}]`
+	phone := "+15550000001"
+	RegisterSensitive("voipbin.poppy.history", history)
+	RegisterSensitive("voipbin.poppy.phone_number", phone)
+	RegisterSensitive("voipbin.poppy.scope", "orders:read")
+
+	buf := &bytes.Buffer{}
+	logger := logrus.New()
+	logger.SetOutput(buf)
+	logger.SetFormatter(&logrus.JSONFormatter{})
+	logger.SetLevel(logrus.DebugLevel)
+	logger.AddHook(New())
+
+	logger.WithField("variables", map[string]string{"voipbin.poppy.history": "unregistered ${y} text", "voipbin.poppy.phone_number": "+15550000099"}).Debug("keys")
+	logger.WithField("option", map[string]any{"text": "history: " + history, "to": phone}).Debug("substituted " + phone)
+	logger.WithField("scope", "orders:read").Debug("scope")
+
+	got := buf.String()
+	for _, secret := range []string{"unregistered", "+15550000099", "my order", phone} {
+		if strings.Contains(got, secret) {
+			t.Errorf("Wrong match. a sign-in value is in the log: %s", secret)
+		}
+	}
+	if !strings.Contains(got, "orders:read") {
+		t.Errorf("Wrong match. another value was redacted: %s", got)
+	}
+}

@@ -389,9 +389,45 @@ func Test_ExecuteFlow(t *testing.T) {
 			h := &conversationHandler{reqHandler: mockReq}
 			tt.setup(mockReq)
 
-			err := h.ExecuteFlow(context.Background(), tt.cv, m, tt.flowID)
+			err := h.ExecuteFlow(context.Background(), tt.cv, m, tt.flowID, nil)
 			if (err != nil) != tt.wantErr {
 				t.Errorf("Wrong match. wantErr: %v, got: %v", tt.wantErr, err)
+			}
+		})
+	}
+}
+
+// the reserved variables are written after the variables of the message and before the flow runs, and a
+// failed write runs no flow.
+func Test_ExecuteFlow_poppyVariables(t *testing.T) {
+	custID := uuid.FromStringOrNil("8f7f2e3a-2604-11f0-9a3d-d3a8a45f9d01")
+	convID := uuid.FromStringOrNil("9f7f2e3a-2604-11f0-9a3d-d3a8a45f9d01")
+	flowID := uuid.FromStringOrNil("bf7f2e3a-2604-11f0-9a3d-d3a8a45f9d01")
+	afID := uuid.FromStringOrNil("cf7f2e3a-2604-11f0-9a3d-d3a8a45f9d01")
+
+	cv := &conversation.Conversation{Identity: commonidentity.Identity{ID: convID, CustomerID: custID}, Type: conversation.TypePoppy}
+	m := &message.Message{Identity: commonidentity.Identity{CustomerID: custID}, ConversationID: convID}
+	variables := map[string]string{"voipbin.poppy.signed_in": "false"}
+
+	for name, errWrite := range map[string]error{"written": nil, "write fails": errors.New("failed")} {
+		t.Run(name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockReq := requesthandler.NewMockRequestHandler(mc)
+			h := &conversationHandler{reqHandler: mockReq}
+
+			create := mockReq.EXPECT().FlowV1ActiveflowCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+				Return(&fmactiveflow.Activeflow{Identity: commonidentity.Identity{ID: afID}}, nil)
+			set := mockReq.EXPECT().FlowV1VariableSetVariable(gomock.Any(), afID, gomock.Any()).Times(2).Return(nil).After(create)
+			reserved := mockReq.EXPECT().FlowV1VariableSetPoppyVariables(gomock.Any(), afID, variables).Return(errWrite).After(set)
+			if errWrite == nil {
+				mockReq.EXPECT().FlowV1ActiveflowExecute(gomock.Any(), afID).Return(nil).After(reserved)
+			}
+
+			err := h.ExecuteFlow(context.Background(), cv, m, flowID, variables)
+			if (err != nil) != (errWrite != nil) {
+				t.Errorf("Wrong match. got: %v", err)
 			}
 		})
 	}

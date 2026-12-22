@@ -233,6 +233,9 @@ var actionCatalog = []actionCatalogEntry{
 	{Type: fmaction.TypePlay, Summary: "Play audio from one or more media URLs.", Options: []actionOptionField{
 		{Name: "stream_urls", Type: "array of string", Required: true, Description: "Publicly reachable WAV or MP3 URLs, played in order. Use only URLs the user gave. Never invent one."},
 	}},
+	{Type: fmaction.TypePoppyAuthorizationRequest, Summary: "Ask the user of a Personal Agent (Poppy) conversation to sign in with scopes. Unless this message is already signed in with every named scope, it records an authorization event in the conversation. The flow goes on without waiting: send a message that asks the user to sign in as well. It writes the variable voipbin.poppy.authorization_granted (true when this message is already signed in with every named scope, else false); branch on it. Outside a Poppy conversation it only writes that variable.", Options: []actionOptionField{
+		{Name: "scope", Type: "string", Required: true, Description: "Space separated names of the scopes: scopes of the Poppy sign-in settings, or voipbin:history. A name that is not offered records nothing."},
+	}},
 	{Type: fmaction.TypeQueueJoin, Summary: "Place the call into a queue. When the wait ends without an agent (timeout or kick) the flow continues with the next node.", Options: []actionOptionField{
 		{Name: "queue_id", Type: "uuid", Required: true, Description: "Queue id to join."},
 	}},

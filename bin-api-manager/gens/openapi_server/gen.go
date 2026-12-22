@@ -2442,54 +2442,55 @@ func (e FlowManagerActionOptionWebhookSendMethod) Valid() bool {
 
 // Defines values for FlowManagerActionType.
 const (
-	FlowManagerActionTypeAISummary           FlowManagerActionType = "ai_summary"
-	FlowManagerActionTypeAITalk              FlowManagerActionType = "ai_talk"
-	FlowManagerActionTypeAMD                 FlowManagerActionType = "amd"
-	FlowManagerActionTypeAnswer              FlowManagerActionType = "answer"
-	FlowManagerActionTypeBeep                FlowManagerActionType = "beep"
-	FlowManagerActionTypeBranch              FlowManagerActionType = "branch"
-	FlowManagerActionTypeCall                FlowManagerActionType = "call"
-	FlowManagerActionTypeConditionCallDigits FlowManagerActionType = "condition_call_digits"
-	FlowManagerActionTypeConditionCallStatus FlowManagerActionType = "condition_call_status"
-	FlowManagerActionTypeConditionDatetime   FlowManagerActionType = "condition_datetime"
-	FlowManagerActionTypeConditionVariable   FlowManagerActionType = "condition_variable"
-	FlowManagerActionTypeConfbridgeJoin      FlowManagerActionType = "confbridge_join"
-	FlowManagerActionTypeConferenceJoin      FlowManagerActionType = "conference_join"
-	FlowManagerActionTypeConnect             FlowManagerActionType = "connect"
-	FlowManagerActionTypeConversationSend    FlowManagerActionType = "conversation_send"
-	FlowManagerActionTypeDigitsReceive       FlowManagerActionType = "digits_receive"
-	FlowManagerActionTypeDigitsSend          FlowManagerActionType = "digits_send"
-	FlowManagerActionTypeEcho                FlowManagerActionType = "echo"
-	FlowManagerActionTypeEmailSend           FlowManagerActionType = "email_send"
-	FlowManagerActionTypeExternalMediaStart  FlowManagerActionType = "external_media_start"
-	FlowManagerActionTypeExternalMediaStop   FlowManagerActionType = "external_media_stop"
-	FlowManagerActionTypeFetch               FlowManagerActionType = "fetch"
-	FlowManagerActionTypeFetchFlow           FlowManagerActionType = "fetch_flow"
-	FlowManagerActionTypeGoto                FlowManagerActionType = "goto"
-	FlowManagerActionTypeHangup              FlowManagerActionType = "hangup"
-	FlowManagerActionTypeInterpretStart      FlowManagerActionType = "interpret_start"
-	FlowManagerActionTypeInterpretStop       FlowManagerActionType = "interpret_stop"
-	FlowManagerActionTypeMediaStreamStart    FlowManagerActionType = "media_stream_start"
-	FlowManagerActionTypeMessageSend         FlowManagerActionType = "message_send"
-	FlowManagerActionTypeMute                FlowManagerActionType = "mute"
-	FlowManagerActionTypePhoneNumberCollect  FlowManagerActionType = "phone_number_collect"
-	FlowManagerActionTypePlay                FlowManagerActionType = "play"
-	FlowManagerActionTypeQueueJoin           FlowManagerActionType = "queue_join"
-	FlowManagerActionTypeRecordingStart      FlowManagerActionType = "recording_start"
-	FlowManagerActionTypeRecordingStop       FlowManagerActionType = "recording_stop"
-	FlowManagerActionTypeSMSCodeIssue        FlowManagerActionType = "sms_code_issue"
-	FlowManagerActionTypeSMSCodeVerify       FlowManagerActionType = "sms_code_verify"
-	FlowManagerActionTypeSMSVerification     FlowManagerActionType = "sms_verification"
-	FlowManagerActionTypeSleep               FlowManagerActionType = "sleep"
-	FlowManagerActionTypeStop                FlowManagerActionType = "stop"
-	FlowManagerActionTypeStreamEcho          FlowManagerActionType = "stream_echo"
-	FlowManagerActionTypeTalk                FlowManagerActionType = "talk"
-	FlowManagerActionTypeTranscribeRecording FlowManagerActionType = "transcribe_recording"
-	FlowManagerActionTypeTranscribeStart     FlowManagerActionType = "transcribe_start"
-	FlowManagerActionTypeTranscribeStop      FlowManagerActionType = "transcribe_stop"
-	FlowManagerActionTypeVariableSet         FlowManagerActionType = "variable_set"
-	FlowManagerActionTypeVerificationCheck   FlowManagerActionType = "verification_check"
-	FlowManagerActionTypeWebhookSend         FlowManagerActionType = "webhook_send"
+	FlowManagerActionTypeAISummary                 FlowManagerActionType = "ai_summary"
+	FlowManagerActionTypeAITalk                    FlowManagerActionType = "ai_talk"
+	FlowManagerActionTypeAMD                       FlowManagerActionType = "amd"
+	FlowManagerActionTypeAnswer                    FlowManagerActionType = "answer"
+	FlowManagerActionTypeBeep                      FlowManagerActionType = "beep"
+	FlowManagerActionTypeBranch                    FlowManagerActionType = "branch"
+	FlowManagerActionTypeCall                      FlowManagerActionType = "call"
+	FlowManagerActionTypeConditionCallDigits       FlowManagerActionType = "condition_call_digits"
+	FlowManagerActionTypeConditionCallStatus       FlowManagerActionType = "condition_call_status"
+	FlowManagerActionTypeConditionDatetime         FlowManagerActionType = "condition_datetime"
+	FlowManagerActionTypeConditionVariable         FlowManagerActionType = "condition_variable"
+	FlowManagerActionTypeConfbridgeJoin            FlowManagerActionType = "confbridge_join"
+	FlowManagerActionTypeConferenceJoin            FlowManagerActionType = "conference_join"
+	FlowManagerActionTypeConnect                   FlowManagerActionType = "connect"
+	FlowManagerActionTypeConversationSend          FlowManagerActionType = "conversation_send"
+	FlowManagerActionTypeDigitsReceive             FlowManagerActionType = "digits_receive"
+	FlowManagerActionTypeDigitsSend                FlowManagerActionType = "digits_send"
+	FlowManagerActionTypeEcho                      FlowManagerActionType = "echo"
+	FlowManagerActionTypeEmailSend                 FlowManagerActionType = "email_send"
+	FlowManagerActionTypeExternalMediaStart        FlowManagerActionType = "external_media_start"
+	FlowManagerActionTypeExternalMediaStop         FlowManagerActionType = "external_media_stop"
+	FlowManagerActionTypeFetch                     FlowManagerActionType = "fetch"
+	FlowManagerActionTypeFetchFlow                 FlowManagerActionType = "fetch_flow"
+	FlowManagerActionTypeGoto                      FlowManagerActionType = "goto"
+	FlowManagerActionTypeHangup                    FlowManagerActionType = "hangup"
+	FlowManagerActionTypeInterpretStart            FlowManagerActionType = "interpret_start"
+	FlowManagerActionTypeInterpretStop             FlowManagerActionType = "interpret_stop"
+	FlowManagerActionTypeMediaStreamStart          FlowManagerActionType = "media_stream_start"
+	FlowManagerActionTypeMessageSend               FlowManagerActionType = "message_send"
+	FlowManagerActionTypeMute                      FlowManagerActionType = "mute"
+	FlowManagerActionTypePhoneNumberCollect        FlowManagerActionType = "phone_number_collect"
+	FlowManagerActionTypePlay                      FlowManagerActionType = "play"
+	FlowManagerActionTypePoppyAuthorizationRequest FlowManagerActionType = "poppy_authorization_request"
+	FlowManagerActionTypeQueueJoin                 FlowManagerActionType = "queue_join"
+	FlowManagerActionTypeRecordingStart            FlowManagerActionType = "recording_start"
+	FlowManagerActionTypeRecordingStop             FlowManagerActionType = "recording_stop"
+	FlowManagerActionTypeSMSCodeIssue              FlowManagerActionType = "sms_code_issue"
+	FlowManagerActionTypeSMSCodeVerify             FlowManagerActionType = "sms_code_verify"
+	FlowManagerActionTypeSMSVerification           FlowManagerActionType = "sms_verification"
+	FlowManagerActionTypeSleep                     FlowManagerActionType = "sleep"
+	FlowManagerActionTypeStop                      FlowManagerActionType = "stop"
+	FlowManagerActionTypeStreamEcho                FlowManagerActionType = "stream_echo"
+	FlowManagerActionTypeTalk                      FlowManagerActionType = "talk"
+	FlowManagerActionTypeTranscribeRecording       FlowManagerActionType = "transcribe_recording"
+	FlowManagerActionTypeTranscribeStart           FlowManagerActionType = "transcribe_start"
+	FlowManagerActionTypeTranscribeStop            FlowManagerActionType = "transcribe_stop"
+	FlowManagerActionTypeVariableSet               FlowManagerActionType = "variable_set"
+	FlowManagerActionTypeVerificationCheck         FlowManagerActionType = "verification_check"
+	FlowManagerActionTypeWebhookSend               FlowManagerActionType = "webhook_send"
 )
 
 // Valid indicates whether the value is a known member of the FlowManagerActionType enum.
@@ -2558,6 +2559,8 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypePhoneNumberCollect:
 		return true
 	case FlowManagerActionTypePlay:
+		return true
+	case FlowManagerActionTypePoppyAuthorizationRequest:
 		return true
 	case FlowManagerActionTypeQueueJoin:
 		return true
@@ -7150,6 +7153,7 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
 	// - For `FlowManagerActionTypePhoneNumberCollect`: see FlowManagerActionOptionPhoneNumberCollect
 	// - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
+	// - For `FlowManagerActionTypePoppyAuthorizationRequest`: see FlowManagerActionOptionPoppyAuthorizationRequest
 	// - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
 	// - For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart
 	// - For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop
@@ -7552,6 +7556,13 @@ type FlowManagerActionOptionPhoneNumberCollect struct {
 type FlowManagerActionOptionPlay struct {
 	// StreamUrls List of stream URLs for media playback.
 	StreamUrls *[]string `json:"stream_urls,omitempty"`
+}
+
+// FlowManagerActionOptionPoppyAuthorizationRequest defines model for FlowManagerActionOptionPoppyAuthorizationRequest.
+type FlowManagerActionOptionPoppyAuthorizationRequest struct {
+	// Scope Space separated names of the scopes the user of the Poppy conversation is asked to sign in with:
+	// scopes of the Poppy sign-in settings or `voipbin:history`. Flow variables are substituted.
+	Scope *string `json:"scope,omitempty"`
 }
 
 // FlowManagerActionOptionQueueJoin defines model for FlowManagerActionOptionQueueJoin.

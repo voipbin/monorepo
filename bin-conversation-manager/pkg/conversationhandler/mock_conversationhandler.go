@@ -119,17 +119,17 @@ func (mr *MockConversationHandlerMockRecorder) Event(ctx, conversationType, data
 }
 
 // ExecuteFlow mocks base method.
-func (m_2 *MockConversationHandler) ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error {
+func (m_2 *MockConversationHandler) ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID, poppyVariables map[string]string) error {
 	m_2.ctrl.T.Helper()
-	ret := m_2.ctrl.Call(m_2, "ExecuteFlow", ctx, cv, m, flowID)
+	ret := m_2.ctrl.Call(m_2, "ExecuteFlow", ctx, cv, m, flowID, poppyVariables)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // ExecuteFlow indicates an expected call of ExecuteFlow.
-func (mr *MockConversationHandlerMockRecorder) ExecuteFlow(ctx, cv, m, flowID any) *gomock.Call {
+func (mr *MockConversationHandlerMockRecorder) ExecuteFlow(ctx, cv, m, flowID, poppyVariables any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExecuteFlow", reflect.TypeOf((*MockConversationHandler)(nil).ExecuteFlow), ctx, cv, m, flowID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExecuteFlow", reflect.TypeOf((*MockConversationHandler)(nil).ExecuteFlow), ctx, cv, m, flowID, poppyVariables)
 }
 
 // Get mocks base method.

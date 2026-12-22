@@ -147,3 +147,15 @@ func (r *requestHandler) ConversationV1PoppyConversationHandoffCancel(ctx contex
 func (r *requestHandler) ConversationV1PoppyConversationClose(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error) {
 	return r.conversationV1PoppyConversationAction(ctx, owner, conversationID, "close", requestID, requestHash)
 }
+
+// ConversationV1PoppyConversationAuthorizationRequest sends a request to conversation-manager to record
+// that the user of the poppy conversation is asked to sign in with the scopes, a space separated list.
+func (r *requestHandler) ConversationV1PoppyConversationAuthorizationRequest(ctx context.Context, conversationID uuid.UUID, customerID uuid.UUID, scope string) error {
+	uri := fmt.Sprintf("/v1/poppy_conversations/%s/authorization", conversationID)
+	data := &cvrequest.V1DataPoppyConversationsIDAuthorizationPost{
+		CustomerID: customerID,
+		Scope:      scope,
+	}
+
+	return r.poppyRequest(ctx, uri, sock.RequestMethodPost, "conversation/poppy_conversations/authorization", data, nil)
+}

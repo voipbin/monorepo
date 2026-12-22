@@ -1,0 +1,1 @@
+ALTER TABLE conversation_poppy_conversations DROP INDEX idx_conversation_poppy_conversations_account, ALGORITHM=INPLACE, LOCK=NONE

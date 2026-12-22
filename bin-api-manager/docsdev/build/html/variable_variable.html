@@ -777,6 +777,18 @@
 </ul>
 <p><code class="docutils literal notranslate"><span class="pre">verify.code</span></code> is not a variable. It is a placeholder that is used only inside the <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.</p>
 </section>
+<section id="poppy-sign-in">
+<span id="variable-poppy"></span><h2>Poppy sign-in<a class="headerlink" href="#poppy-sign-in" title="Link to this heading">¶</a></h2>
+<p>A message of the user of a <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Poppy conversation</span></a> that runs a flow starts a new activeflow, and these variables describe the sign-in of that message. They can not be set or deleted by a flow or through the API. A flow that is still running keeps them.</p>
+<p>An AI conversation that spans several messages keeps the AI and the instructions it started with, also when a later branch of the flow names another AI. Its <code class="docutils literal notranslate"><span class="pre">get_variables</span></code> tool reads the variables of the current activeflow, so it sees a sign-in that happened during the conversation.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.poppy.signed_in</span></code> (String): <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.poppy.scope</span></code> (String): The scopes of the sign-in, space separated and sorted. Empty when signed out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.poppy.phone_number</span></code> (String): The phone number the user signed in with. Empty when signed out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.poppy.history</span></code> (String): Only with the scope <code class="docutils literal notranslate"><span class="pre">voipbin:history</span></code>, else empty. A JSON array, oldest first, of <code class="docutils literal notranslate"><span class="pre">{&quot;role&quot;,</span> <span class="pre">&quot;text&quot;,</span> <span class="pre">&quot;created_at&quot;}</span></code>: the newest messages with a text of the user and of the company in the other conversations of this Poppy that use the same account, at most 20 messages and 8 KB.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.poppy.authorization_granted</span></code> (String): Set by <a class="reference internal" href="flow_struct_action.html#flow-struct-action-poppy-authorization-request"><span class="std std-ref">poppy_authorization_request</span></a>.</p></li>
+</ul>
+</section>
 <section id="queue">
 <h2>Queue<a class="headerlink" href="#queue" title="Link to this heading">¶</a></h2>
 <section id="queue-info">
@@ -928,6 +940,7 @@
 </ul>
 </li>
 <li><a class="reference internal" href="#webchat-verification">Webchat verification</a></li>
+<li><a class="reference internal" href="#poppy-sign-in">Poppy sign-in</a></li>
 <li><a class="reference internal" href="#queue">Queue</a><ul>
 <li><a class="reference internal" href="#queue-info">Queue info</a></li>
 <li><a class="reference internal" href="#queuecall-info">Queuecall info</a></li>

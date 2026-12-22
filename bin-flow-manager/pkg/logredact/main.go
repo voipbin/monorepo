@@ -1,6 +1,7 @@
 // Package logredact keeps the values of the webchat SMS verification actions (sms_code_issue,
 // sms_code_verify) out of the logs of bin-flow-manager. The values are the full phone number, the
-// code that was sent and the code that the visitor entered.
+// code that was sent and the code that the visitor entered. It does the same for the phone number and
+// the history of a Poppy sign-in.
 //
 // The service logs the substituted action options and the whole variable maps at debug level and
 // the level is not configurable, so the values are removed in a logrus hook just before an entry is
@@ -29,6 +30,8 @@ const (
 	keyVerifyPhoneNumber = "verify.phone_number"
 	keyMessageText       = "voipbin.conversation_message.text"
 	keyCollectPhone      = "voipbin.collect.phone_number"
+	keyPoppyPhoneNumber  = "voipbin.poppy.phone_number"
+	keyPoppyHistory      = "voipbin.poppy.history"
 
 	typeSMSCodeIssue    = "sms_code_issue"
 	typeSMSCodeVerify   = "sms_code_verify"
@@ -42,6 +45,8 @@ const (
 	registryMaxSize = 4096
 	minLiteralLen   = 4  // the shortest code (4 digits). It is also the length of the prefix that the scan looks up
 	maxLiteralLen   = 64 // a value longer than a phone number or a code is not one of them
+
+	maxLongLiteralLen = 16 << 10 // the limit of the history in RegisterSensitive, above the size of a Poppy history
 )
 
 var (
@@ -58,6 +63,8 @@ var markers = [][]byte{
 	[]byte(keyVerifyPhoneNumber),
 	[]byte(keyMessageText),
 	[]byte(keyCollectPhone),
+	[]byte(keyPoppyPhoneNumber),
+	[]byte(keyPoppyHistory),
 	[]byte(typeSMSCodeIssue),
 	[]byte(typeSMSCodeVerify),
 	[]byte(typeSMSVerification),
@@ -83,21 +90,40 @@ type snapshot struct {
 // shorter than 4 or longer than 64 characters are ignored. When the registry is full the values that
 // expire first are dropped.
 func Register(values ...string) {
+	register(maxLiteralLen, values)
+}
+
+// RegisterSensitive is Register for the value of the variable with the key. It registers the values
+// of the Poppy sign-in, which are written and substituted as variables, and ignores any other key.
+func RegisterSensitive(key, value string) {
+	switch key {
+	case keyPoppyPhoneNumber:
+		register(maxLiteralLen, []string{value})
+	case keyPoppyHistory:
+		register(maxLongLiteralLen, []string{value})
+	}
+}
+
+func register(maxLen int, values []string) {
 	muRegistry.Lock()
 	defer muRegistry.Unlock()
 
 	now := nowFunc()
 	for _, v := range values {
 		v = strings.TrimSpace(v)
-		if len(v) < minLiteralLen || len(v) > maxLiteralLen {
+		if len(v) < minLiteralLen || len(v) > maxLen {
 			continue
 		}
 
-		if _, exist := registry[v]; !exist && len(registry) >= registryMaxSize {
+		_, exist := registry[v]
+		if !exist && len(registry) >= registryMaxSize {
 			evict(now)
 		}
 		registry[v] = now.Add(registryTTL)
-		cached = nil
+		// a value that is registered again only lives longer: the snapshot stays valid.
+		if !exist {
+			cached = nil
+		}
 	}
 }
 
@@ -408,6 +434,11 @@ func maskOption(elem any) bool {
 
 // shouldMaskKey tells whether the value of the key of a variable map is one of the values.
 func shouldMaskKey(key, val string) bool {
+	// the values of a sign-in are data of the system, never a template.
+	if key == keyPoppyPhoneNumber || key == keyPoppyHistory {
+		return val != "" && val != Redacted
+	}
+
 	if val == "" || val == Redacted || strings.Contains(val, "${") {
 		return false
 	}

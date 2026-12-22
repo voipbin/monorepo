@@ -67,6 +67,12 @@ func (h *conversationHandler) MessageSendByAgent(ctx context.Context, conversati
 // executeActiveflow creates and executes an activeflow for the given conversation, given a non-nil flowID.
 // Returns nil if flowID is uuid.Nil (no flow configured for this conversation source).
 func (h *conversationHandler) executeActiveflow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error {
+	return h.executeActiveflowWithVariables(ctx, cv, m, flowID, nil)
+}
+
+// executeActiveflowWithVariables is executeActiveflow that also writes the reserved poppy variables of the
+// request before the activeflow runs. The values are not logged.
+func (h *conversationHandler) executeActiveflowWithVariables(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID, poppyVariables map[string]string) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "executeActiveflow",
 		"conversation_id": cv.ID,
@@ -97,6 +103,14 @@ func (h *conversationHandler) executeActiveflow(ctx context.Context, cv *convers
 
 	if errVariable := h.setVariables(ctx, af.ID, cv, m); errVariable != nil {
 		return errors.Wrapf(errVariable, "could not set variables. activeflow_id: %s", af.ID)
+	}
+
+	// written last: the values of the message are substituted when they are set, so a message can not copy
+	// these variables into another one.
+	if len(poppyVariables) > 0 {
+		if errVariable := h.reqHandler.FlowV1VariableSetPoppyVariables(ctx, af.ID, poppyVariables); errVariable != nil {
+			return errors.Wrapf(errVariable, "could not set poppy variables. activeflow_id: %s", af.ID)
+		}
 	}
 
 	if errExecute := h.reqHandler.FlowV1ActiveflowExecute(ctx, af.ID); errExecute != nil {

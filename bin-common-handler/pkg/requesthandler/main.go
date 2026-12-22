@@ -1120,6 +1120,7 @@ type RequestHandler interface {
 	ConversationV1PoppyConversationEventList(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, cursor string, size int) (*cvpoppy.EventList, error)
 	ConversationV1PoppyConversationHandoff(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 	ConversationV1PoppyConversationHandoffCancel(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
+	ConversationV1PoppyConversationAuthorizationRequest(ctx context.Context, conversationID uuid.UUID, customerID uuid.UUID, scope string) error
 	ConversationV1PoppyConversationClose(ctx context.Context, owner cvpoppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 
 	// conversation-manager hook

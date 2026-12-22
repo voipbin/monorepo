@@ -13,6 +13,8 @@ import (
 	"strings"
 	"time"
 
+	cvpoppy "monorepo/bin-conversation-manager/models/poppy"
+
 	"github.com/gofrs/uuid"
 )
 
@@ -207,6 +209,15 @@ type Access struct {
 
 	// DelegationExpiry is the exp of the delegation of the Session.
 	DelegationExpiry time.Time
+
+	// the sign-in of the request, verified from its access token. SignIn is nil for a signed out request.
+	SignIn      *cvpoppy.SignIn
+	GrantID     uuid.UUID
+	TokenExpiry time.Time
+
+	Slug string
+	// ScopeNames are the scopes the configuration offers.
+	ScopeNames []string
 }
 
 // AgentKey is a public key of the key set of an agent.

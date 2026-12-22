@@ -790,3 +790,19 @@ func Test_PoppyConversation_postWaitWithoutConversationID(t *testing.T) {
 		t.Errorf("Wrong match. got: %d %s", w.Code, w.Body.String())
 	}
 }
+
+// a challenge of a request without a token has no error code and no body (RFC 6750 section 3.1).
+func Test_PoppyConversation_signInChallenge(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	challenge := `Bearer realm="https://api.example.net/poppies/acme-support", scope="voipbin:history"`
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	r := convEngine(mockSvc, passThrough)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, &poppy.Error{Status: 401, Challenge: challenge})
+
+	w := convDo(r, "POST", convBase, `{"id":"r"}`, nil)
+	if w.Code != 401 || w.Header().Get("WWW-Authenticate") != challenge || w.Body.Len() != 0 {
+		t.Errorf("Wrong match. got: %d %q %q", w.Code, w.Header().Get("WWW-Authenticate"), w.Body.String())
+	}
+}

@@ -14,6 +14,7 @@ import (
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
 	"monorepo/bin-conversation-manager/models/conversation"
@@ -36,6 +37,7 @@ type testEnv struct {
 	db     *dbhandler.MockDBHandler
 	notify *notifyhandler.MockNotifyHandler
 	cv     *conversationhandler.MockConversationHandler
+	req    *requesthandler.MockRequestHandler
 }
 
 func newTestEnv(t *testing.T) *testEnv {
@@ -46,12 +48,14 @@ func newTestEnv(t *testing.T) *testEnv {
 		db:     dbhandler.NewMockDBHandler(mc),
 		notify: notifyhandler.NewMockNotifyHandler(mc),
 		cv:     conversationhandler.NewMockConversationHandler(mc),
+		req:    requesthandler.NewMockRequestHandler(mc),
 	}
 	e.h = &poppyHandler{
 		utilHandler:         utilhandler.NewUtilHandler(),
 		db:                  e.db,
 		notifyHandler:       e.notify,
 		conversationHandler: e.cv,
+		reqHandler:          e.req,
 	}
 	return e
 }
@@ -99,6 +103,16 @@ func (e *testEnv) expectWrite(out **poppy.Write, ret error) {
 	})
 }
 
+// lockOnly tells whether the change only locks the state: a request that changes nothing.
+func lockOnly(c *poppy.StateChange) bool {
+	return c != nil && c.LockOnly && len(c.Events) == 0 && c.ExpectAccount != nil
+}
+
+// expectReplayedState makes the state of the conversation of a replayed request readable.
+func (e *testEnv) expectReplayedState() {
+	e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(testState(testConvID), nil)
+}
+
 func assertVoipbinError(t *testing.T, err error, reason string) *cerrors.VoipbinError {
 	t.Helper()
 	var ve *cerrors.VoipbinError
@@ -126,7 +140,7 @@ func Test_Create(t *testing.T) {
 	})
 	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, conversation.EventTypeConversationCreated, gomock.Any())
 	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, message.EventTypeMessageCreated, gomock.Any())
-	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
 
 	msg := &poppy.Message{ID: "ignored", Role: "company", Text: "hello"}
 	res, err := e.h.Create(context.Background(), owner, "req1", "hash1", testFlowID, uuid.Nil, "", msg)
@@ -177,7 +191,7 @@ func Test_Create_longValues(t *testing.T) {
 	})
 	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, conversation.EventTypeConversationCreated, gomock.Any())
 	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, message.EventTypeMessageCreated, gomock.Any())
-	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
 
 	if _, err := e.h.Create(context.Background(), owner, requestID, "h", testFlowID, uuid.Nil, "", &poppy.Message{Text: "hello"}); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
@@ -226,6 +240,7 @@ func Test_Create_replay(t *testing.T) {
 	t.Run("same request replays the first response", func(t *testing.T) {
 		e := newTestEnv(t)
 		e.db.EXPECT().PoppyRequestGet(gomock.Any(), owner.Hash(), "req1").Return(&poppy.Request{RequestHash: "hash1", ConversationID: testConvID}, nil)
+		e.expectReplayedState()
 
 		res, err := e.h.Create(context.Background(), owner, "req1", "hash1", testFlowID, uuid.Nil, "", &poppy.Message{Text: "hi"})
 		if err != nil || res.ConversationID != testConvID.String() {
@@ -247,6 +262,7 @@ func Test_Create_replay(t *testing.T) {
 		e.db.EXPECT().PoppyRequestGet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
 		e.expectWrite(&w, dbhandler.ErrDuplicateRequest)
 		e.db.EXPECT().PoppyRequestGet(gomock.Any(), gomock.Any(), gomock.Any()).Return(&poppy.Request{RequestHash: "hash1", ConversationID: testConvID}, nil)
+		e.expectReplayedState()
 
 		res, err := e.h.Create(context.Background(), owner, "req1", "hash1", testFlowID, uuid.Nil, "", &poppy.Message{Text: "hi"})
 		if err != nil || res.ConversationID != testConvID.String() {
@@ -268,7 +284,7 @@ func Test_Create_direct(t *testing.T) {
 		e.db.EXPECT().ConversationGet(gomock.Any(), gomock.Any()).Return(testConversation(testDirectID), nil)
 		e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{CustomerID: testCustomerID}}, nil)
 		e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(2)
-		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
 
 		if _, err := e.h.Create(context.Background(), owner, "d1", "h", testFlowID, testConvID, "", &poppy.Message{Text: "hi"}); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
@@ -377,7 +393,7 @@ func Test_MessageCreate(t *testing.T) {
 		e.expectWrite(&w, nil)
 		e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{CustomerID: testCustomerID}}, nil)
 		e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, message.EventTypeMessageCreated, gomock.Any())
-		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
 
 		res, err := e.h.MessageCreate(context.Background(), owner, testConvID, "req2", "h2", testFlowID, &poppy.Message{Text: "again"})
 		if err != nil || res.ConversationID != testConvID.String() {
@@ -412,7 +428,7 @@ func Test_MessageCreate(t *testing.T) {
 		e.expectWrite(&w, nil)
 		e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{}, nil)
 		e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any())
-		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(errors.New("flow failed"))
+		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(errors.New("flow failed"))
 
 		if _, err := e.h.MessageCreate(context.Background(), owner, testConvID, "req2", "h2", testFlowID, &poppy.Message{Text: "x"}); err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -422,6 +438,7 @@ func Test_MessageCreate(t *testing.T) {
 	t.Run("a replay runs no flow", func(t *testing.T) {
 		e := newTestEnv(t)
 		e.db.EXPECT().PoppyRequestGet(gomock.Any(), owner.Hash(), "req2").Return(&poppy.Request{RequestHash: "h2", ConversationID: testConvID}, nil)
+		e.expectReplayedState()
 
 		res, err := e.h.MessageCreate(context.Background(), owner, testConvID, "req2", "h2", testFlowID, &poppy.Message{Text: "x"})
 		if err != nil || res.ConversationID != testConvID.String() {
@@ -632,7 +649,7 @@ func Test_Handoff(t *testing.T) {
 		if _, err := e.h.Handoff(context.Background(), owner, testConvID, "h1", "hh"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
-		if w.Self != nil || w.Request == nil {
+		if !lockOnly(w.Self) || w.Request == nil {
 			t.Errorf("Wrong write. expect: the request only, got: %+v", w)
 		}
 	})
@@ -646,7 +663,7 @@ func Test_Handoff(t *testing.T) {
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
 
-		if _, err := e.h.Handoff(context.Background(), owner, testConvID, "h1", "hh"); err != nil || w.Self != nil {
+		if _, err := e.h.Handoff(context.Background(), owner, testConvID, "h1", "hh"); err != nil || !lockOnly(w.Self) {
 			t.Errorf("Wrong match. got: %v, %+v", err, w)
 		}
 	})
@@ -683,7 +700,7 @@ func Test_Handoff(t *testing.T) {
 		if _, err := e.h.Handoff(context.Background(), owner, testConvID, "h1", "hh"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
-		if first.Self == nil || second.Self != nil {
+		if first.Self == nil || !lockOnly(second.Self) {
 			t.Errorf("Wrong match. first: %+v, second: %+v", first, second)
 		}
 	})
@@ -722,7 +739,7 @@ func Test_HandoffCancel(t *testing.T) {
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
 
-		if _, err := e.h.HandoffCancel(context.Background(), owner, testConvID, "c1", "hc"); err != nil || w.Self != nil {
+		if _, err := e.h.HandoffCancel(context.Background(), owner, testConvID, "c1", "hc"); err != nil || !lockOnly(w.Self) {
 			t.Errorf("Wrong match. got: %v, %+v", err, w)
 		}
 	})
@@ -777,7 +794,7 @@ func Test_Close(t *testing.T) {
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
 
-		if _, err := e.h.Close(context.Background(), owner, testConvID, "x1", "hx"); err != nil || w.Self != nil || w.Request == nil {
+		if _, err := e.h.Close(context.Background(), owner, testConvID, "x1", "hx"); err != nil || !lockOnly(w.Self) || w.Request == nil {
 			t.Errorf("Wrong match. got: %v, %+v", err, w)
 		}
 	})
@@ -855,7 +872,7 @@ func Test_Close(t *testing.T) {
 		if _, err := e.h.Close(context.Background(), owner, testDirectID, "x1", "hx"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
-		if first.Self == nil || second.Self != nil {
+		if first.Self == nil || !lockOnly(second.Self) {
 			t.Errorf("Wrong match. first: %+v, second: %+v", first, second)
 		}
 	})
@@ -902,6 +919,8 @@ func Test_EventList_readsStateFirst(t *testing.T) {
 	gomock.InOrder(
 		e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(testState(testConvID), nil),
 		e.db.EXPECT().PoppyEventList(gomock.Any(), testConvID, int64(0), poppy.EventListSizeDefault+1).Return(nil, nil),
+		// a conversation without an account is read again after the events.
+		e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(testState(testConvID), nil),
 	)
 	e.db.EXPECT().ConversationGet(gomock.Any(), testConvID).Return(testConversation(testConvID), nil).AnyTimes()
 
@@ -918,7 +937,7 @@ func Test_Create_afterCommitFailureIsLogged(t *testing.T) {
 	e.db.EXPECT().ConversationGet(gomock.Any(), gomock.Any()).Return(nil, errors.New("db down"))
 	e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{CustomerID: testCustomerID}}, nil)
 	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(2)
-	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
 
 	res, err := e.h.Create(context.Background(), testOwner(), "req1", "hash1", testFlowID, uuid.Nil, "", &poppy.Message{Text: "hi"})
 	if err != nil || res == nil || res.ConversationID != w.NewConversation.ID.String() {
@@ -938,7 +957,7 @@ func Test_MessageCreate_retriesAfterStateChange(t *testing.T) {
 	)
 	e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{}, nil)
 	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any())
-	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).Return(nil)
+	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
 
 	if _, err := e.h.MessageCreate(context.Background(), owner, testConvID, "req2", "h2", testFlowID, &poppy.Message{Text: "x"}); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -988,8 +1007,8 @@ func Test_MessageCreate_responder(t *testing.T) {
 			e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{}, nil)
 			e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), message.EventTypeMessageCreated, gomock.Any())
 			if tt.expectRun {
-				e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).DoAndReturn(
-					func(_ context.Context, got *conversation.Conversation, _ *message.Message, _ uuid.UUID) error {
+				e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).DoAndReturn(
+					func(_ context.Context, got *conversation.Conversation, _ *message.Message, _ uuid.UUID, _ map[string]string) error {
 						if got.OwnerID != uuid.Nil || got.OwnerType != commonidentity.OwnerTypeNone {
 							t.Errorf("Wrong owner. got: %+v", got.Owner)
 						}
