@@ -88,13 +88,14 @@ Authenticated endpoints on the same prefix. These are registered on the `authPro
 
 ## Poppy
 
-Public endpoints — no authentication required, no `/v1.0` prefix. They answer only for a slug whose Poppy is active and whose domains are verified; every other slug gets the same `404`. The four issuer routes below share one per-IP rate limit tier (`poppy_public`); the six conversation routes have their own (`poppy_conversation`).
+Public endpoints — no authentication required, no `/v1.0` prefix. They answer only for a slug whose Poppy is active and whose domains are verified; every other slug gets the same `404`. The five issuer routes below share one per-IP rate limit tier (`poppy_public`); the six conversation routes have their own (`poppy_conversation`).
 
 | HTTP Method | Path | Backend Service | Notes |
 |------------|------|----------------|-------|
 | GET | `/.well-known/oauth-authorization-server/poppies/:slug` | bin-webchat-manager (public state) | RFC 8414 issuer metadata |
-| POST | `/poppies/:slug/token` | bin-webchat-manager (public state) | Always an OAuth error answer: `invalid_grant` for `refresh_token`, `unsupported_grant_type` otherwise, `invalid_request` for a malformed request |
-| POST | `/poppies/:slug/revoke` | bin-webchat-manager (public state) | `200`, empty body |
+| GET | `/poppies/:slug/jwks.json` | bin-webchat-manager (public state, keys) | The public signing keys of the issuer, newest first; an empty set when sign-in was never on |
+| POST | `/poppies/:slug/token` | bin-webchat-manager (public state, sign-in storage, signing) | `authorization_code`, device code and `refresh_token` grants with `private_key_jwt` client authentication; errors in the RFC 6749 form, `503` `temporarily_unavailable` with `Retry-After` for a failure that says nothing about the grant. A configuration that never had sign-in answers `invalid_grant` for `refresh_token` and `unsupported_grant_type` otherwise |
+| POST | `/poppies/:slug/revoke` | bin-webchat-manager (public state, sign-in storage) | RFC 7009 with client authentication; `200` with an empty body. A configuration that never had sign-in answers `200` without reading the body |
 | GET | `/.well-known/oauth-protected-resource/poppies/:slug/conversations` | — | Always `404` |
 | POST | `/poppies/:slug/conversations` | bin-conversation-manager (via the public state) | Starts a conversation; `201`. Needs `Poppy-Session` and `Poppy-Version` headers |
 | POST | `/poppies/:slug/conversations/:id/messages` | bin-conversation-manager | Adds a message; `202` |

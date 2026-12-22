@@ -670,7 +670,7 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> Low – two read-only download endpoints for the management API, and four public routes that need no credentials.</p></li>
+<li><p><strong>Complexity:</strong> Low – two read-only download endpoints for the management API, and five public routes. They take no VoIPBin credentials.</p></li>
 <li><p><strong>Cost:</strong> No charge.</p></li>
 <li><p><strong>Async:</strong> All operations are synchronous.</p></li>
 </ul>
@@ -705,7 +705,7 @@
 </section>
 <section id="public-routes">
 <h2>Public routes<a class="headerlink" href="#public-routes" title="Link to this heading">¶</a></h2>
-<p>These routes are served on the API host and need no credentials. They have no <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> prefix. <code class="docutils literal notranslate"><span class="pre">{slug}</span></code> is the slug of the Poppy.</p>
+<p>These routes are served on the API host and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> prefix. <code class="docutils literal notranslate"><span class="pre">{slug}</span></code> is the slug of the Poppy.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -724,15 +724,19 @@
 <td><p><code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-authorization-server/poppies/{slug}</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with the issuer metadata (RFC 8414).</p></td>
 </tr>
-<tr class="row-odd"><td><p>POST</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/token</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">400</span></code>, always an OAuth error answer (see below).</p></td>
+<tr class="row-odd"><td><p>GET</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/jwks.json</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with the public keys that sign the access tokens of the issuer.</p></td>
 </tr>
 <tr class="row-even"><td><p>POST</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/revoke</span></code></p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with an empty body.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/token</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with tokens, or an OAuth error answer (see below).</p></td>
 </tr>
-<tr class="row-odd"><td><p>GET</p></td>
+<tr class="row-odd"><td><p>POST</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/revoke</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with an empty body, or an OAuth error answer.</p></td>
+</tr>
+<tr class="row-even"><td><p>GET</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-protected-resource/poppies/{slug}/conversations</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">404</span></code>. The conversation endpoint publishes no metadata.</p></td>
 </tr>
@@ -754,17 +758,70 @@
 }
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">protected_resources</span></code> lists <code class="docutils literal notranslate"><span class="pre">https://&lt;domain&gt;</span></code> for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified.</p>
+<p><code class="docutils literal notranslate"><span class="pre">protected_resources</span></code> lists <code class="docutils literal notranslate"><span class="pre">https://&lt;domain&gt;</span></code> for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified. The <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> document carries <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code>: sign-in is not offered to personal agents yet.</p>
 </section>
 <section id="token-and-revocation-endpoints">
 <h3>Token and revocation endpoints<a class="headerlink" href="#token-and-revocation-endpoints" title="Link to this heading">¶</a></h3>
-<p>The Poppy answers with <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code>: it issues no tokens. The token endpoint takes a form body (<code class="docutils literal notranslate"><span class="pre">Content-Type:</span> <span class="pre">application/x-www-form-urlencoded</span></code>, at most 8 KiB) and answers <code class="docutils literal notranslate"><span class="pre">400</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:</span> <span class="pre">&quot;&lt;code&gt;&quot;}</span></code>:</p>
+<p>Both endpoints take a form body (<code class="docutils literal notranslate"><span class="pre">Content-Type:</span> <span class="pre">application/x-www-form-urlencoded</span></code>, at most 8 KiB). Values in the URL query are ignored. An error is answered with <code class="docutils literal notranslate"><span class="pre">{&quot;error&quot;:</span> <span class="pre">&quot;&lt;code&gt;&quot;}</span></code>.</p>
+<p>A Poppy on which sign-in was never turned on has issued no token, and asks for no client authentication:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">invalid_grant</span></code>: <code class="docutils literal notranslate"><span class="pre">grant_type=refresh_token</span></code>. No refresh token has ever been issued.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">unsupported_grant_type</span></code>: any other <code class="docutils literal notranslate"><span class="pre">grant_type</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>: the body is not a form, <code class="docutils literal notranslate"><span class="pre">grant_type</span></code> is missing, empty or given more than once. A <code class="docutils literal notranslate"><span class="pre">grant_type</span></code> in the URL query is ignored.</p></li>
+<li><p>The token endpoint answers <code class="docutils literal notranslate"><span class="pre">400</span></code>: <code class="docutils literal notranslate"><span class="pre">invalid_grant</span></code> for <code class="docutils literal notranslate"><span class="pre">grant_type=refresh_token</span></code>, <code class="docutils literal notranslate"><span class="pre">unsupported_grant_type</span></code> for any other grant, and <code class="docutils literal notranslate"><span class="pre">invalid_request</span></code> when the body is not a form or <code class="docutils literal notranslate"><span class="pre">grant_type</span></code> is missing, empty or given more than once.</p></li>
+<li><p>The revocation endpoint answers <code class="docutils literal notranslate"><span class="pre">200</span></code> with an empty body to every request, and does not read the body.</p></li>
 </ul>
-<p>The revocation endpoint answers <code class="docutils literal notranslate"><span class="pre">200</span></code> with an empty body to every request, and does not read the body.</p>
+<p>Once sign-in was turned on, also after it is turned off again, both endpoints authenticate the personal agent with a client assertion (<code class="docutils literal notranslate"><span class="pre">private_key_jwt</span></code>):</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">client_assertion_type</span></code> is <code class="docutils literal notranslate"><span class="pre">urn:ietf:params:oauth:client-assertion-type:jwt-bearer</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">client_assertion</span></code> is a JWT signed with <code class="docutils literal notranslate"><span class="pre">ES256</span></code> or <code class="docutils literal notranslate"><span class="pre">PS384</span></code> by a key of the <code class="docutils literal notranslate"><span class="pre">jwks_uri</span></code> of the agent. <code class="docutils literal notranslate"><span class="pre">iss</span></code> and <code class="docutils literal notranslate"><span class="pre">sub</span></code> are the <code class="docutils literal notranslate"><span class="pre">client_id</span></code> of the agent, <code class="docutils literal notranslate"><span class="pre">aud</span></code> is the issuer as one string, <code class="docutils literal notranslate"><span class="pre">iat</span></code>, <code class="docutils literal notranslate"><span class="pre">exp</span></code> and <code class="docutils literal notranslate"><span class="pre">jti</span></code> are required, <code class="docutils literal notranslate"><span class="pre">exp</span></code> is at most 5 minutes after <code class="docutils literal notranslate"><span class="pre">iat</span></code>, and a <code class="docutils literal notranslate"><span class="pre">jti</span></code> is accepted once. A <code class="docutils literal notranslate"><span class="pre">client_id</span></code> parameter, when you send it, has to match.</p></li>
+</ul>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p><code class="docutils literal notranslate"><span class="pre">grant_type</span></code></p></th>
+<th class="head"><p>Parameters</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">authorization_code</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">code</span></code>, <code class="docutils literal notranslate"><span class="pre">redirect_uri</span></code>, <code class="docutils literal notranslate"><span class="pre">code_verifier</span></code> (PKCE <code class="docutils literal notranslate"><span class="pre">S256</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">urn:ietf:params:oauth:grant-type:device_code</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">device_code</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">refresh_token</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">refresh_token</span></code>, optionally <code class="docutils literal notranslate"><span class="pre">scope</span></code> to ask for fewer scopes</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">resource</span></code> is optional. The values it accepts are <code class="docutils literal notranslate"><span class="pre">https://&lt;domain&gt;</span></code> of the domains of the Poppy.</p>
+<p>A successful answer:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;access_token&quot;</span><span class="p">:</span> <span class="s2">&quot;eyJhbGciOiJSUzI1NiIs...&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;token_type&quot;</span><span class="p">:</span> <span class="s2">&quot;Bearer&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;expires_in&quot;</span><span class="p">:</span> <span class="mi">3600</span><span class="p">,</span>
+    <span class="s2">&quot;refresh_token&quot;</span><span class="p">:</span> <span class="s2">&quot;3yZkL0m1x7Qe...&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;scope&quot;</span><span class="p">:</span> <span class="s2">&quot;orders:read&quot;</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The access token is a JWT (<code class="docutils literal notranslate"><span class="pre">RS256</span></code>, <code class="docutils literal notranslate"><span class="pre">typ</span></code> <code class="docutils literal notranslate"><span class="pre">at+jwt</span></code>) with <code class="docutils literal notranslate"><span class="pre">iss</span></code> and <code class="docutils literal notranslate"><span class="pre">aud</span></code> of the issuer, <code class="docutils literal notranslate"><span class="pre">sub</span></code> (the id of the sign-in, not the phone number of the user), <code class="docutils literal notranslate"><span class="pre">client_id</span></code>, <code class="docutils literal notranslate"><span class="pre">scope</span></code>, <code class="docutils literal notranslate"><span class="pre">iat</span></code>, <code class="docutils literal notranslate"><span class="pre">exp</span></code> and <code class="docutils literal notranslate"><span class="pre">jti</span></code>. It lives one hour at most, and never longer than the sign-in.</p>
+<p>A refresh token is used once: each refresh returns a new one. A refresh token expires 30 days after it was issued, and a sign-in ends 90 days after its code was exchanged. When the answer of a refresh does not arrive, send the same refresh token again within 60 seconds, with a new client assertion; the answer holds the same new refresh token. A second use after those 60 seconds, or after the new refresh token was used, ends the sign-in.</p>
+<p>Error codes of the token endpoint:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>: the request is malformed, or a parameter is missing or repeated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">invalid_client</span></code>: the client assertion is missing or not valid, the agent can not be verified, or it is blocked.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">invalid_grant</span></code>, <code class="docutils literal notranslate"><span class="pre">invalid_scope</span></code>: the code or token, or the scope, is not accepted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">invalid_target</span></code>: a <code class="docutils literal notranslate"><span class="pre">resource</span></code> that the Poppy does not serve.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unauthorized_client</span></code>: sign-in is off and the grant would start a new sign-in.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">unsupported_grant_type</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">authorization_pending</span></code>, <code class="docutils literal notranslate"><span class="pre">slow_down</span></code>, <code class="docutils literal notranslate"><span class="pre">access_denied</span></code>, <code class="docutils literal notranslate"><span class="pre">expired_token</span></code>: device code grant (RFC 8628).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">temporarily_unavailable</span></code> (<code class="docutils literal notranslate"><span class="pre">503</span></code>, with <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code>): the request could not be handled now. Keep the refresh token and send the request again after the time in <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code>, with a new client assertion. Send a refresh again within 60 seconds of the first attempt: the new refresh token may already be issued, and a later repeat ends the sign-in. A code of the other two grants is single use: when sending it again is answered with <code class="docutils literal notranslate"><span class="pre">invalid_grant</span></code>, start the sign-in again.</p></li>
+</ul>
+<p>The revocation endpoint takes <code class="docutils literal notranslate"><span class="pre">token</span></code> with the client assertion and ends the sign-in of that refresh token. A value that is not a refresh token, an access token included, is answered with <code class="docutils literal notranslate"><span class="pre">200</span></code> too. A refresh token of another agent or of another Poppy is <code class="docutils literal notranslate"><span class="pre">invalid_grant</span></code>. The endpoint also answers <code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>, <code class="docutils literal notranslate"><span class="pre">invalid_client</span></code> and <code class="docutils literal notranslate"><span class="pre">temporarily_unavailable</span></code> as the token endpoint does.</p>
 </section>
 <section id="answers-for-a-poppy-that-is-not-served">
 <h3>Answers for a Poppy that is not served<a class="headerlink" href="#answers-for-a-poppy-that-is-not-served" title="Link to this heading">¶</a></h3>

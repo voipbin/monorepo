@@ -82,3 +82,33 @@ func Test_PoppyAgentGet_errors(t *testing.T) {
 		t.Errorf("Wrong match. expect: connection error, got: nil")
 	}
 }
+
+func Test_PoppyAssertionUse(t *testing.T) {
+	h, mr := newTestHandler(t)
+	ctx := context.Background()
+
+	use := func(clientID, jti string) bool {
+		t.Helper()
+		res, err := h.PoppyAssertionUse(ctx, clientID, jti, time.Minute)
+		if err != nil {
+			t.Fatalf("could not record. err: %v", err)
+		}
+		return res
+	}
+	if !use("https://example.com/a", "b") || use("https://example.com/a", "b") {
+		t.Errorf("A jti is accepted once.")
+	}
+	// the boundary between client id and jti is part of the key
+	if !use("https://example.com/ab", "") {
+		t.Errorf("Another pair was refused.")
+	}
+	mr.FastForward(time.Minute + time.Second)
+	if !use("https://example.com/a", "b") {
+		t.Errorf("The record did not expire.")
+	}
+
+	mr.Close()
+	if _, err := h.PoppyAssertionUse(ctx, "https://example.com/a", "c", time.Minute); err == nil {
+		t.Errorf("Expected an error.")
+	}
+}

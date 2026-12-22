@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
@@ -93,4 +94,13 @@ func (h *handler) PoppyAgentSet(ctx context.Context, clientID string, rec *poppy
 	}
 
 	return h.Cache.Set(ctx, poppyAgentKey(clientID), val, ttl).Err()
+}
+
+// PoppyAssertionUse records the jti of a client assertion for the ttl. It returns false when the jti
+// of the client was recorded before.
+func (h *handler) PoppyAssertionUse(ctx context.Context, clientID string, jti string, ttl time.Duration) (bool, error) {
+	// the length of the client id keeps two different pairs apart
+	sum := sha256.Sum256([]byte(strconv.Itoa(len(clientID)) + ":" + clientID + jti))
+
+	return h.Cache.SetNX(ctx, "api-manager.poppy_assertion."+hex.EncodeToString(sum[:]), "1", ttl).Result()
 }

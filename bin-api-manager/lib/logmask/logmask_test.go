@@ -170,3 +170,12 @@ func Test_Middlewares_NilWritersFallback(t *testing.T) {
 		t.Errorf("Middlewares() len = %d, want 2", got)
 	}
 }
+
+func Test_Mask_poppyParameters(t *testing.T) {
+	for _, name := range []string{"client_assertion", "code", "code_verifier", "device_code", "refresh_token"} {
+		got := Mask("POST /poppies/a/token?" + name + "=fake-value&grant_type=x")
+		if got != "POST /poppies/a/token?"+name+"=***&grant_type=x" {
+			t.Errorf("Wrong mask of %s. got: %s", name, got)
+		}
+	}
+}

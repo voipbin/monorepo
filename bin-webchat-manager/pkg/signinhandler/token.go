@@ -58,14 +58,13 @@ func (h *signinHandler) Sign(ctx context.Context, poppyID uuid.UUID, claims map[
 	return &signin.SignedToken{Token: token, KID: signer.KID}, nil
 }
 
-// exchange stores a new refresh token for a single use item and builds the result.
-// e.GrantID and the item of e are set by the caller.
-func (h *signinHandler) exchange(ctx context.Context, e *dbhandler.SigninExchange, g *signin.Grant, scopes []string) (*signin.TokenGrant, error) {
-	secret, err := newSecret()
-	if err != nil {
-		return nil, fmt.Errorf("could not generate a refresh token. err: %w", err)
-	}
+// errItemUsed is the result of an exchange with KeepGrantOnReuse that stored nothing: the item was
+// used already, or the grant did not take the write. The caller reads both again.
+var errItemUsed = errors.New("nothing was exchanged")
 
+// exchange stores the new refresh token secret for a single use item and builds the result.
+// e.GrantID and the item of e are set by the caller.
+func (h *signinHandler) exchange(ctx context.Context, e *dbhandler.SigninExchange, g *signin.Grant, scopes []string, secret string) (*signin.TokenGrant, error) {
 	now := h.utilHandler.TimeNow()
 	grantExpire := g.TMExpire
 	if e.GrantExpire != nil {
@@ -88,9 +87,17 @@ func (h *signinHandler) exchange(ctx context.Context, e *dbhandler.SigninExchang
 	switch res {
 	case dbhandler.SigninExchangeDone:
 	case dbhandler.SigninExchangeReused:
+		if e.KeepGrantOnReuse {
+			return nil, errItemUsed
+		}
 		logrus.WithFields(logrus.Fields{"func": "exchange", "grant_id": g.ID}).Info("A single use item was used again. Revoked the grant.")
 		return nil, errInvalidGrant()
 	default:
+		// A rotation reads the token again in this case too: two exchanges of one grant within one
+		// microsecond leave the grant row unchanged, which reads as an unavailable grant.
+		if e.KeepGrantOnReuse {
+			return nil, errItemUsed
+		}
 		return nil, errInvalidGrant()
 	}
 
@@ -223,34 +230,81 @@ func (h *signinHandler) AuthorizationCodeRedeem(ctx context.Context, poppyID uui
 		return nil, err
 	}
 
+	secret, err := newSecret()
+	if err != nil {
+		return nil, fmt.Errorf("could not generate a refresh token. err: %w", err)
+	}
 	grantExpire := h.utilHandler.TimeNow().Add(signin.GrantTTL)
 
 	return h.exchange(ctx, &dbhandler.SigninExchange{
 		GrantID:               g.ID,
 		AuthorizationCodeHash: c.CodeHash,
 		GrantExpire:           &grantExpire,
-	}, g, scopes)
+	}, g, scopes, secret)
 }
 
-// RefreshTokenRotate replaces the refresh token.
+// RefreshTokenRotate replaces the refresh token. A second use of a rotated token revokes the grant,
+// unless it is a repeat of the rotation (see repeatRotation).
 func (h *signinHandler) RefreshTokenRotate(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string, scopes []string) (*signin.TokenGrant, error) {
-	rt, err := h.db.SigninRefreshTokenGet(ctx, hash(refreshToken))
-	if errors.Is(err, dbhandler.ErrNotFound) {
-		return nil, errInvalidGrant()
-	} else if err != nil {
-		return nil, fmt.Errorf("could not get the refresh token. err: %w", err)
-	}
-	g, err := h.grant(ctx, rt.GrantID, poppyID, clientID)
+	rt, g, err := h.refreshToken(ctx, poppyID, refreshToken, clientID)
 	if err != nil {
 		return nil, err
 	}
 	if rt.TMUsed != nil {
-		return nil, h.revokeReused(ctx, g.ID)
+		return h.repeatRotation(ctx, poppyID, refreshToken, clientID, scopes, rt, g)
 	}
 	if h.isPast(rt.TMExpire) || !h.isLive(g) {
 		return nil, errInvalidGrant()
 	}
+	effective, err := h.refreshChecks(ctx, poppyID, clientID, g, scopes)
+	if err != nil {
+		return nil, err
+	}
 
+	seed, err := newSeed()
+	if err != nil {
+		return nil, fmt.Errorf("could not generate a seed. err: %w", err)
+	}
+	res, err := h.exchange(ctx, &dbhandler.SigninExchange{
+		GrantID:          g.ID,
+		RefreshTokenHash: rt.TokenHash,
+		SuccessorSeed:    seed,
+		KeepGrantOnReuse: true,
+	}, g, effective, successorToken(seed, refreshToken))
+	if !errors.Is(err, errItemUsed) {
+		return res, err
+	}
+
+	// another request rotated the token since it was read
+	rt, g, err = h.refreshToken(ctx, poppyID, refreshToken, clientID)
+	if err != nil {
+		return nil, err
+	}
+	if rt.TMUsed == nil {
+		return nil, errInvalidGrant()
+	}
+
+	return h.repeatRotation(ctx, poppyID, refreshToken, clientID, scopes, rt, g)
+}
+
+// refreshToken returns the stored refresh token and its grant of the configuration and client.
+func (h *signinHandler) refreshToken(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string) (*signin.RefreshToken, *signin.Grant, error) {
+	rt, err := h.db.SigninRefreshTokenGet(ctx, hash(refreshToken))
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil, nil, errInvalidGrant()
+	} else if err != nil {
+		return nil, nil, fmt.Errorf("could not get the refresh token. err: %w", err)
+	}
+	g, err := h.grant(ctx, rt.GrantID, poppyID, clientID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	return rt, g, nil
+}
+
+// refreshChecks tells whether a live grant may get tokens now, and returns the scopes of the access token.
+func (h *signinHandler) refreshChecks(ctx context.Context, poppyID uuid.UUID, clientID string, g *signin.Grant, scopes []string) ([]string, error) {
 	p, err := h.config(ctx, poppyID)
 	if err != nil {
 		return nil, err
@@ -273,10 +327,54 @@ func (h *signinHandler) RefreshTokenRotate(ctx context.Context, poppyID uuid.UUI
 		return nil, err
 	}
 
-	return h.exchange(ctx, &dbhandler.SigninExchange{
-		GrantID:          g.ID,
-		RefreshTokenHash: rt.TokenHash,
-	}, g, effective)
+	return effective, nil
+}
+
+// repeatRotation answers a second use of a rotated refresh token. It is a repeat of the rotation,
+// by a client that did not get the answer, when it comes within RefreshRepeatWindow and the
+// successor of the token is stored and not used: then the same successor is returned and nothing is
+// written. Any other second use revokes the grant.
+func (h *signinHandler) repeatRotation(
+	ctx context.Context,
+	poppyID uuid.UUID,
+	refreshToken string,
+	clientID string,
+	scopes []string,
+	rt *signin.RefreshToken,
+	g *signin.Grant,
+) (*signin.TokenGrant, error) {
+	now := h.utilHandler.TimeNow()
+	if len(rt.SuccessorSeed) == 0 || now.Sub(*rt.TMUsed) > signin.RefreshRepeatWindow {
+		return nil, h.revokeReused(ctx, g.ID)
+	}
+
+	successor := successorToken(rt.SuccessorSeed, refreshToken)
+	next, err := h.db.SigninRefreshTokenGet(ctx, hash(successor))
+	if errors.Is(err, dbhandler.ErrNotFound) {
+		return nil, h.revokeReused(ctx, g.ID)
+	} else if err != nil {
+		return nil, fmt.Errorf("could not get the successor of the refresh token. err: %w", err)
+	}
+	if next.GrantID != g.ID || next.TMUsed != nil {
+		return nil, h.revokeReused(ctx, g.ID)
+	}
+	// the expiry of the successor counts: the used token may have expired since its rotation
+	if h.isPast(next.TMExpire) || !h.isLive(g) {
+		return nil, errInvalidGrant()
+	}
+	effective, err := h.refreshChecks(ctx, poppyID, clientID, g, scopes)
+	if err != nil {
+		return nil, err
+	}
+	logrus.WithFields(logrus.Fields{"func": "repeatRotation", "grant_id": g.ID}).Info("A rotation was repeated.")
+
+	g.Scopes = effective
+
+	return &signin.TokenGrant{
+		Grant:                 g,
+		RefreshToken:          successor,
+		RefreshTokenExpiresIn: int(next.TMExpire.Sub(*now).Round(time.Second) / time.Second),
+	}, nil
 }
 
 // RefreshTokenRevoke revokes the grant of the refresh token. It works whatever the state of the

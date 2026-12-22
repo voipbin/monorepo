@@ -36,7 +36,7 @@ graph TD
 | `pkg/streamhandler/` | Media stream (pull) | Creates the external media on the Asterisk websocket channel, dials it and relays it with the customer WebSocket through `bin-call-manager/pkg/streamrelay` (media modes json and binary, control messages start, stop, clear, mark) |
 | `pkg/pubsubhandler/` | In-process pub/sub | Broker + per-WebSocket subscribers; prefix-matched event fan-out from subscribehandler to WebSocket connections |
 | `lib/middleware/` | HTTP middleware | Per-IP rate limiting, JWT/accesskey authentication, customer frozen check |
-| `lib/logmask/` | Log credential masking | Masks `accesskey` and `token` (query and cookies) in the gin access log and panic recovery dump |
+| `lib/logmask/` | Log credential masking | Masks `accesskey`, `token` and the Poppy token parameters (query and cookies) in the gin access log and panic recovery dump |
 | `gens/openapi_server/` | Generated code | oapi-codegen output from `bin-openapi-manager/openapi/openapi.yaml` |
 
 ### Code Generation
@@ -89,11 +89,11 @@ Public endpoints (no authentication required):
   emits its own token-free structured log line instead.
   See [routing.md](routing.md#provisioning) and [operations.md](operations.md#rate-limiting)
   (`provisioning_public` tier).
-- `GET /.well-known/oauth-authorization-server/poppies/:slug`, `POST /poppies/:slug/token`,
-  `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
+- `GET /.well-known/oauth-authorization-server/poppies/:slug`, `GET /poppies/:slug/jwks.json`,
+  `POST /poppies/:slug/token`, `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
   Poppy issuer routes, registered on the engine without the `/v1.0` prefix in `server/poppy_public.go`
   (`RegisterRoutes`) and covered by one `poppy_public` rate limit middleware. The six conversation routes are registered in `server/poppy_conversation.go` (`RegisterConversationRoutes`) under the `poppy_conversation` tier; the `Poppy-Session` header is verified by `pkg/poppysession` and the agent's key set is cached in Redis. The events route also answers as a server-sent event stream (`server/poppy_stream.go`, `pkg/servicehandler/poppy_stream.go`), which polls the event read once a second; the server is built by `server.NewHTTPServer`, whose `ConnContext` keeps the connection for the streams. A slug that does not serve
-  is answered with `404 RESOURCE_NOT_FOUND`. See [routing.md](routing.md#poppy).
+  is answered with `404 RESOURCE_NOT_FOUND`. Token and revocation requests authenticate the agent with a client assertion (`pkg/poppysession`, the same guarded lookup and cache; the `jti` is kept in Redis); the sign-in storage and the signing are in bin-webchat-manager. See [routing.md](routing.md#poppy).
 
 ---
 

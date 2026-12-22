@@ -63,13 +63,6 @@ func (h *serviceHandler) poppyPublicState(ctx context.Context, slug string) (*wc
 	return state, nil
 }
 
-// PoppyPublicServe returns nil if the public routes may answer for the slug,
-// and serviceerrors.ErrNotFound if they must answer the same 404 for it.
-func (h *serviceHandler) PoppyPublicServe(ctx context.Context, slug string) error {
-	_, err := h.poppyPublicState(ctx, slug)
-	return err
-}
-
 // PoppyPublicMetadataGet returns the RFC 8414 metadata of the issuer of the slug.
 func (h *serviceHandler) PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error) {
 	state, err := h.poppyPublicState(ctx, slug)

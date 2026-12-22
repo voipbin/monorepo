@@ -25,6 +25,10 @@ const (
 	PollInterval      = 5 * time.Second
 	PollIntervalSlack = time.Second
 
+	// RefreshRepeatWindow is how long after a rotation a second use of the rotated refresh token
+	// is a repeat of the same request (a client that did not get the answer) and not a re-use.
+	RefreshRepeatWindow = 60 * time.Second
+
 	// TokenMaxTTL is the longest time ahead an access token may expire.
 	TokenMaxTTL = 24 * time.Hour
 
@@ -110,6 +114,9 @@ type RefreshToken struct {
 	TMCreate  *time.Time `db:"tm_create"`
 	TMExpire  *time.Time `db:"tm_expire"`
 	TMUsed    *time.Time `db:"tm_used"`
+	// SuccessorSeed is set when the token is rotated: the next token is derived from the seed and
+	// this token, so it can be given again without being stored.
+	SuccessorSeed []byte `db:"successor_seed"`
 }
 
 // IssuedCode is the result of an authorization code creation.

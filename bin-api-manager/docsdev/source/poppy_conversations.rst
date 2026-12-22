@@ -157,7 +157,7 @@ An error is ``{"error": "<code>"}`` with an optional ``error_description``.
      - The request ``id`` was used by a different request.
    * - ``invalid_token``
      - 401
-     - An access token was sent. This issuer issues none.
+     - An access token was sent. The conversation routes accept none.
 
 A request over the limit is answered with ``429`` and a ``Retry-After`` header. The ``429`` and ``503`` answers carry the API error envelope (``{"error": {"status": ..., "reason": ..., "message": ...}}``) and not the one-string ``error`` form of the table. A busy lookup of an agent is answered with ``503`` and ``Retry-After``. The limit is per client IP address, 30 requests per second with a burst of 60 by default, apart from the issuer routes.
 

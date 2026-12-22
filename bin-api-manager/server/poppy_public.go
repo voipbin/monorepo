@@ -1,10 +1,13 @@
 package server
 
 import (
+	"errors"
 	"mime"
 	"net/http"
+	"net/url"
 	"time"
 
+	"monorepo/bin-api-manager/models/poppy"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	"monorepo/bin-api-manager/pkg/servicehandler"
 
@@ -18,9 +21,9 @@ const (
 
 	poppyTokenContentType = "application/json;charset=UTF-8"
 
-	poppyTokenErrInvalidRequest       = "invalid_request"
-	poppyTokenErrInvalidGrant         = "invalid_grant"
-	poppyTokenErrUnsupportedGrantType = "unsupported_grant_type"
+	// poppyRetryAfter is the Retry-After of a temporary failure, in seconds. It is well inside the time
+	// in which a rotation of a refresh token can be repeated.
+	poppyRetryAfter = "2"
 )
 
 // PoppyPublicServer serves the unauthenticated issuer routes of Poppy.
@@ -50,6 +53,7 @@ func (h *PoppyPublicServer) RegisterRoutes(app gin.IRouter, limit gin.HandlerFun
 
 	poppies := app.Group("/poppies")
 	poppies.Use(limit)
+	poppies.GET("/:slug/jwks.json", h.GetJWKS)
 	poppies.POST("/:slug/token", h.PostToken)
 	poppies.POST("/:slug/revoke", h.PostRevoke)
 }
@@ -74,60 +78,154 @@ func (h *PoppyPublicServer) GetProtectedResource(c *gin.Context) {
 	abortWithServiceError(c, serviceerrors.ErrNotFound)
 }
 
-// PostRevoke answers every revocation request of a served slug with an empty 200. The body is not read.
+// GetJWKS answers the public signing keys of the issuer of the slug.
+func (h *PoppyPublicServer) GetJWKS(c *gin.Context) {
+	c.Header("Cache-Control", "no-store")
+
+	res, err := h.serviceHandler.PoppyPublicJWKS(c.Request.Context(), c.Param("slug"))
+	if err != nil {
+		abortPoppyOAuth(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
+}
+
+// PostRevoke is the revocation endpoint (RFC 7009). A configuration that never had sign-in answers
+// every request with an empty 200 and does not read the body.
 func (h *PoppyPublicServer) PostRevoke(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	if err := h.serviceHandler.PoppyPublicServe(c.Request.Context(), c.Param("slug")); err != nil {
-		abortWithServiceError(c, err)
+	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("slug"))
+	if err != nil {
+		abortPoppyOAuth(c, err)
+		return
+	}
+	if !signIn.Active {
+		c.Status(http.StatusOK)
+		return
+	}
+
+	form, err := poppyForm(c, "token", "client_id", "client_assertion_type", "client_assertion")
+	if err != nil {
+		abortPoppyOAuth(c, err)
+		return
+	}
+	if err := h.serviceHandler.PoppyPublicRevoke(c.Request.Context(), signIn, &poppy.RevokeRequest{
+		Token:               form.Get("token"),
+		ClientID:            form.Get("client_id"),
+		ClientAssertionType: form.Get("client_assertion_type"),
+		ClientAssertion:     form.Get("client_assertion"),
+	}); err != nil {
+		abortPoppyOAuth(c, err)
 		return
 	}
 
 	c.Status(http.StatusOK)
 }
 
-// PostToken is the token endpoint. No refresh token is ever issued, so a refresh_token grant is
-// invalid_grant and any other grant is unsupported_grant_type.
+// PostToken is the token endpoint. A configuration that never had sign-in issued no refresh token: a
+// refresh_token grant is invalid_grant and any other grant is unsupported_grant_type.
 func (h *PoppyPublicServer) PostToken(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("Pragma", "no-cache")
 
-	log := logrus.WithFields(logrus.Fields{
-		"func":            "PostToken",
-		"request_address": c.ClientIP(),
-	})
-
-	if err := h.serviceHandler.PoppyPublicServe(c.Request.Context(), c.Param("slug")); err != nil {
-		abortWithServiceError(c, err)
+	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("slug"))
+	if err != nil {
+		abortPoppyOAuth(c, err)
 		return
 	}
 
-	code := poppyTokenError(c)
-	log.Infof("Answered the token request. error: %s", code)
-	c.Data(http.StatusBadRequest, poppyTokenContentType, []byte(`{"error":"`+code+`"}`))
+	res, err := h.poppyToken(c, signIn)
+	if err != nil {
+		abortPoppyOAuth(c, err)
+		return
+	}
+
+	c.JSON(http.StatusOK, res)
 }
 
-// poppyTokenError reads the token request and returns the error code to answer.
-// Only the request body is read; a value in the URL query is ignored.
-func poppyTokenError(c *gin.Context) string {
+// poppyToken reads the token request and answers it.
+func (h *PoppyPublicServer) poppyToken(c *gin.Context, signIn *poppy.SignIn) (*poppy.TokenResponse, error) {
+	single := []string{"grant_type"}
+	if signIn.Active {
+		single = append(single, "client_id", "client_assertion_type", "client_assertion",
+			"code", "redirect_uri", "code_verifier", "device_code", "refresh_token", "scope")
+	}
+	form, err := poppyForm(c, single...)
+	if err != nil {
+		return nil, err
+	}
+
+	if !signIn.Active {
+		switch form.Get("grant_type") {
+		case "":
+			return nil, poppy.NewOAuthError(poppy.OAuthInvalidRequest)
+		case poppy.GrantTypeRefreshToken:
+			return nil, poppy.NewOAuthError(poppy.OAuthInvalidGrant)
+		default:
+			return nil, poppy.NewOAuthError(poppy.OAuthUnsupportedGrantType)
+		}
+	}
+
+	return h.serviceHandler.PoppyPublicToken(c.Request.Context(), signIn, &poppy.TokenRequest{
+		GrantType:           form.Get("grant_type"),
+		ClientID:            form.Get("client_id"),
+		ClientAssertionType: form.Get("client_assertion_type"),
+		ClientAssertion:     form.Get("client_assertion"),
+		Code:                form.Get("code"),
+		RedirectURI:         form.Get("redirect_uri"),
+		CodeVerifier:        form.Get("code_verifier"),
+		DeviceCode:          form.Get("device_code"),
+		RefreshToken:        form.Get("refresh_token"),
+		Scope:               form.Get("scope"),
+		Resources:           form["resource"],
+	})
+}
+
+// poppyForm reads the form of a token or revocation request. Only the request body is read; a value
+// in the URL query is ignored. Each of the single parameters is given at most once (RFC 6749 3.2).
+func poppyForm(c *gin.Context, single ...string) (url.Values, error) {
+	invalid := poppy.NewOAuthError(poppy.OAuthInvalidRequest)
+
 	mediaType, _, err := mime.ParseMediaType(c.GetHeader("Content-Type"))
 	if err != nil || mediaType != "application/x-www-form-urlencoded" {
-		return poppyTokenErrInvalidRequest
+		return nil, invalid
 	}
 
 	c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, poppyTokenBodyLimit)
 	if err := c.Request.ParseForm(); err != nil {
-		return poppyTokenErrInvalidRequest
+		return nil, invalid
+	}
+	for _, name := range single {
+		if len(c.Request.PostForm[name]) > 1 {
+			return nil, invalid
+		}
 	}
 
-	grantTypes := c.Request.PostForm["grant_type"]
-	if len(grantTypes) != 1 || grantTypes[0] == "" {
-		return poppyTokenErrInvalidRequest
+	return c.Request.PostForm, nil
+}
+
+// abortPoppyOAuth answers an error of the token, revocation or key set route. An OAuth error has the
+// form of RFC 6749 5.2; every other error, the 404 of an unserved slug among them, the common one.
+// Nothing of the request is logged but the address and the code.
+func abortPoppyOAuth(c *gin.Context, err error) {
+	var oe *poppy.OAuthError
+	if !errors.As(err, &oe) {
+		abortWithServiceError(c, err)
+		return
 	}
 
-	if grantTypes[0] == "refresh_token" {
-		return poppyTokenErrInvalidGrant
-	}
+	logrus.WithFields(logrus.Fields{
+		"func":            "abortPoppyOAuth",
+		"request_address": c.ClientIP(),
+		"path":            c.FullPath(),
+		"slug":            c.Param("slug"),
+	}).Infof("Refused the request. error: %s", oe.Code)
 
-	return poppyTokenErrUnsupportedGrantType
+	if oe.Status == http.StatusServiceUnavailable {
+		c.Header("Retry-After", poppyRetryAfter)
+	}
+	c.Abort()
+	c.Data(oe.Status, poppyTokenContentType, []byte(`{"error":"`+oe.Code+`"}`))
 }

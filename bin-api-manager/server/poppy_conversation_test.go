@@ -680,7 +680,7 @@ func Test_PoppyConversation_unservedSlug(t *testing.T) {
 	r := convEngine(mockSvc, passThrough)
 
 	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, serviceerrors.ErrNotFound)
-	mockSvc.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(serviceerrors.ErrNotFound)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
 
 	conv := convDo(r, "POST", convBase, `{"id":"r"}`, nil)
 	revoke := convDo(r, "POST", poppyPublicRevoke, "", nil)

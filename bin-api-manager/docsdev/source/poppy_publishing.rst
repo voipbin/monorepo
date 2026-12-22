@@ -5,7 +5,7 @@ Publishing and public routes
 
 .. note:: **AI Context**
 
-   * **Complexity:** Low -- two read-only download endpoints for the management API, and four public routes that need no credentials.
+   * **Complexity:** Low -- two read-only download endpoints for the management API, and five public routes. They take no VoIPBin credentials.
    * **Cost:** No charge.
    * **Async:** All operations are synchronous.
 
@@ -46,7 +46,7 @@ Besides the common errors, these reasons are returned:
 
 Public routes
 -------------
-These routes are served on the API host and need no credentials. They have no ``/v1.0`` prefix. ``{slug}`` is the slug of the Poppy.
+These routes are served on the API host and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no ``/v1.0`` prefix. ``{slug}`` is the slug of the Poppy.
 
 .. list-table::
    :header-rows: 1
@@ -58,12 +58,15 @@ These routes are served on the API host and need no credentials. They have no ``
    * - GET
      - ``/.well-known/oauth-authorization-server/poppies/{slug}``
      - ``200`` with the issuer metadata (RFC 8414).
+   * - GET
+     - ``/poppies/{slug}/jwks.json``
+     - ``200`` with the public keys that sign the access tokens of the issuer.
    * - POST
      - ``/poppies/{slug}/token``
-     - ``400``, always an OAuth error answer (see below).
+     - ``200`` with tokens, or an OAuth error answer (see below).
    * - POST
      - ``/poppies/{slug}/revoke``
-     - ``200`` with an empty body.
+     - ``200`` with an empty body, or an OAuth error answer.
    * - GET
      - ``/.well-known/oauth-protected-resource/poppies/{slug}/conversations``
      - ``404``. The conversation endpoint publishes no metadata.
@@ -85,17 +88,65 @@ Issuer metadata
         "protected_resources": ["https://www.example.com"]
     }
 
-``protected_resources`` lists ``https://<domain>`` for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified.
+``protected_resources`` lists ``https://<domain>`` for every domain of the Poppy. The metadata is served only while the domains of the Poppy are verified. The ``poppy.json`` document carries ``auth.disabled``: sign-in is not offered to personal agents yet.
 
 Token and revocation endpoints
 ++++++++++++++++++++++++++++++
-The Poppy answers with ``auth.disabled``: it issues no tokens. The token endpoint takes a form body (``Content-Type: application/x-www-form-urlencoded``, at most 8 KiB) and answers ``400`` with ``{"error": "<code>"}``:
+Both endpoints take a form body (``Content-Type: application/x-www-form-urlencoded``, at most 8 KiB). Values in the URL query are ignored. An error is answered with ``{"error": "<code>"}``.
 
-* ``invalid_grant``: ``grant_type=refresh_token``. No refresh token has ever been issued.
-* ``unsupported_grant_type``: any other ``grant_type``.
-* ``invalid_request``: the body is not a form, ``grant_type`` is missing, empty or given more than once. A ``grant_type`` in the URL query is ignored.
+A Poppy on which sign-in was never turned on has issued no token, and asks for no client authentication:
 
-The revocation endpoint answers ``200`` with an empty body to every request, and does not read the body.
+* The token endpoint answers ``400``: ``invalid_grant`` for ``grant_type=refresh_token``, ``unsupported_grant_type`` for any other grant, and ``invalid_request`` when the body is not a form or ``grant_type`` is missing, empty or given more than once.
+* The revocation endpoint answers ``200`` with an empty body to every request, and does not read the body.
+
+Once sign-in was turned on, also after it is turned off again, both endpoints authenticate the personal agent with a client assertion (``private_key_jwt``):
+
+* ``client_assertion_type`` is ``urn:ietf:params:oauth:client-assertion-type:jwt-bearer``.
+* ``client_assertion`` is a JWT signed with ``ES256`` or ``PS384`` by a key of the ``jwks_uri`` of the agent. ``iss`` and ``sub`` are the ``client_id`` of the agent, ``aud`` is the issuer as one string, ``iat``, ``exp`` and ``jti`` are required, ``exp`` is at most 5 minutes after ``iat``, and a ``jti`` is accepted once. A ``client_id`` parameter, when you send it, has to match.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - ``grant_type``
+     - Parameters
+   * - ``authorization_code``
+     - ``code``, ``redirect_uri``, ``code_verifier`` (PKCE ``S256``)
+   * - ``urn:ietf:params:oauth:grant-type:device_code``
+     - ``device_code``
+   * - ``refresh_token``
+     - ``refresh_token``, optionally ``scope`` to ask for fewer scopes
+
+``resource`` is optional. The values it accepts are ``https://<domain>`` of the domains of the Poppy.
+
+A successful answer:
+
+.. code::
+
+    {
+        "access_token": "eyJhbGciOiJSUzI1NiIs...",
+        "token_type": "Bearer",
+        "expires_in": 3600,
+        "refresh_token": "3yZkL0m1x7Qe...",
+        "scope": "orders:read"
+    }
+
+The access token is a JWT (``RS256``, ``typ`` ``at+jwt``) with ``iss`` and ``aud`` of the issuer, ``sub`` (the id of the sign-in, not the phone number of the user), ``client_id``, ``scope``, ``iat``, ``exp`` and ``jti``. It lives one hour at most, and never longer than the sign-in.
+
+A refresh token is used once: each refresh returns a new one. A refresh token expires 30 days after it was issued, and a sign-in ends 90 days after its code was exchanged. When the answer of a refresh does not arrive, send the same refresh token again within 60 seconds, with a new client assertion; the answer holds the same new refresh token. A second use after those 60 seconds, or after the new refresh token was used, ends the sign-in.
+
+Error codes of the token endpoint:
+
+* ``invalid_request``: the request is malformed, or a parameter is missing or repeated.
+* ``invalid_client``: the client assertion is missing or not valid, the agent can not be verified, or it is blocked.
+* ``invalid_grant``, ``invalid_scope``: the code or token, or the scope, is not accepted.
+* ``invalid_target``: a ``resource`` that the Poppy does not serve.
+* ``unauthorized_client``: sign-in is off and the grant would start a new sign-in.
+* ``unsupported_grant_type``.
+* ``authorization_pending``, ``slow_down``, ``access_denied``, ``expired_token``: device code grant (RFC 8628).
+* ``temporarily_unavailable`` (``503``, with ``Retry-After``): the request could not be handled now. Keep the refresh token and send the request again after the time in ``Retry-After``, with a new client assertion. Send a refresh again within 60 seconds of the first attempt: the new refresh token may already be issued, and a later repeat ends the sign-in. A code of the other two grants is single use: when sending it again is answered with ``invalid_grant``, start the sign-in again.
+
+The revocation endpoint takes ``token`` with the client assertion and ends the sign-in of that refresh token. A value that is not a refresh token, an access token included, is answered with ``200`` too. A refresh token of another agent or of another Poppy is ``invalid_grant``. The endpoint also answers ``invalid_request``, ``invalid_client`` and ``temporarily_unavailable`` as the token endpoint does.
 
 Answers for a Poppy that is not served
 ++++++++++++++++++++++++++++++++++++++

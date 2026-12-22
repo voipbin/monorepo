@@ -997,7 +997,10 @@ type ServiceHandler interface {
 	WebchatWidgetDirectHashRegenerate(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)
 
 	// poppy public issuer routes (no identity) and the document download of the management API
-	PoppyPublicServe(ctx context.Context, slug string) error
+	PoppyPublicSignIn(ctx context.Context, slug string) (*poppy.SignIn, error)
+	PoppyPublicJWKS(ctx context.Context, slug string) (*poppy.JWKS, error)
+	PoppyPublicToken(ctx context.Context, signIn *poppy.SignIn, req *poppy.TokenRequest) (*poppy.TokenResponse, error)
+	PoppyPublicRevoke(ctx context.Context, signIn *poppy.SignIn, req *poppy.RevokeRequest) error
 	PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error)
 	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 

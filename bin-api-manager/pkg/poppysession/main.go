@@ -28,11 +28,14 @@ const (
 	keysMax          = 32
 )
 
-// Verifier verifies the Poppy-Session header of a request.
+// Verifier verifies the credentials of a personal agent: the Poppy-Session header and the client assertion.
 type Verifier interface {
 	// Verify verifies the Session JWT. A failure with its cause on the agent side is a *poppy.Error with the code
 	// invalid_session. poppy.ErrBusy means that this service had no free slot for the lookup of the agent.
 	Verify(ctx context.Context, in *VerifyInput) (*Claims, error)
+	// VerifyAssertion verifies the client assertion of the token and revocation endpoints and returns
+	// its client id. A failed check is a *poppy.OAuthError; any other error says nothing about the client.
+	VerifyAssertion(ctx context.Context, in *AssertionInput) (string, error)
 }
 
 // VerifyInput is the input of Verify.

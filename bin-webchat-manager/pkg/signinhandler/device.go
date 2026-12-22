@@ -240,11 +240,15 @@ func (h *signinHandler) DeviceCodePoll(ctx context.Context, poppyID uuid.UUID, d
 		return nil, err
 	}
 
+	secret, err := newSecret()
+	if err != nil {
+		return nil, fmt.Errorf("could not generate a refresh token. err: %w", err)
+	}
 	grantExpire := h.utilHandler.TimeNow().Add(signin.GrantTTL)
 
 	return h.exchange(ctx, &dbhandler.SigninExchange{
 		GrantID:        g.ID,
 		DeviceCodeHash: dc.DeviceCodeHash,
 		GrantExpire:    &grantExpire,
-	}, g, scopes)
+	}, g, scopes, secret)
 }

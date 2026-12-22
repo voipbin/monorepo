@@ -47,6 +47,12 @@ type SigninExchange struct {
 
 	// Token is stored when the item was not used before.
 	Token *signin.RefreshToken
+
+	// SuccessorSeed is stored on the rotated refresh token, in the write that marks it used.
+	SuccessorSeed []byte
+
+	// KeepGrantOnReuse reports a used item without revoking the grant, so that the caller decides.
+	KeepGrantOnReuse bool
 }
 
 // SigninExchangeResult is the outcome of an exchange.
@@ -56,7 +62,7 @@ type SigninExchangeResult int
 const (
 	// SigninExchangeDone: the item is used now and the new token is stored.
 	SigninExchangeDone SigninExchangeResult = iota
-	// SigninExchangeReused: the item was used before; the grant is revoked.
+	// SigninExchangeReused: the item was used before; the grant is revoked unless KeepGrantOnReuse.
 	SigninExchangeReused
 	// SigninExchangeUnavailable: the grant is revoked, expired or gone; nothing changed.
 	SigninExchangeUnavailable
@@ -226,6 +232,7 @@ func (h *handler) SigninExchange(ctx context.Context, e *SigninExchange) (Signin
 		case e.RefreshTokenHash != nil:
 			use = squirrel.Update(poppyRefreshTokensTable).
 				Set("tm_used", now).
+				Set("successor_seed", e.SuccessorSeed).
 				Where(squirrel.Eq{"token_hash": e.RefreshTokenHash, "tm_used": nil})
 		default:
 			return fmt.Errorf("the exchange has no item")
@@ -236,8 +243,10 @@ func (h *handler) SigninExchange(ctx context.Context, e *SigninExchange) (Signin
 			return err
 		}
 		if n == 0 {
-			if _, errRevoke := h.signinRevoke(ctx, tx, e.GrantID); errRevoke != nil {
-				return errRevoke
+			if !e.KeepGrantOnReuse {
+				if _, errRevoke := h.signinRevoke(ctx, tx, e.GrantID); errRevoke != nil {
+					return errRevoke
+				}
 			}
 			res = SigninExchangeReused
 
