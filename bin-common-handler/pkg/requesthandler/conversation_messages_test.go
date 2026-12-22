@@ -331,3 +331,25 @@ func Test_ConversationV1MessageCreate(t *testing.T) {
 		})
 	}
 }
+
+func Test_ConversationV1MessageSendByAgent(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	reqHandler := requestHandler{sock: mockSock}
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.conversation-manager.request", &sock.Request{
+		URI:      "/v1/messages",
+		Method:   sock.RequestMethodPost,
+		DataType: "application/json",
+		Data:     []byte(`{"conversation_id":"e8b821ba-ec61-11ec-a892-ffa25490c095","text":"hello","agent_id":"a8b821ba-ec61-11ec-a892-ffa25490c095"}`),
+	}).Return(&sock.Response{StatusCode: 200, DataType: "application/json", Data: []byte(`{"id":"6d5ed26a-ec62-11ec-9aaa-7b9dc8a28675"}`)}, nil)
+
+	res, err := reqHandler.ConversationV1MessageSendByAgent(context.Background(),
+		uuid.FromStringOrNil("e8b821ba-ec61-11ec-a892-ffa25490c095"),
+		uuid.FromStringOrNil("a8b821ba-ec61-11ec-a892-ffa25490c095"), "hello", nil)
+	if err != nil || res.ID != uuid.FromStringOrNil("6d5ed26a-ec62-11ec-9aaa-7b9dc8a28675") {
+		t.Errorf("Wrong match. got: %v, %v", res, err)
+	}
+}

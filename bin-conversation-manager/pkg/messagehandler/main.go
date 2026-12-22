@@ -32,6 +32,7 @@ type MessageHandler interface {
 	UpdateStatus(ctx context.Context, id uuid.UUID, status message.Status) (*message.Message, error)
 
 	Send(ctx context.Context, cv *conversation.Conversation, text string, medias []media.Media) (*message.Message, error)
+	SendByAgent(ctx context.Context, cv *conversation.Conversation, text string, medias []media.Media, agentID uuid.UUID) (*message.Message, error)
 }
 
 // MessageCreateArgs holds the inputs for creating a conversation message.

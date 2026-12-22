@@ -76,6 +76,12 @@ const (
 	TextMaxBytes        = 60000
 	MessageMaxBytes     = 65536
 
+	// HandoffTimeout is the time a person has to join after a handoff request.
+	HandoffTimeout = 5 * time.Minute
+
+	// HandoffExpireBatch is the number of expired requests handled in one run.
+	HandoffExpireBatch = 100
+
 	// HandoffUnavailableText is the explanation sent when a handoff is requested and no person can join.
 	HandoffUnavailableText = "No person is available to join this conversation right now."
 )
@@ -92,6 +98,7 @@ const (
 	ReasonInvalidRequest       = "POPPY_INVALID_REQUEST"
 	ReasonCreatePathOnly       = "POPPY_CREATE_PATH_ONLY"
 	ReasonOwnerChangeNotAllow  = "POPPY_OWNER_CHANGE_UNSUPPORTED"
+	ReasonTextRequired         = "POPPY_TEXT_REQUIRED"
 )
 
 // State is the poppy state of a conversation. One row per poppy conversation.
@@ -313,14 +320,27 @@ type StateChange struct {
 	ExpectOpenDirectID *uuid.UUID
 	ExpectHandoff      *Handoff
 	ExpectResponder    *Responder
+	// ExpectHandoffBefore matches a handoff request made at or before the time.
+	ExpectHandoffBefore *time.Time
 
 	// new values. A nil pointer is not changed.
 	SetHandoff      *Handoff
+	SetResponder    *Responder
+	SetHandoffTime  bool // records now as the time of the handoff request
 	SetClosed       *bool
 	SetOpenDirectID *uuid.UUID
 	Pending         PendingOp
 
+	// LockOnly allows a change without events: it only locks the state row and checks the conditions.
+	LockOnly bool
+
 	Events []*Event
+}
+
+// ConversationUpdate is the update of the conversation row written together with a state change.
+type ConversationUpdate struct {
+	ID     uuid.UUID
+	Fields map[conversation.Field]any
 }
 
 // Request is the record of an accepted request.
@@ -344,4 +364,6 @@ type Write struct {
 	Message *message.Message // the message row written with Self
 
 	Child *StateChange // the open Direct conversation closed together with its parent
+
+	ConversationUpdate *ConversationUpdate // written after the state changes
 }

@@ -14,6 +14,7 @@ create table conversation_poppy_conversations(
   event_seq              bigint,
   tm_create              datetime(6),
   tm_update              datetime(6),
+  tm_handoff             datetime(6),
 
   primary key(conversation_id)
 );

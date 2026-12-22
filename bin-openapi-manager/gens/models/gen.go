@@ -1535,11 +1535,15 @@ const (
 	CommonAddressTypeCommonAddressTypeConference CommonAddressType = "conference"
 	CommonAddressTypeCommonAddressTypeEmail      CommonAddressType = "email"
 	CommonAddressTypeCommonAddressTypeExtension  CommonAddressType = "extension"
+	CommonAddressTypeCommonAddressTypeKakaoTalk  CommonAddressType = "kakaotalk"
 	CommonAddressTypeCommonAddressTypeLine       CommonAddressType = "line"
 	CommonAddressTypeCommonAddressTypeNone       CommonAddressType = ""
+	CommonAddressTypeCommonAddressTypePoppy      CommonAddressType = "poppy"
 	CommonAddressTypeCommonAddressTypeSIP        CommonAddressType = "sip"
 	CommonAddressTypeCommonAddressTypeTel        CommonAddressType = "tel"
 	CommonAddressTypeCommonAddressTypeWebSession CommonAddressType = "web_session"
+	CommonAddressTypeCommonAddressTypeWebchat    CommonAddressType = "webchat"
+	CommonAddressTypeCommonAddressTypeWhatsApp   CommonAddressType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the CommonAddressType enum.
@@ -1553,15 +1557,23 @@ func (e CommonAddressType) Valid() bool {
 		return true
 	case CommonAddressTypeCommonAddressTypeExtension:
 		return true
+	case CommonAddressTypeCommonAddressTypeKakaoTalk:
+		return true
 	case CommonAddressTypeCommonAddressTypeLine:
 		return true
 	case CommonAddressTypeCommonAddressTypeNone:
+		return true
+	case CommonAddressTypeCommonAddressTypePoppy:
 		return true
 	case CommonAddressTypeCommonAddressTypeSIP:
 		return true
 	case CommonAddressTypeCommonAddressTypeTel:
 		return true
 	case CommonAddressTypeCommonAddressTypeWebSession:
+		return true
+	case CommonAddressTypeCommonAddressTypeWebchat:
+		return true
+	case CommonAddressTypeCommonAddressTypeWhatsApp:
 		return true
 	default:
 		return false
@@ -1661,11 +1673,15 @@ const (
 	ContactManagerAddressTypeCommonAddressTypeConference ContactManagerAddressType = "conference"
 	ContactManagerAddressTypeCommonAddressTypeEmail      ContactManagerAddressType = "email"
 	ContactManagerAddressTypeCommonAddressTypeExtension  ContactManagerAddressType = "extension"
+	ContactManagerAddressTypeCommonAddressTypeKakaoTalk  ContactManagerAddressType = "kakaotalk"
 	ContactManagerAddressTypeCommonAddressTypeLine       ContactManagerAddressType = "line"
 	ContactManagerAddressTypeCommonAddressTypeNone       ContactManagerAddressType = ""
+	ContactManagerAddressTypeCommonAddressTypePoppy      ContactManagerAddressType = "poppy"
 	ContactManagerAddressTypeCommonAddressTypeSIP        ContactManagerAddressType = "sip"
 	ContactManagerAddressTypeCommonAddressTypeTel        ContactManagerAddressType = "tel"
 	ContactManagerAddressTypeCommonAddressTypeWebSession ContactManagerAddressType = "web_session"
+	ContactManagerAddressTypeCommonAddressTypeWebchat    ContactManagerAddressType = "webchat"
+	ContactManagerAddressTypeCommonAddressTypeWhatsApp   ContactManagerAddressType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the ContactManagerAddressType enum.
@@ -1679,15 +1695,23 @@ func (e ContactManagerAddressType) Valid() bool {
 		return true
 	case ContactManagerAddressTypeCommonAddressTypeExtension:
 		return true
+	case ContactManagerAddressTypeCommonAddressTypeKakaoTalk:
+		return true
 	case ContactManagerAddressTypeCommonAddressTypeLine:
 		return true
 	case ContactManagerAddressTypeCommonAddressTypeNone:
+		return true
+	case ContactManagerAddressTypeCommonAddressTypePoppy:
 		return true
 	case ContactManagerAddressTypeCommonAddressTypeSIP:
 		return true
 	case ContactManagerAddressTypeCommonAddressTypeTel:
 		return true
 	case ContactManagerAddressTypeCommonAddressTypeWebSession:
+		return true
+	case ContactManagerAddressTypeCommonAddressTypeWebchat:
+		return true
+	case ContactManagerAddressTypeCommonAddressTypeWhatsApp:
 		return true
 	default:
 		return false
@@ -4127,11 +4151,15 @@ const (
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeConference PostContactsJSONBodyAddressesType = "conference"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeEmail      PostContactsJSONBodyAddressesType = "email"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeExtension  PostContactsJSONBodyAddressesType = "extension"
+	PostContactsJSONBodyAddressesTypeCommonAddressTypeKakaoTalk  PostContactsJSONBodyAddressesType = "kakaotalk"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeLine       PostContactsJSONBodyAddressesType = "line"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeNone       PostContactsJSONBodyAddressesType = ""
+	PostContactsJSONBodyAddressesTypeCommonAddressTypePoppy      PostContactsJSONBodyAddressesType = "poppy"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeSIP        PostContactsJSONBodyAddressesType = "sip"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeTel        PostContactsJSONBodyAddressesType = "tel"
 	PostContactsJSONBodyAddressesTypeCommonAddressTypeWebSession PostContactsJSONBodyAddressesType = "web_session"
+	PostContactsJSONBodyAddressesTypeCommonAddressTypeWebchat    PostContactsJSONBodyAddressesType = "webchat"
+	PostContactsJSONBodyAddressesTypeCommonAddressTypeWhatsApp   PostContactsJSONBodyAddressesType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the PostContactsJSONBodyAddressesType enum.
@@ -4145,15 +4173,23 @@ func (e PostContactsJSONBodyAddressesType) Valid() bool {
 		return true
 	case PostContactsJSONBodyAddressesTypeCommonAddressTypeExtension:
 		return true
+	case PostContactsJSONBodyAddressesTypeCommonAddressTypeKakaoTalk:
+		return true
 	case PostContactsJSONBodyAddressesTypeCommonAddressTypeLine:
 		return true
 	case PostContactsJSONBodyAddressesTypeCommonAddressTypeNone:
+		return true
+	case PostContactsJSONBodyAddressesTypeCommonAddressTypePoppy:
 		return true
 	case PostContactsJSONBodyAddressesTypeCommonAddressTypeSIP:
 		return true
 	case PostContactsJSONBodyAddressesTypeCommonAddressTypeTel:
 		return true
 	case PostContactsJSONBodyAddressesTypeCommonAddressTypeWebSession:
+		return true
+	case PostContactsJSONBodyAddressesTypeCommonAddressTypeWebchat:
+		return true
+	case PostContactsJSONBodyAddressesTypeCommonAddressTypeWhatsApp:
 		return true
 	default:
 		return false
@@ -4481,11 +4517,15 @@ const (
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeConference PostServiceAgentsContactsJSONBodyAddressesType = "conference"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeEmail      PostServiceAgentsContactsJSONBodyAddressesType = "email"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeExtension  PostServiceAgentsContactsJSONBodyAddressesType = "extension"
+	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeKakaoTalk  PostServiceAgentsContactsJSONBodyAddressesType = "kakaotalk"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeLine       PostServiceAgentsContactsJSONBodyAddressesType = "line"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeNone       PostServiceAgentsContactsJSONBodyAddressesType = ""
+	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypePoppy      PostServiceAgentsContactsJSONBodyAddressesType = "poppy"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeSIP        PostServiceAgentsContactsJSONBodyAddressesType = "sip"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeTel        PostServiceAgentsContactsJSONBodyAddressesType = "tel"
 	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeWebSession PostServiceAgentsContactsJSONBodyAddressesType = "web_session"
+	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeWebchat    PostServiceAgentsContactsJSONBodyAddressesType = "webchat"
+	PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeWhatsApp   PostServiceAgentsContactsJSONBodyAddressesType = "whatsapp"
 )
 
 // Valid indicates whether the value is a known member of the PostServiceAgentsContactsJSONBodyAddressesType enum.
@@ -4499,15 +4539,23 @@ func (e PostServiceAgentsContactsJSONBodyAddressesType) Valid() bool {
 		return true
 	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeExtension:
 		return true
+	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeKakaoTalk:
+		return true
 	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeLine:
 		return true
 	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeNone:
+		return true
+	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypePoppy:
 		return true
 	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeSIP:
 		return true
 	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeTel:
 		return true
 	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeWebSession:
+		return true
+	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeWebchat:
+		return true
+	case PostServiceAgentsContactsJSONBodyAddressesTypeCommonAddressTypeWhatsApp:
 		return true
 	default:
 		return false

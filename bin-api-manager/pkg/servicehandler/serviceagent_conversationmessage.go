@@ -82,7 +82,7 @@ func (h *serviceHandler) ServiceAgentConversationMessageSend(
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
-	tmp, err := h.conversationMessageSend(ctx, a, conversationID, text, medias)
+	tmp, err := h.conversationMessageSend(ctx, a, c, text, medias)
 	if err != nil {
 		return nil, errors.Wrapf(err, "Could not send the message.")
 	}

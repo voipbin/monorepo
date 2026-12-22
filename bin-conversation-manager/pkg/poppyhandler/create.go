@@ -254,6 +254,9 @@ func (h *poppyHandler) MessageCreate(
 
 		var messageID uuid.UUID
 		if trigger {
+			// who answers the message is decided from the state that was read.
+			responder := st.Responder
+			self.ExpectResponder = &responder
 			self.Pending = poppy.PendingInc
 			messageID = h.utilHandler.UUIDCreate()
 			w.Message = newUserMessage(cv, messageID, requestID, msg.Text)
@@ -269,7 +272,15 @@ func (h *poppyHandler) MessageCreate(
 		}
 
 		if trigger && !replayed {
-			h.afterMessage(ctx, cv, messageID, flowID)
+			if st.Responder == poppy.ResponderHuman {
+				// a person answers: the message is only recorded.
+				h.afterMessage(ctx, cv, messageID, uuid.Nil)
+			} else {
+				// ExecuteFlow decides by the owner of the conversation, which may be older than the state.
+				unowned := *cv
+				unowned.Owner = commonidentity.Owner{OwnerType: commonidentity.OwnerTypeNone, OwnerID: uuid.Nil}
+				h.afterMessage(ctx, &unowned, messageID, flowID)
+			}
 		}
 
 		return res, nil

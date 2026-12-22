@@ -88,6 +88,7 @@ type ConversationHandler interface {
 	EmailEventSent(ctx context.Context, e *emmemail.Email) error
 	EmailEventUpdated(ctx context.Context, e *emmemail.Email) error
 
+	MessageSendByAgent(ctx context.Context, conversationID uuid.UUID, text string, medias []media.Media, agentID uuid.UUID) (*message.Message, error)
 	MessageSend(ctx context.Context, conversationID uuid.UUID, text string, medias []media.Media) (*message.Message, error)
 
 	// ExecuteFlow runs the flow for the message of the conversation, unless an agent owns the
