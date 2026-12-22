@@ -1,8 +1,8 @@
-package poppyhandler
+package poppy
 
 import "testing"
 
-func Test_parseIssuerBase(t *testing.T) {
+func Test_ParseIssuerBase(t *testing.T) {
 	tests := []struct {
 		name   string
 		raw    string
@@ -33,7 +33,7 @@ func Test_parseIssuerBase(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := parseIssuerBase(tt.raw); got != tt.expect {
+			if got := ParseIssuerBase(tt.raw); got != tt.expect {
 				t.Errorf("Wrong match. raw: %q, expect: %q, got: %q", tt.raw, tt.expect, got)
 			}
 		})

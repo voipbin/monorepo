@@ -92,7 +92,7 @@ func Test_WebchatPoppy_notAllowed(t *testing.T) {
 			return err
 		},
 		"update": func(h *serviceHandler, a *auth.AuthIdentity) error {
-			_, err := h.WebchatPoppyUpdate(context.Background(), a, poppyID, "n", "o", "d", nil, poppySessionFlowID, uuid.Nil, &status, &blocked)
+			_, err := h.WebchatPoppyUpdate(context.Background(), a, poppyID, "n", "o", "d", nil, poppySessionFlowID, uuid.Nil, &status, &blocked, wcpoppy.SignInChange{})
 			return err
 		},
 		"delete": func(h *serviceHandler, a *auth.AuthIdentity) error {
@@ -504,10 +504,10 @@ func Test_WebchatPoppyUpdate(t *testing.T) {
 			}
 
 			if tt.expectUpdate {
-				mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked).Return(poppyRecord(poppyCustomerID), nil).After(pre)
+				mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked, wcpoppy.SignInChange{}).Return(poppyRecord(poppyCustomerID), nil).After(pre)
 			}
 
-			res, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked)
+			res, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked, wcpoppy.SignInChange{})
 			if tt.expectErr != nil {
 				if !errors.Is(err, tt.expectErr) {
 					t.Fatalf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
@@ -534,9 +534,9 @@ func Test_WebchatPoppyUpdate_requestError(t *testing.T) {
 	a := poppyAgent(poppyCustomerID, amagent.PermissionCustomerAdmin)
 
 	mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(poppyRecord(poppyCustomerID), nil)
-	mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", []string(nil), uuid.Nil, uuid.Nil, (*wcpoppy.Status)(nil), (*[]string)(nil)).Return(nil, serviceerrors.ErrInvalidArgument)
+	mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", []string(nil), uuid.Nil, uuid.Nil, (*wcpoppy.Status)(nil), (*[]string)(nil), wcpoppy.SignInChange{}).Return(nil, serviceerrors.ErrInvalidArgument)
 
-	if _, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", nil, uuid.Nil, uuid.Nil, nil, nil); !errors.Is(err, serviceerrors.ErrInvalidArgument) {
+	if _, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", nil, uuid.Nil, uuid.Nil, nil, nil, wcpoppy.SignInChange{}); !errors.Is(err, serviceerrors.ErrInvalidArgument) {
 		t.Errorf("Wrong match. expect: %v, got: %v", serviceerrors.ErrInvalidArgument, err)
 	}
 }

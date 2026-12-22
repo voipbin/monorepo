@@ -683,6 +683,20 @@
     <span class="s2">&quot;domain_status&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_domain_check&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;blocked_client_ids&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">],</span>
+    <span class="s2">&quot;sign_in_enabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
+    <span class="s2">&quot;sign_in_source_number&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;sign_in_scopes&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;risk&quot;</span><span class="p">:</span> <span class="s2">&quot;low&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;scope_hints&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;changes&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;personal_data&quot;</span><span class="p">:</span> <span class="n">false</span>
+            <span class="p">}</span>
+        <span class="p">}</span>
+    <span class="p">],</span>
+    <span class="s2">&quot;sign_in_daily_send_limit&quot;</span><span class="p">:</span> <span class="mi">300</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
@@ -703,9 +717,24 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">domain_status</span></code> (enum string): See <a class="reference internal" href="#poppy-struct-poppy-domain-status"><span class="std std-ref">Domain status</span></a>. Read-only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_domain_check</span></code> (String, ISO 8601 timestamp, optional): When the domains were last checked. Omitted when they were never checked. Read-only.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">blocked_client_ids</span></code> (Array of String): The client ids you block. Always an array; empty when none are blocked.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code> (Boolean): Whether sign-in is turned on. The documents you publish do not change with it.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code> (String): The number that sends the sign-in codes, in E.164 format. An active number of your own of type <code class="docutils literal notranslate"><span class="pre">normal</span></code> (not a virtual number), obtained from the <code class="docutils literal notranslate"><span class="pre">number</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Empty when none is set.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_scopes</span></code> (Array of <a class="reference internal" href="#poppy-struct-poppy-scope"><span class="std std-ref">Scope</span></a>): What a personal agent can ask your user to allow. Always an array; empty when none are set.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_daily_send_limit</span></code> (Integer): The largest number of sign-in code messages per day, 1 to 1000. The default is 300.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601 timestamp): Timestamp when the Poppy was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601 timestamp): Timestamp when the Poppy was last updated. Omitted if never updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String, ISO 8601 timestamp): Timestamp when the Poppy was deleted. Omitted while it exists.</p></li>
+</ul>
+</section>
+<section id="scope">
+<span id="poppy-struct-poppy-scope"></span><h2>Scope<a class="headerlink" href="#scope" title="Link to this heading">¶</a></h2>
+<p>One permission a personal agent can ask for. A configuration holds at most 50.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): An OAuth scope token of at most 128 characters, unique in the list. Names starting with <code class="docutils literal notranslate"><span class="pre">poppy:</span></code> or <code class="docutils literal notranslate"><span class="pre">voipbin:</span></code> are reserved.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">description</span></code> (String): What the user is asked to allow, 1 to 256 characters.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">risk</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">low</span></code>. A <code class="docutils literal notranslate"><span class="pre">high</span></code> risk scope is refused when it is saved.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">scope_hints.changes</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">reversible</span></code> or <code class="docutils literal notranslate"><span class="pre">irreversible</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">scope_hints.personal_data</span></code> (Boolean): Whether the scope gives access to personal data.</p></li>
 </ul>
 </section>
 <section id="status">
@@ -815,6 +844,7 @@
             <ul>
 <li><a class="reference internal" href="#">Poppy</a><ul>
 <li><a class="reference internal" href="#poppy-struct-poppy-poppy">Poppy</a></li>
+<li><a class="reference internal" href="#scope">Scope</a></li>
 <li><a class="reference internal" href="#status">Status</a></li>
 <li><a class="reference internal" href="#domain-status">Domain status</a></li>
 </ul>

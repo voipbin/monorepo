@@ -12228,6 +12228,24 @@ type WebchatManagerPoppy struct {
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId string `json:"session_flow_id"`
 
+	// SignInDailySendLimit Largest number of sign-in code messages per day, 1 to 1000.
+	//
+	// Example: 300
+	SignInDailySendLimit int `json:"sign_in_daily_send_limit"`
+
+	// SignInEnabled Whether sign-in is turned on. The published documents do not change with it.
+	//
+	// Example: false
+	SignInEnabled bool `json:"sign_in_enabled"`
+
+	// SignInScopes Scopes a personal agent can ask for. Always an array.
+	SignInScopes []WebchatManagerPoppyScope `json:"sign_in_scopes"`
+
+	// SignInSourceNumber Number of the customer that sends the sign-in codes, E.164. Empty when none is set.
+	//
+	// Example: +15551234567
+	SignInSourceNumber string `json:"sign_in_source_number"`
+
 	// Slug Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete.
 	//
 	// Example: acme-support
@@ -12281,6 +12299,35 @@ type WebchatManagerPoppyDocuments struct {
 //
 // Example: unverified
 type WebchatManagerPoppyDomainStatus string
+
+// WebchatManagerPoppyScope One permission a personal agent can ask the user for at sign-in.
+type WebchatManagerPoppyScope struct {
+	// Description What the user is asked to allow, 1 to 256 characters.
+	//
+	// Example: Read your orders
+	Description string `json:"description"`
+
+	// Name OAuth scope token, at most 128 characters, unique in the list. The prefixes `poppy:` and `voipbin:` are reserved.
+	//
+	// Example: orders.read
+	Name string `json:"name"`
+
+	// Risk Risk level. Only `low` can be saved.
+	//
+	// Example: low
+	Risk       string `json:"risk"`
+	ScopeHints struct {
+		// Changes What the scope can change.
+		//
+		// Example: none
+		Changes string `json:"changes"`
+
+		// PersonalData Whether the scope gives access to personal data.
+		//
+		// Example: true
+		PersonalData *bool `json:"personal_data"`
+	} `json:"scope_hints"`
+}
 
 // WebchatManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
 //
@@ -14624,6 +14671,24 @@ type PutPoppiesIdJSONBody struct {
 	//
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// SignInDailySendLimit Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value.
+	//
+	// Example: 300
+	SignInDailySendLimit *int `json:"sign_in_daily_send_limit,omitempty"`
+
+	// SignInEnabled Optional. Turns sign-in on or off. It needs a source number. Omitting it keeps the stored value.
+	//
+	// Example: false
+	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
+
+	// SignInScopes Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list.
+	SignInScopes *[]WebchatManagerPoppyScope `json:"sign_in_scopes,omitempty"`
+
+	// SignInSourceNumber Optional. Number of the customer that sends the sign-in codes, E.164, an active number of the customer. An empty string clears it; omitting it keeps the stored value.
+	//
+	// Example: +15551234567
+	SignInSourceNumber *string `json:"sign_in_source_number,omitempty"`
 
 	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
 	//

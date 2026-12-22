@@ -2810,6 +2810,53 @@ components:
           description: "The content of the document published at `/.well-known/oauth-protected-resource` on the domain."
           example: "{\"resource\":\"https://support.example.com\"}\n"
 
+    WebchatManagerPoppyScope:
+      type: object
+      description: "One permission a personal agent can ask the user for at sign-in."
+      properties:
+        name:
+          type: string
+          description: "OAuth scope token, at most 128 characters, unique in the list. The prefixes `poppy:` and `voipbin:` are reserved."
+          example: "orders.read"
+        description:
+          type: string
+          description: "What the user is asked to allow, 1 to 256 characters."
+          example: "Read your orders"
+        risk:
+          type: string
+          description: "Risk level. Only `low` can be saved."
+          enum:
+            - low
+          x-enum-varnames:
+            - WebchatManagerPoppyScopeRiskLow
+          x-go-type: string
+          example: "low"
+        scope_hints:
+          type: object
+          properties:
+            changes:
+              type: string
+              description: "What the scope can change."
+              enum:
+                - none
+                - reversible
+                - irreversible
+              x-go-type: string
+              example: "none"
+            personal_data:
+              type: boolean
+              description: "Whether the scope gives access to personal data."
+              x-go-type: "*bool"
+              example: true
+          required:
+            - changes
+            - personal_data
+      required:
+        - name
+        - description
+        - risk
+        - scope_hints
+
     WebchatManagerPoppy:
       type: object
       description: "A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer."
@@ -2876,6 +2923,23 @@ components:
           items:
             type: string
             example: "https://agent.example.org/client.json"
+        sign_in_enabled:
+          type: boolean
+          description: "Whether sign-in is turned on. The published documents do not change with it."
+          example: false
+        sign_in_source_number:
+          type: string
+          description: "Number of the customer that sends the sign-in codes, E.164. Empty when none is set."
+          example: "+15551234567"
+        sign_in_scopes:
+          type: array
+          description: "Scopes a personal agent can ask for. Always an array."
+          items:
+            $ref: '#/components/schemas/WebchatManagerPoppyScope'
+        sign_in_daily_send_limit:
+          type: integer
+          description: "Largest number of sign-in code messages per day, 1 to 1000."
+          example: 300
         tm_create:
           type: string
           format: date-time
@@ -2907,6 +2971,10 @@ components:
         - message_flow_id
         - domain_status
         - blocked_client_ids
+        - sign_in_enabled
+        - sign_in_source_number
+        - sign_in_scopes
+        - sign_in_daily_send_limit
 
     WebchatManagerSessionStatus:
       type: string

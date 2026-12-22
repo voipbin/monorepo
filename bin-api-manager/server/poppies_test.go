@@ -249,7 +249,7 @@ func Test_PutPoppiesId(t *testing.T) {
 		return s3Case{
 			name: name, method: "PUT", path: path, body: body,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", orgName, desc, domains, sf, mf, status, blk).Return(item, nil)
+				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", orgName, desc, domains, sf, mf, status, blk, wcpoppy.SignInChange{}).Return(item, nil)
 			},
 			wantCode: 200, wantBody: s3JSON(item),
 		}
@@ -266,6 +266,31 @@ func Test_PutPoppiesId(t *testing.T) {
 		update("an empty blocked list clears the list", `{"name":"n","blocked_client_ids":[]}`, "", "", nil, uuid.Nil, uuid.Nil, noStatus, &empty),
 		update("the nil uuid means no flow", fmt.Sprintf(`{"name":"n","session_flow_id":%q,"message_flow_id":%q}`, poppyNilUUID, poppyNilUUID), "", "", nil, uuid.Nil, uuid.Nil, noStatus, noList),
 		update("read-only and unknown keys are ignored", `{"name":"n","id":"x","customer_id":"y","domain_status":"verified","tm_domain_check":"z","tm_create":"t","unknown":1}`, "", "", nil, uuid.Nil, uuid.Nil, noStatus, noList),
+		{
+			name: "sign-in settings are forwarded", method: "PUT", path: path,
+			body: `{"name":"n","sign_in_enabled":true,"sign_in_source_number":"+15550100100","sign_in_daily_send_limit":10,"sign_in_scopes":[{"name":"orders.read","description":"Read orders","risk":"low","scope_hints":{"changes":"none","personal_data":false}},{"name":"x","description":"d","risk":"high","scope_hints":{"changes":"none"}}]}`,
+			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
+				enabled, number, limit, personal := true, "+15550100100", 10, false
+				scopes := []wcpoppy.Scope{
+					{Name: "orders.read", Description: "Read orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone, PersonalData: &personal}},
+					// a high risk and a missing hint reach the service, which refuses them
+					{Name: "x", Description: "d", Risk: wcpoppy.ScopeRiskHigh, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone}},
+				}
+				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList,
+					wcpoppy.SignInChange{Enabled: &enabled, SourceNumber: &number, Scopes: &scopes, DailySendLimit: &limit}).Return(item, nil)
+			},
+			wantCode: 200, wantBody: s3JSON(item),
+		},
+		{
+			name: "empty sign-in values clear, null keeps", method: "PUT", path: path,
+			body: `{"name":"n","sign_in_enabled":null,"sign_in_source_number":"","sign_in_scopes":[],"sign_in_daily_send_limit":null}`,
+			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
+				number, scopes := "", []wcpoppy.Scope{}
+				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList,
+					wcpoppy.SignInChange{SourceNumber: &number, Scopes: &scopes}).Return(item, nil)
+			},
+			wantCode: 200, wantBody: s3JSON(item),
+		},
 		{name: "nil id", method: "PUT", path: poppiesPath + "/" + poppyNilUUID, body: `{"name":"n"}`, wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_ID"},
 		{name: "no auth identity", method: "PUT", path: path, body: `{"name":"n"}`, noAuth: true, wantStatus: cerrors.StatusUnauthenticated, wantReason: "AUTHENTICATION_REQUIRED"},
 	}
@@ -283,7 +308,7 @@ func Test_PutPoppiesId(t *testing.T) {
 
 	cases = append(cases, poppyBodyErrorCases("PUT", path)...)
 	cases = append(cases, poppyServiceErrorCases("PUT", path, `{"name":"n"}`, func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
-		m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList).Return(nil, err)
+		m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList, wcpoppy.SignInChange{}).Return(nil, err)
 	})...)
 
 	s3Run(t, cases)

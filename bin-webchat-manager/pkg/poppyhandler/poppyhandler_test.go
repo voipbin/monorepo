@@ -72,7 +72,7 @@ func Test_NewPoppyHandler(t *testing.T) {
 
 	mockDB := dbhandler.NewMockDBHandler(mc)
 	mockCheck := domaincheckhandler.NewMockDomainCheckHandler(mc)
-	res := NewPoppyHandler(mockDB, mockCheck, "https://api.example.net:443/")
+	res := NewPoppyHandler(mockDB, mockCheck, nil, "https://api.example.net:443/")
 
 	h, ok := res.(*poppyHandler)
 	if !ok {
@@ -653,7 +653,7 @@ func Test_Update(t *testing.T) {
 				mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
 			}
 
-			res, err := h.Update(ctx, tt.customerID, testPoppyID, tt.updName, tt.updOrg, tt.updDesc, tt.domains, uuid.Nil, uuid.Nil, tt.status, tt.blocked)
+			res, err := h.Update(ctx, tt.customerID, testPoppyID, tt.updName, tt.updOrg, tt.updDesc, tt.domains, uuid.Nil, uuid.Nil, tt.status, tt.blocked, poppy.SignInChange{})
 			if tt.expectReason != "" {
 				assertReason(t, err, tt.expectReason, 400)
 				return
@@ -685,7 +685,7 @@ func Test_Update_lostRaceToDelete(t *testing.T) {
 	mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).Return(nil)
 	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(after, nil)
 
-	if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil); !errors.Is(err, dbhandler.ErrNotFound) {
+	if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil, poppy.SignInChange{}); !errors.Is(err, dbhandler.ErrNotFound) {
 		t.Errorf("Wrong match. expect: %v, got: %v", dbhandler.ErrNotFound, err)
 	}
 }
@@ -702,7 +702,7 @@ func Test_Update_dbErrors(t *testing.T) {
 		mockDB.EXPECT().PoppyGetFresh(ctx, testPoppyID).Return(testPoppy(), nil)
 		mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).Return(expectErr)
 
-		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil); !errors.Is(err, expectErr) {
+		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil, poppy.SignInChange{}); !errors.Is(err, expectErr) {
 			t.Errorf("Wrong match. expect: %v, got: %v", expectErr, err)
 		}
 	})
@@ -717,7 +717,7 @@ func Test_Update_dbErrors(t *testing.T) {
 		mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).Return(nil)
 		mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(nil, expectErr)
 
-		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil); !errors.Is(err, expectErr) {
+		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", []string{"example.com"}, uuid.Nil, uuid.Nil, nil, nil, poppy.SignInChange{}); !errors.Is(err, expectErr) {
 			t.Errorf("Wrong match. expect: %v, got: %v", expectErr, err)
 		}
 	})
@@ -769,7 +769,7 @@ func Test_Delete(t *testing.T) {
 		if _, err := h.Get(ctx, testCustomerID, testPoppyID); !errors.Is(err, dbhandler.ErrNotFound) {
 			t.Errorf("Wrong match. get after delete. expect: %v, got: %v", dbhandler.ErrNotFound, err)
 		}
-		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", nil, uuid.Nil, uuid.Nil, nil, nil); !errors.Is(err, dbhandler.ErrNotFound) {
+		if _, err := h.Update(ctx, testCustomerID, testPoppyID, "Acme", "", "", nil, uuid.Nil, uuid.Nil, nil, nil, poppy.SignInChange{}); !errors.Is(err, dbhandler.ErrNotFound) {
 			t.Errorf("Wrong match. update after delete. expect: %v, got: %v", dbhandler.ErrNotFound, err)
 		}
 		if _, err := h.Delete(ctx, testCustomerID, testPoppyID); !errors.Is(err, dbhandler.ErrNotFound) {

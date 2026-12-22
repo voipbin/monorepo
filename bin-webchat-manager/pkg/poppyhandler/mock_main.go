@@ -144,6 +144,21 @@ func (mr *MockPoppyHandlerMockRecorder) GetBySlug(ctx, slug any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetBySlug", reflect.TypeOf((*MockPoppyHandler)(nil).GetBySlug), ctx, slug)
 }
 
+// GetFresh mocks base method.
+func (m *MockPoppyHandler) GetFresh(ctx context.Context, customerID, id uuid.UUID) (*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GetFresh", ctx, customerID, id)
+	ret0, _ := ret[0].(*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GetFresh indicates an expected call of GetFresh.
+func (mr *MockPoppyHandlerMockRecorder) GetFresh(ctx, customerID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GetFresh", reflect.TypeOf((*MockPoppyHandler)(nil).GetFresh), ctx, customerID, id)
+}
+
 // List mocks base method.
 func (m *MockPoppyHandler) List(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
@@ -175,16 +190,16 @@ func (mr *MockPoppyHandlerMockRecorder) PublicState(ctx, slug any) *gomock.Call 
 }
 
 // Update mocks base method.
-func (m *MockPoppyHandler) Update(ctx context.Context, customerID, id uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID, status *poppy.Status, blockedClientIDs *[]string) (*poppy.Poppy, error) {
+func (m *MockPoppyHandler) Update(ctx context.Context, customerID, id uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID, status *poppy.Status, blockedClientIDs *[]string, signIn poppy.SignInChange) (*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	ret := m.ctrl.Call(m, "Update", ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
 	ret0, _ := ret[0].(*poppy.Poppy)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Update indicates an expected call of Update.
-func (mr *MockPoppyHandlerMockRecorder) Update(ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs any) *gomock.Call {
+func (mr *MockPoppyHandlerMockRecorder) Update(ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockPoppyHandler)(nil).Update), ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockPoppyHandler)(nil).Update), ctx, customerID, id, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
 }

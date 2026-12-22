@@ -13,6 +13,7 @@ import (
 	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
 	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
+	"monorepo/bin-webchat-manager/pkg/keyhandler"
 )
 
 // list of page size
@@ -40,14 +41,17 @@ type PoppyHandler interface {
 	// Get returns the poppy of the customer. A poppy of another customer or a deleted one is not found.
 	Get(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error)
 
+	// GetFresh is Get on the row read from the database, not the cache.
+	GetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error)
+
 	// GetBySlug returns the active, not deleted poppy of the slug (public lookup).
 	GetBySlug(ctx context.Context, slug string) (*poppy.Poppy, error)
 
 	// List returns the not deleted poppies. The filters must carry a customer_id.
 	List(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error)
 
-	// Update replaces the descriptive fields. A nil status or blockedClientIDs keeps the stored value.
-	// The slug can not be changed.
+	// Update replaces the descriptive fields. A nil status or blockedClientIDs keeps the stored value,
+	// and so does a nil field of signIn. The slug can not be changed.
 	Update(
 		ctx context.Context,
 		customerID uuid.UUID,
@@ -60,6 +64,7 @@ type PoppyHandler interface {
 		messageFlowID uuid.UUID,
 		status *poppy.Status,
 		blockedClientIDs *[]string,
+		signIn poppy.SignInChange,
 	) (*poppy.Poppy, error)
 
 	// Delete soft-deletes the poppy and returns the deleted record.
@@ -106,18 +111,20 @@ type poppyHandler struct {
 	utilHandler utilhandler.UtilHandler
 	db          dbhandler.DBHandler
 	domainCheck domaincheckhandler.DomainCheckHandler
+	keys        keyhandler.KeyHandler
 	issuerBase  string        // normalized base URL of the issuers, empty when the configured URL is not usable
 	checkSlots  chan struct{} // limits the on-demand checks that run at the same time
 }
 
 // NewPoppyHandler returns PoppyHandler interface. apiPublicBaseURL is the public address of the API:
 // the issuers of the poppies are below it. A poppy can not be verified or served when it is not usable.
-func NewPoppyHandler(dbHandler dbhandler.DBHandler, domainCheckHandler domaincheckhandler.DomainCheckHandler, apiPublicBaseURL string) PoppyHandler {
+func NewPoppyHandler(dbHandler dbhandler.DBHandler, domainCheckHandler domaincheckhandler.DomainCheckHandler, keyHandler keyhandler.KeyHandler, apiPublicBaseURL string) PoppyHandler {
 	return &poppyHandler{
 		utilHandler: utilhandler.NewUtilHandler(),
 		db:          dbHandler,
 		domainCheck: domainCheckHandler,
-		issuerBase:  parseIssuerBase(apiPublicBaseURL),
+		keys:        keyHandler,
+		issuerBase:  poppy.ParseIssuerBase(apiPublicBaseURL),
 		checkSlots:  make(chan struct{}, domainCheckOnDemandSlots),
 	}
 }

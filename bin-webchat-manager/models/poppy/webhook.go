@@ -29,6 +29,11 @@ type WebhookMessage struct {
 
 	BlockedClientIDs []string `json:"blocked_client_ids"`
 
+	SignInEnabled        bool    `json:"sign_in_enabled"`
+	SignInSourceNumber   string  `json:"sign_in_source_number"`
+	SignInScopes         []Scope `json:"sign_in_scopes"`
+	SignInDailySendLimit int     `json:"sign_in_daily_send_limit"`
+
 	TMCreate *time.Time `json:"tm_create,omitempty"`
 	TMUpdate *time.Time `json:"tm_update,omitempty"`
 	TMDelete *time.Time `json:"tm_delete,omitempty"`
@@ -42,6 +47,9 @@ func (h *Poppy) ConvertWebhookMessage() *WebhookMessage {
 
 	blocked := make([]string, len(h.BlockedClientIDs))
 	copy(blocked, h.BlockedClientIDs)
+
+	scopes := make([]Scope, len(h.SignInScopes))
+	copy(scopes, h.SignInScopes)
 
 	return &WebhookMessage{
 		Identity: h.Identity,
@@ -61,6 +69,11 @@ func (h *Poppy) ConvertWebhookMessage() *WebhookMessage {
 		TMDomainCheck: h.TMDomainCheck,
 
 		BlockedClientIDs: blocked,
+
+		SignInEnabled:        h.SignInEnabled,
+		SignInSourceNumber:   h.SignInSourceNumber,
+		SignInScopes:         scopes,
+		SignInDailySendLimit: h.SignInDailySendLimit,
 
 		TMCreate: h.TMCreate,
 		TMUpdate: h.TMUpdate,

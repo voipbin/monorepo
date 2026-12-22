@@ -88,9 +88,14 @@ func (h *campaignHandler) Create(
 	}
 	log.WithField("campaign", t).Debug("Creating a new campaign.")
 
-	if err := h.db.CampaignCreate(ctx, t); err != nil {
-		log.Errorf("Could not create the campaign. err: %v", err)
-		return nil, err
+	if errCreate := h.db.CampaignCreate(ctx, t); errCreate != nil {
+		log.Errorf("Could not create the campaign. err: %v", errCreate)
+
+		// no campaign row owns the flow. remove it so it does not count against the customer's flow cap.
+		if _, errDelete := h.reqHandler.FlowV1FlowDelete(ctx, f.ID); errDelete != nil {
+			log.WithField("flow_id", f.ID).Errorf("Could not delete the flow of the failed campaign. err: %v", errDelete)
+		}
+		return nil, errCreate
 	}
 
 	res, err := h.Get(ctx, id)
