@@ -766,7 +766,7 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <li><p>Without <code class="docutils literal notranslate"><span class="pre">revoke_previous</span></code> the earlier key stays in the key set for 25 hours, so tokens signed with it keep verifying. A Poppy holds at most 10 keys this way.</p></li>
 <li><p>With <code class="docutils literal notranslate"><span class="pre">&quot;revoke_previous&quot;:</span> <span class="pre">true</span></code> the earlier keys are removed at once. Use it when a key has leaked. Tokens signed with a removed key no longer verify against the key set; a verifier that caches the key set can accept them until its cache expires. Refresh tokens stay valid, so an agent gets a new access token with its next refresh.</p></li>
 </ul>
-<p>Keys are not rotated on a schedule. The request body is optional. The call works while the Poppy is inactive.</p>
+<p>Keys are not rotated on a schedule. The request body is optional. The call works while the Poppy is inactive. If a call with <code class="docutils literal notranslate"><span class="pre">revoke_previous</span></code> fails, send it again: the earlier keys can still be published.</p>
 </section>
 <section id="end-every-sign-in">
 <h2>End every sign-in<a class="headerlink" href="#end-every-sign-in" title="Link to this heading">¶</a></h2>

@@ -111,7 +111,7 @@ The issuer signs access tokens with a signing key that the Poppy gets when sign-
 * Without ``revoke_previous`` the earlier key stays in the key set for 25 hours, so tokens signed with it keep verifying. A Poppy holds at most 10 keys this way.
 * With ``"revoke_previous": true`` the earlier keys are removed at once. Use it when a key has leaked. Tokens signed with a removed key no longer verify against the key set; a verifier that caches the key set can accept them until its cache expires. Refresh tokens stay valid, so an agent gets a new access token with its next refresh.
 
-Keys are not rotated on a schedule. The request body is optional. The call works while the Poppy is inactive.
+Keys are not rotated on a schedule. The request body is optional. The call works while the Poppy is inactive. If a call with ``revoke_previous`` fails, send it again: the earlier keys can still be published.
 
 End every sign-in
 -----------------

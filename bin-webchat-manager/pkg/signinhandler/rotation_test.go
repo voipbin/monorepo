@@ -326,3 +326,84 @@ func testKeyList(t *testing.T, entries ...string) *secretcrypto.Crypto {
 
 	return res
 }
+
+// The cleanup of one configuration never takes a newer key of another one into account.
+func Test_cleanup_keysOfOtherConfigurations(t *testing.T) {
+	f := newFixture(t)
+	other := newFixture(t)
+	ctx := context.Background()
+	old := f.sign(t).KID
+	rotated, err := f.poppies.SigningKeyRotate(ctx, f.poppy.CustomerID, f.poppy.ID, false)
+	if err != nil {
+		t.Fatalf("could not rotate. err: %v", err)
+	}
+	setKeyAge(t, old, 30*24*time.Hour)
+	setKeyAge(t, rotated.KID, signin.KeyRetention+time.Minute)
+	setKeyAge(t, other.sign(t).KID, 30*24*time.Hour)
+
+	f.signin.CleanupRun(ctx)
+	if got := f.publicKeys(t); len(got) != 1 || got[0].KID != rotated.KID {
+		t.Errorf("Wrong keys. got: %v", got)
+	}
+	if got := other.publicKeys(t); len(got) != 1 {
+		t.Errorf("The only key of another configuration was removed. keys: %d", len(got))
+	}
+}
+
+func Test_grantsRevoke_selection(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	now := time.Now().UTC()
+
+	tests := []struct {
+		name    string
+		created time.Time
+		expires time.Time
+
+		expectRevoked bool
+	}{
+		{"live", now.Add(-time.Hour), now.Add(time.Hour), true},
+		{"ended within the clock difference", now.Add(-time.Hour), now.Add(-30 * time.Second), true},
+		{"expired", now.Add(-time.Hour), now.Add(-2 * time.Minute), false},
+		{"created by a clock that is ahead", now.Add(30 * time.Second), now.Add(time.Hour), true},
+		{"created after the call", now.Add(2 * time.Minute), now.Add(time.Hour), false},
+	}
+	ids := make([]uuid.UUID, len(tests))
+	for i, tt := range tests {
+		ids[i] = uuid.Must(uuid.NewV4())
+		if _, err := testDB.Exec("insert into webchat_poppy_grants(id, customer_id, poppy_id, client_id, phone_number, scopes, tm_create, tm_expire) values (?,?,?,?,?,?,?,?)",
+			ids[i].Bytes(), f.poppy.CustomerID.Bytes(), f.poppy.ID.Bytes(), testClient, testPhone, `[]`, tt.created, tt.expires); err != nil {
+			t.Fatalf("could not insert. err: %v", err)
+		}
+	}
+
+	res, err := f.poppies.GrantsRevoke(ctx, f.poppy.CustomerID, f.poppy.ID)
+	if err != nil || res.Revoked != 3 {
+		t.Fatalf("Wrong result. got: %v, err: %v", res, err)
+	}
+	for i, tt := range tests {
+		g, err := f.db.SigninGrantGet(ctx, ids[i])
+		if err != nil {
+			t.Fatalf("could not get. err: %v", err)
+		}
+		if (g.TMRevoke != nil) != tt.expectRevoked {
+			t.Errorf("Wrong state. name: %s, revoked: %v", tt.name, g.TMRevoke)
+		}
+	}
+}
+
+// A row that was moved in the meantime is not written again.
+func Test_keyUpdateEncryption_conditional(t *testing.T) {
+	f := newFixture(t)
+	ctx := context.Background()
+	keys, err := f.db.PoppyKeyList(ctx, f.poppy.ID)
+	if err != nil || len(keys) != 1 {
+		t.Fatalf("Wrong keys. err: %v", err)
+	}
+
+	moved, err := f.db.PoppyKeyUpdateEncryption(ctx, keys[0].ID, 7, []byte("other"), 8)
+	if err != nil || moved {
+		t.Errorf("Wrong result. moved: %t, err: %v", moved, err)
+	}
+	f.sign(t)
+}

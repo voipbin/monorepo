@@ -5,7 +5,7 @@ post:
 
     The earlier key stays in the key set (`/poppies/{slug}/jwks.json`) for 25 hours, so access tokens signed with it keep verifying. With `revoke_previous: true` the earlier keys are removed at once: use it when a key has leaked. Access tokens signed with a removed key no longer verify; refresh tokens stay valid.
 
-    The configuration must have a signing key, which it gets when sign-in is turned on. Without `revoke_previous` a configuration can hold at most 10 keys. The call works while the poppy is inactive.
+    The configuration must have a signing key, which it gets when sign-in is turned on. Without `revoke_previous` a configuration can hold at most 10 keys. The call works while the poppy is inactive. If a call with `revoke_previous` fails, send it again: the earlier keys can still be published.
 
     Only a customer admin or a customer manager can call this endpoint.
   tags:
