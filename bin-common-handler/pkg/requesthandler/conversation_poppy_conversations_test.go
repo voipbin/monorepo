@@ -180,3 +180,28 @@ func Test_ConversationV1PoppyConversation_typedError(t *testing.T) {
 		t.Errorf("Wrong details. got: %v", got.Details)
 	}
 }
+
+func Test_ConversationV1PoppyConversationAuthorizationRequest(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	convID := uuid.FromStringOrNil("33333333-0000-0000-0000-000000000001")
+	customerID := uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001")
+
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	r := &requestHandler{sock: mockSock}
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.conversation-manager.request", gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ string, req *sock.Request) (*sock.Response, error) {
+			want := `{"customer_id":"11111111-0000-0000-0000-000000000001","scope":"a b"}`
+			if req.URI != "/v1/poppy_conversations/"+convID.String()+"/authorization" || req.Method != sock.RequestMethodPost || string(req.Data) != want {
+				t.Errorf("Wrong request. got: %s %s %s", req.Method, req.URI, req.Data)
+			}
+			return &sock.Response{StatusCode: 200}, nil
+		},
+	)
+
+	if err := r.ConversationV1PoppyConversationAuthorizationRequest(context.Background(), convID, customerID, "a b"); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}

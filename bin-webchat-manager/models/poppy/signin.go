@@ -146,11 +146,33 @@ func (h *Poppy) Normalize() {
 	}
 }
 
-// ScopeNames returns the names of the scopes a personal agent can ask for and be granted.
-// A scope defined by the platform (prefix "voipbin:") is added here.
+// ScopeHistory is the platform scope that lets the company agent see the previous conversations of the
+// signed in user with the same configuration.
+const ScopeHistory = "voipbin:history"
+
+// PlatformScopes returns the scopes the platform defines. Every configuration with sign-in offers them
+// after its own scopes. Their names are reserved: a customer scope can not use the prefix "voipbin:".
+func PlatformScopes() []Scope {
+	personalData := true
+
+	return []Scope{
+		{
+			Name:        ScopeHistory,
+			Description: "Read your previous conversations with this company.",
+			Risk:        ScopeRiskLow,
+			ScopeHints:  ScopeHints{Changes: ScopeChangesNone, PersonalData: &personalData},
+		},
+	}
+}
+
+// ScopeNames returns the names of the scopes a personal agent can ask for and be granted: the scopes of
+// the configuration followed by the scopes of the platform.
 func (h *Poppy) ScopeNames() []string {
-	res := make([]string, 0, len(h.SignInScopes))
+	res := make([]string, 0, len(h.SignInScopes)+1)
 	for _, s := range h.SignInScopes {
+		res = append(res, s.Name)
+	}
+	for _, s := range PlatformScopes() {
 		res = append(res, s.Name)
 	}
 

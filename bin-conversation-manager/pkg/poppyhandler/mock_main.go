@@ -42,6 +42,20 @@ func (m *MockPoppyHandler) EXPECT() *MockPoppyHandlerMockRecorder {
 	return m.recorder
 }
 
+// AuthorizationRequest mocks base method.
+func (m *MockPoppyHandler) AuthorizationRequest(ctx context.Context, customerID, conversationID uuid.UUID, scope string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AuthorizationRequest", ctx, customerID, conversationID, scope)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AuthorizationRequest indicates an expected call of AuthorizationRequest.
+func (mr *MockPoppyHandlerMockRecorder) AuthorizationRequest(ctx, customerID, conversationID, scope any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthorizationRequest", reflect.TypeOf((*MockPoppyHandler)(nil).AuthorizationRequest), ctx, customerID, conversationID, scope)
+}
+
 // Close mocks base method.
 func (m *MockPoppyHandler) Close(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID, requestHash string) (*poppy.Accepted, error) {
 	m.ctrl.T.Helper()

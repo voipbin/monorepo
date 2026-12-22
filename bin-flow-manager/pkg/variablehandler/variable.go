@@ -9,6 +9,7 @@ import (
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-flow-manager/models/variable"
+	"monorepo/bin-flow-manager/pkg/logredact"
 )
 
 func (h *variableHandler) Create(ctx context.Context, activeflowID uuid.UUID, variables map[string]string) (*variable.Variable, error) {
@@ -151,6 +152,7 @@ func (h *variableHandler) SetPoppyVariables(ctx context.Context, id uuid.UUID, v
 	}
 
 	for k, v := range variables {
+		logredact.RegisterSensitive(k, v)
 		vars.Variables[k] = v
 	}
 

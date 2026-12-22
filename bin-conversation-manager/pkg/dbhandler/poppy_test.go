@@ -3,6 +3,7 @@ package dbhandler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -610,5 +611,85 @@ func Test_PoppyHandoffExpiredList(t *testing.T) {
 	}
 	if len(got) != 2 || got[0] != older || got[1] != newer {
 		t.Errorf("Wrong match. expect: [%s %s], got: %v", older, newer, got)
+	}
+}
+
+func Test_PoppyAccountBind_and_HistoryList(t *testing.T) {
+	h, mockCache := poppyTestHandler(t)
+	ctx := context.Background()
+	customerID := uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001")
+	poppyID := uuid.FromStringOrNil("22222222-0000-0000-0000-000000000001")
+	parentID := uuid.FromStringOrNil("bbbbbbbb-0000-0000-0000-000000000001")
+	directID := uuid.FromStringOrNil("bbbbbbbb-0000-0000-0000-000000000002")
+	otherID := uuid.FromStringOrNil("bbbbbbbb-0000-0000-0000-000000000003")
+	const phone = "+15550000001"
+
+	for i, id := range []uuid.UUID{parentID, directID, otherID} {
+		parent := uuid.Nil
+		if id == directID {
+			parent = parentID
+		}
+		if err := poppyCreate(t, h, mockCache, id, fmt.Sprintf("bind%d", i), nil, parent); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+	}
+
+	if err := h.PoppyAccountBind(ctx, parentID, phone, "a b"); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	// a later account does not replace the bound one, also not on a Direct conversation.
+	if err := h.PoppyAccountBind(ctx, parentID, "+15550000002", "c"); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	for _, id := range []uuid.UUID{parentID, directID} {
+		st, err := h.PoppyStateGet(ctx, id)
+		if err != nil || st.AccountPhoneNumber != phone || st.AccountScope != "a b" {
+			t.Errorf("Wrong state. got: %+v, %v", st, err)
+		}
+	}
+
+	// the condition of a write follows the account.
+	empty := ""
+	err := h.PoppyWrite(ctx, &poppy.Write{Self: &poppy.StateChange{ConversationID: parentID, ExpectAccount: &empty, LockOnly: true}})
+	if !errors.Is(err, ErrConditionFailed) {
+		t.Errorf("Wrong match. expect: condition failed, got: %v", err)
+	}
+
+	count := func(customer, config uuid.UUID, number string, exclude uuid.UUID, limit int) int {
+		res, err := h.PoppyHistoryList(ctx, customer, config, number, exclude, limit)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		return len(res)
+	}
+	// parent and Direct messages, the unbound conversation is not part of the account.
+	if got := count(customerID, poppyID, phone, uuid.Nil, 20); got != 2 {
+		t.Errorf("Wrong count. expect: 2, got: %d", got)
+	}
+	if got := count(customerID, poppyID, phone, directID, 20); got != 1 {
+		t.Errorf("Wrong count. expect: 1, got: %d", got)
+	}
+	if got := count(customerID, poppyID, phone, uuid.Nil, 1); got != 1 {
+		t.Errorf("Wrong count. expect: 1, got: %d", got)
+	}
+	// another configuration, another customer and another account see nothing.
+	other := uuid.FromStringOrNil("22222222-0000-0000-0000-000000000009")
+	for name, got := range map[string]int{
+		"configuration": count(customerID, other, phone, uuid.Nil, 20),
+		"customer":      count(other, poppyID, phone, uuid.Nil, 20),
+		"account":       count(customerID, poppyID, "+15550000002", uuid.Nil, 20),
+		"empty account": count(customerID, poppyID, "", uuid.Nil, 20),
+	} {
+		if got != 0 {
+			t.Errorf("Wrong count of another %s. expect: 0, got: %d", name, got)
+		}
+	}
+
+	// a deleted conversation is left out.
+	if _, err := dbTest.Exec("UPDATE conversation_conversations SET tm_delete = ? WHERE id = ?", time.Now().UTC(), directID.Bytes()); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if got := count(customerID, poppyID, phone, uuid.Nil, 20); got != 1 {
+		t.Errorf("Wrong count. expect: 1, got: %d", got)
 	}
 }

@@ -4772,6 +4772,20 @@ func (mr *MockRequestHandlerMockRecorder) ConversationV1MessageSendByAgent(ctx, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationV1MessageSendByAgent", reflect.TypeOf((*MockRequestHandler)(nil).ConversationV1MessageSendByAgent), ctx, conversationID, agentID, text, medias)
 }
 
+// ConversationV1PoppyConversationAuthorizationRequest mocks base method.
+func (m *MockRequestHandler) ConversationV1PoppyConversationAuthorizationRequest(ctx context.Context, conversationID, customerID uuid.UUID, scope string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConversationV1PoppyConversationAuthorizationRequest", ctx, conversationID, customerID, scope)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ConversationV1PoppyConversationAuthorizationRequest indicates an expected call of ConversationV1PoppyConversationAuthorizationRequest.
+func (mr *MockRequestHandlerMockRecorder) ConversationV1PoppyConversationAuthorizationRequest(ctx, conversationID, customerID, scope any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationV1PoppyConversationAuthorizationRequest", reflect.TypeOf((*MockRequestHandler)(nil).ConversationV1PoppyConversationAuthorizationRequest), ctx, conversationID, customerID, scope)
+}
+
 // ConversationV1PoppyConversationClose mocks base method.
 func (m *MockRequestHandler) ConversationV1PoppyConversationClose(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID, requestHash string) (*poppy.Accepted, error) {
 	m.ctrl.T.Helper()

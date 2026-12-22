@@ -139,7 +139,7 @@ A refresh token is used once: each refresh returns a new one. A refresh token ex
 
 Error codes of the token endpoint:
 
-* ``invalid_request``: the request is malformed, or a parameter is missing or repeated.
+* ``invalid_request``: the request is malformed, or a parameter is missing or repeated (``resource`` may be repeated).
 * ``invalid_client``: the client assertion is missing or not valid, the agent can not be verified, or it is blocked.
 * ``invalid_grant``, ``invalid_scope``: the code or token, or the scope, is not accepted.
 * ``invalid_target``: a ``resource`` that the Poppy does not serve.

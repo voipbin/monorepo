@@ -19,6 +19,8 @@ const (
 	poppyStreamLimitDefault                = 256
 	poppyStreamLimitPerClientDefault       = 64
 	poppyStreamLimitPerConversationDefault = 4
+	// how often an open stream of a signed in request reads its grant again
+	poppyStreamRecheckDefault = 30 * time.Second
 )
 
 // PoppyStreamSink writes the blocks of an event stream. Every call writes one block and flushes it.
@@ -36,6 +38,7 @@ type poppyStreamSettings struct {
 	limit                int
 	limitPerClient       int
 	limitPerConversation int
+	recheck              time.Duration
 }
 
 func (s poppyStreamSettings) withDefaults() poppyStreamSettings {
@@ -53,6 +56,10 @@ func (s poppyStreamSettings) withDefaults() poppyStreamSettings {
 	}
 	if s.limitPerConversation <= 0 {
 		s.limitPerConversation = poppyStreamLimitPerConversationDefault
+	}
+
+	if s.recheck <= 0 {
+		s.recheck = poppyStreamRecheckDefault
 	}
 
 	return s
@@ -228,8 +235,8 @@ func (s *poppyStream) wait(interval time.Duration) bool {
 }
 
 // PoppyConversationEventStream writes the events of a conversation after the cursor to the sink, and the
-// later ones as they appear, until the conversation is closed, the lifetime or the delegation ends, the
-// client is gone or the process stops.
+// later ones as they appear, until the conversation is closed, the lifetime, the delegation or the access
+// token ends, the grant of the request no longer allows it, the client is gone or the process stops.
 //
 // A non nil error means that nothing was written: an error of the first read, poppy.ErrStreamLimit or
 // poppy.ErrStreamStopping.
@@ -253,7 +260,7 @@ func (h *serviceHandler) PoppyConversationEventStream(
 	// the first read also proves that the conversation belongs to the caller, before a place is taken
 	res, err := read()
 	if err != nil {
-		return err
+		return poppyConversationError(a, err)
 	}
 
 	stop, release, err := h.poppyStreams.acquire(settings, a.ClientID, conversationID)
@@ -274,6 +281,10 @@ func (h *serviceHandler) PoppyConversationEventStream(
 	if !a.DelegationExpiry.IsZero() && a.DelegationExpiry.Before(s.end) {
 		s.end = a.DelegationExpiry
 	}
+	if a.SignIn != nil && a.TokenExpiry.Before(s.end) {
+		s.end = a.TokenExpiry
+	}
+	checked := now
 
 	for {
 		if !s.writeRead(res) {
@@ -292,6 +303,13 @@ func (h *serviceHandler) PoppyConversationEventStream(
 		}
 		if s.ended() {
 			return nil
+		}
+
+		if a.SignIn != nil && time.Since(checked) >= settings.recheck {
+			if !h.poppyStillSignedIn(readCtx, a) {
+				return nil
+			}
+			checked = time.Now()
 		}
 
 		if res, err = read(); err != nil {

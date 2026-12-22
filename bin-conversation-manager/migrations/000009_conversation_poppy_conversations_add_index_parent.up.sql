@@ -1,0 +1,1 @@
+ALTER TABLE conversation_poppy_conversations ADD INDEX idx_conversation_poppy_conversations_parent (parent_conversation_id), ALGORITHM=INPLACE, LOCK=NONE

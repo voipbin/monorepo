@@ -1,4 +1,4 @@
-// Package logmask masks request credentials (accesskey, token, Poppy token parameters) that gin writes
+// Package logmask masks request credentials (accesskey, token, Poppy Session and token parameters) that gin writes
 // to its access log and panic recovery dump.
 //
 // api-manager accepts the accesskey and the JWT through the URL query and
@@ -44,6 +44,10 @@ var (
 	// "a\&accesskey=V" is two keys for Go.
 	reQueryPair = regexp.MustCompile(`([?&;])([^=&;\s]*)=([^&;\s]*)`)
 
+	// rePoppySessionLine matches the Poppy-Session header line of the recovery dump: the value is a
+	// credential of the Personal Agent Protocol.
+	rePoppySessionLine = regexp.MustCompile(`(?mi)^(Poppy-Session:)[^\r\n]*`)
+
 	// reCookieLine matches a whole Cookie header line of the recovery dump.
 	reCookieLine = regexp.MustCompile(`(?m)^Cookie:[^\r\n]*`)
 )
@@ -51,12 +55,13 @@ var (
 // Mask returns s with the value of every secret query parameter
 // and cookie replaced by "***". Key names and all other content are kept.
 func Mask(s string) string {
-	if !strings.ContainsAny(s, "?&") && !strings.Contains(s, "Cookie:") {
+	if !strings.ContainsAny(s, "?&") && !strings.Contains(s, "Cookie:") && !strings.Contains(s, "Poppy-Session:") {
 		return s
 	}
 
 	s = reQueryPair.ReplaceAllStringFunc(s, maskQueryPair)
 	s = reCookieLine.ReplaceAllStringFunc(s, maskCookieLine)
+	s = rePoppySessionLine.ReplaceAllString(s, "${1} "+masked)
 	return s
 }
 

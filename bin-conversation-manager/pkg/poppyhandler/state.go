@@ -93,8 +93,14 @@ func (h *poppyHandler) stateOperation(
 
 		change, reason := build(st)
 		if change == nil {
-			return h.writeAccepted(ctx, &owner, conversationID, requestID, requestHash)
+			res, errAccepted := h.writeAccepted(ctx, &owner, st, requestID, requestHash)
+			if stderrors.Is(errAccepted, dbhandler.ErrConditionFailed) {
+				continue
+			}
+			return res, errAccepted
 		}
+		account := st.AccountPhoneNumber
+		change.ExpectAccount = &account
 
 		w := &poppy.Write{Request: newRequest(&owner, requestID, requestHash, conversationID), Self: change}
 		res, replayed, err := h.write(ctx, &owner, requestID, requestHash, conversationID, w)
@@ -130,8 +136,13 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 			return nil, err
 		}
 		if st.Closed {
-			return h.writeAccepted(ctx, &owner, conversationID, requestID, requestHash)
+			res, errAccepted := h.writeAccepted(ctx, &owner, st, requestID, requestHash)
+			if stderrors.Is(errAccepted, dbhandler.ErrConditionFailed) {
+				continue
+			}
+			return res, errAccepted
 		}
+		account := st.AccountPhoneNumber
 
 		w := &poppy.Write{Request: newRequest(&owner, requestID, requestHash, conversationID)}
 		nilID := uuid.Nil
@@ -152,6 +163,7 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 			}
 			w.Self = &poppy.StateChange{
 				ConversationID:  st.ConversationID,
+				ExpectAccount:   &account,
 				RequireOpen:     true,
 				ExpectHandoff:   &handoff,
 				ExpectResponder: &responder,
@@ -168,6 +180,7 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 			}
 			w.Self = &poppy.StateChange{
 				ConversationID:     st.ConversationID,
+				ExpectAccount:      &account,
 				RequireOpen:        true,
 				ExpectOpenDirectID: &openDirectID,
 				ExpectHandoff:      &handoff,

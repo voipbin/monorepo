@@ -7,6 +7,7 @@ import (
 
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/variable"
+	"monorepo/bin-flow-manager/pkg/logredact"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -50,6 +51,8 @@ func (h *variableHandler) substituteString(ctx context.Context, data string, v *
 func (h *variableHandler) substituteParseStatic(ctx context.Context, variableName string, v *variable.Variable) (string, bool) {
 	value, ok := v.Variables[variableName]
 	if ok {
+		// the substituted value can reach a debug log under another key.
+		logredact.RegisterSensitive(variableName, value)
 		return value, true
 	}
 

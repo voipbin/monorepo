@@ -123,6 +123,13 @@ func (h *poppyHandler) Create(
 			Responder:            poppy.ResponderAgent,
 			PendingRequests:      1,
 			TMPending:            &now,
+			AccountPhoneNumber:   owner.AccountPhoneNumber(),
+			AccountScope:         accountScope(&owner),
+		}
+		if parent != nil {
+			// a Direct conversation uses the account of its parent.
+			st.AccountPhoneNumber = parent.AccountPhoneNumber
+			st.AccountScope = parent.AccountScope
 		}
 
 		w := &poppy.Write{
@@ -138,8 +145,10 @@ func (h *poppyHandler) Create(
 		}
 		if parent != nil {
 			nilID := uuid.Nil
+			account := parent.AccountPhoneNumber
 			w.Parent = &poppy.StateChange{
 				ConversationID:     parentID,
+				ExpectAccount:      &account,
 				RequireOpen:        true,
 				ExpectOpenDirectID: &nilID,
 				SetOpenDirectID:    &id,
@@ -151,9 +160,11 @@ func (h *poppyHandler) Create(
 		if err != nil {
 			if stderrors.Is(err, dbhandler.ErrConditionFailed) && parent != nil {
 				// the parent was closed or got a Direct conversation after it was read.
-				if _, errExplain := h.explainCondition(ctx, &owner, parentID); errExplain != nil {
+				current, errExplain := h.explainCondition(ctx, &owner, parentID)
+				if errExplain != nil {
 					return nil, errExplain
 				}
+				parent = current
 				continue
 			}
 			return nil, errors.Wrapf(err, "could not create the poppy conversation")
@@ -171,7 +182,7 @@ func (h *poppyHandler) Create(
 			created = cv
 		}
 		h.notifyHandler.PublishWebhookEvent(ctx, created.CustomerID, conversation.EventTypeConversationCreated, created)
-		h.afterMessage(ctx, created, messageID, flowID)
+		h.afterMessage(ctx, &owner, created, messageID, flowID)
 
 		return res, nil
 	}
@@ -241,8 +252,10 @@ func (h *poppyHandler) MessageCreate(
 		}
 
 		nilID := uuid.Nil
+		account := st.AccountPhoneNumber
 		self := &poppy.StateChange{
 			ConversationID:     conversationID,
+			ExpectAccount:      &account,
 			RequireOpen:        true,
 			ExpectOpenDirectID: &nilID,
 			Events:             []*poppy.Event{{Type: poppy.EventTypeMessage, Message: msg}},
@@ -274,12 +287,12 @@ func (h *poppyHandler) MessageCreate(
 		if trigger && !replayed {
 			if st.Responder == poppy.ResponderHuman {
 				// a person answers: the message is only recorded.
-				h.afterMessage(ctx, cv, messageID, uuid.Nil)
+				h.afterMessage(ctx, &owner, cv, messageID, uuid.Nil)
 			} else {
 				// ExecuteFlow decides by the owner of the conversation, which may be older than the state.
 				unowned := *cv
 				unowned.Owner = commonidentity.Owner{OwnerType: commonidentity.OwnerTypeNone, OwnerID: uuid.Nil}
-				h.afterMessage(ctx, &unowned, messageID, flowID)
+				h.afterMessage(ctx, &owner, &unowned, messageID, flowID)
 			}
 		}
 

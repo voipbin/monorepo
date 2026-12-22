@@ -813,7 +813,7 @@
 <p>A refresh token is used once: each refresh returns a new one. A refresh token expires 30 days after it was issued, and a sign-in ends 90 days after its code was exchanged. When the answer of a refresh does not arrive, send the same refresh token again within 60 seconds, with a new client assertion; the answer holds the same new refresh token. A second use after those 60 seconds, or after the new refresh token was used, ends the sign-in.</p>
 <p>Error codes of the token endpoint:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>: the request is malformed, or a parameter is missing or repeated.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>: the request is malformed, or a parameter is missing or repeated (<code class="docutils literal notranslate"><span class="pre">resource</span></code> may be repeated).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">invalid_client</span></code>: the client assertion is missing or not valid, the agent can not be verified, or it is blocked.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">invalid_grant</span></code>, <code class="docutils literal notranslate"><span class="pre">invalid_scope</span></code>: the code or token, or the scope, is not accepted.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">invalid_target</span></code>: a <code class="docutils literal notranslate"><span class="pre">resource</span></code> that the Poppy does not serve.</p></li>

@@ -279,6 +279,11 @@ type OptionConversationSend struct {
 	Sync           bool      `json:"sync,omitempty"`
 }
 
+// OptionPoppyAuthorizationRequest defines action poppy_authorization_request's option.
+type OptionPoppyAuthorizationRequest struct {
+	Scope string `json:"scope,omitempty"` // space separated names of the scopes the user is asked to sign in with.
+}
+
 // OptionDigitsReceive defines action dtmf_receive's option.
 type OptionDigitsReceive struct {
 	Duration int    `json:"duration,omitempty"` // dtmf receiving duration. ms

@@ -62,6 +62,7 @@ var (
 	regV1PoppyConversationsIDEvents        = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/events$")
 	regV1PoppyConversationsIDHandoff       = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/handoff$")
 	regV1PoppyConversationsIDHandoffCancel = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/handoff/cancel$")
+	regV1PoppyConversationsIDAuthorization = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/authorization$")
 	regV1PoppyConversationsIDClose         = regexp.MustCompile("/v1/poppy_conversations/" + regUUID + "/close$")
 
 	// hooks
@@ -272,6 +273,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1PoppyConversationsIDHandoffCancel.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1PoppyConversationsIDAction(ctx, m, h.poppyHandler.HandoffCancel)
 		requestType = "/v1/poppy_conversations/<conversation-id>/handoff/cancel"
+
+	// POST /poppy_conversations/<conversation-id>/authorization
+	case regV1PoppyConversationsIDAuthorization.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1PoppyConversationsIDAuthorizationPost(ctx, m)
+		requestType = "/v1/poppy_conversations/<conversation-id>/authorization"
 
 	// POST /poppy_conversations/<conversation-id>/close
 	case regV1PoppyConversationsIDClose.MatchString(m.URI) && m.Method == sock.RequestMethodPost:

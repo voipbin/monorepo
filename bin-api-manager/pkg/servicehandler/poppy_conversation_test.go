@@ -98,7 +98,7 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(tt.state(), nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(tt.state(), nil)
 
 			_, err := h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput())
 			if !errors.Is(err, serviceerrors.ErrNotFound) {
@@ -113,7 +113,7 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 	mockReq := requesthandler.NewMockRequestHandler(mc)
 	h := &serviceHandler{reqHandler: mockReq, poppySession: poppysession.NewMockVerifier(mc)}
 	ctx := context.Background()
-	mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(nil, requesthandler.ErrNotFound)
+	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(nil, requesthandler.ErrNotFound)
 
 	_, err := h.PoppyConversationAccess(ctx, testPoppySlug, &poppy.SessionInput{})
 	if !errors.Is(err, serviceerrors.ErrNotFound) {
@@ -121,7 +121,7 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 	}
 
 	// a failure of the state call is not a not found
-	mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(nil, errors.New("rpc timeout"))
+	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(nil, errors.New("rpc timeout"))
 	if _, err := h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput()); err == nil || errors.Is(err, serviceerrors.ErrNotFound) {
 		t.Errorf("Wrong match. expect: the error of the call, got: %v", err)
 	}
@@ -163,7 +163,7 @@ func Test_PoppyConversationAccess_headers(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: poppysession.NewMockVerifier(mc)}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(newServingState(testPoppySlug, []string{"example.com"}), nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(newServingState(testPoppySlug, []string{"example.com"}), nil)
 
 			in := newTestSessionInput()
 			tt.mutate(in)
@@ -214,7 +214,7 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 			expectMethod: "GET",
 		},
 		{
-			name:         "access token is passed to the verifier and refused after it",
+			name:         "access token is passed to the verifier and refused with sign-in off",
 			mutate:       func(in *poppy.SessionInput) { in.AuthorizationCount = 1; in.Authorization = "Bearer tok-1" },
 			verifyClaims: claims,
 			expectToken:  "tok-1",
@@ -280,7 +280,7 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(state, nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(state, nil)
 			mockSession.EXPECT().Verify(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, in *poppysession.VerifyInput) (*poppysession.Claims, error) {
 				expect := &poppysession.VerifyInput{Token: "session.jwt.value", Audience: state.Issuer, Method: tt.expectMethod, HTU: tt.expectHTU, AccessToken: tt.expectToken}
 				if in.Precheck == nil {
@@ -329,6 +329,8 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 					UserID:        "user-1",
 					SessionID:     "sid-1",
 					AgentID:       "agent-7",
+					Slug:          testPoppySlug,
+					ScopeNames:    []string{"voipbin:history"},
 				}
 				if !reflect.DeepEqual(res, expect) {
 					t.Errorf("Wrong match. expect: %v, got: %v", expect, res)
@@ -366,7 +368,7 @@ func Test_PoppyConversationAccess_precheck(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, testPoppySlug).Return(state, nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(state, nil)
 			mockSession.EXPECT().Verify(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, in *poppysession.VerifyInput) (*poppysession.Claims, error) {
 				err := in.Precheck(tt.clientID, tt.userID)
 				if (err != nil) != tt.expectErr {
@@ -451,7 +453,7 @@ func Test_PoppyConversationCreate(t *testing.T) {
 				tt.access(a)
 			}
 
-			mockReq.EXPECT().ConversationV1PoppyConversationCreate(ctx, owner, "r1", "hash-1", tt.expectFlow, tt.parentID, tt.eventID, msg).Return(accepted, nil)
+			mockReq.EXPECT().ConversationV1PoppyConversationCreate(gomock.Any(), owner, "r1", "hash-1", tt.expectFlow, tt.parentID, tt.eventID, msg).Return(accepted, nil)
 
 			res, err := h.PoppyConversationCreate(ctx, a, "r1", "hash-1", tt.parentID, tt.eventID, msg)
 			if err != nil {
@@ -497,7 +499,7 @@ func Test_PoppyConversationCreate_withoutMessage(t *testing.T) {
 			ctx := context.Background()
 
 			if tt.expectRead {
-				mockReq.EXPECT().ConversationV1PoppyConversationEventList(ctx, owner, tt.parentID, "", 1).Return(tt.readResponse, tt.readErr)
+				mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), owner, tt.parentID, "", 1).Return(tt.readResponse, tt.readErr)
 			}
 
 			_, err := h.PoppyConversationCreate(ctx, newTestAccess(), "r1", "hash-1", tt.parentID, "evt-1", nil)
@@ -532,7 +534,7 @@ func Test_PoppyConversationMessageAndStateRequests(t *testing.T) {
 		mockReq := requesthandler.NewMockRequestHandler(mc)
 		h := &serviceHandler{reqHandler: mockReq}
 
-		mockReq.EXPECT().ConversationV1PoppyConversationMessageCreate(ctx, owner, testConversationID, "r2", "hash-2", testMessageFlowID, msg).Return(accepted, nil)
+		mockReq.EXPECT().ConversationV1PoppyConversationMessageCreate(gomock.Any(), owner, testConversationID, "r2", "hash-2", testMessageFlowID, msg).Return(accepted, nil)
 
 		res, err := h.PoppyConversationMessageCreate(ctx, a, testConversationID, "r2", "hash-2", msg)
 		if err != nil || !reflect.DeepEqual(res, accepted) {
@@ -551,7 +553,7 @@ func Test_PoppyConversationMessageAndStateRequests(t *testing.T) {
 				return h.PoppyConversationHandoff(ctx, a, testConversationID, "r3", "hash-3")
 			},
 			func(m *requesthandler.MockRequestHandler, res *cvpoppy.Accepted, err error) {
-				m.EXPECT().ConversationV1PoppyConversationHandoff(ctx, owner, testConversationID, "r3", "hash-3").Return(res, err)
+				m.EXPECT().ConversationV1PoppyConversationHandoff(gomock.Any(), owner, testConversationID, "r3", "hash-3").Return(res, err)
 			},
 		},
 		{
@@ -560,7 +562,7 @@ func Test_PoppyConversationMessageAndStateRequests(t *testing.T) {
 				return h.PoppyConversationHandoffCancel(ctx, a, testConversationID, "r3", "hash-3")
 			},
 			func(m *requesthandler.MockRequestHandler, res *cvpoppy.Accepted, err error) {
-				m.EXPECT().ConversationV1PoppyConversationHandoffCancel(ctx, owner, testConversationID, "r3", "hash-3").Return(res, err)
+				m.EXPECT().ConversationV1PoppyConversationHandoffCancel(gomock.Any(), owner, testConversationID, "r3", "hash-3").Return(res, err)
 			},
 		},
 		{
@@ -569,7 +571,7 @@ func Test_PoppyConversationMessageAndStateRequests(t *testing.T) {
 				return h.PoppyConversationClose(ctx, a, testConversationID, "r3", "hash-3")
 			},
 			func(m *requesthandler.MockRequestHandler, res *cvpoppy.Accepted, err error) {
-				m.EXPECT().ConversationV1PoppyConversationClose(ctx, owner, testConversationID, "r3", "hash-3").Return(res, err)
+				m.EXPECT().ConversationV1PoppyConversationClose(gomock.Any(), owner, testConversationID, "r3", "hash-3").Return(res, err)
 			},
 		},
 	}
@@ -677,7 +679,7 @@ func Test_PoppyConversationEventList(t *testing.T) {
 			ctx := context.Background()
 
 			calls := 0
-			mockReq.EXPECT().ConversationV1PoppyConversationEventList(ctx, owner, testConversationID, "cur-1", cvpoppy.EventListSizeMax).
+			mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), owner, testConversationID, "cur-1", cvpoppy.EventListSizeMax).
 				DoAndReturn(func(context.Context, cvpoppy.Owner, uuid.UUID, string, int) (*cvpoppy.EventList, error) {
 					i := calls
 					calls++
@@ -735,7 +737,7 @@ func Test_PoppyConversationEventList_cancelled(t *testing.T) {
 	h := &serviceHandler{reqHandler: mockReq, poppyPollInterval: time.Hour}
 
 	ctx, cancel := context.WithCancel(context.Background())
-	mockReq.EXPECT().ConversationV1PoppyConversationEventList(ctx, poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).
+	mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).
 		DoAndReturn(func(context.Context, cvpoppy.Owner, uuid.UUID, string, int) (*cvpoppy.EventList, error) {
 			cancel()
 			return &cvpoppy.EventList{Working: true}, nil
@@ -762,7 +764,7 @@ func Test_PoppyConversationEventList_waitLimit(t *testing.T) {
 
 	// two requests are already waiting: the third is answered at once with one read
 	h.poppyWaiting.Store(2)
-	mockReq.EXPECT().ConversationV1PoppyConversationEventList(ctx, poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).Return(working, nil).Times(1)
+	mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).Return(working, nil).Times(1)
 
 	res, err := h.PoppyConversationEventList(ctx, a, testConversationID, "", time.Hour)
 	if err != nil || !reflect.DeepEqual(res, working) {
@@ -799,7 +801,7 @@ func Test_PoppyConversationEventList_waitLimitBoundary(t *testing.T) {
 	// one request is waiting and the limit is two: this request may wait too
 	h.poppyWaiting.Store(1)
 	calls := 0
-	mockReq.EXPECT().ConversationV1PoppyConversationEventList(ctx, poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).
+	mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), poppyOwner(a), testConversationID, "", cvpoppy.EventListSizeMax).
 		DoAndReturn(func(context.Context, cvpoppy.Owner, uuid.UUID, string, int) (*cvpoppy.EventList, error) {
 			calls++
 			return working, nil

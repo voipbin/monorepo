@@ -93,7 +93,7 @@ type ConversationHandler interface {
 
 	// ExecuteFlow runs the flow for the message of the conversation, unless an agent owns the
 	// conversation. A nil flowID runs no flow.
-	ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID) error
+	ExecuteFlow(ctx context.Context, cv *conversation.Conversation, m *message.Message, flowID uuid.UUID, poppyVariables map[string]string) error
 }
 
 // conversationHandler defines

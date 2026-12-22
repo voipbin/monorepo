@@ -80,57 +80,58 @@ type Meta struct {
 // unused placeholder (the type is filtered out by Exposure before FlowKind
 // is ever consulted).
 var MetaByType = map[Type]Meta{
-	TypeAMD:                 {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeAnswer:              {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeAISummary:           {Exposure: ExposureInternal, Flow: FlowKindContinue}, // reference_id is a runtime-minted id, not customer-fillable
-	TypeAITalk:              {Exposure: ExposureSensitive, Flow: FlowKindContinue},
-	TypeAITask:              {Exposure: ExposureSensitive, Flow: FlowKindContinue},
-	TypeBeep:                {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeBlock:               {Exposure: ExposureInternal, Flow: FlowKindContinue}, // catalog summary: internal grouping/block action
-	TypeBranch:              {Exposure: ExposureCore, Flow: FlowKindJump},
-	TypeCall:                {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // structurally excluded from the builder catalog (nested []Action); Meta value still declared
-	TypeCaseCreate:          {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeConditionCallDigits: {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeConditionCallStatus: {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeConditionDatetime:   {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeConditionVariable:   {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeConfbridgeJoin:      {Exposure: ExposureInternal, Flow: FlowKindContinue}, // confbridge_id is minted at runtime by connect; customer cannot supply one
-	TypeConferenceJoin:      {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeConnect:             {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // originates an outbound call
-	TypeConversationSend:    {Exposure: ExposureSensitive, Flow: FlowKindContinue},
-	TypeDigitsReceive:       {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeDigitsSend:          {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeEcho:                {Exposure: ExposureInternal, Flow: FlowKindContinue},  // internal/test use
-	TypeEmailSend:           {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // structurally excluded (nested []Attachment); Meta value still declared
-	TypeExternalMediaStart:  {Exposure: ExposureInternal, Flow: FlowKindContinue},
-	TypeExternalMediaStop:   {Exposure: ExposureInternal, Flow: FlowKindContinue},
-	TypeFetch:               {Exposure: ExposureInternal, Flow: FlowKindContinue}, // fetches actions from an arbitrary URL with a plain http.Client (pkg/actionhandler ActionFetchGet): no SSRF guard, so the builder does not place it (VOIP-1573 OQ8). Revisit when the executor validates the URL
-	TypeFetchFlow:           {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeGoto:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // outside the FlowKind model, see doc comment above
-	TypeHangup:              {Exposure: ExposureCore, Flow: FlowKindTerminate},
-	TypeInterpretStart:      {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT, translation and TTS cost
-	TypeInterpretStop:       {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // pairs with interpret_start
-	TypeMediaStreamStart:    {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends the call's audio to a customer-supplied wss:// URL
-	TypeMessageSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
-	TypeMute:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // no executor: flow-manager forwards it to call-manager, which has no handler, so it does nothing (VOIP-1573 review 8). Revisit when it is implemented
-	TypePhoneNumberCollect:  {Exposure: ExposureCore, Flow: FlowKindContinue},     // no cost, no external effect; only reads the visitor message and sends a chat prompt
-	TypePlay:                {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeQueueJoin:           {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeRecordingStart:      {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeRecordingStop:       {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeSleep:               {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeSMSCodeIssue:        {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an SMS (cost, external effect)
-	TypeSMSCodeVerify:       {Exposure: ExposureCore, Flow: FlowKindContinue},      // no cost, no external effect; only reads and updates the verification state
-	TypeSMSVerification:     {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an SMS (cost, external effect)
-	TypeStop:                {Exposure: ExposureCore, Flow: FlowKindTerminate},
-	TypeStreamEcho:          {Exposure: ExposureInternal, Flow: FlowKindContinue}, // internal/test use
-	TypeTalk:                {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeTranscribeStart:     {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT cost
-	TypeTranscribeStop:      {Exposure: ExposureInternal, Flow: FlowKindContinue},  // no executor, same as mute: live transcription is not stopped (VOIP-1573 review 8)
-	TypeTranscribeRecording: {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT cost
-	TypeVariableSet:         {Exposure: ExposureCore, Flow: FlowKindContinue},
-	TypeVerificationCheck:   {Exposure: ExposureCore, Flow: FlowKindContinue}, // no cost, no external effect; only reads the verification state and the failure of the conversation
-	TypeWebhookSend:         {Exposure: ExposureSensitive, Flow: FlowKindContinue},
+	TypeAMD:                       {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeAnswer:                    {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeAISummary:                 {Exposure: ExposureInternal, Flow: FlowKindContinue}, // reference_id is a runtime-minted id, not customer-fillable
+	TypeAITalk:                    {Exposure: ExposureSensitive, Flow: FlowKindContinue},
+	TypeAITask:                    {Exposure: ExposureSensitive, Flow: FlowKindContinue},
+	TypeBeep:                      {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeBlock:                     {Exposure: ExposureInternal, Flow: FlowKindContinue}, // catalog summary: internal grouping/block action
+	TypeBranch:                    {Exposure: ExposureCore, Flow: FlowKindJump},
+	TypeCall:                      {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // structurally excluded from the builder catalog (nested []Action); Meta value still declared
+	TypeCaseCreate:                {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeConditionCallDigits:       {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeConditionCallStatus:       {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeConditionDatetime:         {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeConditionVariable:         {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeConfbridgeJoin:            {Exposure: ExposureInternal, Flow: FlowKindContinue}, // confbridge_id is minted at runtime by connect; customer cannot supply one
+	TypeConferenceJoin:            {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeConnect:                   {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // originates an outbound call
+	TypeConversationSend:          {Exposure: ExposureSensitive, Flow: FlowKindContinue},
+	TypeDigitsReceive:             {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeDigitsSend:                {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeEcho:                      {Exposure: ExposureInternal, Flow: FlowKindContinue},  // internal/test use
+	TypeEmailSend:                 {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // structurally excluded (nested []Attachment); Meta value still declared
+	TypeExternalMediaStart:        {Exposure: ExposureInternal, Flow: FlowKindContinue},
+	TypeExternalMediaStop:         {Exposure: ExposureInternal, Flow: FlowKindContinue},
+	TypeFetch:                     {Exposure: ExposureInternal, Flow: FlowKindContinue}, // fetches actions from an arbitrary URL with a plain http.Client (pkg/actionhandler ActionFetchGet): no SSRF guard, so the builder does not place it (VOIP-1573 OQ8). Revisit when the executor validates the URL
+	TypeFetchFlow:                 {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeGoto:                      {Exposure: ExposureInternal, Flow: FlowKindContinue}, // outside the FlowKind model, see doc comment above
+	TypeHangup:                    {Exposure: ExposureCore, Flow: FlowKindTerminate},
+	TypeInterpretStart:            {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT, translation and TTS cost
+	TypeInterpretStop:             {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // pairs with interpret_start
+	TypeMediaStreamStart:          {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends the call's audio to a customer-supplied wss:// URL
+	TypeMessageSend:               {Exposure: ExposureSensitive, Flow: FlowKindContinue},
+	TypeMute:                      {Exposure: ExposureInternal, Flow: FlowKindContinue}, // no executor: flow-manager forwards it to call-manager, which has no handler, so it does nothing (VOIP-1573 review 8). Revisit when it is implemented
+	TypePhoneNumberCollect:        {Exposure: ExposureCore, Flow: FlowKindContinue},     // no cost, no external effect; only reads the visitor message and sends a chat prompt
+	TypePlay:                      {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypePoppyAuthorizationRequest: {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // asks the user of a Poppy conversation to sign in (an authorization event, no message is sent)
+	TypeQueueJoin:                 {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeRecordingStart:            {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeRecordingStop:             {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeSleep:                     {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeSMSCodeIssue:              {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an SMS (cost, external effect)
+	TypeSMSCodeVerify:             {Exposure: ExposureCore, Flow: FlowKindContinue},      // no cost, no external effect; only reads and updates the verification state
+	TypeSMSVerification:           {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an SMS (cost, external effect)
+	TypeStop:                      {Exposure: ExposureCore, Flow: FlowKindTerminate},
+	TypeStreamEcho:                {Exposure: ExposureInternal, Flow: FlowKindContinue}, // internal/test use
+	TypeTalk:                      {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeTranscribeStart:           {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT cost
+	TypeTranscribeStop:            {Exposure: ExposureInternal, Flow: FlowKindContinue},  // no executor, same as mute: live transcription is not stopped (VOIP-1573 review 8)
+	TypeTranscribeRecording:       {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // STT cost
+	TypeVariableSet:               {Exposure: ExposureCore, Flow: FlowKindContinue},
+	TypeVerificationCheck:         {Exposure: ExposureCore, Flow: FlowKindContinue}, // no cost, no external effect; only reads the verification state and the failure of the conversation
+	TypeWebhookSend:               {Exposure: ExposureSensitive, Flow: FlowKindContinue},
 }
 
 // BuilderExcludedTypes lists action types the Flow AI Builder never offers

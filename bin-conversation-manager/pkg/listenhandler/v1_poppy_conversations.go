@@ -132,3 +132,21 @@ func (h *listenHandler) processV1PoppyConversationsIDAction(
 
 	return poppyJSONResponse(log, res), nil
 }
+
+// processV1PoppyConversationsIDAuthorizationPost handles
+// /v1/poppy_conversations/<id>/authorization POST
+func (h *listenHandler) processV1PoppyConversationsIDAuthorizationPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithField("func", "processV1PoppyConversationsIDAuthorizationPost")
+
+	var req request.V1DataPoppyConversationsIDAuthorizationPost
+	if err := json.Unmarshal(m.Data, &req); err != nil {
+		log.Errorf("Could not unmarshal the request. err: %v", err)
+		return simpleResponse(400), nil
+	}
+
+	if err := h.poppyHandler.AuthorizationRequest(ctx, req.CustomerID, poppyConversationID(m.URI), req.Scope); err != nil {
+		return errorResponse(err), nil
+	}
+
+	return simpleResponse(200), nil
+}

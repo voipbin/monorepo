@@ -5948,6 +5948,7 @@ components:
         - mute
         - phone_number_collect
         - play
+        - poppy_authorization_request
         - queue_join
         - recording_start
         - recording_stop
@@ -5997,6 +5998,7 @@ components:
         - FlowManagerActionTypeMute
         - FlowManagerActionTypePhoneNumberCollect
         - FlowManagerActionTypePlay
+        - FlowManagerActionTypePoppyAuthorizationRequest
         - FlowManagerActionTypeQueueJoin
         - FlowManagerActionTypeRecordingStart
         - FlowManagerActionTypeRecordingStop
@@ -6584,6 +6586,16 @@ components:
             with type `media`). When the list is not empty the message is sent as an MMS; the limits and the
             owner check of `POST /messages` apply. URLs are not accepted, and variables cannot be used here.
 
+    FlowManagerActionOptionPoppyAuthorizationRequest:
+      type: object
+      properties:
+        scope:
+          type: string
+          description: |
+            Space separated names of the scopes the user of the Poppy conversation is asked to sign in with:
+            scopes of the Poppy sign-in settings or `voipbin:history`. Flow variables are substituted.
+          example: "orders:read voipbin:history"
+
     FlowManagerActionOptionPlay:
       type: object
       properties:
@@ -7116,6 +7128,7 @@ components:
             - For `FlowManagerActionTypeMessageSend`: see FlowManagerActionOptionMessageSend
             - For `FlowManagerActionTypePhoneNumberCollect`: see FlowManagerActionOptionPhoneNumberCollect
             - For `FlowManagerActionTypePlay`: see FlowManagerActionOptionPlay
+            - For `FlowManagerActionTypePoppyAuthorizationRequest`: see FlowManagerActionOptionPoppyAuthorizationRequest
             - For `FlowManagerActionTypeQueueJoin`: see FlowManagerActionOptionQueueJoin
             - For `FlowManagerActionTypeRecordingStart`: see FlowManagerActionOptionRecordingStart
             - For `FlowManagerActionTypeRecordingStop`: see FlowManagerActionOptionRecordingStop

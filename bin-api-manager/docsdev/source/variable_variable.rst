@@ -94,6 +94,20 @@ These variables are for the flows that run in a conversation. See ``sms_code_iss
 
 ``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.
 
+.. _variable-poppy:
+
+Poppy sign-in
+-------------
+A message of the user of a :ref:`Poppy conversation <poppy-conversations>` that runs a flow starts a new activeflow, and these variables describe the sign-in of that message. They can not be set or deleted by a flow or through the API. A flow that is still running keeps them.
+
+An AI conversation that spans several messages keeps the AI and the instructions it started with, also when a later branch of the flow names another AI. Its ``get_variables`` tool reads the variables of the current activeflow, so it sees a sign-in that happened during the conversation.
+
+* ``voipbin.poppy.signed_in`` (String): ``true`` or ``false``.
+* ``voipbin.poppy.scope`` (String): The scopes of the sign-in, space separated and sorted. Empty when signed out.
+* ``voipbin.poppy.phone_number`` (String): The phone number the user signed in with. Empty when signed out.
+* ``voipbin.poppy.history`` (String): Only with the scope ``voipbin:history``, else empty. A JSON array, oldest first, of ``{"role", "text", "created_at"}``: the newest messages with a text of the user and of the company in the other conversations of this Poppy that use the same account, at most 20 messages and 8 KB.
+* ``voipbin.poppy.authorization_granted`` (String): Set by :ref:`poppy_authorization_request <flow-struct-action-poppy_authorization_request>`.
+
 Queue
 -----
 

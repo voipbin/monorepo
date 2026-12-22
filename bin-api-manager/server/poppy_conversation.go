@@ -514,6 +514,13 @@ func poppyConversationError(ve *cerrors.VoipbinError) *poppy.Error {
 
 // writePoppyError writes an error of the protocol: `{"error": "<code>"}` with the optional fields.
 func writePoppyError(c *gin.Context, pe *poppy.Error) {
+	// a challenge without an error code (RFC 6750 section 3.1) has no body.
+	if pe.Code == "" {
+		c.Header("WWW-Authenticate", pe.Challenge)
+		c.AbortWithStatus(pe.Status)
+		return
+	}
+
 	body := gin.H{"error": pe.Code}
 	if pe.Description != "" {
 		body["error_description"] = pe.Description

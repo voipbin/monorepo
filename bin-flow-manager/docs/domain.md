@@ -82,6 +82,10 @@ Webchat SMS verification actions. The design, limits and the key layout are in `
 - `variableCreate` puts `verify.state` (and `verify.expire_at`, `verify.phone_number`) into the variables of every new activeflow that has a conversation reference. Injected or inherited `verify.*` keys are removed first.
 - The sent text is the `message` option (`smsCodeBuildBody`): `${verify.code}` is replaced by the code, without it the code is added to the end, an empty message sends the code only. The placeholder is kept through the general variable substitution by `substituteActionOption` (`db.go` calls it) and is replaced inside the handler only, so the code is never in the option, the variables, the stored activeflow or the webhook. The text is limited to 300 UTF-16 code units (`message_too_long`). The code and the full phone number are never logged by these handlers and the phone number never is in a redis key. See `docs/plans/VOIP-1809-sms-code-issue-message-template-design.md`.
 
+### poppy_authorization_request
+
+Option `scope` (space separated names, variables substituted). It writes `voipbin.poppy.authorization_granted` first (true only when the message of the activeflow is signed in with every named scope) and, when false and the reference is a conversation, asks conversation-manager to record an `authorization` event. The flow goes on also when no event can be recorded; only a failed variable write stops it. flow-manager masks the values of `voipbin.poppy.phone_number` and `voipbin.poppy.history` in the variable maps it logs (`pkg/logredact`).
+
 ### verification_check, phone_number_collect and sms_verification
 
 Three actions that verify the phone number of a webchat visitor by SMS. Each visitor message is one activeflow that runs the Flow from its first action, so the actions keep their state in redis and handle one step per message. The design and the final contract are in `docs/plans/VOIP-1811-three-actions-design.md` (it replaces the single action of `docs/plans/VOIP-1811-sms-verification-design.md`); a Flow example in the standard layout is `docs/examples/sms-verification-flow.json`.

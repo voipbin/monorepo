@@ -35,60 +35,61 @@ Action
 Type
 ----
 
-======================= ==========================================================================
-type                    Description
-======================= ==========================================================================
-ai_summary              Generate an AI summary of the call or conversation reference.
-ai_talk                 Start an interactive AI-powered conversation using STT/TTS.
-ai_task                 Execute an AI-driven task (e.g., an autonomous AI assistant/team action).
-amd                     Answering machine detection. Detects whether the call was answered by a human or machine.
-answer                  Answer an incoming call. Required before media actions (``talk``, ``play``) on inbound calls.
-beep                    Play a beep sound. Commonly used before recording to signal the caller.
-block                   Block (pause) action execution until an external "continue" request resumes the flow.
-branch                  Read a variable value and jump to a matching target action ID. Use for IVR menu routing.
-call                    Start a new independent outgoing call with its own flow. Does not block the current flow.
-case_create             Create a CRM case for the current call/conversation reference.
-condition_call_digits   **Deprecated**. Condition check on received digits. For a minimum digit count, use ``condition_variable`` instead.
-condition_datetime      Condition check on current UTC time. Useful for business hours routing.
-condition_variable      Condition check on any variable value. Supports ``==``, ``!=``, ``>``, ``>=``, ``<``, ``<=``.
-confbridge_join         Join the call to a confbridge (conference bridge).
-conference_join         Join the call to a conference. Nested action -- flow forks into the conference.
-connect                 Create outbound call(s) to destination(s) and bridge them with the current call.
-conversation_send       Send a text message to an existing conversation.
-digits_receive          Wait for DTMF digit input from the caller. Sets ``voipbin.call.digits`` variable.
-digits_send             Send DTMF tones to the call.
-echo                    Echo the call's audio stream back to the caller. Useful for testing.
-email_send              Send an email to one or more destinations. Fire-and-forget or synchronous.
-external_media_start    Start an external media stream (RTP) to/from an external host.
-external_media_stop     Stop the external media stream.
-fetch                   Fetch actions from a remote URL endpoint. Forks the flow with the fetched actions.
-fetch_flow              Fetch actions from an existing VoIPBin flow by ID. Forks the flow.
-goto                    Jump to another action by ID. Use ``loop_count`` to prevent infinite loops.
-hangup                  Hang up the current call.
-interpret_start         Start real-time voice interpretation of the current call.
-interpret_stop          Stop the real-time voice interpretation of the current call.
-media_stream_start      Push the call audio to a customer ``wss://`` URL and accept audio from it. Non-blocking.
-message_send            Send an SMS/message to one or more destinations. Fire-and-forget.
-mute                    Mute the call.
-phone_number_collect    Check whether the message of the webchat visitor is a phone number and write it to ``voipbin.collect.phone_number``.
-play                    Play audio file(s) from the given URL(s). Waits for playback to complete.
-queue_join              Join the caller to a queue. Nested action -- flow forks into the queue's wait flow.
-recording_start         Start recording the call audio. Sets ``voipbin.recording.id`` variable.
-recording_stop          Stop the current call recording.
-sleep                   Pause flow execution for a specified duration (milliseconds).
-sms_code_issue          Send a numeric verification code by SMS to a phone number that a webchat visitor entered.
-sms_code_verify         Check the verification code that the webchat visitor entered.
-sms_verification        Send a numeric code by SMS to a phone number and check the code that the webchat visitor sends back. The third of the three verification actions.
-stop                    Stop the flow execution immediately.
-stream_echo             Echo the RTP stream including DTMF digit reception.
-talk                    Generate audio via TTS from text or SSML and play it. Waits for playback to complete.
-transcribe_start        Start real-time speech-to-text transcription of the call.
-transcribe_stop         Stop real-time transcription.
-transcribe_recording    Transcribe call recordings (post-call) and send results to webhook.
-variable_set            Set a custom variable value for use in subsequent actions.
-verification_check      Branch by the stored SMS verification state of the webchat conversation: verified, code waiting or not verified.
-webhook_send            Send an HTTP request to an external URL. With ``sync``, waits until the request is queued. The response is never returned to the flow.
-======================= ==========================================================================
+============================ ==========================================================================
+type                         Description
+============================ ==========================================================================
+ai_summary                   Generate an AI summary of the call or conversation reference.
+ai_talk                      Start an interactive AI-powered conversation using STT/TTS.
+ai_task                      Execute an AI-driven task (e.g., an autonomous AI assistant/team action).
+amd                          Answering machine detection. Detects whether the call was answered by a human or machine.
+answer                       Answer an incoming call. Required before media actions (``talk``, ``play``) on inbound calls.
+beep                         Play a beep sound. Commonly used before recording to signal the caller.
+block                        Block (pause) action execution until an external "continue" request resumes the flow.
+branch                       Read a variable value and jump to a matching target action ID. Use for IVR menu routing.
+call                         Start a new independent outgoing call with its own flow. Does not block the current flow.
+case_create                  Create a CRM case for the current call/conversation reference.
+condition_call_digits        **Deprecated**. Condition check on received digits. For a minimum digit count, use ``condition_variable`` instead.
+condition_datetime           Condition check on current UTC time. Useful for business hours routing.
+condition_variable           Condition check on any variable value. Supports ``==``, ``!=``, ``>``, ``>=``, ``<``, ``<=``.
+confbridge_join              Join the call to a confbridge (conference bridge).
+conference_join              Join the call to a conference. Nested action -- flow forks into the conference.
+connect                      Create outbound call(s) to destination(s) and bridge them with the current call.
+conversation_send            Send a text message to an existing conversation.
+digits_receive               Wait for DTMF digit input from the caller. Sets ``voipbin.call.digits`` variable.
+digits_send                  Send DTMF tones to the call.
+echo                         Echo the call's audio stream back to the caller. Useful for testing.
+email_send                   Send an email to one or more destinations. Fire-and-forget or synchronous.
+external_media_start         Start an external media stream (RTP) to/from an external host.
+external_media_stop          Stop the external media stream.
+fetch                        Fetch actions from a remote URL endpoint. Forks the flow with the fetched actions.
+fetch_flow                   Fetch actions from an existing VoIPBin flow by ID. Forks the flow.
+goto                         Jump to another action by ID. Use ``loop_count`` to prevent infinite loops.
+hangup                       Hang up the current call.
+interpret_start              Start real-time voice interpretation of the current call.
+interpret_stop               Stop the real-time voice interpretation of the current call.
+media_stream_start           Push the call audio to a customer ``wss://`` URL and accept audio from it. Non-blocking.
+message_send                 Send an SMS/message to one or more destinations. Fire-and-forget.
+mute                         Mute the call.
+phone_number_collect         Check whether the message of the webchat visitor is a phone number and write it to ``voipbin.collect.phone_number``.
+play                         Play audio file(s) from the given URL(s). Waits for playback to complete.
+poppy_authorization_request  Ask the user of a Poppy (Personal Agent) conversation to sign in.
+queue_join                   Join the caller to a queue. Nested action -- flow forks into the queue's wait flow.
+recording_start              Start recording the call audio. Sets ``voipbin.recording.id`` variable.
+recording_stop               Stop the current call recording.
+sleep                        Pause flow execution for a specified duration (milliseconds).
+sms_code_issue               Send a numeric verification code by SMS to a phone number that a webchat visitor entered.
+sms_code_verify              Check the verification code that the webchat visitor entered.
+sms_verification             Send a numeric code by SMS to a phone number and check the code that the webchat visitor sends back. The third of the three verification actions.
+stop                         Stop the flow execution immediately.
+stream_echo                  Echo the RTP stream including DTMF digit reception.
+talk                         Generate audio via TTS from text or SSML and play it. Waits for playback to complete.
+transcribe_start             Start real-time speech-to-text transcription of the call.
+transcribe_stop              Stop real-time transcription.
+transcribe_recording         Transcribe call recordings (post-call) and send results to webhook.
+variable_set                 Set a custom variable value for use in subsequent actions.
+verification_check           Branch by the stored SMS verification state of the webchat conversation: verified, code waiting or not verified.
+webhook_send                 Send an HTTP request to an external URL. With ``sync``, waits until the request is queued. The response is never returned to the flow.
+============================ ==========================================================================
 
 .. note::
 
@@ -1232,6 +1233,40 @@ Example
             "stream_urls": [
                 "https://github.com/pchero/asterisk-medias/raw/master/samples_codec/pcm_samples/example-mono_16bit_8khz_pcm.wav"
             ]
+        }
+    }
+
+.. _flow-struct-action-poppy_authorization_request:
+
+Poppy authorization request
+---------------------------
+Ask the user of a :ref:`Poppy conversation <poppy-conversations>` to sign in with scopes. The action records an ``authorization`` event in the conversation of the activeflow and the flow goes on. It does not wait for the sign-in: the next message of the signed in user starts a new activeflow. Send a message that asks the user to sign in as well, the event is not a reply.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "poppy_authorization_request",
+        "option": {
+            "scope": "<string>"
+        }
+    }
+
+* ``scope`` (String): Space separated names of the scopes: ``sign_in_scopes`` of the Poppy or ``voipbin:history``. Supports ``${variable}`` substitution.
+
+Every run sets ``voipbin.poppy.authorization_granted``: ``true`` when the message of the activeflow is signed in with every named scope (no event is recorded then), ``false`` otherwise. Branch on this variable; ``voipbin.poppy.scope`` can only be compared as a whole.
+
+No event is recorded, and the flow goes on, when the activeflow does not belong to a conversation, the conversation is not a Poppy conversation or is closed, sign-in is off, ``scope`` is empty or names a scope the Poppy does not offer, or the request can not be delivered.
+
+Example
++++++++
+.. code::
+
+    {
+        "type": "poppy_authorization_request",
+        "option": {
+            "scope": "orders:read voipbin:history"
         }
     }
 

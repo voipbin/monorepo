@@ -722,6 +722,46 @@
 </div>
 <p>A body over 128 KiB, a body that is not a JSON object and a <code class="docutils literal notranslate"><span class="pre">wait</span></code> that is not made of the digits 0 to 9 only are answered with <code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>. Every <code class="docutils literal notranslate"><span class="pre">POST</span></code> body is a JSON object with an <code class="docutils literal notranslate"><span class="pre">id</span></code> chosen by the agent (1 to 256 characters of <code class="docutils literal notranslate"><span class="pre">A-Z</span> <span class="pre">a-z</span> <span class="pre">0-9</span> <span class="pre">_</span> <span class="pre">-</span></code>). Sending the same request again with the same <code class="docutils literal notranslate"><span class="pre">id</span></code> returns the first answer; the same <code class="docutils literal notranslate"><span class="pre">id</span></code> with a different request is answered with <code class="docutils literal notranslate"><span class="pre">request_id_conflict</span></code>. A message is the <code class="docutils literal notranslate"><span class="pre">message</span></code> object of the body, with <code class="docutils literal notranslate"><span class="pre">text</span></code>, <code class="docutils literal notranslate"><span class="pre">data</span></code>, <code class="docutils literal notranslate"><span class="pre">context</span></code> or <code class="docutils literal notranslate"><span class="pre">extensions</span></code> and an <code class="docutils literal notranslate"><span class="pre">author</span></code> whose <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">agent</span></code> if the agent wrote the message and <code class="docutils literal notranslate"><span class="pre">human</span></code> if the user did. A type that is not known is read as <code class="docutils literal notranslate"><span class="pre">agent</span></code>.</p>
 </section>
+<section id="signing-in">
+<span id="poppy-conversations-sign-in"></span><h2>Signing in<a class="headerlink" href="#signing-in" title="Link to this heading">¶</a></h2>
+<p>A request can carry the access token of a sign-in in <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code>. A request without it is signed out, also when an earlier request of the conversation was signed in. The <code class="docutils literal notranslate"><span class="pre">ath</span></code> claim of the <code class="docutils literal notranslate"><span class="pre">Poppy-Session</span></code> has to match the token.</p>
+<p>The token is checked on every request: its signature, issuer, audience and expiry, its <code class="docutils literal notranslate"><span class="pre">client_id</span></code>, which has to be the agent of the <code class="docutils literal notranslate"><span class="pre">Poppy-Session</span></code> (else <code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">invalid_session</span></code>), and its sign-in, which has to be neither revoked nor ended. A token that fails is answered with <code class="docutils literal notranslate"><span class="pre">401</span> <span class="pre">invalid_token</span></code>; a <code class="docutils literal notranslate"><span class="pre">DPoP</span></code> credential is answered the same way. When the check can not be done the answer is <code class="docutils literal notranslate"><span class="pre">503</span></code> with <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code>.</p>
+<p>A revoked sign-in is refused by the next request at once. A request that is waiting for events ends within its <code class="docutils literal notranslate"><span class="pre">wait</span></code> (at most 25 seconds). An open stream checks the sign-in every 30 seconds and ends when the sign-in no longer holds, and it ends when the access token expires.</p>
+<p>The account of a sign-in is the phone number the user signed in with. The first signed in request on a conversation, other than a repeat of an earlier request id, makes the conversation and its Direct conversations use that account, and from then on:</p>
+<div class="table-wrapper colwidths-given docutils container">
+<table class="docutils align-default">
+<colgroup>
+<col style="width: 40.0%" />
+<col style="width: 60.0%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Request</p></th>
+<th class="head"><p>Answer</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Signed out</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">401</span></code> with <code class="docutils literal notranslate"><span class="pre">WWW-Authenticate:</span> <span class="pre">Bearer</span> <span class="pre">realm=&quot;&lt;issuer&gt;&quot;,</span> <span class="pre">scope=&quot;&lt;scopes&gt;&quot;</span></code>, without an <code class="docutils literal notranslate"><span class="pre">error</span></code> and without a body. The <code class="docutils literal notranslate"><span class="pre">scope</span></code> parameter is left out when the Poppy no longer offers any of the scopes. Sign the user in and send the request again.</p></td>
+</tr>
+<tr class="row-odd"><td><p>The same account</p></td>
+<td><p>Continues.</p></td>
+</tr>
+<tr class="row-even"><td><p>Another account</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">404</span> <span class="pre">conversation_not_found</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="scopes">
+<h3>Scopes<a class="headerlink" href="#scopes" title="Link to this heading">¶</a></h3>
+<p>The scopes of a sign-in are the <code class="docutils literal notranslate"><span class="pre">sign_in_scopes</span></code> of the Poppy and <code class="docutils literal notranslate"><span class="pre">voipbin:history</span></code>, which lets the company read the previous conversations of the user with this Poppy.</p>
+</section>
+<section id="authorization-events">
+<h3>Authorization events<a class="headerlink" href="#authorization-events" title="Link to this heading">¶</a></h3>
+<p>When the company needs a sign-in, the conversation gets an event of the type <code class="docutils literal notranslate"><span class="pre">authorization</span></code> with <code class="docutils literal notranslate"><span class="pre">error</span></code> <code class="docutils literal notranslate"><span class="pre">insufficient_scope</span></code> and the space separated <code class="docutils literal notranslate"><span class="pre">scope</span></code> names. The event is not a reply: <code class="docutils literal notranslate"><span class="pre">working</span></code> stays <code class="docutils literal notranslate"><span class="pre">true</span></code> until the company sends a message or the request times out.</p>
+<p>A Flow records the event with the <a class="reference internal" href="flow_struct_action.html#flow-struct-action-poppy-authorization-request"><span class="std std-ref">poppy_authorization_request</span></a> action, and reads the sign-in of a message from the <a class="reference internal" href="variable_variable.html#variable-poppy"><span class="std std-ref">Poppy variables</span></a>.</p>
+</section>
+</section>
 <section id="reading-events">
 <h2>Reading events<a class="headerlink" href="#reading-events" title="Link to this heading">¶</a></h2>
 <p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">.../events</span></code> answers <code class="docutils literal notranslate"><span class="pre">200</span></code> with <code class="docutils literal notranslate"><span class="pre">conversation_id</span></code>, <code class="docutils literal notranslate"><span class="pre">events</span></code>, <code class="docutils literal notranslate"><span class="pre">cursor</span></code>, <code class="docutils literal notranslate"><span class="pre">has_more</span></code>, <code class="docutils literal notranslate"><span class="pre">working</span></code>, <code class="docutils literal notranslate"><span class="pre">handoff</span></code>, <code class="docutils literal notranslate"><span class="pre">responder</span></code> and <code class="docutils literal notranslate"><span class="pre">closed</span></code>. The <code class="docutils literal notranslate"><span class="pre">cursor</span></code> query starts the read after a returned cursor. The <code class="docutils literal notranslate"><span class="pre">wait</span></code> query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A process holds at most 256 requests that wait at the same time; a request over that limit is answered at once, as if <code class="docutils literal notranslate"><span class="pre">wait</span></code> were 0. A <code class="docutils literal notranslate"><span class="pre">POST</span></code> accepts the same <code class="docutils literal notranslate"><span class="pre">wait</span></code> and <code class="docutils literal notranslate"><span class="pre">cursor</span></code> queries and then answers with the same body as a read. If the read that follows an accepted <code class="docutils literal notranslate"><span class="pre">POST</span></code> fails, the answer is the plain accepted body without <code class="docutils literal notranslate"><span class="pre">events</span></code>.</p>
@@ -825,7 +865,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">conversation_not_found</span></code></p></td>
 <td><p>404</p></td>
-<td><p>The conversation does not exist or belongs to someone else.</p></td>
+<td><p>The conversation does not exist, belongs to someone else or uses another account.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">conversation_closed</span></code></p></td>
 <td><p>409</p></td>
@@ -841,7 +881,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">invalid_token</span></code></p></td>
 <td><p>401</p></td>
-<td><p>An access token was sent. The conversation routes accept none.</p></td>
+<td><p>The access token is not valid: see <a class="reference internal" href="#poppy-conversations-sign-in"><span class="std std-ref">Signing in</span></a>.</p></td>
 </tr>
 </tbody>
 </table>
@@ -915,6 +955,11 @@
             <ul>
 <li><a class="reference internal" href="#">Conversations</a><ul>
 <li><a class="reference internal" href="#routes">Routes</a></li>
+<li><a class="reference internal" href="#signing-in">Signing in</a><ul>
+<li><a class="reference internal" href="#scopes">Scopes</a></li>
+<li><a class="reference internal" href="#authorization-events">Authorization events</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#reading-events">Reading events</a></li>
 <li><a class="reference internal" href="#streaming-events">Streaming events</a></li>
 <li><a class="reference internal" href="#repeated-requests">Repeated requests</a></li>
