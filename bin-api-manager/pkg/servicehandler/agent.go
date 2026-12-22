@@ -34,6 +34,16 @@ func (h *serviceHandler) agentGet(ctx context.Context, id uuid.UUID) (*amagent.A
 	return res, nil
 }
 
+// hasTargetAgentPermission returns true if the caller may change the password or permission of the target agent, or delete it.
+// An agent holding any project level permission requires the caller to have project level permission.
+func (h *serviceHandler) hasTargetAgentPermission(ctx context.Context, a *auth.AuthIdentity, target *amagent.Agent) bool {
+	if target.Permission&amagent.PermissionProjectAll == 0 {
+		return true
+	}
+
+	return h.hasPermission(ctx, a, uuid.Nil, amagent.PermissionNone)
+}
+
 // AgentCreate sends a request to agent-manager
 // to creating an agent.
 // it returns created agent info if it succeed.
@@ -202,6 +212,11 @@ func (h *serviceHandler) AgentDelete(ctx context.Context, a *auth.AuthIdentity, 
 	}
 
 	if !h.hasPermission(ctx, a, af.CustomerID, amagent.PermissionCustomerAdmin|amagent.PermissionCustomerManager) {
+		return nil, serviceerrors.ErrPermissionDenied
+	}
+
+	if !h.hasTargetAgentPermission(ctx, a, af) {
+		log.Debugf("The agent has no permission for the target agent.")
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
@@ -404,6 +419,11 @@ func (h *serviceHandler) AgentUpdatePermission(ctx context.Context, a *auth.Auth
 	}
 	log.Debugf("Updating agent permission. agent_id: %s, permission: %d", agentID, permission)
 
+	if !h.hasTargetAgentPermission(ctx, a, af) {
+		log.Debugf("The agent has no permission for the target agent.")
+		return nil, serviceerrors.ErrPermissionDenied
+	}
+
 	if permission&amagent.PermissionProjectAll != 0 {
 		// the agent trying to set the project level permission.
 		// the only project level permission owned agent can set the project level permission.
@@ -452,6 +472,12 @@ func (h *serviceHandler) AgentUpdatePassword(ctx context.Context, a *auth.AuthId
 
 	if !h.hasPermission(ctx, a, af.CustomerID, amagent.PermissionCustomerAdmin|amagent.PermissionCustomerManager) {
 		log.Debugf("The agent has no permission.")
+		return nil, serviceerrors.ErrPermissionDenied
+	}
+
+	isSelf := a.IsAgent() && a.AgentID() == agentID
+	if !isSelf && !h.hasTargetAgentPermission(ctx, a, af) {
+		log.Debugf("The agent has no permission for the target agent.")
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 

@@ -8,7 +8,7 @@
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Tutorial - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -791,12 +791,17 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Setting a project-level permission bit (part of the <code class="docutils literal notranslate"><span class="pre">0x000F</span></code> / <code class="docutils literal notranslate"><span class="pre">15</span></code> project mask) requires the caller to already hold project-level permission. Customer-level permission changes (agent/admin/manager bits) require the caller to have customer admin or manager permission.</p>
+<p>Setting a project-level permission bit (part of the <code class="docutils literal notranslate"><span class="pre">0x000F</span></code> / <code class="docutils literal notranslate"><span class="pre">15</span></code> project mask), or changing the permission of an agent that already holds one, requires the caller to hold project super admin permission (<code class="docutils literal notranslate"><span class="pre">0x0001</span></code>). Other permission changes (agent/admin/manager bits) require the caller to have customer admin or manager permission.</p>
 </div>
 </section>
 <section id="update-agent-s-password">
 <h3>Update agent’s password<a class="headerlink" href="#update-agent-s-password" title="Link to this heading">¶</a></h3>
 <p>Update an agent’s password.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p>Changing the password of an agent that holds any project-level permission bit (<code class="docutils literal notranslate"><span class="pre">0x000F</span></code> / <code class="docutils literal notranslate"><span class="pre">15</span></code>) requires the caller to hold project super admin permission (<code class="docutils literal notranslate"><span class="pre">0x0001</span></code>). An agent changing its own password does not need the project super admin permission; the customer admin or manager permission required by this endpoint still applies.</p>
+</div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/agents/f1a2b3c4-d5e6-7890-abcd-ef1234567890/password?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -808,6 +813,11 @@
 <section id="delete-an-agent">
 <h3>Delete an agent<a class="headerlink" href="#delete-an-agent" title="Link to this heading">¶</a></h3>
 <p>Delete an agent by its ID.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p>Deleting an agent that holds any project-level permission bit (<code class="docutils literal notranslate"><span class="pre">0x000F</span></code> / <code class="docutils literal notranslate"><span class="pre">15</span></code>) requires the caller to hold project super admin permission (<code class="docutils literal notranslate"><span class="pre">0x0001</span></code>).</p>
+</div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request DELETE &#39;https://api.voipbin.net/v1.0/agents/f1a2b3c4-d5e6-7890-abcd-ef1234567890?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
