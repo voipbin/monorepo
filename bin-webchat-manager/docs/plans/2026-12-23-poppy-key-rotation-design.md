@@ -145,8 +145,7 @@ Migration `000011` adds one index.
    revokePrevious) (kid, error)` with `ErrNoKey` and `ErrKeyLimit` (`ErrNotUsable` without an
    encryption key), `Reencrypt(ctx) (ReencryptResult, error)`; `create` returns the key. The test of
    the key list reading (`cmd/webchat-manager/poppy_keys_test.go`) and the variable name move with
-   the function. The key limit is checked before the new key is stored, so calls at the same moment
-   can pass it by their own number.
+   the function.
 5. `pkg/poppyhandler`: `SigningKeyRotate(ctx, customerID, id, revokePrevious)`, `GrantsRevoke(ctx,
    customerID, id)`; both read the row with `getOwnedFresh`. Reasons `POPPY_SIGNING_KEY_NOT_FOUND`,
    `POPPY_SIGNING_KEY_LIMIT`, `POPPY_SIGN_IN_NOT_CONFIGURED`.
@@ -165,9 +164,3 @@ Two path files under `openapi/paths/poppies/` with their `$ref` entries in `open
 `WebchatManagerPoppyGrantsRevocation`, generated code; `servicehandler.WebchatPoppySigningKeyRotate`
 and `WebchatPoppyGrantsRevoke` (`poppyAllowed`, `poppyGet`, then the call); server handlers (an empty
 body means `revoke_previous: false`); RST and built pages.
-
-### Order of work
-Tests are written with each step: webchat (handlers, sqlite), requesthandler wire tests, gateway
-and server tests; then the engine check of the migration and the query plan, then lint. `bin-common-handler` only gains
-methods of `requesthandler` (its one implementation and the generated mock), so the modules verified
-are the four of section 6.
