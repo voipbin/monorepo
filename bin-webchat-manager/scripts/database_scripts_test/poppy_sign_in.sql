@@ -61,6 +61,7 @@ create table webchat_poppy_refresh_tokens(
   tm_create datetime(6),
   tm_expire datetime(6),
   tm_used datetime(6),
+  successor_seed binary(32),
   PRIMARY KEY (token_hash)
 );
 create index idx_webchat_poppy_refresh_tokens_grant_id on webchat_poppy_refresh_tokens(grant_id);
