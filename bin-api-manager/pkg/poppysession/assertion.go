@@ -86,61 +86,86 @@ func parseAssertion(in *AssertionInput, now time.Time) (*assertionParts, error) 
 	if err != nil {
 		return nil, invalidClient()
 	}
-
-	alg, _ := tok.Header["alg"].(string)
-	if alg != poppy.AlgDelegationES256 && alg != poppy.AlgDelegationPS384 {
+	alg, kid, ok := assertionHeader(tok.Header)
+	if !ok {
 		return nil, invalidClient()
 	}
-	for _, name := range refusedHeaderMembers {
-		if _, ok := tok.Header[name]; ok {
-			return nil, invalidClient()
-		}
-	}
-	if typ, _ := tok.Header["typ"].(string); typ == poppy.TypeSession || typ == poppy.TypeDelegation {
-		return nil, invalidClient()
-	}
-	kid := ""
-	if raw, present := tok.Header["kid"]; present {
-		s, ok := raw.(string)
-		if !ok || s == "" || len(s) > poppy.IDMaxLength {
-			return nil, invalidClient()
-		}
-		kid = s
-	}
-
 	claims, ok := tok.Claims.(jwt.MapClaims)
 	if !ok {
 		return nil, invalidClient()
 	}
-	iss, _ := claims["iss"].(string)
-	sub, _ := claims["sub"].(string)
-	if _, errClient := validateClientID(iss); errClient != nil || sub != iss || (in.ClientID != "" && in.ClientID != iss) {
+	clientID, ok := assertionSubject(claims, in)
+	if !ok {
 		return nil, invalidClient()
 	}
-	// a single string, compared character for character
-	if aud, isString := claims["aud"].(string); !isString || in.Issuer == "" || aud != in.Issuer {
+	expires, ok := assertionWindow(claims, now)
+	if !ok {
 		return nil, invalidClient()
 	}
-
-	iat, okIAT := numericDate(claims["iat"])
-	exp, okEXP := numericDate(claims["exp"])
-	if !okIAT || !okEXP ||
-		iat.After(now.Add(poppy.ClockSkew)) || exp.Before(now.Add(-poppy.ClockSkew)) ||
-		exp.Sub(iat) <= 0 || exp.Sub(iat) > poppy.AssertionMaxLifetime {
-		return nil, invalidClient()
-	}
-	if raw, present := claims["nbf"]; present {
-		if nbf, okNBF := numericDate(raw); !okNBF || nbf.After(now.Add(poppy.ClockSkew)) {
-			return nil, invalidClient()
-		}
-	}
-
 	jti, _ := claims["jti"].(string)
 	if jti == "" || len(jti) > poppy.IDMaxLength {
 		return nil, invalidClient()
 	}
 
-	return &assertionParts{clientID: iss, alg: alg, kid: kid, jti: jti, expires: exp}, nil
+	return &assertionParts{clientID: clientID, alg: alg, kid: kid, jti: jti, expires: expires}, nil
+}
+
+// assertionHeader returns the algorithm and the key id (empty when there is none) of an accepted header.
+func assertionHeader(header map[string]any) (string, string, bool) {
+	alg, _ := header["alg"].(string)
+	if alg != poppy.AlgDelegationES256 && alg != poppy.AlgDelegationPS384 {
+		return "", "", false
+	}
+	for _, name := range refusedHeaderMembers {
+		if _, ok := header[name]; ok {
+			return "", "", false
+		}
+	}
+	if typ, _ := header["typ"].(string); typ == poppy.TypeSession || typ == poppy.TypeDelegation {
+		return "", "", false
+	}
+	raw, present := header["kid"]
+	if !present {
+		return alg, "", true
+	}
+	kid, ok := raw.(string)
+	if !ok || kid == "" || len(kid) > poppy.IDMaxLength {
+		return "", "", false
+	}
+
+	return alg, kid, true
+}
+
+// assertionSubject returns the client id that iss and sub name, when aud is the issuer.
+func assertionSubject(claims jwt.MapClaims, in *AssertionInput) (string, bool) {
+	iss, _ := claims["iss"].(string)
+	sub, _ := claims["sub"].(string)
+	if _, err := validateClientID(iss); err != nil || sub != iss || (in.ClientID != "" && in.ClientID != iss) {
+		return "", false
+	}
+	// a single string, compared character for character
+	aud, isString := claims["aud"].(string)
+
+	return iss, isString && in.Issuer != "" && aud == in.Issuer
+}
+
+// assertionWindow checks iat, exp and nbf and returns exp.
+func assertionWindow(claims jwt.MapClaims, now time.Time) (time.Time, bool) {
+	iat, okIAT := numericDate(claims["iat"])
+	exp, okEXP := numericDate(claims["exp"])
+	if !okIAT || !okEXP || iat.After(now.Add(poppy.ClockSkew)) || exp.Before(now.Add(-poppy.ClockSkew)) {
+		return time.Time{}, false
+	}
+	if life := exp.Sub(iat); life <= 0 || life > poppy.AssertionMaxLifetime {
+		return time.Time{}, false
+	}
+	if raw, present := claims["nbf"]; present {
+		if nbf, ok := numericDate(raw); !ok || nbf.After(now.Add(poppy.ClockSkew)) {
+			return time.Time{}, false
+		}
+	}
+
+	return exp, true
 }
 
 // verifyWithKeys tells whether a key of the set that fits the algorithm verifies the token. A kid
