@@ -36,7 +36,7 @@ graph TD
 | `pkg/streamhandler/` | Media stream (pull) | Creates the external media on the Asterisk websocket channel, dials it and relays it with the customer WebSocket through `bin-call-manager/pkg/streamrelay` (media modes json and binary, control messages start, stop, clear, mark) |
 | `pkg/pubsubhandler/` | In-process pub/sub | Broker + per-WebSocket subscribers; prefix-matched event fan-out from subscribehandler to WebSocket connections |
 | `lib/middleware/` | HTTP middleware | Per-IP rate limiting, JWT/accesskey authentication, customer frozen check |
-| `lib/logmask/` | Log credential masking | Masks `accesskey` and `token` (query and cookies) in the gin access log and panic recovery dump |
+| `lib/logmask/` | Log credential masking | Masks `accesskey`, `token` and the Poppy token parameters (query and cookies) in the gin access log and panic recovery dump |
 | `gens/openapi_server/` | Generated code | oapi-codegen output from `bin-openapi-manager/openapi/openapi.yaml` |
 
 ### Code Generation
