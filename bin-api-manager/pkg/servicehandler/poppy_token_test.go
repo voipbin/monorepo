@@ -348,14 +348,19 @@ func Test_PoppyPublicToken_retryAfterRotation(t *testing.T) {
 			t.Errorf("Wrong result. err: %v", err)
 		}
 	})
-	t.Run("an unavailable storage is asked again", func(t *testing.T) {
-		f := newTokenFixture(t)
-		rotate(f, testGrant(24*time.Hour), nil)
-		gomock.InOrder(sign(f, nil, cerrors.Unavailable("webchat-manager", "SOMETHING", "x")), sign(f, ok, nil))
-		if res, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest()); err != nil || res.AccessToken != "signed" {
-			t.Errorf("Wrong result. err: %v", err)
-		}
-	})
+	for name, signErr := range map[string]error{
+		"an unavailable storage is asked again": cerrors.Unavailable("webchat-manager", "SOMETHING", "x"),
+		"an internal error is asked again":      cerrors.Internal("webchat-manager", "SOMETHING", "x"),
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newTokenFixture(t)
+			rotate(f, testGrant(24*time.Hour), nil)
+			gomock.InOrder(sign(f, nil, signErr), sign(f, ok, nil))
+			if res, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest()); err != nil || res.AccessToken != "signed" {
+				t.Errorf("Wrong result. err: %v", err)
+			}
+		})
+	}
 	t.Run("an empty answer of the signing", func(t *testing.T) {
 		f := newTokenFixture(t)
 		rotate(f, testGrant(24*time.Hour), nil)
