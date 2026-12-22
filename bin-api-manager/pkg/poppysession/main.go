@@ -54,6 +54,9 @@ type Claims struct {
 	UserID    string
 	SessionID string
 	AgentID   string
+
+	// DelegationExpiry is the exp of the verified delegation.
+	DelegationExpiry time.Time
 }
 
 // Options tune the verifier. Every zero value is the default.

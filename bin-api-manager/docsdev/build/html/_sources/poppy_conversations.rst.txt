@@ -45,7 +45,36 @@ A body over 128 KiB, a body that is not a JSON object and a ``wait`` that is not
 
 Reading events
 --------------
-``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A process holds at most 256 requests that wait at the same time; a request over that limit is answered at once, as if ``wait`` were 0. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. A request for ``text/event-stream`` is answered with JSON as well. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
+``GET .../events`` answers ``200`` with ``conversation_id``, ``events``, ``cursor``, ``has_more``, ``working``, ``handoff``, ``responder`` and ``closed``. The ``cursor`` query starts the read after a returned cursor. The ``wait`` query is a whole number of seconds; the request is held up to that long (at most 25 seconds) until the company has answered. A process holds at most 256 requests that wait at the same time; a request over that limit is answered at once, as if ``wait`` were 0. A ``POST`` accepts the same ``wait`` and ``cursor`` queries and then answers with the same body as a read. If the read that follows an accepted ``POST`` fails, the answer is the plain accepted body without ``events``.
+
+Streaming events
+----------------
+A ``GET .../events`` whose ``Accept`` header names ``text/event-stream`` is answered with server-sent events. The ``Poppy-Session`` and ``Poppy-Version`` headers, the ``cursor`` query and every error are the same as for a JSON read; an error is answered before the stream starts, with the same status and body. ``wait`` has no effect on a stream.
+
+Each event of the conversation is one server-sent event whose ``id`` is the event ID and whose ``data`` is the event as the JSON read returns it. The ``working`` state is sent as a ``working`` event without an ``id``, when the stream starts and each time it changes. A stream that starts on a conversation with many earlier events sends a ``false`` value after those events. A line that starts with ``:`` is a comment that keeps an idle connection open (every 15 seconds); ignore it.
+
+.. code::
+
+   event: working
+   data: {"working":true}
+
+   id: evt_0f6c0d5b2a9e4f2b8a53c1d27e90b4aa
+   data: {"id":"evt_0f6c0d5b2a9e4f2b8a53c1d27e90b4aa","type":"message","created_at":"2026-12-22T09:30:00.000000001Z","message":{"id":"msg_51f0b7a3c2d84e6a9b1f0c7d2e3a4b5c","role":"company","author":{"type":"agent"},"text":"Your order has shipped."}}
+
+   event: working
+   data: {"working":false}
+
+VoIPBin closes a stream after 5 minutes, when the delegation of the Session expires, after the events of a closed conversation were sent, when a read fails, and when the server restarts. A stream ends without an error event; reconnect to continue.
+
+**Reconnecting.** Connect again with the ``Last-Event-ID`` header set to the ``id`` of the last event you handled, and a fresh ``Poppy-Session``. ``Last-Event-ID`` replaces the ``cursor`` query when both are present, and the stream continues with the next event, so none is missed. The header is read only on a request for a stream. A value over 256 bytes, or a repeated header, is answered with ``invalid_cursor``.
+
+**Limits.** A server process holds at most 4 streams of one conversation, 64 streams of one ``client_id`` and 256 streams in total. A request over a limit is answered with the JSON read instead of a stream (including its ``wait``), as the protocol allows, so check the ``Content-Type`` of the answer. The rate limit of the conversation routes counts a stream once, when it starts.
+
+``text-delta`` events are not sent: a reply arrives as one complete ``message`` event. ``POST`` requests are always answered with JSON.
+
+.. note:: **AI Implementation Hint**
+
+   Keep the ``id`` of the last event you processed and send it as ``Last-Event-ID`` on every reconnect. Skip event names and event types you do not recognize. Use a client that lets you set request headers, and reconnect with a new ``Poppy-Session`` each time. A browser ``EventSource`` cannot set the header.
 
 Repeated requests
 -----------------
