@@ -162,6 +162,32 @@ A conversation can use an account only after a sign-in issued an access token. T
 added after this change is deployed, so no conversation uses an account while this change rolls out. The
 rollback of this change is a forward fix; the columns stay.
 
+## 8. Database change impact
+
+Migrations `000007` to `000009` change `conversation_poppy_conversations` only: two columns and two indexes.
+
+- Destructive operations: none. No drop, truncate, data change, type change, default change, rename or new
+  constraint on existing data in the upgrade. `account_phone_number` is added as `NOT NULL` with the default `''`,
+  `account_scope` as nullable.
+- Old code with the new schema: the earlier image names the columns it reads, inserts and updates
+  (`pkg/dbhandler/poppy.go:41`, `:95`, `:316` and `:441` before this change), so it does not see the new ones, and
+  its inserts take their defaults. New code (`pkg/dbhandler/poppy.go:48`) with the old schema does not occur, the
+  migrations run before the service listens (`cmd/conversation-manager/main.go:100`). No other service reads the
+  table.
+- Lock and duration: every `ALTER` states `ALGORITHM=INPLACE, LOCK=NONE`, so reads and writes continue while it
+  runs. It still needs a short metadata lock: the migration connection waits at most 10 seconds each time, and a
+  long transaction on the table makes the `ALTER` fail and leaves the database dirty (see Rollback). While an
+  `ALTER` waits for that lock, new queries on the table queue behind it, at most 10 seconds per wait. The duration
+  follows the number of rows. The table holds one row per Poppy conversation and was created shortly before this
+  change (migration `000002`).
+- Rollback: forward fix, the columns and indexes stay (section 7). On a clean database the earlier image skips the
+  newer schema version and starts on it, but it does not apply the account rules of section 2, so it must not be
+  put back once conversations use accounts. A dirty database stops both images from starting until
+  `conversation-control migrate force` sets the version (`docs/operations.md`, Schema Migration Failures).
+- Data loss: none in the upgrade. The down migration of `000007` drops both columns, so the account bindings are
+  lost and those conversations use no account again. The down migrations of `000008` and `000009` drop only the
+  indexes. The service never runs a down migration by itself.
+
 ## Verification plan
 
 - api-manager: every row of the check table, a revoked grant, a storage failure, token expiry and grant recheck

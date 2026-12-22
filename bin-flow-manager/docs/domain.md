@@ -84,7 +84,7 @@ Webchat SMS verification actions. The design, limits and the key layout are in `
 
 ### poppy_authorization_request
 
-Option `scope` (space separated names, variables substituted). It writes `voipbin.poppy.authorization_granted` first (true only when the message of the activeflow is signed in with every named scope) and, when false and the reference is a conversation, asks conversation-manager to record an `authorization` event. The flow goes on also when no event can be recorded; only a failed variable write stops it. The logs do not have the values of `voipbin.poppy.phone_number` and `voipbin.poppy.history` (`pkg/logredact`).
+Option `scope` (space separated names, variables substituted). It writes `voipbin.poppy.authorization_granted` first (true only when the message of the activeflow is signed in with every named scope) and, when false and the reference is a conversation, asks conversation-manager to record an `authorization` event. The flow goes on also when no event can be recorded; only a failed variable write stops it. flow-manager masks the values of `voipbin.poppy.phone_number` and `voipbin.poppy.history` in the variable maps it logs (`pkg/logredact`).
 
 ### verification_check, phone_number_collect and sms_verification
 
