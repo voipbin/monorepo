@@ -137,11 +137,15 @@ Update an agent's permission bitmask. See :ref:`Permission <agent-struct-agent-p
 
 .. note:: **AI Implementation Hint**
 
-   Setting a project-level permission bit (part of the ``0x000F`` / ``15`` project mask) requires the caller to already hold project-level permission. Customer-level permission changes (agent/admin/manager bits) require the caller to have customer admin or manager permission.
+   Setting a project-level permission bit (part of the ``0x000F`` / ``15`` project mask), or changing the permission of an agent that already holds one, requires the caller to hold project super admin permission (``0x0001``). Other permission changes (agent/admin/manager bits) require the caller to have customer admin or manager permission.
 
 Update agent's password
 --------------------------
 Update an agent's password.
+
+.. note:: **AI Implementation Hint**
+
+   Changing the password of an agent that holds any project-level permission bit (``0x000F`` / ``15``) requires the caller to hold project super admin permission (``0x0001``). An agent changing its own password does not need the project super admin permission; the customer admin or manager permission required by this endpoint still applies.
 
 .. code::
 
@@ -154,6 +158,10 @@ Update an agent's password.
 Delete an agent
 ----------------
 Delete an agent by its ID.
+
+.. note:: **AI Implementation Hint**
+
+   Deleting an agent that holds any project-level permission bit (``0x000F`` / ``15``) requires the caller to hold project super admin permission (``0x0001``).
 
 .. code::
 
