@@ -152,3 +152,27 @@ func Test_PoppyPublic_PostToken_inactiveIgnoresOtherParameters(t *testing.T) {
 		t.Errorf("Wrong answer. got: %d %s", w.Code, w.Body.String())
 	}
 }
+
+// Each parameter of the token and revocation requests is given at most once (RFC 6749 3.2).
+func Test_PoppyPublic_repeatedParameter(t *testing.T) {
+	mc := gomock.NewController(t)
+	mockSvc := servicehandler.NewMockServiceHandler(mc)
+	r := poppyPublicEngine(mockSvc, passThrough)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(activeSignIn(), nil).AnyTimes()
+
+	tests := map[string][]string{
+		poppyPublicToken: {
+			"grant_type", "client_id", "client_assertion_type", "client_assertion", "code", "redirect_uri",
+			"code_verifier", "device_code", "refresh_token", "scope",
+		},
+		poppyPublicRevoke: {"token", "client_id", "client_assertion_type", "client_assertion"},
+	}
+	for path, names := range tests {
+		for _, name := range names {
+			w := poppyPublicDo(r, "POST", path, poppyFormType, name+"=a&"+name+"=b")
+			if w.Code != http.StatusBadRequest || w.Body.String() != `{"error":"invalid_request"}` {
+				t.Errorf("Wrong answer of a repeated %s at %s. got: %d %s", name, path, w.Code, w.Body.String())
+			}
+		}
+	}
+}

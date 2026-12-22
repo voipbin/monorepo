@@ -146,7 +146,7 @@ Error codes of the token endpoint:
 * ``authorization_pending``, ``slow_down``, ``access_denied``, ``expired_token``: device code grant (RFC 8628).
 * ``temporarily_unavailable`` (``503``, with ``Retry-After``): the request could not be handled now. Keep the token and send the request again.
 
-The revocation endpoint takes ``token`` with the client assertion and ends the sign-in of that refresh token. A token that is not a refresh token of the issuer is answered with ``200`` too; a refresh token of another agent is ``invalid_grant``.
+The revocation endpoint takes ``token`` with the client assertion and ends the sign-in of that refresh token. A value that is not a refresh token, an access token included, is answered with ``200`` too. A refresh token of another agent or of another Poppy is ``invalid_grant``.
 
 Answers for a Poppy that is not served
 ++++++++++++++++++++++++++++++++++++++

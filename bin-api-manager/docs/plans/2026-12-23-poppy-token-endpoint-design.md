@@ -135,8 +135,9 @@ agent. A revocation that can not be done is a 503 too, never a success.
 A parameter that is given twice is `invalid_request`, except `resource`, which RFC 8707 allows to
 repeat (every value has to be served).
 
-Revocation of an unknown token is a success. A token of another client is `invalid_grant`. A
-revocation revokes the whole grant.
+Revocation of an unknown token is a success. A refresh token of another client or of another
+configuration is `invalid_grant` and nothing is revoked (the rule of the storage). A revocation revokes
+the whole grant.
 
 ### 1.7 Logging
 
@@ -232,8 +233,8 @@ the key list is `temporarily_unavailable` (a not-found answer of it is the 404 o
 7. `{access_token, token_type: "Bearer", expires_in, refresh_token, scope}`.
 
 `PoppyPublicRevoke`: `token` present (`invalid_request`), client authentication (no block check),
-`WebchatV1PoppyRefreshTokenRevoke`. `token_type_hint` is ignored; anything that is not a refresh token
-of the configuration, an access token included, is unknown and therefore a success.
+`WebchatV1PoppyRefreshTokenRevoke`. `token_type_hint` is ignored; a value that is not a stored refresh token,
+an access token included, is unknown and therefore a success.
 
 Storage reasons map as in the table of 1.6; an unknown reason or an untyped error is
 `temporarily_unavailable`.

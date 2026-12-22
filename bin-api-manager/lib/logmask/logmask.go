@@ -1,4 +1,4 @@
-// Package logmask masks request credentials (accesskey, token) that gin writes
+// Package logmask masks request credentials (accesskey, token, Poppy token parameters) that gin writes
 // to its access log and panic recovery dump.
 //
 // api-manager accepts the accesskey and the JWT through the URL query and
@@ -24,6 +24,14 @@ const masked = "***"
 var secretNames = map[string]struct{}{
 	"accesskey": {},
 	"token":     {},
+
+	// The credentials of the Poppy token endpoint are read from the body only; a client that puts
+	// one in the query by mistake gets it masked too.
+	"client_assertion": {},
+	"code":             {},
+	"code_verifier":    {},
+	"device_code":      {},
+	"refresh_token":    {},
 }
 
 var (
@@ -40,7 +48,7 @@ var (
 	reCookieLine = regexp.MustCompile(`(?m)^Cookie:[^\r\n]*`)
 )
 
-// Mask returns s with the value of every accesskey and token query parameter
+// Mask returns s with the value of every secret query parameter
 // and cookie replaced by "***". Key names and all other content are kept.
 func Mask(s string) string {
 	if !strings.ContainsAny(s, "?&") && !strings.Contains(s, "Cookie:") {

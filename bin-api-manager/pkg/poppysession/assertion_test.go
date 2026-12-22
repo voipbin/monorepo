@@ -156,6 +156,8 @@ func Test_VerifyAssertion_refused(t *testing.T) {
 		{"jwk header", header("jwk", map[string]any{}), false},
 		{"jku header", header("jku", "https://example.com/k"), false},
 		{"empty kid", header("kid", ""), false},
+		{"x5u header", header("x5u", "https://example.com/k"), false},
+		{"crit header", header("crit", []string{"exp"}), false},
 		{"HS256", func(*testAgent) assertionOpts {
 			return assertionOpts{method: jwt.SigningMethodHS256, key: []byte("secret"), kid: "dlg-ec"}
 		}, false},
@@ -201,23 +203,13 @@ func Test_VerifyAssertion_input(t *testing.T) {
 		"not a JWT":           {Assertion: "a.b", Issuer: testAudience},
 		"too large":           {Assertion: strings.Repeat("a", poppy.AssertionMaxBytes+1), Issuer: testAudience},
 		"another client_id":   {Assertion: token, Issuer: testAudience, ClientID: testClientID2},
-		"blocked":             {Assertion: token, Issuer: testAudience, Blocked: []string{testClientID}},
 		"altered signature":   {Assertion: token[:len(token)-4] + "AAAA", Issuer: testAudience},
 		"another issuer":      {Assertion: token, Issuer: testAudience + "x"},
 		"trailing slash diff": {Assertion: token, Issuer: testAudience + "/"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			if name == "blocked" && a.totalHits() != 0 {
-				a = newTestAgent(t)
-				v = a.verifier(Options{})
-				in.Assertion = a.assertion(assertionOpts{})
-			}
-			before := a.totalHits()
 			_, err := v.VerifyAssertion(context.Background(), in)
 			assertInvalidClient(t, err)
-			if name == "blocked" && a.totalHits() != before {
-				t.Errorf("A blocked client was looked up.")
-			}
 		})
 	}
 
@@ -329,5 +321,32 @@ func Test_VerifyAssertion_cache(t *testing.T) {
 	}
 	if a.totalHits() != hits {
 		t.Errorf("The keys were fetched again.")
+	}
+}
+
+// An assertion that expires while the agent is looked up is refused and its jti is not recorded.
+func Test_VerifyAssertion_expiresDuringLookup(t *testing.T) {
+	a := newTestAgent(t)
+	a.setMeta(func(w http.ResponseWriter, _ *http.Request) {
+		a.advance(2 * time.Minute)
+		a.writeJSON(w, map[string]any{"client_id": testClientID, "jwks_uri": testJWKSURI})
+	})
+
+	_, err := verifyAssertion(a.verifier(Options{}), a.assertion(assertionOpts{}))
+	assertInvalidClient(t, err)
+	if len(a.cache.used) != 0 {
+		t.Errorf("The jti of an expired assertion was recorded.")
+	}
+}
+
+// A blocked client is refused before anything is fetched.
+func Test_VerifyAssertion_blockedNotFetched(t *testing.T) {
+	a := newTestAgent(t)
+	_, err := a.verifier(Options{}).VerifyAssertion(context.Background(), &AssertionInput{
+		Assertion: a.assertion(assertionOpts{}), Issuer: testAudience, Blocked: []string{testClientID},
+	})
+	assertInvalidClient(t, err)
+	if a.totalHits() != 0 {
+		t.Errorf("A blocked client was looked up.")
 	}
 }

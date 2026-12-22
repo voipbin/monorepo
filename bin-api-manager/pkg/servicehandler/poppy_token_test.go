@@ -444,7 +444,7 @@ func Test_PoppyPublicJWKS(t *testing.T) {
 	stored := []*wcsignin.PublicKey{
 		{KID: "new", Alg: "RS256", JWK: json.RawMessage(`{"kty":"RSA","n":"nn","e":"AQAB","d":"private","p":"private"}`)},
 		{KID: "broken", JWK: json.RawMessage(`{`)},
-		{KID: "ec", JWK: json.RawMessage(`{"kty":"EC"}`)},
+		{KID: "ec", JWK: json.RawMessage(`{"kty":"EC","n":"x","e":"y"}`)},
 		nil,
 		{KID: "old", Alg: "RS256", JWK: json.RawMessage(`{"kty":"RSA","n":"oo","e":"AQAB"}`)},
 	}
