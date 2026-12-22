@@ -54,3 +54,18 @@ func (mr *MockVerifierMockRecorder) Verify(ctx, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Verify", reflect.TypeOf((*MockVerifier)(nil).Verify), ctx, in)
 }
+
+// VerifyAssertion mocks base method.
+func (m *MockVerifier) VerifyAssertion(ctx context.Context, in *AssertionInput) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerifyAssertion", ctx, in)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerifyAssertion indicates an expected call of VerifyAssertion.
+func (mr *MockVerifierMockRecorder) VerifyAssertion(ctx, in any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyAssertion", reflect.TypeOf((*MockVerifier)(nil).VerifyAssertion), ctx, in)
+}

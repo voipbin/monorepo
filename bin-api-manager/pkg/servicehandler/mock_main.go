@@ -4247,6 +4247,21 @@ func (mr *MockServiceHandlerMockRecorder) PoppyDocumentsGet(ctx, a, id, domain a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDocumentsGet", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDocumentsGet), ctx, a, id, domain)
 }
 
+// PoppyPublicJWKS mocks base method.
+func (m *MockServiceHandler) PoppyPublicJWKS(ctx context.Context, slug string) (*poppy.JWKS, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyPublicJWKS", ctx, slug)
+	ret0, _ := ret[0].(*poppy.JWKS)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyPublicJWKS indicates an expected call of PoppyPublicJWKS.
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicJWKS(ctx, slug any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicJWKS", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicJWKS), ctx, slug)
+}
+
 // PoppyPublicMetadataGet mocks base method.
 func (m *MockServiceHandler) PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error) {
 	m.ctrl.T.Helper()
@@ -4262,18 +4277,48 @@ func (mr *MockServiceHandlerMockRecorder) PoppyPublicMetadataGet(ctx, slug any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicMetadataGet", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicMetadataGet), ctx, slug)
 }
 
-// PoppyPublicServe mocks base method.
-func (m *MockServiceHandler) PoppyPublicServe(ctx context.Context, slug string) error {
+// PoppyPublicRevoke mocks base method.
+func (m *MockServiceHandler) PoppyPublicRevoke(ctx context.Context, signIn *poppy.SignIn, req *poppy.RevokeRequest) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyPublicServe", ctx, slug)
+	ret := m.ctrl.Call(m, "PoppyPublicRevoke", ctx, signIn, req)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// PoppyPublicServe indicates an expected call of PoppyPublicServe.
-func (mr *MockServiceHandlerMockRecorder) PoppyPublicServe(ctx, slug any) *gomock.Call {
+// PoppyPublicRevoke indicates an expected call of PoppyPublicRevoke.
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicRevoke(ctx, signIn, req any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicServe", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicServe), ctx, slug)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicRevoke", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicRevoke), ctx, signIn, req)
+}
+
+// PoppyPublicSignIn mocks base method.
+func (m *MockServiceHandler) PoppyPublicSignIn(ctx context.Context, slug string) (*poppy.SignIn, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyPublicSignIn", ctx, slug)
+	ret0, _ := ret[0].(*poppy.SignIn)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyPublicSignIn indicates an expected call of PoppyPublicSignIn.
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicSignIn(ctx, slug any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicSignIn", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicSignIn), ctx, slug)
+}
+
+// PoppyPublicToken mocks base method.
+func (m *MockServiceHandler) PoppyPublicToken(ctx context.Context, signIn *poppy.SignIn, req *poppy.TokenRequest) (*poppy.TokenResponse, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyPublicToken", ctx, signIn, req)
+	ret0, _ := ret[0].(*poppy.TokenResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyPublicToken indicates an expected call of PoppyPublicToken.
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicToken(ctx, signIn, req any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicToken", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicToken), ctx, signIn, req)
 }
 
 // ProviderCallCreate mocks base method.

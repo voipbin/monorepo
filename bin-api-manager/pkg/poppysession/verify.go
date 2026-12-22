@@ -61,7 +61,7 @@ func (v *verifier) Verify(ctx context.Context, in *VerifyInput) (*Claims, error)
 	}
 
 	// step 4
-	keys, err := v.agentKeys(ctx, sess.issuer, dlg.kid)
+	keys, err := v.agentKeys(ctx, sess.issuer, func(keys []poppy.AgentKey) bool { return hasKID(keys, dlg.kid) })
 	if err != nil {
 		if errors.Is(err, errLookup) {
 			return nil, invalid("%s", lookupDescription)

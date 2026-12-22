@@ -89,11 +89,11 @@ Public endpoints (no authentication required):
   emits its own token-free structured log line instead.
   See [routing.md](routing.md#provisioning) and [operations.md](operations.md#rate-limiting)
   (`provisioning_public` tier).
-- `GET /.well-known/oauth-authorization-server/poppies/:slug`, `POST /poppies/:slug/token`,
-  `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
+- `GET /.well-known/oauth-authorization-server/poppies/:slug`, `GET /poppies/:slug/jwks.json`,
+  `POST /poppies/:slug/token`, `POST /poppies/:slug/revoke`, `GET /.well-known/oauth-protected-resource/poppies/:slug/conversations` —
   Poppy issuer routes, registered on the engine without the `/v1.0` prefix in `server/poppy_public.go`
   (`RegisterRoutes`) and covered by one `poppy_public` rate limit middleware. The six conversation routes are registered in `server/poppy_conversation.go` (`RegisterConversationRoutes`) under the `poppy_conversation` tier; the `Poppy-Session` header is verified by `pkg/poppysession` and the agent's key set is cached in Redis. A slug that does not serve
-  is answered with `404 RESOURCE_NOT_FOUND`. See [routing.md](routing.md#poppy).
+  is answered with `404 RESOURCE_NOT_FOUND`. Token and revocation requests authenticate the agent with a client assertion (`pkg/poppysession`, the same guarded lookup and cache; the `jti` is kept in Redis); the sign-in storage and the signing are in bin-webchat-manager. See [routing.md](routing.md#poppy).
 
 ---
 

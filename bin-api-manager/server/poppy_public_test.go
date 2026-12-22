@@ -125,10 +125,10 @@ func Test_PoppyPublic_notFoundIsOneAnswer(t *testing.T) {
 	w1, r1 := run("GET", poppyPublicDiscover, "", "", notFound)
 	w2, r2 := run("GET", poppyPublicRFC9728, "", "", none)
 	w3, r3 := run("POST", poppyPublicRevoke, "", "", func(m *servicehandler.MockServiceHandler) {
-		m.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(serviceerrors.ErrNotFound)
+		m.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
 	})
 	w4, r4 := run("POST", poppyPublicToken, poppyFormType, "grant_type=refresh_token", func(m *servicehandler.MockServiceHandler) {
-		m.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(serviceerrors.ErrNotFound)
+		m.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
 	})
 
 	for i, w := range []*httptest.ResponseRecorder{w1, w2, w3, w4} {
@@ -193,7 +193,7 @@ func Test_PoppyPublic_PostToken(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := poppyPublicEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(nil)
+			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
 			w := poppyPublicDo(r, "POST", tt.path, tt.contentType, tt.body)
 
 			expectBody := `{"error":"` + tt.expect + `"}`
@@ -219,7 +219,7 @@ func Test_PoppyPublic_PostToken_logsNoBodyValue(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(nil)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
 	body := "grant_type=refresh_token&refresh_token=fake-refresh-value&client_assertion=fake-assertion-value"
 	w := poppyPublicDo(r, "POST", poppyPublicToken, poppyFormType, body)
 
@@ -260,7 +260,7 @@ func Test_PoppyPublic_PostRevoke(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := poppyPublicEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(nil)
+			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
 			w := poppyPublicDo(r, "POST", poppyPublicRevoke, tt.contentType, tt.body)
 
 			if w.Code != http.StatusOK || w.Body.Len() != 0 {
@@ -280,7 +280,7 @@ func Test_PoppyPublic_PostRevoke_bodyIsNotRead(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(nil)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
 
 	rec := &readRecorder{}
 	req := httptest.NewRequest("POST", poppyPublicRevoke, rec)
@@ -323,7 +323,7 @@ func Test_PoppyPublic_disabledLimit(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, middleware.RateLimit("poppy_public_test_off", 0, 0))
 
-	mockSvc.EXPECT().PoppyPublicServe(gomock.Any(), poppyPublicSlug).Return(nil).Times(5)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil).Times(5)
 	for i := 0; i < 5; i++ {
 		if w := poppyPublicDo(r, "POST", poppyPublicRevoke, "", ""); w.Code != http.StatusOK {
 			t.Errorf("Wrong status of request %d. got: %d", i, w.Code)

@@ -117,7 +117,7 @@ func Test_poppyPublicState_notFound(t *testing.T) {
 				mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, tt.slug).Return(tt.responseState, tt.responseErr)
 			}
 
-			if err := h.PoppyPublicServe(ctx, tt.slug); !errors.Is(err, serviceerrors.ErrNotFound) {
+			if _, err := h.PoppyPublicSignIn(ctx, tt.slug); !errors.Is(err, serviceerrors.ErrNotFound) {
 				t.Errorf("Wrong match for serve. expect: %v, got: %v", serviceerrors.ErrNotFound, err)
 			}
 
@@ -144,24 +144,9 @@ func Test_poppyPublicState_rpcError(t *testing.T) {
 	rpcErr := errors.New("request timeout")
 	mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, "acme-support").Return(nil, rpcErr)
 
-	err := h.PoppyPublicServe(ctx, "acme-support")
+	_, err := h.PoppyPublicSignIn(ctx, "acme-support")
 	if !errors.Is(err, rpcErr) {
 		t.Errorf("Wrong match. expect: %v, got: %v", rpcErr, err)
-	}
-}
-
-func Test_PoppyPublicServe_serving(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockReq := requesthandler.NewMockRequestHandler(mc)
-	h := &serviceHandler{reqHandler: mockReq}
-	ctx := context.Background()
-
-	mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, "acme-support").Return(newServingState("acme-support", []string{"example.com"}), nil)
-
-	if err := h.PoppyPublicServe(ctx, "acme-support"); err != nil {
-		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
 

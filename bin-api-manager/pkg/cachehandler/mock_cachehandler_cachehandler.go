@@ -86,6 +86,21 @@ func (mr *MockCacheHandlerMockRecorder) PoppyAgentSet(ctx, clientID, rec, ttl an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAgentSet", reflect.TypeOf((*MockCacheHandler)(nil).PoppyAgentSet), ctx, clientID, rec, ttl)
 }
 
+// PoppyAssertionUse mocks base method.
+func (m *MockCacheHandler) PoppyAssertionUse(ctx context.Context, clientID, jti string, ttl time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyAssertionUse", ctx, clientID, jti, ttl)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyAssertionUse indicates an expected call of PoppyAssertionUse.
+func (mr *MockCacheHandlerMockRecorder) PoppyAssertionUse(ctx, clientID, jti, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAssertionUse", reflect.TypeOf((*MockCacheHandler)(nil).PoppyAssertionUse), ctx, clientID, jti, ttl)
+}
+
 // ProvisioningTokenGet mocks base method.
 func (m *MockCacheHandler) ProvisioningTokenGet(ctx context.Context, token string) (uuid.UUID, error) {
 	m.ctrl.T.Helper()

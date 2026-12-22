@@ -32,6 +32,9 @@ type CacheHandler interface {
 	PoppyAgentGet(ctx context.Context, clientID string) (*poppy.AgentRecord, error)
 	// PoppyAgentSet stores the identity record of a Poppy agent for the ttl.
 	PoppyAgentSet(ctx context.Context, clientID string, rec *poppy.AgentRecord, ttl time.Duration) error
+	// PoppyAssertionUse records the jti of a client assertion for the ttl. It returns false when the
+	// jti of the client was recorded before.
+	PoppyAssertionUse(ctx context.Context, clientID string, jti string, ttl time.Duration) (bool, error)
 }
 
 // NewHandler creates DBHandler

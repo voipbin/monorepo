@@ -101,6 +101,8 @@ type fakeCache struct {
 	getErr error
 	setErr error
 	sets   int
+	used   map[string]time.Duration
+	useErr error
 }
 
 func newFakeCache() *fakeCache {
@@ -115,6 +117,25 @@ func (c *fakeCache) ProvisioningTokenSet(context.Context, string, uuid.UUID, tim
 
 func (c *fakeCache) ProvisioningTokenGet(context.Context, string) (uuid.UUID, error) {
 	return uuid.Nil, nil
+}
+
+func (c *fakeCache) PoppyAssertionUse(_ context.Context, clientID string, jti string, ttl time.Duration) (bool, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if c.useErr != nil {
+		return false, c.useErr
+	}
+	key := clientID + " " + jti
+	if _, ok := c.used[key]; ok {
+		return false, nil
+	}
+	if c.used == nil {
+		c.used = map[string]time.Duration{}
+	}
+	c.used[key] = ttl
+
+	return true, nil
 }
 
 func (c *fakeCache) PoppyAgentGet(_ context.Context, clientID string) (*poppy.AgentRecord, error) {

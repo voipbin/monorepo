@@ -103,7 +103,9 @@ SHA-256 is stored.
 
 - A request with another `client_id`, `redirect_uri` or PKCE verifier consumes and revokes nothing.
 - A second redemption of a code, or a use of an already rotated refresh token, by the same client
-  revokes the whole grant. This includes a retry after a lost response: the user signs in again.
+  revokes the whole grant. A repeat of a rotation is not such a use (see
+  `bin-api-manager/docs/plans/2026-12-23-poppy-token-endpoint-design.md`, 1.5): within 60 seconds, by
+  the same client and while the new refresh token is unused, the same new token is given again.
 - Revoking a refresh token (RFC 7009) revokes its grant.
 - Redemption and rotation are one database transaction: the grant row is locked first, the single use
   is a conditional update, the new refresh token is inserted, all or nothing.
@@ -214,7 +216,8 @@ changed" error (1213, 1205, 1020) repeats the transaction, at most three times.
 
 - redeem (authorization code or approved device code) and rotate: (1) update the grant where it is not
   revoked and not expired (locks it; no row: unavailable); (2) conditional single use update of the code
-  or token; no row: revoke the grant in the same transaction, commit, report re-use; (3) insert the new
+  or token; no row: revoke the grant in the same transaction, commit, report re-use (a rotation reports
+  it without revoking and applies the repeat rule); (3) insert the new
   refresh token. A redemption also sets the grant expiry to 90 days from now.
 - approve: update the device code where `status='pending'` and not expired, then insert the grant.
 - code creation: insert grant and code.

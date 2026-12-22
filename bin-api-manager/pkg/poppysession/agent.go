@@ -81,9 +81,10 @@ func validateAgentURL(raw string) (*url.URL, error) {
 	return u, nil
 }
 
-// agentKeys returns the key set of the agent for the delegation key id: from the cache, or by a lookup.
+// agentKeys returns the key set of the agent: from the cache when its set does, or by a lookup.
+// does tells whether a cached set has what the caller needs (a key id, or a verifying key).
 // poppy.ErrBusy means that no lookup slot was free; errLookup means a failed lookup by the agent's side.
-func (v *verifier) agentKeys(ctx context.Context, clientID string, kid string) ([]poppy.AgentKey, error) {
+func (v *verifier) agentKeys(ctx context.Context, clientID string, does func([]poppy.AgentKey) bool) ([]poppy.AgentKey, error) {
 	log := logrus.WithFields(logrus.Fields{"func": "agentKeys"})
 	now := v.now()
 
@@ -108,7 +109,7 @@ func (v *verifier) agentKeys(ctx context.Context, clientID string, kid string) (
 		return v.lookup(ctx, clientID, nil)
 	}
 
-	if hasKID(rec.Keys, kid) || now.Sub(time.Unix(rec.RefreshedAt, 0)) < refreshInterval {
+	if does(rec.Keys) || now.Sub(time.Unix(rec.RefreshedAt, 0)) < refreshInterval {
 		return rec.Keys, nil
 	}
 
