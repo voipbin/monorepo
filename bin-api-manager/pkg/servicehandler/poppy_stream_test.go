@@ -585,3 +585,38 @@ func Test_PoppyConversationAccess_delegationExpiry(t *testing.T) {
 		t.Errorf("Wrong match. expect: %v, got: %v, %v", expiry, res, err)
 	}
 }
+
+type eventSink struct {
+	recordSink
+	events []*cvpoppy.Event
+}
+
+func (s *eventSink) Event(ev *cvpoppy.Event) error {
+	s.events = append(s.events, ev)
+
+	return s.recordSink.Event(ev)
+}
+
+// The state event of an agent who joined is written to the stream like any other event.
+func Test_PoppyConversationEventStream_stateEvent(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	h, mockReq := newStreamHandler(mc)
+	a := newTestAccess()
+
+	joined := cvpoppy.NewStateEvent(cvpoppy.HandoffNone, cvpoppy.ResponderHuman, false)
+	joined.ID = "e1"
+	list := streamList("e1", false, false, true)
+	list.Events = []*cvpoppy.Event{joined}
+	expectReads(mockReq, a, []string{""}, []*cvpoppy.EventList{list})
+
+	sink := &eventSink{}
+	if err := h.PoppyConversationEventStream(context.Background(), a, testConversationID, "", sink); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	if expect := []*cvpoppy.Event{joined}; !reflect.DeepEqual(sink.events, expect) {
+		t.Errorf("Wrong match. expect: %v, got: %v", expect, sink.events)
+	}
+}
