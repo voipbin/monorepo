@@ -86,6 +86,7 @@ email       Address for email. ``target`` must be a valid email address (e.g., `
 extension   Address for calling an extension number. ``target`` is the extension number string (e.g., ``2001``). ``target_name`` must be the extension's ``extension`` (username) field, not its ``name`` (display label) field; a mismatched value causes the call request to fail.
 kakaotalk   Address for a KakaoTalk counseling talk user. ``target`` is the user key assigned by the counseling talk provider for the channel (case sensitive).
 line        Line type address. Used for LINE messaging integrations. ``target`` is the LINE user or channel ID.
+poppy       Address of a Poppy conversation. For the company side (``self``), ``target`` is the Poppy configuration ID. For the user side (``peer``), ``target`` is the pseudonymous user ID chosen by the personal agent.
 sip         SIP protocol address. ``target`` is a SIP URI (e.g., ``user@domain.com``).
 tel         Telephone number address. ``target`` must be in E.164 format (e.g., ``+15551234567``).
 webchat     Address for a webchat widget (the customer/agent side of a webchat conversation). ``target`` is the webchat widget's UUID.

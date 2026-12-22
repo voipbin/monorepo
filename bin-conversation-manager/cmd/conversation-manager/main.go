@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"net/http"
 	"os"
@@ -149,6 +150,9 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler, cfg *config.Config) err
 
 	poppyHandler := poppyhandler.NewPoppyHandler(db, notifyHandler, conversationHandler)
 
+	// end the poppy requests for a person that nobody answered
+	go runHandoffExpiry(context.Background(), poppyHandler, handoffExpireInterval)
+
 	// run listen
 	if err := runListen(sockHandler, accountHandler, conversationHandler, messageHandler, poppyHandler); err != nil {
 		log.Errorf("Could not start runListen. err: %v", err)
@@ -162,6 +166,32 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler, cfg *config.Config) err
 	}
 
 	return nil
+}
+
+// handoffExpireInterval is how often the expired requests for a person are ended.
+const handoffExpireInterval = 10 * time.Second
+
+// handoffExpireTimeout is the time limit of one run.
+const handoffExpireTimeout = 30 * time.Second
+
+// runHandoffExpiry ends the expired poppy requests for a person until the context is done.
+func runHandoffExpiry(ctx context.Context, poppyHandler poppyhandler.PoppyHandler, interval time.Duration) {
+	ticker := time.NewTicker(interval)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+
+		runCtx, cancel := context.WithTimeout(ctx, handoffExpireTimeout)
+		if err := poppyHandler.HandoffExpire(runCtx); err != nil {
+			logrus.WithField("func", "runHandoffExpiry").Errorf("Could not expire the requests. err: %v", err)
+		}
+		cancel()
+	}
 }
 
 // runListen runs the listen service

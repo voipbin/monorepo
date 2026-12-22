@@ -75,6 +75,12 @@ func testConversation(id uuid.UUID) *conversation.Conversation {
 	}
 }
 
+// expectHandoffEvent expects the publish of the handoff change of the conversation.
+func (e *testEnv) expectHandoffEvent(id uuid.UUID, handoff, responder string, reason conversation.HandoffReason) {
+	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), testCustomerID, conversation.EventTypeConversationHandoffUpdated,
+		conversation.NewHandoffEvent(testConversation(id), handoff, responder, reason))
+}
+
 // expectOwned makes the state and the conversation of the id readable.
 func (e *testEnv) expectOwned(st *poppy.State) {
 	e.db.EXPECT().PoppyStateGet(gomock.Any(), st.ConversationID).Return(st, nil).AnyTimes()
@@ -576,24 +582,41 @@ func Test_EventList(t *testing.T) {
 func Test_Handoff(t *testing.T) {
 	owner := testOwner()
 
-	t.Run("no person: pending, none and the explanation", func(t *testing.T) {
+	t.Run("the request stays pending until a person joins", func(t *testing.T) {
 		e := newTestEnv(t)
 		e.expectOwned(testState(testConvID))
 		e.expectNewRequest()
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
+		e.expectHandoffEvent(testConvID, "pending", "agent", conversation.HandoffReasonRequested)
 
 		if _, err := e.h.Handoff(context.Background(), owner, testConvID, "h1", "hh"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
-		ev := w.Self.Events
-		if len(ev) != 3 || ev[0].Type != poppy.EventTypeState || ev[0].Handoff != poppy.HandoffPending ||
-			ev[1].Type != poppy.EventTypeState || ev[1].Handoff != poppy.HandoffNone ||
-			ev[2].Type != poppy.EventTypeMessage || ev[2].Message.Role != poppy.RoleCompany || ev[2].Message.Text != poppy.HandoffUnavailableText || ev[2].Message.ID == "" {
-			t.Errorf("Wrong events. got: %+v", ev)
+		s := w.Self
+		if !s.RequireOpen || s.ExpectOpenDirectID == nil || *s.ExpectOpenDirectID != uuid.Nil ||
+			s.ExpectHandoff == nil || *s.ExpectHandoff != poppy.HandoffNone || s.ExpectResponder == nil || *s.ExpectResponder != poppy.ResponderAgent ||
+			s.SetHandoff == nil || *s.SetHandoff != poppy.HandoffPending || !s.SetHandoffTime || s.SetResponder != nil {
+			t.Errorf("Wrong write. got: %+v", s)
 		}
-		if w.Message != nil || w.Self.Pending != poppy.PendingNone {
+		if len(s.Events) != 1 || s.Events[0].Type != poppy.EventTypeState || s.Events[0].Handoff != poppy.HandoffPending || s.Events[0].Responder != poppy.ResponderAgent {
+			t.Errorf("Wrong events. got: %+v", s.Events)
+		}
+		if w.Message != nil || s.Pending != poppy.PendingNone {
 			t.Errorf("Wrong write. expect: no message row and no pending change, got: %+v", w)
+		}
+	})
+
+	t.Run("a replayed write publishes nothing", func(t *testing.T) {
+		e := newTestEnv(t)
+		e.expectOwned(testState(testConvID))
+		e.expectNewRequest()
+		var w *poppy.Write
+		e.expectWrite(&w, dbhandler.ErrDuplicateRequest)
+		e.db.EXPECT().PoppyRequestGet(gomock.Any(), gomock.Any(), gomock.Any()).Return(&poppy.Request{RequestHash: "hh", ConversationID: testConvID}, nil)
+
+		if _, err := e.h.Handoff(context.Background(), owner, testConvID, "h1", "hh"); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
 	})
 
@@ -678,8 +701,13 @@ func Test_HandoffCancel(t *testing.T) {
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
 
+		e.expectHandoffEvent(testConvID, "none", "agent", conversation.HandoffReasonCanceled)
+
 		if _, err := e.h.HandoffCancel(context.Background(), owner, testConvID, "c1", "hc"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		if w.Self.ExpectResponder == nil || *w.Self.ExpectResponder != poppy.ResponderAgent {
+			t.Errorf("Wrong conditions. got: %+v", w.Self)
 		}
 		if *w.Self.ExpectHandoff != poppy.HandoffPending || *w.Self.SetHandoff != poppy.HandoffNone ||
 			len(w.Self.Events) != 1 || w.Self.Events[0].Handoff != poppy.HandoffNone || *w.Self.Events[0].Closed {
@@ -722,11 +750,15 @@ func Test_Close(t *testing.T) {
 		e.expectNewRequest()
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
+		e.expectHandoffEvent(testConvID, "none", "agent", conversation.HandoffReasonClosed)
 
 		if _, err := e.h.Close(context.Background(), owner, testConvID, "x1", "hx"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
 		s := w.Self
+		if s.ExpectHandoff == nil || *s.ExpectHandoff != poppy.HandoffPending || s.ExpectResponder == nil || *s.ExpectResponder != poppy.ResponderAgent {
+			t.Errorf("Wrong conditions. got: %+v", s)
+		}
 		if !*s.SetClosed || *s.SetHandoff != poppy.HandoffNone || s.Pending != poppy.PendingReset || !s.RequireOpen ||
 			len(s.Events) != 1 || s.Events[0].Closed == nil || !*s.Events[0].Closed || s.Events[0].Handoff != poppy.HandoffNone {
 			t.Errorf("Wrong write. got: %+v", s)
@@ -757,10 +789,13 @@ func Test_Close(t *testing.T) {
 		e.expectOwned(st)
 		direct := testState(testDirectID)
 		direct.ParentConversationID = testConvID
+		direct.Handoff = poppy.HandoffPending
 		e.db.EXPECT().PoppyStateGet(gomock.Any(), testDirectID).Return(direct, nil)
+		e.db.EXPECT().ConversationGet(gomock.Any(), testDirectID).Return(testConversation(testDirectID), nil)
 		e.expectNewRequest()
 		var w *poppy.Write
 		e.expectWrite(&w, nil)
+		e.expectHandoffEvent(testDirectID, "none", "agent", conversation.HandoffReasonClosed)
 
 		if _, err := e.h.Close(context.Background(), owner, testConvID, "x1", "hx"); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
@@ -771,7 +806,7 @@ func Test_Close(t *testing.T) {
 			t.Errorf("Wrong parent write. got: %+v", s)
 		}
 		c := w.Child
-		if c == nil || c.ConversationID != testDirectID || !*c.SetClosed || !c.RequireOpen || len(c.Events) != 1 || !*c.Events[0].Closed {
+		if c == nil || c.ExpectHandoff == nil || *c.ExpectHandoff != poppy.HandoffPending || c.ExpectResponder == nil || c.ConversationID != testDirectID || !*c.SetClosed || !c.RequireOpen || len(c.Events) != 1 || !*c.Events[0].Closed {
 			t.Errorf("Wrong child write. got: %+v", c)
 		}
 	})
@@ -907,5 +942,157 @@ func Test_MessageCreate_retriesAfterStateChange(t *testing.T) {
 
 	if _, err := e.h.MessageCreate(context.Background(), owner, testConvID, "req2", "h2", testFlowID, &poppy.Message{Text: "x"}); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+func Test_Close_replayedWritePublishesNothing(t *testing.T) {
+	e := newTestEnv(t)
+	owner := testOwner()
+	st := testState(testConvID)
+	st.Handoff = poppy.HandoffPending
+	e.expectOwned(st)
+	e.expectNewRequest()
+	var w *poppy.Write
+	e.expectWrite(&w, dbhandler.ErrDuplicateRequest)
+	e.db.EXPECT().PoppyRequestGet(gomock.Any(), gomock.Any(), gomock.Any()).Return(&poppy.Request{RequestHash: "hx", ConversationID: testConvID}, nil)
+
+	if _, err := e.h.Close(context.Background(), owner, testConvID, "x1", "hx"); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+func Test_MessageCreate_responder(t *testing.T) {
+	owner := testOwner()
+	owned := commonidentity.Owner{OwnerType: commonidentity.OwnerTypeAgent, OwnerID: uuid.FromStringOrNil("77777777-0000-0000-0000-000000000001")}
+
+	tests := []struct {
+		name      string
+		responder poppy.Responder
+		expectRun bool
+	}{
+		{"a person answers: no flow", poppy.ResponderHuman, false},
+		{"the agent answers: the flow runs even if the cached conversation still has an owner", poppy.ResponderAgent, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newTestEnv(t)
+			st := testState(testConvID)
+			st.Responder = tt.responder
+			cv := testConversation(testConvID)
+			cv.Owner = owned
+			e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(st, nil)
+			e.db.EXPECT().ConversationGet(gomock.Any(), testConvID).Return(cv, nil)
+			e.expectNewRequest()
+			var w *poppy.Write
+			e.expectWrite(&w, nil)
+			e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{}, nil)
+			e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), message.EventTypeMessageCreated, gomock.Any())
+			if tt.expectRun {
+				e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID).DoAndReturn(
+					func(_ context.Context, got *conversation.Conversation, _ *message.Message, _ uuid.UUID) error {
+						if got.OwnerID != uuid.Nil || got.OwnerType != commonidentity.OwnerTypeNone {
+							t.Errorf("Wrong owner. got: %+v", got.Owner)
+						}
+						return nil
+					})
+			}
+
+			if _, err := e.h.MessageCreate(context.Background(), owner, testConvID, "req2", "h2", testFlowID, &poppy.Message{Text: "x"}); err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if w.Self.ExpectResponder == nil || *w.Self.ExpectResponder != tt.responder {
+				t.Errorf("Wrong conditions. got: %+v", w.Self)
+			}
+			if cv.OwnerID != owned.OwnerID {
+				t.Errorf("Wrong match. expect: the read conversation unchanged, got: %+v", cv.Owner)
+			}
+		})
+	}
+}
+
+func Test_HandoffExpire(t *testing.T) {
+	ids := []uuid.UUID{testConvID, testDirectID, uuid.FromStringOrNil("33333333-0000-0000-0000-000000000003"), uuid.FromStringOrNil("33333333-0000-0000-0000-000000000004")}
+
+	e := newTestEnv(t)
+	before := time.Now().UTC().Add(-poppy.HandoffTimeout)
+	e.db.EXPECT().PoppyHandoffExpiredList(gomock.Any(), gomock.Any(), poppy.HandoffExpireBatch).DoAndReturn(
+		func(_ context.Context, got time.Time, _ int) ([]uuid.UUID, error) {
+			if got.Before(before.Add(-time.Second)) || got.After(before.Add(time.Second)) {
+				t.Errorf("Wrong cutoff. got: %v", got)
+			}
+			return ids, nil
+		})
+
+	// 1: expired. 2: joined in the meantime (write refused). 3: an error. 4: not pending any more.
+	for i, id := range ids {
+		st := testState(id)
+		st.Handoff = poppy.HandoffPending
+		if i == 3 {
+			st.Handoff = poppy.HandoffNone
+		}
+		e.db.EXPECT().PoppyStateGet(gomock.Any(), id).Return(st, nil)
+	}
+	writes := map[uuid.UUID]*poppy.Write{}
+	e.db.EXPECT().PoppyWrite(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, w *poppy.Write) error {
+		writes[w.Self.ConversationID] = w
+		switch w.Self.ConversationID {
+		case ids[1]:
+			return dbhandler.ErrConditionFailed
+		case ids[2]:
+			return errors.New("db down")
+		}
+		return nil
+	}).Times(3)
+	for _, id := range ids[:3] {
+		e.db.EXPECT().ConversationGet(gomock.Any(), id).Return(testConversation(id), nil)
+	}
+	e.expectHandoffEvent(ids[0], "none", "agent", conversation.HandoffReasonExpired)
+
+	if err := e.h.HandoffExpire(context.Background()); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	s := writes[ids[0]].Self
+	if !s.RequireOpen || s.ExpectHandoff == nil || *s.ExpectHandoff != poppy.HandoffPending || s.ExpectResponder == nil || *s.ExpectResponder != poppy.ResponderAgent ||
+		s.ExpectHandoffBefore == nil || s.SetHandoff == nil || *s.SetHandoff != poppy.HandoffNone || s.ExpectOpenDirectID != nil || s.Pending != poppy.PendingNone {
+		t.Errorf("Wrong write. got: %+v", s)
+	}
+	ev := s.Events
+	if len(ev) != 2 || ev[0].Type != poppy.EventTypeState || ev[0].Handoff != poppy.HandoffNone || ev[1].Type != poppy.EventTypeMessage ||
+		ev[1].Message.Role != poppy.RoleCompany || ev[1].Message.Author.Type != poppy.AuthorTypeAgent || ev[1].Message.Text != poppy.HandoffUnavailableText || ev[1].Message.ID == "" {
+		t.Errorf("Wrong events. got: %+v", ev)
+	}
+}
+
+func Test_HandoffExpire_listError(t *testing.T) {
+	e := newTestEnv(t)
+	e.db.EXPECT().PoppyHandoffExpiredList(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("db down"))
+
+	if err := e.h.HandoffExpire(context.Background()); err == nil {
+		t.Errorf("Wrong match. expect: error")
+	}
+}
+
+func Test_Close_direct(t *testing.T) {
+	e := newTestEnv(t)
+	owner := testOwner()
+	st := testState(testDirectID)
+	st.ParentConversationID = testConvID
+	st.Handoff = poppy.HandoffPending
+	e.expectOwned(st)
+	parent := testState(testConvID)
+	parent.OpenDirectID = testDirectID
+	e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(parent, nil).AnyTimes()
+	e.expectNewRequest()
+	var w *poppy.Write
+	e.expectWrite(&w, nil)
+	e.expectHandoffEvent(testDirectID, "none", "agent", conversation.HandoffReasonClosed)
+
+	if _, err := e.h.Close(context.Background(), owner, testDirectID, "x1", "hx"); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	s := w.Self
+	if s.ExpectHandoff == nil || *s.ExpectHandoff != poppy.HandoffPending || s.ExpectResponder == nil || *s.ExpectResponder != poppy.ResponderAgent {
+		t.Errorf("Wrong conditions. got: %+v", s)
 	}
 }

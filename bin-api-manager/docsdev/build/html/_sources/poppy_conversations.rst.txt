@@ -7,7 +7,7 @@ Conversations
 
    * **Complexity:** Medium -- six public routes, a signed header on every request, and long polling for replies.
    * **Cost:** No charge for the conversation routes themselves. The Flows that answer may use billable services.
-   * **Async:** A message is accepted at once and answered by a Flow. Replies are read from the events route, with an optional ``wait``.
+   * **Async:** A message is accepted at once and answered by a Flow, or by a person who joined. Replies are read from the events route, with an optional ``wait``.
 
 A personal agent talks to a company through the conversation routes of the issuer of a Poppy. The routes are public and need no VoIPBin token; every request carries a ``Poppy-Session`` header that the agent signs, and a ``Poppy-Version`` header.
 
@@ -82,15 +82,32 @@ A request that is sent again with the same ``id`` must have the same method, pat
 
 Which Flow answers
 ------------------
-The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow. So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.
+The first message of a conversation, which is sent with the request that starts it, runs the Session Flow of the Poppy when it has one, and the Message Flow otherwise. Every later message runs the Message Flow, except while a person answers (see :ref:`Requests for a person <poppy-conversations-handoff>`). So a Session Flow handles the first message of the conversation, one turn per conversation, and the Message Flow runs from the second message on. A Poppy without the Flow that a message needs still accepts the message; nothing answers it.
 
 Direct conversations
 --------------------
 A request without a ``message`` that names a ``parent_conversation_id`` is a Direct conversation start without a user request: the parent is checked, and the request is answered with ``invalid_request`` because no ``user_requested`` event exists.
 
+.. _poppy-conversations-handoff:
+
 Requests for a person
 ---------------------
-``handoff`` is accepted unless one of the errors below applies (for example ``conversation_closed``). When no person is available the conversation returns to ``handoff`` ``none`` and a message tells the agent why.
+``handoff`` is accepted unless one of the errors below applies (for example ``conversation_closed``). The conversation then has ``handoff`` ``pending`` and ``responder`` ``agent``, and the Flows keep answering. A request made while one is pending, or while a person answers, changes nothing. ``handoff/cancel`` withdraws a pending request.
+
+The company learns of the request from the ``conversation_handoff_updated`` event (:ref:`webhook <webhook-struct-webhook-conversation_handoff_updated>`), which is also sent to the websocket topics of the customer. A person joins when the conversation is given to an agent of the customer:
+
+* an admin or manager, or a request with an access key, sets ``owner_id`` of the conversation (``PUT /conversations/{id}``);
+* an admin or manager of the customer who sends a message to a conversation with a pending request joins it. An agent without that permission can send to a conversation only after it is given to them.
+
+The conversation then has ``handoff`` ``none`` and ``responder`` ``human``. The Flows are not run for later messages of the user; a Flow that is already running can still send its messages. When the agent is removed from the conversation, ``responder`` returns to ``agent`` and the Flows answer again. A closed conversation can be released but not given to another agent. A Direct conversation is answered by the Flows, whoever owns its parent conversation.
+
+If nobody joins within five minutes, the conversation returns to ``handoff`` ``none`` and a message tells the agent that no person is available.
+
+A message of the company has ``author.type`` ``human`` when an agent of the customer sends it, and ``agent`` when a Flow, an AI, an access key or a delegate token sends it. The text of a message of the company is required, and attachments are not delivered.
+
+.. note:: **AI Implementation Hint**
+
+   To build a help desk, subscribe to ``conversation_handoff_updated``, and on ``reason`` ``requested`` set ``owner_id`` of the conversation within five minutes.
 
 The Poppy-Session header
 ------------------------

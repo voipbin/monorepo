@@ -38,13 +38,26 @@ func (r *requestHandler) ConversationV1MessageGet(ctx context.Context, messageID
 // to send a message to the given conversation.
 // it returns detail list of conversation info if it succeed.
 func (r *requestHandler) ConversationV1MessageSend(ctx context.Context, conversationID uuid.UUID, text string, medias []cvmedia.Media) (*cvmessage.Message, error) {
-	uri := "/v1/messages"
-
-	req := &cvrequest.V1DataMessagesPost{
+	return r.conversationV1MessagePost(ctx, &cvrequest.V1DataMessagesPost{
 		ConversationID: conversationID,
 		Text:           text,
 		Medias:         medias,
-	}
+	})
+}
+
+// ConversationV1MessageSendByAgent sends a request to conversation-manager
+// to send the message of an agent to the given conversation.
+func (r *requestHandler) ConversationV1MessageSendByAgent(ctx context.Context, conversationID uuid.UUID, agentID uuid.UUID, text string, medias []cvmedia.Media) (*cvmessage.Message, error) {
+	return r.conversationV1MessagePost(ctx, &cvrequest.V1DataMessagesPost{
+		ConversationID: conversationID,
+		Text:           text,
+		Medias:         medias,
+		AgentID:        &agentID,
+	})
+}
+
+func (r *requestHandler) conversationV1MessagePost(ctx context.Context, req *cvrequest.V1DataMessagesPost) (*cvmessage.Message, error) {
+	uri := "/v1/messages"
 
 	m, err := json.Marshal(req)
 	if err != nil {

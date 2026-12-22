@@ -15,6 +15,8 @@ type V1DataMessagesPost struct {
 	ConversationID uuid.UUID     `json:"conversation_id,omitempty"`
 	Text           string        `json:"text,omitempty"`
 	Medias         []media.Media `json:"medias,omitempty"`
+	// AgentID is the agent who sends the message. It is empty when no agent sends it.
+	AgentID *uuid.UUID `json:"agent_id,omitempty"`
 }
 
 // V1DataMessagesCreatePost is

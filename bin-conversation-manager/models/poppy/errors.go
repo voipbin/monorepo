@@ -40,3 +40,8 @@ func ErrInvalidCursor() *cerrors.VoipbinError {
 func ErrInvalidRequest(message string) *cerrors.VoipbinError {
 	return cerrors.InvalidArgument(service, ReasonInvalidRequest, message)
 }
+
+// ErrTextRequired returns the error of a message of the company without a text.
+func ErrTextRequired() *cerrors.VoipbinError {
+	return cerrors.InvalidArgument(service, ReasonTextRequired, "The text of the message is required.")
+}

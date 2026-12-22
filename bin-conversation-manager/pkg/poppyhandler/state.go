@@ -10,20 +10,22 @@ import (
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 
+	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
 )
 
-// Handoff handles the request for a person to join. No person can be assigned yet: the request is
-// accepted, the handoff goes back to none and a message tells the user why.
+// Handoff handles the request for a person to join. The request stays pending until a person is
+// assigned, the request is canceled, the conversation is closed or the time to join is over.
 func (h *poppyHandler) Handoff(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*poppy.Accepted, error) {
-	return h.stateOperation(ctx, owner, conversationID, requestID, requestHash, func(st *poppy.State) *poppy.StateChange {
+	return h.stateOperation(ctx, owner, conversationID, requestID, requestHash, func(st *poppy.State) (*poppy.StateChange, conversation.HandoffReason) {
 		if st.Handoff == poppy.HandoffPending || st.Responder == poppy.ResponderHuman {
-			return nil
+			return nil, ""
 		}
 
 		nilID := uuid.Nil
 		none := poppy.HandoffNone
+		pending := poppy.HandoffPending
 		agent := poppy.ResponderAgent
 		return &poppy.StateChange{
 			ConversationID:     conversationID,
@@ -31,54 +33,46 @@ func (h *poppyHandler) Handoff(ctx context.Context, owner poppy.Owner, conversat
 			ExpectOpenDirectID: &nilID,
 			ExpectHandoff:      &none,
 			ExpectResponder:    &agent,
-			Events: []*poppy.Event{
-				poppy.NewStateEvent(poppy.HandoffPending, st.Responder, false),
-				poppy.NewStateEvent(poppy.HandoffNone, st.Responder, false),
-				{
-					Type: poppy.EventTypeMessage,
-					Message: &poppy.Message{
-						ID:     newEventID(h),
-						Role:   poppy.RoleCompany,
-						Author: &poppy.Author{Type: poppy.AuthorTypeAgent},
-						Text:   poppy.HandoffUnavailableText,
-					},
-				},
-			},
-		}
+			SetHandoff:         &pending,
+			SetHandoffTime:     true,
+			Events:             []*poppy.Event{poppy.NewStateEvent(pending, agent, false)},
+		}, conversation.HandoffReasonRequested
 	})
 }
 
 // HandoffCancel cancels the pending request for a person to join.
 func (h *poppyHandler) HandoffCancel(ctx context.Context, owner poppy.Owner, conversationID uuid.UUID, requestID string, requestHash string) (*poppy.Accepted, error) {
-	return h.stateOperation(ctx, owner, conversationID, requestID, requestHash, func(st *poppy.State) *poppy.StateChange {
+	return h.stateOperation(ctx, owner, conversationID, requestID, requestHash, func(st *poppy.State) (*poppy.StateChange, conversation.HandoffReason) {
 		if st.Handoff != poppy.HandoffPending {
-			return nil
+			return nil, ""
 		}
 
 		nilID := uuid.Nil
 		pending := poppy.HandoffPending
 		none := poppy.HandoffNone
+		responder := st.Responder
 		return &poppy.StateChange{
 			ConversationID:     conversationID,
 			RequireOpen:        true,
 			ExpectOpenDirectID: &nilID,
 			ExpectHandoff:      &pending,
+			ExpectResponder:    &responder,
 			SetHandoff:         &none,
 			Events:             []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, st.Responder, false)},
-		}
+		}, conversation.HandoffReasonCanceled
 	})
 }
 
 // stateOperation runs a state change that a closed conversation and a conversation with an open
 // Direct conversation refuse. The build returns nil when the request changes nothing: the request is then
-// accepted without an event.
+// accepted without an event. A change of the handoff is published with the returned reason.
 func (h *poppyHandler) stateOperation(
 	ctx context.Context,
 	owner poppy.Owner,
 	conversationID uuid.UUID,
 	requestID string,
 	requestHash string,
-	build func(st *poppy.State) *poppy.StateChange,
+	build func(st *poppy.State) (*poppy.StateChange, conversation.HandoffReason),
 ) (*poppy.Accepted, error) {
 	if err := validateRequest(&owner, requestID, requestHash); err != nil {
 		return nil, err
@@ -89,7 +83,7 @@ func (h *poppyHandler) stateOperation(
 	}
 
 	for attempt := 0; attempt < maxCloseAttempts; attempt++ {
-		st, _, err := h.getOwned(ctx, &owner, conversationID)
+		st, cv, err := h.getOwned(ctx, &owner, conversationID)
 		if err != nil {
 			return nil, err
 		}
@@ -97,14 +91,17 @@ func (h *poppyHandler) stateOperation(
 			return nil, errWritable
 		}
 
-		change := build(st)
+		change, reason := build(st)
 		if change == nil {
 			return h.writeAccepted(ctx, &owner, conversationID, requestID, requestHash)
 		}
 
 		w := &poppy.Write{Request: newRequest(&owner, requestID, requestHash, conversationID), Self: change}
-		res, _, err := h.write(ctx, &owner, requestID, requestHash, conversationID, w)
+		res, replayed, err := h.write(ctx, &owner, requestID, requestHash, conversationID, w)
 		if err == nil {
+			if !replayed {
+				h.publishHandoff(ctx, cv, *change.SetHandoff, *change.ExpectResponder, reason)
+			}
 			return res, nil
 		}
 		if !stderrors.Is(err, dbhandler.ErrConditionFailed) {
@@ -128,7 +125,7 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 	}
 
 	for attempt := 0; attempt < maxCloseAttempts; attempt++ {
-		st, _, err := h.getOwned(ctx, &owner, conversationID)
+		st, cv, err := h.getOwned(ctx, &owner, conversationID)
 		if err != nil {
 			return nil, err
 		}
@@ -140,6 +137,10 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 		nilID := uuid.Nil
 		closed := true
 		none := poppy.HandoffNone
+		// the state events and the publish use the handoff and the responder that the write confirms.
+		handoff := st.Handoff
+		responder := st.Responder
+		var child *poppy.State
 
 		if st.IsDirect() {
 			// the parent is written first: the order of the locks is the parent, then the Direct conversation.
@@ -150,12 +151,14 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 				Events:             []*poppy.Event{{Type: poppy.EventTypeDirectClosed, ConversationID: st.ConversationID.String()}},
 			}
 			w.Self = &poppy.StateChange{
-				ConversationID: st.ConversationID,
-				RequireOpen:    true,
-				SetClosed:      &closed,
-				SetHandoff:     &none,
-				Pending:        poppy.PendingReset,
-				Events:         []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, st.Responder, true)},
+				ConversationID:  st.ConversationID,
+				RequireOpen:     true,
+				ExpectHandoff:   &handoff,
+				ExpectResponder: &responder,
+				SetClosed:       &closed,
+				SetHandoff:      &none,
+				Pending:         poppy.PendingReset,
+				Events:          []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, st.Responder, true)},
 			}
 		} else {
 			openDirectID := st.OpenDirectID
@@ -167,6 +170,8 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 				ConversationID:     st.ConversationID,
 				RequireOpen:        true,
 				ExpectOpenDirectID: &openDirectID,
+				ExpectHandoff:      &handoff,
+				ExpectResponder:    &responder,
 				SetClosed:          &closed,
 				SetHandoff:         &none,
 				SetOpenDirectID:    &nilID,
@@ -174,23 +179,31 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 				Events:             events,
 			}
 			if openDirectID != uuid.Nil {
-				child, errChild := h.db.PoppyStateGet(ctx, openDirectID)
+				var errChild error
+				child, errChild = h.db.PoppyStateGet(ctx, openDirectID)
 				if errChild != nil {
 					return nil, errors.Wrapf(errChild, "could not get the open Direct conversation")
 				}
+				childHandoff := child.Handoff
+				childResponder := child.Responder
 				w.Child = &poppy.StateChange{
-					ConversationID: openDirectID,
-					RequireOpen:    true,
-					SetClosed:      &closed,
-					SetHandoff:     &none,
-					Pending:        poppy.PendingReset,
-					Events:         []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, child.Responder, true)},
+					ConversationID:  openDirectID,
+					RequireOpen:     true,
+					ExpectHandoff:   &childHandoff,
+					ExpectResponder: &childResponder,
+					SetClosed:       &closed,
+					SetHandoff:      &none,
+					Pending:         poppy.PendingReset,
+					Events:          []*poppy.Event{poppy.NewStateEvent(poppy.HandoffNone, child.Responder, true)},
 				}
 			}
 		}
 
-		res, _, err := h.write(ctx, &owner, requestID, requestHash, conversationID, w)
+		res, replayed, err := h.write(ctx, &owner, requestID, requestHash, conversationID, w)
 		if err == nil {
+			if !replayed {
+				h.publishClosed(ctx, cv, st, child)
+			}
 			return res, nil
 		}
 		if !stderrors.Is(err, dbhandler.ErrConditionFailed) {

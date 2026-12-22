@@ -8,7 +8,7 @@
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Address - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -765,19 +765,22 @@
 <tr class="row-odd"><td><p>line</p></td>
 <td><p>Line type address. Used for LINE messaging integrations. <code class="docutils literal notranslate"><span class="pre">target</span></code> is the LINE user or channel ID.</p></td>
 </tr>
-<tr class="row-even"><td><p>sip</p></td>
+<tr class="row-even"><td><p>poppy</p></td>
+<td><p>Address of a Poppy conversation. For the company side (<code class="docutils literal notranslate"><span class="pre">self</span></code>), <code class="docutils literal notranslate"><span class="pre">target</span></code> is the Poppy configuration ID. For the user side (<code class="docutils literal notranslate"><span class="pre">peer</span></code>), <code class="docutils literal notranslate"><span class="pre">target</span></code> is the pseudonymous user ID chosen by the personal agent.</p></td>
+</tr>
+<tr class="row-odd"><td><p>sip</p></td>
 <td><p>SIP protocol address. <code class="docutils literal notranslate"><span class="pre">target</span></code> is a SIP URI (e.g., <code class="docutils literal notranslate"><span class="pre">user&#64;domain.com</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p>tel</p></td>
+<tr class="row-even"><td><p>tel</p></td>
 <td><p>Telephone number address. <code class="docutils literal notranslate"><span class="pre">target</span></code> must be in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>).</p></td>
 </tr>
-<tr class="row-even"><td><p>webchat</p></td>
+<tr class="row-odd"><td><p>webchat</p></td>
 <td><p>Address for a webchat widget (the customer/agent side of a webchat conversation). <code class="docutils literal notranslate"><span class="pre">target</span></code> is the webchat widget’s UUID.</p></td>
 </tr>
-<tr class="row-odd"><td><p>web_session</p></td>
+<tr class="row-even"><td><p>web_session</p></td>
 <td><p>Address for a webchat visitor session (the visitor side of a webchat conversation). <code class="docutils literal notranslate"><span class="pre">target</span></code> is the webchat session’s UUID – the visitor’s continuity token.</p></td>
 </tr>
-<tr class="row-even"><td><p>whatsapp</p></td>
+<tr class="row-odd"><td><p>whatsapp</p></td>
 <td><p>Address for a WhatsApp conversation. <code class="docutils literal notranslate"><span class="pre">target</span></code> is the WhatsApp phone number.</p></td>
 </tr>
 </tbody>

@@ -100,6 +100,8 @@ VoIPBin supports multiple communication channels within a single conversation.
      - KakaoTalk counseling talk (text messages in an open counseling session)
    * - webchat
      - Conversations originating from an embedded webchat widget session
+   * - poppy
+     - Conversations started by a personal agent through a :ref:`Poppy <poppy-conversations>`
 
 
 **Channel Selection**
@@ -504,6 +506,8 @@ VoIPBin sends webhook events for conversation activities.
      - Message status or content updated
    * - conversation_message_deleted
      - Message deleted from conversation
+   * - conversation_handoff_updated
+     - The request for a person or the responder of a ``poppy`` conversation changed
 
 
 
