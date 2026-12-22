@@ -349,11 +349,11 @@ func Test_PoppyConversationEventStream_end(t *testing.T) {
 
 	t.Run("nothing is written when a read returns past the end", func(t *testing.T) {
 		h, mockReq := setup(t)
-		h.poppyStreamSettings.lifetime = 30 * time.Millisecond
+		h.poppyStreamSettings.lifetime = 500 * time.Millisecond
 		gomock.InOrder(
 			anyRead(mockReq).Return(idleList(), nil),
 			anyRead(mockReq).DoAndReturn(func(context.Context, cvpoppy.Owner, uuid.UUID, string, int) (*cvpoppy.EventList, error) {
-				time.Sleep(60 * time.Millisecond)
+				time.Sleep(time.Second)
 				return streamList("late", false, false, false, "late"), nil
 			}),
 		)
