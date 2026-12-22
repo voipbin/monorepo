@@ -2,6 +2,7 @@ package servicehandler
 
 import (
 	"context"
+	"fmt"
 	"testing"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
@@ -12,6 +13,7 @@ import (
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
+	csaccesskey "monorepo/bin-customer-manager/models/accesskey"
 
 	"github.com/gofrs/uuid"
 )
@@ -350,4 +352,127 @@ func Test_AgentUpdatePermission_h2(t *testing.T) {
 			wantRes: res.ConvertWebhookMessage(),
 		},
 	})
+}
+
+func Test_AgentChange_projectTarget(t *testing.T) {
+	selfID := uuid.FromStringOrNil("11111111-0000-0000-0000-0000000000a1")
+	admin := h2AgentIdentity(h2CustomerID, amagent.PermissionCustomerAdmin)
+	manager := h2AgentIdentity(h2CustomerID, amagent.PermissionCustomerManager)
+	accesskey := auth.NewAccesskeyIdentity(&csaccesskey.Accesskey{CustomerID: h2CustomerID})
+	delegate := auth.NewDelegateIdentity(&auth.DelegateScope{CustomerID: h2CustomerID})
+	superAdmin := h2AgentIdentity(h2CustomerID, amagent.PermissionProjectSuperAdmin)
+
+	type op struct {
+		name string
+		call func(ctx context.Context, h *serviceHandler, a *auth.AuthIdentity, id uuid.UUID) (any, error)
+		rpc  func(ctx context.Context, req *requesthandler.MockRequestHandler, id uuid.UUID, res *amagent.Agent)
+	}
+	password := op{
+		name: "password",
+		call: func(ctx context.Context, h *serviceHandler, a *auth.AuthIdentity, id uuid.UUID) (any, error) {
+			return h.AgentUpdatePassword(ctx, a, id, "newpw")
+		},
+		rpc: func(ctx context.Context, req *requesthandler.MockRequestHandler, id uuid.UUID, res *amagent.Agent) {
+			req.EXPECT().AgentV1AgentUpdatePassword(ctx, 30000, id, "newpw").Return(res, nil)
+		},
+	}
+	deletion := op{
+		name: "delete",
+		call: func(ctx context.Context, h *serviceHandler, a *auth.AuthIdentity, id uuid.UUID) (any, error) {
+			return h.AgentDelete(ctx, a, id)
+		},
+		rpc: func(ctx context.Context, req *requesthandler.MockRequestHandler, id uuid.UUID, res *amagent.Agent) {
+			req.EXPECT().AgentV1AgentDelete(ctx, id).Return(res, nil)
+		},
+	}
+	permissionTo := func(p amagent.Permission) op {
+		return op{
+			name: fmt.Sprintf("permission to %d", p),
+			call: func(ctx context.Context, h *serviceHandler, a *auth.AuthIdentity, id uuid.UUID) (any, error) {
+				return h.AgentUpdatePermission(ctx, a, id, p)
+			},
+			rpc: func(ctx context.Context, req *requesthandler.MockRequestHandler, id uuid.UUID, res *amagent.Agent) {
+				req.EXPECT().AgentV1AgentUpdatePermission(ctx, id, p).Return(res, nil)
+			},
+		}
+	}
+	ops := []op{password, deletion, permissionTo(amagent.PermissionCustomerAgent), permissionTo(amagent.PermissionCustomerAdmin)}
+
+	// makeCase returns a case for one caller, operation and target. A denied case sets no change RPC expectation.
+	makeCase := func(name string, a *auth.AuthIdentity, o op, id uuid.UUID, targetPermission amagent.Permission, allowed bool) h2Case {
+		target := &amagent.Agent{
+			Identity:   commonidentity.Identity{ID: id, CustomerID: h2CustomerID},
+			Permission: targetPermission,
+		}
+		res := h2Case{
+			name: fmt.Sprintf("%s %s target %d", name, o.name, targetPermission),
+			setup: func(ctx context.Context, req *requesthandler.MockRequestHandler, _ *utilhandler.MockUtilHandler, _ *dbhandler.MockDBHandler) {
+				req.EXPECT().AgentV1AgentGet(ctx, id).Return(target, nil)
+				if allowed {
+					o.rpc(ctx, req, id, target)
+				}
+			},
+			call: func(ctx context.Context, h *serviceHandler) (any, error) {
+				return o.call(ctx, h, a, id)
+			},
+		}
+		if allowed {
+			res.wantRes = target.ConvertWebhookMessage()
+		} else {
+			res.wantErr = serviceerrors.ErrPermissionDenied
+		}
+		return res
+	}
+
+	callers := []struct {
+		name string
+		a    *auth.AuthIdentity
+	}{
+		{"customer admin", admin},
+		{"customer manager", manager},
+		{"accesskey", accesskey},
+		{"delegate", delegate},
+	}
+
+	cases := []h2Case{}
+	for _, o := range ops {
+		for _, target := range []amagent.Permission{1, 2, 15, 33} {
+			for _, c := range callers {
+				cases = append(cases, makeCase(c.name, c.a, o, h2TargetAgentID, target, false))
+			}
+			cases = append(cases, makeCase("project super admin", superAdmin, o, h2TargetAgentID, target, true))
+		}
+		for _, target := range []amagent.Permission{amagent.PermissionNone, amagent.PermissionCustomerAgent, amagent.PermissionCustomerAdmin, amagent.PermissionCustomerAll} {
+			for _, c := range callers {
+				cases = append(cases, makeCase(c.name, c.a, o, h2TargetAgentID, target, true))
+			}
+		}
+	}
+
+	// own account
+	for _, own := range []amagent.Permission{33, 34} {
+		self := h2AgentIdentity(h2CustomerID, own)
+		cases = append(cases, makeCase("self", self, password, selfID, own, true))
+	}
+	for _, own := range []amagent.Permission{2, 18} {
+		self := h2AgentIdentity(h2CustomerID, own)
+		cases = append(cases, makeCase("self without customer admin", self, password, selfID, own, false))
+	}
+	self := h2AgentIdentity(h2CustomerID, 34)
+	cases = append(cases,
+		makeCase("self without project permission", self, deletion, selfID, 34, false),
+		makeCase("self without project permission", self, permissionTo(amagent.PermissionCustomerAdmin), selfID, 34, false),
+		h2Case{
+			name: "service agent own password",
+			setup: func(ctx context.Context, req *requesthandler.MockRequestHandler, _ *utilhandler.MockUtilHandler, _ *dbhandler.MockDBHandler) {
+				req.EXPECT().AgentV1AgentUpdatePassword(ctx, 30000, selfID, "newpw").Return(h2TargetAgent(h2CustomerID), nil)
+			},
+			call: func(ctx context.Context, h *serviceHandler) (any, error) {
+				return h.ServiceAgentMeUpdatePassword(ctx, self, "newpw")
+			},
+			wantRes: h2TargetAgent(h2CustomerID).ConvertWebhookMessage(),
+		},
+	)
+
+	h2RunCases(t, cases)
 }
