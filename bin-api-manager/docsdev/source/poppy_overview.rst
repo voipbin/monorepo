@@ -116,5 +116,9 @@ Besides the common errors, these reasons are returned:
 * ``INVALID_FLOW_ID`` (400): a flow id is not a UUID.
 * ``SLUG_NOT_CHANGEABLE`` (400): the update body contains a ``slug`` key.
 * ``POPPY_NAME_INVALID``, ``POPPY_SLUG_INVALID``, ``POPPY_SLUG_RESERVED``, ``POPPY_ORGANIZATION_NAME_INVALID``, ``POPPY_AGENT_DESCRIPTION_INVALID``, ``POPPY_DOMAINS_INVALID``, ``POPPY_STATUS_INVALID``, ``POPPY_BLOCKED_CLIENT_IDS_INVALID`` (400): the value of the named field is not accepted.
+* ``POPPY_SIGN_IN_SOURCE_INVALID``, ``POPPY_SIGN_IN_SOURCE_REQUIRED``, ``POPPY_SIGN_IN_SCOPES_INVALID``, ``POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID`` (400): a sign-in setting is not accepted, or sign-in would be on without a source number.
+* ``SOURCE_NOT_OWNED`` (400): the source number is not an active number of your own.
+* ``POPPY_SIGN_IN_NOT_CONFIGURED`` (409): sign-in is not available on this deployment, so it can not be turned on.
+* ``POPPY_UPDATE_CONFLICT`` (503): the Poppy was changed at the same time. Send the request again.
 * ``POPPY_PAGE_TOKEN_INVALID`` (400): the ``page_token`` is not a valid timestamp.
 * ``POPPY_SLUG_ALREADY_EXISTS`` (409): the slug is taken.
