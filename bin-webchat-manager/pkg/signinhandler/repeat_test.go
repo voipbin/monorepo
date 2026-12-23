@@ -112,9 +112,11 @@ func Test_refreshRepeatRevokes(t *testing.T) {
 				t.Fatalf("could not rotate. err: %v", err)
 			}
 			tt.setup(t, f, first, second)
+			delta := reuseDelta()
 
 			_, err = f.rotate(first.RefreshToken)
 			checkReason(t, err, reasonInvalidGrant)
+			expectReuse(t, delta(), 0, 0, 1)
 			if !f.revoked(t, first) {
 				t.Errorf("The grant was not revoked.")
 			}

@@ -45,7 +45,9 @@ Device decline is counted when the storage accepts it; if the storage records it
 it is not counted.
 
 `note="try_again"` marks a page after a step that got no answer: an approval, a decline or the resend
-of a code. When the lookup of an earlier approval gets no answer the page is `screen="try_again"`. `poppy_sign_in_total{result="failed"}` counts the approvals and declines among them.
+of a code. When the service has to look up an earlier approval and the lookup gets no answer, the page is
+`screen="code"` with `note="try_again"` after the code was submitted again, and `screen="try_again"`
+after a decline. `poppy_sign_in_total{result="failed"}` counts the approvals and declines among them.
 
 A Device approval that the storage recorded without answering is counted `approved` only if the user
 submits again and the service finds the recorded approval.

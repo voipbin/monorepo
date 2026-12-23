@@ -68,7 +68,7 @@ Metrics are exposed on the configured listen address (default `:2112/metrics`).
 | `api_manager_poppy_sms_limit_total` | Counter | `limit` | Sends a limit refused: `resend`, `phone_hour`, `phone_day`, `address_hour`, `address_day`, `config_day`, `flow` |
 | `api_manager_poppy_sign_in_page_total` | Counter | `mode`, `screen`, `error`, `note` | Sign-in pages served, reloads included |
 | `api_manager_poppy_sign_in_flow_total` | Counter | `mode` | Sign-in flows started |
-| `api_manager_poppy_sign_in_total` | Counter | `mode`, `result` | `approved`, `declined`, `failed` (the storage did not answer the decision) |
+| `api_manager_poppy_sign_in_total` | Counter | `mode`, `result` | `approved`, `declined`, `failed` (the storage did not answer the decision, or refused it for no known reason) |
 | `api_manager_poppy_token_total` | Counter | `grant_type`, `result` | Answers of the token endpoint: `issued`, an OAuth error code or `error` |
 | `api_manager_poppy_device_authorization_total` | Counter | `result` | Answers of the device authorization endpoint |
 | `api_manager_poppy_request_auth_total` | Counter | `result` | Checks of the personal agent of conversation requests |
