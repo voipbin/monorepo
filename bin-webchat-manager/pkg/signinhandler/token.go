@@ -90,6 +90,11 @@ func (h *signinHandler) exchange(ctx context.Context, e *dbhandler.SigninExchang
 		if e.KeepGrantOnReuse {
 			return nil, errItemUsed
 		}
+		item := reuseDeviceCode
+		if len(e.AuthorizationCodeHash) > 0 {
+			item = reuseAuthorizationCode
+		}
+		promTokenReuseTotal.WithLabelValues(item).Inc()
 		logrus.WithFields(logrus.Fields{"func": "exchange", "grant_id": g.ID}).Info("A single use item was used again. Revoked the grant.")
 		return nil, errInvalidGrant()
 	default:
@@ -112,7 +117,8 @@ func (h *signinHandler) exchange(ctx context.Context, e *dbhandler.SigninExchang
 }
 
 // revokeReused revokes the grant of an item that was used before and returns the refusal.
-func (h *signinHandler) revokeReused(ctx context.Context, grantID uuid.UUID) error {
+func (h *signinHandler) revokeReused(ctx context.Context, grantID uuid.UUID, item string) error {
+	promTokenReuseTotal.WithLabelValues(item).Inc()
 	logrus.WithFields(logrus.Fields{"func": "revokeReused", "grant_id": grantID}).Info("A single use item was used again. Revoking the grant.")
 	if err := h.db.SigninGrantRevoke(ctx, grantID); err != nil {
 		return fmt.Errorf("could not revoke the grant. err: %w", err)
@@ -209,7 +215,7 @@ func (h *signinHandler) AuthorizationCodeRedeem(ctx context.Context, poppyID uui
 		return nil, errInvalidGrant()
 	}
 	if c.TMUsed != nil {
-		return nil, h.revokeReused(ctx, g.ID)
+		return nil, h.revokeReused(ctx, g.ID, reuseAuthorizationCode)
 	}
 	if h.isPast(c.TMExpire) || !h.isLive(g) {
 		return nil, errInvalidGrant()
@@ -345,18 +351,18 @@ func (h *signinHandler) repeatRotation(
 ) (*signin.TokenGrant, error) {
 	now := h.utilHandler.TimeNow()
 	if len(rt.SuccessorSeed) == 0 || now.Sub(*rt.TMUsed) > signin.RefreshRepeatWindow {
-		return nil, h.revokeReused(ctx, g.ID)
+		return nil, h.revokeReused(ctx, g.ID, reuseRefreshToken)
 	}
 
 	successor := successorToken(rt.SuccessorSeed, refreshToken)
 	next, err := h.db.SigninRefreshTokenGet(ctx, hash(successor))
 	if errors.Is(err, dbhandler.ErrNotFound) {
-		return nil, h.revokeReused(ctx, g.ID)
+		return nil, h.revokeReused(ctx, g.ID, reuseRefreshToken)
 	} else if err != nil {
 		return nil, fmt.Errorf("could not get the successor of the refresh token. err: %w", err)
 	}
 	if next.GrantID != g.ID || next.TMUsed != nil {
-		return nil, h.revokeReused(ctx, g.ID)
+		return nil, h.revokeReused(ctx, g.ID, reuseRefreshToken)
 	}
 	// the expiry of the successor counts: the used token may have expired since its rotation
 	if h.isPast(next.TMExpire) || !h.isLive(g) {

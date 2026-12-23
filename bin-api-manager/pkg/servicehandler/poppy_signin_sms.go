@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/poppymetrics"
 	commonaddress "monorepo/bin-common-handler/models/address"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 
@@ -41,6 +42,16 @@ const (
 	poppyLimitAddressDay
 	poppyLimitConfigDay
 )
+
+// the metric label of each limit of one send
+var poppyLimitNames = [...]string{
+	poppyLimitResend:      poppymetrics.LimitResend,
+	poppyLimitPhoneHour:   poppymetrics.LimitPhoneHour,
+	poppyLimitPhoneDay:    poppymetrics.LimitPhoneDay,
+	poppyLimitAddressHour: poppymetrics.LimitAddressHour,
+	poppyLimitAddressDay:  poppymetrics.LimitAddressDay,
+	poppyLimitConfigDay:   poppymetrics.LimitConfigDay,
+}
 
 // reasons of the message service that say that the destination can not be texted
 var poppyDestinationReasons = []string{"DESTINATION_NOT_WHITELISTED", "DESTINATION_TYPE_INVALID", "DESTINATION_INVALID"}
@@ -148,7 +159,7 @@ func (h *serviceHandler) poppyTakeSendLease(ctx context.Context, f *poppySignInF
 // code and its tries are stored together only after the send succeeded: a code always belongs to
 // the number that received it.
 func (h *serviceHandler) poppySend(ctx context.Context, f *poppySignInFlow, typed string, resend bool) (*poppy.Page, error) {
-	log := logrus.WithFields(logrus.Fields{"func": "poppySend", "poppy_id": f.env.p.ID})
+	log := logrus.WithFields(logrus.Fields{"func": "poppySend", "poppy_id": f.env.p.ID, "client_id": f.flow.ClientID})
 
 	phone := poppyNormalizePhone(typed)
 	if !wcpoppy.IsPhoneNumber(phone) {
@@ -156,6 +167,8 @@ func (h *serviceHandler) poppySend(ctx context.Context, f *poppySignInFlow, type
 	}
 
 	if f.flow.CodesSent >= poppyCodesPerFlow {
+		poppymetrics.SMSLimit(poppymetrics.LimitFlow)
+		log.Infof("A limit refused the sign-in code. limit: %s", poppymetrics.LimitFlow)
 		return h.poppyNoMoreCodes(f), nil
 	}
 
@@ -167,12 +180,16 @@ func (h *serviceHandler) poppySend(ctx context.Context, f *poppySignInFlow, type
 	limits := h.poppySendLimits(f, phone)
 	refused, wait, err := h.poppyReserve(ctx, limits...)
 	if err != nil {
+		poppymetrics.SMSSend(poppymetrics.SMSLimitUnavailable)
+		log.Infof("Did not send the sign-in code. result: %s", poppymetrics.SMSLimitUnavailable)
 		if errRelease := release(true, nil); errRelease != nil {
 			return nil, errRelease
 		}
 		return f.withReturn(f.page(poppy.ScreenCantSend)), nil
 	}
 	if refused >= 0 {
+		poppymetrics.SMSLimit(poppyLimitNames[refused])
+		log.Infof("A limit refused the sign-in code. limit: %s", poppyLimitNames[refused])
 		if errRelease := release(true, nil); errRelease != nil {
 			return nil, errRelease
 		}
@@ -193,9 +210,13 @@ func (h *serviceHandler) poppySend(ctx context.Context, f *poppySignInFlow, type
 	)
 	if errSend != nil {
 		reason := poppyReason(errSend)
-		log.Infof("Could not send the sign-in code. reason: %s", reason)
-
 		refusedNumber := slices.Contains(poppyDestinationReasons, reason)
+		result := poppymetrics.SMSFailed
+		if refusedNumber {
+			result = poppymetrics.SMSRefusedNumber
+		}
+		poppymetrics.SMSSend(result)
+		log.Infof("Could not send the sign-in code. result: %s, reason: %s", result, reason)
 		if refusedNumber {
 			h.poppyReleaseNumber(ctx, limits)
 		}
@@ -208,6 +229,9 @@ func (h *serviceHandler) poppySend(ctx context.Context, f *poppySignInFlow, type
 
 		return h.poppyFailedSend(f, resend), nil
 	}
+
+	poppymetrics.SMSSend(poppymetrics.SMSSent)
+	log.Infof("Sent the sign-in code.")
 
 	if err := release(false, func(flow *poppy.Flow) {
 		flow.Step = poppy.FlowStepCode

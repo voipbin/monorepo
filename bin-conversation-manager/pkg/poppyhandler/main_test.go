@@ -126,6 +126,13 @@ func assertVoipbinError(t *testing.T, err error, reason string) *cerrors.Voipbin
 }
 
 func Test_Create(t *testing.T) {
+	main, direct, user := conversationDelta(t, "main"), conversationDelta(t, "direct"), messageDelta(t, "user", "agent")
+	defer func() {
+		expectCounted(t, main, 1)
+		expectCounted(t, direct, 0)
+		expectCounted(t, user, 1)
+	}()
+
 	e := newTestEnv(t)
 	owner := testOwner()
 	var w *poppy.Write
@@ -235,6 +242,12 @@ func Test_Create_invalid(t *testing.T) {
 }
 
 func Test_Create_replay(t *testing.T) {
+	main, user := conversationDelta(t, "main"), messageDelta(t, "user", "agent")
+	defer func() {
+		expectCounted(t, main, 0)
+		expectCounted(t, user, 0)
+	}()
+
 	owner := testOwner()
 
 	t.Run("same request replays the first response", func(t *testing.T) {
@@ -275,6 +288,12 @@ func Test_Create_direct(t *testing.T) {
 	owner := testOwner()
 
 	t.Run("opens a Direct conversation", func(t *testing.T) {
+		main, direct := conversationDelta(t, "main"), conversationDelta(t, "direct")
+		defer func() {
+			expectCounted(t, main, 0)
+			expectCounted(t, direct, 1)
+		}()
+
 		e := newTestEnv(t)
 		parent := testState(testConvID)
 		e.expectOwned(parent)
@@ -386,6 +405,9 @@ func Test_MessageCreate(t *testing.T) {
 	owner := testOwner()
 
 	t.Run("a message that triggers the flow", func(t *testing.T) {
+		user := messageDelta(t, "user", "agent")
+		defer func() { expectCounted(t, user, 1) }()
+
 		e := newTestEnv(t)
 		e.expectOwned(testState(testConvID))
 		e.expectNewRequest()
@@ -406,6 +428,9 @@ func Test_MessageCreate(t *testing.T) {
 	})
 
 	t.Run("a context only message is an event only", func(t *testing.T) {
+		user := messageDelta(t, "user", "agent")
+		defer func() { expectCounted(t, user, 1) }()
+
 		e := newTestEnv(t)
 		e.expectOwned(testState(testConvID))
 		e.expectNewRequest()
@@ -436,6 +461,9 @@ func Test_MessageCreate(t *testing.T) {
 	})
 
 	t.Run("a replay runs no flow", func(t *testing.T) {
+		user := messageDelta(t, "user", "agent")
+		defer func() { expectCounted(t, user, 0) }()
+
 		e := newTestEnv(t)
 		e.db.EXPECT().PoppyRequestGet(gomock.Any(), owner.Hash(), "req2").Return(&poppy.Request{RequestHash: "h2", ConversationID: testConvID}, nil)
 		e.expectReplayedState()
@@ -1031,6 +1059,10 @@ func Test_MessageCreate_responder(t *testing.T) {
 
 func Test_HandoffExpire(t *testing.T) {
 	ids := []uuid.UUID{testConvID, testDirectID, uuid.FromStringOrNil("33333333-0000-0000-0000-000000000003"), uuid.FromStringOrNil("33333333-0000-0000-0000-000000000004")}
+
+	// only the expiry that was written is counted
+	company := messageDelta(t, "company", "agent")
+	defer func() { expectCounted(t, company, 1) }()
 
 	e := newTestEnv(t)
 	before := time.Now().UTC().Add(-poppy.HandoffTimeout)

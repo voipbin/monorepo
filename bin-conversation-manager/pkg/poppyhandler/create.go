@@ -20,6 +20,7 @@ import (
 	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
 	"monorepo/bin-conversation-manager/pkg/messagehandler"
+	"monorepo/bin-conversation-manager/pkg/poppymetrics"
 )
 
 // columnMaxChars is the length of the varchar(255) columns that hold the request id and the name.
@@ -174,6 +175,8 @@ func (h *poppyHandler) Create(
 		if replayed {
 			return res, nil
 		}
+		poppymetrics.ConversationCreated(parentID != uuid.Nil)
+		poppymetrics.Message(poppy.RoleUser, msg.Author)
 
 		// the request is committed: a failure after this point is logged and the request is accepted.
 		created, errGet := h.db.ConversationGet(ctx, id)
@@ -282,6 +285,10 @@ func (h *poppyHandler) MessageCreate(
 				continue
 			}
 			return nil, errors.Wrapf(err, "could not add the message")
+		}
+
+		if !replayed {
+			poppymetrics.Message(poppy.RoleUser, msg.Author)
 		}
 
 		if trigger && !replayed {

@@ -17,6 +17,7 @@ import (
 	"monorepo/bin-conversation-manager/models/message"
 	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/poppymetrics"
 )
 
 // maxPoppyWriteAttempts is the number of times a write is decided again after the state changed.
@@ -69,6 +70,11 @@ func (h *messageHandler) sendPoppy(ctx context.Context, cv *conversation.Convers
 		}
 		// the state changed after it was read: read it again and decide again.
 	}
+	author := &poppy.Author{Type: poppy.AuthorTypeAgent}
+	if agentID != uuid.Nil {
+		author.Type = poppy.AuthorTypeHuman
+	}
+	poppymetrics.Message(poppy.RoleCompany, author)
 
 	res, err := h.db.MessageGet(ctx, messageID)
 	if err != nil {

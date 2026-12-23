@@ -78,8 +78,10 @@ func (h *poppyHandler) checkAndStore(ctx context.Context, p *poppy.Poppy, issuer
 
 	domains, status, err := h.checkDomains(ctx, p, issuer)
 	if err != nil {
+		promDomainCheckTotal.WithLabelValues(domainCheckResultError).Inc()
 		return nil, false, err
 	}
+	promDomainCheckTotal.WithLabelValues(string(status)).Inc()
 
 	stored, err := h.db.PoppyUpdateDomainCheck(ctx, p.ID, p.TMUpdate, status, checkedAt)
 	if err != nil {

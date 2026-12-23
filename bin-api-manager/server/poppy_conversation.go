@@ -178,7 +178,7 @@ func (h *PoppyPublicServer) GetConversationEvents(c *gin.Context) {
 	idParam := c.Param("id")
 	path := "/" + idParam + "/events"
 
-	access, err := h.serviceHandler.PoppyConversationAccess(c.Request.Context(), slug, poppySessionInput(c, http.MethodGet, path))
+	access, err := h.poppyAccess(c, slug, poppySessionInput(c, http.MethodGet, path))
 	if err != nil {
 		abortPoppy(c, err)
 		return
@@ -231,7 +231,7 @@ func (h *PoppyPublicServer) poppyPrepare(c *gin.Context, suffix string, create b
 		routeSuffix = "/" + idParam + suffix
 	}
 
-	access, err := h.serviceHandler.PoppyConversationAccess(c.Request.Context(), slug, poppySessionInput(c, http.MethodPost, routeSuffix))
+	access, err := h.poppyAccess(c, slug, poppySessionInput(c, http.MethodPost, routeSuffix))
 	if err != nil {
 		abortPoppy(c, err)
 		return nil, false

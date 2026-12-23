@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/poppymetrics"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	wcsignin "monorepo/bin-webchat-manager/models/signin"
 
@@ -261,6 +262,7 @@ func (h *serviceHandler) poppyDeviceUsed(ctx context.Context, f *poppySignInFlow
 	case poppyReason(err) == poppyReasonUnauthorizedClient:
 		return h.poppyEnd(ctx, f, poppy.ScreenAgentBlocked), nil
 	case err != nil:
+		poppymetrics.SignIn(true, poppymetrics.SignInFailed)
 		return nil, fmt.Errorf("could not look up the user code: %w", err)
 	case request != nil && (request.Status == wcsignin.DeviceCodeStatusApproved || request.Status == wcsignin.DeviceCodeStatusConsumed):
 		return h.poppyDone(ctx, f, "")
@@ -292,6 +294,7 @@ func (h *serviceHandler) poppyApproveDevice(ctx context.Context, f *poppySignInF
 		}
 	}
 	if err != nil || res == nil {
+		poppymetrics.SignIn(true, poppymetrics.SignInFailed)
 		return h.poppyApprovalFailed(ctx, f, err)
 	}
 
@@ -303,11 +306,13 @@ func (h *serviceHandler) poppyDeclineDevice(ctx context.Context, f *poppySignInF
 	_, err := h.reqHandler.WebchatV1PoppyDeviceCodeDeny(ctx, f.env.p.ID, f.flow.UserCode)
 	switch {
 	case err == nil:
+		poppymetrics.SignIn(true, poppymetrics.SignInDeclined)
 	case poppyReason(err) == poppyReasonUserCodeNotFound && f.flow.ApproveUnanswered:
 		return h.poppyDeviceUsed(ctx, f)
 	case poppyReason(err) == poppyReasonUserCodeNotFound:
 		return h.poppyEnd(ctx, f, poppy.ScreenAlreadyUsed), nil
 	default:
+		poppymetrics.SignIn(true, poppymetrics.SignInFailed)
 		logrus.WithFields(logrus.Fields{"func": "poppyDeclineDevice", "poppy_id": f.env.p.ID}).Errorf("Could not deny the request. err: %v", err)
 		res := h.poppyCurrent(f)
 		res.Note = poppy.PageNoteTryAgain

@@ -58,6 +58,8 @@ Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metri
 | `account_create_total` | Counter | — | Messaging platform accounts created |
 | `receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
 | `receive_subscribe_event_process_time` | Histogram | `publisher`, `type` | Event processing latency |
+| `conversation_manager_poppy_conversation_total` | Counter | `kind` | Created Poppy conversations: `main`, `direct` |
+| `conversation_manager_poppy_message_total` | Counter | `role`, `author` | Stored messages of Poppy conversations: `user` or `company`, `agent` or `human` |
 
 ## CLI Tool: conversation-control
 

@@ -64,6 +64,18 @@ Metrics are exposed on the configured listen address (default `:2112/metrics`).
 | `api_manager_builder_circuit_open_total` | Counter | - | Assistant builder chat requests refused because the circuit to ai-manager was open (chat only; a refused status check is shown as available=false and is not counted here) |
 | `api_manager_flow_builder_timeout_total` | Counter | - | Flow builder requests that ended with a deadline. Same measurement as `api_manager_builder_timeout_total` (the 55 second RPC wait; a cancel is not counted), kept as a separate series so the two builders can be told apart |
 | `api_manager_flow_builder_circuit_open_total` | Counter | - | Flow builder chat requests refused because the circuit to ai-manager was open. The circuit is per RPC queue, so it is shared with every other ai-manager RPC, the Assistant builder included |
+| `api_manager_poppy_sms_send_total` | Counter | `result` | Attempts to send a Poppy sign-in code: `sent` (accepted by the message service), `refused_number`, `failed`, `limit_unavailable` |
+| `api_manager_poppy_sms_limit_total` | Counter | `limit` | Sends a limit refused: `resend`, `phone_hour`, `phone_day`, `address_hour`, `address_day`, `config_day`, `flow` |
+| `api_manager_poppy_sign_in_page_total` | Counter | `mode`, `screen`, `error`, `note` | Sign-in pages served, reloads included |
+| `api_manager_poppy_sign_in_flow_total` | Counter | `mode` | Sign-in flows started |
+| `api_manager_poppy_sign_in_total` | Counter | `mode`, `result` | `approved`, `declined`, `failed` (the storage did not answer the decision) |
+| `api_manager_poppy_token_total` | Counter | `grant_type`, `result` | Answers of the token endpoint: `issued`, an OAuth error code or `error` |
+| `api_manager_poppy_device_authorization_total` | Counter | `result` | Answers of the device authorization endpoint |
+| `api_manager_poppy_request_auth_total` | Counter | `result` | Checks of the personal agent of conversation requests |
+| `api_manager_poppy_event_streams_open` | Gauge | - | Open Poppy event streams of the process |
+| `api_manager_poppy_event_stream_rejected_total` | Counter | `reason` | Requests for an event stream that got none: `limit`, `stopping` |
+
+The Poppy metrics and the logs that give numbers per configuration or agent are described in [plans/2026-12-23-poppy-metrics-design.md](plans/2026-12-23-poppy-metrics-design.md).
 
 Note: an HTTP request-latency histogram and a WebSocket-connection-count gauge were previously (incorrectly) documented here; neither is registered anywhere in `bin-api-manager` and both have been removed from this table.
 

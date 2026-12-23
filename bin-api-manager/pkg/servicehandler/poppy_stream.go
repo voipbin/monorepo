@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/poppymetrics"
 	cvpoppy "monorepo/bin-conversation-manager/models/poppy"
 
 	"github.com/gofrs/uuid"
@@ -94,9 +95,11 @@ func (r *poppyStreams) acquire(s poppyStreamSettings, clientID string, conversat
 	r.init()
 
 	if r.stopping {
+		poppymetrics.StreamRejected(poppymetrics.StreamRejectedStopping)
 		return nil, nil, poppy.ErrStreamStopping
 	}
 	if r.total >= s.limit || r.perClient[clientID] >= s.limitPerClient || r.perConversation[conversationID] >= s.limitPerConversation {
+		poppymetrics.StreamRejected(poppymetrics.StreamRejectedLimit)
 		return nil, nil, poppy.ErrStreamLimit
 	}
 
@@ -104,6 +107,7 @@ func (r *poppyStreams) acquire(s poppyStreamSettings, clientID string, conversat
 	r.perClient[clientID]++
 	r.perConversation[conversationID]++
 	r.group.Add(1)
+	poppymetrics.StreamOpened()
 
 	release := func() {
 		r.mu.Lock()
@@ -118,6 +122,7 @@ func (r *poppyStreams) acquire(s poppyStreamSettings, clientID string, conversat
 		if r.perConversation[conversationID] <= 0 {
 			delete(r.perConversation, conversationID)
 		}
+		poppymetrics.StreamClosed()
 		r.group.Done()
 	}
 
