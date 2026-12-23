@@ -671,15 +671,15 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> Low – two read-only download endpoints for the management API, and the public routes. They take no VoIPBin credentials.</p></li>
+<li><p><strong>Complexity:</strong> Low – two read-only download endpoints for the management API, which need a token, and the public routes, which take no VoIPBin credentials (the public document route among them).</p></li>
 <li><p><strong>Cost:</strong> No charge.</p></li>
 <li><p><strong>Async:</strong> All operations are synchronous.</p></li>
 </ul>
 </div>
-<p>This page describes how to get the two documents you publish for a Poppy, and which public routes VoIPBin serves for it. Create the Poppy first (see <a class="reference internal" href="poppy_overview.html#poppy-overview"><span class="std std-ref">Poppy overview</span></a>).</p>
+<p>This page describes how to publish the two documents of a Poppy, by downloading them or through a proxy, and which public routes VoIPBin serves for it. Create the Poppy first (see <a class="reference internal" href="poppy_overview.html#poppy-overview"><span class="std std-ref">Poppy overview</span></a>).</p>
 <section id="download-the-documents">
 <h2>Download the documents<a class="headerlink" href="#download-the-documents" title="Link to this heading">¶</a></h2>
-<p>For every domain of a Poppy, VoIPBin generates the two documents you publish on that domain. The documents contain the issuer address of the Poppy and the organization details you configured. Download them and publish them unchanged.</p>
+<p>For every domain of a Poppy, VoIPBin generates the two documents you publish on that domain. The documents contain the issuer address of the Poppy and the organization details you configured. Download them and publish them unchanged, or let a proxy on the domain fetch them (see <a class="reference internal" href="#poppy-publishing-proxy"><span class="std std-ref">below</span></a>).</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents?token=&lt;your-token&gt;&#39;
 
 {
@@ -704,9 +704,71 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">INVALID_REQUEST_PARAMETER</span></code> (400): the <code class="docutils literal notranslate"><span class="pre">id</span></code> is not a UUID, the <code class="docutils literal notranslate"><span class="pre">name</span></code> is not one of the two names, or the <code class="docutils literal notranslate"><span class="pre">domain</span></code> is longer than 253 characters.</p></li>
 </ul>
 </section>
+<section id="serve-the-documents-through-a-proxy">
+<span id="poppy-publishing-proxy"></span><h2>Serve the documents through a proxy<a class="headerlink" href="#serve-the-documents-through-a-proxy" title="Link to this heading">¶</a></h2>
+<p>Instead of publishing downloaded copies, the web server of your domain can fetch each document from VoIPBin when it is asked for. What you save on the Poppy is then served without publishing again.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GET</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="o">/</span><span class="n">poppies</span><span class="o">/</span><span class="p">{</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">domains</span><span class="o">/</span><span class="p">{</span><span class="n">domain</span><span class="p">}</span><span class="o">/</span><span class="n">documents</span><span class="o">/</span><span class="p">{</span><span class="n">name</span><span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">{id}</span></code> is the <code class="docutils literal notranslate"><span class="pre">id</span></code> of the Poppy (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/poppies</span></code>), in lowercase with hyphens. It is not the slug.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{domain}</span></code> is one of the <code class="docutils literal notranslate"><span class="pre">domains</span></code> of the Poppy.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">{name}</span></code> is <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> or <code class="docutils literal notranslate"><span class="pre">oauth-protected-resource</span></code>.</p></li>
+</ul>
+<p>The route takes no credentials. It answers <code class="docutils literal notranslate"><span class="pre">200</span></code> with the same bytes and <code class="docutils literal notranslate"><span class="pre">Content-Type</span></code> as the download above, without <code class="docutils literal notranslate"><span class="pre">Content-Disposition</span></code>. It answers while the Poppy is <code class="docutils literal notranslate"><span class="pre">active</span></code>, also before the domain is verified, because a domain passes the check only once it serves the documents. Anyone who knows the <code class="docutils literal notranslate"><span class="pre">id</span></code> can read the documents, and what you save is public at once. Do not put anything into the Poppy that must not be published yet.</p>
+<p>An unknown <code class="docutils literal notranslate"><span class="pre">id</span></code>, a value that is not such an <code class="docutils literal notranslate"><span class="pre">id</span></code>, an <code class="docutils literal notranslate"><span class="pre">inactive</span></code> or deleted Poppy, a domain that is not listed, another <code class="docutils literal notranslate"><span class="pre">name</span></code> and a deployment that cannot build the issuer address are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code>. Setting a Poppy <code class="docutils literal notranslate"><span class="pre">inactive</span></code> therefore also removes the documents from a proxied domain. Both answers carry <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code> and <code class="docutils literal notranslate"><span class="pre">X-Content-Type-Options:</span> <span class="pre">nosniff</span></code>. A <code class="docutils literal notranslate"><span class="pre">5xx</span></code> answer is a failure of the service; try again.</p>
+<p>Proxy the two paths; do not redirect to them. The domain check does not follow a redirect.</p>
+<p>An nginx example for <code class="docutils literal notranslate"><span class="pre">www.example.com</span></code>:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span># in the http block
+limit_req_zone $binary_remote_addr zone=poppy_documents:10m rate=5r/s;
+
+# in the server block of www.example.com
+location = /.well-known/poppy.json {
+    limit_req zone=poppy_documents burst=10 nodelay;
+    proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json;
+    proxy_method GET;
+    proxy_set_header Host api.voipbin.net;
+    proxy_set_header Content-Length &quot;&quot;;
+    proxy_set_header User-Agent &quot;poppy-documents-proxy&quot;;
+    proxy_ssl_server_name on;
+    proxy_ssl_name api.voipbin.net;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
+}
+
+location = /.well-known/oauth-protected-resource {
+    limit_req zone=poppy_documents burst=10 nodelay;
+    proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/oauth-protected-resource;
+    proxy_method GET;
+    proxy_set_header Host api.voipbin.net;
+    proxy_set_header Content-Length &quot;&quot;;
+    proxy_set_header User-Agent &quot;poppy-documents-proxy&quot;;
+    proxy_ssl_server_name on;
+    proxy_ssl_name api.voipbin.net;
+    proxy_ssl_verify on;
+    proxy_ssl_verify_depth 3;
+    proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
+    proxy_pass_request_headers off;
+    proxy_pass_request_body off;
+}
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">Host</span></code> and the TLS server name (SNI) are the API host, not your domain, and the certificate is verified. Set the path of <code class="docutils literal notranslate"><span class="pre">proxy_ssl_trusted_certificate</span></code> to the CA bundle of your system.</p></li>
+<li><p>The headers and the body of the visitor’s request are not passed on: the route needs none of them. The empty <code class="docutils literal notranslate"><span class="pre">Content-Length</span></code> is needed with them, because nginx otherwise sends the length of a body it does not send. This keeps the cookies and the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header of your domain on your side. It also removes <code class="docutils literal notranslate"><span class="pre">CF-Connecting-IP</span></code> and <code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code>, which a CDN in front of an API host can refuse on a request that already carries them.</p></li>
+<li><p>All visitors of your domain reach VoIPBin from the address of your proxy and share one request limit (see <a class="reference internal" href="#poppy-publishing-rate-limit"><span class="std std-ref">Rate limit</span></a>), which the domain check needs too. The <code class="docutils literal notranslate"><span class="pre">limit_req</span></code> lines keep one visitor from using it up. Behind a CDN, <code class="docutils literal notranslate"><span class="pre">$binary_remote_addr</span></code> is the address of the CDN; restore the visitor’s address first (<code class="docutils literal notranslate"><span class="pre">set_real_ip_from</span></code> and <code class="docutils literal notranslate"><span class="pre">real_ip_header</span></code>).</p></li>
+<li><p>A fixed <code class="docutils literal notranslate"><span class="pre">User-Agent</span></code> is sent because some CDNs and firewalls in front of an API host refuse a request without one.</p></li>
+<li><p>nginx resolves <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code> when it starts or reloads. Reload it if the address of the API host changes.</p></li>
+<li><p>The route answers <code class="docutils literal notranslate"><span class="pre">GET</span></code> only. <code class="docutils literal notranslate"><span class="pre">proxy_method</span> <span class="pre">GET</span></code> makes a <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> request to your domain work as well.</p></li>
+</ul>
+<p>A change of <code class="docutils literal notranslate"><span class="pre">domains</span></code>, or of the organization name or agent description the documents carry (<code class="docutils literal notranslate"><span class="pre">name</span></code> is used when <code class="docutils literal notranslate"><span class="pre">organization_name</span></code> is empty), makes <code class="docutils literal notranslate"><span class="pre">domain_status</span></code> <code class="docutils literal notranslate"><span class="pre">unverified</span></code> until the next domain check. The check of a changed Poppy normally runs within a few minutes. Set up the proxy before that: a check that failed is repeated after about an hour.</p>
+</section>
 <section id="public-routes">
 <h2>Public routes<a class="headerlink" href="#public-routes" title="Link to this heading">¶</a></h2>
-<p>These routes are served on the API host and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> prefix. <code class="docutils literal notranslate"><span class="pre">{slug}</span></code> is the slug of the Poppy.</p>
+<p>These routes are served on the API host and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no <code class="docutils literal notranslate"><span class="pre">/v1.0</span></code> prefix. <code class="docutils literal notranslate"><span class="pre">{slug}</span></code> is the slug of the Poppy, and <code class="docutils literal notranslate"><span class="pre">{id}</span></code> is its <code class="docutils literal notranslate"><span class="pre">id</span></code>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -722,34 +784,38 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>GET</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{id}/domains/{domain}/documents/{name}</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with one of the two documents of the domain (see <a class="reference internal" href="#poppy-publishing-proxy"><span class="std std-ref">above</span></a>).</p></td>
+</tr>
+<tr class="row-odd"><td><p>GET</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-authorization-server/poppies/{slug}</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with the issuer metadata (RFC 8414).</p></td>
 </tr>
-<tr class="row-odd"><td><p>GET</p></td>
+<tr class="row-even"><td><p>GET</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/jwks.json</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with the public keys that sign the access tokens of the issuer.</p></td>
 </tr>
-<tr class="row-even"><td><p>POST</p></td>
+<tr class="row-odd"><td><p>POST</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/token</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with tokens, or an OAuth error answer (see below).</p></td>
 </tr>
-<tr class="row-odd"><td><p>POST</p></td>
+<tr class="row-even"><td><p>POST</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/revoke</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with an empty body, or an OAuth error answer.</p></td>
 </tr>
-<tr class="row-even"><td><p>GET, POST</p></td>
+<tr class="row-odd"><td><p>GET, POST</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/authorize</span></code></p></td>
 <td><p>The pages of Direct Sign-In (see <a class="reference internal" href="poppy_signin.html#poppy-signin"><span class="std std-ref">Poppy sign-in</span></a>).</p></td>
 </tr>
-<tr class="row-odd"><td><p>POST</p></td>
+<tr class="row-even"><td><p>POST</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/device_authorization</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">200</span></code> with a device code and a user code, or an OAuth error answer.</p></td>
 </tr>
-<tr class="row-even"><td><p>GET, POST</p></td>
+<tr class="row-odd"><td><p>GET, POST</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/device</span></code></p></td>
 <td><p>The verification pages of Device Sign-In.</p></td>
 </tr>
-<tr class="row-odd"><td><p>GET</p></td>
+<tr class="row-even"><td><p>GET</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-protected-resource/poppies/{slug}/conversations</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">404</span></code>. The conversation endpoint publishes no metadata.</p></td>
 </tr>
@@ -792,7 +858,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Download the document again after you turn sign-in on or off or edit a scope, and publish it. The domain check does not compare <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code>, <code class="docutils literal notranslate"><span class="pre">auth.scopes</span></code> and <code class="docutils literal notranslate"><span class="pre">auth.scope_hints</span></code>, so your Poppy stays verified until you do. What a sign-in allows is decided by the settings of the Poppy, not by the published document.</p>
+<p>Download the document again after you turn sign-in on or off or edit a scope, and publish it. A domain that proxies the documents needs no new publication. The domain check does not compare <code class="docutils literal notranslate"><span class="pre">auth.disabled</span></code>, <code class="docutils literal notranslate"><span class="pre">auth.scopes</span></code> and <code class="docutils literal notranslate"><span class="pre">auth.scope_hints</span></code>, so your Poppy stays verified until you do. What a sign-in allows is decided by the settings of the Poppy, not by the published document.</p>
 </section>
 <section id="token-and-revocation-endpoints">
 <h3>Token and revocation endpoints<a class="headerlink" href="#token-and-revocation-endpoints" title="Link to this heading">¶</a></h3>
@@ -859,15 +925,15 @@
 </section>
 <section id="answers-for-a-poppy-that-is-not-served">
 <h3>Answers for a Poppy that is not served<a class="headerlink" href="#answers-for-a-poppy-that-is-not-served" title="Link to this heading">¶</a></h3>
-<p>A slug that does not exist, a Poppy that is <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code> on every public route, so the answer does not tell which case it is. The conversation routes (see <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Conversations</span></a>) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>.</p>
+<p>A slug that does not exist, a Poppy that is <code class="docutils literal notranslate"><span class="pre">inactive</span></code>, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same <code class="docutils literal notranslate"><span class="pre">404</span></code> <code class="docutils literal notranslate"><span class="pre">RESOURCE_NOT_FOUND</span></code> on every public route that takes a slug, so the answer does not tell which case it is. The document route takes the <code class="docutils literal notranslate"><span class="pre">id</span></code> instead and also answers for a Poppy whose domains are not verified (see <a class="reference internal" href="#poppy-publishing-proxy"><span class="std std-ref">above</span></a>). The conversation routes (see <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Conversations</span></a>) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries <code class="docutils literal notranslate"><span class="pre">Cache-Control:</span> <span class="pre">no-store</span></code>.</p>
 </section>
 <section id="rate-limit">
-<h3>Rate limit<a class="headerlink" href="#rate-limit" title="Link to this heading">¶</a></h3>
-<p>The issuer routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. The conversation routes have a budget of their own (default 30 requests per second with a burst of 60). A request over the limit is answered with <code class="docutils literal notranslate"><span class="pre">429</span></code> and <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code>, and a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header tells how many seconds to wait.</p>
+<span id="poppy-publishing-rate-limit"></span><h3>Rate limit<a class="headerlink" href="#rate-limit" title="Link to this heading">¶</a></h3>
+<p>The issuer routes are limited per client IP address, with one shared budget for all of them. The default is 10 requests per second with a burst of 20. The conversation routes have a budget of their own (default 30 requests per second with a burst of 60), and so does the document route (default 30 requests per second with a burst of 60). A request over the limit is answered with <code class="docutils literal notranslate"><span class="pre">429</span></code> and <code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code>, and a <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code> header tells how many seconds to wait.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Publish the documents on every domain in <code class="docutils literal notranslate"><span class="pre">domains</span></code>, then wait for the next domain check: <code class="docutils literal notranslate"><span class="pre">domain_status</span></code> of the Poppy becomes <code class="docutils literal notranslate"><span class="pre">verified</span></code> and the public routes start to answer. Until then they answer <code class="docutils literal notranslate"><span class="pre">404</span></code>.</p>
+<p>Publish the documents on every domain in <code class="docutils literal notranslate"><span class="pre">domains</span></code> (copies or a proxy), then wait for the next domain check: <code class="docutils literal notranslate"><span class="pre">domain_status</span></code> of the Poppy becomes <code class="docutils literal notranslate"><span class="pre">verified</span></code> and the public routes that take a slug start to answer. Until then they answer <code class="docutils literal notranslate"><span class="pre">404</span></code>. The document route does not wait for the check.</p>
 </div>
 </section>
 </section>
@@ -933,6 +999,7 @@
             <ul>
 <li><a class="reference internal" href="#">Publishing and public routes</a><ul>
 <li><a class="reference internal" href="#download-the-documents">Download the documents</a></li>
+<li><a class="reference internal" href="#serve-the-documents-through-a-proxy">Serve the documents through a proxy</a></li>
 <li><a class="reference internal" href="#public-routes">Public routes</a><ul>
 <li><a class="reference internal" href="#issuer-metadata">Issuer metadata</a></li>
 <li><a class="reference internal" href="#changing-the-sign-in-settings">Changing the sign-in settings</a></li>

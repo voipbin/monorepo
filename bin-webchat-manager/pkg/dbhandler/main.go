@@ -35,6 +35,7 @@ type DBHandler interface {
 	PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
 	PoppyGetFresh(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
 	PoppyGetActiveBySlug(ctx context.Context, slug string) (*poppy.Poppy, error)
+	PoppyGetActiveByID(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
 	PoppyListDomainCheckDue(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error)
 	PoppyUpdateDomainCheck(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, status poppy.DomainStatus, checkedAt *time.Time) (bool, error)
 	PoppyList(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error)

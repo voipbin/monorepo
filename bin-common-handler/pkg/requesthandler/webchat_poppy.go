@@ -228,6 +228,29 @@ func (r *requestHandler) WebchatV1PoppyDocumentsGenerate(ctx context.Context, cu
 	return &res, nil
 }
 
+// WebchatV1PoppyPublicDocuments sends a request to webchat-manager to get the documents of one domain
+// of the active poppy of the id. It is used by the public route and has no customer.
+func (r *requestHandler) WebchatV1PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s/public-documents", id)
+
+	m, err := json.Marshal(&wcrequest.V1DataPoppiesIDPublicDocumentsGet{Domain: domain})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/<poppy-id>/public-documents", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res wcpoppy.Documents
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
 // WebchatV1PoppyDomainCheck sends a request to webchat-manager to check the domains of the poppy now.
 // The check calls the customer domains, so it can take up to 25 seconds.
 func (r *requestHandler) WebchatV1PoppyDomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.DomainCheckResult, error) {

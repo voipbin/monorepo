@@ -190,6 +190,21 @@ func (mr *MockPoppyHandlerMockRecorder) List(ctx, size, token, filters any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockPoppyHandler)(nil).List), ctx, size, token, filters)
 }
 
+// PublicDocuments mocks base method.
+func (m *MockPoppyHandler) PublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*poppy.Documents, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PublicDocuments", ctx, id, domain)
+	ret0, _ := ret[0].(*poppy.Documents)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PublicDocuments indicates an expected call of PublicDocuments.
+func (mr *MockPoppyHandlerMockRecorder) PublicDocuments(ctx, id, domain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PublicDocuments", reflect.TypeOf((*MockPoppyHandler)(nil).PublicDocuments), ctx, id, domain)
+}
+
 // PublicState mocks base method.
 func (m *MockPoppyHandler) PublicState(ctx context.Context, slug string) (*poppy.PublicState, error) {
 	m.ctrl.T.Helper()

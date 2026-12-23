@@ -1003,6 +1003,9 @@ type ServiceHandler interface {
 	PoppyPublicToken(ctx context.Context, signIn *poppy.SignIn, req *poppy.TokenRequest) (*poppy.TokenResponse, error)
 	PoppyPublicRevoke(ctx context.Context, signIn *poppy.SignIn, req *poppy.RevokeRequest) error
 	PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error)
+	// PoppyPublicDocuments returns the documents of one domain of the active poppy of the id, without
+	// authentication. Every refusal is serviceerrors.ErrNotFound.
+	PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 
 	// Poppy sign-in pages and the device authorization endpoint
 	PoppyAuthorizeStart(ctx context.Context, slug string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error)
