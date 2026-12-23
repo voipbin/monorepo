@@ -2,8 +2,9 @@
 // storage of bin-webchat-manager in one process. It holds tests only.
 //
 // The message broker is in memory, so requests travel through the real RPC client and the real
-// listen handler. Only the text message service, the domain check and the servers below the
-// handlers (MySQL, Redis) are replaced.
+// listen handler. Replaced are the text message service, the domain check, the servers below the
+// handlers (MySQL, Redis), the lookup of the agent documents (they are put into the cache) and the
+// rate limit middleware of the routes.
 package poppyintegration
 
 import (
@@ -70,8 +71,13 @@ type bus struct {
 
 	mu         sync.Mutex
 	webchat    sock.CbMsgRPC
-	texts      map[string]string // text of the last message per destination
+	texts      map[string]textMessage // the last message per destination
 	unexpected []string
+}
+
+type textMessage struct {
+	source string
+	text   string
 }
 
 func (b *bus) QueueCreate(string, string) error { return nil }
@@ -104,6 +110,9 @@ func (b *bus) RequestPublish(_ context.Context, queue string, req *sock.Request)
 
 	case queue == string(commonoutline.QueueNameMessageRequest) && in.Method == sock.RequestMethodPost && in.URI == "/v1/messages/redacted":
 		var msg struct {
+			Source struct {
+				Target string `json:"target"`
+			} `json:"source"`
 			Destinations []struct {
 				Target string `json:"target"`
 			} `json:"destinations"`
@@ -115,7 +124,7 @@ func (b *bus) RequestPublish(_ context.Context, queue string, req *sock.Request)
 		if len(msg.Destinations) != 1 {
 			return nil, fmt.Errorf("a text message with %d destinations", len(msg.Destinations))
 		}
-		b.texts[msg.Destinations[0].Target] = msg.Text
+		b.texts[msg.Destinations[0].Target] = textMessage{source: msg.Source.Target, text: msg.Text}
 		return &sock.Response{StatusCode: 200, DataType: "application/json", Data: json.RawMessage(`{}`)}, nil
 	}
 
@@ -147,8 +156,9 @@ type fixture struct {
 	router  *gin.Engine
 	cache   cachehandler.CacheHandler
 
-	customerID uuid.UUID
-	poppyID    uuid.UUID
+	customerID   uuid.UUID
+	poppyID      uuid.UUID
+	sourceNumber string
 
 	agent      *agent
 	otherAgent *agent
@@ -188,7 +198,7 @@ func newFixture(t *testing.T) *fixture {
 	signins := signinhandler.NewSigninHandler(wcdb, keys, publicBaseURL)
 
 	theBus.mu.Lock()
-	theBus.webchat, theBus.texts, theBus.unexpected = nil, map[string]string{}, nil
+	theBus.webchat, theBus.texts, theBus.unexpected = nil, map[string]textMessage{}, nil
 	theBus.mu.Unlock()
 
 	listener := listenhandler.NewListenHandler(theBus, nil, nil, nil, poppies, signins)
@@ -239,7 +249,8 @@ func newFixture(t *testing.T) *fixture {
 		cache:      cache,
 		customerID: uuid.Must(uuid.NewV4()),
 	}
-	f.poppyID = createPoppy(t, poppies, f.customerID, f.phone())
+	f.sourceNumber = f.phone()
+	f.poppyID = createPoppy(t, poppies, f.customerID, f.sourceNumber)
 	f.agent = newAgent(t, cache, "https://localhost/agent.json")
 	f.otherAgent = newAgent(t, cache, "https://localhost/other-agent.json")
 
@@ -308,16 +319,20 @@ func (f *fixture) phone() string {
 	return fmt.Sprintf("+1555010%04d", f.phones)
 }
 
-// smsCode returns the code of the text message sent to the number.
+// smsCode returns the code of the text message sent to the number from the configured number.
 func (f *fixture) smsCode(t *testing.T, phone string) string {
 	t.Helper()
 
 	f.bus.mu.Lock()
 	defer f.bus.mu.Unlock()
 
-	code := regSMSCode.FindString(f.bus.texts[phone])
+	msg := f.bus.texts[phone]
+	code := regSMSCode.FindString(msg.text)
 	if code == "" {
 		t.Fatalf("no code was sent to the number")
+	}
+	if msg.source != f.sourceNumber {
+		t.Errorf("the code was sent from the wrong number. got: %s, expect: %s", msg.source, f.sourceNumber)
 	}
 
 	return code

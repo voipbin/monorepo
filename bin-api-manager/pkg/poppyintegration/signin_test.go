@@ -72,6 +72,10 @@ func Test_PoppySignIn_direct(t *testing.T) {
 	if kid := tokenClaim(t, res.AccessToken, 0, "kid"); !slices.Contains(f.keyIDs(t), kid) {
 		t.Errorf("the key of the access token is not published. kid: %s", kid)
 	}
+
+	// a second use of the authorization code is refused and ends the sign-in
+	wantOAuthError(t, f.token(t, f.agent, codeForm(authCode, redirectURI, codeVerifier)), poppy.OAuthInvalidGrant)
+	f.wantRefused(t, f.agent, res.AccessToken)
 }
 
 func Test_PoppySignIn_device(t *testing.T) {

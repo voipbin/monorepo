@@ -36,6 +36,7 @@ Only these are not real:
 | agent documents | records seeded in the api-manager cache, local ES256 key | no network; signatures are verified for real |
 | MySQL, Redis | sqlite with the service test schema, miniredis | no servers |
 | storage client | `STORAGE_EMULATOR_HOST` | no credentials; never called |
+| rate limit middleware of the routes | pass-through | it belongs to the daemon setup, not to the sign-in |
 
 The agent client id is on `localhost`: if the cache ever missed, the address guard of
 the production HTTP client refuses the connection, so no request leaves the process.
@@ -61,7 +62,7 @@ pass.) "Refused" means the error code `invalid_token`; for the token endpoint it
 
 | Scenario | Checks |
 |---|---|
-| Direct sign-in | authorize, phone, code, approve, code exchange with PKCE; access token accepted, its key id is in the key set |
+| Direct sign-in | authorize, phone, code (sent from the configured number), approve, code exchange with PKCE; access token accepted, its key id is in the key set; a second use of the authorization code is refused and ends the sign-in |
 | Wrong inputs | wrong text code keeps the code page and yields no authorization code, the right code then works; wrong PKCE verifier and wrong redirect_uri are `invalid_grant`, then the same authorization code is exchanged with the right values |
 | Device decline | a declined request polls as `access_denied` |
 | Device sign-in | device_authorization; `authorization_pending` before approval; user code, review, phone; a wrong text code approves nothing; right code; tokens after the advertised interval |
