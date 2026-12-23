@@ -210,6 +210,16 @@ func runListenHTTP(serviceHandler servicehandler.ServiceHandler, rateLimiter rat
 		"func": "runListenHTTP",
 	})
 
+	app := newRouter(serviceHandler, rateLimiter)
+
+	logrus.Debug("Starting the api service.")
+	if errAppRun := server.NewHTTPServer(":443", app.Handler()).ListenAndServeTLS(constSSLCertFilename, constSSLPrivFilename); errAppRun != nil {
+		log.Errorf("The api service ended with error. err: %v", errAppRun)
+	}
+}
+
+// newRouter returns the router of the API with every route registered.
+func newRouter(serviceHandler servicehandler.ServiceHandler, rateLimiter ratelimithandler.RateLimiter) *gin.Engine {
 	// Same log format as gin.Default() (Logger + Recovery) via
 	// logmask.Middlewares, except the access logger skips the provisioning
 	// paths: their token query parameter is a short-lived SIP credential-fetch
@@ -317,6 +327,8 @@ func runListenHTTP(serviceHandler servicehandler.ServiceHandler, rateLimiter rat
 	poppyPublicServer := server.NewPoppyPublicServer(serviceHandler)
 	poppyPublicServer.RegisterRoutes(app, middleware.RateLimit("poppy_public", cfg.RateLimitPoppyPublicRPS, cfg.RateLimitPoppyPublicBurst))
 	poppyPublicServer.RegisterSignInRoutes(app, middleware.RateLimit("poppy_sign_in", cfg.RateLimitPoppyPublicRPS, cfg.RateLimitPoppyPublicBurst))
+	// The public Poppy document route, which a proxy of the customer domain fetches, has a limiter of its own.
+	poppyPublicServer.RegisterDocumentRoutes(app, middleware.RateLimit("poppy_documents", cfg.RateLimitPoppyDocumentsRPS, cfg.RateLimitPoppyDocumentsBurst))
 	// The six Poppy conversation routes share one per-IP limiter of their own.
 	poppyPublicServer.RegisterConversationRoutes(app, middleware.RateLimit("poppy_conversation", cfg.RateLimitPoppyConversationRPS, cfg.RateLimitPoppyConversationBurst))
 
@@ -389,8 +401,5 @@ func runListenHTTP(serviceHandler servicehandler.ServiceHandler, rateLimiter rat
 	// // apply api router
 	// api.ApplyRoutes(app)
 
-	logrus.Debug("Starting the api service.")
-	if errAppRun := server.NewHTTPServer(":443", app.Handler()).ListenAndServeTLS(constSSLCertFilename, constSSLPrivFilename); errAppRun != nil {
-		log.Errorf("The api service ended with error. err: %v", errAppRun)
-	}
+	return app
 }

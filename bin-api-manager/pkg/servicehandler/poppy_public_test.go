@@ -210,3 +210,49 @@ func Test_PoppyPublicMetadataGet(t *testing.T) {
 		})
 	}
 }
+
+func Test_PoppyPublicDocuments(t *testing.T) {
+	id := uuid.FromStringOrNil("3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18")
+	docs := &wcpoppy.Documents{Domain: "example.com", PoppyJSON: "{}\n", OAuthProtectedResource: "{}\n"}
+	errRPC := errors.New("request timeout")
+
+	tests := []struct {
+		name string
+		res  *wcpoppy.Documents
+		err  error
+
+		expect    *wcpoppy.Documents
+		expectErr error
+	}{
+		{name: "found", res: docs, expect: docs},
+		{name: "bare not found", err: requesthandler.ErrNotFound, expectErr: serviceerrors.ErrNotFound},
+		{name: "typed not found", err: cerrors.NotFound(commonoutline.ServiceNameWebchatManager, "X", "x"), expectErr: serviceerrors.ErrNotFound},
+		{name: "rpc failure is kept", err: errRPC, expectErr: errRPC},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockReq := requesthandler.NewMockRequestHandler(mc)
+			h := &serviceHandler{reqHandler: mockReq}
+
+			// the RPC is not canceled with the request
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			mockReq.EXPECT().WebchatV1PoppyPublicDocuments(gomock.Any(), id, "example.com").DoAndReturn(
+				func(rpcCtx context.Context, _ uuid.UUID, _ string) (*wcpoppy.Documents, error) {
+					if rpcCtx.Err() != nil {
+						t.Errorf("Wrong match. the RPC context is canceled: %v", rpcCtx.Err())
+					}
+					return tt.res, tt.err
+				})
+
+			res, err := h.PoppyPublicDocuments(ctx, id, "example.com")
+			if res != tt.expect || err != tt.expectErr {
+				t.Errorf("Wrong match. expect: %v, %v, got: %v, %v", tt.expect, tt.expectErr, res, err)
+			}
+		})
+	}
+}

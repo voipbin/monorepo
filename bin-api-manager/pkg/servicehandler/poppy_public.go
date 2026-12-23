@@ -11,6 +11,7 @@ import (
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 
+	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 )
 
@@ -61,6 +62,26 @@ func (h *serviceHandler) poppyPublicState(ctx context.Context, slug string) (*wc
 	}
 
 	return state, nil
+}
+
+// PoppyPublicDocuments returns the documents of one domain of the active poppy of the id. It does
+// not look at the domain check, because a domain passes it only once it serves these documents.
+func (h *serviceHandler) PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error) {
+	// like the conversation routes, the call does not end with the request; the RPC timeout applies
+	res, err := h.reqHandler.WebchatV1PoppyPublicDocuments(context.WithoutCancel(ctx), id, domain)
+	if err != nil {
+		if isPoppyNotFound(err) {
+			return nil, serviceerrors.ErrNotFound
+		}
+
+		logrus.WithFields(logrus.Fields{
+			"func":     "PoppyPublicDocuments",
+			"poppy_id": id,
+		}).Errorf("Could not get the public documents of the poppy. err: %v", err)
+		return nil, err
+	}
+
+	return res, nil
 }
 
 // PoppyPublicMetadataGet returns the RFC 8414 metadata of the issuer of the slug.

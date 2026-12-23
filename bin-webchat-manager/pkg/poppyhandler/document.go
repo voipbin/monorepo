@@ -7,6 +7,7 @@ import (
 	"github.com/gofrs/uuid"
 
 	"monorepo/bin-webchat-manager/models/poppy"
+	"monorepo/bin-webchat-manager/pkg/dbhandler"
 )
 
 // issuer returns the issuer of the poppy, or false when the installation can not carry issuers.
@@ -47,18 +48,55 @@ func (h *poppyHandler) DocumentsGenerate(ctx context.Context, customerID uuid.UU
 	}
 
 	// the domain has to be one of the poppy
-	normalized, err := poppy.NormalizeDomains([]string{domain})
-	if err != nil || !containsDomain(p.Domains, normalized[0]) {
+	normalized, ok := listedDomain(p, domain)
+	if !ok {
 		return nil, invalidArgument(reasonDomainNotFound, "The domain is not a domain of this poppy.")
 	}
 
-	poppyJSON, resource, err := h.documents(p, issuer, normalized[0])
+	return h.domainDocuments(p, issuer, normalized)
+}
+
+// PublicDocuments returns the documents of one domain for a request without a customer. It does not
+// look at the domain check: a domain passes it only once it serves these documents. Every refusal
+// is dbhandler.ErrNotFound, so that the answers of the public route do not differ.
+func (h *poppyHandler) PublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*poppy.Documents, error) {
+	p, err := h.db.PoppyGetActiveByID(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+
+	issuer, ok := h.issuer(p)
+	if !ok {
+		return nil, dbhandler.ErrNotFound
+	}
+
+	normalized, ok := listedDomain(p, domain)
+	if !ok {
+		return nil, dbhandler.ErrNotFound
+	}
+
+	return h.domainDocuments(p, issuer, normalized)
+}
+
+// listedDomain returns the normalized form of the domain when it is a domain of the poppy.
+func listedDomain(p *poppy.Poppy, domain string) (string, bool) {
+	normalized, err := poppy.NormalizeDomains([]string{domain})
+	if err != nil || !containsDomain(p.Domains, normalized[0]) {
+		return "", false
+	}
+
+	return normalized[0], true
+}
+
+// domainDocuments returns both documents of a listed domain.
+func (h *poppyHandler) domainDocuments(p *poppy.Poppy, issuer string, domain string) (*poppy.Documents, error) {
+	poppyJSON, resource, err := h.documents(p, issuer, domain)
 	if err != nil {
 		return nil, err
 	}
 
 	return &poppy.Documents{
-		Domain:                 normalized[0],
+		Domain:                 domain,
 		PoppyJSON:              string(poppyJSON),
 		OAuthProtectedResource: string(resource),
 	}, nil

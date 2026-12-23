@@ -146,6 +146,19 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 			expectRes: &wcpoppy.Documents{Domain: "example.com", PoppyJSON: "{}\n", OAuthProtectedResource: "{}\n"},
 		},
 		{
+			name:           "public_documents_sends_only_the_domain",
+			queue:          webchatQueue,
+			expectURI:      "/v1/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/public-documents",
+			expectMethod:   sock.RequestMethodGet,
+			expectDataType: ContentTypeJSON,
+			expectData:     `{"domain":"example.com"}`,
+			responseData:   `{"domain":"example.com","poppy_json":"{}\n","oauth_protected_resource":"{}\n"}`,
+			call: func(h *requestHandler) (any, error) {
+				return h.WebchatV1PoppyPublicDocuments(context.Background(), poppyID, "example.com")
+			},
+			expectRes: &wcpoppy.Documents{Domain: "example.com", PoppyJSON: "{}\n", OAuthProtectedResource: "{}\n"},
+		},
+		{
 			name:           "domain_check_sends_customer",
 			queue:          webchatQueue,
 			expectURI:      "/v1/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/domain-check",

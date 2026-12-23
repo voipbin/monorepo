@@ -318,3 +318,37 @@ func Test_Bootstrap_poppyConversationRateLimit(t *testing.T) {
 		})
 	}
 }
+
+func Test_Bootstrap_poppyDocumentsRateLimit(t *testing.T) {
+	tests := []struct {
+		name string
+		env  map[string]string
+
+		expectRPS   float64
+		expectBurst int
+	}{
+		{"defaults", nil, 30, 60},
+		{"override", map[string]string{"RATE_LIMIT_POPPY_DOCUMENTS_RPS": "2.5", "RATE_LIMIT_POPPY_DOCUMENTS_BURST": "9"}, 2.5, 9},
+		{"disabled", map[string]string{"RATE_LIMIT_POPPY_DOCUMENTS_RPS": "0", "RATE_LIMIT_POPPY_DOCUMENTS_BURST": "0"}, 0, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for k, v := range tt.env {
+				t.Setenv(k, v)
+			}
+
+			cmd := &cobra.Command{Use: "test"}
+			if err := Bootstrap(cmd); err != nil {
+				t.Fatalf("Bootstrap() returned error: %v", err)
+			}
+
+			if got := viper.GetFloat64("rate_limit_poppy_documents_rps"); got != tt.expectRPS {
+				t.Errorf("Wrong rps. expect: %v, got: %v", tt.expectRPS, got)
+			}
+			if got := viper.GetInt("rate_limit_poppy_documents_burst"); got != tt.expectBurst {
+				t.Errorf("Wrong burst. expect: %v, got: %v", tt.expectBurst, got)
+			}
+		})
+	}
+}

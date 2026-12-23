@@ -75,6 +75,13 @@ type V1DataPoppiesIDDocumentsGet struct {
 	Domain     string    `json:"domain,omitempty"`
 }
 
+// V1DataPoppiesIDPublicDocumentsGet is
+// v1 data type request struct for
+// /v1/poppies/<poppy-id>/public-documents GET
+type V1DataPoppiesIDPublicDocumentsGet struct {
+	Domain string `json:"domain,omitempty"`
+}
+
 // V1DataPoppiesIDDomainCheckPost is
 // v1 data type request struct for
 // /v1/poppies/<poppy-id>/domain-check POST

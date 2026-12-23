@@ -19,7 +19,7 @@ Set these on the Poppy with ``PUT /poppies/{id}``:
 * ``sign_in_scopes``: your own permissions. The ``description`` is what your user reads, and ``scope_hints`` adds the labels "Can't be undone", "Makes changes" and "Personal data". Every Poppy with sign-in also offers the platform permission ``voipbin:history`` ("Read your previous conversations with this company.") after yours.
 * ``sign_in_enabled``: ``true``.
 
-Then download ``poppy.json`` again and publish it (see :ref:`Publishing <poppy-publishing>`).
+Then download ``poppy.json`` again and publish it (see :ref:`Publishing <poppy-publishing>`). A domain that proxies the documents needs no new publication.
 
 .. code::
 

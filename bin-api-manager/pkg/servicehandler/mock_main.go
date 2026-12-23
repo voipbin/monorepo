@@ -4337,6 +4337,21 @@ func (mr *MockServiceHandlerMockRecorder) PoppyDocumentsGet(ctx, a, id, domain a
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDocumentsGet", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDocumentsGet), ctx, a, id, domain)
 }
 
+// PoppyPublicDocuments mocks base method.
+func (m *MockServiceHandler) PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*poppy1.Documents, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyPublicDocuments", ctx, id, domain)
+	ret0, _ := ret[0].(*poppy1.Documents)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyPublicDocuments indicates an expected call of PoppyPublicDocuments.
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicDocuments(ctx, id, domain any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicDocuments", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicDocuments), ctx, id, domain)
+}
+
 // PoppyPublicJWKS mocks base method.
 func (m *MockServiceHandler) PoppyPublicJWKS(ctx context.Context, slug string) (*poppy.JWKS, error) {
 	m.ctrl.T.Helper()
