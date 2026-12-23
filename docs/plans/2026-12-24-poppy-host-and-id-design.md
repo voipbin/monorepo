@@ -25,7 +25,7 @@
 - Consumers in other repositories, changed there:
   - Web admin: slug input and display. Until it is updated, its slug column is empty and its create form still sends a
     slug, which is ignored.
-  - A test site that serves **static** copies of the two documents with the old slug address replaced (by a proxy of the public document route) after this change is deployed; until then the next domain check
+  - A test site that serves **static** copies of the two documents with the old slug address needs them replaced (by a proxy of the public document route) after this change is deployed; until then the next domain check
     marks that configuration `failed`.
   - The API validator scenarios send and read `slug` and call a configuration by slug. They fail from the
     deployment of this change until they use the id.
