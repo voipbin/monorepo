@@ -23,7 +23,13 @@ Also: `bin-api-manager/go.mod` and `go.sum` (`go mod tidy`), `.circleci/config.y
   `RequestPublish` marshals and unmarshals request and response, routes the webchat queue
   to the callback, the message queue to the text message capture
   (`POST /v1/messages/redacted` only), and records every other request as unexpected.
-  Cleanup fails the test when anything unexpected was recorded.
+  Cleanup fails the test when anything unexpected was recorded. The capture decodes the
+  message body into a local struct: the transport DTOs of message-manager are not imported.
+- Setup: `secretcrypto.New` with a fixed test key for the key handler (without it no
+  signing key can be made), then poppyhandler Create, Update (sign-in on, source number,
+  scopes) and DomainCheck.
+- Agent seeding: the client document is cached under `hex(sha256(clientID))`; the agent
+  record has `FetchedAt` and `RefreshedAt` set to now.
 - `requesthandler.NewRequestHandler(theBus, ServiceNameAPIManager)` in a `sync.Once`.
 - sqlite: `file:<uuid>?mode=memory&cache=shared`, one connection, closed in cleanup;
   schema from `../../../bin-webchat-manager/scripts/database_scripts_test`.
@@ -56,7 +62,9 @@ bin-conversation-manager/models/poppy/.*    run-poppy-sign-in-test true
 in `bin-api-manager`.
 
 A second line for the same pattern is how the path filtering maps one path to two
-parameters (the file already does it for `config_work.yml`).
+parameters (the file already does it for `config_work.yml`). The new lines go above the
+`bin-*` service lines: the config check keeps the last parameter of a pattern, and it must
+keep seeing `run-bin-<service>` there.
 
 ## Steps and checks
 
@@ -65,5 +73,5 @@ parameters (the file already does it for `config_work.yml`).
 3. Mutations of the design, in a scratch copy.
 4. CI config. Check: `check-auto-deploy-config.rb`, `bats .circleci/tests`, local
    expansion of the mapping.
-5. Service verification: `go mod tidy`, `go mod vendor`, `go generate`, `go test ./...`,
-   `golangci-lint run`, repository check scripts.
+5. Service verification, then the repository check scripts after commit (they read the diff): `go mod tidy`, `go mod vendor`, `go generate`, `go test ./...`,
+   `golangci-lint run`.

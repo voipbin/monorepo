@@ -63,8 +63,9 @@ pass.) "Refused" means the error code `invalid_token`; for the token endpoint it
 |---|---|
 | Direct sign-in | authorize, phone, code, approve, code exchange with PKCE; access token accepted, its key id is in the key set |
 | Wrong inputs | wrong text code keeps the code page and yields no authorization code, the right code then works; wrong PKCE verifier and wrong redirect_uri are `invalid_grant`, then the same authorization code is exchanged with the right values |
+| Device decline | a declined request polls as `access_denied` |
 | Device sign-in | device_authorization; `authorization_pending` before approval; user code, review, phone; a wrong text code approves nothing; right code; tokens after the advertised interval |
-| Refresh | new tokens; a repeat of R1 before R2 is used returns R2 again (lost answer); R1 -> R2 -> R3, then R1 is refused, R3 too, and the access token of that grant |
+| Refresh | new tokens; a narrowed scope is returned and signed; the refresh token of another agent is `invalid_grant`; a repeat of R1 before R2 is used returns R2 again (lost answer); R1 -> R2 -> R3, then R1 is refused, R3 too, and the access token of that grant |
 | Revocation | two grants A and B; revoke A: refresh and access token of A refused, B still accepted and refreshes |
 | Key rotation | key set holds old and new key id; old access token accepted; a new token uses the new key id and is accepted. After `revoke_previous`: key set holds only the newest id, older tokens refused, a token of the newest key accepted, refresh works |
 | Sign out everyone | token accepted before; after grants revoke, refresh and access token refused |
@@ -99,8 +100,8 @@ own workflow. That workflow is not changed.
 ## 6. Limits
 
 - The request and response structs are shared by both services, so a renamed JSON tag
-  changes both sides and is not a mismatch. The test catches a side that stops sending,
-  swaps or ignores a field. It does not cover two different versions running together.
+  changes both sides and is not a mismatch. For the fields the scenarios use, the test catches a
+  side that stops sending, swaps or ignores one. It does not cover two different versions running together.
 - The HTTP fetch of agent documents and the real domain check are covered by their own
   package tests.
 - MySQL specific behavior is not covered: the database is sqlite with the hand-written
@@ -110,7 +111,7 @@ own workflow. That workflow is not changed.
 ## 7. Affected files and impact
 
 - `bin-api-manager/pkg/poppyintegration/*_test.go` (new)
-- `bin-api-manager/go.mod`, `go.sum` (test dependencies: go-sqlite3, purse)
+- `bin-api-manager/go.mod`, `go.sum` (test dependency: go-sqlite3)
 - `.circleci/config.yml`, `.circleci/config_work.yml`
 
 No runtime behavior changes. Because `go.mod` of bin-api-manager changes, the merge
