@@ -101,9 +101,10 @@ func Test_LoadGlobalConfig(t *testing.T) {
 
 	viper.Set("database_dsn", "first-dsn")
 	viper.Set("redis_database", 3)
+	viper.Set("poppy_public_base_url", "https://poppy.example.invalid")
 
 	LoadGlobalConfig()
-	if Get().DatabaseDSN != "first-dsn" || Get().RedisDatabase != 3 {
+	if Get().DatabaseDSN != "first-dsn" || Get().RedisDatabase != 3 || Get().PoppyPublicBaseURL != "https://poppy.example.invalid" {
 		t.Errorf("Wrong match. got: %+v", *Get())
 	}
 

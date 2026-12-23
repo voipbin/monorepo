@@ -185,3 +185,17 @@ func Test_composePoppyPublicBaseURL(t *testing.T) {
 		t.Errorf("Wrong match. expect: https://poppy.voipbin.net, got: %q", got)
 	}
 }
+
+// Test_newPoppyHandlers checks that both handlers that build issuers take the address of Poppy.
+func Test_newPoppyHandlers(t *testing.T) {
+	poppyHandler, signinHandler := newPoppyHandlers(nil, nil, &config.Config{
+		APIPublicBaseURL:   "https://api.example.invalid",
+		PoppyPublicBaseURL: "https://poppy.example.invalid",
+	})
+
+	for name, h := range map[string]any{"poppy": poppyHandler, "sign-in": signinHandler} {
+		if got := reflect.ValueOf(h).Elem().FieldByName("issuerBase").String(); got != "https://poppy.example.invalid" {
+			t.Errorf("Wrong match. handler: %s, expect: https://poppy.example.invalid, got: %q", name, got)
+		}
+	}
+}

@@ -14,7 +14,7 @@ import (
 	"go.uber.org/mock/gomock"
 )
 
-const poppyPublicJWKSPath = "/poppies/" + poppyPublicSlug + "/jwks.json"
+const poppyPublicJWKSPath = "/poppies/" + poppyPublicID + "/jwks.json"
 
 func activeSignIn() *poppy.SignIn { return &poppy.SignIn{Active: true} }
 
@@ -23,16 +23,16 @@ func Test_PoppyPublic_GetJWKS(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicJWKS(gomock.Any(), poppyPublicSlug).Return(&poppy.JWKS{Keys: []poppy.JWK{}}, nil)
+	mockSvc.EXPECT().PoppyPublicJWKS(gomock.Any(), poppyPublicID).Return(&poppy.JWKS{Keys: []poppy.JWK{}}, nil)
 	w := poppyPublicDo(r, "GET", poppyPublicJWKSPath, "", "")
 	if w.Code != http.StatusOK || w.Body.String() != `{"keys":[]}` || w.Header().Get("Cache-Control") != "no-store" {
 		t.Errorf("Wrong answer. got: %d %s", w.Code, w.Body.String())
 	}
 
-	mockSvc.EXPECT().PoppyPublicJWKS(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
+	mockSvc.EXPECT().PoppyPublicJWKS(gomock.Any(), poppyPublicID).Return(nil, serviceerrors.ErrNotFound)
 	assertErrorResponse(t, poppyPublicDo(r, "GET", poppyPublicJWKSPath, "", ""), cerrors.StatusNotFound, "RESOURCE_NOT_FOUND")
 
-	mockSvc.EXPECT().PoppyPublicJWKS(gomock.Any(), poppyPublicSlug).Return(nil, poppy.NewOAuthError(poppy.OAuthTemporarilyUnavailable))
+	mockSvc.EXPECT().PoppyPublicJWKS(gomock.Any(), poppyPublicID).Return(nil, poppy.NewOAuthError(poppy.OAuthTemporarilyUnavailable))
 	w = poppyPublicDo(r, "GET", poppyPublicJWKSPath, "", "")
 	if w.Code != http.StatusServiceUnavailable || w.Header().Get("Retry-After") != "2" || w.Body.String() != `{"error":"temporarily_unavailable"}` {
 		t.Errorf("Wrong answer. got: %d %s %v", w.Code, w.Body.String(), w.Header())
@@ -46,7 +46,7 @@ func Test_PoppyPublic_PostToken_active(t *testing.T) {
 	r := poppyPublicEngine(mockSvc, passThrough)
 
 	signIn := activeSignIn()
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(signIn, nil).AnyTimes()
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(signIn, nil).AnyTimes()
 
 	body := "grant_type=refresh_token&client_id=c&client_assertion_type=t&client_assertion=secret-assertion&code=secret-code" +
 		"&redirect_uri=u&code_verifier=secret-verifier&device_code=secret-device&refresh_token=secret-refresh&scope=a+b" +
@@ -115,7 +115,7 @@ func Test_PoppyPublic_PostRevoke_active(t *testing.T) {
 	r := poppyPublicEngine(mockSvc, passThrough)
 
 	signIn := activeSignIn()
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(signIn, nil).AnyTimes()
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(signIn, nil).AnyTimes()
 	body := "token=secret-refresh&token_type_hint=refresh_token&client_id=c&client_assertion_type=t&client_assertion=secret-assertion"
 	req := &poppy.RevokeRequest{Token: "secret-refresh", ClientID: "c", ClientAssertionType: "t", ClientAssertion: "secret-assertion"}
 
@@ -146,7 +146,7 @@ func Test_PoppyPublic_PostToken_inactiveIgnoresOtherParameters(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(&poppy.SignIn{}, nil)
 	w := poppyPublicDo(r, "POST", poppyPublicToken, poppyFormType, "grant_type=refresh_token&scope=a&scope=b")
 	if w.Code != http.StatusBadRequest || w.Body.String() != `{"error":"invalid_grant"}` {
 		t.Errorf("Wrong answer. got: %d %s", w.Code, w.Body.String())
@@ -158,7 +158,7 @@ func Test_PoppyPublic_repeatedParameter(t *testing.T) {
 	mc := gomock.NewController(t)
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(activeSignIn(), nil).AnyTimes()
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(activeSignIn(), nil).AnyTimes()
 
 	tests := map[string][]string{
 		poppyPublicToken: {

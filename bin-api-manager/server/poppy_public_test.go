@@ -22,11 +22,11 @@ import (
 )
 
 const (
-	poppyPublicSlug     = "acme-support"
-	poppyPublicDiscover = "/.well-known/oauth-authorization-server/poppies/" + poppyPublicSlug
-	poppyPublicToken    = "/poppies/" + poppyPublicSlug + "/token"
-	poppyPublicRevoke   = "/poppies/" + poppyPublicSlug + "/revoke"
-	poppyPublicRFC9728  = "/.well-known/oauth-protected-resource/poppies/" + poppyPublicSlug + "/conversations"
+	poppyPublicID       = "a1e6b3a0-7c5d-4f0e-9d3a-2b1f0c9d8e7f"
+	poppyPublicDiscover = "/.well-known/oauth-authorization-server/poppies/" + poppyPublicID
+	poppyPublicToken    = "/poppies/" + poppyPublicID + "/token"
+	poppyPublicRevoke   = "/poppies/" + poppyPublicID + "/revoke"
+	poppyPublicRFC9728  = "/.well-known/oauth-protected-resource/poppies/" + poppyPublicID + "/conversations"
 	poppyFormType       = "application/x-www-form-urlencoded"
 )
 
@@ -78,7 +78,7 @@ func Test_PoppyPublic_GetDiscovery(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicSlug).Return(md, nil)
+	mockSvc.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicID).Return(md, nil)
 	w := poppyPublicDo(r, "GET", poppyPublicDiscover, "", "")
 
 	expect := `{"issuer":"https://api.example.net/poppies/acme-support","token_endpoint":"https://api.example.net/poppies/acme-support/token","revocation_endpoint":"https://api.example.net/poppies/acme-support/revoke","grant_types_supported":["refresh_token"],"response_types_supported":[],"protected_resources":["https://example.com"]}`
@@ -96,7 +96,7 @@ func Test_PoppyPublic_GetDiscovery(t *testing.T) {
 	}
 }
 
-// Test_PoppyPublic_notFoundIsOneAnswer asserts that an unknown slug, a slug that does not serve and the
+// Test_PoppyPublic_notFoundIsOneAnswer asserts that an unknown poppy, a slug that does not serve and the
 // RFC 9728 route give the same status, body (except the request id) and headers.
 func Test_PoppyPublic_notFoundIsOneAnswer(t *testing.T) {
 	type result struct {
@@ -118,17 +118,17 @@ func Test_PoppyPublic_notFoundIsOneAnswer(t *testing.T) {
 	}
 
 	notFound := func(m *servicehandler.MockServiceHandler) {
-		m.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
+		m.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicID).Return(nil, serviceerrors.ErrNotFound)
 	}
 	none := func(m *servicehandler.MockServiceHandler) {}
 
 	w1, r1 := run("GET", poppyPublicDiscover, "", "", notFound)
 	w2, r2 := run("GET", poppyPublicRFC9728, "", "", none)
 	w3, r3 := run("POST", poppyPublicRevoke, "", "", func(m *servicehandler.MockServiceHandler) {
-		m.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
+		m.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(nil, serviceerrors.ErrNotFound)
 	})
 	w4, r4 := run("POST", poppyPublicToken, poppyFormType, "grant_type=refresh_token", func(m *servicehandler.MockServiceHandler) {
-		m.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
+		m.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(nil, serviceerrors.ErrNotFound)
 	})
 
 	for i, w := range []*httptest.ResponseRecorder{w1, w2, w3, w4} {
@@ -149,7 +149,7 @@ func Test_PoppyPublic_rpcFailureIsNotNotFound(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicSlug).Return(nil, errors.New("request timeout"))
+	mockSvc.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicID).Return(nil, errors.New("request timeout"))
 	w := poppyPublicDo(r, "GET", poppyPublicDiscover, "", "")
 
 	if w.Code == http.StatusNotFound {
@@ -193,7 +193,7 @@ func Test_PoppyPublic_PostToken(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := poppyPublicEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
+			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(&poppy.SignIn{}, nil)
 			w := poppyPublicDo(r, "POST", tt.path, tt.contentType, tt.body)
 
 			expectBody := `{"error":"` + tt.expect + `"}`
@@ -219,7 +219,7 @@ func Test_PoppyPublic_PostToken_logsNoBodyValue(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(&poppy.SignIn{}, nil)
 	body := "grant_type=refresh_token&refresh_token=fake-refresh-value&client_assertion=fake-assertion-value"
 	w := poppyPublicDo(r, "POST", poppyPublicToken, poppyFormType, body)
 
@@ -260,7 +260,7 @@ func Test_PoppyPublic_PostRevoke(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := poppyPublicEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
+			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(&poppy.SignIn{}, nil)
 			w := poppyPublicDo(r, "POST", poppyPublicRevoke, tt.contentType, tt.body)
 
 			if w.Code != http.StatusOK || w.Body.Len() != 0 {
@@ -280,7 +280,7 @@ func Test_PoppyPublic_PostRevoke_bodyIsNotRead(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(&poppy.SignIn{}, nil)
 
 	rec := &readRecorder{}
 	req := httptest.NewRequest("POST", poppyPublicRevoke, rec)
@@ -300,7 +300,7 @@ func Test_PoppyPublic_sharedBudget(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, middleware.RateLimit("poppy_public_test", 0.001, 1))
 
-	mockSvc.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicSlug).Return(&poppy.AuthorizationServerMetadata{}, nil)
+	mockSvc.EXPECT().PoppyPublicMetadataGet(gomock.Any(), poppyPublicID).Return(&poppy.AuthorizationServerMetadata{}, nil)
 
 	if w := poppyPublicDo(r, "GET", poppyPublicDiscover, "", ""); w.Code != http.StatusOK {
 		t.Fatalf("Wrong status of the first request. got: %d", w.Code)
@@ -323,7 +323,7 @@ func Test_PoppyPublic_disabledLimit(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := poppyPublicEngine(mockSvc, middleware.RateLimit("poppy_public_test_off", 0, 0))
 
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(&poppy.SignIn{}, nil).Times(5)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(&poppy.SignIn{}, nil).Times(5)
 	for i := 0; i < 5; i++ {
 		if w := poppyPublicDo(r, "POST", poppyPublicRevoke, "", ""); w.Code != http.StatusOK {
 			t.Errorf("Wrong status of request %d. got: %d", i, w.Code)
@@ -344,7 +344,7 @@ func Test_PoppyPublic_routeSet(t *testing.T) {
 	v1 := r.Group("/v1.0")
 	openapi_server.RegisterHandlers(v1, &server{serviceHandler: mockSvc})
 
-	for _, path := range []string{"/poppies/" + poppyPublicSlug, "/poppies/" + poppyPublicSlug + "/other", "/.well-known/other"} {
+	for _, path := range []string{"/poppies/" + poppyPublicID, "/poppies/" + poppyPublicID + "/other", "/.well-known/other"} {
 		w := poppyPublicDo(r, "GET", path, "", "")
 		assertErrorResponse(t, w, cerrors.StatusNotFound, "ROUTE_NOT_FOUND")
 	}

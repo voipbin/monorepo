@@ -3,14 +3,15 @@ package poppy
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/gofrs/uuid"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/gofrs/uuid"
 )
 
 func Test_BuildPoppyJSON(t *testing.T) {
-	const issuer = "https://api.example.net/poppies/acme-support"
+	const issuer = "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
 
 	tests := []struct {
 		name   string
@@ -35,13 +36,13 @@ func Test_BuildPoppyJSON(t *testing.T) {
   },
   "auth": {
     "disabled": true,
-    "issuer": "https://api.example.net/poppies/acme-support"
+    "issuer": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
   },
   "agent": {
     "protocols": [
       {
         "type": "poppy",
-        "endpoint": "https://api.example.net/poppies/acme-support/conversations",
+        "endpoint": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11/conversations",
         "description": "Order and returns help"
       }
     ]
@@ -63,13 +64,13 @@ func Test_BuildPoppyJSON(t *testing.T) {
   },
   "auth": {
     "disabled": true,
-    "issuer": "https://api.example.net/poppies/acme-support"
+    "issuer": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
   },
   "agent": {
     "protocols": [
       {
         "type": "poppy",
-        "endpoint": "https://api.example.net/poppies/acme-support/conversations",
+        "endpoint": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11/conversations",
         "description": "Questions and requests about this company's products and services."
       }
     ]
@@ -100,7 +101,7 @@ func Test_BuildPoppyJSON(t *testing.T) {
 
 // Test_BuildPoppyJSON_keySet pins every key of the document, so a forbidden key can not appear unnoticed.
 func Test_BuildPoppyJSON_keySet(t *testing.T) {
-	res, err := BuildPoppyJSON(&Poppy{Name: "Acme"}, "example.com", "https://api.example.net/poppies/acme-support")
+	res, err := BuildPoppyJSON(&Poppy{Name: "Acme"}, "example.com", "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11")
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -145,7 +146,7 @@ func Test_BuildPoppyJSON_keySet(t *testing.T) {
 }
 
 func Test_BuildProtectedResource(t *testing.T) {
-	res, err := BuildProtectedResource("example.com", "https://api.example.net/poppies/acme-support")
+	res, err := BuildProtectedResource("example.com", "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11")
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -153,7 +154,7 @@ func Test_BuildProtectedResource(t *testing.T) {
 	expect := `{
   "resource": "https://example.com",
   "authorization_servers": [
-    "https://api.example.net/poppies/acme-support"
+    "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
   ]
 }
 `

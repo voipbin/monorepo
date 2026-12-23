@@ -150,8 +150,7 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 		return err
 	}
 	keyHandler := keyhandler.NewKeyHandler(db, poppyCrypto)
-	poppyHandler := poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), keyHandler, config.Get().PoppyIssuerBaseURL())
-	signinHandler := signinhandler.NewSigninHandler(db, keyHandler, config.Get().PoppyIssuerBaseURL())
+	poppyHandler, signinHandler := newPoppyHandlers(db, keyHandler, config.Get())
 
 	// remove the ended sign-in items periodically
 	go runSigninCleanup(ctx, signinHandler, signin.CleanupInterval)
@@ -166,6 +165,14 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 	}
 
 	return nil
+}
+
+// newPoppyHandlers returns the handlers that build Poppy issuers. Both take the same base address.
+func newPoppyHandlers(db dbhandler.DBHandler, keys keyhandler.KeyHandler, cfg *config.Config) (poppyhandler.PoppyHandler, signinhandler.SigninHandler) {
+	base := cfg.PoppyIssuerBaseURL()
+
+	return poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), keys, base),
+		signinhandler.NewSigninHandler(db, keys, base)
 }
 
 // runDomainCheck runs the periodic domain check until the context is done. A pass that takes longer than

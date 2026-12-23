@@ -22,13 +22,8 @@
   host does (rate limits and sign-in limits are per client address; api-manager is not changed here). The domain check
   compares only document contents, so a configuration could otherwise read `verified` while its issuer can not be
   reached.
-- Consumers in other repositories, changed there:
-  - Web admin: slug input and display. Until it is updated, its slug column is empty and its create form still sends a
-    slug, which is ignored.
-  - A test site that serves **static** copies of the two documents with the old slug address needs them replaced (by a proxy of the public document route) after this change is deployed; until then the next domain check
-    marks that configuration `failed`.
-  - The API validator scenarios send and read `slug` and call a configuration by slug. They fail from the
-    deployment of this change until they use the id.
+- Clients of the management API that send or read `slug` need an update (a sent `slug` is ignored, a response no longer
+  has it). Domains that serve copied documents have to publish them again, or proxy the public document route.
 
 ## 2. Design decisions
 

@@ -25,7 +25,7 @@ import (
 )
 
 const (
-	convBase = "/poppies/" + poppyPublicSlug + "/conversations"
+	convBase = "/poppies/" + poppyPublicID + "/conversations"
 	convID   = "0a1b2c3d-4e5f-6a7b-8c9d-0e1f2a3b4c5d"
 )
 
@@ -187,7 +187,7 @@ func Test_PoppyConversation_routes(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 			tt.expectCall(mockSvc)
 
 			w := convDo(r, tt.method, tt.path, tt.body, nil)
@@ -243,7 +243,7 @@ func Test_PoppyConversation_sessionInput(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, tt.expectInput).Return(nil, poppy.NewError(poppy.CodeInvalidSession))
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, tt.expectInput).Return(nil, poppy.NewError(poppy.CodeInvalidSession))
 
 			req := httptest.NewRequest(tt.method, tt.path, strings.NewReader(tt.body))
 			for _, h := range tt.headers {
@@ -276,7 +276,7 @@ func Test_PoppyConversation_accessErrors(t *testing.T) {
 		{"invalid session", poppy.NewErrorf(poppy.CodeInvalidSession, "aud is not the issuer"), 400, "invalid_session", "", "", ""},
 		{"version", poppy.NewError(poppy.CodeVersionUnsupported), 400, "version_unsupported", "", "", ""},
 		{"invalid token", invalidToken, 401, "invalid_token", invalidToken.Challenge, "", ""},
-		{"unserved slug", serviceerrors.ErrNotFound, 404, "", "", "RESOURCE_NOT_FOUND", ""},
+		{"unserved poppy", serviceerrors.ErrNotFound, 404, "", "", "RESOURCE_NOT_FOUND", ""},
 		{"busy", poppy.ErrBusy, 503, "", "", "SERVICE_BUSY", "1"},
 		{"internal", errors.New("boom"), 500, "", "", "INTERNAL", ""},
 	}
@@ -288,7 +288,7 @@ func Test_PoppyConversation_accessErrors(t *testing.T) {
 
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, tt.err)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(nil, tt.err)
 
 			w := convDo(r, "POST", convBase, `{"id":"r"}`, nil)
 			if w.Code != tt.expectStatus {
@@ -375,7 +375,7 @@ func Test_PoppyConversation_inputErrors(t *testing.T) {
 			// no operation runs: only the Session check does
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 
 			w := convDo(r, tt.method, tt.path, tt.body, nil)
 			if w.Code != tt.expectStatus {
@@ -447,7 +447,7 @@ func Test_PoppyConversation_serviceErrors(t *testing.T) {
 
 				mockSvc := servicehandler.NewMockServiceHandler(mc)
 				r := convEngine(mockSvc, passThrough)
-				mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+				mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 				call.set(mockSvc, tt.err)
 
 				w := convDo(r, call.method, call.path, call.body, nil)
@@ -504,7 +504,7 @@ func Test_PoppyConversation_events(t *testing.T) {
 
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 			mockSvc.EXPECT().PoppyConversationEventList(gomock.Any(), convAccess, uuid.FromStringOrNil(convID), tt.expectCursor, tt.expectWait).Return(list, nil)
 
 			w := convDo(r, "GET", convBase+"/"+convID+"/events"+tt.query, "", tt.headers)
@@ -559,7 +559,7 @@ func Test_PoppyConversation_postWithWait(t *testing.T) {
 
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 			mockSvc.EXPECT().PoppyConversationClose(gomock.Any(), convAccess, uuid.FromStringOrNil(convID), "req-2", gomock.Any()).Return(accepted, nil)
 			if tt.expectRead {
 				mockSvc.EXPECT().PoppyConversationEventList(gomock.Any(), convAccess, uuid.FromStringOrNil(convID), tt.expectReadCursor, tt.expectReadWait).Return(tt.readResult, tt.readErr)
@@ -588,7 +588,7 @@ func Test_PoppyConversation_cancelledRequest(t *testing.T) {
 	defer cancel()
 	req = req.WithContext(ctx)
 
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 	mockSvc.EXPECT().PoppyConversationEventList(gomock.Any(), convAccess, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, ctx.Err())
 
 	w := httptest.NewRecorder()
@@ -608,7 +608,7 @@ func Test_PoppyConversation_logsNoCredential(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, poppy.NewErrorf(poppy.CodeInvalidSession, "refused"))
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(nil, poppy.NewErrorf(poppy.CodeInvalidSession, "refused"))
 
 	w := convDo(r, "POST", convBase, `{"id":"r"}`, map[string]string{
 		"Poppy-Session": "fake-session-jwt-value",
@@ -620,7 +620,7 @@ func Test_PoppyConversation_logsNoCredential(t *testing.T) {
 	}
 
 	// a line that is written by the request path proves that the capture works
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 	mockSvc.EXPECT().PoppyConversationClose(gomock.Any(), convAccess, gomock.Any(), gomock.Any(), gomock.Any()).Return(&cvpoppy.Accepted{ConversationID: convID}, nil)
 	mockSvc.EXPECT().PoppyConversationEventList(gomock.Any(), convAccess, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("rpc failure"))
 	convDo(r, "POST", convBase+"/"+convID+"/close?wait=1", `{"id":"r"}`, map[string]string{
@@ -641,7 +641,7 @@ func Test_PoppyConversation_rateLimit(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, middleware.RateLimit("poppy_conversation", 0.001, 1))
 
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, poppy.NewError(poppy.CodeInvalidSession)).Times(1)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(nil, poppy.NewError(poppy.CodeInvalidSession)).Times(1)
 
 	if w := convDo(r, "POST", convBase, `{"id":"r"}`, nil); w.Code != http.StatusBadRequest {
 		t.Fatalf("Wrong status. expect: 400, got: %d", w.Code)
@@ -663,7 +663,7 @@ func Test_PoppyConversation_rateLimitDisabled(t *testing.T) {
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, middleware.RateLimit("poppy_conversation", 0, 0))
 
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, poppy.NewError(poppy.CodeInvalidSession)).Times(5)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(nil, poppy.NewError(poppy.CodeInvalidSession)).Times(5)
 
 	for i := 0; i < 5; i++ {
 		if w := convDo(r, "POST", convBase, `{"id":"r"}`, nil); w.Code != http.StatusBadRequest {
@@ -672,15 +672,15 @@ func Test_PoppyConversation_rateLimitDisabled(t *testing.T) {
 	}
 }
 
-func Test_PoppyConversation_unservedSlug(t *testing.T) {
+func Test_PoppyConversation_unservedPoppy(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
 
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, serviceerrors.ErrNotFound)
-	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(nil, serviceerrors.ErrNotFound)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(nil, serviceerrors.ErrNotFound)
+	mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(nil, serviceerrors.ErrNotFound)
 
 	conv := convDo(r, "POST", convBase, `{"id":"r"}`, nil)
 	revoke := convDo(r, "POST", poppyPublicRevoke, "", nil)
@@ -743,7 +743,7 @@ func Test_PoppyConversation_emptyEventsAreAList(t *testing.T) {
 
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 	mockSvc.EXPECT().PoppyConversationEventList(gomock.Any(), convAccess, uuid.FromStringOrNil(convID), "", time.Duration(0)).
 		Return(&cvpoppy.EventList{ConversationID: convID}, nil)
 
@@ -759,7 +759,7 @@ func Test_PoppyConversation_directOpenWithoutDetails(t *testing.T) {
 
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 
 	// a service error of this reason without details must not break the answer
 	noDetails := cerrors.FailedPrecondition(commonoutline.ServiceNameConversationManager, cvpoppy.ReasonDirectConversationOp, "open")
@@ -781,7 +781,7 @@ func Test_PoppyConversation_postWaitWithoutConversationID(t *testing.T) {
 
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 	mockSvc.EXPECT().PoppyConversationClose(gomock.Any(), convAccess, gomock.Any(), gomock.Any(), gomock.Any()).Return(&cvpoppy.Accepted{ConversationID: "not-a-uuid"}, nil)
 
 	// no read is made for an answer without a usable conversation id
@@ -799,7 +799,7 @@ func Test_PoppyConversation_signInChallenge(t *testing.T) {
 	challenge := `Bearer realm="https://api.example.net/poppies/acme-support", scope="voipbin:history"`
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(nil, &poppy.Error{Status: 401, Challenge: challenge})
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(nil, &poppy.Error{Status: 401, Challenge: challenge})
 
 	w := convDo(r, "POST", convBase, `{"id":"r"}`, nil)
 	if w.Code != 401 || w.Header().Get("WWW-Authenticate") != challenge || w.Body.Len() != 0 {

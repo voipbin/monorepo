@@ -153,16 +153,16 @@ func Test_poppyPublicState_rpcError(t *testing.T) {
 
 func Test_PoppyPublicMetadataGet(t *testing.T) {
 	tests := []struct {
-		name  string
-		slug  string
-		state *wcpoppy.PublicState
+		name    string
+		poppyID string
+		state   *wcpoppy.PublicState
 
 		expect *poppy.AuthorizationServerMetadata
 	}{
 		{
-			name:  "two domains in the stored order",
-			slug:  testPoppyPathID,
-			state: newServingState(testPoppyPathID, []string{"shop.example.com", "example.com"}),
+			name:    "two domains in the stored order",
+			poppyID: testPoppyPathID,
+			state:   newServingState(testPoppyPathID, []string{"shop.example.com", "example.com"}),
 			expect: &poppy.AuthorizationServerMetadata{
 				Issuer:                 "https://api.example.net/poppies/a1e6b3a0-7c5d-4f0e-9d3a-2b1f0c9d8e7f",
 				TokenEndpoint:          "https://api.example.net/poppies/a1e6b3a0-7c5d-4f0e-9d3a-2b1f0c9d8e7f/token",
@@ -183,9 +183,9 @@ func Test_PoppyPublicMetadataGet(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, uuid.FromStringOrNil(tt.slug)).Return(tt.state, nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(ctx, uuid.FromStringOrNil(tt.poppyID)).Return(tt.state, nil)
 
-			res, err := h.PoppyPublicMetadataGet(ctx, tt.slug)
+			res, err := h.PoppyPublicMetadataGet(ctx, tt.poppyID)
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}

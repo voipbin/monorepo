@@ -64,7 +64,7 @@ func Test_PoppyMetrics_pages(t *testing.T) {
 		expectGrowth(t, name, map[string]float64{"device/error/none/none": 1}, labels, func() { get("/poppies/shop/device")(app) })
 	})
 
-	t.Run("an unknown slug is not counted", func(t *testing.T) {
+	t.Run("an unknown poppy is not counted", func(t *testing.T) {
 		app, mock := newPoppyPageRouter(t)
 		mock.EXPECT().PoppyDeviceStart(gomock.Any(), "shop", gomock.Any(), "").Return(nil, serviceerrors.ErrNotFound)
 		expectGrowth(t, name, map[string]float64{"device/error/none/none": 0}, labels, func() { get("/poppies/shop/device")(app) })
@@ -98,7 +98,7 @@ func Test_PoppyMetrics_token(t *testing.T) {
 		{"a malformed form", "grant_type=a&grant_type=b", activeSignIn(), nil, nil, nil, "other/invalid_request", 1},
 		{"another error", refresh, activeSignIn(), nil, nil, errors.New("down"), "refresh_token/error", 1},
 		{"the storage can not be read", refresh, nil, poppy.NewOAuthError(poppy.OAuthTemporarilyUnavailable), nil, nil, "other/temporarily_unavailable", 1},
-		{"an unknown slug is not counted", refresh, nil, serviceerrors.ErrNotFound, nil, nil, "other/error", 0},
+		{"an unknown poppy is not counted", refresh, nil, serviceerrors.ErrNotFound, nil, nil, "other/error", 0},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -106,7 +106,7 @@ func Test_PoppyMetrics_token(t *testing.T) {
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := poppyPublicEngine(mockSvc, passThrough)
 
-			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicSlug).Return(tt.signIn, tt.signInErr)
+			mockSvc.EXPECT().PoppyPublicSignIn(gomock.Any(), poppyPublicID).Return(tt.signIn, tt.signInErr)
 			if tt.res != nil || tt.err != nil {
 				mockSvc.EXPECT().PoppyPublicToken(gomock.Any(), tt.signIn, gomock.Any()).Return(tt.res, tt.err)
 			}
@@ -163,7 +163,7 @@ func Test_PoppyMetrics_requestAuth(t *testing.T) {
 		{"invalid token", poppy.NewError(poppy.CodeInvalidToken), "invalid_token", 1},
 		{"busy", poppy.ErrBusy, "busy", 1},
 		{"another error", errors.New("down"), "error", 1},
-		{"an unknown slug is not counted", serviceerrors.ErrNotFound, "error", 0},
+		{"an unknown poppy is not counted", serviceerrors.ErrNotFound, "error", 0},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			mc := gomock.NewController(t)

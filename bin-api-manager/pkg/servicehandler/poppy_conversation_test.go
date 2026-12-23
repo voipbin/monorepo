@@ -107,7 +107,7 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 		})
 	}
 
-	// an unknown slug is a 404 before any header is read, even for a request without headers
+	// an unknown poppy is a 404 before any header is read, even for a request without headers
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 	mockReq := requesthandler.NewMockRequestHandler(mc)
