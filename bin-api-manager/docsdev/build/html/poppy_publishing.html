@@ -724,7 +724,7 @@ limit_req_zone $binary_remote_addr zone=poppy_documents:10m rate=5r/s;
 
 # in the server block of www.example.com
 location = /.well-known/poppy.json {
-    limit_req zone=poppy_documents burst=10 nodelay;
+    limit_req zone=poppy_documents burst=40 nodelay;
     proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json;
     proxy_method GET;
     proxy_set_header Host api.voipbin.net;
@@ -740,7 +740,7 @@ location = /.well-known/poppy.json {
 }
 
 location = /.well-known/oauth-protected-resource {
-    limit_req zone=poppy_documents burst=10 nodelay;
+    limit_req zone=poppy_documents burst=40 nodelay;
     proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/oauth-protected-resource;
     proxy_method GET;
     proxy_set_header Host api.voipbin.net;
@@ -760,6 +760,8 @@ location = /.well-known/oauth-protected-resource {
 <li><p><code class="docutils literal notranslate"><span class="pre">Host</span></code> and the TLS server name (SNI) are the API host, not your domain, and the certificate is verified. Set the path of <code class="docutils literal notranslate"><span class="pre">proxy_ssl_trusted_certificate</span></code> to the CA bundle of your system.</p></li>
 <li><p>The headers and the body of the visitor’s request are not passed on: the route needs none of them. The empty <code class="docutils literal notranslate"><span class="pre">Content-Length</span></code> is needed with them, because nginx otherwise sends the length of a body it does not send. This keeps the cookies and the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header of your domain on your side. It also removes <code class="docutils literal notranslate"><span class="pre">CF-Connecting-IP</span></code> and <code class="docutils literal notranslate"><span class="pre">X-Forwarded-For</span></code>, which a CDN in front of an API host can refuse on a request that already carries them.</p></li>
 <li><p>All visitors of your domain reach VoIPBin from the address of your proxy and share one request limit (see <a class="reference internal" href="#poppy-publishing-rate-limit"><span class="std std-ref">Rate limit</span></a>), which the domain check needs too. The <code class="docutils literal notranslate"><span class="pre">limit_req</span></code> lines keep one visitor from using it up. Behind a CDN, <code class="docutils literal notranslate"><span class="pre">$binary_remote_addr</span></code> is the address of the CDN; restore the visitor’s address first (<code class="docutils literal notranslate"><span class="pre">set_real_ip_from</span></code> and <code class="docutils literal notranslate"><span class="pre">real_ip_header</span></code>).</p></li>
+<li><p>Keep <code class="docutils literal notranslate"><span class="pre">burst</span></code> at 40 or higher. The domain check requests all domains of a Poppy at the same time, and one refused request fails the check of the whole Poppy. Count the domains of all your Poppies behind the same nginx (one Poppy has at most 10): 40 is enough for 10 domains, even when two checks overlap.</p></li>
+<li><p>For more than 10 domains behind one nginx, add 4 to <code class="docutils literal notranslate"><span class="pre">burst</span></code> for each further domain (two documents, two overlapping checks), up to 56 for 14 domains, and use the same value in every location that uses this zone. If you have more than 14 domains, proxy at most 14 of them and publish downloaded copies on the others: <code class="docutils literal notranslate"><span class="pre">burst</span></code> has to stay below the burst of the document route (60 by default, see <a class="reference internal" href="#poppy-publishing-rate-limit"><span class="std std-ref">Rate limit</span></a>), so that one visitor cannot use up the shared limit.</p></li>
 <li><p>A fixed <code class="docutils literal notranslate"><span class="pre">User-Agent</span></code> is sent because some CDNs and firewalls in front of an API host refuse a request without one.</p></li>
 <li><p>nginx resolves <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code> when it starts or reloads. Reload it if the address of the API host changes.</p></li>
 <li><p>The route answers <code class="docutils literal notranslate"><span class="pre">GET</span></code> only. <code class="docutils literal notranslate"><span class="pre">proxy_method</span> <span class="pre">GET</span></code> makes a <code class="docutils literal notranslate"><span class="pre">HEAD</span></code> request to your domain work as well.</p></li>
