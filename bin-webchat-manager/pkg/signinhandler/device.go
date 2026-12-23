@@ -189,7 +189,7 @@ func (h *signinHandler) DeviceCodePoll(ctx context.Context, poppyID uuid.UUID, d
 		return nil, errInvalidGrant()
 	}
 	if dc.Status == signin.DeviceCodeStatusConsumed && dc.GrantID != nil {
-		return nil, h.revokeReused(ctx, *dc.GrantID)
+		return nil, h.revokeReused(ctx, *dc.GrantID, reuseDeviceCode)
 	}
 	if h.isPast(dc.TMExpire) {
 		return nil, errPrecondition(reasonExpiredToken, "The device code expired.")

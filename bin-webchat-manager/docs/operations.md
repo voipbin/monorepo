@@ -59,6 +59,16 @@ bin-webchat-manager deploys via Komodo (VOIP-1347 Tier 1 rollout, following the 
 | `POPPY_ENCRYPTION_KEYS` | Keys the issuer signing keys are encrypted with: `<version>:<base64 of 32 bytes>[,...]`. The highest version encrypts new keys, keep the earlier ones. Unset, empty or an unresolved placeholder: the service starts, and turning sign-in on and signing are refused. A value that is not a valid list stops the start | empty |
 | `API_PUBLIC_BASE_URL` | Public address of the API. The issuers of the Poppy configurations are `<address>/poppies/<slug>`. It has to be an `https` address on port 443 without path, otherwise Poppy configurations can not be verified or served | `https://api.voipbin.net` |
 
+## Prometheus Metrics
+
+Exposed at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT` (default `:2112/metrics`).
+
+| Metric | Type | Labels | Description |
+|--------|------|--------|-------------|
+| `webchat_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request latency |
+| `webchat_manager_poppy_token_reuse_total` | Counter | `item` | Used single use items of a Poppy sign-in presented again: `authorization_code`, `device_code`, `refresh_token` |
+| `webchat_manager_poppy_domain_check_total` | Counter | `result` | Domain checks of Poppy configurations: `verified`, `failed`, `unverified`, `error` |
+
 ## Changing the Poppy Encryption Key
 
 1. Add the new version to `POPPY_ENCRYPTION_KEYS` and keep the earlier one. Deploy every replica in one go.

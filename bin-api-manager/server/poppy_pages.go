@@ -18,6 +18,8 @@ import (
 	"time"
 
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/poppymetrics"
+	"monorepo/bin-api-manager/pkg/serviceerrors"
 
 	"github.com/gin-gonic/gin"
 	"github.com/sirupsen/logrus"
@@ -131,7 +133,7 @@ func (h *PoppyPublicServer) GetAuthorize(c *gin.Context) {
 		}
 	}
 
-	h.answerPoppyPage(c, func(ctx context.Context) (*poppy.Page, error) {
+	h.answerPoppyPage(c, false, func(ctx context.Context) (*poppy.Page, error) {
 		return h.serviceHandler.PoppyAuthorizeStart(ctx, c.Param("slug"), caller, req)
 	})
 }
@@ -146,7 +148,7 @@ func (h *PoppyPublicServer) PostAuthorize(c *gin.Context) {
 	}
 	in := poppyPageInput(c)
 
-	h.answerPoppyPage(c, func(ctx context.Context) (*poppy.Page, error) {
+	h.answerPoppyPage(c, false, func(ctx context.Context) (*poppy.Page, error) {
 		return h.serviceHandler.PoppyAuthorizeStep(ctx, c.Param("slug"), caller, in)
 	})
 }
@@ -161,7 +163,7 @@ func (h *PoppyPublicServer) GetDevice(c *gin.Context) {
 	}
 	userCode := c.Query("user_code")
 
-	h.answerPoppyPage(c, func(ctx context.Context) (*poppy.Page, error) {
+	h.answerPoppyPage(c, true, func(ctx context.Context) (*poppy.Page, error) {
 		return h.serviceHandler.PoppyDeviceStart(ctx, c.Param("slug"), caller, userCode)
 	})
 }
@@ -176,7 +178,7 @@ func (h *PoppyPublicServer) PostDevice(c *gin.Context) {
 	}
 	in := poppyPageInput(c)
 
-	h.answerPoppyPage(c, func(ctx context.Context) (*poppy.Page, error) {
+	h.answerPoppyPage(c, true, func(ctx context.Context) (*poppy.Page, error) {
 		return h.serviceHandler.PoppyDeviceStep(ctx, c.Param("slug"), caller, in)
 	})
 }
@@ -187,6 +189,7 @@ func (h *PoppyPublicServer) PostDeviceAuthorization(c *gin.Context) {
 
 	form, err := poppyForm(c, "client_id", "client_assertion_type", "client_assertion", "scope")
 	if err != nil {
+		countPoppyDeviceAuthorization(err)
 		abortPoppyOAuth(c, err)
 		return
 	}
@@ -197,6 +200,7 @@ func (h *PoppyPublicServer) PostDeviceAuthorization(c *gin.Context) {
 		Scope:               form.Get("scope"),
 		Resources:           form["resource"],
 	})
+	countPoppyDeviceAuthorization(err)
 	if err != nil {
 		abortPoppyOAuth(c, err)
 		return
@@ -205,21 +209,27 @@ func (h *PoppyPublicServer) PostDeviceAuthorization(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-// answerPoppyPage renders the page. A slug that is not served answers like the other public routes.
-func (h *PoppyPublicServer) answerPoppyPage(c *gin.Context, get func(ctx context.Context) (*poppy.Page, error)) {
+// answerPoppyPage renders the page and counts it. A slug that is not served answers like the other
+// public routes and is not counted.
+func (h *PoppyPublicServer) answerPoppyPage(c *gin.Context, device bool, get func(ctx context.Context) (*poppy.Page, error)) {
 	page, err := get(c.Request.Context())
 	if err != nil {
+		if !errors.Is(err, serviceerrors.ErrNotFound) {
+			poppymetrics.SignInPage(device, poppymetrics.ScreenError, "", "")
+		}
 		abortWithServiceError(c, err)
 		return
 	}
 
 	body, err := renderPoppyPage(page)
 	if err != nil {
+		poppymetrics.SignInPage(device, poppymetrics.ScreenError, "", "")
 		logrus.WithFields(logrus.Fields{"func": "answerPoppyPage", "screen": page.Screen}).Errorf("Could not render the page. err: %v", err)
 		c.AbortWithStatus(http.StatusInternalServerError)
 		return
 	}
 
+	poppymetrics.SignInPage(device, string(page.Screen), string(page.Error), string(page.Note))
 	c.Data(http.StatusOK, "text/html; charset=utf-8", body)
 }
 

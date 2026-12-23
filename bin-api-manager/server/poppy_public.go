@@ -133,11 +133,13 @@ func (h *PoppyPublicServer) PostToken(c *gin.Context) {
 
 	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("slug"))
 	if err != nil {
+		countPoppyToken("", err)
 		abortPoppyOAuth(c, err)
 		return
 	}
 
-	res, err := h.poppyToken(c, signIn)
+	res, grantType, err := h.poppyToken(c, signIn)
+	countPoppyToken(grantType, err)
 	if err != nil {
 		abortPoppyOAuth(c, err)
 		return
@@ -146,8 +148,8 @@ func (h *PoppyPublicServer) PostToken(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-// poppyToken reads the token request and answers it.
-func (h *PoppyPublicServer) poppyToken(c *gin.Context, signIn *poppy.SignIn) (*poppy.TokenResponse, error) {
+// poppyToken reads the token request and answers it. The grant type is empty when the form could not be read.
+func (h *PoppyPublicServer) poppyToken(c *gin.Context, signIn *poppy.SignIn) (*poppy.TokenResponse, string, error) {
 	single := []string{"grant_type"}
 	if signIn.Active {
 		single = append(single, "client_id", "client_assertion_type", "client_assertion",
@@ -155,22 +157,23 @@ func (h *PoppyPublicServer) poppyToken(c *gin.Context, signIn *poppy.SignIn) (*p
 	}
 	form, err := poppyForm(c, single...)
 	if err != nil {
-		return nil, err
+		return nil, "", err
 	}
+	grantType := form.Get("grant_type")
 
 	if !signIn.Active {
-		switch form.Get("grant_type") {
+		switch grantType {
 		case "":
-			return nil, poppy.NewOAuthError(poppy.OAuthInvalidRequest)
+			return nil, grantType, poppy.NewOAuthError(poppy.OAuthInvalidRequest)
 		case poppy.GrantTypeRefreshToken:
-			return nil, poppy.NewOAuthError(poppy.OAuthInvalidGrant)
+			return nil, grantType, poppy.NewOAuthError(poppy.OAuthInvalidGrant)
 		default:
-			return nil, poppy.NewOAuthError(poppy.OAuthUnsupportedGrantType)
+			return nil, grantType, poppy.NewOAuthError(poppy.OAuthUnsupportedGrantType)
 		}
 	}
 
-	return h.serviceHandler.PoppyPublicToken(c.Request.Context(), signIn, &poppy.TokenRequest{
-		GrantType:           form.Get("grant_type"),
+	res, err := h.serviceHandler.PoppyPublicToken(c.Request.Context(), signIn, &poppy.TokenRequest{
+		GrantType:           grantType,
 		ClientID:            form.Get("client_id"),
 		ClientAssertionType: form.Get("client_assertion_type"),
 		ClientAssertion:     form.Get("client_assertion"),
@@ -182,6 +185,8 @@ func (h *PoppyPublicServer) poppyToken(c *gin.Context, signIn *poppy.SignIn) (*p
 		Scope:               form.Get("scope"),
 		Resources:           form["resource"],
 	})
+
+	return res, grantType, err
 }
 
 // poppyForm reads the form of a token or revocation request. Only the request body is read; a value

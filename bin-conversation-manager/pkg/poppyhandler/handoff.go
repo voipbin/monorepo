@@ -12,6 +12,7 @@ import (
 	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/poppymetrics"
 )
 
 // publishHandoff publishes the change of the handoff of the conversation.
@@ -104,6 +105,7 @@ func (h *poppyHandler) expireHandoff(ctx context.Context, conversationID uuid.UU
 		}
 		return errors.Wrapf(errWrite, "could not write the expiry")
 	}
+	poppymetrics.Message(poppy.RoleCompany, &poppy.Author{Type: poppy.AuthorTypeAgent})
 
 	h.publishHandoff(ctx, cv, poppy.HandoffNone, poppy.ResponderAgent, conversation.HandoffReasonExpired)
 

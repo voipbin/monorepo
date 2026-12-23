@@ -16,6 +16,7 @@ import (
 	"unicode"
 
 	"monorepo/bin-api-manager/models/poppy"
+	"monorepo/bin-api-manager/pkg/poppymetrics"
 	"monorepo/bin-api-manager/pkg/poppysession"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
@@ -348,6 +349,8 @@ func (h *serviceHandler) poppyCreateFlow(ctx context.Context, env *poppySignInEn
 	if err := h.cacheHandler.PoppyFlowCreate(ctx, poppyHash(id), flow, ttl); err != nil {
 		return nil, err
 	}
+	poppymetrics.SignInFlow(flow.Device)
+	logrus.WithFields(logrus.Fields{"func": "poppyCreateFlow", "poppy_id": env.p.ID, "client_id": flow.ClientID, "device": flow.Device}).Infof("Started a sign-in flow.")
 
 	return &poppySignInFlow{env: env, caller: caller, id: id, flow: flow}, nil
 }
@@ -800,6 +803,7 @@ func (h *serviceHandler) poppyDecline(ctx context.Context, f *poppySignInFlow) (
 	}); err != nil {
 		return nil, err
 	}
+	poppymetrics.SignIn(false, poppymetrics.SignInDeclined)
 
 	return h.poppyCurrent(f), nil
 }
@@ -831,6 +835,7 @@ func (h *serviceHandler) poppyApproveDirect(ctx context.Context, f *poppySignInF
 		}
 	}
 	if err != nil || code == nil || code.Code == "" {
+		poppymetrics.SignIn(false, poppymetrics.SignInFailed)
 		return h.poppyApprovalFailed(ctx, f, err)
 	}
 
@@ -850,7 +855,8 @@ func (h *serviceHandler) poppyDone(ctx context.Context, f *poppySignInFlow, resu
 	}); err != nil {
 		return nil, err
 	}
-	logrus.WithFields(logrus.Fields{"func": "poppyDone", "poppy_id": f.env.p.ID, "device": f.flow.Device}).Infof("The sign-in was approved.")
+	poppymetrics.SignIn(f.flow.Device, poppymetrics.SignInApproved)
+	logrus.WithFields(logrus.Fields{"func": "poppyDone", "poppy_id": f.env.p.ID, "client_id": f.flow.ClientID, "device": f.flow.Device}).Infof("The sign-in was approved.")
 
 	return h.poppyCurrent(f), nil
 }

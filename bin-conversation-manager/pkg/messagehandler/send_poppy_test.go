@@ -16,6 +16,7 @@ import (
 	"monorepo/bin-conversation-manager/models/message"
 	"monorepo/bin-conversation-manager/models/poppy"
 	"monorepo/bin-conversation-manager/pkg/dbhandler"
+	"monorepo/bin-conversation-manager/pkg/poppymetrics/metricstest"
 )
 
 func newPoppyConversation() *conversation.Conversation {
@@ -55,6 +56,12 @@ func Test_sendPoppy(t *testing.T) {
 			h, m := newSendErrorHandler(mc)
 			cv := newPoppyConversation()
 			st := tt.state
+			counted := metricstest.Delta(t, "conversation_manager_poppy_message_total", map[string]string{"role": "company", "author": tt.expectAuthor})
+			defer func() {
+				if got := counted(); got != 1 {
+					t.Errorf("Wrong match. metric: %v", got)
+				}
+			}()
 
 			m.db.EXPECT().PoppyStateGet(gomock.Any(), cv.ID).Return(&st, nil)
 			m.util.EXPECT().UUIDCreate().Return(testSendMessageID)
