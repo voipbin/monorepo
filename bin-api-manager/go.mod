@@ -82,6 +82,7 @@ require (
 	github.com/golang-jwt/jwt/v5 v5.3.0
 	github.com/gorilla/websocket v1.5.4-0.20250319132907-e064f32e3674
 	github.com/joonix/log v0.0.0-20251205082533-cd78070927ea
+	github.com/mattn/go-sqlite3 v2.0.3+incompatible
 	github.com/oapi-codegen/oapi-codegen/v2 v2.7.1
 	github.com/oapi-codegen/runtime v1.2.0
 	github.com/pkg/errors v0.9.1
