@@ -108,6 +108,8 @@ own workflow. That workflow is not changed.
 - MySQL specific behavior is not covered: the database is sqlite with the hand-written
   test schema of bin-webchat-manager, so a mismatch between that schema and the
   migrations is not caught.
+- The test browser does not enforce cookie attributes or the content security policy of
+  the pages; the server package tests check them.
 
 ## 7. Affected files and impact
 
