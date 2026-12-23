@@ -301,6 +301,40 @@ func (h *listenHandler) processV1PoppiesIDDocumentsGet(ctx context.Context, m *s
 	return poppyResponse(log, tmp)
 }
 
+// processV1PoppiesIDPublicDocumentsGet handles Get /v1/poppies/<poppy-id>/public-documents request.
+// It serves the public route, which has no customer. A refusal is only a debug line.
+func (h *listenHandler) processV1PoppiesIDPublicDocumentsGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func": "processV1PoppiesIDPublicDocumentsGet",
+		"uri":  m.URI,
+	})
+
+	id := poppyID(m)
+	if id == uuid.Nil {
+		log.Debugf("Invalid poppy ID.")
+		return simpleResponse(400), nil
+	}
+
+	var req request.V1DataPoppiesIDPublicDocumentsGet
+	if err := json.Unmarshal([]byte(m.Data), &req); err != nil {
+		log.Debugf("Could not unmarshal the data. err: %v", err)
+		return simpleResponse(400), nil
+	}
+
+	tmp, err := h.poppyHandler.PublicDocuments(ctx, id, req.Domain)
+	if err != nil {
+		res := errorResponse(err)
+		if res.StatusCode >= 500 {
+			log.Errorf("Could not get the public documents. err: %v", err)
+		} else {
+			log.Debugf("Could not get the public documents. err: %v", err)
+		}
+		return res, nil
+	}
+
+	return poppyResponse(log, tmp)
+}
+
 // processV1PoppiesIDDomainCheckPost handles Post /v1/poppies/<poppy-id>/domain-check request
 func (h *listenHandler) processV1PoppiesIDDomainCheckPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{

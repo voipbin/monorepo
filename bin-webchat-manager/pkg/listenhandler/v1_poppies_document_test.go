@@ -3,6 +3,7 @@ package listenhandler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"reflect"
 	"testing"
@@ -264,6 +265,15 @@ func Test_processRequest_poppyDocumentRouting(t *testing.T) {
 			},
 			expectStatus: 200,
 		},
+		{
+			name: "public documents", method: sock.RequestMethodGet, uri: "/v1/poppies/" + testIDPoppy + "/public-documents", data: `{"domain":"example.com"}`,
+			expect: func(m *testMocks) {
+				m.poppy.EXPECT().PublicDocuments(gomock.Any(), uuid.FromStringOrNil(testIDPoppy), "example.com").Return(&poppy.Documents{}, nil)
+			},
+			expectStatus: 200,
+		},
+		{name: "post on public-documents is not found", method: sock.RequestMethodPost, uri: "/v1/poppies/" + testIDPoppy + "/public-documents", expectStatus: 404},
+		{name: "public-documents with a text id is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/not-an-id/public-documents", expectStatus: 404},
 		{name: "post on documents is not found", method: sock.RequestMethodPost, uri: "/v1/poppies/" + testIDPoppy + "/documents", expectStatus: 404},
 		{name: "get on domain-check is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/" + testIDPoppy + "/domain-check", expectStatus: 404},
 		{name: "put on public-state is not found", method: sock.RequestMethodPut, uri: "/v1/poppies/slug/acme-support/public-state", expectStatus: 404},
@@ -287,6 +297,50 @@ func Test_processRequest_poppyDocumentRouting(t *testing.T) {
 			}
 			if res.StatusCode != tt.expectStatus {
 				t.Errorf("Wrong match. expect: %d, got: %d", tt.expectStatus, res.StatusCode)
+			}
+		})
+	}
+}
+
+func Test_processV1PoppiesIDPublicDocumentsGet(t *testing.T) {
+	uri := "/v1/poppies/" + testIDPoppy + "/public-documents"
+	docs := &poppy.Documents{Domain: "example.com", PoppyJSON: "{}\n", OAuthProtectedResource: "{}\n"}
+
+	tests := []struct {
+		name string
+		data string
+		res  *poppy.Documents
+		err  error
+		call bool
+
+		expectStatus int
+		expectData   string
+	}{
+		{name: "found", data: `{"domain":"example.com"}`, res: docs, call: true, expectStatus: 200, expectData: `{"domain":"example.com","poppy_json":"{}\n","oauth_protected_resource":"{}\n"}`},
+		{name: "not found", data: `{"domain":"example.com"}`, err: dbhandler.ErrNotFound, call: true, expectStatus: 404},
+		{name: "database error", data: `{"domain":"example.com"}`, err: errors.New("connection refused"), call: true, expectStatus: 500},
+		{name: "empty body", data: "", expectStatus: 400},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+			h, m := newTestHandler(mc)
+
+			if tt.call {
+				m.poppy.EXPECT().PublicDocuments(gomock.Any(), uuid.FromStringOrNil(testIDPoppy), "example.com").Return(tt.res, tt.err)
+			}
+
+			res, err := h.processV1PoppiesIDPublicDocumentsGet(context.Background(), newTestRequest(sock.RequestMethodGet, uri, tt.data))
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			if res.StatusCode != tt.expectStatus {
+				t.Errorf("Wrong match. expect: %d, got: %d", tt.expectStatus, res.StatusCode)
+			}
+			if tt.expectData != "" && string(res.Data) != tt.expectData {
+				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectData, res.Data)
 			}
 		})
 	}

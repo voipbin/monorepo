@@ -685,7 +685,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">sign_in_scopes</span></code>: your own permissions. The <code class="docutils literal notranslate"><span class="pre">description</span></code> is what your user reads, and <code class="docutils literal notranslate"><span class="pre">scope_hints</span></code> adds the labels “Can’t be undone”, “Makes changes” and “Personal data”. Every Poppy with sign-in also offers the platform permission <code class="docutils literal notranslate"><span class="pre">voipbin:history</span></code> (“Read your previous conversations with this company.”) after yours.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p></li>
 </ul>
-<p>Then download <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> again and publish it (see <a class="reference internal" href="poppy_publishing.html#poppy-publishing"><span class="std std-ref">Publishing</span></a>).</p>
+<p>Then download <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> again and publish it (see <a class="reference internal" href="poppy_publishing.html#poppy-publishing"><span class="std std-ref">Publishing</span></a>). A domain that proxies the documents needs no new publication.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request PUT &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{

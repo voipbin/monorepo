@@ -148,6 +148,21 @@ func (mr *MockDBHandlerMockRecorder) PoppyGet(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGet", reflect.TypeOf((*MockDBHandler)(nil).PoppyGet), ctx, id)
 }
 
+// PoppyGetActiveByID mocks base method.
+func (m *MockDBHandler) PoppyGetActiveByID(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyGetActiveByID", ctx, id)
+	ret0, _ := ret[0].(*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyGetActiveByID indicates an expected call of PoppyGetActiveByID.
+func (mr *MockDBHandlerMockRecorder) PoppyGetActiveByID(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyGetActiveByID", reflect.TypeOf((*MockDBHandler)(nil).PoppyGetActiveByID), ctx, id)
+}
+
 // PoppyGetActiveBySlug mocks base method.
 func (m *MockDBHandler) PoppyGetActiveBySlug(ctx context.Context, slug string) (*poppy.Poppy, error) {
 	m.ctrl.T.Helper()

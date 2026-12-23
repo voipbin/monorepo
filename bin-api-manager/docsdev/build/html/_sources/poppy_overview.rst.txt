@@ -11,7 +11,7 @@ Overview
 
 A Poppy is the configuration a company keeps with VoIPBin to be reachable by the personal AI agents of its customers, following the `Personal Agent Protocol <https://personalagentprotocol.org/>`_. One Poppy describes one company: who it is, which domains it publishes the protocol documents from, and which Flows run when a personal agent starts or continues a conversation.
 
-This page describes how to manage the configuration. The management API only stores and returns the configuration; it does not publish anything by itself.
+This page describes how to manage the configuration. Saving a configuration does not put anything on your domain. You publish the documents there, as downloaded copies or through a proxy that fetches them from VoIPBin (see :ref:`Publishing <poppy-publishing>`).
 
 Create a Poppy
 --------------
@@ -91,7 +91,7 @@ Update a Poppy
 * ``status`` and ``blocked_client_ids`` keep their stored value when you omit them or send ``null``, so editing the descriptive fields cannot reactivate, deactivate or unblock by accident. ``status`` is ``active`` or ``inactive``. A ``blocked_client_ids`` list holds at most 100 client ids; send an empty list to clear it.
 * The sign-in settings ``sign_in_enabled``, ``sign_in_source_number``, ``sign_in_scopes`` and ``sign_in_daily_send_limit`` keep their stored value when you omit them or send ``null``. An empty string clears the source number and an empty list clears the scopes.
 
-Sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with ``400`` and the reason ``SOURCE_NOT_OWNED``. A Poppy offers sign-in to personal agents when sign-in is on and a source number is set (see :ref:`Poppy sign-in <poppy-signin>`). Publish ``poppy.json`` again after you change these settings, so that agents read the change.
+Sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with ``400`` and the reason ``SOURCE_NOT_OWNED``. A Poppy offers sign-in to personal agents when sign-in is on and a source number is set (see :ref:`Poppy sign-in <poppy-signin>`). Publish ``poppy.json`` again after you change these settings, so that agents read the change. A domain that proxies the documents needs no new publication.
 
 The ``slug`` cannot be changed. A body that contains a ``slug`` key, in any letter case and with any value, is refused with ``400`` and the reason ``SLUG_NOT_CHANGEABLE``. Read-only fields such as ``id``, ``customer_id``, ``domain_status`` and ``tm_domain_check`` are ignored if you send them.
 
@@ -150,12 +150,12 @@ End every sign-in
 
 What you publish on your own domain
 -----------------------------------
-A personal agent finds your company through two documents that you publish on your own domain, not on VoIPBin:
+A personal agent finds your company through two documents on your own domain:
 
 * the Poppy document, ``/.well-known/poppy.json``
 * the protected resource metadata, ``/.well-known/oauth-protected-resource``
 
-Both must be reachable over public TLS on port 443 on every host listed in ``domains``. A deployment you host yourself works only when the API host is exposed on public TLS port 443 as well, because the issuer address and the endpoints use port 443 only.
+Publish downloaded copies, or let a proxy on the domain fetch them from VoIPBin (see :ref:`Publishing <poppy-publishing>`). Both must be reachable over public TLS on port 443 on every host listed in ``domains``. A deployment you host yourself works only when the API host is exposed on public TLS port 443 as well, because the issuer address and the endpoints use port 443 only.
 
 .. note:: **AI Implementation Hint**
 

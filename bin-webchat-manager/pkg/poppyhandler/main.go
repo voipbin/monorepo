@@ -81,6 +81,10 @@ type PoppyHandler interface {
 	// DocumentsGenerate returns the two documents the customer publishes on one of the domains of the poppy.
 	DocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*poppy.Documents, error)
 
+	// PublicDocuments returns the documents of one domain of the active poppy of the id, without a
+	// customer. Every refusal is dbhandler.ErrNotFound.
+	PublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*poppy.Documents, error)
+
 	// DomainCheck checks the domains of the poppy now and stores the result.
 	DomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.DomainCheckResult, error)
 

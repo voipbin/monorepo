@@ -68,6 +68,9 @@ type Config struct {
 	RateLimitPoppyPublicRPS      float64 // RateLimitPoppyPublicRPS is the per-IP request rate for the unauthenticated Poppy issuer routes (/poppies/{slug}/* and /.well-known/*/poppies/*).
 	RateLimitPoppyPublicBurst    int     // RateLimitPoppyPublicBurst is the burst size for RateLimitPoppyPublicRPS.
 
+	RateLimitPoppyDocumentsRPS   float64 // RateLimitPoppyDocumentsRPS is the per-IP request rate for the public Poppy document route (/poppies/{id}/domains/{domain}/documents/{name}).
+	RateLimitPoppyDocumentsBurst int     // RateLimitPoppyDocumentsBurst is the burst size for RateLimitPoppyDocumentsRPS.
+
 	RateLimitPoppyConversationRPS   float64 // RateLimitPoppyConversationRPS is the per-IP request rate for the six Poppy conversation routes (/poppies/{slug}/conversations*).
 	RateLimitPoppyConversationBurst int     // RateLimitPoppyConversationBurst is the burst size for RateLimitPoppyConversationRPS.
 
@@ -142,6 +145,8 @@ func bindConfig(cmd *cobra.Command) error {
 	f.Int("rate_limit_mcp_oauth_public_burst", 10, "Rate limit burst size for the unauthenticated GET /mcpservers/oauth/callback route. <=0 disables this tier. Env var only, see RATE_LIMIT_MCP_OAUTH_PUBLIC_BURST.")
 	f.Float64("rate_limit_poppy_public_rps", 10, "Rate limit (requests/second per IP) for the unauthenticated Poppy issuer routes. <=0 disables this tier. Env var only, see RATE_LIMIT_POPPY_PUBLIC_RPS.")
 	f.Int("rate_limit_poppy_public_burst", 20, "Rate limit burst size for the unauthenticated Poppy issuer routes. <=0 disables this tier. Env var only, see RATE_LIMIT_POPPY_PUBLIC_BURST.")
+	f.Float64("rate_limit_poppy_documents_rps", 30, "Rate limit (requests/second per IP) for the public Poppy document route. <=0 disables this tier. Env var only, see RATE_LIMIT_POPPY_DOCUMENTS_RPS.")
+	f.Int("rate_limit_poppy_documents_burst", 60, "Rate limit burst size for the public Poppy document route. <=0 disables this tier. Env var only, see RATE_LIMIT_POPPY_DOCUMENTS_BURST.")
 	f.Float64("rate_limit_poppy_conversation_rps", 30, "Rate limit (requests/second per IP) for the Poppy conversation routes. <=0 disables this tier. Env var only, see RATE_LIMIT_POPPY_CONVERSATION_RPS.")
 	f.Int("rate_limit_poppy_conversation_burst", 60, "Rate limit burst size for the Poppy conversation routes. <=0 disables this tier. Env var only, see RATE_LIMIT_POPPY_CONVERSATION_BURST.")
 	f.Float64("rate_limit_customer_v1_rps", 16.7, "Redis-backed per-customer request rate (agent+accesskey, tier v1_customer). <=0 disables this tier. Env var only, see RATE_LIMIT_CUSTOMER_V1_RPS.")
@@ -179,6 +184,8 @@ func bindConfig(cmd *cobra.Command) error {
 		"rate_limit_mcp_oauth_public_burst":    "RATE_LIMIT_MCP_OAUTH_PUBLIC_BURST",
 		"rate_limit_poppy_public_rps":          "RATE_LIMIT_POPPY_PUBLIC_RPS",
 		"rate_limit_poppy_public_burst":        "RATE_LIMIT_POPPY_PUBLIC_BURST",
+		"rate_limit_poppy_documents_rps":       "RATE_LIMIT_POPPY_DOCUMENTS_RPS",
+		"rate_limit_poppy_documents_burst":     "RATE_LIMIT_POPPY_DOCUMENTS_BURST",
 		"rate_limit_poppy_conversation_rps":    "RATE_LIMIT_POPPY_CONVERSATION_RPS",
 		"rate_limit_poppy_conversation_burst":  "RATE_LIMIT_POPPY_CONVERSATION_BURST",
 
@@ -242,6 +249,9 @@ func LoadGlobalConfig() {
 			RateLimitMcpOAuthPublicBurst: viper.GetInt("rate_limit_mcp_oauth_public_burst"),
 			RateLimitPoppyPublicRPS:      viper.GetFloat64("rate_limit_poppy_public_rps"),
 			RateLimitPoppyPublicBurst:    viper.GetInt("rate_limit_poppy_public_burst"),
+
+			RateLimitPoppyDocumentsRPS:   viper.GetFloat64("rate_limit_poppy_documents_rps"),
+			RateLimitPoppyDocumentsBurst: viper.GetInt("rate_limit_poppy_documents_burst"),
 
 			RateLimitPoppyConversationRPS:   viper.GetFloat64("rate_limit_poppy_conversation_rps"),
 			RateLimitPoppyConversationBurst: viper.GetInt("rate_limit_poppy_conversation_burst"),
