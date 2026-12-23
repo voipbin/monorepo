@@ -14,6 +14,11 @@ workflows:
           config-path: .circleci/config_work.yml
           tag: "3.12"
           mapping: |
+            bin-webchat-manager/.*                   run-poppy-sign-in-test true
+            bin-common-handler/.*                    run-poppy-sign-in-test true
+            bin-conversation-manager/models/poppy/.* run-poppy-sign-in-test true
+            \.circleci/config_work\.yml              run-poppy-sign-in-test true
+
             bin-agent-manager/.*        run-bin-agent-manager true
             bin-ai-manager/.*           run-bin-ai-manager true
             bin-api-manager/.*          run-bin-api-manager true
