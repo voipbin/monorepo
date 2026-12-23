@@ -2,7 +2,6 @@ package server
 
 import (
 	"encoding/json"
-	"strings"
 
 	"monorepo/bin-api-manager/gens/openapi_server"
 	cerrors "monorepo/bin-common-handler/models/errors"
@@ -18,11 +17,8 @@ import (
 
 // decodePoppyBody reads the request body once and decodes it into dst.
 // A body that is empty, is not a JSON object (an array, a string, a number or null),
-// or does not fit the type of dst is INVALID_JSON_BODY. When rejectSlug is true a
-// top-level "slug" key of any case and any value is SLUG_NOT_CHANGEABLE: the key is
-// looked for in the raw object first, because the typed decoder would ignore it
-// silently and the caller would believe that the slug was changed.
-func decodePoppyBody(c *gin.Context, dst any, rejectSlug bool) *cerrors.VoipbinError {
+// or does not fit the type of dst is INVALID_JSON_BODY. Unknown keys are ignored.
+func decodePoppyBody(c *gin.Context, dst any) *cerrors.VoipbinError {
 	raw, err := c.GetRawData()
 	if err != nil {
 		return cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_JSON_BODY", "The request body is not valid JSON.").Wrap(err)
@@ -31,14 +27,6 @@ func decodePoppyBody(c *gin.Context, dst any, rejectSlug bool) *cerrors.VoipbinE
 	var keys map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &keys); err != nil || keys == nil {
 		return cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_JSON_BODY", "The request body is not valid JSON.").Wrap(err)
-	}
-
-	if rejectSlug {
-		for k := range keys {
-			if strings.EqualFold(k, "slug") {
-				return cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "SLUG_NOT_CHANGEABLE", "The slug cannot be changed.")
-			}
-		}
 	}
 
 	if err := json.Unmarshal(raw, dst); err != nil {
@@ -169,7 +157,7 @@ func (h *server) PostPoppies(c *gin.Context) {
 	log = log.WithField("agent", a)
 
 	var req openapi_server.PostPoppiesJSONBody
-	if verr := decodePoppyBody(c, &req, false); verr != nil {
+	if verr := decodePoppyBody(c, &req); verr != nil {
 		log.Errorf("Could not parse the request. err: %v", verr)
 		abortWithError(c, verr)
 		return
@@ -193,7 +181,6 @@ func (h *server) PostPoppies(c *gin.Context) {
 		c.Request.Context(),
 		a,
 		req.Name,
-		req.Slug,
 		derefString(req.OrganizationName),
 		derefString(req.AgentDescription),
 		derefStrings(req.Domains),
@@ -264,7 +251,7 @@ func (h *server) PutPoppiesId(c *gin.Context, id openapi_types.UUID) {
 	}
 
 	var req openapi_server.PutPoppiesIdJSONBody
-	if verr := decodePoppyBody(c, &req, true); verr != nil {
+	if verr := decodePoppyBody(c, &req); verr != nil {
 		log.Errorf("Could not parse the request. err: %v", verr)
 		abortWithError(c, verr)
 		return

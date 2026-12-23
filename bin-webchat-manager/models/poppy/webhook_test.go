@@ -55,7 +55,6 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 					CustomerID: uuid.FromStringOrNil("22222222-2222-2222-2222-222222222222"),
 				},
 				Name:             "Support",
-				Slug:             "acme-support",
 				Status:           StatusActive,
 				OrganizationName: "Acme",
 				AgentDescription: "Answers support questions.",
@@ -85,7 +84,6 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 
 			expectRes: &WebhookMessage{
 				Name:             "Support",
-				Slug:             "acme-support",
 				Status:           StatusInactive,
 				Domains:          []string{},
 				SessionFlowID:    "00000000-0000-0000-0000-000000000000",
@@ -120,7 +118,7 @@ func Test_ConvertWebhookMessage_copiesLists(t *testing.T) {
 }
 
 func Test_WebhookMessage_json(t *testing.T) {
-	res := (&Poppy{Name: "n"}).ConvertWebhookMessage()
+	res := (&Poppy{Name: "n", Slug: "acme-support"}).ConvertWebhookMessage()
 
 	b, err := json.Marshal(res)
 	if err != nil {
@@ -133,12 +131,15 @@ func Test_WebhookMessage_json(t *testing.T) {
 	}
 
 	for _, key := range []string{
-		"id", "customer_id", "name", "slug", "status", "organization_name", "agent_description",
+		"id", "customer_id", "name", "status", "organization_name", "agent_description",
 		"domains", "session_flow_id", "message_flow_id", "domain_status", "blocked_client_ids",
 	} {
 		if _, ok := got[key]; !ok {
 			t.Errorf("The key %q is missing. body: %s", key, b)
 		}
+	}
+	if _, ok := got["slug"]; ok {
+		t.Errorf("The response must not carry the slug. body: %s", b)
 	}
 	for _, key := range []string{"tm_domain_check", "tm_create", "tm_update", "tm_delete"} {
 		if _, ok := got[key]; ok {

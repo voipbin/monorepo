@@ -2900,10 +2900,6 @@ components:
           type: string
           description: "Display name of the configuration."
           example: "Acme support agent access"
-        slug:
-          type: string
-          description: "Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete."
-          example: "acme-support"
         status:
           $ref: '#/components/schemas/WebchatManagerPoppyStatus'
         organization_name:
@@ -2985,7 +2981,6 @@ components:
         - id
         - customer_id
         - name
-        - slug
         - status
         - organization_name
         - agent_description

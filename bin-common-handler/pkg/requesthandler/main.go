@@ -1753,7 +1753,6 @@ type RequestHandler interface {
 		ctx context.Context,
 		customerID uuid.UUID,
 		name string,
-		slug string,
 		organizationName string,
 		agentDescription string,
 		domains []string,
@@ -1762,7 +1761,6 @@ type RequestHandler interface {
 	) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyGetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error)
-	WebchatV1PoppyGetBySlug(ctx context.Context, slug string) (*wcpoppy.Poppy, error)
 	WebchatV1PoppyList(ctx context.Context, pageToken string, pageSize uint64, filters map[wcpoppy.Field]any) ([]*wcpoppy.Poppy, error)
 	WebchatV1PoppyUpdate(
 		ctx context.Context,
@@ -1784,7 +1782,7 @@ type RequestHandler interface {
 	WebchatV1PoppySigningKeyRotate(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error)
 	WebchatV1PoppyGrantsRevoke(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error)
 	WebchatV1PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
-	WebchatV1PoppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error)
+	WebchatV1PoppyPublicState(ctx context.Context, id uuid.UUID) (*wcpoppy.PublicState, error)
 
 	// webchat-manager poppy sign-in
 	WebchatV1PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*wcsignin.PublicKey, error)

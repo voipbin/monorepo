@@ -13,7 +13,6 @@ type WebhookMessage struct {
 	commonidentity.Identity
 
 	Name             string `json:"name"`
-	Slug             string `json:"slug"`
 	Status           Status `json:"status"`
 	OrganizationName string `json:"organization_name"`
 	AgentDescription string `json:"agent_description"`
@@ -55,7 +54,6 @@ func (h *Poppy) ConvertWebhookMessage() *WebhookMessage {
 		Identity: h.Identity,
 
 		Name:             h.Name,
-		Slug:             h.Slug,
 		Status:           h.Status,
 		OrganizationName: h.OrganizationName,
 		AgentDescription: h.AgentDescription,

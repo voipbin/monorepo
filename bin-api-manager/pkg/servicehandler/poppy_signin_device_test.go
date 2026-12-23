@@ -30,7 +30,7 @@ func (f *siFixture) pending() *wcsignin.DeviceRequest {
 
 func (f *siFixture) deviceStart() *poppy.Page {
 	f.t.Helper()
-	res, err := f.h.PoppyDeviceStart(context.Background(), siSlug, f.caller, "ktrm-wbhz")
+	res, err := f.h.PoppyDeviceStart(context.Background(), siPoppyPathID, f.caller, "ktrm-wbhz")
 	if err != nil {
 		f.t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -260,7 +260,7 @@ func Test_PoppyDeviceAuthorization(t *testing.T) {
 		f.req.EXPECT().WebchatV1PoppyDeviceCodeCreate(gomock.Any(), f.poppy.ID, siClient, []string{"orders:read"}).
 			Return(&wcsignin.DeviceAuthorization{DeviceCode: "dc", UserCode: siUserCode, ExpiresIn: 600, Interval: 5}, nil)
 
-		res, err := f.h.PoppyDeviceAuthorization(context.Background(), siSlug, request())
+		res, err := f.h.PoppyDeviceAuthorization(context.Background(), siPoppyPathID, request())
 		if err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
@@ -297,7 +297,7 @@ func Test_PoppyDeviceAuthorization(t *testing.T) {
 			f := newSIFixture(t)
 			req := request()
 			tt.change(f, req)
-			_, err := f.h.PoppyDeviceAuthorization(context.Background(), siSlug, req)
+			_, err := f.h.PoppyDeviceAuthorization(context.Background(), siPoppyPathID, req)
 			var oe *poppy.OAuthError
 			if !errors.As(err, &oe) || oe.Code != tt.code {
 				t.Errorf("Wrong match. expect: %s, got: %v", tt.code, err)
@@ -327,7 +327,7 @@ func Test_PoppyPublicMetadataGet_signIn(t *testing.T) {
 				f.req.EXPECT().WebchatV1PoppyKeyList(gomock.Any(), f.poppy.ID).Return(tt.keys, tt.err)
 			}
 
-			res, err := f.h.PoppyPublicMetadataGet(context.Background(), siSlug)
+			res, err := f.h.PoppyPublicMetadataGet(context.Background(), siPoppyPathID)
 			if tt.grants == 0 {
 				if err == nil {
 					t.Errorf("Wrong match. expect: error, got: %+v", res)
@@ -439,11 +439,11 @@ func Test_PoppyDeviceAuthorization_limit(t *testing.T) {
 		Return(&wcsignin.DeviceAuthorization{DeviceCode: "dc", UserCode: siUserCode}, nil).Times(600)
 	req := &poppy.DeviceAuthorizationRequest{ClientAssertionType: poppy.ClientAssertionType, ClientAssertion: "a", Scope: "orders:read"}
 	for range 600 {
-		if _, err := f.h.PoppyDeviceAuthorization(context.Background(), siSlug, req); err != nil {
+		if _, err := f.h.PoppyDeviceAuthorization(context.Background(), siPoppyPathID, req); err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
 	}
-	_, err := f.h.PoppyDeviceAuthorization(context.Background(), siSlug, req)
+	_, err := f.h.PoppyDeviceAuthorization(context.Background(), siPoppyPathID, req)
 	var oe *poppy.OAuthError
 	if !errors.As(err, &oe) || oe.Status != http.StatusTooManyRequests || oe.RetryAfter <= 0 || oe.RetryAfter > 10*time.Minute {
 		t.Errorf("Wrong match. got: %+v", err)

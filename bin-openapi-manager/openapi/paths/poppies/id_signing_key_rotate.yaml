@@ -3,7 +3,7 @@ post:
   description: |
     Stores a new signing key of the issuer. Access tokens are signed with the new key from then on.
 
-    The earlier key stays in the key set (`/poppies/{slug}/jwks.json`) for 25 hours, so access tokens signed with it keep verifying. With `revoke_previous: true` the earlier keys are removed at once: use it when a key has leaked. Access tokens signed with a removed key no longer verify; refresh tokens stay valid.
+    The earlier key stays in the key set (`/poppies/{poppy_id}/jwks.json`) for 25 hours, so access tokens signed with it keep verifying. With `revoke_previous: true` the earlier keys are removed at once: use it when a key has leaked. Access tokens signed with a removed key no longer verify; refresh tokens stay valid.
 
     The configuration must have a signing key, which it gets when sign-in is turned on. Without `revoke_previous` a configuration can hold at most 10 keys. The call works while the poppy is inactive. If a call with `revoke_previous` fails, send it again: the earlier keys can still be published.
 

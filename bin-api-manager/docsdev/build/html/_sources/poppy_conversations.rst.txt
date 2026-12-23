@@ -13,7 +13,7 @@ A personal agent talks to a company through the conversation routes of the issue
 
 Routes
 ------
-All routes are below ``https://<api host>/poppies/{slug}/conversations``.
+All routes are below ``https://poppy.voipbin.net/poppies/{id}/conversations``, where ``{id}`` is the ``id`` of the Poppy. A deployment you host yourself serves them on its API host unless a separate Poppy address is configured.
 
 .. list-table::
    :header-rows: 1
@@ -23,7 +23,7 @@ All routes are below ``https://<api host>/poppies/{slug}/conversations``.
      - Path
      - Answer
    * - POST
-     - ``/poppies/{slug}/conversations``
+     - ``/poppies/{id}/conversations``
      - ``201`` with ``{"conversation_id": ...}``. Starts a conversation with its first message.
    * - POST
      - ``.../{conversation_id}/messages``

@@ -42,7 +42,7 @@ Then download ``poppy.json`` again and publish it (see :ref:`Publishing <poppy-p
 
 Direct Sign-In
 --------------
-The agent opens ``/poppies/{slug}/authorize`` in the browser of the user with ``response_type=code``, ``client_id``, ``redirect_uri``, ``scope``, ``state``, ``code_challenge`` and ``code_challenge_method=S256``.
+The agent opens ``/poppies/{id}/authorize`` in the browser of the user with ``response_type=code``, ``client_id``, ``redirect_uri``, ``scope``, ``state``, ``code_challenge`` and ``code_challenge_method=S256``.
 
 * ``client_id`` is the ``https`` URL of the client metadata of the agent, at most 512 characters.
 * ``redirect_uri`` has to be listed in ``redirect_uris`` of that document. It is an ``https`` URL on the host of the ``client_id``, or ``http://127.0.0.1`` or ``http://[::1]``, where only the port may differ.
@@ -52,15 +52,15 @@ The user types a mobile number, then the code, and approves. The browser returns
 
 Device Sign-In
 --------------
-The agent sends a form to ``/poppies/{slug}/device_authorization`` with ``client_assertion_type``, ``client_assertion`` (``private_key_jwt``, as at the token endpoint) and ``scope``:
+The agent sends a form to ``/poppies/{id}/device_authorization`` with ``client_assertion_type``, ``client_assertion`` (``private_key_jwt``, as at the token endpoint) and ``scope``:
 
 .. code::
 
     {
         "device_code": "...",
         "user_code": "KTRM-WBHZ",
-        "verification_uri": "https://api.voipbin.net/poppies/acme-support/device",
-        "verification_uri_complete": "https://api.voipbin.net/poppies/acme-support/device?user_code=KTRM-WBHZ",
+        "verification_uri": "https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/device",
+        "verification_uri_complete": "https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/device?user_code=KTRM-WBHZ",
         "expires_in": 600,
         "interval": 5
     }

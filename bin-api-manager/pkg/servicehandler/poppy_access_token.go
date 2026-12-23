@@ -98,7 +98,7 @@ func (h *serviceHandler) poppyGrant(ctx context.Context, config *wcpoppy.Poppy, 
 // poppyStillSignedIn tells whether the sign-in of an open event stream still holds: sign-in is on and the
 // grant still allows every scope of the request. A read that fails ends the sign-in.
 func (h *serviceHandler) poppyStillSignedIn(ctx context.Context, a *poppy.Access) bool {
-	state, err := h.poppyPublicState(ctx, a.Slug)
+	state, err := h.poppyPublicState(ctx, a.PoppyID.String())
 	if err != nil || !state.Poppy.SignInEnabled {
 		return false
 	}

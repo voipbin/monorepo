@@ -69,6 +69,9 @@ func Test_PoppySignIn_direct(t *testing.T) {
 		t.Errorf("wrong scope. got: %s", res.Scope)
 	}
 	f.wantAccepted(t, f.agent, res.AccessToken, phone, scopeCancel, scopeRead)
+	if iss := tokenClaim(t, res.AccessToken, 1, "iss"); iss != issuer {
+		t.Errorf("Wrong match. expect iss: %s, got: %s", issuer, iss)
+	}
 	if kid := tokenClaim(t, res.AccessToken, 0, "kid"); !slices.Contains(f.keyIDs(t), kid) {
 		t.Errorf("the key of the access token is not published. kid: %s", kid)
 	}

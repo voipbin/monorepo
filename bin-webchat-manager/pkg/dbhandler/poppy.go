@@ -160,25 +160,6 @@ func (h *handler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, err
 	return res, nil
 }
 
-// PoppyGetActiveBySlug returns the poppy of the slug that is not deleted and is active.
-// It reads the database directly (no cache).
-func (h *handler) PoppyGetActiveBySlug(ctx context.Context, slug string) (*poppy.Poppy, error) {
-	fields := commondatabasehandler.GetDBFields(&poppy.Poppy{})
-	query, args, err := squirrel.
-		Select(fields...).
-		From(webchatPoppiesTable).
-		Where(squirrel.Eq{string(poppy.FieldSlug): slug}).
-		Where(squirrel.Eq{string(poppy.FieldStatus): string(poppy.StatusActive)}).
-		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
-		PlaceholderFormat(squirrel.Question).
-		ToSql()
-	if err != nil {
-		return nil, fmt.Errorf("could not build sql. PoppyGetActiveBySlug. err: %w", err)
-	}
-
-	return h.poppyQueryOne(ctx, "PoppyGetActiveBySlug", query, args)
-}
-
 // PoppyGetActiveByID returns the poppy of the id that is not deleted and is active.
 // It reads the database directly and writes nothing to the cache: anonymous requests use it.
 func (h *handler) PoppyGetActiveByID(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {

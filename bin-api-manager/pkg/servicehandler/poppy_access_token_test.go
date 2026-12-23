@@ -73,7 +73,7 @@ func (k *testIssuerKey) token(t *testing.T, issuer string, expires time.Time, sc
 }
 
 func newSignInState() *wcpoppy.PublicState {
-	state := newServingState(testPoppySlug, []string{"example.com"})
+	state := newServingState(testPoppyPathID, []string{"example.com"})
 	state.Poppy.SignInEnabled = true
 	state.Poppy.SignInScopes = []wcpoppy.Scope{{Name: "orders:read"}, {Name: "orders:write"}}
 	return state
@@ -144,7 +144,7 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 			if tt.clientID != "" {
 				clientID = tt.clientID
 			}
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).DoAndReturn(func(c context.Context, _ string) (*wcpoppy.PublicState, error) {
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).DoAndReturn(func(c context.Context, _ uuid.UUID) (*wcpoppy.PublicState, error) {
 				live(c)
 				return state, nil
 			})
@@ -164,7 +164,7 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 
 			in := newTestSessionInput()
 			in.AuthorizationCount, in.Authorization = 1, tt.header
-			res, err := h.PoppyConversationAccess(ctx, testPoppySlug, in)
+			res, err := h.PoppyConversationAccess(ctx, testPoppyPathID, in)
 
 			switch {
 			case tt.busy:
@@ -239,7 +239,6 @@ func Test_poppyConversation_signInChallenge(t *testing.T) {
 func Test_PoppyConversationEventStream_signInEnds(t *testing.T) {
 	signedInAccess := func() *poppy.Access {
 		a := newTestAccess()
-		a.Slug = testPoppySlug
 		a.GrantID = testGrantID
 		a.SignIn = &cvpoppy.SignIn{PhoneNumber: "+15550000001", Scopes: []string{"orders:read"}}
 		a.TokenExpiry = time.Now().Add(time.Hour)
@@ -268,7 +267,7 @@ func Test_PoppyConversationEventStream_signInEnds(t *testing.T) {
 
 			mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), gomock.Any(), testConversationID, "", cvpoppy.EventListSizeMax).
 				Return(streamList("", false, false, false), nil).Times(1)
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(tt.state, nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(tt.state, nil)
 			mockReq.EXPECT().WebchatV1PoppyGrantGet(gomock.Any(), testPoppyID, testGrantID).Return(tt.grant, tt.grantErr).MaxTimes(1)
 
 			started := time.Now()

@@ -18,7 +18,6 @@ func (r *requestHandler) WebchatV1PoppyCreate(
 	ctx context.Context,
 	customerID uuid.UUID,
 	name string,
-	slug string,
 	organizationName string,
 	agentDescription string,
 	domains []string,
@@ -30,7 +29,6 @@ func (r *requestHandler) WebchatV1PoppyCreate(
 	data := &wcrequest.V1DataPoppiesPost{
 		CustomerID:       customerID,
 		Name:             name,
-		Slug:             slug,
 		OrganizationName: organizationName,
 		AgentDescription: agentDescription,
 		Domains:          domains,
@@ -88,24 +86,6 @@ func (r *requestHandler) webchatPoppyGet(ctx context.Context, id uuid.UUID, data
 	return &res, nil
 }
 
-// WebchatV1PoppyGetBySlug sends a request to webchat-manager to get the active poppy of the slug.
-// It is used by the public routes and has no customer.
-func (r *requestHandler) WebchatV1PoppyGetBySlug(ctx context.Context, slug string) (*wcpoppy.Poppy, error) {
-	uri := fmt.Sprintf("/v1/poppies/slug/%s", slug)
-
-	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/slug/<slug>", requestTimeoutDefault, 0, ContentTypeNone, nil)
-	if err != nil {
-		return nil, err
-	}
-
-	var res wcpoppy.Poppy
-	if errParse := parseResponse(tmp, &res); errParse != nil {
-		return nil, errParse
-	}
-
-	return &res, nil
-}
-
 // WebchatV1PoppyList sends a request to webchat-manager to get a list of poppies.
 // The filters must carry the customer_id.
 func (r *requestHandler) WebchatV1PoppyList(ctx context.Context, pageToken string, pageSize uint64, filters map[wcpoppy.Field]any) ([]*wcpoppy.Poppy, error) {
@@ -130,7 +110,7 @@ func (r *requestHandler) WebchatV1PoppyList(ctx context.Context, pageToken strin
 }
 
 // WebchatV1PoppyUpdate sends a request to webchat-manager to update the poppy.
-// The slug can not be changed. A nil status or blockedClientIDs keeps the stored value, and so does a
+// A nil status or blockedClientIDs keeps the stored value, and so does a
 // nil field of signIn.
 func (r *requestHandler) WebchatV1PoppyUpdate(
 	ctx context.Context,
@@ -274,12 +254,12 @@ func (r *requestHandler) WebchatV1PoppyDomainCheck(ctx context.Context, customer
 	return &res, nil
 }
 
-// WebchatV1PoppyPublicState sends a request to webchat-manager to get whether the active poppy of the slug
+// WebchatV1PoppyPublicState sends a request to webchat-manager to get whether the active poppy of the id
 // may be served. It is used by the public routes and has no customer.
-func (r *requestHandler) WebchatV1PoppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error) {
-	uri := fmt.Sprintf("/v1/poppies/slug/%s/public-state", slug)
+func (r *requestHandler) WebchatV1PoppyPublicState(ctx context.Context, id uuid.UUID) (*wcpoppy.PublicState, error) {
+	uri := fmt.Sprintf("/v1/poppies/%s/public-state", id)
 
-	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/slug/<slug>/public-state", requestTimeoutDefault, 0, ContentTypeNone, nil)
+	tmp, err := r.sendRequestWebchat(ctx, uri, sock.RequestMethodGet, "webchat/poppies/<poppy-id>/public-state", requestTimeoutDefault, 0, ContentTypeNone, nil)
 	if err != nil {
 		return nil, err
 	}

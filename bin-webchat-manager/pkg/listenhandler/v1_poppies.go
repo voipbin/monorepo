@@ -60,7 +60,6 @@ func (h *listenHandler) processV1PoppiesPost(ctx context.Context, m *sock.Reques
 		ctx,
 		req.CustomerID,
 		req.Name,
-		req.Slug,
 		req.OrganizationName,
 		req.AgentDescription,
 		req.Domains,
@@ -163,27 +162,6 @@ func (h *listenHandler) processV1PoppiesIDGet(ctx context.Context, m *sock.Reque
 	return poppyResponse(log, tmp)
 }
 
-// processV1PoppiesSlugGet handles Get /v1/poppies/slug/<slug> request
-func (h *listenHandler) processV1PoppiesSlugGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
-	log := logrus.WithFields(logrus.Fields{
-		"func": "processV1PoppiesSlugGet",
-		"uri":  m.URI,
-	})
-
-	matches := regV1PoppiesSlug.FindStringSubmatch(m.URI)
-	if len(matches) != 2 {
-		return simpleResponse(404), nil
-	}
-
-	tmp, err := h.poppyHandler.GetBySlug(ctx, matches[1])
-	if err != nil {
-		log.Debugf("Could not get poppy info by the slug. err: %v", err)
-		return errorResponse(err), nil
-	}
-
-	return poppyResponse(log, tmp)
-}
-
 // processV1PoppiesIDPut handles Put /v1/poppies/<poppy-id> request
 func (h *listenHandler) processV1PoppiesIDPut(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -195,21 +173,6 @@ func (h *listenHandler) processV1PoppiesIDPut(ctx context.Context, m *sock.Reque
 	if id == uuid.Nil {
 		log.Errorf("Invalid poppy ID.")
 		return simpleResponse(400), nil
-	}
-
-	// The slug can not be changed. A slug key of any case and any value (null included)
-	// is rejected: the decoder below would bind "Slug" or "SLUG" to a field too, so the
-	// key is looked for in the raw object first.
-	var raw map[string]json.RawMessage
-	if err := json.Unmarshal([]byte(m.Data), &raw); err != nil {
-		log.Debugf("Could not unmarshal the data. err: %v", err)
-		return simpleResponse(400), nil
-	}
-	for k := range raw {
-		if strings.EqualFold(k, "slug") {
-			log.Errorf("The slug can not be changed.")
-			return simpleResponse(400), nil
-		}
 	}
 
 	var req request.V1DataPoppiesIDPut
@@ -363,19 +326,19 @@ func (h *listenHandler) processV1PoppiesIDDomainCheckPost(ctx context.Context, m
 	return poppyResponse(log, tmp)
 }
 
-// processV1PoppiesSlugPublicStateGet handles Get /v1/poppies/slug/<slug>/public-state request
-func (h *listenHandler) processV1PoppiesSlugPublicStateGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+// processV1PoppiesIDPublicStateGet handles Get /v1/poppies/<poppy-id>/public-state request
+func (h *listenHandler) processV1PoppiesIDPublicStateGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func": "processV1PoppiesSlugPublicStateGet",
+		"func": "processV1PoppiesIDPublicStateGet",
 		"uri":  m.URI,
 	})
 
-	matches := regV1PoppiesSlugPublicState.FindStringSubmatch(m.URI)
-	if len(matches) != 2 {
+	id := poppyID(m)
+	if id == uuid.Nil {
 		return simpleResponse(404), nil
 	}
 
-	tmp, err := h.poppyHandler.PublicState(ctx, matches[1])
+	tmp, err := h.poppyHandler.PublicState(ctx, id)
 	if err != nil {
 		log.Debugf("Could not get the public state. err: %v", err)
 		return errorResponse(err), nil

@@ -31,7 +31,6 @@ type PoppyHandler interface {
 		ctx context.Context,
 		customerID uuid.UUID,
 		name string,
-		slug string,
 		organizationName string,
 		agentDescription string,
 		domains []string,
@@ -45,14 +44,11 @@ type PoppyHandler interface {
 	// GetFresh is Get on the row read from the database, not the cache.
 	GetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.Poppy, error)
 
-	// GetBySlug returns the active, not deleted poppy of the slug (public lookup).
-	GetBySlug(ctx context.Context, slug string) (*poppy.Poppy, error)
-
 	// List returns the not deleted poppies. The filters must carry a customer_id.
 	List(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error)
 
 	// Update replaces the descriptive fields. A nil status or blockedClientIDs keeps the stored value,
-	// and so does a nil field of signIn. The slug can not be changed.
+	// and so does a nil field of signIn.
 	Update(
 		ctx context.Context,
 		customerID uuid.UUID,
@@ -88,8 +84,8 @@ type PoppyHandler interface {
 	// DomainCheck checks the domains of the poppy now and stores the result.
 	DomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*poppy.DomainCheckResult, error)
 
-	// PublicState tells whether the active poppy of the slug may be served by a public route.
-	PublicState(ctx context.Context, slug string) (*poppy.PublicState, error)
+	// PublicState tells whether the active poppy of the id may be served by a public route.
+	PublicState(ctx context.Context, id uuid.UUID) (*poppy.PublicState, error)
 
 	// DomainCheckRun checks the domains of the poppies that are due. The periodic job calls it.
 	DomainCheckRun(ctx context.Context)
@@ -128,15 +124,15 @@ type poppyHandler struct {
 	checkSlots  chan struct{} // limits the on-demand checks that run at the same time
 }
 
-// NewPoppyHandler returns PoppyHandler interface. apiPublicBaseURL is the public address of the API:
+// NewPoppyHandler returns PoppyHandler interface. publicBaseURL is the public address of Poppy:
 // the issuers of the poppies are below it. A poppy can not be verified or served when it is not usable.
-func NewPoppyHandler(dbHandler dbhandler.DBHandler, domainCheckHandler domaincheckhandler.DomainCheckHandler, keyHandler keyhandler.KeyHandler, apiPublicBaseURL string) PoppyHandler {
+func NewPoppyHandler(dbHandler dbhandler.DBHandler, domainCheckHandler domaincheckhandler.DomainCheckHandler, keyHandler keyhandler.KeyHandler, publicBaseURL string) PoppyHandler {
 	return &poppyHandler{
 		utilHandler: utilhandler.NewUtilHandler(),
 		db:          dbHandler,
 		domainCheck: domainCheckHandler,
 		keys:        keyHandler,
-		issuerBase:  poppy.ParseIssuerBase(apiPublicBaseURL),
+		issuerBase:  poppy.ParseIssuerBase(publicBaseURL),
 		checkSlots:  make(chan struct{}, domainCheckOnDemandSlots),
 	}
 }

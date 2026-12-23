@@ -15,7 +15,7 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// isPoppyNotFound returns true if the error of the public state call says that there is no such slug.
+// isPoppyNotFound returns true if the error of the public state call says that there is no such poppy.
 func isPoppyNotFound(err error) bool {
 	var ve *cerrors.VoipbinError
 	if stderrors.As(err, &ve) && ve.Status == cerrors.StatusNotFound {
@@ -25,20 +25,21 @@ func isPoppyNotFound(err error) bool {
 	return stderrors.Is(err, requesthandler.ErrNotFound) || stderrors.Is(err, serviceerrors.ErrNotFound)
 }
 
-// poppyPublicState is the gate of the public Poppy routes. It returns the public state of the slug
+// poppyPublicState is the gate of the public Poppy routes. It returns the public state of the poppy
 // only when the configuration may be answered; every other case, whatever the reason, is
 // serviceerrors.ErrNotFound so that the routes answer one and the same 404.
-func (h *serviceHandler) poppyPublicState(ctx context.Context, slug string) (*wcpoppy.PublicState, error) {
-	if !wcpoppy.IsSlugFormatValid(slug) {
+func (h *serviceHandler) poppyPublicState(ctx context.Context, poppyID string) (*wcpoppy.PublicState, error) {
+	id, ok := wcpoppy.ParsePublicID(poppyID)
+	if !ok {
 		return nil, serviceerrors.ErrNotFound
 	}
 
 	log := logrus.WithFields(logrus.Fields{
-		"func": "poppyPublicState",
-		"slug": slug,
+		"func":     "poppyPublicState",
+		"poppy_id": id,
 	})
 
-	state, err := h.reqHandler.WebchatV1PoppyPublicState(ctx, slug)
+	state, err := h.reqHandler.WebchatV1PoppyPublicState(ctx, id)
 	if err != nil {
 		if isPoppyNotFound(err) {
 			return nil, serviceerrors.ErrNotFound
@@ -55,8 +56,8 @@ func (h *serviceHandler) poppyPublicState(ctx context.Context, slug string) (*wc
 		return nil, serviceerrors.ErrNotFound
 	}
 
-	if state.Poppy.Slug != slug || len(state.Poppy.Domains) == 0 ||
-		!strings.HasPrefix(state.Issuer, "https://") || !strings.HasSuffix(state.Issuer, "/poppies/"+slug) {
+	if state.Poppy.ID != id || len(state.Poppy.Domains) == 0 ||
+		!strings.HasPrefix(state.Issuer, "https://") || !strings.HasSuffix(state.Issuer, "/poppies/"+poppyID) {
 		log.Errorf("The public state of the poppy is inconsistent. issuer: %s", state.Issuer)
 		return nil, serviceerrors.ErrNotFound
 	}
@@ -84,9 +85,9 @@ func (h *serviceHandler) PoppyPublicDocuments(ctx context.Context, id uuid.UUID,
 	return res, nil
 }
 
-// PoppyPublicMetadataGet returns the RFC 8414 metadata of the issuer of the slug.
-func (h *serviceHandler) PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error) {
-	state, err := h.poppyPublicState(ctx, slug)
+// PoppyPublicMetadataGet returns the RFC 8414 metadata of the issuer of the poppy.
+func (h *serviceHandler) PoppyPublicMetadataGet(ctx context.Context, poppyID string) (*poppy.AuthorizationServerMetadata, error) {
+	state, err := h.poppyPublicState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}

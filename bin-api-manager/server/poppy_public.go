@@ -49,21 +49,21 @@ func NewPoppyPublicServer(serviceHandler servicehandler.ServiceHandler) *PoppyPu
 func (h *PoppyPublicServer) RegisterRoutes(app gin.IRouter, limit gin.HandlerFunc) {
 	wellKnown := app.Group("/.well-known")
 	wellKnown.Use(limit)
-	wellKnown.GET("/oauth-authorization-server/poppies/:slug", h.GetDiscovery)
-	wellKnown.GET("/oauth-protected-resource/poppies/:slug/conversations", h.GetProtectedResource)
+	wellKnown.GET("/oauth-authorization-server/poppies/:poppy_id", h.GetDiscovery)
+	wellKnown.GET("/oauth-protected-resource/poppies/:poppy_id/conversations", h.GetProtectedResource)
 
 	poppies := app.Group("/poppies")
 	poppies.Use(limit)
-	poppies.GET("/:slug/jwks.json", h.GetJWKS)
-	poppies.POST("/:slug/token", h.PostToken)
-	poppies.POST("/:slug/revoke", h.PostRevoke)
+	poppies.GET("/:poppy_id/jwks.json", h.GetJWKS)
+	poppies.POST("/:poppy_id/token", h.PostToken)
+	poppies.POST("/:poppy_id/revoke", h.PostRevoke)
 }
 
-// GetDiscovery answers the RFC 8414 metadata of the issuer of the slug.
+// GetDiscovery answers the RFC 8414 metadata of the issuer of the poppy.
 func (h *PoppyPublicServer) GetDiscovery(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	res, err := h.serviceHandler.PoppyPublicMetadataGet(c.Request.Context(), c.Param("slug"))
+	res, err := h.serviceHandler.PoppyPublicMetadataGet(c.Request.Context(), c.Param("poppy_id"))
 	if err != nil {
 		abortWithServiceError(c, err)
 		return
@@ -73,17 +73,17 @@ func (h *PoppyPublicServer) GetDiscovery(c *gin.Context) {
 }
 
 // GetProtectedResource answers the RFC 9728 lookup of the conversation endpoint: there is no such
-// document, and the answer does not depend on the slug.
+// document, and the answer does not depend on the poppy.
 func (h *PoppyPublicServer) GetProtectedResource(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	abortWithServiceError(c, serviceerrors.ErrNotFound)
 }
 
-// GetJWKS answers the public signing keys of the issuer of the slug.
+// GetJWKS answers the public signing keys of the issuer of the poppy.
 func (h *PoppyPublicServer) GetJWKS(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	res, err := h.serviceHandler.PoppyPublicJWKS(c.Request.Context(), c.Param("slug"))
+	res, err := h.serviceHandler.PoppyPublicJWKS(c.Request.Context(), c.Param("poppy_id"))
 	if err != nil {
 		abortPoppyOAuth(c, err)
 		return
@@ -97,7 +97,7 @@ func (h *PoppyPublicServer) GetJWKS(c *gin.Context) {
 func (h *PoppyPublicServer) PostRevoke(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("slug"))
+	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("poppy_id"))
 	if err != nil {
 		abortPoppyOAuth(c, err)
 		return
@@ -131,7 +131,7 @@ func (h *PoppyPublicServer) PostToken(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("Pragma", "no-cache")
 
-	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("slug"))
+	signIn, err := h.serviceHandler.PoppyPublicSignIn(c.Request.Context(), c.Param("poppy_id"))
 	if err != nil {
 		countPoppyToken("", err)
 		abortPoppyOAuth(c, err)
@@ -213,7 +213,7 @@ func poppyForm(c *gin.Context, single ...string) (url.Values, error) {
 }
 
 // abortPoppyOAuth answers an error of the token, revocation or key set route. An OAuth error has the
-// form of RFC 6749 5.2; every other error, the 404 of an unserved slug among them, the common one.
+// form of RFC 6749 5.2; every other error, the 404 of an unserved poppy among them, the common one.
 // Nothing of the request is logged but the address and the code.
 func abortPoppyOAuth(c *gin.Context, err error) {
 	var oe *poppy.OAuthError
@@ -226,7 +226,7 @@ func abortPoppyOAuth(c *gin.Context, err error) {
 		"func":            "abortPoppyOAuth",
 		"request_address": c.ClientIP(),
 		"path":            c.FullPath(),
-		"slug":            c.Param("slug"),
+		"poppy_id":        c.Param("poppy_id"),
 	}).Infof("Refused the request. error: %s", oe.Code)
 
 	switch oe.Status {

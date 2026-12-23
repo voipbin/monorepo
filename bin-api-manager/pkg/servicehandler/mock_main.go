@@ -4129,48 +4129,48 @@ func (mr *MockServiceHandlerMockRecorder) PeerEventList(ctx, a, contactID, peerA
 }
 
 // PoppyAuthorizeStart mocks base method.
-func (m *MockServiceHandler) PoppyAuthorizeStart(ctx context.Context, slug string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error) {
+func (m *MockServiceHandler) PoppyAuthorizeStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyAuthorizeStart", ctx, slug, caller, req)
+	ret := m.ctrl.Call(m, "PoppyAuthorizeStart", ctx, poppyID, caller, req)
 	ret0, _ := ret[0].(*poppy.Page)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyAuthorizeStart indicates an expected call of PoppyAuthorizeStart.
-func (mr *MockServiceHandlerMockRecorder) PoppyAuthorizeStart(ctx, slug, caller, req any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyAuthorizeStart(ctx, poppyID, caller, req any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAuthorizeStart", reflect.TypeOf((*MockServiceHandler)(nil).PoppyAuthorizeStart), ctx, slug, caller, req)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAuthorizeStart", reflect.TypeOf((*MockServiceHandler)(nil).PoppyAuthorizeStart), ctx, poppyID, caller, req)
 }
 
 // PoppyAuthorizeStep mocks base method.
-func (m *MockServiceHandler) PoppyAuthorizeStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
+func (m *MockServiceHandler) PoppyAuthorizeStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyAuthorizeStep", ctx, slug, caller, in)
+	ret := m.ctrl.Call(m, "PoppyAuthorizeStep", ctx, poppyID, caller, in)
 	ret0, _ := ret[0].(*poppy.Page)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyAuthorizeStep indicates an expected call of PoppyAuthorizeStep.
-func (mr *MockServiceHandlerMockRecorder) PoppyAuthorizeStep(ctx, slug, caller, in any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyAuthorizeStep(ctx, poppyID, caller, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAuthorizeStep", reflect.TypeOf((*MockServiceHandler)(nil).PoppyAuthorizeStep), ctx, slug, caller, in)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAuthorizeStep", reflect.TypeOf((*MockServiceHandler)(nil).PoppyAuthorizeStep), ctx, poppyID, caller, in)
 }
 
 // PoppyConversationAccess mocks base method.
-func (m *MockServiceHandler) PoppyConversationAccess(ctx context.Context, slug string, in *poppy.SessionInput) (*poppy.Access, error) {
+func (m *MockServiceHandler) PoppyConversationAccess(ctx context.Context, poppyID string, in *poppy.SessionInput) (*poppy.Access, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyConversationAccess", ctx, slug, in)
+	ret := m.ctrl.Call(m, "PoppyConversationAccess", ctx, poppyID, in)
 	ret0, _ := ret[0].(*poppy.Access)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyConversationAccess indicates an expected call of PoppyConversationAccess.
-func (mr *MockServiceHandlerMockRecorder) PoppyConversationAccess(ctx, slug, in any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyConversationAccess(ctx, poppyID, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyConversationAccess", reflect.TypeOf((*MockServiceHandler)(nil).PoppyConversationAccess), ctx, slug, in)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyConversationAccess", reflect.TypeOf((*MockServiceHandler)(nil).PoppyConversationAccess), ctx, poppyID, in)
 }
 
 // PoppyConversationClose mocks base method.
@@ -4278,48 +4278,48 @@ func (mr *MockServiceHandlerMockRecorder) PoppyConversationMessageCreate(ctx, a,
 }
 
 // PoppyDeviceAuthorization mocks base method.
-func (m *MockServiceHandler) PoppyDeviceAuthorization(ctx context.Context, slug string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error) {
+func (m *MockServiceHandler) PoppyDeviceAuthorization(ctx context.Context, poppyID string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyDeviceAuthorization", ctx, slug, req)
+	ret := m.ctrl.Call(m, "PoppyDeviceAuthorization", ctx, poppyID, req)
 	ret0, _ := ret[0].(*poppy.DeviceAuthorizationResponse)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyDeviceAuthorization indicates an expected call of PoppyDeviceAuthorization.
-func (mr *MockServiceHandlerMockRecorder) PoppyDeviceAuthorization(ctx, slug, req any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyDeviceAuthorization(ctx, poppyID, req any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDeviceAuthorization", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDeviceAuthorization), ctx, slug, req)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDeviceAuthorization", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDeviceAuthorization), ctx, poppyID, req)
 }
 
 // PoppyDeviceStart mocks base method.
-func (m *MockServiceHandler) PoppyDeviceStart(ctx context.Context, slug string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error) {
+func (m *MockServiceHandler) PoppyDeviceStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyDeviceStart", ctx, slug, caller, userCode)
+	ret := m.ctrl.Call(m, "PoppyDeviceStart", ctx, poppyID, caller, userCode)
 	ret0, _ := ret[0].(*poppy.Page)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyDeviceStart indicates an expected call of PoppyDeviceStart.
-func (mr *MockServiceHandlerMockRecorder) PoppyDeviceStart(ctx, slug, caller, userCode any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyDeviceStart(ctx, poppyID, caller, userCode any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDeviceStart", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDeviceStart), ctx, slug, caller, userCode)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDeviceStart", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDeviceStart), ctx, poppyID, caller, userCode)
 }
 
 // PoppyDeviceStep mocks base method.
-func (m *MockServiceHandler) PoppyDeviceStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
+func (m *MockServiceHandler) PoppyDeviceStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyDeviceStep", ctx, slug, caller, in)
+	ret := m.ctrl.Call(m, "PoppyDeviceStep", ctx, poppyID, caller, in)
 	ret0, _ := ret[0].(*poppy.Page)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyDeviceStep indicates an expected call of PoppyDeviceStep.
-func (mr *MockServiceHandlerMockRecorder) PoppyDeviceStep(ctx, slug, caller, in any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyDeviceStep(ctx, poppyID, caller, in any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDeviceStep", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDeviceStep), ctx, slug, caller, in)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyDeviceStep", reflect.TypeOf((*MockServiceHandler)(nil).PoppyDeviceStep), ctx, poppyID, caller, in)
 }
 
 // PoppyDocumentsGet mocks base method.
@@ -4353,33 +4353,33 @@ func (mr *MockServiceHandlerMockRecorder) PoppyPublicDocuments(ctx, id, domain a
 }
 
 // PoppyPublicJWKS mocks base method.
-func (m *MockServiceHandler) PoppyPublicJWKS(ctx context.Context, slug string) (*poppy.JWKS, error) {
+func (m *MockServiceHandler) PoppyPublicJWKS(ctx context.Context, poppyID string) (*poppy.JWKS, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyPublicJWKS", ctx, slug)
+	ret := m.ctrl.Call(m, "PoppyPublicJWKS", ctx, poppyID)
 	ret0, _ := ret[0].(*poppy.JWKS)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyPublicJWKS indicates an expected call of PoppyPublicJWKS.
-func (mr *MockServiceHandlerMockRecorder) PoppyPublicJWKS(ctx, slug any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicJWKS(ctx, poppyID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicJWKS", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicJWKS), ctx, slug)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicJWKS", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicJWKS), ctx, poppyID)
 }
 
 // PoppyPublicMetadataGet mocks base method.
-func (m *MockServiceHandler) PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error) {
+func (m *MockServiceHandler) PoppyPublicMetadataGet(ctx context.Context, poppyID string) (*poppy.AuthorizationServerMetadata, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyPublicMetadataGet", ctx, slug)
+	ret := m.ctrl.Call(m, "PoppyPublicMetadataGet", ctx, poppyID)
 	ret0, _ := ret[0].(*poppy.AuthorizationServerMetadata)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyPublicMetadataGet indicates an expected call of PoppyPublicMetadataGet.
-func (mr *MockServiceHandlerMockRecorder) PoppyPublicMetadataGet(ctx, slug any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicMetadataGet(ctx, poppyID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicMetadataGet", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicMetadataGet), ctx, slug)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicMetadataGet", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicMetadataGet), ctx, poppyID)
 }
 
 // PoppyPublicRevoke mocks base method.
@@ -4397,18 +4397,18 @@ func (mr *MockServiceHandlerMockRecorder) PoppyPublicRevoke(ctx, signIn, req any
 }
 
 // PoppyPublicSignIn mocks base method.
-func (m *MockServiceHandler) PoppyPublicSignIn(ctx context.Context, slug string) (*poppy.SignIn, error) {
+func (m *MockServiceHandler) PoppyPublicSignIn(ctx context.Context, poppyID string) (*poppy.SignIn, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyPublicSignIn", ctx, slug)
+	ret := m.ctrl.Call(m, "PoppyPublicSignIn", ctx, poppyID)
 	ret0, _ := ret[0].(*poppy.SignIn)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyPublicSignIn indicates an expected call of PoppyPublicSignIn.
-func (mr *MockServiceHandlerMockRecorder) PoppyPublicSignIn(ctx, slug any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) PoppyPublicSignIn(ctx, poppyID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicSignIn", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicSignIn), ctx, slug)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyPublicSignIn", reflect.TypeOf((*MockServiceHandler)(nil).PoppyPublicSignIn), ctx, poppyID)
 }
 
 // PoppyPublicToken mocks base method.
@@ -7505,18 +7505,18 @@ func (mr *MockServiceHandlerMockRecorder) WebchatMessageList(ctx, a, size, token
 }
 
 // WebchatPoppyCreate mocks base method.
-func (m *MockServiceHandler) WebchatPoppyCreate(ctx context.Context, a *auth.AuthIdentity, name, slug, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID) (*poppy1.WebhookMessage, error) {
+func (m *MockServiceHandler) WebchatPoppyCreate(ctx context.Context, a *auth.AuthIdentity, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID) (*poppy1.WebhookMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "WebchatPoppyCreate", ctx, a, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	ret := m.ctrl.Call(m, "WebchatPoppyCreate", ctx, a, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
 	ret0, _ := ret[0].(*poppy1.WebhookMessage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // WebchatPoppyCreate indicates an expected call of WebchatPoppyCreate.
-func (mr *MockServiceHandlerMockRecorder) WebchatPoppyCreate(ctx, a, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) WebchatPoppyCreate(ctx, a, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyCreate", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyCreate), ctx, a, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "WebchatPoppyCreate", reflect.TypeOf((*MockServiceHandler)(nil).WebchatPoppyCreate), ctx, a, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
 }
 
 // WebchatPoppyDelete mocks base method.

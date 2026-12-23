@@ -55,7 +55,8 @@ golangci-lint run -v --timeout 5m
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics port | `:2112` |
 | `POPPY_ENCRYPTION_KEYS` | Keys for the issuer signing keys (`<version>:<base64 32 bytes>[,...]`); optional | empty |
-| `API_PUBLIC_BASE_URL` | Public API address; the Poppy issuers are below it (`https`, port 443, no path) | `https://api.voipbin.net` |
+| `API_PUBLIC_BASE_URL` | Public API address; the Poppy issuers are below it when `POPPY_PUBLIC_BASE_URL` is empty | `https://api.voipbin.net` |
+| `POPPY_PUBLIC_BASE_URL` | Public Poppy address; the Poppy issuers are below it (`https`, port 443, no path) | empty |
 
 ## Further reading
 

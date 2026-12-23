@@ -202,69 +202,6 @@ func Test_PoppyCreate_duplicateSlug(t *testing.T) {
 	}
 }
 
-func Test_PoppyGetActiveBySlug(t *testing.T) {
-	now := time.Date(2023, time.February, 15, 3, 22, 17, 994000000, time.UTC)
-
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-	h, mockUtil := newPoppyTestHandler(mc)
-	ctx := context.Background()
-
-	customerID := uuid.FromStringOrNil("c3000000-0000-4000-8000-000000000001")
-	create := func(id string, slug string, status poppy.Status) uuid.UUID {
-		p := &poppy.Poppy{
-			Identity:     commonidentity.Identity{ID: uuid.FromStringOrNil(id), CustomerID: customerID},
-			Slug:         slug,
-			Status:       status,
-			DomainStatus: poppy.DomainStatusUnverified,
-		}
-		mockUtil.EXPECT().TimeNow().Return(&now)
-		if err := h.PoppyCreate(ctx, p); err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-		return p.ID
-	}
-
-	create("a3000000-0000-4000-8000-000000000001", "db-slug-active", poppy.StatusActive)
-	create("a3000000-0000-4000-8000-000000000002", "db-slug-inactive", poppy.StatusInactive)
-	deletedID := create("a3000000-0000-4000-8000-000000000003", "db-slug-deleted", poppy.StatusActive)
-	mockUtil.EXPECT().TimeNow().Return(&now)
-	if err := h.PoppyDelete(ctx, deletedID); err != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", err)
-	}
-
-	tests := []struct {
-		name string
-		slug string
-
-		expectID  string
-		expectErr error
-	}{
-		{name: "active", slug: "db-slug-active", expectID: "a3000000-0000-4000-8000-000000000001"},
-		{name: "inactive is not found", slug: "db-slug-inactive", expectErr: ErrNotFound},
-		{name: "deleted is not found", slug: "db-slug-deleted", expectErr: ErrNotFound},
-		{name: "missing is not found", slug: "db-slug-missing", expectErr: ErrNotFound},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			res, err := h.PoppyGetActiveBySlug(ctx, tt.slug)
-			if tt.expectErr != nil {
-				if err != tt.expectErr {
-					t.Errorf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-			if res.ID.String() != tt.expectID {
-				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectID, res.ID)
-			}
-		})
-	}
-}
-
 func Test_PoppyList(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()

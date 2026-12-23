@@ -8,54 +8,6 @@ import (
 	"testing"
 )
 
-func Test_ValidateSlug(t *testing.T) {
-	tests := []struct {
-		name string
-		slug string
-
-		expectErr error
-	}{
-		{name: "normal", slug: "acme-support"},
-		{name: "digits", slug: "a1b2c3"},
-		{name: "min length 3", slug: "abc"},
-		{name: "max length 63", slug: strings.Repeat("a", 63)},
-		{name: "double hyphen inside", slug: "a--b"},
-		{name: "too short", slug: "ab", expectErr: ErrSlugInvalid},
-		{name: "too long 64", slug: strings.Repeat("a", 64), expectErr: ErrSlugInvalid},
-		{name: "empty", slug: "", expectErr: ErrSlugInvalid},
-		{name: "uppercase", slug: "Acme", expectErr: ErrSlugInvalid},
-		{name: "leading hyphen", slug: "-acme", expectErr: ErrSlugInvalid},
-		{name: "trailing hyphen", slug: "acme-", expectErr: ErrSlugInvalid},
-		{name: "underscore", slug: "ac_me", expectErr: ErrSlugInvalid},
-		{name: "dot", slug: "ac.me", expectErr: ErrSlugInvalid},
-		{name: "trailing newline", slug: "acme\n", expectErr: ErrSlugInvalid},
-		{name: "trailing space", slug: "acme ", expectErr: ErrSlugInvalid},
-		{name: "non ascii", slug: "acmé", expectErr: ErrSlugInvalid},
-		{name: "reserved api", slug: "api", expectErr: ErrSlugReserved},
-		{name: "reserved well-known", slug: "well-known", expectErr: ErrSlugReserved},
-		{name: "reserved conversations", slug: "conversations", expectErr: ErrSlugReserved},
-		{name: "reserved poppies", slug: "poppies", expectErr: ErrSlugReserved},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			err := ValidateSlug(tt.slug)
-			if !errors.Is(err, tt.expectErr) {
-				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
-			}
-		})
-	}
-}
-
-func Test_IsSlugFormatValid_reservedPass(t *testing.T) {
-	if !IsSlugFormatValid("api") {
-		t.Errorf("Wrong match. expect: true, got: false")
-	}
-	if IsSlugFormatValid("Api") {
-		t.Errorf("Wrong match. expect: false, got: true")
-	}
-}
-
 func Test_NormalizeDomains(t *testing.T) {
 	label63 := strings.Repeat("a", 63)
 

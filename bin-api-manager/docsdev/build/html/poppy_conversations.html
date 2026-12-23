@@ -679,7 +679,7 @@
 <p>A personal agent talks to a company through the conversation routes of the issuer of a Poppy. The routes are public and need no VoIPBin token; every request carries a <code class="docutils literal notranslate"><span class="pre">Poppy-Session</span></code> header that the agent signs, and a <code class="docutils literal notranslate"><span class="pre">Poppy-Version</span></code> header.</p>
 <section id="routes">
 <h2>Routes<a class="headerlink" href="#routes" title="Link to this heading">¶</a></h2>
-<p>All routes are below <code class="docutils literal notranslate"><span class="pre">https://&lt;api</span> <span class="pre">host&gt;/poppies/{slug}/conversations</span></code>.</p>
+<p>All routes are below <code class="docutils literal notranslate"><span class="pre">https://poppy.voipbin.net/poppies/{id}/conversations</span></code>, where <code class="docutils literal notranslate"><span class="pre">{id}</span></code> is the <code class="docutils literal notranslate"><span class="pre">id</span></code> of the Poppy. A deployment you host yourself serves them on its API host unless a separate Poppy address is configured.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -695,7 +695,7 @@
 </thead>
 <tbody>
 <tr class="row-even"><td><p>POST</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{slug}/conversations</span></code></p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">/poppies/{id}/conversations</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">201</span></code> with <code class="docutils literal notranslate"><span class="pre">{&quot;conversation_id&quot;:</span> <span class="pre">...}</span></code>. Starts a conversation with its first message.</p></td>
 </tr>
 <tr class="row-odd"><td><p>POST</p></td>

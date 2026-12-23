@@ -57,7 +57,8 @@ bin-webchat-manager deploys via Komodo (VOIP-1347 Tier 1 rollout, following the 
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics listen address | `:2112` |
 | `POPPY_ENCRYPTION_KEYS` | Keys the issuer signing keys are encrypted with: `<version>:<base64 of 32 bytes>[,...]`. The highest version encrypts new keys, keep the earlier ones. Unset, empty or an unresolved placeholder: the service starts, and turning sign-in on and signing are refused. A value that is not a valid list stops the start | empty |
-| `API_PUBLIC_BASE_URL` | Public address of the API. The issuers of the Poppy configurations are `<address>/poppies/<slug>`. It has to be an `https` address on port 443 without path, otherwise Poppy configurations can not be verified or served | `https://api.voipbin.net` |
+| `API_PUBLIC_BASE_URL` | Public address of the API. The issuers of the Poppy configurations are below it when `POPPY_PUBLIC_BASE_URL` is empty | `https://api.voipbin.net` |
+| `POPPY_PUBLIC_BASE_URL` | Public address of Poppy. The issuers are `<address>/poppies/<poppy-id>`. It has to be an `https` address of a host name on port 443 without path, otherwise Poppy configurations can not be verified or served; a value that is set and not usable is not replaced by the API address | empty |
 
 ## Prometheus Metrics
 

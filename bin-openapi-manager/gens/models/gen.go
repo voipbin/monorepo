@@ -12260,11 +12260,6 @@ type WebchatManagerPoppy struct {
 	// Example: +15551234567
 	SignInSourceNumber string `json:"sign_in_source_number"`
 
-	// Slug Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete.
-	//
-	// Example: acme-support
-	Slug string `json:"slug"`
-
 	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
 	//
 	// Example: active
@@ -14662,11 +14657,6 @@ type PostPoppiesJSONBody struct {
 	//
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
-
-	// Slug Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409).
-	//
-	// Example: acme-support
-	Slug string `json:"slug"`
 }
 
 // PutPoppiesIdJSONBody defines parameters for PutPoppiesId.

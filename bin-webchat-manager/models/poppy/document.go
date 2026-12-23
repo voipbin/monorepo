@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+
+	"github.com/gofrs/uuid"
 )
 
 // ProtocolVersion is the Poppy protocol version of the generated documents.
@@ -33,9 +35,20 @@ func EffectiveAgentDescription(agentDescription string) string {
 	return FallbackAgentDescription
 }
 
-// Issuer returns the issuer identifier of the slug under the normalized base URL.
-func Issuer(base, slug string) string {
-	return base + "/poppies/" + slug
+// Issuer returns the issuer identifier of the poppy under the normalized base URL.
+func Issuer(base string, id uuid.UUID) string {
+	return base + "/poppies/" + id.String()
+}
+
+// ParsePublicID returns the poppy id of an issuer path. Only the lowercase canonical form of an id
+// that is not nil is taken, so that one poppy has one address.
+func ParsePublicID(raw string) (uuid.UUID, bool) {
+	id := uuid.FromStringOrNil(raw)
+	if id == uuid.Nil || id.String() != raw {
+		return uuid.Nil, false
+	}
+
+	return id, true
 }
 
 // ConversationEndpoint returns the conversation endpoint of the issuer.

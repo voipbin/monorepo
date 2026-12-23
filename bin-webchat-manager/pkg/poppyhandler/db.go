@@ -54,22 +54,6 @@ func (h *poppyHandler) GetFresh(ctx context.Context, customerID uuid.UUID, id uu
 	return h.getOwnedFresh(ctx, customerID, id)
 }
 
-// GetBySlug returns the active, not deleted poppy of the slug.
-func (h *poppyHandler) GetBySlug(ctx context.Context, slug string) (*poppy.Poppy, error) {
-	// a malformed slug never reaches the database (its default collation is case and
-	// trailing-space insensitive)
-	if !poppy.IsSlugFormatValid(slug) {
-		return nil, dbhandler.ErrNotFound
-	}
-
-	res, err := h.db.PoppyGetActiveBySlug(ctx, slug)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
-}
-
 // List returns the not deleted poppies of the customer in the filters.
 func (h *poppyHandler) List(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error) {
 	customerID, ok := filters[poppy.FieldCustomerID].(uuid.UUID)

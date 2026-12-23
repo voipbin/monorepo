@@ -10,49 +10,15 @@ import (
 
 // validation errors
 var (
-	ErrSlugInvalid             = errors.New("slug is invalid")
-	ErrSlugReserved            = errors.New("slug is reserved")
 	ErrTextInvalid             = errors.New("text is invalid")
 	ErrDomainsInvalid          = errors.New("domains are invalid")
 	ErrBlockedClientIDsInvalid = errors.New("blocked client ids are invalid")
 )
 
 var (
-	// 3..63 characters of lowercase letters, digits and hyphen, no leading or trailing hyphen.
-	regSlug = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$`)
-
 	// one domain label, 1..63 characters.
 	regDomainLabel = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$`)
 )
-
-// reservedSlugs are words that would collide with sub-paths or well-known
-// names of the public routes. The list applies to new slugs only.
-var reservedSlugs = map[string]struct{}{
-	"api": {}, "admin": {}, "www": {}, "support": {}, "voipbin": {},
-	"poppy": {}, "poppies": {}, "well-known": {}, "oauth": {}, "auth": {},
-	"authorize": {}, "token": {}, "device": {}, "jwks": {},
-	"conversations": {}, "messages": {}, "events": {}, "handoff": {},
-	"close": {}, "register": {},
-}
-
-// IsSlugFormatValid returns true if the slug has the allowed format.
-// It does not check the reserved words, so a later extension of the
-// reserved list never hides an existing slug.
-func IsSlugFormatValid(slug string) bool {
-	return regSlug.MatchString(slug)
-}
-
-// ValidateSlug checks the format and the reserved words of a new slug.
-func ValidateSlug(slug string) error {
-	if !IsSlugFormatValid(slug) {
-		return ErrSlugInvalid
-	}
-	if _, ok := reservedSlugs[slug]; ok {
-		return ErrSlugReserved
-	}
-
-	return nil
-}
 
 // hasWideRune returns true if s holds a character above U+FFFF.
 func hasWideRune(s string) bool {

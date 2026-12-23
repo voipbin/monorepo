@@ -9,12 +9,13 @@ import (
 )
 
 // Poppy defines one Personal Agent Protocol (Poppy) configuration:
-// one company and one issuer. The slug is part of the issuer identifier,
-// so it is fixed at creation and never changes.
+// one company and one issuer. The id is part of the issuer identifier.
 type Poppy struct {
 	commonidentity.Identity
 
-	Name             string `json:"name" db:"name"`
+	Name string `json:"name" db:"name"`
+	// Slug is not used and not part of a response. The column is not nullable and unique, so a
+	// new row holds its id.
 	Slug             string `json:"slug" db:"slug"`
 	Status           Status `json:"status" db:"status"`
 	OrganizationName string `json:"organization_name" db:"organization_name"`

@@ -39,7 +39,6 @@ func poppyMessage(id string, tm *time.Time) *wcpoppy.WebhookMessage {
 			CustomerID: uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000c1"),
 		},
 		Name:             "n",
-		Slug:             "acme-support",
 		Status:           wcpoppy.StatusActive,
 		Domains:          []string{"example.com"},
 		SessionFlowID:    poppyNilUUID,
@@ -75,7 +74,7 @@ func poppyServiceErrorCases(method, path, body string, expect func(m *servicehan
 		mk("service direct access", serviceerrors.ErrDirectAccessNotSupported, cerrors.StatusPermissionDenied, "DIRECT_ACCESS_NOT_SUPPORTED"),
 		mk("service not found", serviceerrors.ErrNotFound, cerrors.StatusNotFound, "RESOURCE_NOT_FOUND"),
 		mk("typed invalid argument is passed on", cerrors.InvalidArgument(commonoutline.ServiceNameWebchatManager, "POPPY_NAME_INVALID", "bad"), cerrors.StatusInvalidArgument, "POPPY_NAME_INVALID"),
-		mk("typed duplicate slug is passed on", cerrors.AlreadyExists(commonoutline.ServiceNameWebchatManager, "POPPY_SLUG_ALREADY_EXISTS", "taken"), cerrors.StatusAlreadyExists, "POPPY_SLUG_ALREADY_EXISTS"),
+		mk("typed already exists is passed on", cerrors.AlreadyExists(commonoutline.ServiceNameWebchatManager, "POPPY_ALREADY_EXISTS", "taken"), cerrors.StatusAlreadyExists, "POPPY_ALREADY_EXISTS"),
 	}
 }
 
@@ -178,13 +177,8 @@ func Test_DeletePoppiesId(t *testing.T) {
 
 // poppyBodyErrorCases are the bodies that never reach the service.
 func poppyBodyErrorCases(method, path string) []s3Case {
-	// a PUT body must not carry a slug key: that is a different error
-	slug := `,"slug":"acme-support"`
-	if method == "PUT" {
-		slug = ""
-	}
 	mk := func(name, body, reason string) s3Case {
-		return s3Case{name: name, method: method, path: path, body: strings.Replace(body, "%s", slug, 1), wantStatus: cerrors.StatusInvalidArgument, wantReason: reason}
+		return s3Case{name: name, method: method, path: path, body: body, wantStatus: cerrors.StatusInvalidArgument, wantReason: reason}
 	}
 
 	return []s3Case{
@@ -193,12 +187,12 @@ func poppyBodyErrorCases(method, path string) []s3Case {
 		mk("body array", "[]", "INVALID_JSON_BODY"),
 		mk("body string", `"x"`, "INVALID_JSON_BODY"),
 		mk("truncated body", `{"name":`, "INVALID_JSON_BODY"),
-		mk("name of the wrong type", `{"name":5%s}`, "INVALID_JSON_BODY"),
-		mk("domains of the wrong type", `{"name":"n"%s,"domains":"a"}`, "INVALID_JSON_BODY"),
-		mk("empty session flow id", `{"name":"n"%s,"session_flow_id":""}`, "INVALID_FLOW_ID"),
-		mk("malformed session flow id", `{"name":"n"%s,"session_flow_id":"not-a-uuid"}`, "INVALID_FLOW_ID"),
-		mk("empty message flow id", `{"name":"n"%s,"message_flow_id":""}`, "INVALID_FLOW_ID"),
-		mk("malformed message flow id", `{"name":"n"%s,"message_flow_id":"not-a-uuid"}`, "INVALID_FLOW_ID"),
+		mk("name of the wrong type", `{"name":5}`, "INVALID_JSON_BODY"),
+		mk("domains of the wrong type", `{"name":"n","domains":"a"}`, "INVALID_JSON_BODY"),
+		mk("empty session flow id", `{"name":"n","session_flow_id":""}`, "INVALID_FLOW_ID"),
+		mk("malformed session flow id", `{"name":"n","session_flow_id":"not-a-uuid"}`, "INVALID_FLOW_ID"),
+		mk("empty message flow id", `{"name":"n","message_flow_id":""}`, "INVALID_FLOW_ID"),
+		mk("malformed message flow id", `{"name":"n","message_flow_id":"not-a-uuid"}`, "INVALID_FLOW_ID"),
 	}
 }
 
@@ -211,7 +205,7 @@ func Test_PostPoppies(t *testing.T) {
 		return s3Case{
 			name: name, method: "POST", path: poppiesPath, body: body,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", "acme-support", orgName, desc, domains, sf, mf).Return(item, nil)
+				m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", orgName, desc, domains, sf, mf).Return(item, nil)
 			},
 			wantCode: 200, wantBody: s3JSON(item),
 		}
@@ -227,7 +221,7 @@ func Test_PostPoppies(t *testing.T) {
 	}
 	cases = append(cases, poppyBodyErrorCases("POST", poppiesPath)...)
 	cases = append(cases, poppyServiceErrorCases("POST", poppiesPath, `{"name":"n","slug":"acme-support"}`, func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
-		m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", "acme-support", "", "", []string(nil), uuid.Nil, uuid.Nil).Return(nil, err)
+		m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", "", "", []string(nil), uuid.Nil, uuid.Nil).Return(nil, err)
 	})...)
 
 	s3Run(t, cases)
@@ -295,15 +289,15 @@ func Test_PutPoppiesId(t *testing.T) {
 		{name: "no auth identity", method: "PUT", path: path, body: `{"name":"n"}`, noAuth: true, wantStatus: cerrors.StatusUnauthenticated, wantReason: "AUTHENTICATION_REQUIRED"},
 	}
 
-	// the slug is immutable: any case, any value, null included
+	// a slug of an earlier client is ignored like every unknown key, in any case and with any value
 	for _, body := range []string{
 		`{"name":"n","slug":"other"}`,
 		`{"name":"n","Slug":"other"}`,
 		`{"name":"n","SLUG":"other"}`,
 		`{"name":"n","slug":null}`,
-		`{"name":"n","slug":"acme-support"}`,
+		`{"name":"n","slug":5}`,
 	} {
-		cases = append(cases, s3Case{name: "slug key rejected: " + body, method: "PUT", path: path, body: body, wantStatus: cerrors.StatusInvalidArgument, wantReason: "SLUG_NOT_CHANGEABLE"})
+		cases = append(cases, update("slug key ignored: "+body, body, "", "", nil, uuid.Nil, uuid.Nil, noStatus, noList))
 	}
 
 	cases = append(cases, poppyBodyErrorCases("PUT", path)...)

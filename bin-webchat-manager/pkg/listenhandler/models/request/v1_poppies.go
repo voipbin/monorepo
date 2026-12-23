@@ -13,7 +13,6 @@ type V1DataPoppiesPost struct {
 	CustomerID uuid.UUID `json:"customer_id,omitempty"`
 
 	Name             string   `json:"name,omitempty"`
-	Slug             string   `json:"slug,omitempty"`
 	OrganizationName string   `json:"organization_name,omitempty"`
 	AgentDescription string   `json:"agent_description,omitempty"`
 	Domains          []string `json:"domains,omitempty"`
@@ -35,9 +34,6 @@ type V1DataPoppiesIDGet struct {
 // V1DataPoppiesIDPut is
 // v1 data type request struct for
 // /v1/poppies/<poppy-id> PUT
-//
-// There is no slug field on purpose: the slug can not be changed, and a body that
-// carries a slug key is rejected before this struct is decoded.
 type V1DataPoppiesIDPut struct {
 	CustomerID uuid.UUID `json:"customer_id,omitempty"`
 

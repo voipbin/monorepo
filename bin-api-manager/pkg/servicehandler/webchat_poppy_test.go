@@ -89,7 +89,7 @@ func Test_WebchatPoppy_notAllowed(t *testing.T) {
 			return err
 		},
 		"create": func(h *serviceHandler, a *auth.AuthIdentity) error {
-			_, err := h.WebchatPoppyCreate(context.Background(), a, "n", "acme-support", "o", "d", nil, poppySessionFlowID, uuid.Nil)
+			_, err := h.WebchatPoppyCreate(context.Background(), a, "n", "o", "d", nil, poppySessionFlowID, uuid.Nil)
 			return err
 		},
 		"update": func(h *serviceHandler, a *auth.AuthIdentity) error {
@@ -384,10 +384,10 @@ func Test_WebchatPoppyCreate(t *testing.T) {
 				if tt.createErr == nil {
 					resp = poppyRecord(poppyCustomerID)
 				}
-				mockReq.EXPECT().WebchatV1PoppyCreate(ctx, poppyCustomerID, "n", "acme-support", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID).Return(resp, tt.createErr)
+				mockReq.EXPECT().WebchatV1PoppyCreate(ctx, poppyCustomerID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID).Return(resp, tt.createErr)
 			}
 
-			res, err := h.WebchatPoppyCreate(ctx, a, "n", "acme-support", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID)
+			res, err := h.WebchatPoppyCreate(ctx, a, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID)
 			if tt.expectErr != nil {
 				if !errors.Is(err, tt.expectErr) {
 					t.Fatalf("Wrong match. expect: %v, got: %v", tt.expectErr, err)

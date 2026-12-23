@@ -41,7 +41,7 @@ The ``domain`` must be one of the ``domains`` of the Poppy. A Poppy of another c
 Besides the common errors, these reasons are returned:
 
 * ``POPPY_DOMAIN_NOT_FOUND`` (400): the ``domain`` is not one of the domains of the Poppy.
-* ``POPPY_ISSUER_UNAVAILABLE`` (409): the issuer address cannot be built from the API address of the deployment, so the documents cannot be generated.
+* ``POPPY_ISSUER_UNAVAILABLE`` (409): the issuer address cannot be built from the public Poppy address of the deployment, so the documents cannot be generated.
 * ``INVALID_REQUEST_PARAMETER`` (400): the ``id`` is not a UUID, the ``name`` is not one of the two names, or the ``domain`` is longer than 253 characters.
 
 .. _poppy-publishing-proxy:
@@ -52,9 +52,9 @@ Instead of publishing downloaded copies, the web server of your domain can fetch
 
 .. code::
 
-    GET https://api.voipbin.net/poppies/{id}/domains/{domain}/documents/{name}
+    GET https://poppy.voipbin.net/poppies/{id}/domains/{domain}/documents/{name}
 
-* ``{id}`` is the ``id`` of the Poppy (``GET /poppies``), in lowercase with hyphens. It is not the slug.
+* ``{id}`` is the ``id`` of the Poppy (``GET /poppies``), in lowercase with hyphens.
 * ``{domain}`` is one of the ``domains`` of the Poppy.
 * ``{name}`` is ``poppy.json`` or ``oauth-protected-resource``.
 
@@ -74,13 +74,13 @@ An nginx example for ``www.example.com``:
     # in the server block of www.example.com
     location = /.well-known/poppy.json {
         limit_req zone=poppy_documents burst=10 nodelay;
-        proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json;
+        proxy_pass https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json;
         proxy_method GET;
-        proxy_set_header Host api.voipbin.net;
+        proxy_set_header Host poppy.voipbin.net;
         proxy_set_header Content-Length "";
         proxy_set_header User-Agent "poppy-documents-proxy";
         proxy_ssl_server_name on;
-        proxy_ssl_name api.voipbin.net;
+        proxy_ssl_name poppy.voipbin.net;
         proxy_ssl_verify on;
         proxy_ssl_verify_depth 3;
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
@@ -90,13 +90,13 @@ An nginx example for ``www.example.com``:
 
     location = /.well-known/oauth-protected-resource {
         limit_req zone=poppy_documents burst=10 nodelay;
-        proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/oauth-protected-resource;
+        proxy_pass https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/oauth-protected-resource;
         proxy_method GET;
-        proxy_set_header Host api.voipbin.net;
+        proxy_set_header Host poppy.voipbin.net;
         proxy_set_header Content-Length "";
         proxy_set_header User-Agent "poppy-documents-proxy";
         proxy_ssl_server_name on;
-        proxy_ssl_name api.voipbin.net;
+        proxy_ssl_name poppy.voipbin.net;
         proxy_ssl_verify on;
         proxy_ssl_verify_depth 3;
         proxy_ssl_trusted_certificate /etc/ssl/certs/ca-certificates.crt;
@@ -104,18 +104,18 @@ An nginx example for ``www.example.com``:
         proxy_pass_request_body off;
     }
 
-* ``Host`` and the TLS server name (SNI) are the API host, not your domain, and the certificate is verified. Set the path of ``proxy_ssl_trusted_certificate`` to the CA bundle of your system.
-* The headers and the body of the visitor's request are not passed on: the route needs none of them. The empty ``Content-Length`` is needed with them, because nginx otherwise sends the length of a body it does not send. This keeps the cookies and the ``Authorization`` header of your domain on your side. It also removes ``CF-Connecting-IP`` and ``X-Forwarded-For``, which a CDN in front of an API host can refuse on a request that already carries them.
+* ``Host`` and the TLS server name (SNI) are the Poppy host, not your domain, and the certificate is verified. Set the path of ``proxy_ssl_trusted_certificate`` to the CA bundle of your system.
+* The headers and the body of the visitor's request are not passed on: the route needs none of them. The empty ``Content-Length`` is needed with them, because nginx otherwise sends the length of a body it does not send. This keeps the cookies and the ``Authorization`` header of your domain on your side. It also removes ``CF-Connecting-IP`` and ``X-Forwarded-For``, which a CDN in front of the Poppy host can refuse on a request that already carries them.
 * All visitors of your domain reach VoIPBin from the address of your proxy and share one request limit (see :ref:`Rate limit <poppy-publishing-rate-limit>`), which the domain check needs too. The ``limit_req`` lines keep one visitor from using it up. Behind a CDN, ``$binary_remote_addr`` is the address of the CDN; restore the visitor's address first (``set_real_ip_from`` and ``real_ip_header``).
-* A fixed ``User-Agent`` is sent because some CDNs and firewalls in front of an API host refuse a request without one.
-* nginx resolves ``api.voipbin.net`` when it starts or reloads. Reload it if the address of the API host changes.
+* A fixed ``User-Agent`` is sent because some CDNs and firewalls in front of the Poppy host refuse a request without one.
+* nginx resolves ``poppy.voipbin.net`` when it starts or reloads. Reload it if the address of the Poppy host changes.
 * The route answers ``GET`` only. ``proxy_method GET`` makes a ``HEAD`` request to your domain work as well.
 
 A change of ``domains``, or of the organization name or agent description the documents carry (``name`` is used when ``organization_name`` is empty), makes ``domain_status`` ``unverified`` until the next domain check. The check of a changed Poppy normally runs within a few minutes. Set up the proxy before that: a check that failed is repeated after about an hour.
 
 Public routes
 -------------
-These routes are served on the API host and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no ``/v1.0`` prefix. ``{slug}`` is the slug of the Poppy, and ``{id}`` is its ``id``.
+These routes are served on the Poppy host, ``poppy.voipbin.net`` (a deployment you host yourself serves them on its API host unless a separate Poppy address is configured), and take no VoIPBin credentials. Once sign-in was turned on, the token and revocation endpoints authenticate the personal agent (see below). They have no ``/v1.0`` prefix. ``{id}`` is the ``id`` of the Poppy, in lowercase with hyphens.
 
 .. list-table::
    :header-rows: 1
@@ -128,31 +128,31 @@ These routes are served on the API host and take no VoIPBin credentials. Once si
      - ``/poppies/{id}/domains/{domain}/documents/{name}``
      - ``200`` with one of the two documents of the domain (see :ref:`above <poppy-publishing-proxy>`).
    * - GET
-     - ``/.well-known/oauth-authorization-server/poppies/{slug}``
+     - ``/.well-known/oauth-authorization-server/poppies/{id}``
      - ``200`` with the issuer metadata (RFC 8414).
    * - GET
-     - ``/poppies/{slug}/jwks.json``
+     - ``/poppies/{id}/jwks.json``
      - ``200`` with the public keys that sign the access tokens of the issuer.
    * - POST
-     - ``/poppies/{slug}/token``
+     - ``/poppies/{id}/token``
      - ``200`` with tokens, or an OAuth error answer (see below).
    * - POST
-     - ``/poppies/{slug}/revoke``
+     - ``/poppies/{id}/revoke``
      - ``200`` with an empty body, or an OAuth error answer.
    * - GET, POST
-     - ``/poppies/{slug}/authorize``
+     - ``/poppies/{id}/authorize``
      - The pages of Direct Sign-In (see :ref:`Poppy sign-in <poppy-signin>`).
    * - POST
-     - ``/poppies/{slug}/device_authorization``
+     - ``/poppies/{id}/device_authorization``
      - ``200`` with a device code and a user code, or an OAuth error answer.
    * - GET, POST
-     - ``/poppies/{slug}/device``
+     - ``/poppies/{id}/device``
      - The verification pages of Device Sign-In.
    * - GET
-     - ``/.well-known/oauth-protected-resource/poppies/{slug}/conversations``
+     - ``/.well-known/oauth-protected-resource/poppies/{id}/conversations``
      - ``404``. The conversation endpoint publishes no metadata.
 
-The issuer of a Poppy is ``https://<api host>/poppies/{slug}``.
+The issuer of a Poppy is ``https://poppy.voipbin.net/poppies/{id}``.
 
 The key set can hold more than one key. A new key signs as soon as the customer rotates it, so a verifier that meets an unknown ``kid`` has to read the key set again.
 
@@ -160,12 +160,12 @@ Issuer metadata
 +++++++++++++++
 .. code::
 
-    $ curl --request GET 'https://api.voipbin.net/.well-known/oauth-authorization-server/poppies/acme-support'
+    $ curl --request GET 'https://poppy.voipbin.net/.well-known/oauth-authorization-server/poppies/550e8400-e29b-41d4-a716-446655440000'
 
     {
-        "issuer": "https://api.voipbin.net/poppies/acme-support",
-        "token_endpoint": "https://api.voipbin.net/poppies/acme-support/token",
-        "revocation_endpoint": "https://api.voipbin.net/poppies/acme-support/revoke",
+        "issuer": "https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000",
+        "token_endpoint": "https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/token",
+        "revocation_endpoint": "https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/revoke",
         "grant_types_supported": ["refresh_token"],
         "response_types_supported": [],
         "protected_resources": ["https://www.example.com"]
@@ -183,7 +183,7 @@ Without sign-in, ``poppy.json`` carries ``auth.disabled`` ``true``. While the Po
 
     "auth": {
       "disabled": false,
-      "issuer": "https://api.voipbin.net/poppies/acme-support",
+      "issuer": "https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000",
       "scopes": {
         "orders:read": "See your orders",
         "voipbin:history": "Read your previous conversations with this company."
@@ -256,7 +256,7 @@ The revocation endpoint takes ``token`` with the client assertion and ends the s
 
 Answers for a Poppy that is not served
 ++++++++++++++++++++++++++++++++++++++
-A slug that does not exist, a Poppy that is ``inactive``, a Poppy whose domains are unverified or whose verification is out of date, and a slug that is not a valid slug are all answered with the same ``404`` ``RESOURCE_NOT_FOUND`` on every public route that takes a slug, so the answer does not tell which case it is. The document route takes the ``id`` instead and also answers for a Poppy whose domains are not verified (see :ref:`above <poppy-publishing-proxy>`). The conversation routes (see :ref:`poppy-conversations`) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries ``Cache-Control: no-store``.
+An ``id`` that does not exist, a Poppy that is ``inactive`` or deleted, a Poppy whose domains are unverified or whose verification is out of date, and a value that is not an ``id`` in lowercase with hyphens are all answered with the same ``404`` ``RESOURCE_NOT_FOUND`` on every public route except the document route, so the answer does not tell which case it is. The document route also answers for a Poppy whose domains are not verified (see :ref:`above <poppy-publishing-proxy>`). The conversation routes (see :ref:`poppy-conversations`) answer a Poppy that is not served the same way, before they read any header. Every answer that a handler of these routes writes carries ``Cache-Control: no-store``.
 
 .. _poppy-publishing-rate-limit:
 
@@ -266,4 +266,4 @@ The issuer routes are limited per client IP address, with one shared budget for 
 
 .. note:: **AI Implementation Hint**
 
-   Publish the documents on every domain in ``domains`` (copies or a proxy), then wait for the next domain check: ``domain_status`` of the Poppy becomes ``verified`` and the public routes that take a slug start to answer. Until then they answer ``404``. The document route does not wait for the check.
+   Publish the documents on every domain in ``domains`` (copies or a proxy), then wait for the next domain check: ``domain_status`` of the Poppy becomes ``verified`` and the other public routes start to answer. Until then they answer ``404``. The document route does not wait for the check.

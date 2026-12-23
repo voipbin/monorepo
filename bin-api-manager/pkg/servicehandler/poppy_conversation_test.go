@@ -20,7 +20,7 @@ import (
 )
 
 const (
-	testPoppySlug     = "acme-support"
+	testPoppyPathID   = "a1e6b3a0-7c5d-4f0e-9d3a-2b1f0c9d8e7f"
 	testPoppyClientID = "https://agent.example.org/agent.json"
 )
 
@@ -38,8 +38,8 @@ func newTestAccess() *poppy.Access {
 		PoppyID:       testPoppyID,
 		SessionFlowID: testSessionFlowID,
 		MessageFlowID: testMessageFlowID,
-		Issuer:        "https://api.example.net/poppies/" + testPoppySlug,
-		HTU:           "https://api.example.net/poppies/" + testPoppySlug + "/conversations",
+		Issuer:        "https://api.example.net/poppies/" + testPoppyPathID,
+		HTU:           "https://api.example.net/poppies/" + testPoppyPathID + "/conversations",
 		ClientID:      testPoppyClientID,
 		UserID:        "user-1",
 		SessionID:     "sid-1",
@@ -77,12 +77,12 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 		state func() *wcpoppy.PublicState
 	}{
 		{"endpoint is not below the issuer", func() *wcpoppy.PublicState {
-			st := newServingState(testPoppySlug, []string{"example.com"})
+			st := newServingState(testPoppyPathID, []string{"example.com"})
 			st.ConversationEndpoint = st.Issuer + "/other"
 			return st
 		}},
 		{"not serving", func() *wcpoppy.PublicState {
-			st := newServingState(testPoppySlug, []string{"example.com"})
+			st := newServingState(testPoppyPathID, []string{"example.com"})
 			st.Serving = false
 			return st
 		}},
@@ -98,9 +98,9 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(tt.state(), nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(tt.state(), nil)
 
-			_, err := h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput())
+			_, err := h.PoppyConversationAccess(ctx, testPoppyPathID, newTestSessionInput())
 			if !errors.Is(err, serviceerrors.ErrNotFound) {
 				t.Errorf("Wrong match. expect: %v, got: %v", serviceerrors.ErrNotFound, err)
 			}
@@ -113,16 +113,16 @@ func Test_PoppyConversationAccess_notServed(t *testing.T) {
 	mockReq := requesthandler.NewMockRequestHandler(mc)
 	h := &serviceHandler{reqHandler: mockReq, poppySession: poppysession.NewMockVerifier(mc)}
 	ctx := context.Background()
-	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(nil, requesthandler.ErrNotFound)
+	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(nil, requesthandler.ErrNotFound)
 
-	_, err := h.PoppyConversationAccess(ctx, testPoppySlug, &poppy.SessionInput{})
+	_, err := h.PoppyConversationAccess(ctx, testPoppyPathID, &poppy.SessionInput{})
 	if !errors.Is(err, serviceerrors.ErrNotFound) {
 		t.Errorf("Wrong match. expect: %v, got: %v", serviceerrors.ErrNotFound, err)
 	}
 
 	// a failure of the state call is not a not found
-	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(nil, errors.New("rpc timeout"))
-	if _, err := h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput()); err == nil || errors.Is(err, serviceerrors.ErrNotFound) {
+	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(nil, errors.New("rpc timeout"))
+	if _, err := h.PoppyConversationAccess(ctx, testPoppyPathID, newTestSessionInput()); err == nil || errors.Is(err, serviceerrors.ErrNotFound) {
 		t.Errorf("Wrong match. expect: the error of the call, got: %v", err)
 	}
 }
@@ -163,12 +163,12 @@ func Test_PoppyConversationAccess_headers(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: poppysession.NewMockVerifier(mc)}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(newServingState(testPoppySlug, []string{"example.com"}), nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(newServingState(testPoppyPathID, []string{"example.com"}), nil)
 
 			in := newTestSessionInput()
 			tt.mutate(in)
 
-			_, err := h.PoppyConversationAccess(ctx, testPoppySlug, in)
+			_, err := h.PoppyConversationAccess(ctx, testPoppyPathID, in)
 			pe := assertPoppyError(t, err, tt.expectCode)
 			if pe.Status != 400 {
 				t.Errorf("Wrong match. expect: 400, got: %d", pe.Status)
@@ -178,7 +178,7 @@ func Test_PoppyConversationAccess_headers(t *testing.T) {
 }
 
 func Test_PoppyConversationAccess_verify(t *testing.T) {
-	state := newServingState(testPoppySlug, []string{"example.com"})
+	state := newServingState(testPoppyPathID, []string{"example.com"})
 	claims := &poppysession.Claims{ClientID: testPoppyClientID, UserID: "user-1", SessionID: "sid-1", AgentID: "agent-7"}
 
 	tests := []struct {
@@ -280,7 +280,7 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(state, nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(state, nil)
 			mockSession.EXPECT().Verify(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, in *poppysession.VerifyInput) (*poppysession.Claims, error) {
 				expect := &poppysession.VerifyInput{Token: "session.jwt.value", Audience: state.Issuer, Method: tt.expectMethod, HTU: tt.expectHTU, AccessToken: tt.expectToken}
 				if in.Precheck == nil {
@@ -299,7 +299,7 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 				tt.mutate(in)
 			}
 
-			res, err := h.PoppyConversationAccess(ctx, testPoppySlug, in)
+			res, err := h.PoppyConversationAccess(ctx, testPoppyPathID, in)
 
 			switch {
 			case tt.expectErr != nil:
@@ -329,7 +329,6 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 					UserID:        "user-1",
 					SessionID:     "sid-1",
 					AgentID:       "agent-7",
-					Slug:          testPoppySlug,
 					ScopeNames:    []string{"voipbin:history"},
 				}
 				if !reflect.DeepEqual(res, expect) {
@@ -341,7 +340,7 @@ func Test_PoppyConversationAccess_verify(t *testing.T) {
 }
 
 func Test_PoppyConversationAccess_precheck(t *testing.T) {
-	state := newServingState(testPoppySlug, []string{"example.com"})
+	state := newServingState(testPoppyPathID, []string{"example.com"})
 
 	tests := []struct {
 		name     string
@@ -368,7 +367,7 @@ func Test_PoppyConversationAccess_precheck(t *testing.T) {
 			h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 			ctx := context.Background()
 
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(state, nil)
+			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(state, nil)
 			mockSession.EXPECT().Verify(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, in *poppysession.VerifyInput) (*poppysession.Claims, error) {
 				err := in.Precheck(tt.clientID, tt.userID)
 				if (err != nil) != tt.expectErr {
@@ -384,7 +383,7 @@ func Test_PoppyConversationAccess_precheck(t *testing.T) {
 				return nil, errors.New("stop")
 			})
 
-			_, _ = h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput())
+			_, _ = h.PoppyConversationAccess(ctx, testPoppyPathID, newTestSessionInput())
 		})
 	}
 }

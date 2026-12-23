@@ -53,10 +53,10 @@ func poppyStorageError(log *logrus.Entry, err error) error {
 	return poppy.NewOAuthError(poppy.OAuthTemporarilyUnavailable)
 }
 
-// PoppyPublicSignIn returns what the token, revocation and key set routes need of the slug. A slug
+// PoppyPublicSignIn returns what the token, revocation and key set routes need of the poppy. A poppy
 // that is not served is serviceerrors.ErrNotFound, like every public route.
-func (h *serviceHandler) PoppyPublicSignIn(ctx context.Context, slug string) (*poppy.SignIn, error) {
-	state, err := h.poppyPublicState(ctx, slug)
+func (h *serviceHandler) PoppyPublicSignIn(ctx context.Context, poppyID string) (*poppy.SignIn, error) {
+	state, err := h.poppyPublicState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}
@@ -77,7 +77,7 @@ func (h *serviceHandler) PoppyPublicSignIn(ctx context.Context, slug string) (*p
 	// a configuration with sign-in off had it on if it has a signing key
 	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, state.Poppy.ID)
 	if err != nil {
-		log := logrus.WithFields(logrus.Fields{"func": "PoppyPublicSignIn", "slug": slug})
+		log := logrus.WithFields(logrus.Fields{"func": "PoppyPublicSignIn", "poppy_id": poppyID})
 		if errStorage := poppyStorageError(log, err); stderrors.Is(errStorage, serviceerrors.ErrNotFound) {
 			return nil, errStorage
 		}
@@ -88,16 +88,16 @@ func (h *serviceHandler) PoppyPublicSignIn(ctx context.Context, slug string) (*p
 	return res, nil
 }
 
-// PoppyPublicJWKS returns the public signing keys of the issuer of the slug.
-func (h *serviceHandler) PoppyPublicJWKS(ctx context.Context, slug string) (*poppy.JWKS, error) {
-	state, err := h.poppyPublicState(ctx, slug)
+// PoppyPublicJWKS returns the public signing keys of the issuer of the poppy.
+func (h *serviceHandler) PoppyPublicJWKS(ctx context.Context, poppyID string) (*poppy.JWKS, error) {
+	state, err := h.poppyPublicState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}
 
 	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, state.Poppy.ID)
 	if err != nil {
-		log := logrus.WithFields(logrus.Fields{"func": "PoppyPublicJWKS", "slug": slug})
+		log := logrus.WithFields(logrus.Fields{"func": "PoppyPublicJWKS", "poppy_id": poppyID})
 		return nil, poppyStorageError(log, err)
 	}
 

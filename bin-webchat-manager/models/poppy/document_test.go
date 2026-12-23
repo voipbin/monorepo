@@ -3,7 +3,9 @@ package poppy
 import (
 	"bytes"
 	"encoding/json"
+	"github.com/gofrs/uuid"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -176,11 +178,35 @@ func Test_EffectiveValues(t *testing.T) {
 }
 
 func Test_IssuerAndEndpoint(t *testing.T) {
-	issuer := Issuer("https://api.example.net", "acme-support")
-	if issuer != "https://api.example.net/poppies/acme-support" {
+	issuer := Issuer("https://api.example.net", uuid.FromStringOrNil("7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"))
+	if issuer != "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11" {
 		t.Errorf("Wrong match. issuer: %s", issuer)
 	}
-	if got := ConversationEndpoint(issuer); got != "https://api.example.net/poppies/acme-support/conversations" {
+	if got := ConversationEndpoint(issuer); got != "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11/conversations" {
 		t.Errorf("Wrong match. endpoint: %s", got)
+	}
+}
+
+func Test_ParsePublicID(t *testing.T) {
+	const id = "7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
+
+	if res, ok := ParsePublicID(id); !ok || res.String() != id {
+		t.Errorf("Wrong match. expect: %s, got: %v %s", id, ok, res)
+	}
+
+	for _, raw := range []string{
+		"",
+		"acme-support",
+		"00000000-0000-0000-0000-000000000000",
+		strings.ToUpper(id),
+		"{" + id + "}",
+		"urn:uuid:" + id,
+		strings.ReplaceAll(id, "-", ""),
+		id + " ",
+		id + "/",
+	} {
+		if res, ok := ParsePublicID(raw); ok || res != uuid.Nil {
+			t.Errorf("Wrong match. raw: %q, expect: refused, got: %v %s", raw, ok, res)
+		}
 	}
 }

@@ -15,7 +15,7 @@ import (
 	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
 )
 
-const testIssuer = "https://api.example.net/poppies/acme-support"
+const testIssuer = "https://api.example.net/poppies/a1000000-0000-4000-8000-000000000001"
 
 func checkPoppy(domains ...string) *poppy.Poppy {
 	updated := testNow().Add(-48 * time.Hour)
@@ -39,8 +39,9 @@ func mockCheck(h *poppyHandler) *domaincheckhandler.MockDomainCheckHandler {
 func expectCheck(t *testing.T, h *poppyHandler, p *poppy.Poppy, domain string, verified bool) *gomock.Call {
 	t.Helper()
 
-	expectPoppyJSON, _ := poppy.BuildPoppyJSON(p, domain, testIssuer)
-	expectResource, _ := poppy.BuildProtectedResource(domain, testIssuer)
+	issuer := poppy.Issuer("https://api.example.net", p.ID)
+	expectPoppyJSON, _ := poppy.BuildPoppyJSON(p, domain, issuer)
+	expectResource, _ := poppy.BuildProtectedResource(domain, issuer)
 
 	reason := poppy.CheckReasonOK
 	if !verified {

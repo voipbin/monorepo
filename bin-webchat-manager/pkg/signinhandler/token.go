@@ -48,7 +48,7 @@ func (h *signinHandler) Sign(ctx context.Context, poppyID uuid.UUID, claims map[
 	for k, v := range claims {
 		res[k] = v
 	}
-	res["iss"] = poppy.Issuer(h.issuerBase, p.Slug)
+	res["iss"] = poppy.Issuer(h.issuerBase, p.ID)
 
 	token, err := signer.Sign(res)
 	if err != nil {

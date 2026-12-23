@@ -149,7 +149,7 @@ func (a *agent) session(t *testing.T, accessToken string) string {
 func (f *fixture) access(t *testing.T, a *agent, accessToken string) (*poppy.Access, error) {
 	t.Helper()
 
-	return f.service.PoppyConversationAccess(context.Background(), slug, &poppy.SessionInput{
+	return f.service.PoppyConversationAccess(context.Background(), poppyPathID, &poppy.SessionInput{
 		Session:            a.session(t, accessToken),
 		SessionCount:       1,
 		Version:            "1.0",
@@ -213,7 +213,7 @@ func tokenClaim(t *testing.T, token string, part int, name string) string {
 
 // post sends a form to an endpoint of the issuer.
 func (f *fixture) post(path string, form url.Values) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/poppies/"+slug+path, strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/poppies/"+poppyPathID+path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	res := httptest.NewRecorder()
 	f.router.ServeHTTP(res, req)
@@ -289,7 +289,7 @@ func (f *fixture) refresh(t *testing.T, refreshToken string) *httptest.ResponseR
 func (f *fixture) keyIDs(t *testing.T) []string {
 	t.Helper()
 
-	req := httptest.NewRequest(http.MethodGet, "/poppies/"+slug+"/jwks.json", nil)
+	req := httptest.NewRequest(http.MethodGet, "/poppies/"+poppyPathID+"/jwks.json", nil)
 	res := httptest.NewRecorder()
 	f.router.ServeHTTP(res, req)
 

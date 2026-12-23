@@ -29,12 +29,12 @@ const (
 func (h *PoppyPublicServer) RegisterConversationRoutes(app gin.IRouter, limit gin.HandlerFunc) {
 	conversations := app.Group("/poppies")
 	conversations.Use(limit)
-	conversations.POST("/:slug/conversations", h.PostConversations)
-	conversations.POST("/:slug/conversations/:id/messages", h.PostConversationMessages)
-	conversations.GET("/:slug/conversations/:id/events", h.GetConversationEvents)
-	conversations.POST("/:slug/conversations/:id/handoff", h.PostConversationHandoff)
-	conversations.POST("/:slug/conversations/:id/handoff/cancel", h.PostConversationHandoffCancel)
-	conversations.POST("/:slug/conversations/:id/close", h.PostConversationClose)
+	conversations.POST("/:poppy_id/conversations", h.PostConversations)
+	conversations.POST("/:poppy_id/conversations/:id/messages", h.PostConversationMessages)
+	conversations.GET("/:poppy_id/conversations/:id/events", h.GetConversationEvents)
+	conversations.POST("/:poppy_id/conversations/:id/handoff", h.PostConversationHandoff)
+	conversations.POST("/:poppy_id/conversations/:id/handoff/cancel", h.PostConversationHandoffCancel)
+	conversations.POST("/:poppy_id/conversations/:id/close", h.PostConversationClose)
 }
 
 // poppyBody is the part of a request body that every POST has. The keys are read with their exact case.
@@ -174,11 +174,11 @@ func (h *PoppyPublicServer) PostConversationClose(c *gin.Context) {
 func (h *PoppyPublicServer) GetConversationEvents(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 
-	slug := c.Param("slug")
+	poppyID := c.Param("poppy_id")
 	idParam := c.Param("id")
 	path := "/" + idParam + "/events"
 
-	access, err := h.poppyAccess(c, slug, poppySessionInput(c, http.MethodGet, path))
+	access, err := h.poppyAccess(c, poppyID, poppySessionInput(c, http.MethodGet, path))
 	if err != nil {
 		abortPoppy(c, err)
 		return
@@ -223,7 +223,7 @@ func (h *PoppyPublicServer) GetConversationEvents(c *gin.Context) {
 func (h *PoppyPublicServer) poppyPrepare(c *gin.Context, suffix string, create bool, needMessage bool) (*poppyRequest, bool) {
 	c.Header("Cache-Control", "no-store")
 
-	slug := c.Param("slug")
+	poppyID := c.Param("poppy_id")
 	idParam := c.Param("id")
 
 	routeSuffix := suffix
@@ -231,7 +231,7 @@ func (h *PoppyPublicServer) poppyPrepare(c *gin.Context, suffix string, create b
 		routeSuffix = "/" + idParam + suffix
 	}
 
-	access, err := h.poppyAccess(c, slug, poppySessionInput(c, http.MethodPost, routeSuffix))
+	access, err := h.poppyAccess(c, poppyID, poppySessionInput(c, http.MethodPost, routeSuffix))
 	if err != nil {
 		abortPoppy(c, err)
 		return nil, false
@@ -296,7 +296,7 @@ func (h *PoppyPublicServer) poppyPrepare(c *gin.Context, suffix string, create b
 		req.eventID = body.UserRequestedEventID
 	}
 
-	hash, errHash := poppy.RequestHash(http.MethodPost, poppyHashPath(slug, hashSuffix), raw)
+	hash, errHash := poppy.RequestHash(http.MethodPost, poppyHashPath(poppyID, hashSuffix), raw)
 	if errHash != nil {
 		abortPoppy(c, poppy.NewErrorf(poppy.CodeInvalidRequest, "the body is not valid JSON"))
 		return nil, false
@@ -390,8 +390,8 @@ func poppySessionInput(c *gin.Context, method string, suffix string) *poppy.Sess
 }
 
 // poppyHashPath returns the full path of a conversation route that the request hash is made from.
-func poppyHashPath(slug, suffix string) string {
-	return poppyConversationPrefix + slug + poppyConversationsPath + suffix
+func poppyHashPath(poppyID, suffix string) string {
+	return poppyConversationPrefix + poppyID + poppyConversationsPath + suffix
 }
 
 // poppyConversationID reads a conversation id of the protocol. A character outside the alphabet, or a length

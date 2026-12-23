@@ -30,8 +30,8 @@ import (
 )
 
 const (
-	siSlug        = "shop"
-	siIssuer      = "https://api.example.net/poppies/shop"
+	siPoppyPathID = "7a000000-0000-4000-8000-000000000001"
+	siIssuer      = "https://api.example.net/poppies/7a000000-0000-4000-8000-000000000001"
 	siClient      = "https://agent.example/agent.json"
 	siRedirect    = "https://agent.example/cb?x=1"
 	siChallenge   = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
@@ -84,7 +84,6 @@ func newSIFixture(t *testing.T) *siFixture {
 				CustomerID: uuid.FromStringOrNil("7a000000-0000-4000-8000-000000000002"),
 			},
 			Name:               "Harbor Outfitters",
-			Slug:               siSlug,
 			Domains:            []string{"harbor.example"},
 			BlockedClientIDs:   []string{},
 			SignInEnabled:      true,
@@ -106,7 +105,7 @@ func newSIFixture(t *testing.T) *siFixture {
 	}).AnyTimes()
 	util.EXPECT().UUIDCreate().DoAndReturn(func() uuid.UUID { return uuid.Must(uuid.NewV4()) }).AnyTimes()
 
-	req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), siSlug).DoAndReturn(func(context.Context, string) (*wcpoppy.PublicState, error) {
+	req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), uuid.FromStringOrNil(siPoppyPathID)).DoAndReturn(func(context.Context, uuid.UUID) (*wcpoppy.PublicState, error) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		p := *f.poppy
@@ -187,7 +186,7 @@ func siRequest() *poppy.AuthorizeRequest {
 
 func (f *siFixture) start() *poppy.Page {
 	f.t.Helper()
-	res, err := f.h.PoppyAuthorizeStart(context.Background(), siSlug, f.caller, siRequest())
+	res, err := f.h.PoppyAuthorizeStart(context.Background(), siPoppyPathID, f.caller, siRequest())
 	if err != nil {
 		f.t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -205,7 +204,7 @@ func (f *siFixture) step(page *poppy.Page, action string, value string) *poppy.P
 	if page.Device {
 		get = f.h.PoppyDeviceStep
 	}
-	res, err := get(context.Background(), siSlug, f.caller, f.input(page, action, value))
+	res, err := get(context.Background(), siPoppyPathID, f.caller, f.input(page, action, value))
 	if err != nil {
 		f.t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -286,7 +285,7 @@ func Test_PoppySignIn_historyScope(t *testing.T) {
 	req := siRequest()
 	req.Scope = "voipbin:history"
 
-	page, err := f.h.PoppyAuthorizeStart(context.Background(), siSlug, f.caller, req)
+	page, err := f.h.PoppyAuthorizeStart(context.Background(), siPoppyPathID, f.caller, req)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -335,7 +334,7 @@ func Test_PoppySignIn_authorizeRefused(t *testing.T) {
 			f := newSIFixture(t)
 			req := siRequest()
 			tt.change(f, req)
-			page, err := f.h.PoppyAuthorizeStart(context.Background(), siSlug, f.caller, req)
+			page, err := f.h.PoppyAuthorizeStart(context.Background(), siPoppyPathID, f.caller, req)
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -369,7 +368,7 @@ func Test_PoppySignIn_clientDocumentFailure(t *testing.T) {
 		f.session.EXPECT().ClientDocument(gomock.Any(), other).Return(nil, tt.err)
 		req := siRequest()
 		req.ClientID = other
-		page, err := f.h.PoppyAuthorizeStart(context.Background(), siSlug, f.caller, req)
+		page, err := f.h.PoppyAuthorizeStart(context.Background(), siPoppyPathID, f.caller, req)
 		if err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
@@ -432,31 +431,24 @@ func Test_PoppySignIn_browserBinding(t *testing.T) {
 		in := f.input(page, poppy.ActionSend, siPhone)
 		caller := *f.caller
 		change(in, &caller)
-		res, err := f.h.PoppyAuthorizeStep(context.Background(), siSlug, &caller, in)
+		res, err := f.h.PoppyAuthorizeStep(context.Background(), siPoppyPathID, &caller, in)
 		if err != nil || res.Screen != poppy.ScreenRequestExpired {
 			t.Errorf("Wrong match. %s: %+v, %v", name, res, err)
 		}
 	}
 
 	// a flow of Direct Sign-In is not one of the Device pages
-	res, err := f.h.PoppyDeviceStep(context.Background(), siSlug, f.caller, f.input(page, poppy.ActionSend, siPhone))
+	res, err := f.h.PoppyDeviceStep(context.Background(), siPoppyPathID, f.caller, f.input(page, poppy.ActionSend, siPhone))
 	if err != nil || res.Screen != poppy.ScreenRequestExpired {
 		t.Errorf("Wrong match. device step: %+v, %v", res, err)
 	}
-	// a flow of one slug is not one of another slug, even for the same configuration
+	// a flow of one configuration is not one of another
 	other := *f.poppy
-	other.Slug = "other"
-	f.req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), other.Slug).Return(&wcpoppy.PublicState{
-		Serving: true, Poppy: &other, Issuer: strings.Replace(siIssuer, siSlug, other.Slug, 1),
+	other.ID = uuid.FromStringOrNil("0d6f1c4e-9a3b-4f0e-8a55-6a2f3f1b9c11")
+	f.req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), other.ID).Return(&wcpoppy.PublicState{
+		Serving: true, Poppy: &other, Issuer: strings.Replace(siIssuer, siPoppyPathID, other.ID.String(), 1),
 	}, nil)
-	res, err = f.h.PoppyAuthorizeStep(context.Background(), other.Slug, f.caller, f.input(page, poppy.ActionSend, siPhone))
-	if err != nil || res.Screen != poppy.ScreenRequestExpired {
-		t.Errorf("Wrong match. another slug: %+v, %v", res, err)
-	}
-
-	// nor one of another configuration under the same slug
-	f.poppy.ID = uuid.FromStringOrNil("0d6f1c4e-9a3b-4f0e-8a55-6a2f3f1b9c11")
-	res, err = f.h.PoppyAuthorizeStep(context.Background(), siSlug, f.caller, f.input(page, poppy.ActionSend, siPhone))
+	res, err = f.h.PoppyAuthorizeStep(context.Background(), other.ID.String(), f.caller, f.input(page, poppy.ActionSend, siPhone))
 	if err != nil || res.Screen != poppy.ScreenRequestExpired {
 		t.Errorf("Wrong match. another configuration: %+v, %v", res, err)
 	}
@@ -759,7 +751,7 @@ func Test_PoppySignIn_limits(t *testing.T) {
 				if i%2 == 1 {
 					h = other
 				}
-				if _, err := h.PoppyAuthorizeStep(context.Background(), siSlug, &callers[i], f.input(pages[i], poppy.ActionSend, phone(i))); err != nil {
+				if _, err := h.PoppyAuthorizeStep(context.Background(), siPoppyPathID, &callers[i], f.input(pages[i], poppy.ActionSend, phone(i))); err != nil {
 					t.Errorf("Wrong match. err: %v", err)
 				}
 			}()
@@ -774,7 +766,7 @@ func Test_PoppySignIn_limits(t *testing.T) {
 		f := newSIFixture(t)
 		page := f.start()
 		f.redis.SetError("down")
-		res, err := f.h.PoppyAuthorizeStep(context.Background(), siSlug, f.caller, f.input(page, poppy.ActionSend, siPhone))
+		res, err := f.h.PoppyAuthorizeStep(context.Background(), siPoppyPathID, f.caller, f.input(page, poppy.ActionSend, siPhone))
 		if err != nil || res.Screen != poppy.ScreenTryAgain || f.sent() != 0 {
 			t.Errorf("Wrong match. got: %+v, %v", res, err)
 		}

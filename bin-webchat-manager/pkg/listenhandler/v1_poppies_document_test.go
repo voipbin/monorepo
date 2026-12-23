@@ -191,15 +191,15 @@ func Test_processV1PoppiesIDDomainCheckPost(t *testing.T) {
 	}
 }
 
-func Test_processV1PoppiesSlugPublicStateGet(t *testing.T) {
-	t.Run("the state of the slug is returned", func(t *testing.T) {
+func Test_processV1PoppiesIDPublicStateGet(t *testing.T) {
+	t.Run("the state of the poppy is returned", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 		h, m := newTestHandler(mc)
 
-		m.poppy.EXPECT().PublicState(gomock.Any(), "acme-support").Return(&poppy.PublicState{Reason: poppy.PublicStateReasonNotVerified}, nil)
+		m.poppy.EXPECT().PublicState(gomock.Any(), uuid.FromStringOrNil(testIDPoppy)).Return(&poppy.PublicState{Reason: poppy.PublicStateReasonNotVerified}, nil)
 
-		res, err := h.processV1PoppiesSlugPublicStateGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/slug/acme-support/public-state", ""))
+		res, err := h.processV1PoppiesIDPublicStateGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/"+testIDPoppy+"/public-state", ""))
 		if err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
@@ -209,14 +209,14 @@ func Test_processV1PoppiesSlugPublicStateGet(t *testing.T) {
 		}
 	})
 
-	t.Run("an unknown slug is 404", func(t *testing.T) {
+	t.Run("an unknown poppy is 404", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 		h, m := newTestHandler(mc)
 
-		m.poppy.EXPECT().PublicState(gomock.Any(), "acme-support").Return(nil, dbhandler.ErrNotFound)
+		m.poppy.EXPECT().PublicState(gomock.Any(), uuid.FromStringOrNil(testIDPoppy)).Return(nil, dbhandler.ErrNotFound)
 
-		res, _ := h.processV1PoppiesSlugPublicStateGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/slug/acme-support/public-state", ""))
+		res, _ := h.processV1PoppiesIDPublicStateGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/"+testIDPoppy+"/public-state", ""))
 		if res.StatusCode != http.StatusNotFound {
 			t.Errorf("Wrong match. expect: 404, got: %d", res.StatusCode)
 		}
@@ -227,7 +227,7 @@ func Test_processV1PoppiesSlugPublicStateGet(t *testing.T) {
 		defer mc.Finish()
 		h, _ := newTestHandler(mc)
 
-		res, _ := h.processV1PoppiesSlugPublicStateGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/slug/Bad_Slug/public-state", ""))
+		res, _ := h.processV1PoppiesIDPublicStateGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/not-an-id/public-state", ""))
 		if res.StatusCode != http.StatusNotFound {
 			t.Errorf("Wrong match. expect: 404, got: %d", res.StatusCode)
 		}
@@ -259,9 +259,9 @@ func Test_processRequest_poppyDocumentRouting(t *testing.T) {
 			expectStatus: 200,
 		},
 		{
-			name: "public state", method: sock.RequestMethodGet, uri: "/v1/poppies/slug/acme-support/public-state",
+			name: "public state", method: sock.RequestMethodGet, uri: "/v1/poppies/" + testIDPoppy + "/public-state",
 			expect: func(m *testMocks) {
-				m.poppy.EXPECT().PublicState(gomock.Any(), "acme-support").Return(&poppy.PublicState{}, nil)
+				m.poppy.EXPECT().PublicState(gomock.Any(), uuid.FromStringOrNil(testIDPoppy)).Return(&poppy.PublicState{}, nil)
 			},
 			expectStatus: 200,
 		},
@@ -276,8 +276,9 @@ func Test_processRequest_poppyDocumentRouting(t *testing.T) {
 		{name: "public-documents with a text id is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/not-an-id/public-documents", expectStatus: 404},
 		{name: "post on documents is not found", method: sock.RequestMethodPost, uri: "/v1/poppies/" + testIDPoppy + "/documents", expectStatus: 404},
 		{name: "get on domain-check is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/" + testIDPoppy + "/domain-check", expectStatus: 404},
-		{name: "put on public-state is not found", method: sock.RequestMethodPut, uri: "/v1/poppies/slug/acme-support/public-state", expectStatus: 404},
-		{name: "public-state of a slug with a bad character is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/slug/acme_support/public-state", expectStatus: 404},
+		{name: "put on public-state is not found", method: sock.RequestMethodPut, uri: "/v1/poppies/" + testIDPoppy + "/public-state", expectStatus: 404},
+		{name: "public-state of a text id is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/acme-support/public-state", expectStatus: 404},
+		{name: "the former slug route is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/slug/acme-support/public-state", expectStatus: 404},
 		{name: "documents with a text id is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/not-an-id/documents", expectStatus: 404},
 	}
 

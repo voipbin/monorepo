@@ -40,7 +40,7 @@ put:
 
     The sign-in settings (`sign_in_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Sign-in can be turned on only with a source number, which must be an active number of the customer.
 
-    The `slug` cannot be changed: a body that contains a `slug` key (any case, any value) is rejected with 400. Read-only and unknown keys are ignored.
+    Read-only and unknown keys are ignored.
   tags:
     - Poppy
   parameters:
@@ -136,7 +136,7 @@ put:
 
 delete:
   summary: Delete a poppy.
-  description: Deletes a Poppy configuration of the authenticated customer. The deleted record is returned once with `tm_delete` set; a later read, update or delete of the same ID is not found. The slug stays taken and cannot be used by another configuration.
+  description: Deletes a Poppy configuration of the authenticated customer. The deleted record is returned once with `tm_delete` set; a later read, update or delete of the same ID is not found.
   tags:
     - Poppy
   parameters:

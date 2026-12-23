@@ -16,7 +16,7 @@ func (h *poppyHandler) issuer(p *poppy.Poppy) (string, bool) {
 		return "", false
 	}
 
-	return poppy.Issuer(h.issuerBase, p.Slug), true
+	return poppy.Issuer(h.issuerBase, p.ID), true
 }
 
 // documents returns the two documents of the domain of the poppy.
@@ -44,7 +44,7 @@ func (h *poppyHandler) DocumentsGenerate(ctx context.Context, customerID uuid.UU
 
 	issuer, ok := h.issuer(p)
 	if !ok {
-		return nil, failedPrecondition(reasonIssuerUnavailable, "The public address of the API can not carry Poppy issuers.")
+		return nil, failedPrecondition(reasonIssuerUnavailable, "The public address of Poppy can not carry issuers.")
 	}
 
 	// the domain has to be one of the poppy

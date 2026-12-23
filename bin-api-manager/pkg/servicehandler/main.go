@@ -998,25 +998,25 @@ type ServiceHandler interface {
 	WebchatWidgetDirectHashRegenerate(ctx context.Context, a *auth.AuthIdentity, widgetID uuid.UUID) (*wcwidget.WebhookMessage, error)
 
 	// poppy public issuer routes (no identity) and the document download of the management API
-	PoppyPublicSignIn(ctx context.Context, slug string) (*poppy.SignIn, error)
-	PoppyPublicJWKS(ctx context.Context, slug string) (*poppy.JWKS, error)
+	PoppyPublicSignIn(ctx context.Context, poppyID string) (*poppy.SignIn, error)
+	PoppyPublicJWKS(ctx context.Context, poppyID string) (*poppy.JWKS, error)
 	PoppyPublicToken(ctx context.Context, signIn *poppy.SignIn, req *poppy.TokenRequest) (*poppy.TokenResponse, error)
 	PoppyPublicRevoke(ctx context.Context, signIn *poppy.SignIn, req *poppy.RevokeRequest) error
-	PoppyPublicMetadataGet(ctx context.Context, slug string) (*poppy.AuthorizationServerMetadata, error)
+	PoppyPublicMetadataGet(ctx context.Context, poppyID string) (*poppy.AuthorizationServerMetadata, error)
 	// PoppyPublicDocuments returns the documents of one domain of the active poppy of the id, without
 	// authentication. Every refusal is serviceerrors.ErrNotFound.
 	PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 
 	// Poppy sign-in pages and the device authorization endpoint
-	PoppyAuthorizeStart(ctx context.Context, slug string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error)
-	PoppyAuthorizeStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
-	PoppyDeviceStart(ctx context.Context, slug string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error)
-	PoppyDeviceStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
-	PoppyDeviceAuthorization(ctx context.Context, slug string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error)
+	PoppyAuthorizeStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error)
+	PoppyAuthorizeStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
+	PoppyDeviceStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error)
+	PoppyDeviceStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
+	PoppyDeviceAuthorization(ctx context.Context, poppyID string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error)
 	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
 
 	// poppy public conversation routes (no identity; the Poppy-Session header is the credential)
-	PoppyConversationAccess(ctx context.Context, slug string, in *poppy.SessionInput) (*poppy.Access, error)
+	PoppyConversationAccess(ctx context.Context, poppyID string, in *poppy.SessionInput) (*poppy.Access, error)
 	PoppyConversationCreate(ctx context.Context, a *poppy.Access, requestID string, requestHash string, parentID uuid.UUID, userRequestedEventID string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
 	PoppyConversationMessageCreate(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string, msg *cvpoppy.Message) (*cvpoppy.Accepted, error)
 	PoppyConversationEventList(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, cursor string, wait time.Duration) (*cvpoppy.EventList, error)
@@ -1032,7 +1032,6 @@ type ServiceHandler interface {
 		ctx context.Context,
 		a *auth.AuthIdentity,
 		name string,
-		slug string,
 		organizationName string,
 		agentDescription string,
 		domains []string,
