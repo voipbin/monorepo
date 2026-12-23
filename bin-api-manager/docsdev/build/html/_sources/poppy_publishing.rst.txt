@@ -73,7 +73,7 @@ An nginx example for ``www.example.com``:
 
     # in the server block of www.example.com
     location = /.well-known/poppy.json {
-        limit_req zone=poppy_documents burst=10 nodelay;
+        limit_req zone=poppy_documents burst=40 nodelay;
         proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/poppy.json;
         proxy_method GET;
         proxy_set_header Host api.voipbin.net;
@@ -89,7 +89,7 @@ An nginx example for ``www.example.com``:
     }
 
     location = /.well-known/oauth-protected-resource {
-        limit_req zone=poppy_documents burst=10 nodelay;
+        limit_req zone=poppy_documents burst=40 nodelay;
         proxy_pass https://api.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000/domains/www.example.com/documents/oauth-protected-resource;
         proxy_method GET;
         proxy_set_header Host api.voipbin.net;
@@ -107,6 +107,7 @@ An nginx example for ``www.example.com``:
 * ``Host`` and the TLS server name (SNI) are the API host, not your domain, and the certificate is verified. Set the path of ``proxy_ssl_trusted_certificate`` to the CA bundle of your system.
 * The headers and the body of the visitor's request are not passed on: the route needs none of them. The empty ``Content-Length`` is needed with them, because nginx otherwise sends the length of a body it does not send. This keeps the cookies and the ``Authorization`` header of your domain on your side. It also removes ``CF-Connecting-IP`` and ``X-Forwarded-For``, which a CDN in front of an API host can refuse on a request that already carries them.
 * All visitors of your domain reach VoIPBin from the address of your proxy and share one request limit (see :ref:`Rate limit <poppy-publishing-rate-limit>`), which the domain check needs too. The ``limit_req`` lines keep one visitor from using it up. Behind a CDN, ``$binary_remote_addr`` is the address of the CDN; restore the visitor's address first (``set_real_ip_from`` and ``real_ip_header``).
+* Keep ``burst`` at 40 or higher. The domain check requests all domains of a Poppy at the same time, and one refused request fails the check of the whole Poppy. Count the domains of all your Poppies behind the same nginx (one Poppy has at most 10): 40 is enough for 10 domains, even when two checks overlap. For more domains, add 4 for each (two documents, two overlapping checks), up to 56 for 14 domains, and use the same value in every location that uses this zone. For the domains beyond 14, publish downloaded copies instead: ``burst`` has to stay below the burst of the document route (60 by default, see :ref:`Rate limit <poppy-publishing-rate-limit>`), so that one visitor cannot use up the shared limit.
 * A fixed ``User-Agent`` is sent because some CDNs and firewalls in front of an API host refuse a request without one.
 * nginx resolves ``api.voipbin.net`` when it starts or reloads. Reload it if the address of the API host changes.
 * The route answers ``GET`` only. ``proxy_method GET`` makes a ``HEAD`` request to your domain work as well.
