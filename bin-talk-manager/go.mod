@@ -28,6 +28,8 @@ replace monorepo/bin-email-manager => ../bin-email-manager
 
 replace monorepo/bin-flow-manager => ../bin-flow-manager
 
+replace monorepo/bin-poppy-manager => ../bin-poppy-manager
+
 replace monorepo/bin-push-manager => ../bin-push-manager
 
 replace monorepo/bin-webchat-manager => ../bin-webchat-manager

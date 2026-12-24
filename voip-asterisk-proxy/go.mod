@@ -8,6 +8,8 @@ replace monorepo/bin-call-manager => ../bin-call-manager
 
 replace monorepo/bin-common-handler => ../bin-common-handler
 
+replace monorepo/bin-poppy-manager => ../bin-poppy-manager
+
 replace monorepo/bin-push-manager => ../bin-push-manager
 
 replace monorepo/bin-talk-manager => ../bin-talk-manager

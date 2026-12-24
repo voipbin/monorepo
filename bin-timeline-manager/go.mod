@@ -6,6 +6,8 @@ replace monorepo/bin-common-handler => ../bin-common-handler
 
 replace monorepo/bin-direct-manager => ../bin-direct-manager
 
+replace monorepo/bin-poppy-manager => ../bin-poppy-manager
+
 replace monorepo/bin-push-manager => ../bin-push-manager
 
 replace monorepo/bin-rag-manager => ../bin-rag-manager

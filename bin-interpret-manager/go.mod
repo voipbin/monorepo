@@ -16,6 +16,8 @@ replace monorepo/bin-contact-manager => ../bin-contact-manager
 
 replace monorepo/bin-interpret-manager => ../bin-interpret-manager
 
+replace monorepo/bin-poppy-manager => ../bin-poppy-manager
+
 replace monorepo/bin-talk-manager => ../bin-talk-manager
 
 replace monorepo/bin-campaign-manager => ../bin-campaign-manager

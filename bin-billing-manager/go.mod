@@ -10,6 +10,8 @@ replace monorepo/bin-common-handler => ../bin-common-handler
 
 replace monorepo/bin-contact-manager => ../bin-contact-manager
 
+replace monorepo/bin-poppy-manager => ../bin-poppy-manager
+
 replace monorepo/bin-talk-manager => ../bin-talk-manager
 
 replace monorepo/bin-billing-manager => ../bin-billing-manager

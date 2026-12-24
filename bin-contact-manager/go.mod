@@ -12,6 +12,8 @@ replace monorepo/bin-common-handler => ../bin-common-handler
 
 replace monorepo/bin-direct-manager => ../bin-direct-manager
 
+replace monorepo/bin-poppy-manager => ../bin-poppy-manager
+
 replace monorepo/bin-talk-manager => ../bin-talk-manager
 
 replace monorepo/bin-campaign-manager => ../bin-campaign-manager
