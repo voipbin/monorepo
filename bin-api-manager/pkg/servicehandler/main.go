@@ -74,12 +74,12 @@ import (
 
 	omoutdial "monorepo/bin-outdial-manager/models/outdial"
 	omoutdialtarget "monorepo/bin-outdial-manager/models/outdialtarget"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 	qmqueue "monorepo/bin-queue-manager/models/queue"
 	qmqueuecall "monorepo/bin-queue-manager/models/queuecall"
 	wcmessage "monorepo/bin-webchat-manager/models/message"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 	wcsession "monorepo/bin-webchat-manager/models/session"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
 	wcwidget "monorepo/bin-webchat-manager/models/widget"
 
 	pmdevice "monorepo/bin-push-manager/models/device"
@@ -1005,7 +1005,7 @@ type ServiceHandler interface {
 	PoppyPublicMetadataGet(ctx context.Context, poppyID string) (*poppy.AuthorizationServerMetadata, error)
 	// PoppyPublicDocuments returns the documents of one domain of the active poppy of the id, without
 	// authentication. Every refusal is serviceerrors.ErrNotFound.
-	PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
+	PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*pmpoppy.Documents, error)
 
 	// Poppy sign-in pages and the device authorization endpoint
 	PoppyAuthorizeStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error)
@@ -1013,7 +1013,7 @@ type ServiceHandler interface {
 	PoppyDeviceStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error)
 	PoppyDeviceStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error)
 	PoppyDeviceAuthorization(ctx context.Context, poppyID string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error)
-	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*wcpoppy.Documents, error)
+	PoppyDocumentsGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, domain string) (*pmpoppy.Documents, error)
 
 	// poppy public conversation routes (no identity; the Poppy-Session header is the credential)
 	PoppyConversationAccess(ctx context.Context, poppyID string, in *poppy.SessionInput) (*poppy.Access, error)
@@ -1026,8 +1026,8 @@ type ServiceHandler interface {
 	PoppyConversationHandoffCancel(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 	PoppyConversationClose(ctx context.Context, a *poppy.Access, conversationID uuid.UUID, requestID string, requestHash string) (*cvpoppy.Accepted, error)
 
-	WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
-	WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*wcpoppy.WebhookMessage, error)
+	WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*pmpoppy.WebhookMessage, error)
+	WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*pmpoppy.WebhookMessage, error)
 	WebchatPoppyCreate(
 		ctx context.Context,
 		a *auth.AuthIdentity,
@@ -1037,7 +1037,7 @@ type ServiceHandler interface {
 		domains []string,
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
-	) (*wcpoppy.WebhookMessage, error)
+	) (*pmpoppy.WebhookMessage, error)
 	WebchatPoppyUpdate(
 		ctx context.Context,
 		a *auth.AuthIdentity,
@@ -1048,13 +1048,13 @@ type ServiceHandler interface {
 		domains []string,
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
-		status *wcpoppy.Status,
+		status *pmpoppy.Status,
 		blockedClientIDs *[]string,
-		signIn wcpoppy.SignInChange,
-	) (*wcpoppy.WebhookMessage, error)
-	WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error)
-	WebchatPoppySigningKeyRotate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error)
-	WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error)
+		signIn pmpoppy.SignInChange,
+	) (*pmpoppy.WebhookMessage, error)
+	WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*pmpoppy.WebhookMessage, error)
+	WebchatPoppySigningKeyRotate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, revokePrevious bool) (*pmsignin.KeyRotation, error)
+	WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*pmsignin.GrantsRevocation, error)
 
 	WebchatSessionGet(ctx context.Context, a *auth.AuthIdentity, sessionID uuid.UUID) (*wcsession.WebhookMessage, error)
 	WebchatSessionList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string, widgetID uuid.UUID) ([]*wcsession.WebhookMessage, error)

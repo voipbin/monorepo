@@ -14,7 +14,7 @@ import (
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/message"
@@ -299,7 +299,7 @@ func Test_Create_account(t *testing.T) {
 }
 
 func Test_signInVariables_history(t *testing.T) {
-	owner := signedOwner(testPhoneA, wcpoppy.ScopeHistory)
+	owner := signedOwner(testPhoneA, pmpoppy.ScopeHistory)
 
 	t.Run("oldest first", func(t *testing.T) {
 		e := newTestEnv(t)
@@ -360,7 +360,7 @@ func Test_encodeHistory_limits(t *testing.T) {
 }
 
 func Test_AuthorizationRequest(t *testing.T) {
-	config := &wcpoppy.Poppy{SignInEnabled: true, SignInScopes: []wcpoppy.Scope{{Name: "orders:read"}}}
+	config := &pmpoppy.Poppy{SignInEnabled: true, SignInScopes: []pmpoppy.Scope{{Name: "orders:read"}}}
 
 	tests := []struct {
 		name   string
@@ -385,7 +385,7 @@ func Test_AuthorizationRequest(t *testing.T) {
 			}
 			e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(st, nil)
 			e.db.EXPECT().ConversationGet(gomock.Any(), testConvID).Return(testConversation(testConvID), nil).MaxTimes(1)
-			e.req.EXPECT().WebchatV1PoppyGet(gomock.Any(), testCustomerID, testPoppyID).Return(config, nil).MaxTimes(1)
+			e.req.EXPECT().PoppyV1PoppyGet(gomock.Any(), testCustomerID, testPoppyID).Return(config, nil).MaxTimes(1)
 			var w *poppy.Write
 			if tt.reason == "" {
 				e.expectWrite(&w, nil)
@@ -410,7 +410,7 @@ func Test_AuthorizationRequest(t *testing.T) {
 func Test_AuthorizationRequest_signInOff(t *testing.T) {
 	e := newTestEnv(t)
 	e.expectOwned(testState(testConvID))
-	e.req.EXPECT().WebchatV1PoppyGet(gomock.Any(), testCustomerID, testPoppyID).Return(&wcpoppy.Poppy{}, nil)
+	e.req.EXPECT().PoppyV1PoppyGet(gomock.Any(), testCustomerID, testPoppyID).Return(&pmpoppy.Poppy{}, nil)
 
 	err := e.h.AuthorizationRequest(context.Background(), testCustomerID, testConvID, "voipbin:history")
 	assertVoipbinError(t, err, poppy.ReasonInvalidRequest)

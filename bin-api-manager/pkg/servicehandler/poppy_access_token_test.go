@@ -25,15 +25,15 @@ import (
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 	cvpoppy "monorepo/bin-conversation-manager/models/poppy"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 )
 
 var testGrantID = uuid.FromStringOrNil("5cd6a3b4-9e0a-4f55-9a57-6d0b5a1f3a10")
 
 type testIssuerKey struct {
 	private *rsa.PrivateKey
-	public  []*wcsignin.PublicKey
+	public  []*pmsignin.PublicKey
 }
 
 func newTestIssuerKey(t *testing.T) *testIssuerKey {
@@ -52,7 +52,7 @@ func newTestIssuerKey(t *testing.T) *testIssuerKey {
 		t.Fatalf("could not marshal the key: %v", err)
 	}
 
-	return &testIssuerKey{private: key, public: []*wcsignin.PublicKey{{KID: "kid-1", JWK: jwk}}}
+	return &testIssuerKey{private: key, public: []*pmsignin.PublicKey{{KID: "kid-1", JWK: jwk}}}
 }
 
 func (k *testIssuerKey) token(t *testing.T, issuer string, expires time.Time, scope string) string {
@@ -72,15 +72,15 @@ func (k *testIssuerKey) token(t *testing.T, issuer string, expires time.Time, sc
 	return res
 }
 
-func newSignInState() *wcpoppy.PublicState {
+func newSignInState() *pmpoppy.PublicState {
 	state := newServingState(testPoppyPathID, []string{"example.com"})
 	state.Poppy.SignInEnabled = true
-	state.Poppy.SignInScopes = []wcpoppy.Scope{{Name: "orders:read"}, {Name: "orders:write"}}
+	state.Poppy.SignInScopes = []pmpoppy.Scope{{Name: "orders:read"}, {Name: "orders:write"}}
 	return state
 }
 
-func accessGrant(scopes ...string) *wcsignin.Grant {
-	return &wcsignin.Grant{ClientID: testPoppyClientID, PhoneNumber: "+15550000001", Scopes: scopes}
+func accessGrant(scopes ...string) *pmsignin.Grant {
+	return &pmsignin.Grant{ClientID: testPoppyClientID, PhoneNumber: "+15550000001", Scopes: scopes}
 }
 
 func Test_PoppyConversationAccess_accessToken(t *testing.T) {
@@ -91,7 +91,7 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 	good := key.token(t, state.Issuer, expires, "orders:write orders:read voipbin:history")
 
 	refused := func(reason string) error {
-		return cerrors.NotFound(commonoutline.ServiceNameWebchatManager, reason, "refused")
+		return cerrors.NotFound(commonoutline.ServiceNamePoppyManager, reason, "refused")
 	}
 
 	tests := []struct {
@@ -99,7 +99,7 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 		header    string
 		clientID  string
 		keyErr    error
-		grant     *wcsignin.Grant
+		grant     *pmsignin.Grant
 		grantErr  error
 		noKeyRead bool
 		noGrant   bool
@@ -144,19 +144,19 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 			if tt.clientID != "" {
 				clientID = tt.clientID
 			}
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).DoAndReturn(func(c context.Context, _ uuid.UUID) (*wcpoppy.PublicState, error) {
+			mockReq.EXPECT().PoppyV1PoppyPublicState(gomock.Any(), testPoppyID).DoAndReturn(func(c context.Context, _ uuid.UUID) (*pmpoppy.PublicState, error) {
 				live(c)
 				return state, nil
 			})
 			mockSession.EXPECT().Verify(gomock.Any(), gomock.Any()).Return(&poppysession.Claims{ClientID: clientID, UserID: "user-1", SessionID: "sid-1"}, nil)
 			if !tt.noKeyRead {
-				mockReq.EXPECT().WebchatV1PoppyKeyList(gomock.Any(), testPoppyID).DoAndReturn(func(c context.Context, _ uuid.UUID) ([]*wcsignin.PublicKey, error) {
+				mockReq.EXPECT().PoppyV1PoppyKeyList(gomock.Any(), testPoppyID).DoAndReturn(func(c context.Context, _ uuid.UUID) ([]*pmsignin.PublicKey, error) {
 					live(c)
 					return key.public, tt.keyErr
 				})
 			}
 			if !tt.noGrant {
-				mockReq.EXPECT().WebchatV1PoppyGrantGet(gomock.Any(), testPoppyID, testGrantID).DoAndReturn(func(c context.Context, _ uuid.UUID, _ uuid.UUID) (*wcsignin.Grant, error) {
+				mockReq.EXPECT().PoppyV1PoppyGrantGet(gomock.Any(), testPoppyID, testGrantID).DoAndReturn(func(c context.Context, _ uuid.UUID, _ uuid.UUID) (*pmsignin.Grant, error) {
 					live(c)
 					return tt.grant, tt.grantErr
 				})
@@ -249,8 +249,8 @@ func Test_PoppyConversationEventStream_signInEnds(t *testing.T) {
 
 	tests := []struct {
 		name     string
-		state    *wcpoppy.PublicState
-		grant    *wcsignin.Grant
+		state    *pmpoppy.PublicState
+		grant    *pmsignin.Grant
 		grantErr error
 	}{
 		{name: "revoked grant", state: newSignInState(), grantErr: errors.New("not found")},
@@ -267,8 +267,8 @@ func Test_PoppyConversationEventStream_signInEnds(t *testing.T) {
 
 			mockReq.EXPECT().ConversationV1PoppyConversationEventList(gomock.Any(), gomock.Any(), testConversationID, "", cvpoppy.EventListSizeMax).
 				Return(streamList("", false, false, false), nil).Times(1)
-			mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(tt.state, nil)
-			mockReq.EXPECT().WebchatV1PoppyGrantGet(gomock.Any(), testPoppyID, testGrantID).Return(tt.grant, tt.grantErr).MaxTimes(1)
+			mockReq.EXPECT().PoppyV1PoppyPublicState(gomock.Any(), testPoppyID).Return(tt.state, nil)
+			mockReq.EXPECT().PoppyV1PoppyGrantGet(gomock.Any(), testPoppyID, testGrantID).Return(tt.grant, tt.grantErr).MaxTimes(1)
 
 			started := time.Now()
 			if err := h.PoppyConversationEventStream(context.Background(), signedInAccess(), testConversationID, "", &recordSink{}); err != nil {

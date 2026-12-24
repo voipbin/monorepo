@@ -14,16 +14,16 @@ import (
 	"monorepo/bin-api-manager/pkg/poppysession"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	cerrors "monorepo/bin-common-handler/models/errors"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 )
 
-func (f *siFixture) pending() *wcsignin.DeviceRequest {
+func (f *siFixture) pending() *pmsignin.DeviceRequest {
 	expire := f.now.Add(10 * time.Minute)
 
-	return &wcsignin.DeviceRequest{
+	return &pmsignin.DeviceRequest{
 		ClientID: siClient,
 		Scopes:   []string{"orders:read", "gone"},
-		Status:   wcsignin.DeviceCodeStatusPending,
+		Status:   pmsignin.DeviceCodeStatusPending,
 		TMExpire: &expire,
 	}
 }
@@ -41,7 +41,7 @@ func (f *siFixture) deviceStart() *poppy.Page {
 // toDeviceCode goes to the page with the code field of a Device flow.
 func (f *siFixture) toDeviceCode() *poppy.Page {
 	f.t.Helper()
-	f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, "ktrm-wbhz").Return(f.pending(), nil)
+	f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, "ktrm-wbhz").Return(f.pending(), nil)
 
 	page := f.step(f.deviceStart(), poppy.ActionLookup, "ktrm-wbhz")
 	f.screen(page, poppy.ScreenReview)
@@ -53,8 +53,8 @@ func (f *siFixture) toDeviceCode() *poppy.Page {
 	return page
 }
 
-func (f *siFixture) expectApprove(res *wcsignin.DeviceRequest, err error) *gomock.Call {
-	return f.req.EXPECT().WebchatV1PoppyDeviceCodeApprove(gomock.Any(), f.poppy.ID, siUserCode, siPhone, []string{"orders:read"}).Return(res, err)
+func (f *siFixture) expectApprove(res *pmsignin.DeviceRequest, err error) *gomock.Call {
+	return f.req.EXPECT().PoppyV1PoppyDeviceCodeApprove(gomock.Any(), f.poppy.ID, siUserCode, siPhone, []string{"orders:read"}).Return(res, err)
 }
 
 func Test_PoppySignIn_device(t *testing.T) {
@@ -72,7 +72,7 @@ func Test_PoppySignIn_device(t *testing.T) {
 		t.Errorf("Wrong match. got: %+v", page)
 	}
 
-	f.expectApprove(&wcsignin.DeviceRequest{}, nil).Times(1)
+	f.expectApprove(&pmsignin.DeviceRequest{}, nil).Times(1)
 	done := f.step(page, poppy.ActionVerify, f.lastCode())
 	f.screen(done, poppy.ScreenDone)
 	if done.ReturnURL != "" || done.AutoReturn {
@@ -92,26 +92,26 @@ func Test_PoppySignIn_deviceWrongCodeDoesNotApprove(t *testing.T) {
 func Test_PoppySignIn_deviceLookup(t *testing.T) {
 	tests := []struct {
 		name   string
-		status wcsignin.DeviceCodeStatus
+		status pmsignin.DeviceCodeStatus
 		err    error
 		screen poppy.Screen
 		error  poppy.PageError
 	}{
-		{"unknown", "", cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no"), poppy.ScreenUserCode, poppy.PageErrorUnknownUserCode},
-		{"used", wcsignin.DeviceCodeStatusConsumed, nil, poppy.ScreenAlreadyUsed, ""},
-		{"blocked", "", cerrors.PermissionDenied("webchat-manager", "POPPY_UNAUTHORIZED_CLIENT", "no"), poppy.ScreenAgentBlocked, ""},
-		{"off", "", cerrors.FailedPrecondition("webchat-manager", "POPPY_SIGN_IN_DISABLED", "no"), poppy.ScreenSignInOff, ""},
+		{"unknown", "", cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no"), poppy.ScreenUserCode, poppy.PageErrorUnknownUserCode},
+		{"used", pmsignin.DeviceCodeStatusConsumed, nil, poppy.ScreenAlreadyUsed, ""},
+		{"blocked", "", cerrors.PermissionDenied("poppy-manager", "POPPY_UNAUTHORIZED_CLIENT", "no"), poppy.ScreenAgentBlocked, ""},
+		{"off", "", cerrors.FailedPrecondition("poppy-manager", "POPPY_SIGN_IN_DISABLED", "no"), poppy.ScreenSignInOff, ""},
 		{"timeout", "", errors.New("timeout"), poppy.ScreenTryAgain, ""},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newSIFixture(t)
-			var res *wcsignin.DeviceRequest
+			var res *pmsignin.DeviceRequest
 			if tt.err == nil {
 				res = f.pending()
 				res.Status = tt.status
 			}
-			f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), gomock.Any(), siUserCode).Return(res, tt.err)
+			f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), gomock.Any(), siUserCode).Return(res, tt.err)
 
 			page := f.step(f.deviceStart(), poppy.ActionLookup, siUserCode)
 			f.screen(page, tt.screen)
@@ -124,8 +124,8 @@ func Test_PoppySignIn_deviceLookup(t *testing.T) {
 
 func Test_PoppySignIn_deviceUserCodeLimit(t *testing.T) {
 	f := newSIFixture(t)
-	f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(nil, cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no")).Times(30)
+	f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(nil, cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no")).Times(30)
 	start := f.deviceStart()
 	for range 30 {
 		f.screen(f.step(start, poppy.ActionLookup, siUserCode), poppy.ScreenUserCode)
@@ -138,7 +138,7 @@ func Test_PoppySignIn_deviceUserCodeLimit(t *testing.T) {
 }
 
 func Test_PoppySignIn_deviceApproveAnswers(t *testing.T) {
-	notFound := cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
+	notFound := cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
 
 	tests := []struct {
 		name   string
@@ -146,9 +146,9 @@ func Test_PoppySignIn_deviceApproveAnswers(t *testing.T) {
 		screen poppy.Screen
 	}{
 		{"gone", notFound, poppy.ScreenRequestExpired},
-		{"blocked", cerrors.PermissionDenied("webchat-manager", "POPPY_UNAUTHORIZED_CLIENT", "no"), poppy.ScreenAgentBlocked},
-		{"off", cerrors.FailedPrecondition("webchat-manager", "POPPY_SIGN_IN_DISABLED", "no"), poppy.ScreenSignInOff},
-		{"scope", cerrors.InvalidArgument("webchat-manager", "POPPY_INVALID_SCOPE", "no"), poppy.ScreenRequestChanged},
+		{"blocked", cerrors.PermissionDenied("poppy-manager", "POPPY_UNAUTHORIZED_CLIENT", "no"), poppy.ScreenAgentBlocked},
+		{"off", cerrors.FailedPrecondition("poppy-manager", "POPPY_SIGN_IN_DISABLED", "no"), poppy.ScreenSignInOff},
+		{"scope", cerrors.InvalidArgument("poppy-manager", "POPPY_INVALID_SCOPE", "no"), poppy.ScreenRequestChanged},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -165,18 +165,18 @@ func Test_PoppySignIn_deviceApproveAnswers(t *testing.T) {
 }
 
 func Test_PoppySignIn_deviceUnansweredApproval(t *testing.T) {
-	notFound := cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
+	notFound := cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
 
 	tests := []struct {
 		name   string
 		action string
-		status wcsignin.DeviceCodeStatus
+		status pmsignin.DeviceCodeStatus
 		screen poppy.Screen
 	}{
-		{"approved", poppy.ActionVerify, wcsignin.DeviceCodeStatusApproved, poppy.ScreenDone},
-		{"consumed", poppy.ActionVerify, wcsignin.DeviceCodeStatusConsumed, poppy.ScreenDone},
-		{"denied elsewhere", poppy.ActionVerify, wcsignin.DeviceCodeStatusDenied, poppy.ScreenAlreadyUsed},
-		{"decline after it", poppy.ActionDecline, wcsignin.DeviceCodeStatusApproved, poppy.ScreenDone},
+		{"approved", poppy.ActionVerify, pmsignin.DeviceCodeStatusApproved, poppy.ScreenDone},
+		{"consumed", poppy.ActionVerify, pmsignin.DeviceCodeStatusConsumed, poppy.ScreenDone},
+		{"denied elsewhere", poppy.ActionVerify, pmsignin.DeviceCodeStatusDenied, poppy.ScreenAlreadyUsed},
+		{"decline after it", poppy.ActionDecline, pmsignin.DeviceCodeStatusApproved, poppy.ScreenDone},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -193,11 +193,11 @@ func Test_PoppySignIn_deviceUnansweredApproval(t *testing.T) {
 			if tt.action == poppy.ActionVerify {
 				f.expectApprove(nil, notFound)
 			} else {
-				f.req.EXPECT().WebchatV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, notFound)
+				f.req.EXPECT().PoppyV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, notFound)
 			}
 			request := f.pending()
 			request.Status = tt.status
-			f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(request, nil)
+			f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(request, nil)
 
 			f.screen(f.step(page, tt.action, f.lastCode()), tt.screen)
 		})
@@ -220,7 +220,7 @@ func Test_PoppySignIn_deviceLeaseRanOut(t *testing.T) {
 	}
 	f.advance(11 * time.Second)
 
-	f.expectApprove(&wcsignin.DeviceRequest{}, nil)
+	f.expectApprove(&pmsignin.DeviceRequest{}, nil)
 	f.screen(f.step(page, poppy.ActionVerify, f.lastCode()), poppy.ScreenDone)
 }
 
@@ -228,14 +228,14 @@ func Test_PoppySignIn_deviceDecline(t *testing.T) {
 	f := newSIFixture(t)
 	page := f.toDeviceCode()
 
-	f.req.EXPECT().WebchatV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, errors.New("timeout"))
+	f.req.EXPECT().PoppyV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, errors.New("timeout"))
 	res := f.step(page, poppy.ActionDecline, "")
 	f.screen(res, poppy.ScreenCode)
 	if res.Note != poppy.PageNoteTryAgain {
 		t.Errorf("Wrong match. note: %s", res.Note)
 	}
 
-	f.req.EXPECT().WebchatV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(&wcsignin.DeviceRequest{}, nil)
+	f.req.EXPECT().PoppyV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(&pmsignin.DeviceRequest{}, nil)
 	f.screen(f.step(page, poppy.ActionDecline, ""), poppy.ScreenDeclined)
 	f.screen(f.step(page, poppy.ActionVerify, f.lastCode()), poppy.ScreenDeclined)
 }
@@ -257,8 +257,8 @@ func Test_PoppyDeviceAuthorization(t *testing.T) {
 	t.Run("ok", func(t *testing.T) {
 		f := newSIFixture(t)
 		authenticated(f)
-		f.req.EXPECT().WebchatV1PoppyDeviceCodeCreate(gomock.Any(), f.poppy.ID, siClient, []string{"orders:read"}).
-			Return(&wcsignin.DeviceAuthorization{DeviceCode: "dc", UserCode: siUserCode, ExpiresIn: 600, Interval: 5}, nil)
+		f.req.EXPECT().PoppyV1PoppyDeviceCodeCreate(gomock.Any(), f.poppy.ID, siClient, []string{"orders:read"}).
+			Return(&pmsignin.DeviceAuthorization{DeviceCode: "dc", UserCode: siUserCode, ExpiresIn: 600, Interval: 5}, nil)
 
 		res, err := f.h.PoppyDeviceAuthorization(context.Background(), siPoppyPathID, request())
 		if err != nil {
@@ -288,7 +288,7 @@ func Test_PoppyDeviceAuthorization(t *testing.T) {
 		}, "invalid_client"},
 		{"storage down", func(f *siFixture, _ *poppy.DeviceAuthorizationRequest) {
 			authenticated(f)
-			f.req.EXPECT().WebchatV1PoppyDeviceCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("timeout"))
+			f.req.EXPECT().PoppyV1PoppyDeviceCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errors.New("timeout"))
 		}, "temporarily_unavailable"},
 		{"redis down", func(f *siFixture, _ *poppy.DeviceAuthorizationRequest) { authenticated(f); f.redis.SetError("down") }, "temporarily_unavailable"},
 	}
@@ -310,11 +310,11 @@ func Test_PoppyPublicMetadataGet_signIn(t *testing.T) {
 	tests := []struct {
 		name    string
 		enabled bool
-		keys    []*wcsignin.PublicKey
+		keys    []*pmsignin.PublicKey
 		err     error
 		grants  int
 	}{
-		{"on", true, []*wcsignin.PublicKey{{KID: "k"}}, nil, 3},
+		{"on", true, []*pmsignin.PublicKey{{KID: "k"}}, nil, 3},
 		{"no signing key", true, nil, nil, 1},
 		{"off", false, nil, nil, 1},
 		{"key list fails", true, nil, serviceerrors.ErrNotFound, 0},
@@ -324,7 +324,7 @@ func Test_PoppyPublicMetadataGet_signIn(t *testing.T) {
 			f := newSIFixture(t)
 			f.poppy.SignInEnabled = tt.enabled
 			if tt.enabled {
-				f.req.EXPECT().WebchatV1PoppyKeyList(gomock.Any(), f.poppy.ID).Return(tt.keys, tt.err)
+				f.req.EXPECT().PoppyV1PoppyKeyList(gomock.Any(), f.poppy.ID).Return(tt.keys, tt.err)
 			}
 
 			res, err := f.h.PoppyPublicMetadataGet(context.Background(), siPoppyPathID)
@@ -352,7 +352,7 @@ func Test_PoppyPublicMetadataGet_signIn(t *testing.T) {
 }
 
 func Test_PoppySignIn_deviceUnansweredApprovalThenNewCode(t *testing.T) {
-	notFound := cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
+	notFound := cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
 
 	for name, move := range map[string]func(*siFixture, *poppy.Page) *poppy.Page{
 		"resend": func(f *siFixture, page *poppy.Page) *poppy.Page {
@@ -374,10 +374,10 @@ func Test_PoppySignIn_deviceUnansweredApprovalThenNewCode(t *testing.T) {
 			page = move(f, page)
 			f.screen(page, poppy.ScreenCode)
 
-			f.req.EXPECT().WebchatV1PoppyDeviceCodeApprove(gomock.Any(), gomock.Any(), siUserCode, gomock.Any(), gomock.Any()).Return(nil, notFound)
+			f.req.EXPECT().PoppyV1PoppyDeviceCodeApprove(gomock.Any(), gomock.Any(), siUserCode, gomock.Any(), gomock.Any()).Return(nil, notFound)
 			request := f.pending()
-			request.Status = wcsignin.DeviceCodeStatusApproved
-			f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(request, nil)
+			request.Status = pmsignin.DeviceCodeStatusApproved
+			f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(request, nil)
 			f.screen(f.step(page, poppy.ActionVerify, f.lastCode()), poppy.ScreenDone)
 		})
 	}
@@ -390,21 +390,21 @@ func Test_PoppySignIn_deviceDeclineAfterSettingsChange(t *testing.T) {
 	f.poppy.SignInScopes = f.poppy.SignInScopes[1:]
 	f.mu.Unlock()
 
-	f.req.EXPECT().WebchatV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(&wcsignin.DeviceRequest{}, nil)
+	f.req.EXPECT().PoppyV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(&pmsignin.DeviceRequest{}, nil)
 	f.screen(f.step(page, poppy.ActionDecline, ""), poppy.ScreenDeclined)
 }
 
 // after an approval that did not answer, a lookup that is refused ends the flow and no page claims
 // that nothing was approved
 func Test_PoppySignIn_deviceUnansweredThenRefused(t *testing.T) {
-	notFound := cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
+	notFound := cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
 
 	for _, tt := range []struct {
 		lookup error
 		screen poppy.Screen
 	}{
-		{cerrors.PermissionDenied("webchat-manager", "POPPY_UNAUTHORIZED_CLIENT", "no"), poppy.ScreenAgentBlocked},
-		{cerrors.FailedPrecondition("webchat-manager", "POPPY_SIGN_IN_DISABLED", "no"), poppy.ScreenSignInOff},
+		{cerrors.PermissionDenied("poppy-manager", "POPPY_UNAUTHORIZED_CLIENT", "no"), poppy.ScreenAgentBlocked},
+		{cerrors.FailedPrecondition("poppy-manager", "POPPY_SIGN_IN_DISABLED", "no"), poppy.ScreenSignInOff},
 		{notFound, poppy.ScreenTryAgain},
 	} {
 		f := newSIFixture(t)
@@ -412,8 +412,8 @@ func Test_PoppySignIn_deviceUnansweredThenRefused(t *testing.T) {
 		f.expectApprove(nil, errors.New("timeout"))
 		f.step(page, poppy.ActionVerify, f.lastCode())
 
-		f.req.EXPECT().WebchatV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, notFound)
-		f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, tt.lookup)
+		f.req.EXPECT().PoppyV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, notFound)
+		f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(nil, tt.lookup)
 		f.screen(f.step(page, poppy.ActionDecline, ""), tt.screen)
 		f.screen(f.step(page, poppy.ActionDecline, ""), tt.screen)
 	}
@@ -435,8 +435,8 @@ func Test_PoppySignIn_deviceUnansweredThenCodeExpired(t *testing.T) {
 func Test_PoppyDeviceAuthorization_limit(t *testing.T) {
 	f := newSIFixture(t)
 	f.session.EXPECT().VerifyAssertion(gomock.Any(), gomock.Any()).Return(siClient, nil).Times(601)
-	f.req.EXPECT().WebchatV1PoppyDeviceCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		Return(&wcsignin.DeviceAuthorization{DeviceCode: "dc", UserCode: siUserCode}, nil).Times(600)
+	f.req.EXPECT().PoppyV1PoppyDeviceCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(&pmsignin.DeviceAuthorization{DeviceCode: "dc", UserCode: siUserCode}, nil).Times(600)
 	req := &poppy.DeviceAuthorizationRequest{ClientAssertionType: poppy.ClientAssertionType, ClientAssertion: "a", Scope: "orders:read"}
 	for range 600 {
 		if _, err := f.h.PoppyDeviceAuthorization(context.Background(), siPoppyPathID, req); err != nil {

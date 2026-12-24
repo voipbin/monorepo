@@ -12,7 +12,7 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"monorepo/bin-conversation-manager/models/poppy"
 )
@@ -36,7 +36,7 @@ func (h *poppyHandler) signInVariables(ctx context.Context, owner *poppy.Owner, 
 		variablePoppyHistory:     "",
 	}
 
-	if owner.SignIn == nil || !slices.Contains(owner.SignIn.Scopes, wcpoppy.ScopeHistory) {
+	if owner.SignIn == nil || !slices.Contains(owner.SignIn.Scopes, pmpoppy.ScopeHistory) {
 		return res
 	}
 

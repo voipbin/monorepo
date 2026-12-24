@@ -36,7 +36,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppySigningKeyRotation'
+            $ref: '#/components/schemas/PoppyManagerPoppySigningKeyRotation'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':

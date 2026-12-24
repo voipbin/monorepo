@@ -6,6 +6,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"reflect"
 	"regexp"
 	"slices"
@@ -14,6 +15,8 @@ import (
 
 	"github.com/alicebob/miniredis/v2"
 	"github.com/gofrs/uuid"
+
+	"monorepo/bin-api-manager/lib/apierror"
 
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
@@ -85,12 +88,18 @@ func (o *operations) call(name string, args ...any) map[string]any {
 	record := name + ": "
 	var res map[string]any
 	if errCall, _ := out[len(out)-1].Interface().(error); errCall != nil {
-		o.failed = append(o.failed, name)
 		var typed *cerrors.VoipbinError
 		if errors.As(errCall, &typed) {
-			record += "error " + string(typed.Status) + " " + typed.Reason
+			// the HTTP status and the body the API answers with
+			body, errBody := json.Marshal(apierror.EnvelopeFor(typed, ""))
+			if errBody != nil {
+				o.t.Fatalf("could not marshal the error of %s. err: %v", name, errBody)
+			}
+			record += fmt.Sprintf("error %d %s", cerrors.HTTPStatusFor(typed.Status), normalize(string(body)))
+			o.failed = append(o.failed, fmt.Sprintf("%s %d %s", name, cerrors.HTTPStatusFor(typed.Status), typed.Reason))
 		} else {
-			record += "untyped error"
+			record += fmt.Sprintf("untyped error %s", normalize(errCall.Error()))
+			o.failed = append(o.failed, name+" untyped")
 		}
 	} else if len(out) == 2 {
 		raw, err := json.Marshal(out[0].Interface())
@@ -136,6 +145,11 @@ func (o *operations) script() {
 	}
 	id := uuid.FromStringOrNil(p["id"].(string))
 
+	// refusals of the configuration input, and of sign-in while it is off
+	o.call("PoppyCreate", customerID, "", "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	o.call("PoppyCreate", customerID, "Acme", "", "", []string{"not a domain"}, uuid.Nil, uuid.Nil)
+	o.call("PoppyDeviceCodeCreate", id, client, scopes)
+
 	personal := true
 	change := map[string]any{
 		"Enabled":      true,
@@ -151,12 +165,18 @@ func (o *operations) script() {
 	o.call("PoppyGetFresh", customerID, id)
 	o.call("PoppyList", "", 10, map[string]any{"customer_id": customerID, "deleted": false})
 	o.call("PoppyDocumentsGenerate", customerID, id, domain)
+	o.call("PoppyDocumentsGenerate", customerID, id, "other.example.org")
 	o.call("PoppyPublicDocuments", id, domain)
 	o.call("PoppyPublicState", id)
 
 	o.call("PoppyKeyList", id)
 	o.call("PoppyTokenSign", id, map[string]any{"sub": "user", "exp": time.Now().Add(time.Hour).Unix()})
 	o.call("PoppySigningKeyRotate", customerID, id, false)
+
+	o.call("PoppyAuthorizationCodeCreate", id, client, phone, []string{"orders.unknown"}, redirectURI, challenge)
+	o.call("PoppyAuthorizationCodeRedeem", id, "unknown-code", client, redirectURI, codeVerifier)
+	o.call("PoppyRefreshTokenRotate", id, "unknown-token", client, nil)
+	o.call("PoppyDeviceCodeLookup", id, "BCDF-GHJK")
 
 	code := o.call("PoppyAuthorizationCodeCreate", id, client, phone, scopes, redirectURI, challenge)
 	if code == nil {
@@ -173,7 +193,17 @@ func (o *operations) script() {
 	o.call("PoppyDeviceCodeApprove", id, device["user_code"], phone, scopes)
 	o.call("PoppyDeviceCodePoll", id, device["device_code"], client)
 	declined := o.call("PoppyDeviceCodeCreate", id, client, scopes)
+	o.call("PoppyDeviceCodePoll", id, declined["device_code"], client) // nobody decided yet
+	o.call("PoppyDeviceCodePoll", id, declined["device_code"], client) // too fast
 	o.call("PoppyDeviceCodeDeny", id, declined["user_code"])
+	refused := o.call("PoppyDeviceCodeCreate", id, client, scopes)
+	o.call("PoppyDeviceCodeDeny", id, refused["user_code"])
+	o.call("PoppyDeviceCodePoll", id, refused["device_code"], client) // denied
+
+	blocked := []string{client}
+	o.call("PoppyUpdate", customerID, id, "Acme 2", "Acme Inc", "Support", []string{domain}, uuid.Nil, uuid.Nil, "unknown", nil, map[string]any{})
+	o.call("PoppyUpdate", customerID, id, "Acme 2", "Acme Inc", "Support", []string{domain}, uuid.Nil, uuid.Nil, nil, blocked, map[string]any{})
+	o.call("PoppyDeviceCodeCreate", id, client, scopes)
 
 	o.call("PoppyGrantsRevoke", customerID, id)
 	o.call("PoppyGet", uuid.FromStringOrNil("1c0e2d4f-6081-4293-a4b5-c6d7e8f90a12"), id)
@@ -182,9 +212,9 @@ func (o *operations) script() {
 }
 
 // Test_contract_newOperationsAnswerLikeTheOldOnes sends every operation to bin-webchat-manager through
-// the old client methods and to bin-poppy-manager through the new ones, on the new queue.
+// the old client methods and to bin-poppy-manager through the new ones, on the new queue. The answers
+// have to be the same, for a refusal the HTTP status and the body the API answers with.
 func Test_contract_newOperationsAnswerLikeTheOldOnes(t *testing.T) {
-	onlyOnce(t)
 
 	theBus.reset()
 	theBus.serve(t, webchatStorage.start(t, newDatabase(t, webchatStorage.schemaDir), miniredis.RunT(t).Addr(), func() bool { return true }), commonoutline.QueueNameWebchatRequest)
@@ -195,9 +225,29 @@ func Test_contract_newOperationsAnswerLikeTheOldOnes(t *testing.T) {
 	moved := &operations{t: t, client: newRPCClient(), prefix: "PoppyV1", called: map[string]bool{}}
 	moved.script()
 
-	// only the calls meant to fail did: a script that fails early would compare two errors
+	// only the calls meant to fail did, each for its own reason: a script that fails early would compare
+	// two errors
 	for _, o := range []*operations{old, moved} {
-		if expect := []string{"PoppyGrantGet", "PoppyGet", "PoppyPublicState"}; !slices.Equal(o.failed, expect) {
+		expect := []string{
+			"PoppyCreate 400 POPPY_NAME_INVALID",
+			"PoppyCreate 400 POPPY_DOMAINS_INVALID",
+			"PoppyDeviceCodeCreate 409 POPPY_SIGN_IN_DISABLED",
+			"PoppyDocumentsGenerate 400 POPPY_DOMAIN_NOT_FOUND",
+			"PoppyAuthorizationCodeCreate 400 POPPY_INVALID_SCOPE",
+			"PoppyAuthorizationCodeRedeem 409 POPPY_INVALID_GRANT",
+			"PoppyRefreshTokenRotate 409 POPPY_INVALID_GRANT",
+			"PoppyDeviceCodeLookup 404 POPPY_USER_CODE_NOT_FOUND",
+			"PoppyGrantGet 404 POPPY_GRANT_NOT_FOUND",
+			"PoppyDeviceCodePoll 409 POPPY_AUTHORIZATION_PENDING",
+			"PoppyDeviceCodePoll 409 POPPY_SLOW_DOWN",
+			"PoppyDeviceCodePoll 409 POPPY_ACCESS_DENIED",
+			"PoppyUpdate 400 POPPY_STATUS_INVALID",
+			"PoppyDeviceCodeCreate 403 POPPY_UNAUTHORIZED_CLIENT",
+			// the services answer these two with a 404 without a body
+			"PoppyGet untyped",
+			"PoppyPublicState untyped",
+		}
+		if !slices.Equal(o.failed, expect) {
 			t.Errorf("Wrong failing operations. client: %s, expect: %v, got: %v\n%v", o.prefix, expect, o.failed, o.transcript)
 		}
 	}

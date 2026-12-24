@@ -22,7 +22,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppyGrantsRevocation'
+            $ref: '#/components/schemas/PoppyManagerPoppyGrantsRevocation'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':

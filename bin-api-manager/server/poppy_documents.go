@@ -6,7 +6,7 @@ import (
 	"monorepo/bin-api-manager/gens/openapi_server"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
@@ -19,7 +19,7 @@ const poppyDomainMaxLength = 253
 
 // poppyDocumentsLoad runs the checks both document routes share and fetches the documents.
 // It returns false after it has answered the error.
-func (h *server) poppyDocumentsLoad(c *gin.Context, log *logrus.Entry, id openapi_types.UUID, domain string) (*wcpoppy.Documents, bool) {
+func (h *server) poppyDocumentsLoad(c *gin.Context, log *logrus.Entry, id openapi_types.UUID, domain string) (*pmpoppy.Documents, bool) {
 	a, ok := getAuthIdentity(c)
 	if !ok {
 		log.Errorf("Could not find auth identity.")

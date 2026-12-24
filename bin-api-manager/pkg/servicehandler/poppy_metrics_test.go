@@ -10,7 +10,7 @@ import (
 	"monorepo/bin-api-manager/pkg/cachehandler"
 	"monorepo/bin-api-manager/pkg/poppymetrics/metricstest"
 	cerrors "monorepo/bin-common-handler/models/errors"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"go.uber.org/mock/gomock"
 )
@@ -172,15 +172,15 @@ func Test_PoppyMetrics_signInDirect(t *testing.T) {
 		f.screen(page, poppy.ScreenApprove)
 		return page
 	}
-	expectCode := func(f *siFixture, res *wcsignin.IssuedCode, err error) {
-		f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
+	expectCode := func(f *siFixture, res *pmsignin.IssuedCode, err error) {
+		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
 			gomock.Any(), siRedirect, siChallenge).Return(res, err)
 	}
 
 	t.Run("approved, once", func(t *testing.T) {
 		f := newSIFixture(t)
 		page := approve(f)
-		expectCode(f, &wcsignin.IssuedCode{Code: "auth-code"}, nil)
+		expectCode(f, &pmsignin.IssuedCode{Code: "auth-code"}, nil)
 		approved := signInDelta(t, "direct", "approved")
 		f.screen(f.step(page, poppy.ActionApprove, ""), poppy.ScreenDone)
 		f.screen(f.step(page, poppy.ActionApprove, ""), poppy.ScreenDone)
@@ -210,10 +210,10 @@ func Test_PoppyMetrics_signInDirect(t *testing.T) {
 		f := newSIFixture(t)
 		page := approve(f)
 		created := false
-		f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
-			gomock.Any(), siRedirect, siChallenge).DoAndReturn(func(context.Context, any, string, string, []string, string, string) (*wcsignin.IssuedCode, error) {
+		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
+			gomock.Any(), siRedirect, siChallenge).DoAndReturn(func(context.Context, any, string, string, []string, string, string) (*pmsignin.IssuedCode, error) {
 			created = true
-			return &wcsignin.IssuedCode{Code: "auth-code"}, nil
+			return &pmsignin.IssuedCode{Code: "auth-code"}, nil
 		})
 		f.faulty().swapErr = func() error {
 			if created {
@@ -229,21 +229,21 @@ func Test_PoppyMetrics_signInDirect(t *testing.T) {
 }
 
 func Test_PoppyMetrics_signInDevice(t *testing.T) {
-	notFound := cerrors.NotFound("webchat-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
+	notFound := cerrors.NotFound("poppy-manager", "POPPY_USER_CODE_NOT_FOUND", "no")
 	deny := func(f *siFixture, err error) {
-		var res *wcsignin.DeviceRequest
+		var res *pmsignin.DeviceRequest
 		if err == nil {
-			res = &wcsignin.DeviceRequest{}
+			res = &pmsignin.DeviceRequest{}
 		}
-		f.req.EXPECT().WebchatV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(res, err)
+		f.req.EXPECT().PoppyV1PoppyDeviceCodeDeny(gomock.Any(), f.poppy.ID, siUserCode).Return(res, err)
 	}
-	lookup := func(f *siFixture, status wcsignin.DeviceCodeStatus, err error) {
-		var res *wcsignin.DeviceRequest
+	lookup := func(f *siFixture, status pmsignin.DeviceCodeStatus, err error) {
+		var res *pmsignin.DeviceRequest
 		if err == nil {
 			res = f.pending()
 			res.Status = status
 		}
-		f.req.EXPECT().WebchatV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(res, err)
+		f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(res, err)
 	}
 	// unanswered is a flow whose approval got no answer
 	unanswered := func(f *siFixture) *poppy.Page {
@@ -257,7 +257,7 @@ func Test_PoppyMetrics_signInDevice(t *testing.T) {
 		f := newSIFixture(t)
 		flows, approved := flowDelta(t, "device"), signInDelta(t, "device", "approved")
 		page := f.toDeviceCode()
-		f.expectApprove(&wcsignin.DeviceRequest{}, nil)
+		f.expectApprove(&pmsignin.DeviceRequest{}, nil)
 		f.screen(f.step(page, poppy.ActionVerify, f.lastCode()), poppy.ScreenDone)
 		expect(t, "flows", flows, 1)
 		expect(t, "approved", approved, 1)
@@ -275,7 +275,7 @@ func Test_PoppyMetrics_signInDevice(t *testing.T) {
 		f := newSIFixture(t)
 		page := unanswered(f)
 		f.expectApprove(nil, notFound)
-		lookup(f, wcsignin.DeviceCodeStatusApproved, nil)
+		lookup(f, pmsignin.DeviceCodeStatusApproved, nil)
 		approved, failed := signInDelta(t, "device", "approved"), signInDelta(t, "device", "failed")
 		f.screen(f.step(page, poppy.ActionVerify, f.lastCode()), poppy.ScreenDone)
 		expect(t, "approved", approved, 1)

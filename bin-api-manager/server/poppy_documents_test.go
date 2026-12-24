@@ -12,7 +12,7 @@ import (
 	"monorepo/bin-api-manager/pkg/servicehandler"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
@@ -25,8 +25,8 @@ const (
 
 func poppyUUID() uuid.UUID { return uuid.FromStringOrNil(poppyIDString) }
 
-func poppyDocumentsFixture() *wcpoppy.Documents {
-	return &wcpoppy.Documents{
+func poppyDocumentsFixture() *pmpoppy.Documents {
+	return &pmpoppy.Documents{
 		Domain:                 "example.com",
 		PoppyJSON:              "{\"poppy\":1}\n",
 		OAuthProtectedResource: "{\"resource\":2}\n",
@@ -34,7 +34,7 @@ func poppyDocumentsFixture() *wcpoppy.Documents {
 }
 
 func Test_GetPoppiesIdDomainsDomainDocuments(t *testing.T) {
-	expectCall := func(res *wcpoppy.Documents, err error) func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
+	expectCall := func(res *pmpoppy.Documents, err error) func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 		return func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 			m.EXPECT().PoppyDocumentsGet(gomock.Any(), a, poppyUUID(), "example.com").Return(res, err)
 		}
@@ -82,12 +82,12 @@ func Test_GetPoppiesIdDomainsDomainDocuments(t *testing.T) {
 		},
 		{
 			name: "domain is not of the poppy", method: "GET", path: poppyDocumentsBase,
-			setup:      expectCall(nil, cerrors.InvalidArgument(commonoutline.ServiceNameWebchatManager, "POPPY_DOMAIN_NOT_FOUND", "not a domain of this poppy")),
+			setup:      expectCall(nil, cerrors.InvalidArgument(commonoutline.ServiceNamePoppyManager, "POPPY_DOMAIN_NOT_FOUND", "not a domain of this poppy")),
 			wantStatus: cerrors.StatusInvalidArgument, wantReason: "POPPY_DOMAIN_NOT_FOUND",
 		},
 		{
 			name: "issuer unavailable", method: "GET", path: poppyDocumentsBase,
-			setup:      expectCall(nil, cerrors.FailedPrecondition(commonoutline.ServiceNameWebchatManager, "POPPY_ISSUER_UNAVAILABLE", "no issuer")),
+			setup:      expectCall(nil, cerrors.FailedPrecondition(commonoutline.ServiceNamePoppyManager, "POPPY_ISSUER_UNAVAILABLE", "no issuer")),
 			wantStatus: cerrors.StatusFailedPrecondition, wantReason: "POPPY_ISSUER_UNAVAILABLE",
 		},
 	})
@@ -175,7 +175,7 @@ func Test_GetPoppiesIdDomainsDomainDocumentsName_errors(t *testing.T) {
 		{
 			name: "domain is not of the poppy", method: "GET", path: poppyDocumentsBase + "/poppy.json",
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().PoppyDocumentsGet(gomock.Any(), a, poppyUUID(), "example.com").Return(nil, cerrors.InvalidArgument(commonoutline.ServiceNameWebchatManager, "POPPY_DOMAIN_NOT_FOUND", "not a domain of this poppy"))
+				m.EXPECT().PoppyDocumentsGet(gomock.Any(), a, poppyUUID(), "example.com").Return(nil, cerrors.InvalidArgument(commonoutline.ServiceNamePoppyManager, "POPPY_DOMAIN_NOT_FOUND", "not a domain of this poppy"))
 			},
 			wantStatus: cerrors.StatusInvalidArgument, wantReason: "POPPY_DOMAIN_NOT_FOUND",
 		},

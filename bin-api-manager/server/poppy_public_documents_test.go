@@ -14,7 +14,7 @@ import (
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	"monorepo/bin-api-manager/pkg/servicehandler"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -191,7 +191,7 @@ func Test_PoppyPublicDocuments_failureIsNotNotFound(t *testing.T) {
 	defer mc.Finish()
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 
-	mockSvc.EXPECT().PoppyPublicDocuments(gomock.Any(), poppyUUID(), "example.com").Return((*wcpoppy.Documents)(nil), errors.New("request timeout"))
+	mockSvc.EXPECT().PoppyPublicDocuments(gomock.Any(), poppyUUID(), "example.com").Return((*pmpoppy.Documents)(nil), errors.New("request timeout"))
 	w := poppyDocumentsDo(poppyDocumentsEngine(mockSvc), "GET", poppyPublicDocumentsBase+"poppy.json")
 
 	if w.Code < http.StatusInternalServerError {

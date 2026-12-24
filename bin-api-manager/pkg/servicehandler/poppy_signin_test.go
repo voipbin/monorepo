@@ -25,8 +25,8 @@ import (
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 	mmmessage "monorepo/bin-message-manager/models/message"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 )
 
 const (
@@ -50,7 +50,7 @@ type siFixture struct {
 	req     *requesthandler.MockRequestHandler
 	session *poppysession.MockVerifier
 	redis   *miniredis.Miniredis
-	poppy   *wcpoppy.Poppy
+	poppy   *pmpoppy.Poppy
 	caller  *poppy.SignInCaller
 
 	mu      sync.Mutex
@@ -78,7 +78,7 @@ func newSIFixture(t *testing.T) *siFixture {
 		redis:   mr,
 		now:     time.Date(2026, 12, 23, 1, 0, 0, 0, time.UTC),
 		caller:  &poppy.SignInCaller{BrowserID: strings.Repeat("b", 43), Address: siBrowserAddr},
-		poppy: &wcpoppy.Poppy{
+		poppy: &pmpoppy.Poppy{
 			Identity: commonidentity.Identity{
 				ID:         uuid.FromStringOrNil("7a000000-0000-4000-8000-000000000001"),
 				CustomerID: uuid.FromStringOrNil("7a000000-0000-4000-8000-000000000002"),
@@ -88,9 +88,9 @@ func newSIFixture(t *testing.T) *siFixture {
 			BlockedClientIDs:   []string{},
 			SignInEnabled:      true,
 			SignInSourceNumber: "+12025550100",
-			SignInScopes: []wcpoppy.Scope{
-				{Name: "orders:read", Description: "See your orders", ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone, PersonalData: &personal}},
-				{Name: "orders:cancel", Description: "Cancel an order", ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesIrreversible, PersonalData: &personal}},
+			SignInScopes: []pmpoppy.Scope{
+				{Name: "orders:read", Description: "See your orders", ScopeHints: pmpoppy.ScopeHints{Changes: pmpoppy.ScopeChangesNone, PersonalData: &personal}},
+				{Name: "orders:cancel", Description: "Cancel an order", ScopeHints: pmpoppy.ScopeHints{Changes: pmpoppy.ScopeChangesIrreversible, PersonalData: &personal}},
 			},
 			SignInDailySendLimit: 100,
 		},
@@ -105,11 +105,11 @@ func newSIFixture(t *testing.T) *siFixture {
 	}).AnyTimes()
 	util.EXPECT().UUIDCreate().DoAndReturn(func() uuid.UUID { return uuid.Must(uuid.NewV4()) }).AnyTimes()
 
-	req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), uuid.FromStringOrNil(siPoppyPathID)).DoAndReturn(func(context.Context, uuid.UUID) (*wcpoppy.PublicState, error) {
+	req.EXPECT().PoppyV1PoppyPublicState(gomock.Any(), uuid.FromStringOrNil(siPoppyPathID)).DoAndReturn(func(context.Context, uuid.UUID) (*pmpoppy.PublicState, error) {
 		f.mu.Lock()
 		defer f.mu.Unlock()
 		p := *f.poppy
-		return &wcpoppy.PublicState{Serving: true, Poppy: &p, Issuer: siIssuer}, nil
+		return &pmpoppy.PublicState{Serving: true, Poppy: &p, Issuer: siIssuer}, nil
 	}).AnyTimes()
 
 	req.EXPECT().MessageV1MessageSendRedacted(gomock.Any(), gomock.Any(), f.poppy.CustomerID, gomock.Any(), gomock.Any(), gomock.Any()).
@@ -259,9 +259,9 @@ func Test_PoppySignIn_direct(t *testing.T) {
 		t.Errorf("Wrong match. scopes: %+v", page.Scopes)
 	}
 
-	f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
+	f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
 		[]string{"orders:read", "orders:cancel"}, siRedirect, siChallenge).
-		Return(&wcsignin.IssuedCode{Code: "auth-code"}, nil).Times(1)
+		Return(&pmsignin.IssuedCode{Code: "auth-code"}, nil).Times(1)
 
 	done := f.step(page, poppy.ActionApprove, "")
 	f.screen(done, poppy.ScreenDone)
@@ -298,9 +298,9 @@ func Test_PoppySignIn_historyScope(t *testing.T) {
 		t.Errorf("Wrong match. expect: %+v, got: %+v", expect, page.Scopes)
 	}
 
-	f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
+	f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
 		[]string{"voipbin:history"}, siRedirect, siChallenge).
-		Return(&wcsignin.IssuedCode{Code: "auth-code"}, nil).Times(1)
+		Return(&pmsignin.IssuedCode{Code: "auth-code"}, nil).Times(1)
 	f.screen(f.step(page, poppy.ActionApprove, ""), poppy.ScreenDone)
 }
 
@@ -445,7 +445,7 @@ func Test_PoppySignIn_browserBinding(t *testing.T) {
 	// a flow of one configuration is not one of another
 	other := *f.poppy
 	other.ID = uuid.FromStringOrNil("0d6f1c4e-9a3b-4f0e-8a55-6a2f3f1b9c11")
-	f.req.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), other.ID).Return(&wcpoppy.PublicState{
+	f.req.EXPECT().PoppyV1PoppyPublicState(gomock.Any(), other.ID).Return(&pmpoppy.PublicState{
 		Serving: true, Poppy: &other, Issuer: strings.Replace(siIssuer, siPoppyPathID, other.ID.String(), 1),
 	}, nil)
 	res, err = f.h.PoppyAuthorizeStep(context.Background(), other.ID.String(), f.caller, f.input(page, poppy.ActionSend, siPhone))
@@ -777,13 +777,13 @@ func Test_PoppySignIn_limits(t *testing.T) {
 func Test_PoppySignIn_settingsChange(t *testing.T) {
 	tests := []struct {
 		name   string
-		change func(*wcpoppy.Poppy)
+		change func(*pmpoppy.Poppy)
 		screen poppy.Screen
 		error  string
 	}{
-		{"turned off", func(p *wcpoppy.Poppy) { p.SignInEnabled = false }, poppy.ScreenSignInOff, "unauthorized_client"},
-		{"blocked", func(p *wcpoppy.Poppy) { p.BlockedClientIDs = []string{siClient} }, poppy.ScreenAgentBlocked, "unauthorized_client"},
-		{"permission removed", func(p *wcpoppy.Poppy) { p.SignInScopes = p.SignInScopes[:1] }, poppy.ScreenRequestChanged, "invalid_scope"},
+		{"turned off", func(p *pmpoppy.Poppy) { p.SignInEnabled = false }, poppy.ScreenSignInOff, "unauthorized_client"},
+		{"blocked", func(p *pmpoppy.Poppy) { p.BlockedClientIDs = []string{siClient} }, poppy.ScreenAgentBlocked, "unauthorized_client"},
+		{"permission removed", func(p *pmpoppy.Poppy) { p.SignInScopes = p.SignInScopes[:1] }, poppy.ScreenRequestChanged, "invalid_scope"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -824,10 +824,10 @@ func Test_PoppySignIn_approvalFailure(t *testing.T) {
 	page = f.step(page, poppy.ActionVerify, f.lastCode())
 
 	gomock.InOrder(
-		f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
 			Return(nil, errors.New("timeout")),
-		f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-			Return(&wcsignin.IssuedCode{Code: "c"}, nil),
+		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+			Return(&pmsignin.IssuedCode{Code: "c"}, nil),
 	)
 	res := f.step(page, poppy.ActionApprove, "")
 	f.screen(res, poppy.ScreenApprove)
@@ -842,10 +842,10 @@ func Test_PoppySignIn_parallelApprove(t *testing.T) {
 	page := f.toCode()
 	page = f.step(page, poppy.ActionVerify, f.lastCode())
 
-	f.req.EXPECT().WebchatV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-		DoAndReturn(func(context.Context, uuid.UUID, string, string, []string, string, string) (*wcsignin.IssuedCode, error) {
+	f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(context.Context, uuid.UUID, string, string, []string, string, string) (*pmsignin.IssuedCode, error) {
 			time.Sleep(200 * time.Millisecond)
-			return &wcsignin.IssuedCode{Code: "c"}, nil
+			return &pmsignin.IssuedCode{Code: "c"}, nil
 		}).Times(1)
 
 	var wg sync.WaitGroup

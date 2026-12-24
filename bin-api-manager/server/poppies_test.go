@@ -17,7 +17,7 @@ import (
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
@@ -32,18 +32,18 @@ const (
 	poppyNilUUID  = "00000000-0000-0000-0000-000000000000"
 )
 
-func poppyMessage(id string, tm *time.Time) *wcpoppy.WebhookMessage {
-	return &wcpoppy.WebhookMessage{
+func poppyMessage(id string, tm *time.Time) *pmpoppy.WebhookMessage {
+	return &pmpoppy.WebhookMessage{
 		Identity: commonidentity.Identity{
 			ID:         uuid.FromStringOrNil(id),
 			CustomerID: uuid.FromStringOrNil("00000000-0000-4000-8000-0000000000c1"),
 		},
 		Name:             "n",
-		Status:           wcpoppy.StatusActive,
+		Status:           pmpoppy.StatusActive,
 		Domains:          []string{"example.com"},
 		SessionFlowID:    poppyNilUUID,
 		MessageFlowID:    poppyNilUUID,
-		DomainStatus:     wcpoppy.DomainStatusUnverified,
+		DomainStatus:     pmpoppy.DomainStatusUnverified,
 		BlockedClientIDs: []string{},
 		TMCreate:         tm,
 	}
@@ -73,8 +73,8 @@ func poppyServiceErrorCases(method, path, body string, expect func(m *servicehan
 		mk("service permission denied", serviceerrors.ErrPermissionDenied, cerrors.StatusPermissionDenied, "PERMISSION_DENIED"),
 		mk("service direct access", serviceerrors.ErrDirectAccessNotSupported, cerrors.StatusPermissionDenied, "DIRECT_ACCESS_NOT_SUPPORTED"),
 		mk("service not found", serviceerrors.ErrNotFound, cerrors.StatusNotFound, "RESOURCE_NOT_FOUND"),
-		mk("typed invalid argument is passed on", cerrors.InvalidArgument(commonoutline.ServiceNameWebchatManager, "POPPY_NAME_INVALID", "bad"), cerrors.StatusInvalidArgument, "POPPY_NAME_INVALID"),
-		mk("typed already exists is passed on", cerrors.AlreadyExists(commonoutline.ServiceNameWebchatManager, "POPPY_ALREADY_EXISTS", "taken"), cerrors.StatusAlreadyExists, "POPPY_ALREADY_EXISTS"),
+		mk("typed invalid argument is passed on", cerrors.InvalidArgument(commonoutline.ServiceNamePoppyManager, "POPPY_NAME_INVALID", "bad"), cerrors.StatusInvalidArgument, "POPPY_NAME_INVALID"),
+		mk("typed already exists is passed on", cerrors.AlreadyExists(commonoutline.ServiceNamePoppyManager, "POPPY_ALREADY_EXISTS", "taken"), cerrors.StatusAlreadyExists, "POPPY_ALREADY_EXISTS"),
 	}
 }
 
@@ -84,7 +84,7 @@ func Test_GetPoppies(t *testing.T) {
 	item1 := poppyMessage(poppyIDString, tm1)
 	item2 := poppyMessage("00000000-0000-4000-8000-0000000000a2", tm2)
 
-	listCase := func(name, query string, size uint64, token string, items []*wcpoppy.WebhookMessage, nextToken string) s3Case {
+	listCase := func(name, query string, size uint64, token string, items []*pmpoppy.WebhookMessage, nextToken string) s3Case {
 		return s3Case{
 			name: name, method: "GET", path: poppiesPath + query,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
@@ -95,15 +95,15 @@ func Test_GetPoppies(t *testing.T) {
 	}
 
 	cases := []s3Case{
-		listCase("default size and the token of the last item", "", 100, "", []*wcpoppy.WebhookMessage{item1, item2}, "2026-12-21T01:02:03.000005Z"),
-		listCase("size and token are forwarded", "?page_size=5&page_token=2026-12-22T00:00:00.000000Z", 5, "2026-12-22T00:00:00.000000Z", []*wcpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
-		listCase("token of a non-UTC last item is converted to UTC", "", 100, "", []*wcpoppy.WebhookMessage{poppyMessage(poppyIDString, poppyTime("2026-12-22T10:02:03.000004+09:00"))}, "2026-12-22T01:02:03.000004Z"),
-		listCase("size zero is corrected to 100", "?page_size=0", 100, "", []*wcpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
-		listCase("size above the maximum is corrected to 100", "?page_size=101", 100, "", []*wcpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
+		listCase("default size and the token of the last item", "", 100, "", []*pmpoppy.WebhookMessage{item1, item2}, "2026-12-21T01:02:03.000005Z"),
+		listCase("size and token are forwarded", "?page_size=5&page_token=2026-12-22T00:00:00.000000Z", 5, "2026-12-22T00:00:00.000000Z", []*pmpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
+		listCase("token of a non-UTC last item is converted to UTC", "", 100, "", []*pmpoppy.WebhookMessage{poppyMessage(poppyIDString, poppyTime("2026-12-22T10:02:03.000004+09:00"))}, "2026-12-22T01:02:03.000004Z"),
+		listCase("size zero is corrected to 100", "?page_size=0", 100, "", []*pmpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
+		listCase("size above the maximum is corrected to 100", "?page_size=101", 100, "", []*pmpoppy.WebhookMessage{item1}, "2026-12-22T01:02:03.000004Z"),
 		{
 			name: "an empty list is an empty array without a token", method: "GET", path: poppiesPath,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatPoppyList(gomock.Any(), a, uint64(100), "").Return([]*wcpoppy.WebhookMessage{}, nil)
+				m.EXPECT().WebchatPoppyList(gomock.Any(), a, uint64(100), "").Return([]*pmpoppy.WebhookMessage{}, nil)
 			},
 			wantCode: 200, wantBody: `{"result":[],"next_page_token":""}`,
 		},
@@ -234,22 +234,22 @@ func Test_PutPoppiesId(t *testing.T) {
 	flow2 := uuid.FromStringOrNil(poppyFlow2)
 	path := poppiesPath + "/" + poppyIDString
 
-	active := wcpoppy.StatusActive
-	inactive := wcpoppy.StatusInactive
+	active := pmpoppy.StatusActive
+	inactive := pmpoppy.StatusInactive
 	blocked := []string{"https://agent.example.org/client.json"}
 	empty := []string{}
 
-	update := func(name, body string, orgName, desc string, domains []string, sf, mf uuid.UUID, status *wcpoppy.Status, blk *[]string) s3Case {
+	update := func(name, body string, orgName, desc string, domains []string, sf, mf uuid.UUID, status *pmpoppy.Status, blk *[]string) s3Case {
 		return s3Case{
 			name: name, method: "PUT", path: path, body: body,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", orgName, desc, domains, sf, mf, status, blk, wcpoppy.SignInChange{}).Return(item, nil)
+				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", orgName, desc, domains, sf, mf, status, blk, pmpoppy.SignInChange{}).Return(item, nil)
 			},
 			wantCode: 200, wantBody: s3JSON(item),
 		}
 	}
 	noList := (*[]string)(nil)
-	noStatus := (*wcpoppy.Status)(nil)
+	noStatus := (*pmpoppy.Status)(nil)
 
 	cases := []s3Case{
 		update("all fields", fmt.Sprintf(`{"name":"n","organization_name":"o","agent_description":"d","domains":["example.com"],"session_flow_id":%q,"message_flow_id":%q,"status":"inactive","blocked_client_ids":["https://agent.example.org/client.json"]}`, poppyFlow1, poppyFlow2), "o", "d", []string{"example.com"}, flow1, flow2, &inactive, &blocked),
@@ -265,13 +265,13 @@ func Test_PutPoppiesId(t *testing.T) {
 			body: `{"name":"n","sign_in_enabled":true,"sign_in_source_number":"+15550100100","sign_in_daily_send_limit":10,"sign_in_scopes":[{"name":"orders.read","description":"Read orders","risk":"low","scope_hints":{"changes":"none","personal_data":false}},{"name":"x","description":"d","risk":"high","scope_hints":{"changes":"none"}}]}`,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 				enabled, number, limit, personal := true, "+15550100100", 10, false
-				scopes := []wcpoppy.Scope{
-					{Name: "orders.read", Description: "Read orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone, PersonalData: &personal}},
+				scopes := []pmpoppy.Scope{
+					{Name: "orders.read", Description: "Read orders", Risk: pmpoppy.ScopeRiskLow, ScopeHints: pmpoppy.ScopeHints{Changes: pmpoppy.ScopeChangesNone, PersonalData: &personal}},
 					// a high risk and a missing hint reach the service, which refuses them
-					{Name: "x", Description: "d", Risk: wcpoppy.ScopeRiskHigh, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone}},
+					{Name: "x", Description: "d", Risk: pmpoppy.ScopeRiskHigh, ScopeHints: pmpoppy.ScopeHints{Changes: pmpoppy.ScopeChangesNone}},
 				}
 				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList,
-					wcpoppy.SignInChange{Enabled: &enabled, SourceNumber: &number, Scopes: &scopes, DailySendLimit: &limit}).Return(item, nil)
+					pmpoppy.SignInChange{Enabled: &enabled, SourceNumber: &number, Scopes: &scopes, DailySendLimit: &limit}).Return(item, nil)
 			},
 			wantCode: 200, wantBody: s3JSON(item),
 		},
@@ -279,9 +279,9 @@ func Test_PutPoppiesId(t *testing.T) {
 			name: "empty sign-in values clear, null keeps", method: "PUT", path: path,
 			body: `{"name":"n","sign_in_enabled":null,"sign_in_source_number":"","sign_in_scopes":[],"sign_in_daily_send_limit":null}`,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				number, scopes := "", []wcpoppy.Scope{}
+				number, scopes := "", []pmpoppy.Scope{}
 				m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList,
-					wcpoppy.SignInChange{SourceNumber: &number, Scopes: &scopes}).Return(item, nil)
+					pmpoppy.SignInChange{SourceNumber: &number, Scopes: &scopes}).Return(item, nil)
 			},
 			wantCode: 200, wantBody: s3JSON(item),
 		},
@@ -302,7 +302,7 @@ func Test_PutPoppiesId(t *testing.T) {
 
 	cases = append(cases, poppyBodyErrorCases("PUT", path)...)
 	cases = append(cases, poppyServiceErrorCases("PUT", path, `{"name":"n"}`, func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
-		m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList, wcpoppy.SignInChange{}).Return(nil, err)
+		m.EXPECT().WebchatPoppyUpdate(gomock.Any(), a, id, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, noStatus, noList, pmpoppy.SignInChange{}).Return(nil, err)
 	})...)
 
 	s3Run(t, cases)

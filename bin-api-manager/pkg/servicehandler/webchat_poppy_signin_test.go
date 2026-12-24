@@ -12,7 +12,7 @@ import (
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 	nmnumber "monorepo/bin-number-manager/models/number"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 )
 
 func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
@@ -23,7 +23,7 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 
 	tests := []struct {
 		name   string
-		signIn wcpoppy.SignInChange
+		signIn pmpoppy.SignInChange
 
 		stored      string // number returned by the fresh read; the fresh read is expected when readStored
 		readStored  bool
@@ -32,13 +32,13 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 
 		expectErr error
 	}{
-		{name: "nothing", signIn: wcpoppy.SignInChange{}},
-		{name: "switch off", signIn: wcpoppy.SignInChange{Enabled: &off}},
-		{name: "clear the number", signIn: wcpoppy.SignInChange{SourceNumber: &empty}},
-		{name: "own number", signIn: wcpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, owned: true},
-		{name: "number of somebody else, inactive, deleted or virtual", signIn: wcpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
-		{name: "switch on checks the stored number", signIn: wcpoppy.SignInChange{Enabled: &on}, readStored: true, stored: number, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
-		{name: "switch on with no stored number is left to the service", signIn: wcpoppy.SignInChange{Enabled: &on}, readStored: true},
+		{name: "nothing", signIn: pmpoppy.SignInChange{}},
+		{name: "switch off", signIn: pmpoppy.SignInChange{Enabled: &off}},
+		{name: "clear the number", signIn: pmpoppy.SignInChange{SourceNumber: &empty}},
+		{name: "own number", signIn: pmpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, owned: true},
+		{name: "number of somebody else, inactive, deleted or virtual", signIn: pmpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
+		{name: "switch on checks the stored number", signIn: pmpoppy.SignInChange{Enabled: &on}, readStored: true, stored: number, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
+		{name: "switch on with no stored number is left to the service", signIn: pmpoppy.SignInChange{Enabled: &on}, readStored: true},
 	}
 
 	for _, tt := range tests {
@@ -50,11 +50,11 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 			ctx := context.Background()
 			a := poppyAgent(poppyCustomerID, amagent.PermissionCustomerAdmin)
 
-			mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(poppyRecord(poppyCustomerID), nil)
+			mockReq.EXPECT().PoppyV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(poppyRecord(poppyCustomerID), nil)
 			if tt.readStored {
 				stored := poppyRecord(poppyCustomerID)
 				stored.SignInSourceNumber = tt.stored
-				mockReq.EXPECT().WebchatV1PoppyGetFresh(ctx, poppyCustomerID, poppyID).Return(stored, nil)
+				mockReq.EXPECT().PoppyV1PoppyGetFresh(ctx, poppyCustomerID, poppyID).Return(stored, nil)
 			}
 			if tt.checkNumber {
 				res := []nmnumber.Number{}
@@ -70,7 +70,7 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 				}).Return(res, nil)
 			}
 			if tt.expectErr == nil {
-				mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, (*wcpoppy.Status)(nil), (*[]string)(nil), tt.signIn).Return(poppyRecord(poppyCustomerID), nil)
+				mockReq.EXPECT().PoppyV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, (*pmpoppy.Status)(nil), (*[]string)(nil), tt.signIn).Return(poppyRecord(poppyCustomerID), nil)
 			}
 
 			_, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "", "", nil, uuid.Nil, uuid.Nil, nil, nil, tt.signIn)

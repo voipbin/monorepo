@@ -35,6 +35,7 @@ All resolved via `replace` directives in `go.mod`.
 | `bin-transfer-manager` | Transfer models |
 | `bin-tts-manager` | TTS models |
 | `bin-webhook-manager` | Webhook dispatch |
+| `bin-poppy-manager` | Poppy configuration and sign-in models (authorization requests and variables of Poppy conversations) |
 
 ## External Dependencies
 

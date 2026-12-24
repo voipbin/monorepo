@@ -10,8 +10,8 @@ import (
 
 	nmnumber "monorepo/bin-number-manager/models/number"
 
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
@@ -21,14 +21,14 @@ import (
 // and the result is checked again here, so that the tenant isolation does not rest
 // on the stored resource alone: a poppy of another customer and a deleted poppy
 // are both reported as not found.
-func (h *serviceHandler) poppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*wcpoppy.Poppy, error) {
+func (h *serviceHandler) poppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "poppyGet",
 		"customer_id": customerID,
 		"poppy_id":    id,
 	})
 
-	res, err := h.reqHandler.WebchatV1PoppyGet(ctx, customerID, id)
+	res, err := h.reqHandler.PoppyV1PoppyGet(ctx, customerID, id)
 	if err != nil {
 		log.Errorf("Could not get the poppy info. err: %v", err)
 		return nil, err
@@ -73,7 +73,7 @@ func (h *serviceHandler) poppyCheckFlows(ctx context.Context, customerID uuid.UU
 // poppyCheckSignInSource verifies that the number the sign-in codes are sent from is a normal,
 // active number of the customer: the number of the request, or the stored one when the request turns
 // sign-in on without a number. Clearing the number needs no check.
-func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, signIn wcpoppy.SignInChange) error {
+func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, signIn pmpoppy.SignInChange) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "poppyCheckSignInSource",
 		"customer_id": customerID,
@@ -86,7 +86,7 @@ func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID 
 		number = *signIn.SourceNumber
 	case signIn.Enabled != nil && *signIn.Enabled:
 		// the stored row, not a cached one
-		stored, err := h.reqHandler.WebchatV1PoppyGetFresh(ctx, customerID, poppyID)
+		stored, err := h.reqHandler.PoppyV1PoppyGetFresh(ctx, customerID, poppyID)
 		if err != nil {
 			log.Errorf("Could not get the poppy info. err: %v", err)
 			return err
@@ -94,7 +94,7 @@ func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID 
 		number = stored.SignInSourceNumber
 	}
 	if number == "" {
-		// webchat-manager refuses to turn sign-in on without a number
+		// poppy-manager refuses to turn sign-in on without a number
 		return nil
 	}
 
@@ -130,8 +130,8 @@ func (h *serviceHandler) poppyAllowed(ctx context.Context, a *auth.AuthIdentity)
 	return nil
 }
 
-// WebchatPoppyGet sends a request to webchat-manager to get the poppy.
-func (h *serviceHandler) WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error) {
+// WebchatPoppyGet sends a request to poppy-manager to get the poppy.
+func (h *serviceHandler) WebchatPoppyGet(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*pmpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyGet",
 		"customer_id": a.CustomerID,
@@ -152,8 +152,8 @@ func (h *serviceHandler) WebchatPoppyGet(ctx context.Context, a *auth.AuthIdenti
 	return tmp.ConvertWebhookMessage(), nil
 }
 
-// WebchatPoppyList sends a request to webchat-manager to get a list of poppies.
-func (h *serviceHandler) WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*wcpoppy.WebhookMessage, error) {
+// WebchatPoppyList sends a request to poppy-manager to get a list of poppies.
+func (h *serviceHandler) WebchatPoppyList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*pmpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyList",
 		"customer_id": a.CustomerID,
@@ -169,18 +169,18 @@ func (h *serviceHandler) WebchatPoppyList(ctx context.Context, a *auth.AuthIdent
 		token = h.utilHandler.TimeGetCurTime()
 	}
 
-	filters := map[wcpoppy.Field]any{
-		wcpoppy.FieldCustomerID: a.CustomerID,
-		wcpoppy.FieldDeleted:    false,
+	filters := map[pmpoppy.Field]any{
+		pmpoppy.FieldCustomerID: a.CustomerID,
+		pmpoppy.FieldDeleted:    false,
 	}
 
-	tmps, err := h.reqHandler.WebchatV1PoppyList(ctx, token, size, filters)
+	tmps, err := h.reqHandler.PoppyV1PoppyList(ctx, token, size, filters)
 	if err != nil {
-		log.Errorf("Could not get poppies from the webchat-manager. err: %v", err)
+		log.Errorf("Could not get poppies from the poppy-manager. err: %v", err)
 		return nil, err
 	}
 
-	res := []*wcpoppy.WebhookMessage{}
+	res := []*pmpoppy.WebhookMessage{}
 	for _, tmp := range tmps {
 		res = append(res, tmp.ConvertWebhookMessage())
 	}
@@ -188,7 +188,7 @@ func (h *serviceHandler) WebchatPoppyList(ctx context.Context, a *auth.AuthIdent
 	return res, nil
 }
 
-// WebchatPoppyCreate sends a request to webchat-manager to create a poppy.
+// WebchatPoppyCreate sends a request to poppy-manager to create a poppy.
 func (h *serviceHandler) WebchatPoppyCreate(
 	ctx context.Context,
 	a *auth.AuthIdentity,
@@ -198,7 +198,7 @@ func (h *serviceHandler) WebchatPoppyCreate(
 	domains []string,
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
-) (*wcpoppy.WebhookMessage, error) {
+) (*pmpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyCreate",
 		"customer_id": a.CustomerID,
@@ -215,7 +215,7 @@ func (h *serviceHandler) WebchatPoppyCreate(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.WebchatV1PoppyCreate(ctx, a.CustomerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	tmp, err := h.reqHandler.PoppyV1PoppyCreate(ctx, a.CustomerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
 	if err != nil {
 		log.Errorf("Could not create the poppy. err: %v", err)
 		return nil, err
@@ -225,7 +225,7 @@ func (h *serviceHandler) WebchatPoppyCreate(
 	return tmp.ConvertWebhookMessage(), nil
 }
 
-// WebchatPoppyUpdate sends a request to webchat-manager to update the poppy.
+// WebchatPoppyUpdate sends a request to poppy-manager to update the poppy.
 func (h *serviceHandler) WebchatPoppyUpdate(
 	ctx context.Context,
 	a *auth.AuthIdentity,
@@ -236,10 +236,10 @@ func (h *serviceHandler) WebchatPoppyUpdate(
 	domains []string,
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
-	status *wcpoppy.Status,
+	status *pmpoppy.Status,
 	blockedClientIDs *[]string,
-	signIn wcpoppy.SignInChange,
-) (*wcpoppy.WebhookMessage, error) {
+	signIn pmpoppy.SignInChange,
+) (*pmpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyUpdate",
 		"customer_id": a.CustomerID,
@@ -267,7 +267,7 @@ func (h *serviceHandler) WebchatPoppyUpdate(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.WebchatV1PoppyUpdate(ctx, a.CustomerID, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
+	tmp, err := h.reqHandler.PoppyV1PoppyUpdate(ctx, a.CustomerID, poppyID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, status, blockedClientIDs, signIn)
 	if err != nil {
 		log.Errorf("Could not update the poppy. err: %v", err)
 		return nil, err
@@ -277,8 +277,8 @@ func (h *serviceHandler) WebchatPoppyUpdate(
 	return tmp.ConvertWebhookMessage(), nil
 }
 
-// WebchatPoppyDelete sends a request to webchat-manager to delete the poppy.
-func (h *serviceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcpoppy.WebhookMessage, error) {
+// WebchatPoppyDelete sends a request to poppy-manager to delete the poppy.
+func (h *serviceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*pmpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyDelete",
 		"customer_id": a.CustomerID,
@@ -295,7 +295,7 @@ func (h *serviceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIde
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.WebchatV1PoppyDelete(ctx, a.CustomerID, poppyID)
+	tmp, err := h.reqHandler.PoppyV1PoppyDelete(ctx, a.CustomerID, poppyID)
 	if err != nil {
 		log.Errorf("Could not delete the poppy. err: %v", err)
 		return nil, err
@@ -305,9 +305,9 @@ func (h *serviceHandler) WebchatPoppyDelete(ctx context.Context, a *auth.AuthIde
 	return tmp.ConvertWebhookMessage(), nil
 }
 
-// WebchatPoppySigningKeyRotate sends a request to webchat-manager to store a new signing key of the
+// WebchatPoppySigningKeyRotate sends a request to poppy-manager to store a new signing key of the
 // issuer.
-func (h *serviceHandler) WebchatPoppySigningKeyRotate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, revokePrevious bool) (*wcsignin.KeyRotation, error) {
+func (h *serviceHandler) WebchatPoppySigningKeyRotate(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID, revokePrevious bool) (*pmsignin.KeyRotation, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "WebchatPoppySigningKeyRotate",
 		"customer_id":     a.CustomerID,
@@ -325,7 +325,7 @@ func (h *serviceHandler) WebchatPoppySigningKeyRotate(ctx context.Context, a *au
 		return nil, err
 	}
 
-	res, err := h.reqHandler.WebchatV1PoppySigningKeyRotate(ctx, a.CustomerID, poppyID, revokePrevious)
+	res, err := h.reqHandler.PoppyV1PoppySigningKeyRotate(ctx, a.CustomerID, poppyID, revokePrevious)
 	if err != nil {
 		log.Errorf("Could not rotate the signing key. err: %v", err)
 		return nil, err
@@ -335,8 +335,8 @@ func (h *serviceHandler) WebchatPoppySigningKeyRotate(ctx context.Context, a *au
 	return res, nil
 }
 
-// WebchatPoppyGrantsRevoke sends a request to webchat-manager to end every sign-in of the poppy.
-func (h *serviceHandler) WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*wcsignin.GrantsRevocation, error) {
+// WebchatPoppyGrantsRevoke sends a request to poppy-manager to end every sign-in of the poppy.
+func (h *serviceHandler) WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.AuthIdentity, poppyID uuid.UUID) (*pmsignin.GrantsRevocation, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyGrantsRevoke",
 		"customer_id": a.CustomerID,
@@ -353,7 +353,7 @@ func (h *serviceHandler) WebchatPoppyGrantsRevoke(ctx context.Context, a *auth.A
 		return nil, err
 	}
 
-	res, err := h.reqHandler.WebchatV1PoppyGrantsRevoke(ctx, a.CustomerID, poppyID)
+	res, err := h.reqHandler.PoppyV1PoppyGrantsRevoke(ctx, a.CustomerID, poppyID)
 	if err != nil {
 		log.Errorf("Could not revoke the grants. err: %v", err)
 		return nil, err

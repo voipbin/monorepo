@@ -19,7 +19,7 @@ import (
 	"monorepo/bin-api-manager/pkg/poppymetrics"
 	"monorepo/bin-api-manager/pkg/poppysession"
 	cerrors "monorepo/bin-common-handler/models/errors"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/sirupsen/logrus"
 	"golang.org/x/net/idna"
@@ -60,7 +60,7 @@ var errPoppyFlowLost = stderrors.New("the sign-in flow changed")
 
 // poppySignInEnv is the served configuration of one sign-in request.
 type poppySignInEnv struct {
-	p      *wcpoppy.Poppy
+	p      *pmpoppy.Poppy
 	issuer string
 }
 
@@ -156,7 +156,7 @@ func poppyPage(env *poppySignInEnv, screen poppy.Screen) *poppy.Page {
 	res := &poppy.Page{
 		Screen: screen,
 		OrganizationName: poppyTruncate(
-			wcpoppy.EffectiveOrganizationName(strings.TrimSpace(env.p.OrganizationName), env.p.Name),
+			pmpoppy.EffectiveOrganizationName(strings.TrimSpace(env.p.OrganizationName), env.p.Name),
 			poppyOrganizationNameMax,
 		),
 	}
@@ -182,7 +182,7 @@ func (f *poppySignInFlow) page(screen poppy.Screen) *poppy.Page {
 	return res
 }
 
-func poppyPageScopes(p *wcpoppy.Poppy, names []string) []poppy.PageScope {
+func poppyPageScopes(p *pmpoppy.Poppy, names []string) []poppy.PageScope {
 	res := []poppy.PageScope{}
 	for _, s := range p.OfferedScopes() {
 		if !slices.Contains(names, s.Name) {
@@ -190,8 +190,8 @@ func poppyPageScopes(p *wcpoppy.Poppy, names []string) []poppy.PageScope {
 		}
 		res = append(res, poppy.PageScope{
 			Description:  s.Description,
-			Irreversible: s.ScopeHints.Changes == wcpoppy.ScopeChangesIrreversible,
-			Changes:      s.ScopeHints.Changes == wcpoppy.ScopeChangesReversible,
+			Irreversible: s.ScopeHints.Changes == pmpoppy.ScopeChangesIrreversible,
+			Changes:      s.ScopeHints.Changes == pmpoppy.ScopeChangesReversible,
 			PersonalData: s.ScopeHints.PersonalData != nil && *s.ScopeHints.PersonalData,
 		})
 	}
@@ -299,7 +299,7 @@ func poppyChallengeValid(v string) bool {
 
 // poppyScopesOf returns the asked scopes without repeats. It is false when there is none or one of
 // them is not configured.
-func poppyScopesOf(p *wcpoppy.Poppy, scope string) ([]string, bool) {
+func poppyScopesOf(p *pmpoppy.Poppy, scope string) ([]string, bool) {
 	configured := p.ScopeNames()
 	res := []string{}
 	for _, s := range strings.Split(scope, " ") {
@@ -315,7 +315,7 @@ func poppyScopesOf(p *wcpoppy.Poppy, scope string) ([]string, bool) {
 	return res, len(res) > 0
 }
 
-func poppyResourcesValid(p *wcpoppy.Poppy, resources []string) bool {
+func poppyResourcesValid(p *pmpoppy.Poppy, resources []string) bool {
 	for _, resource := range resources {
 		if !slices.ContainsFunc(p.Domains, func(d string) bool { return "https://"+d == resource }) {
 			return false
@@ -818,7 +818,7 @@ func (h *serviceHandler) poppyApproveDirect(ctx context.Context, f *poppySignInF
 		return nil, err
 	}
 
-	code, err := h.reqHandler.WebchatV1PoppyAuthorizationCodeCreate(ctx, f.env.p.ID, f.flow.ClientID, f.flow.Phone, f.flow.Scopes, f.flow.RedirectURI, f.flow.CodeChallenge)
+	code, err := h.reqHandler.PoppyV1PoppyAuthorizationCodeCreate(ctx, f.env.p.ID, f.flow.ClientID, f.flow.Phone, f.flow.Scopes, f.flow.RedirectURI, f.flow.CodeChallenge)
 	if err != nil {
 		switch poppyReason(err) {
 		case poppyReasonUnauthorizedClient:

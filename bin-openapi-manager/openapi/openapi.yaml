@@ -2765,18 +2765,18 @@ components:
         - session_flow_id
         - session_idle_timeout
 
-    WebchatManagerPoppyStatus:
+    PoppyManagerPoppyStatus:
       type: string
       description: "The status of the poppy configuration. `inactive` hides it from the public routes."
       enum:
         - "active"
         - "inactive"
       x-enum-varnames:
-        - WebchatManagerPoppyStatusActive
-        - WebchatManagerPoppyStatusInactive
+        - PoppyManagerPoppyStatusActive
+        - PoppyManagerPoppyStatusInactive
       example: "active"
 
-    WebchatManagerPoppyDomainStatus:
+    PoppyManagerPoppyDomainStatus:
       type: string
       description: "The result of the last domain check. A change of `domains` resets it to `unverified`."
       enum:
@@ -2784,12 +2784,12 @@ components:
         - "verified"
         - "failed"
       x-enum-varnames:
-        - WebchatManagerPoppyDomainStatusUnverified
-        - WebchatManagerPoppyDomainStatusVerified
-        - WebchatManagerPoppyDomainStatusFailed
+        - PoppyManagerPoppyDomainStatusUnverified
+        - PoppyManagerPoppyDomainStatusVerified
+        - PoppyManagerPoppyDomainStatusFailed
       example: "unverified"
 
-    WebchatManagerPoppyDocuments:
+    PoppyManagerPoppyDocuments:
       type: object
       description: "The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish."
       required:
@@ -2810,7 +2810,7 @@ components:
           description: "The content of the document published at `/.well-known/oauth-protected-resource` on the domain."
           example: "{\"resource\":\"https://support.example.com\"}\n"
 
-    WebchatManagerPoppyScope:
+    PoppyManagerPoppyScope:
       type: object
       description: "One permission a personal agent can ask the user for at sign-in."
       properties:
@@ -2828,7 +2828,7 @@ components:
           enum:
             - low
           x-enum-varnames:
-            - WebchatManagerPoppyScopeRiskLow
+            - PoppyManagerPoppyScopeRiskLow
           x-go-type: string
           example: "low"
         scope_hints:
@@ -2857,7 +2857,7 @@ components:
         - risk
         - scope_hints
 
-    WebchatManagerPoppySigningKeyRotation:
+    PoppyManagerPoppySigningKeyRotation:
       type: object
       description: "The result of a signing key rotation."
       properties:
@@ -2868,7 +2868,7 @@ components:
       required:
         - kid
 
-    WebchatManagerPoppyGrantsRevocation:
+    PoppyManagerPoppyGrantsRevocation:
       type: object
       description: "The result of revoking the sign-ins of a poppy."
       properties:
@@ -2880,7 +2880,7 @@ components:
       required:
         - revoked
 
-    WebchatManagerPoppy:
+    PoppyManagerPoppy:
       type: object
       description: "A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer."
       properties:
@@ -2901,7 +2901,7 @@ components:
           description: "Display name of the configuration."
           example: "Acme support agent access"
         status:
-          $ref: '#/components/schemas/WebchatManagerPoppyStatus'
+          $ref: '#/components/schemas/PoppyManagerPoppyStatus'
         organization_name:
           type: string
           description: "Company name used in the documents the customer publishes."
@@ -2929,7 +2929,7 @@ components:
           description: "Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response."
           example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
         domain_status:
-          $ref: '#/components/schemas/WebchatManagerPoppyDomainStatus'
+          $ref: '#/components/schemas/PoppyManagerPoppyDomainStatus'
         tm_domain_check:
           type: string
           format: date-time
@@ -2954,7 +2954,7 @@ components:
           type: array
           description: "Scopes a personal agent can ask for. Always an array."
           items:
-            $ref: '#/components/schemas/WebchatManagerPoppyScope'
+            $ref: '#/components/schemas/PoppyManagerPoppyScope'
         sign_in_daily_send_limit:
           type: integer
           description: "Largest number of sign-in code messages per day, 1 to 1000."
