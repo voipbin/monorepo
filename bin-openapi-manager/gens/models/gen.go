@@ -7796,7 +7796,7 @@ type ConversationManagerAccount struct {
 	// Example: Main SMS Account
 	Name *string `json:"name,omitempty"`
 
-	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
+	// ProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 
 	// Secret Webhook secret. Write-only. For the `kakaotalk` type it is the secret path segment of the webhook URL registered at the counseling talk provider, 16 to 128 characters of `A-Z a-z 0-9 _ -` with at least 8 distinct characters. Treat the webhook URL as a credential.
@@ -7832,9 +7832,9 @@ type ConversationManagerAccount struct {
 	Type *ConversationManagerAccountType `json:"type,omitempty"`
 }
 
-// ConversationManagerAccountProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
+// ConversationManagerAccountProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 type ConversationManagerAccountProviderData struct {
-	// AppSecret The Meta app secret for your WhatsApp Business App. Used to validate the X-Hub-Signature-256 header on inbound webhook requests from Meta.
+	// AppSecret The Meta app secret for your WhatsApp Business App. Used to validate the X-Hub-Signature-256 header on inbound webhook requests from Meta. Write-only. Inbound webhooks are rejected while it is not set.
 	//
 	//
 	// Example: abc123def456...redacted...
@@ -13875,7 +13875,7 @@ type PostConversationAccountsJSONBody struct {
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 	Name          string  `json:"name"`
 
-	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
+	// ProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 	Secret       string                                  `json:"secret"`
 	Token        string                                  `json:"token"`
@@ -13892,7 +13892,7 @@ type PutConversationAccountsIdJSONBody struct {
 	MessageFlowId *string `json:"message_flow_id,omitempty"`
 	Name          *string `json:"name,omitempty"`
 
-	// ProviderData Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
+	// ProviderData Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.
 	ProviderData *ConversationManagerAccountProviderData `json:"provider_data,omitempty"`
 	Secret       *string                                 `json:"secret,omitempty"`
 	Token        *string                                 `json:"token,omitempty"`

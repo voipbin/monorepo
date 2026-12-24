@@ -3,6 +3,7 @@ package listenhandler
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"monorepo/bin-common-handler/models/sock"
 
@@ -17,6 +18,9 @@ const (
 	sentinelSecret = "SENTINELsecret123"
 	sentinelToken  = "SENTINELtoken456"
 )
+
+// unmarshalableTime makes the response marshal of an account fail: json does not encode a year above 9999.
+var unmarshalableTime = time.Date(10000, 1, 1, 0, 0, 0, 0, time.UTC)
 
 func Test_logsHaveNoSecret(t *testing.T) {
 	accountID := uuid.FromStringOrNil("792c0222-e4a9-11ec-af5e-679fe5991907")
@@ -45,7 +49,7 @@ func Test_logsHaveNoSecret(t *testing.T) {
 			request: newReq("/v1/accounts", sock.RequestMethodPost, `{"secret":"`+sentinelSecret+`"}`),
 			setup: func(m *listenMocks) {
 				m.acc.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, ProviderData: []byte("{bad")}, nil)
+					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, TMCreate: &unmarshalableTime}, nil)
 			},
 		},
 		{
@@ -53,7 +57,7 @@ func Test_logsHaveNoSecret(t *testing.T) {
 			request: newReq(testAccURI, sock.RequestMethodGet, ""),
 			setup: func(m *listenMocks) {
 				m.acc.EXPECT().Get(gomock.Any(), accountID).
-					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, ProviderData: []byte("{bad")}, nil)
+					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, TMCreate: &unmarshalableTime}, nil)
 			},
 		},
 		{
@@ -61,7 +65,7 @@ func Test_logsHaveNoSecret(t *testing.T) {
 			request: newReq("/v1/accounts?page_size=10", sock.RequestMethodGet, `{"deleted":false}`),
 			setup: func(m *listenMocks) {
 				m.acc.EXPECT().List(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
-					Return([]*account.Account{{Secret: sentinelSecret, Token: sentinelToken, ProviderData: []byte("{bad")}}, nil)
+					Return([]*account.Account{{Secret: sentinelSecret, Token: sentinelToken, TMCreate: &unmarshalableTime}}, nil)
 			},
 		},
 		{
@@ -69,7 +73,7 @@ func Test_logsHaveNoSecret(t *testing.T) {
 			request: newReq(testAccURI, sock.RequestMethodPut, `{"secret":"`+sentinelSecret+`","token":"`+sentinelToken+`"}`),
 			setup: func(m *listenMocks) {
 				m.acc.EXPECT().Update(gomock.Any(), accountID, gomock.Any()).
-					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, ProviderData: []byte("{bad")}, nil)
+					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, TMCreate: &unmarshalableTime}, nil)
 			},
 		},
 		{
@@ -84,7 +88,7 @@ func Test_logsHaveNoSecret(t *testing.T) {
 			request: newReq(testAccURI, sock.RequestMethodDelete, ""),
 			setup: func(m *listenMocks) {
 				m.acc.EXPECT().Delete(gomock.Any(), accountID).
-					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, ProviderData: []byte("{bad")}, nil)
+					Return(&account.Account{Secret: sentinelSecret, Token: sentinelToken, TMCreate: &unmarshalableTime}, nil)
 			},
 		},
 		{

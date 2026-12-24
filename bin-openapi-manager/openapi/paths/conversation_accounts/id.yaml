@@ -29,7 +29,11 @@ get:
 
 put:
   summary: Update a conversation account
-  description: Updates the details of the conversation account specified by ID.
+  description: >
+    Updates the details of the conversation account specified by ID. Only the sent fields change. In the
+    `provider_data` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it.
+    A request that would leave a WhatsApp account without `phone_number_id` is rejected and nothing changes.
+    For other account types `provider_data` is replaced as a whole.
   tags:
     - Conversation
   parameters:

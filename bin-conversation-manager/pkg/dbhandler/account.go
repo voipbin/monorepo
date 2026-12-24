@@ -134,6 +134,11 @@ func (h *handler) accountGetFromCache(ctx context.Context, id uuid.UUID) (*accou
 	return res, nil
 }
 
+// AccountGetFromDB returns the account from the database without reading or writing the cache.
+func (h *handler) AccountGetFromDB(ctx context.Context, id uuid.UUID) (*account.Account, error) {
+	return h.accountGetFromDB(ctx, id)
+}
+
 // AccountGet returns the messagetarget.
 func (h *handler) AccountGet(ctx context.Context, id uuid.UUID) (*account.Account, error) {
 

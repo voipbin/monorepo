@@ -25,6 +25,7 @@ import (
 type DBHandler interface {
 	AccountCreate(ctx context.Context, ac *account.Account) error
 	AccountGet(ctx context.Context, id uuid.UUID) (*account.Account, error)
+	AccountGetFromDB(ctx context.Context, id uuid.UUID) (*account.Account, error)
 	AccountUpdate(ctx context.Context, id uuid.UUID, fields map[account.Field]any) error
 	AccountList(context.Context, uint64, string, map[account.Field]any) ([]*account.Account, error)
 	AccountDelete(ctx context.Context, id uuid.UUID) error
