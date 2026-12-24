@@ -752,8 +752,7 @@ To receive and send WhatsApp messages through VoIPBin, you must create a ``whats
         "name": "My WhatsApp Account",
         "detail": "WhatsApp Business account for customer support",
         "provider_data": {
-            "phone_number_id": "<META_PHONE_NUMBER_ID>",
-            "app_secret": "<META_APP_SECRET>"
+            "phone_number_id": "<META_PHONE_NUMBER_ID>"
         },
         "message_flow_id": "00000000-0000-0000-0000-000000000000",
         "tm_create": "2026-01-15T09:30:00.000000Z",
@@ -761,7 +760,7 @@ To receive and send WhatsApp messages through VoIPBin, you must create a ``whats
         "tm_delete": "9999-01-01T00:00:00.000000Z"
     }
 
-Note that ``token`` and ``secret`` are write-only fields — they are **not** returned in the response. ``provider_data`` is returned in both ``POST`` (create) and ``GET`` responses.
+Note that ``token``, ``secret`` and ``provider_data.app_secret`` are write-only fields and are **not** returned in any response. ``provider_data.phone_number_id`` is returned. When you update the account with ``PUT``, a ``provider_data`` key that you omit keeps its stored value and a key sent as an empty string is removed.
 
 **Step 2 — Note the account ID**
 
@@ -789,7 +788,7 @@ Send a test WhatsApp message to your configured phone number. VoIPBin will:
 
 .. note:: **AI Implementation Hint**
 
-   The ``provider_data`` field is a JSON object returned in GET responses. Set it on create/update. The ``secret`` field stores the Meta webhook verify token (not the app secret — that lives inside ``provider_data.app_secret``) and is write-only. The ``token`` field stores the Meta system user access token used for outbound API calls and is also write-only.
+   The ``provider_data`` field is a JSON object. Set it on create/update; responses carry only its ``phone_number_id``. On ``PUT``, omitted keys are kept and empty strings remove keys. The ``secret`` field stores the Meta webhook verify token (not the app secret — that lives inside ``provider_data.app_secret``) and is write-only. The ``token`` field stores the Meta system user access token used for outbound API calls and is also write-only.
 
    For :ref:`type field values <conversation-struct-account-type>` and additional WhatsApp-specific field details, see the :ref:`Account struct reference <conversation-struct-account>`.
 

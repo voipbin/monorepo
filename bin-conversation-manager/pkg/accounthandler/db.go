@@ -147,11 +147,25 @@ func (h *accountHandler) Update(ctx context.Context, id uuid.UUID, fields map[ac
 	})
 	log.Debugf("Updating account. account_id: %s", id)
 
+	// a WhatsApp provider_data is merged and validated before the write
+	get := h.db.AccountGet
+	if _, ok := fields[account.FieldProviderData]; ok {
+		merged, errMerge := h.mergeWhatsAppProviderData(ctx, id, fields)
+		if errMerge != nil {
+			log.Errorf("Could not merge the provider data. err: %v", errMerge)
+			return nil, errors.Wrap(errMerge, "could not merge the provider data")
+		}
+		if merged {
+			// read what was written, not the cache
+			get = h.db.AccountGetFromDB
+		}
+	}
+
 	if errUpdate := h.db.AccountUpdate(ctx, id, fields); errUpdate != nil {
 		return nil, errors.Wrapf(errUpdate, "Could not update account. err: %v", errUpdate)
 	}
 
-	res, err := h.db.AccountGet(ctx, id)
+	res, err := get(ctx, id)
 	if err != nil {
 		return nil, errors.Wrapf(err, "Could not get updated account. err: %v", err)
 	}

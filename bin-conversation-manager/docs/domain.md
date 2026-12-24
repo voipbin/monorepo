@@ -8,7 +8,7 @@ Platform-specific credentials for sending messages. Stored in `conversation_acco
 - `type`: `sms` | `line` | `whatsapp` | `kakaotalk`
 - `secret` — LINE channel secret, SMS provider credential, or WhatsApp webhook verify token, or the secret webhook URL path segment of a KakaoTalk account (write-only)
 - `token` — LINE channel access token or Meta system user access token (write-only)
-- `provider_data` — platform-specific JSON blob; for `whatsapp` contains `phone_number_id` (Meta phone number ID) and `app_secret` (HMAC signing key for inbound webhook validation). Returned in API responses. For `kakaotalk` it contains `sender_key` (the sender profile key, compared with the key in every webhook) and is never returned in API responses or webhook events. `token` is the API key of the counseling talk provider for `kakaotalk`.
+- `provider_data` — platform-specific JSON blob; for `whatsapp` contains `phone_number_id` (Meta phone number ID) and `app_secret` (HMAC signing key for inbound webhook validation). API responses and webhook events carry only the keys listed per type in `models/account/webhook.go` (`phone_number_id` for `whatsapp`, none for other types); `app_secret` is write-only. An update of a WhatsApp account merges `provider_data` with the stored value (omitted key kept, empty string removes) and validates it before the write. For `kakaotalk` it contains `sender_key` (the sender profile key, compared with the key in every webhook) and is never returned in API responses or webhook events. `token` is the API key of the counseling talk provider for `kakaotalk`.
 
 ### Conversation
 A communication thread between two parties. Persisted in `conversation_conversations` table.

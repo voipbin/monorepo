@@ -170,7 +170,11 @@ func (h *subscribeHandler) processEventRun(m *sock.Event) error {
 	case h.eventCh <- m:
 	default:
 		promSubscribeEventDropped.Inc()
-		logrus.WithField("event", m).Warn("Event channel full, dropping event.")
+		// the event data can carry credentials of the published resource, so only its kind is logged
+		logrus.WithFields(logrus.Fields{
+			"event_type": m.Type,
+			"publisher":  m.Publisher,
+		}).Warn("Event channel full, dropping event.")
 	}
 
 	promSubscribeEventChannelUsageRatio.Set(float64(len(h.eventCh)) / float64(cap(h.eventCh)))
