@@ -72,7 +72,7 @@ func (f *fixture) publicKeys(t *testing.T) []*signin.PublicKey {
 // setKeyAge moves the creation time of the key into the past.
 func setKeyAge(t *testing.T, kid string, age time.Duration) {
 	t.Helper()
-	if _, err := testDB.Exec("update webchat_poppy_keys set tm_create = ? where kid = ?", time.Now().UTC().Add(-age), kid); err != nil {
+	if _, err := testDB.Exec("update poppy_keys set tm_create = ? where kid = ?", time.Now().UTC().Add(-age), kid); err != nil {
 		t.Fatalf("could not age the key. err: %v", err)
 	}
 }
@@ -172,7 +172,7 @@ func Test_signingKeyRotate_refused(t *testing.T) {
 	}
 
 	// no key at all
-	if _, err := testDB.Exec("delete from webchat_poppy_keys where poppy_id = ?", f.poppy.ID.Bytes()); err != nil {
+	if _, err := testDB.Exec("delete from poppy_keys where poppy_id = ?", f.poppy.ID.Bytes()); err != nil {
 		t.Fatalf("could not delete. err: %v", err)
 	}
 	_, err = f.poppies.SigningKeyRotate(ctx, f.poppy.CustomerID, f.poppy.ID, true)
@@ -198,7 +198,7 @@ func Test_grantsRevoke(t *testing.T) {
 	code := f.code(t)
 	untouched := other.token(t)
 	for i := 0; i < 205; i++ {
-		if _, err := testDB.Exec("insert into webchat_poppy_grants(id, customer_id, poppy_id, client_id, phone_number, scopes, tm_create, tm_expire) values (?,?,?,?,?,?,?,?)",
+		if _, err := testDB.Exec("insert into poppy_grants(id, customer_id, poppy_id, client_id, phone_number, scopes, tm_create, tm_expire) values (?,?,?,?,?,?,?,?)",
 			uuid.Must(uuid.NewV4()).Bytes(), f.poppy.CustomerID.Bytes(), f.poppy.ID.Bytes(), testClient, testPhone, `[]`, time.Now().UTC(), time.Now().UTC().Add(time.Hour)); err != nil {
 			t.Fatalf("could not insert. err: %v", err)
 		}
@@ -254,7 +254,7 @@ func Test_cleanup_keysOfDeletedConfiguration(t *testing.T) {
 		t.Errorf("Removed too early. keys: %d", len(got))
 	}
 
-	if _, err := testDB.Exec("update webchat_poppies set tm_delete = ? where id = ?", time.Now().UTC().Add(-signin.CleanupRetention-time.Minute), f.poppy.ID.Bytes()); err != nil {
+	if _, err := testDB.Exec("update poppy_poppies set tm_delete = ? where id = ?", time.Now().UTC().Add(-signin.CleanupRetention-time.Minute), f.poppy.ID.Bytes()); err != nil {
 		t.Fatalf("could not age the deletion. err: %v", err)
 	}
 	f.signin.CleanupRun(ctx)
@@ -269,7 +269,7 @@ func Test_cleanup_keysOfDeletedConfiguration(t *testing.T) {
 func Test_reencrypt(t *testing.T) {
 	f := newFixture(t)
 	ctx := context.Background()
-	if _, err := testDB.Exec("delete from webchat_poppy_keys"); err != nil {
+	if _, err := testDB.Exec("delete from poppy_keys"); err != nil {
 		t.Fatalf("could not empty the keys. err: %v", err)
 	}
 	if err := f.keys.Ensure(ctx, f.poppy.ID); err != nil {
@@ -371,7 +371,7 @@ func Test_grantsRevoke_selection(t *testing.T) {
 	ids := make([]uuid.UUID, len(tests))
 	for i, tt := range tests {
 		ids[i] = uuid.Must(uuid.NewV4())
-		if _, err := testDB.Exec("insert into webchat_poppy_grants(id, customer_id, poppy_id, client_id, phone_number, scopes, tm_create, tm_expire) values (?,?,?,?,?,?,?,?)",
+		if _, err := testDB.Exec("insert into poppy_grants(id, customer_id, poppy_id, client_id, phone_number, scopes, tm_create, tm_expire) values (?,?,?,?,?,?,?,?)",
 			ids[i].Bytes(), f.poppy.CustomerID.Bytes(), f.poppy.ID.Bytes(), testClient, testPhone, `[]`, tt.created, tt.expires); err != nil {
 			t.Fatalf("could not insert. err: %v", err)
 		}

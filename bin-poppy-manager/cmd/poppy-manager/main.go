@@ -11,6 +11,7 @@ import (
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+	"monorepo/bin-common-handler/pkg/migrationhandler"
 
 	"monorepo/bin-common-handler/pkg/runtimemetrics"
 	"monorepo/bin-common-handler/pkg/sockhandler"
@@ -22,9 +23,11 @@ import (
 	"github.com/spf13/cobra"
 
 	"monorepo/bin-poppy-manager/internal/config"
+	"monorepo/bin-poppy-manager/migrations"
 	"monorepo/bin-poppy-manager/models/poppy"
 	"monorepo/bin-poppy-manager/models/signin"
 	"monorepo/bin-poppy-manager/pkg/cachehandler"
+	"monorepo/bin-poppy-manager/pkg/datagate"
 	"monorepo/bin-poppy-manager/pkg/dbhandler"
 	"monorepo/bin-poppy-manager/pkg/domaincheckhandler"
 	"monorepo/bin-poppy-manager/pkg/keyhandler"
@@ -35,6 +38,9 @@ import (
 
 // domainCheckTick is how often the periodic job looks for Poppy configurations whose domains are due for a check.
 const domainCheckTick = 5 * time.Minute
+
+// dataImportRetry is how long the data import waits before the next attempt.
+const dataImportRetry = 5 * time.Second
 
 // channels
 var chSigs = make(chan os.Signal, 1)
@@ -72,6 +78,11 @@ func runDaemon() error {
 		return errors.Wrapf(err, "could not connect to database")
 	}
 	defer commondatabasehandler.Close(sqlDB)
+
+	// apply the schema migrations before anything else uses the database
+	if errMigrate := migrationhandler.Run(config.Get().DatabaseDSN, migrations.FS, migrations.VersionTable); errMigrate != nil {
+		return errors.Wrapf(errMigrate, "could not apply the database migrations")
+	}
 
 	// connect to cache
 	cache := cachehandler.NewHandler(config.Get().RedisAddress, config.Get().RedisPassword, config.Get().RedisDatabase)
@@ -132,24 +143,47 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 	}
 	keyHandler := keyhandler.NewKeyHandler(db, poppyCrypto)
 
-	// report once whether the stored signing keys can be used with the configured encryption keys
-	go checkSigningKeys(ctx, keyHandler)
-
 	poppyHandler, signinHandler := newPoppyHandlers(db, keyHandler, config.Get())
 
-	// remove the ended sign-in items periodically
-	go runSigninCleanup(ctx, signinHandler, signin.CleanupInterval)
-
-	// check the domains of the Poppy configurations periodically
-	go runDomainCheck(ctx, poppyHandler, domainCheckTick)
+	// requests are refused and no job runs until the data of webchat-manager was copied
+	gate := datagate.NewGate(db)
+	go startJobs(ctx, gate, keyHandler, poppyHandler, signinHandler)
 
 	// run listen
-	if err := runListen(sockHandler, poppyHandler, signinHandler); err != nil {
+	if err := runListen(sockHandler, poppyHandler, signinHandler, gate.Ready); err != nil {
 		log.Errorf("Could not run listen. err: %v", err)
 		return err
 	}
 
 	return nil
+}
+
+// dataImporter copies the data once and reports whether this instance did it.
+type dataImporter interface {
+	Run(ctx context.Context, interval time.Duration) (bool, error)
+}
+
+// startJobs waits for the data and then runs the jobs until the context is done: the report of the signing
+// keys, the check after the import when this instance copied the data, and the periodic jobs. The domain
+// check after the import ends before the periodic one starts, so the two do not overlap.
+func startJobs(ctx context.Context, data dataImporter, keys keyhandler.KeyHandler, poppies poppyhandler.PoppyHandler, signins signinhandler.SigninHandler) {
+	copied, err := data.Run(ctx, dataImportRetry)
+	if err != nil {
+		return
+	}
+
+	// report once whether the stored signing keys can be used with the configured encryption keys
+	checkSigningKeys(ctx, keys)
+
+	// remove the ended sign-in items periodically
+	go runSigninCleanup(ctx, signins, signin.CleanupInterval)
+
+	if copied {
+		poppies.DomainCheckRunAfterImport(ctx)
+	}
+
+	// check the domains of the Poppy configurations periodically
+	runDomainCheck(ctx, poppies, domainCheckTick)
 }
 
 // checkSigningKeys logs how many stored signing keys can be used. A wrong or missing encryption key does not
@@ -214,8 +248,9 @@ func runListen(
 	sockHandler sockhandler.SockHandler,
 	poppyHandler poppyhandler.PoppyHandler,
 	signinHandler signinhandler.SigninHandler,
+	ready func(ctx context.Context) bool,
 ) error {
-	listenHandler := listenhandler.NewListenHandler(sockHandler, poppyHandler, signinHandler)
+	listenHandler := listenhandler.NewListenHandler(sockHandler, poppyHandler, signinHandler, ready)
 
 	// run
 	if err := listenHandler.Run(string(commonoutline.QueueNamePoppyRequest), string(commonoutline.QueueNameDelay)); err != nil {

@@ -42,7 +42,7 @@ func Test_Poppy_Set_Get(t *testing.T) {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 
-	key := "webchat:poppy:" + testPoppyFixture().ID.String()
+	key := "poppy:poppy:" + testPoppyFixture().ID.String()
 	if !mr.Exists(key) {
 		t.Errorf("Wrong match. expect: key %s", key)
 	}

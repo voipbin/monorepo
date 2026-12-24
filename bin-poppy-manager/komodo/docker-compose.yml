@@ -1,6 +1,5 @@
 # Komodo Stack definition for bin-poppy-manager (VOIP-1831).
-# The service works on the tables and Redis keys of bin-webchat-manager, so the Poppy settings here have to be
-# the same as the ones of that stack. bin-api-manager/pkg/poppyintegration checks it.
+# BIN_MANAGER__WEBCHAT_MANAGER_POPPY_ENCRYPTION_KEYS is in use: it keeps the name it got before Poppy moved here.
 services:
   poppy-manager:
     image: voipbin/bin-poppy-manager:__IMAGE_TAG__

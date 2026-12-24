@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
+	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-poppy-manager/pkg/dbhandler"
@@ -43,6 +45,7 @@ func newTestHandler(mc *gomock.Controller) (*listenHandler, *testMocks) {
 		sockHandler:   m.sock,
 		poppyHandler:  m.poppy,
 		signinHandler: m.signin,
+		ready:         func(context.Context) bool { return true },
 	}
 	return h, m
 }
@@ -122,7 +125,7 @@ func Test_NewListenHandler(t *testing.T) {
 	mockPoppy := poppyhandler.NewMockPoppyHandler(mc)
 	mockSignin := signinhandler.NewMockSigninHandler(mc)
 
-	res := NewListenHandler(mockSock, mockPoppy, mockSignin)
+	res := NewListenHandler(mockSock, mockPoppy, mockSignin, func(context.Context) bool { return true })
 
 	h, ok := res.(*listenHandler)
 	if !ok {
@@ -231,5 +234,34 @@ func Test_processRequest_notFound(t *testing.T) {
 				t.Errorf("Wrong match. expect: %d, got: %d", http.StatusNotFound, res.StatusCode)
 			}
 		})
+	}
+}
+
+// Test_processRequest_notReady: until the data is in place no request reaches a handler.
+func Test_processRequest_notReady(t *testing.T) {
+	poppyID := uuid.Must(uuid.NewV4()).String()
+
+	for _, r := range []*sock.Request{
+		newTestRequest(sock.RequestMethodGet, "/v1/poppies?page_size=10", ""),
+		newTestRequest(sock.RequestMethodPost, "/v1/poppies", "{}"),
+		newTestRequest(sock.RequestMethodDelete, "/v1/poppies/"+poppyID, ""),
+		newTestRequest(sock.RequestMethodPost, "/v1/poppies/"+poppyID+"/signing-keys/rotate", "{}"),
+		newTestRequest(sock.RequestMethodGet, "/v1/unknown", ""),
+	} {
+		mc := gomock.NewController(t)
+		h, _ := newTestHandler(mc) // no handler expectation: a call fails the test
+		h.ready = func(context.Context) bool { return false }
+
+		res, err := h.processRequest(r)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		if res.StatusCode != http.StatusServiceUnavailable || res.DataType != cerrors.DataTypeVoipbinError {
+			t.Errorf("Wrong response. uri: %s, got: %d %s", r.URI, res.StatusCode, res.DataType)
+		}
+		if got := cerrors.FromResponse(res); got == nil || !strings.Contains(got.Error(), "POPPY_DATA_NOT_READY") {
+			t.Errorf("Wrong error. got: %v", got)
+		}
+		mc.Finish()
 	}
 }

@@ -10,10 +10,11 @@ for the domain check (`pkg/domaincheckhandler`, address guarded).
 | Dependency | Use |
 |-----------|-----|
 | RabbitMQ | RPC request queue |
-| MySQL | `webchat_poppies`, `webchat_poppy_keys`, `webchat_poppy_grants`, `webchat_poppy_authorization_codes`, `webchat_poppy_device_codes`, `webchat_poppy_refresh_tokens`. bin-webchat-manager owns and migrates them; this service creates and alters nothing |
-| Redis | Configuration cache, keys `webchat:poppy:<id>` (database 1), shared with bin-webchat-manager |
+| MySQL | `poppy_poppies`, `poppy_keys`, `poppy_grants`, `poppy_authorization_codes`, `poppy_device_codes`, `poppy_refresh_tokens`, `poppy_data_imports`, owned by this service. For the one time copy it reads `webchat_schema_migrations` and the `webchat_popp*` tables |
+| Redis | Configuration cache, keys `poppy:poppy:<id>` (database 1) |
 
-The service starts without the tables. Requests and jobs fail until bin-webchat-manager has migrated them.
+Requests are answered with 503 and no job runs until the data of the old tables is copied (on a new installation: until
+bin-webchat-manager has migrated once).
 
 ## Monorepo Module Dependencies
 
@@ -21,5 +22,4 @@ The service starts without the tables. Requests and jobs fail until bin-webchat-
 
 ## Reverse Dependencies
 
-`bin-common-handler` `requesthandler` (`PoppyV1*`). The callers (bin-api-manager, bin-conversation-manager) still use
-the `WebchatV1Poppy*` methods and move in a later change.
+`bin-common-handler` `requesthandler` (`PoppyV1*`), used by bin-api-manager and bin-conversation-manager.

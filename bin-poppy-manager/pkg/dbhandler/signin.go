@@ -17,11 +17,11 @@ import (
 )
 
 const (
-	poppyKeysTable               = "webchat_poppy_keys"
-	poppyGrantsTable             = "webchat_poppy_grants"
-	poppyAuthorizationCodesTable = "webchat_poppy_authorization_codes"
-	poppyDeviceCodesTable        = "webchat_poppy_device_codes"
-	poppyRefreshTokensTable      = "webchat_poppy_refresh_tokens"
+	poppyKeysTable               = "poppy_keys"
+	poppyGrantsTable             = "poppy_grants"
+	poppyAuthorizationCodesTable = "poppy_authorization_codes"
+	poppyDeviceCodesTable        = "poppy_device_codes"
+	poppyRefreshTokensTable      = "poppy_refresh_tokens"
 )
 
 const (

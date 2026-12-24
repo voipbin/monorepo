@@ -36,6 +36,7 @@ func Test_runListen_queueCreateFails(t *testing.T) {
 		mockSock,
 		poppyhandler.NewMockPoppyHandler(mc),
 		signinhandler.NewMockSigninHandler(mc),
+		func(context.Context) bool { return true },
 	)
 	if err != nil {
 		t.Errorf("Wrong match. expect: nil, got: %v", err)
@@ -62,6 +63,7 @@ func Test_runListen_consumeStarted(t *testing.T) {
 		mockSock,
 		poppyhandler.NewMockPoppyHandler(mc),
 		signinhandler.NewMockSigninHandler(mc),
+		func(context.Context) bool { return true },
 	)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: nil, got: %v", err)
@@ -134,22 +136,115 @@ func Test_checkSigningKeys(t *testing.T) {
 	}
 }
 
-// Test_run_startsTheJobs: run needs a broker, so the start of the jobs is checked on the source. Without
-// them no domain is checked, nothing ended is removed and a wrong encryption key stays unnoticed.
+// Test_run_startsTheJobs: run needs a broker, so that it starts the jobs and hands the gate to the listen
+// handler is checked on the source. What the jobs do is checked on startJobs.
 func Test_run_startsTheJobs(t *testing.T) {
 	src, err := os.ReadFile("main.go")
 	if err != nil {
 		t.Fatalf("could not read main.go. err: %v", err)
 	}
 
-	for _, call := range []string{
-		"go checkSigningKeys(ctx, keyHandler)",
-		"go runSigninCleanup(ctx, signinHandler, signin.CleanupInterval)",
-		"go runDomainCheck(ctx, poppyHandler, domainCheckTick)",
+	for _, line := range []string{
+		"go startJobs(ctx, gate, keyHandler, poppyHandler, signinHandler)",
+		"if err := runListen(sockHandler, poppyHandler, signinHandler, gate.Ready); err != nil {",
 	} {
-		if !strings.Contains(string(src), "\t"+call+"\n") {
-			t.Errorf("Wrong match. main.go does not start: %s", call)
+		if !strings.Contains(string(src), "\t"+line+"\n") {
+			t.Errorf("Wrong match. main.go does not have: %s", line)
 		}
+	}
+}
+
+// fakeImporter is the data copy of a test: it returns when release is closed or the context is done.
+type fakeImporter struct {
+	release chan struct{}
+	copied  bool
+}
+
+func (f *fakeImporter) Run(ctx context.Context, _ time.Duration) (bool, error) {
+	select {
+	case <-ctx.Done():
+		return false, ctx.Err()
+	case <-f.release:
+		return f.copied, nil
+	}
+}
+
+// Test_startJobs_waitsForTheData: before the data is in place no job touches it.
+func Test_startJobs_waitsForTheData(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	// no expectation: any job call fails the test
+	keys := keyhandler.NewMockKeyHandler(mc)
+	poppies := poppyhandler.NewMockPoppyHandler(mc)
+	signins := signinhandler.NewMockSigninHandler(mc)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		startJobs(ctx, &fakeImporter{release: make(chan struct{})}, keys, poppies, signins)
+		close(done)
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("Wrong match. the jobs did not stop")
+	}
+}
+
+// Test_startJobs_afterTheData: the keys are reported, and only the instance that copied the data checks the
+// domains right away.
+func Test_startJobs_afterTheData(t *testing.T) {
+	tests := []struct {
+		name string
+
+		copied       bool
+		expectChecks int
+	}{
+		{"this instance copied", true, 1},
+		{"copied before", false, 0},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			keys := keyhandler.NewMockKeyHandler(mc)
+			poppies := poppyhandler.NewMockPoppyHandler(mc)
+			signins := signinhandler.NewMockSigninHandler(mc)
+
+			checked := make(chan struct{})
+			keys.EXPECT().Check(gomock.Any()).Do(func(context.Context) { close(checked) }).Return(1, 0, nil)
+			poppies.EXPECT().DomainCheckRunAfterImport(gomock.Any()).Times(tt.expectChecks)
+
+			ctx, cancel := context.WithCancel(context.Background())
+			data := &fakeImporter{release: make(chan struct{}), copied: tt.copied}
+			done := make(chan struct{})
+			go func() {
+				startJobs(ctx, data, keys, poppies, signins)
+				close(done)
+			}()
+			close(data.release)
+
+			select {
+			case <-checked:
+			case <-time.After(2 * time.Second):
+				t.Fatalf("Wrong match. the signing keys were not checked")
+			}
+			time.Sleep(50 * time.Millisecond)
+			cancel()
+
+			select {
+			case <-done:
+			case <-time.After(2 * time.Second):
+				t.Fatalf("Wrong match. the jobs did not stop")
+			}
+		})
 	}
 }
 

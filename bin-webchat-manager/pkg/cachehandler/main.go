@@ -11,7 +11,6 @@ import (
 	"github.com/gofrs/uuid"
 
 	"monorepo/bin-webchat-manager/models/message"
-	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/models/session"
 	"monorepo/bin-webchat-manager/models/widget"
 )
@@ -30,9 +29,6 @@ type CacheHandler interface {
 
 	WidgetGet(ctx context.Context, id uuid.UUID) (*widget.Widget, error)
 	WidgetSet(ctx context.Context, u *widget.Widget) error
-
-	PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
-	PoppySet(ctx context.Context, p *poppy.Poppy) error
 
 	SessionGet(ctx context.Context, id uuid.UUID) (*session.Session, error)
 	SessionSet(ctx context.Context, u *session.Session) error

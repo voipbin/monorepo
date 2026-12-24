@@ -22,10 +22,9 @@ func (h *handler) setSerialize(ctx context.Context, key string, data interface{}
 	return cachehelper.SetSerialize(ctx, h.Cache, key, data, time.Hour*24)
 }
 
-// PoppyGet returns cached poppy info. The key is the one bin-webchat-manager uses, because both services
-// work on the same rows.
+// PoppyGet returns cached poppy info.
 func (h *handler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
-	key := fmt.Sprintf("webchat:poppy:%s", id)
+	key := fmt.Sprintf("poppy:poppy:%s", id)
 
 	var res poppy.Poppy
 	if err := h.getSerialize(ctx, key, &res); err != nil {
@@ -37,7 +36,7 @@ func (h *handler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, err
 
 // PoppySet sets the poppy info into the cache.
 func (h *handler) PoppySet(ctx context.Context, p *poppy.Poppy) error {
-	key := fmt.Sprintf("webchat:poppy:%s", p.ID)
+	key := fmt.Sprintf("poppy:poppy:%s", p.ID)
 
 	if err := h.setSerialize(ctx, key, p); err != nil {
 		return err

@@ -57,7 +57,7 @@ func Test_NewHandler_Connect(t *testing.T) {
 
 	// the database index must reach the client, and the key is the one bin-webchat-manager uses
 	id := uuid.FromStringOrNil("a0000000-0000-4000-8000-000000000001")
-	key := "webchat:poppy:" + id.String()
+	key := "poppy:poppy:" + id.String()
 	if err := h.PoppySet(testCtx(t), &poppy.Poppy{Identity: commonidentity.Identity{ID: id}}); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}

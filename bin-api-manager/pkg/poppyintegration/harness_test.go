@@ -1,8 +1,7 @@
 // Package poppyintegration runs the Poppy sign-in of bin-api-manager against the real sign-in
 // storage in one process. It holds tests only.
 //
-// The sign-in scenarios run against the storage of bin-poppy-manager. bin-webchat-manager still holds
-// a copy of it on the same tables, and the tests of contract_test.go and shared_test.go compare the two.
+// The storage is the one of bin-poppy-manager.
 //
 // The message broker is in memory, so requests travel through the real RPC client and the real
 // listen handler. Replaced are the text message service, the domain check, the servers below the
@@ -220,7 +219,7 @@ func newFixture(t *testing.T) *fixture {
 
 	// storage service
 	storageRedis := miniredis.RunT(t)
-	storage := poppyStorage.start(t, newDatabase(t, poppyStorage.schemaDir), storageRedis.Addr(), func() bool { return true })
+	storage := startStorage(t, newDatabase(t, schemaDir), storageRedis.Addr())
 
 	// the api service calls the storage on the queue of bin-poppy-manager
 	theBus.reset()
@@ -268,8 +267,8 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// newDatabase returns an empty sqlite database with the test schema of a storage service.
-func newDatabase(t *testing.T, schemaDir string) *sql.DB {
+// newDatabase returns an empty sqlite database with the test schema of the storage.
+func newDatabase(t *testing.T, dir string) *sql.DB {
 	t.Helper()
 
 	db, err := sql.Open("sqlite3", fmt.Sprintf("file:%s?mode=memory&cache=shared", uuid.Must(uuid.NewV4())))
@@ -279,7 +278,7 @@ func newDatabase(t *testing.T, schemaDir string) *sql.DB {
 	db.SetMaxOpenConns(1)
 	t.Cleanup(func() { _ = db.Close() })
 
-	files, err := filepath.Glob(filepath.Join(schemaDir, "*.sql"))
+	files, err := filepath.Glob(filepath.Join(dir, "*.sql"))
 	if err != nil || len(files) == 0 {
 		t.Fatalf("could not find the schema files. err: %v", err)
 	}

@@ -43,7 +43,5 @@ func initCommand() *cobra.Command {
 		return migrationhandler.New(config.Get().DatabaseDSN, migrations.FS, migrations.VersionTable)
 	}))
 
-	cmdRoot.AddCommand(newPoppyKeyCommand(openKeyHandler))
-
 	return cmdRoot
 }

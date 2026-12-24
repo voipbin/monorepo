@@ -14,9 +14,7 @@ import (
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-webchat-manager/pkg/messagehandler"
-	"monorepo/bin-webchat-manager/pkg/poppyhandler"
 	"monorepo/bin-webchat-manager/pkg/sessionhandler"
-	"monorepo/bin-webchat-manager/pkg/signinhandler"
 	"monorepo/bin-webchat-manager/pkg/widgethandler"
 )
 
@@ -35,8 +33,6 @@ func Test_runListen_queueCreateFails(t *testing.T) {
 		widgethandler.NewMockWidgetHandler(mc),
 		sessionhandler.NewMockSessionHandler(mc),
 		messagehandler.NewMockMessageHandler(mc),
-		poppyhandler.NewMockPoppyHandler(mc),
-		signinhandler.NewMockSigninHandler(mc),
 	)
 	if err != nil {
 		t.Errorf("Wrong match. expect: nil, got: %v", err)
@@ -64,8 +60,6 @@ func Test_runListen_consumeStarted(t *testing.T) {
 		widgethandler.NewMockWidgetHandler(mc),
 		sessionhandler.NewMockSessionHandler(mc),
 		messagehandler.NewMockMessageHandler(mc),
-		poppyhandler.NewMockPoppyHandler(mc),
-		signinhandler.NewMockSigninHandler(mc),
 	)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: nil, got: %v", err)

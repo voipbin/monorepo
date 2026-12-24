@@ -26,11 +26,16 @@ type DBHandler interface {
 	PoppyGetFresh(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
 	PoppyGetActiveByID(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error)
 	PoppyListDomainCheckDue(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error)
+	PoppyListDomainCheckAfterImport(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error)
 	PoppyUpdateDomainCheck(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, status poppy.DomainStatus, checkedAt *time.Time) (bool, error)
 	PoppyList(ctx context.Context, size uint64, token string, filters map[poppy.Field]any) ([]*poppy.Poppy, error)
 	PoppyUpdate(ctx context.Context, id uuid.UUID, fields map[poppy.Field]any) error
 	PoppyUpdateIfUnchanged(ctx context.Context, id uuid.UUID, baseTMUpdate *time.Time, fields map[poppy.Field]any) (bool, error)
 	PoppyDelete(ctx context.Context, id uuid.UUID) error
+
+	// One time copy of the rows of bin-webchat-manager
+	DataImport(ctx context.Context) (*DataImportResult, error)
+	DataImportDone(ctx context.Context) (bool, error)
 
 	// Poppy signing key operations
 	PoppyKeyCreate(ctx context.Context, k *signin.Key) error

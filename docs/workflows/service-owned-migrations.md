@@ -158,6 +158,13 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | pipecat_config_histories | bin-pipecat-manager | Change history of the stored settings (no values) |
 | pipecat_configs | bin-pipecat-manager | Stored settings (the platform keys of the voice AI vendors, encrypted) |
 | pipecat_pipecatcalls | bin-pipecat-manager | Pipecat AI voice sessions |
+| poppy_authorization_codes | bin-poppy-manager | Hashed Poppy authorization codes |
+| poppy_data_imports | bin-poppy-manager | Marker of the one time copy from bin-webchat-manager |
+| poppy_device_codes | bin-poppy-manager | Hashed Poppy device and user codes |
+| poppy_grants | bin-poppy-manager | Approvals of Poppy sign-in |
+| poppy_keys | bin-poppy-manager | Encrypted signing keys of the Poppy issuers |
+| poppy_poppies | bin-poppy-manager | Personal Agent Protocol (Poppy) configuration: domains, flows, domain check state |
+| poppy_refresh_tokens | bin-poppy-manager | Hashed Poppy refresh tokens |
 | push_chat_mutes | bin-push-manager | Chats an agent muted (a row means muted) |
 | push_devices | bin-push-manager | Agent device push tokens (FCM) |
 | push_kind_prefs | bin-push-manager | Notification kinds an agent switched off (a row means off) |
@@ -190,11 +197,11 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | tts_configs | bin-tts-manager | Platform-wide stored settings (TTS provider keys, encrypted; not read, the keys come from environment variables) |
 | tts_manager_speaking | bin-tts-manager | Text-to-speech speaking sessions |
 | webchat_messages | bin-webchat-manager | Individual inbound/outbound webchat messages |
-| webchat_poppies | bin-webchat-manager | Personal Agent Protocol (Poppy) configuration: domains, flows, domain check state |
-| webchat_poppy_authorization_codes | bin-webchat-manager | Hashed Poppy authorization codes |
-| webchat_poppy_device_codes | bin-webchat-manager | Hashed Poppy device and user codes |
-| webchat_poppy_grants | bin-webchat-manager | Approvals of Poppy sign-in |
-| webchat_poppy_keys | bin-webchat-manager | Encrypted signing keys of the Poppy issuers |
-| webchat_poppy_refresh_tokens | bin-webchat-manager | Hashed Poppy refresh tokens |
+| webchat_poppies | bin-webchat-manager | Moved to poppy_poppies of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_authorization_codes | bin-webchat-manager | Moved to poppy_authorization_codes of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_device_codes | bin-webchat-manager | Moved to poppy_device_codes of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_grants | bin-webchat-manager | Moved to poppy_grants of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_keys | bin-webchat-manager | Moved to poppy_keys of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_refresh_tokens | bin-webchat-manager | Moved to poppy_refresh_tokens of bin-poppy-manager (copied once, dropped by hand) |
 | webchat_sessions | bin-webchat-manager | Visitor conversation sessions per widget |
 | webchat_widgets | bin-webchat-manager | Website chat widget configuration (flow_id, theme, direct-access hash) |

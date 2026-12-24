@@ -44,6 +44,36 @@ func (m *MockDBHandler) EXPECT() *MockDBHandlerMockRecorder {
 	return m.recorder
 }
 
+// DataImport mocks base method.
+func (m *MockDBHandler) DataImport(ctx context.Context) (*DataImportResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DataImport", ctx)
+	ret0, _ := ret[0].(*DataImportResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DataImport indicates an expected call of DataImport.
+func (mr *MockDBHandlerMockRecorder) DataImport(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DataImport", reflect.TypeOf((*MockDBHandler)(nil).DataImport), ctx)
+}
+
+// DataImportDone mocks base method.
+func (m *MockDBHandler) DataImportDone(ctx context.Context) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DataImportDone", ctx)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DataImportDone indicates an expected call of DataImportDone.
+func (mr *MockDBHandlerMockRecorder) DataImportDone(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DataImportDone", reflect.TypeOf((*MockDBHandler)(nil).DataImportDone), ctx)
+}
+
 // PoppyCreate mocks base method.
 func (m *MockDBHandler) PoppyCreate(ctx context.Context, p *poppy.Poppy) error {
 	m.ctrl.T.Helper()
@@ -217,6 +247,21 @@ func (m *MockDBHandler) PoppyList(ctx context.Context, size uint64, token string
 func (mr *MockDBHandlerMockRecorder) PoppyList(ctx, size, token, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyList", reflect.TypeOf((*MockDBHandler)(nil).PoppyList), ctx, size, token, filters)
+}
+
+// PoppyListDomainCheckAfterImport mocks base method.
+func (m *MockDBHandler) PoppyListDomainCheckAfterImport(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PoppyListDomainCheckAfterImport", ctx, before, limit)
+	ret0, _ := ret[0].([]*poppy.Poppy)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PoppyListDomainCheckAfterImport indicates an expected call of PoppyListDomainCheckAfterImport.
+func (mr *MockDBHandlerMockRecorder) PoppyListDomainCheckAfterImport(ctx, before, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyListDomainCheckAfterImport", reflect.TypeOf((*MockDBHandler)(nil).PoppyListDomainCheckAfterImport), ctx, before, limit)
 }
 
 // PoppyListDomainCheckDue mocks base method.

@@ -115,6 +115,18 @@ func (mr *MockPoppyHandlerMockRecorder) DomainCheckRun(ctx any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DomainCheckRun", reflect.TypeOf((*MockPoppyHandler)(nil).DomainCheckRun), ctx)
 }
 
+// DomainCheckRunAfterImport mocks base method.
+func (m *MockPoppyHandler) DomainCheckRunAfterImport(ctx context.Context) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "DomainCheckRunAfterImport", ctx)
+}
+
+// DomainCheckRunAfterImport indicates an expected call of DomainCheckRunAfterImport.
+func (mr *MockPoppyHandlerMockRecorder) DomainCheckRunAfterImport(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DomainCheckRunAfterImport", reflect.TypeOf((*MockPoppyHandler)(nil).DomainCheckRunAfterImport), ctx)
+}
+
 // Get mocks base method.
 func (m *MockPoppyHandler) Get(ctx context.Context, customerID, id uuid.UUID) (*poppy.Poppy, error) {
 	m.ctrl.T.Helper()

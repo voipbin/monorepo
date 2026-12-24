@@ -15,7 +15,7 @@ import (
 
 func rotatedAt(t *testing.T, token string, at time.Time) {
 	t.Helper()
-	if _, err := testDB.Exec("update webchat_poppy_refresh_tokens set tm_used = ? where token_hash = ?", at.UTC(), hash(token)); err != nil {
+	if _, err := testDB.Exec("update poppy_refresh_tokens set tm_used = ? where token_hash = ?", at.UTC(), hash(token)); err != nil {
 		t.Fatalf("could not set tm_used. err: %v", err)
 	}
 }
@@ -71,7 +71,7 @@ func Test_refreshRepeatExpiredToken(t *testing.T) {
 	if err != nil {
 		t.Fatalf("could not rotate. err: %v", err)
 	}
-	expire(t, "webchat_poppy_refresh_tokens", "token_hash", hash(first.RefreshToken))
+	expire(t, "poppy_refresh_tokens", "token_hash", hash(first.RefreshToken))
 
 	repeat, err := f.rotate(first.RefreshToken)
 	if err != nil || repeat.RefreshToken != second.RefreshToken {
@@ -93,12 +93,12 @@ func Test_refreshRepeatRevokes(t *testing.T) {
 			}
 		}},
 		{"rotated without a seed", func(t *testing.T, _ *fixture, first, _ *signin.TokenGrant) {
-			if _, err := testDB.Exec("update webchat_poppy_refresh_tokens set successor_seed = null where token_hash = ?", hash(first.RefreshToken)); err != nil {
+			if _, err := testDB.Exec("update poppy_refresh_tokens set successor_seed = null where token_hash = ?", hash(first.RefreshToken)); err != nil {
 				t.Fatalf("could not clear the seed. err: %v", err)
 			}
 		}},
 		{"no successor stored", func(t *testing.T, _ *fixture, _, second *signin.TokenGrant) {
-			if _, err := testDB.Exec("delete from webchat_poppy_refresh_tokens where token_hash = ?", hash(second.RefreshToken)); err != nil {
+			if _, err := testDB.Exec("delete from poppy_refresh_tokens where token_hash = ?", hash(second.RefreshToken)); err != nil {
 				t.Fatalf("could not delete. err: %v", err)
 			}
 		}},
@@ -138,10 +138,10 @@ func Test_refreshRepeatRefused(t *testing.T) {
 			}
 		}, nil, true},
 		{"expired grant", func(t *testing.T, _ *fixture, second *signin.TokenGrant) {
-			expire(t, "webchat_poppy_grants", "id", second.Grant.ID.Bytes())
+			expire(t, "poppy_grants", "id", second.Grant.ID.Bytes())
 		}, nil, false},
 		{"expired successor", func(t *testing.T, _ *fixture, second *signin.TokenGrant) {
-			expire(t, "webchat_poppy_refresh_tokens", "token_hash", hash(second.RefreshToken))
+			expire(t, "poppy_refresh_tokens", "token_hash", hash(second.RefreshToken))
 		}, nil, false},
 		{"blocked client", func(t *testing.T, f *fixture, _ *signin.TokenGrant) {
 			blocked := []string{testClient}

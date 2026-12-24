@@ -4,8 +4,9 @@
 
 Storage and rules of the Personal Agent Protocol ("Poppy"): the configurations, the public documents, the domain check,
 the issuer signing keys and the sign-in items. The service was split out of bin-webchat-manager (VOIP-1831,
-[design](../../docs/plans/2026-12-24-poppy-manager-split-design.md)). Until the callers have moved and the tables are
-copied, both services hold this code and work on the same data: change Poppy behavior in both, or not at all.
+[design](../../docs/plans/2026-12-24-poppy-manager-split-design.md)). It owns the `poppy_*`
+tables. At the start it migrates them and copies the data of the old tables once; until that is done `pkg/datagate`
+holds back every request (503) and the periodic jobs ([operations](operations.md)).
 
 The public HTTP routes, the sign-in pages and the session checks are in bin-api-manager; the conversations are in
 bin-conversation-manager.

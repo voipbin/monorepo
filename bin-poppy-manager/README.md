@@ -4,7 +4,7 @@ Storage and rules of the Personal Agent Protocol ("Poppy"): configurations of a 
 domain check, the issuer signing keys and the sign-in of Personal Agents.
 
 - **RabbitMQ**: listen queue `bin-manager.poppy-manager.request`
-- **MySQL**: the `webchat_popp*` tables, owned by bin-webchat-manager
+- **MySQL**: the `poppy_*` tables, migrated at startup
 - **Redis**: configuration cache
 
 See [docs/architecture.md](docs/architecture.md), [docs/domain.md](docs/domain.md),

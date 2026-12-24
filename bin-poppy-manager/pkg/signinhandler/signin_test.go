@@ -326,7 +326,7 @@ func Test_authorizationCode(t *testing.T) {
 	checkReason(t, err, "POPPY_GRANT_NOT_FOUND")
 
 	expired := f.code(t)
-	expire(t, "webchat_poppy_authorization_codes", "grant_id", expired.GrantID.Bytes())
+	expire(t, "poppy_authorization_codes", "grant_id", expired.GrantID.Bytes())
 	_, err = f.redeem(expired.Code)
 	checkReason(t, err, "POPPY_INVALID_GRANT")
 }
@@ -451,7 +451,7 @@ func Test_deviceCode(t *testing.T) {
 	checkReason(t, err, "POPPY_USER_CODE_NOT_FOUND")
 
 	nextPoll := func() {
-		if _, err := testDB.Exec("update webchat_poppy_device_codes set tm_last_poll = null"); err != nil {
+		if _, err := testDB.Exec("update poppy_device_codes set tm_last_poll = null"); err != nil {
 			t.Fatalf("could not reset. err: %v", err)
 		}
 	}
@@ -479,7 +479,7 @@ func Test_deviceCode(t *testing.T) {
 	checkReason(t, err, "POPPY_ACCESS_DENIED")
 
 	old, _ := f.signin.DeviceCodeCreate(ctx, f.poppy.ID, testClient, []string{"orders.read"})
-	expire(t, "webchat_poppy_device_codes", "device_code_hash", hash(old.DeviceCode))
+	expire(t, "poppy_device_codes", "device_code_hash", hash(old.DeviceCode))
 	_, err = f.signin.DeviceCodePoll(ctx, f.poppy.ID, old.DeviceCode, testClient)
 	checkReason(t, err, "POPPY_EXPIRED_TOKEN")
 	_, err = f.signin.DeviceCodeLookup(ctx, f.poppy.ID, old.UserCode)
@@ -495,7 +495,7 @@ func Test_cleanup(t *testing.T) {
 		t.Fatalf("could not revoke. err: %v", err)
 	}
 	pending, _ := f.signin.DeviceCodeCreate(ctx, f.poppy.ID, testClient, []string{"orders.read"})
-	expire(t, "webchat_poppy_device_codes", "device_code_hash", hash(pending.DeviceCode))
+	expire(t, "poppy_device_codes", "device_code_hash", hash(pending.DeviceCode))
 
 	// nothing is old enough yet
 	f.signin.CleanupRun(ctx)
