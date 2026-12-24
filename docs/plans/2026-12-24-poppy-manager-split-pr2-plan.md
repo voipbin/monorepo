@@ -29,7 +29,7 @@ Design: [split design](2026-12-24-poppy-manager-split-design.md), section 3.
 - bin-webchat-manager and the old methods of bin-common-handler are not touched.
 - Service documents that name webchat-manager as the owner of Poppy are updated.
 - `.circleci` is not changed: the path filter of the sign-in test stays (the comparison tests remain). Two texts there
-  still name webchat-manager; changing them is outside the approved `.circleci` scope.
+  still name webchat-manager; changing them is out of scope for this change.
 
 ### Deployment order
 
