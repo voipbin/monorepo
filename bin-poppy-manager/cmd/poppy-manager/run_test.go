@@ -146,6 +146,8 @@ func Test_run_startsTheJobs(t *testing.T) {
 
 	for _, line := range []string{
 		"go startJobs(ctx, gate, keyHandler, poppyHandler, signinHandler)",
+		"go runSigninCleanup(ctx, signins, signin.CleanupInterval)",
+		"runDomainCheck(ctx, poppies, domainCheckTick)",
 		"if err := runListen(sockHandler, poppyHandler, signinHandler, gate.Ready); err != nil {",
 	} {
 		if !strings.Contains(string(src), "\t"+line+"\n") {

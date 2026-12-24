@@ -179,7 +179,7 @@ func (h *signinHandler) DeviceCodeDeny(ctx context.Context, poppyID uuid.UUID, u
 
 // DeviceCodePoll exchanges an approved device code for a refresh token.
 //
-//nolint:gocyclo // kept identical to the one of bin-webchat-manager while both serve Poppy
+//nolint:gocyclo // the checks of one poll, in the order the protocol needs them
 func (h *signinHandler) DeviceCodePoll(ctx context.Context, poppyID uuid.UUID, deviceCode string, clientID string) (*signin.TokenGrant, error) {
 	dc, err := h.db.SigninDeviceCodeGet(ctx, hash(deviceCode))
 	if errors.Is(err, dbhandler.ErrNotFound) {

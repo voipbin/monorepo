@@ -69,6 +69,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-number-manager | number_numbers, number_providers | `bin-number-manager/migrations/` |
 | bin-outdial-manager | outdial_outdials, outdial_outdialtargetcalls, outdial_outdialtargets | `bin-outdial-manager/migrations/` |
 | bin-pipecat-manager | pipecat_config_histories, pipecat_configs, pipecat_pipecatcalls | `bin-pipecat-manager/migrations/` |
+| bin-poppy-manager | poppy_authorization_codes, poppy_data_imports, poppy_device_codes, poppy_grants, poppy_keys, poppy_poppies, poppy_refresh_tokens | `bin-poppy-manager/migrations/` |
 | bin-push-manager | push_chat_mutes, push_devices, push_kind_prefs | `bin-push-manager/migrations/` |
 | bin-queue-manager | queue_queuecallreferences, queue_queuecalls, queue_queues | `bin-queue-manager/migrations/` |
 | bin-registrar-manager | registrar_customer_domains, registrar_extensions, registrar_sip_auths, registrar_trunks | `bin-registrar-manager/migrations/` |
@@ -80,7 +81,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-timeline-manager | timeline_analyses | `bin-timeline-manager/migrations/mysql/` |
 | bin-transcribe-manager | transcribe_config_histories, transcribe_configs, transcribe_transcribes, transcribe_transcripts | `bin-transcribe-manager/migrations/` |
 | bin-tts-manager | tts_config_histories, tts_configs, tts_manager_speaking | `bin-tts-manager/migrations/` |
-| bin-webchat-manager | webchat_messages, webchat_poppies, webchat_poppy_authorization_codes, webchat_poppy_device_codes, webchat_poppy_grants, webchat_poppy_keys, webchat_poppy_refresh_tokens, webchat_sessions, webchat_widgets | `bin-webchat-manager/migrations/` |
+| bin-webchat-manager | webchat_messages, webchat_sessions, webchat_widgets; moved and no longer used: webchat_poppies, webchat_poppy_authorization_codes, webchat_poppy_device_codes, webchat_poppy_grants, webchat_poppy_keys, webchat_poppy_refresh_tokens | `bin-webchat-manager/migrations/` |
 
 This list is derived from the `CREATE TABLE` statements in each service's `migrations/` directory (`bin-timeline-manager` keeps its MySQL migrations under `migrations/mysql/` next to its ClickHouse migrations; `bin-rag-manager` uses PostgreSQL and is not part of `bin_manager`). A PR that adds or drops a table updates this document.
 

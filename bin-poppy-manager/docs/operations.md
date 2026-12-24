@@ -24,12 +24,15 @@ Confirm that it is done: the log message `Copied the Poppy data of webchat-manag
 
 Instances of the earlier version keep working on the old tables until they are stopped, and a write they make after the
 copy is not in the new tables. Check before the upgrade that there is no live sign-in and no configuration change in
-progress (read only; all counts 0):
+progress (read only). `grants` and `refresh_tokens` have to be 0. The third count lists configurations created or
+written in the last hour; the periodic domain check also writes `tm_update`, so for a value above 0 look whether a
+person changed them:
 
 ```sql
 SELECT 'grants' AS item, COUNT(*) AS live FROM webchat_poppy_grants WHERE tm_revoke IS NULL AND tm_expire > UTC_TIMESTAMP(6)
 UNION ALL SELECT 'refresh_tokens', COUNT(*) FROM webchat_poppy_refresh_tokens WHERE tm_used IS NULL AND tm_expire > UTC_TIMESTAMP(6)
-UNION ALL SELECT 'recent configuration changes', COUNT(*) FROM webchat_poppies WHERE tm_update > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR;
+UNION ALL SELECT 'recent configuration changes', COUNT(*) FROM webchat_poppies WHERE tm_create > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR
+  OR tm_update > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR OR tm_delete > UTC_TIMESTAMP(6) - INTERVAL 1 HOUR;
 ```
 
 With live sign-ins, stop bin-poppy-manager before the upgrade, so that no write can be lost. After an upgrade without a
@@ -66,8 +69,10 @@ with empty ones.
 signing keys and revoked grants.
 
 1. Back up the six old and the six new tables.
-2. Run the script below in one session with a client that stops at the first error (the default of the `mariadb` and
-   `mysql` clients; do not use `--force`). It replaces the content of the old tables with the content of the new ones,
+2. Save the script below to a file and run it from that file (`mariadb <database> < rollback.sql`, or `mysql` the
+   same way). Run from a file, the client stops at the first error and nothing is committed. Do not paste it at a
+   prompt, do not use `source` and do not use `--force`: those go on after an error and can commit a half done move.
+   The script replaces the content of the old tables with the content of the new ones,
    empties the new ones and removes the marker. A second run changes nothing.
 3. Delete the cache keys `webchat:poppy:*` and `poppy:poppy:*`.
 4. Deploy the partial revert.
