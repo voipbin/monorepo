@@ -13,7 +13,7 @@ import (
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/pkg/requesthandler"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
@@ -30,18 +30,18 @@ func Test_PoppyDocumentsGet(t *testing.T) {
 		})
 	}
 
-	documents := &wcpoppy.Documents{Domain: "example.com", PoppyJSON: "{\"a\":1}\n", OAuthProtectedResource: "{\"b\":2}\n"}
-	typedErr := cerrors.InvalidArgument(commonoutline.ServiceNameWebchatManager, "POPPY_DOMAIN_NOT_FOUND", "not a domain of this poppy")
+	documents := &pmpoppy.Documents{Domain: "example.com", PoppyJSON: "{\"a\":1}\n", OAuthProtectedResource: "{\"b\":2}\n"}
+	typedErr := cerrors.InvalidArgument(commonoutline.ServiceNamePoppyManager, "POPPY_DOMAIN_NOT_FOUND", "not a domain of this poppy")
 
 	tests := []struct {
 		name string
 		a    *auth.AuthIdentity
 
 		callRPC     bool
-		responseRes *wcpoppy.Documents
+		responseRes *pmpoppy.Documents
 		responseErr error
 
-		expectRes *wcpoppy.Documents
+		expectRes *pmpoppy.Documents
 		expectErr error
 	}{
 		{name: "customer admin", a: agentIdentity(amagent.PermissionCustomerAdmin), callRPC: true, responseRes: documents, expectRes: documents},
@@ -61,7 +61,7 @@ func Test_PoppyDocumentsGet(t *testing.T) {
 			ctx := context.Background()
 
 			if tt.callRPC {
-				mockReq.EXPECT().WebchatV1PoppyDocumentsGenerate(ctx, customerID, poppyID, "example.com").Return(tt.responseRes, tt.responseErr)
+				mockReq.EXPECT().PoppyV1PoppyDocumentsGenerate(ctx, customerID, poppyID, "example.com").Return(tt.responseRes, tt.responseErr)
 			}
 
 			res, err := h.PoppyDocumentsGet(ctx, tt.a, poppyID, "example.com")

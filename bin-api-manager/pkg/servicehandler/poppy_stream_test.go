@@ -577,7 +577,7 @@ func Test_PoppyConversationAccess_delegationExpiry(t *testing.T) {
 	h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 	ctx := context.Background()
 
-	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(state, nil)
+	mockReq.EXPECT().PoppyV1PoppyPublicState(gomock.Any(), testPoppyID).Return(state, nil)
 	mockSession.EXPECT().Verify(ctx, gomock.Any()).Return(&poppysession.Claims{ClientID: testPoppyClientID, UserID: "user-1", SessionID: "sid-1", DelegationExpiry: expiry}, nil)
 
 	res, err := h.PoppyConversationAccess(ctx, testPoppyPathID, newTestSessionInput())

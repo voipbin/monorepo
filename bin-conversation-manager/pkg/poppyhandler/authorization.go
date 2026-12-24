@@ -42,7 +42,7 @@ func (h *poppyHandler) AuthorizationRequest(ctx context.Context, customerID, con
 		return poppy.ErrNotFound()
 	}
 
-	config, err := h.reqHandler.WebchatV1PoppyGet(ctx, customerID, st.PoppyID)
+	config, err := h.reqHandler.PoppyV1PoppyGet(ctx, customerID, st.PoppyID)
 	if err != nil {
 		return errors.Wrapf(err, "could not get the poppy configuration")
 	}

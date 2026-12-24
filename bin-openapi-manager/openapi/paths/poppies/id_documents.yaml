@@ -30,7 +30,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppyDocuments'
+            $ref: '#/components/schemas/PoppyManagerPoppyDocuments'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':

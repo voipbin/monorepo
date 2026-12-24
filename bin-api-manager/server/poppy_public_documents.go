@@ -5,7 +5,7 @@ import (
 
 	"monorepo/bin-api-manager/gens/openapi_server"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
 )
@@ -25,7 +25,7 @@ func (h *PoppyPublicServer) GetDocument(c *gin.Context) {
 	c.Header("X-Content-Type-Options", "nosniff")
 
 	// only the lowercase canonical form of an id is taken
-	id, ok := wcpoppy.ParsePublicID(c.Param("poppy_id"))
+	id, ok := pmpoppy.ParsePublicID(c.Param("poppy_id"))
 	name := openapi_server.GetPoppiesIdDomainsDomainDocumentsNameParamsName(c.Param("name"))
 	domain := c.Param("domain")
 	if !ok || !name.Valid() || domain == "" || len(domain) > poppyDomainMaxLength {

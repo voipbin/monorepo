@@ -3010,6 +3010,45 @@ func (e OutdialManagerOutdialtargetStatus) Valid() bool {
 	}
 }
 
+// Defines values for PoppyManagerPoppyDomainStatus.
+const (
+	PoppyManagerPoppyDomainStatusFailed     PoppyManagerPoppyDomainStatus = "failed"
+	PoppyManagerPoppyDomainStatusUnverified PoppyManagerPoppyDomainStatus = "unverified"
+	PoppyManagerPoppyDomainStatusVerified   PoppyManagerPoppyDomainStatus = "verified"
+)
+
+// Valid indicates whether the value is a known member of the PoppyManagerPoppyDomainStatus enum.
+func (e PoppyManagerPoppyDomainStatus) Valid() bool {
+	switch e {
+	case PoppyManagerPoppyDomainStatusFailed:
+		return true
+	case PoppyManagerPoppyDomainStatusUnverified:
+		return true
+	case PoppyManagerPoppyDomainStatusVerified:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for PoppyManagerPoppyStatus.
+const (
+	PoppyManagerPoppyStatusActive   PoppyManagerPoppyStatus = "active"
+	PoppyManagerPoppyStatusInactive PoppyManagerPoppyStatus = "inactive"
+)
+
+// Valid indicates whether the value is a known member of the PoppyManagerPoppyStatus enum.
+func (e PoppyManagerPoppyStatus) Valid() bool {
+	switch e {
+	case PoppyManagerPoppyStatusActive:
+		return true
+	case PoppyManagerPoppyStatusInactive:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for PushManagerDevicePlatform.
 const (
 	Android PushManagerDevicePlatform = "android"
@@ -3745,45 +3784,6 @@ func (e WebchatManagerMessageStatus) Valid() bool {
 	case WebchatManagerMessageStatusFailed:
 		return true
 	case WebchatManagerMessageStatusSent:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WebchatManagerPoppyDomainStatus.
-const (
-	WebchatManagerPoppyDomainStatusFailed     WebchatManagerPoppyDomainStatus = "failed"
-	WebchatManagerPoppyDomainStatusUnverified WebchatManagerPoppyDomainStatus = "unverified"
-	WebchatManagerPoppyDomainStatusVerified   WebchatManagerPoppyDomainStatus = "verified"
-)
-
-// Valid indicates whether the value is a known member of the WebchatManagerPoppyDomainStatus enum.
-func (e WebchatManagerPoppyDomainStatus) Valid() bool {
-	switch e {
-	case WebchatManagerPoppyDomainStatusFailed:
-		return true
-	case WebchatManagerPoppyDomainStatusUnverified:
-		return true
-	case WebchatManagerPoppyDomainStatusVerified:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for WebchatManagerPoppyStatus.
-const (
-	WebchatManagerPoppyStatusActive   WebchatManagerPoppyStatus = "active"
-	WebchatManagerPoppyStatusInactive WebchatManagerPoppyStatus = "inactive"
-)
-
-// Valid indicates whether the value is a known member of the WebchatManagerPoppyStatus enum.
-func (e WebchatManagerPoppyStatus) Valid() bool {
-	switch e {
-	case WebchatManagerPoppyStatusActive:
-		return true
-	case WebchatManagerPoppyStatusInactive:
 		return true
 	default:
 		return false
@@ -8340,6 +8340,115 @@ type OutdialManagerOutdialtarget struct {
 // OutdialManagerOutdialtargetStatus The status of the outdial.
 type OutdialManagerOutdialtargetStatus string
 
+// PoppyManagerPoppy A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer.
+type PoppyManagerPoppy struct {
+	// AgentDescription Short description of what a personal agent can do here.
+	AgentDescription string `json:"agent_description"`
+
+	// BlockedClientIds Client ids the customer blocks. Always an array, empty when none are blocked.
+	BlockedClientIds []string `json:"blocked_client_ids"`
+
+	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
+	CustomerId string `json:"customer_id"`
+
+	// DomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+	DomainStatus PoppyManagerPoppyDomainStatus `json:"domain_status"`
+
+	// Domains Host names of the customer, lowercase. Always an array, empty when none are set.
+	Domains []string `json:"domains"`
+
+	// Id The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response.
+	Id string `json:"id"`
+
+	// MessageFlowId Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	MessageFlowId string `json:"message_flow_id"`
+
+	// Name Display name of the configuration.
+	Name string `json:"name"`
+
+	// OrganizationName Company name used in the documents the customer publishes.
+	OrganizationName string `json:"organization_name"`
+
+	// SessionFlowId Fires once per conversation. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
+	SessionFlowId string `json:"session_flow_id"`
+
+	// SignInDailySendLimit Largest number of sign-in code messages per day, 1 to 1000.
+	SignInDailySendLimit int `json:"sign_in_daily_send_limit"`
+
+	// SignInEnabled Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.
+	SignInEnabled bool `json:"sign_in_enabled"`
+
+	// SignInScopes Scopes a personal agent can ask for. Always an array.
+	SignInScopes []PoppyManagerPoppyScope `json:"sign_in_scopes"`
+
+	// SignInSourceNumber Number of the customer that sends the sign-in codes, E.164. Empty when none is set.
+	SignInSourceNumber string `json:"sign_in_source_number"`
+
+	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
+	Status PoppyManagerPoppyStatus `json:"status"`
+
+	// TmCreate Timestamp when the poppy was created.
+	TmCreate *string `json:"tm_create,omitempty"`
+
+	// TmDelete Timestamp when the poppy was deleted.
+	TmDelete *string `json:"tm_delete,omitempty"`
+
+	// TmDomainCheck Timestamp of the last domain check. Omitted when the domains were never checked.
+	TmDomainCheck *string `json:"tm_domain_check,omitempty"`
+
+	// TmUpdate Timestamp when the poppy was last updated.
+	TmUpdate *string `json:"tm_update,omitempty"`
+}
+
+// PoppyManagerPoppyDocuments The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish.
+type PoppyManagerPoppyDocuments struct {
+	// Domain The domain the documents are for. One of the `domains` values returned from the `GET /poppies/{id}` response.
+	Domain string `json:"domain"`
+
+	// OauthProtectedResource The content of the document published at `/.well-known/oauth-protected-resource` on the domain.
+	OauthProtectedResource string `json:"oauth_protected_resource"`
+
+	// PoppyJson The content of the document published at `/.well-known/poppy.json` on the domain.
+	PoppyJson string `json:"poppy_json"`
+}
+
+// PoppyManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
+type PoppyManagerPoppyDomainStatus string
+
+// PoppyManagerPoppyGrantsRevocation The result of revoking the sign-ins of a poppy.
+type PoppyManagerPoppyGrantsRevocation struct {
+	// Revoked The number of grants revoked.
+	Revoked int64 `json:"revoked"`
+}
+
+// PoppyManagerPoppyScope One permission a personal agent can ask the user for at sign-in.
+type PoppyManagerPoppyScope struct {
+	// Description What the user is asked to allow, 1 to 256 characters.
+	Description string `json:"description"`
+
+	// Name OAuth scope token, at most 128 characters, unique in the list. The prefixes `poppy:` and `voipbin:` are reserved.
+	Name string `json:"name"`
+
+	// Risk Risk level. Only `low` can be saved.
+	Risk       string `json:"risk"`
+	ScopeHints struct {
+		// Changes What the scope can change.
+		Changes string `json:"changes"`
+
+		// PersonalData Whether the scope gives access to personal data.
+		PersonalData *bool `json:"personal_data"`
+	} `json:"scope_hints"`
+}
+
+// PoppyManagerPoppySigningKeyRotation The result of a signing key rotation.
+type PoppyManagerPoppySigningKeyRotation struct {
+	// Kid The key id of the new signing key, as published in the key set.
+	Kid string `json:"kid"`
+}
+
+// PoppyManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
+type PoppyManagerPoppyStatus string
+
 // PushManagerDevice A push device of the calling agent: one installed app that can receive notifications. The push token is never returned.
 type PushManagerDevice struct {
 	// AgentId The owner agent ID, returned from GET /service_agents/me.
@@ -9561,115 +9670,6 @@ type WebchatManagerMessageDirection string
 
 // WebchatManagerMessageStatus The status of the message.
 type WebchatManagerMessageStatus string
-
-// WebchatManagerPoppy A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer.
-type WebchatManagerPoppy struct {
-	// AgentDescription Short description of what a personal agent can do here.
-	AgentDescription string `json:"agent_description"`
-
-	// BlockedClientIds Client ids the customer blocks. Always an array, empty when none are blocked.
-	BlockedClientIds []string `json:"blocked_client_ids"`
-
-	// CustomerId The unique identifier of the associated customer. Returned from the `GET /customers` response.
-	CustomerId string `json:"customer_id"`
-
-	// DomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
-	DomainStatus WebchatManagerPoppyDomainStatus `json:"domain_status"`
-
-	// Domains Host names of the customer, lowercase. Always an array, empty when none are set.
-	Domains []string `json:"domains"`
-
-	// Id The unique identifier of the poppy. Returned from the `POST /poppies` or `GET /poppies` response.
-	Id string `json:"id"`
-
-	// MessageFlowId Fires on every inbound message. The nil UUID means no Message Flow is set. Returned from the `POST /flows` or `GET /flows` response.
-	MessageFlowId string `json:"message_flow_id"`
-
-	// Name Display name of the configuration.
-	Name string `json:"name"`
-
-	// OrganizationName Company name used in the documents the customer publishes.
-	OrganizationName string `json:"organization_name"`
-
-	// SessionFlowId Fires once per conversation. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
-	SessionFlowId string `json:"session_flow_id"`
-
-	// SignInDailySendLimit Largest number of sign-in code messages per day, 1 to 1000.
-	SignInDailySendLimit int `json:"sign_in_daily_send_limit"`
-
-	// SignInEnabled Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.
-	SignInEnabled bool `json:"sign_in_enabled"`
-
-	// SignInScopes Scopes a personal agent can ask for. Always an array.
-	SignInScopes []WebchatManagerPoppyScope `json:"sign_in_scopes"`
-
-	// SignInSourceNumber Number of the customer that sends the sign-in codes, E.164. Empty when none is set.
-	SignInSourceNumber string `json:"sign_in_source_number"`
-
-	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
-	Status WebchatManagerPoppyStatus `json:"status"`
-
-	// TmCreate Timestamp when the poppy was created.
-	TmCreate *string `json:"tm_create,omitempty"`
-
-	// TmDelete Timestamp when the poppy was deleted.
-	TmDelete *string `json:"tm_delete,omitempty"`
-
-	// TmDomainCheck Timestamp of the last domain check. Omitted when the domains were never checked.
-	TmDomainCheck *string `json:"tm_domain_check,omitempty"`
-
-	// TmUpdate Timestamp when the poppy was last updated.
-	TmUpdate *string `json:"tm_update,omitempty"`
-}
-
-// WebchatManagerPoppyDocuments The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish.
-type WebchatManagerPoppyDocuments struct {
-	// Domain The domain the documents are for. One of the `domains` values returned from the `GET /poppies/{id}` response.
-	Domain string `json:"domain"`
-
-	// OauthProtectedResource The content of the document published at `/.well-known/oauth-protected-resource` on the domain.
-	OauthProtectedResource string `json:"oauth_protected_resource"`
-
-	// PoppyJson The content of the document published at `/.well-known/poppy.json` on the domain.
-	PoppyJson string `json:"poppy_json"`
-}
-
-// WebchatManagerPoppyDomainStatus The result of the last domain check. A change of `domains` resets it to `unverified`.
-type WebchatManagerPoppyDomainStatus string
-
-// WebchatManagerPoppyGrantsRevocation The result of revoking the sign-ins of a poppy.
-type WebchatManagerPoppyGrantsRevocation struct {
-	// Revoked The number of grants revoked.
-	Revoked int64 `json:"revoked"`
-}
-
-// WebchatManagerPoppyScope One permission a personal agent can ask the user for at sign-in.
-type WebchatManagerPoppyScope struct {
-	// Description What the user is asked to allow, 1 to 256 characters.
-	Description string `json:"description"`
-
-	// Name OAuth scope token, at most 128 characters, unique in the list. The prefixes `poppy:` and `voipbin:` are reserved.
-	Name string `json:"name"`
-
-	// Risk Risk level. Only `low` can be saved.
-	Risk       string `json:"risk"`
-	ScopeHints struct {
-		// Changes What the scope can change.
-		Changes string `json:"changes"`
-
-		// PersonalData Whether the scope gives access to personal data.
-		PersonalData *bool `json:"personal_data"`
-	} `json:"scope_hints"`
-}
-
-// WebchatManagerPoppySigningKeyRotation The result of a signing key rotation.
-type WebchatManagerPoppySigningKeyRotation struct {
-	// Kid The key id of the new signing key, as published in the key set.
-	Kid string `json:"kid"`
-}
-
-// WebchatManagerPoppyStatus The status of the poppy configuration. `inactive` hides it from the public routes.
-type WebchatManagerPoppyStatus string
 
 // WebchatManagerSession A webchat visitor session. Session.id doubles as the visitor's continuity token.
 type WebchatManagerSession struct {
@@ -11698,13 +11698,13 @@ type PutPoppiesIdJSONBody struct {
 	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
 
 	// SignInScopes Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list.
-	SignInScopes *[]WebchatManagerPoppyScope `json:"sign_in_scopes,omitempty"`
+	SignInScopes *[]PoppyManagerPoppyScope `json:"sign_in_scopes,omitempty"`
 
 	// SignInSourceNumber Optional. Number of the customer that sends the sign-in codes, E.164, an active number of the customer. An empty string clears it; omitting it keeps the stored value.
 	SignInSourceNumber *string `json:"sign_in_source_number,omitempty"`
 
 	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
-	Status *WebchatManagerPoppyStatus `json:"status,omitempty"`
+	Status *PoppyManagerPoppyStatus `json:"status,omitempty"`
 }
 
 // GetPoppiesIdDomainsDomainDocumentsNameParamsName defines parameters for GetPoppiesIdDomainsDomainDocumentsName.
@@ -50191,8 +50191,8 @@ type GetPoppiesResponseObject interface {
 
 type GetPoppies200JSONResponse struct {
 	// NextPageToken Cursor token for the next page of results. Pass this value as the page_token parameter in the next request.
-	NextPageToken *string                `json:"next_page_token,omitempty"`
-	Result        *[]WebchatManagerPoppy `json:"result,omitempty"`
+	NextPageToken *string              `json:"next_page_token,omitempty"`
+	Result        *[]PoppyManagerPoppy `json:"result,omitempty"`
 }
 
 func (response GetPoppies200JSONResponse) VisitGetPoppiesResponse(w http.ResponseWriter) error {
@@ -50271,7 +50271,7 @@ type PostPoppiesResponseObject interface {
 	VisitPostPoppiesResponse(w http.ResponseWriter) error
 }
 
-type PostPoppies200JSONResponse WebchatManagerPoppy
+type PostPoppies200JSONResponse PoppyManagerPoppy
 
 func (response PostPoppies200JSONResponse) VisitPostPoppiesResponse(w http.ResponseWriter) error {
 
@@ -50377,7 +50377,7 @@ type DeletePoppiesIdResponseObject interface {
 	VisitDeletePoppiesIdResponse(w http.ResponseWriter) error
 }
 
-type DeletePoppiesId200JSONResponse WebchatManagerPoppy
+type DeletePoppiesId200JSONResponse PoppyManagerPoppy
 
 func (response DeletePoppiesId200JSONResponse) VisitDeletePoppiesIdResponse(w http.ResponseWriter) error {
 
@@ -50469,7 +50469,7 @@ type GetPoppiesIdResponseObject interface {
 	VisitGetPoppiesIdResponse(w http.ResponseWriter) error
 }
 
-type GetPoppiesId200JSONResponse WebchatManagerPoppy
+type GetPoppiesId200JSONResponse PoppyManagerPoppy
 
 func (response GetPoppiesId200JSONResponse) VisitGetPoppiesIdResponse(w http.ResponseWriter) error {
 
@@ -50562,7 +50562,7 @@ type PutPoppiesIdResponseObject interface {
 	VisitPutPoppiesIdResponse(w http.ResponseWriter) error
 }
 
-type PutPoppiesId200JSONResponse WebchatManagerPoppy
+type PutPoppiesId200JSONResponse PoppyManagerPoppy
 
 func (response PutPoppiesId200JSONResponse) VisitPutPoppiesIdResponse(w http.ResponseWriter) error {
 
@@ -50655,7 +50655,7 @@ type GetPoppiesIdDomainsDomainDocumentsResponseObject interface {
 	VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error
 }
 
-type GetPoppiesIdDomainsDomainDocuments200JSONResponse WebchatManagerPoppyDocuments
+type GetPoppiesIdDomainsDomainDocuments200JSONResponse PoppyManagerPoppyDocuments
 
 func (response GetPoppiesIdDomainsDomainDocuments200JSONResponse) VisitGetPoppiesIdDomainsDomainDocumentsResponse(w http.ResponseWriter) error {
 
@@ -50869,7 +50869,7 @@ type PostPoppiesIdGrantsRevokeResponseObject interface {
 	VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error
 }
 
-type PostPoppiesIdGrantsRevoke200JSONResponse WebchatManagerPoppyGrantsRevocation
+type PostPoppiesIdGrantsRevoke200JSONResponse PoppyManagerPoppyGrantsRevocation
 
 func (response PostPoppiesIdGrantsRevoke200JSONResponse) VisitPostPoppiesIdGrantsRevokeResponse(w http.ResponseWriter) error {
 
@@ -50962,7 +50962,7 @@ type PostPoppiesIdSigningKeyRotateResponseObject interface {
 	VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error
 }
 
-type PostPoppiesIdSigningKeyRotate200JSONResponse WebchatManagerPoppySigningKeyRotation
+type PostPoppiesIdSigningKeyRotate200JSONResponse PoppyManagerPoppySigningKeyRotation
 
 func (response PostPoppiesIdSigningKeyRotate200JSONResponse) VisitPostPoppiesIdSigningKeyRotateResponse(w http.ResponseWriter) error {
 

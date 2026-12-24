@@ -12,8 +12,8 @@ import (
 	"monorepo/bin-api-manager/pkg/poppysession"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	cvpoppy "monorepo/bin-conversation-manager/models/poppy"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"github.com/sirupsen/logrus"
 )
@@ -39,7 +39,7 @@ func poppyInvalidToken(issuer string) error {
 // poppy.ErrBusy.
 func (h *serviceHandler) poppyVerifySignIn(
 	ctx context.Context,
-	config *wcpoppy.Poppy,
+	config *pmpoppy.Poppy,
 	issuer string,
 	token string,
 	sessionClientID string,
@@ -50,7 +50,7 @@ func (h *serviceHandler) poppyVerifySignIn(
 		return nil, nil, poppyInvalidToken(issuer)
 	}
 
-	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, config.ID)
+	keys, err := h.reqHandler.PoppyV1PoppyKeyList(ctx, config.ID)
 	if err != nil {
 		log.Errorf("Could not get the signing keys. err: %v", err)
 		return nil, nil, fmt.Errorf("could not get the signing keys: %w", poppy.ErrBusy)
@@ -91,8 +91,8 @@ func (h *serviceHandler) poppyVerifySignIn(
 	return &cvpoppy.SignIn{PhoneNumber: grant.PhoneNumber, Scopes: scopes}, claims, nil
 }
 
-func (h *serviceHandler) poppyGrant(ctx context.Context, config *wcpoppy.Poppy, claims *poppy.AccessTokenClaims) (*wcsignin.Grant, error) {
-	return h.reqHandler.WebchatV1PoppyGrantGet(ctx, config.ID, claims.GrantID)
+func (h *serviceHandler) poppyGrant(ctx context.Context, config *pmpoppy.Poppy, claims *poppy.AccessTokenClaims) (*pmsignin.Grant, error) {
+	return h.reqHandler.PoppyV1PoppyGrantGet(ctx, config.ID, claims.GrantID)
 }
 
 // poppyStillSignedIn tells whether the sign-in of an open event stream still holds: sign-in is on and the
@@ -103,7 +103,7 @@ func (h *serviceHandler) poppyStillSignedIn(ctx context.Context, a *poppy.Access
 		return false
 	}
 
-	grant, err := h.reqHandler.WebchatV1PoppyGrantGet(ctx, a.PoppyID, a.GrantID)
+	grant, err := h.reqHandler.PoppyV1PoppyGrantGet(ctx, a.PoppyID, a.GrantID)
 	if err != nil || grant.ClientID != a.ClientID {
 		return false
 	}

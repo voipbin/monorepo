@@ -12,7 +12,7 @@ import (
 	"monorepo/bin-api-manager/models/poppy"
 	"monorepo/bin-api-manager/pkg/poppymetrics"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"github.com/sirupsen/logrus"
 )
@@ -70,7 +70,7 @@ func (h *serviceHandler) PoppyDeviceAuthorization(ctx context.Context, poppyID s
 		return nil, poppy.NewOAuthRateLimited(wait)
 	}
 
-	res, err := h.reqHandler.WebchatV1PoppyDeviceCodeCreate(ctx, env.p.ID, clientID, scopes)
+	res, err := h.reqHandler.PoppyV1PoppyDeviceCodeCreate(ctx, env.p.ID, clientID, scopes)
 	if err != nil {
 		switch poppyReason(err) {
 		case poppyReasonNotFound:
@@ -180,7 +180,7 @@ func (h *serviceHandler) poppyLookup(ctx context.Context, env *poppySignInEnv, c
 		return unknown
 	}
 
-	request, err := h.reqHandler.WebchatV1PoppyDeviceCodeLookup(ctx, env.p.ID, userCode)
+	request, err := h.reqHandler.PoppyV1PoppyDeviceCodeLookup(ctx, env.p.ID, userCode)
 	if err != nil {
 		switch poppyReason(err) {
 		case poppyReasonUserCodeNotFound:
@@ -196,7 +196,7 @@ func (h *serviceHandler) poppyLookup(ctx context.Context, env *poppySignInEnv, c
 	if request == nil {
 		return poppyDevicePage(env, poppy.ScreenTryAgain)
 	}
-	if request.Status != wcsignin.DeviceCodeStatusPending {
+	if request.Status != pmsignin.DeviceCodeStatusPending {
 		return poppyDevicePage(env, poppy.ScreenAlreadyUsed)
 	}
 
@@ -253,7 +253,7 @@ func poppyShowUserCode(v string) string {
 // poppyDeviceUsed looks up a user code that the storage no longer accepts after an approval of
 // this flow that did not answer.
 func (h *serviceHandler) poppyDeviceUsed(ctx context.Context, f *poppySignInFlow) (*poppy.Page, error) {
-	request, err := h.reqHandler.WebchatV1PoppyDeviceCodeLookup(ctx, f.env.p.ID, f.flow.UserCode)
+	request, err := h.reqHandler.PoppyV1PoppyDeviceCodeLookup(ctx, f.env.p.ID, f.flow.UserCode)
 	switch {
 	case poppyReason(err) == poppyReasonUserCodeNotFound:
 		return h.poppyEnd(ctx, f, poppyGoneScreen(f.flow)), nil
@@ -264,7 +264,7 @@ func (h *serviceHandler) poppyDeviceUsed(ctx context.Context, f *poppySignInFlow
 	case err != nil:
 		poppymetrics.SignIn(true, poppymetrics.SignInFailed)
 		return nil, fmt.Errorf("could not look up the user code: %w", err)
-	case request != nil && (request.Status == wcsignin.DeviceCodeStatusApproved || request.Status == wcsignin.DeviceCodeStatusConsumed):
+	case request != nil && (request.Status == pmsignin.DeviceCodeStatusApproved || request.Status == pmsignin.DeviceCodeStatusConsumed):
 		return h.poppyDone(ctx, f, "")
 	default:
 		return h.poppyEnd(ctx, f, poppy.ScreenAlreadyUsed), nil
@@ -273,7 +273,7 @@ func (h *serviceHandler) poppyDeviceUsed(ctx context.Context, f *poppySignInFlow
 
 // poppyApproveDevice approves the request of the user code.
 func (h *serviceHandler) poppyApproveDevice(ctx context.Context, f *poppySignInFlow) (*poppy.Page, error) {
-	res, err := h.reqHandler.WebchatV1PoppyDeviceCodeApprove(ctx, f.env.p.ID, f.flow.UserCode, f.flow.Phone, f.flow.Scopes)
+	res, err := h.reqHandler.PoppyV1PoppyDeviceCodeApprove(ctx, f.env.p.ID, f.flow.UserCode, f.flow.Phone, f.flow.Scopes)
 	if err != nil {
 		switch poppyReason(err) {
 		case poppyReasonUserCodeNotFound:
@@ -303,7 +303,7 @@ func (h *serviceHandler) poppyApproveDevice(ctx context.Context, f *poppySignInF
 
 // poppyDeclineDevice denies the device code. It is recorded only when the storage accepted it.
 func (h *serviceHandler) poppyDeclineDevice(ctx context.Context, f *poppySignInFlow) (*poppy.Page, error) {
-	_, err := h.reqHandler.WebchatV1PoppyDeviceCodeDeny(ctx, f.env.p.ID, f.flow.UserCode)
+	_, err := h.reqHandler.PoppyV1PoppyDeviceCodeDeny(ctx, f.env.p.ID, f.flow.UserCode)
 	switch {
 	case err == nil:
 		poppymetrics.SignIn(true, poppymetrics.SignInDeclined)

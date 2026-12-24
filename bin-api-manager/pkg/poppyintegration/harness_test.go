@@ -1,8 +1,8 @@
 // Package poppyintegration runs the Poppy sign-in of bin-api-manager against the real sign-in
 // storage in one process. It holds tests only.
 //
-// The storage exists twice, in bin-webchat-manager and in bin-poppy-manager, on the same tables.
-// Every test runs once against each of them (see TestMain), and some tests run both side by side.
+// The sign-in scenarios run against the storage of bin-poppy-manager. bin-webchat-manager still holds
+// a copy of it on the same tables, and the tests of contract_test.go and shared_test.go compare the two.
 //
 // The message broker is in memory, so requests travel through the real RPC client and the real
 // listen handler. Replaced are the text message service, the domain check, the servers below the
@@ -39,7 +39,7 @@ import (
 	"monorepo/bin-common-handler/pkg/secretcrypto"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 )
 
 const (
@@ -220,11 +220,11 @@ func newFixture(t *testing.T) *fixture {
 
 	// storage service
 	storageRedis := miniredis.RunT(t)
-	storage := current.start(t, newDatabase(t, current.schemaDir), storageRedis.Addr(), func() bool { return true })
+	storage := poppyStorage.start(t, newDatabase(t, poppyStorage.schemaDir), storageRedis.Addr(), func() bool { return true })
 
-	// the api service calls the storage on the queue of bin-webchat-manager
+	// the api service calls the storage on the queue of bin-poppy-manager
 	theBus.reset()
-	theBus.serve(t, storage, commonoutline.QueueNameWebchatRequest)
+	theBus.serve(t, storage, commonoutline.QueueNamePoppyRequest)
 	t.Cleanup(func() {
 		theBus.mu.Lock()
 		defer theBus.mu.Unlock()
@@ -301,22 +301,22 @@ func createPoppy(t *testing.T, client requesthandler.RequestHandler, customerID 
 	t.Helper()
 	ctx := context.Background()
 
-	p, err := client.WebchatV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	p, err := client.PoppyV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}
 
 	personal, enabled := true, true
-	scopes := []wcpoppy.Scope{
-		{Name: scopeRead, Description: "Read orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone, PersonalData: &personal}},
-		{Name: scopeCancel, Description: "Cancel orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesReversible, PersonalData: &personal}},
+	scopes := []pmpoppy.Scope{
+		{Name: scopeRead, Description: "Read orders", Risk: pmpoppy.ScopeRiskLow, ScopeHints: pmpoppy.ScopeHints{Changes: pmpoppy.ScopeChangesNone, PersonalData: &personal}},
+		{Name: scopeCancel, Description: "Cancel orders", Risk: pmpoppy.ScopeRiskLow, ScopeHints: pmpoppy.ScopeHints{Changes: pmpoppy.ScopeChangesReversible, PersonalData: &personal}},
 	}
-	change := wcpoppy.SignInChange{Enabled: &enabled, SourceNumber: &sourceNumber, Scopes: &scopes}
-	if _, err := client.WebchatV1PoppyUpdate(ctx, customerID, p.ID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, nil, nil, change); err != nil {
+	change := pmpoppy.SignInChange{Enabled: &enabled, SourceNumber: &sourceNumber, Scopes: &scopes}
+	if _, err := client.PoppyV1PoppyUpdate(ctx, customerID, p.ID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, nil, nil, change); err != nil {
 		t.Fatalf("could not turn sign-in on. err: %v", err)
 	}
 
-	if _, err := client.WebchatV1PoppyDomainCheck(ctx, customerID, p.ID); err != nil {
+	if _, err := client.PoppyV1PoppyDomainCheck(ctx, customerID, p.ID); err != nil {
 		t.Fatalf("could not check the domain. err: %v", err)
 	}
 

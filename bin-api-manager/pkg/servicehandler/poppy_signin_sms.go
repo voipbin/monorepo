@@ -13,7 +13,7 @@ import (
 	"monorepo/bin-api-manager/models/poppy"
 	"monorepo/bin-api-manager/pkg/poppymetrics"
 	commonaddress "monorepo/bin-common-handler/models/address"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/sirupsen/logrus"
 )
@@ -81,7 +81,7 @@ func (h *serviceHandler) poppySendLimits(f *poppySignInFlow, phone string) []pop
 
 	daily := f.env.p.SignInDailySendLimit
 	if daily <= 0 {
-		daily = wcpoppy.DefaultSignInDailyLimit
+		daily = pmpoppy.DefaultSignInDailyLimit
 	}
 
 	return []poppy.Limit{
@@ -162,7 +162,7 @@ func (h *serviceHandler) poppySend(ctx context.Context, f *poppySignInFlow, type
 	log := logrus.WithFields(logrus.Fields{"func": "poppySend", "poppy_id": f.env.p.ID, "client_id": f.flow.ClientID})
 
 	phone := poppyNormalizePhone(typed)
-	if !wcpoppy.IsPhoneNumber(phone) {
+	if !pmpoppy.IsPhoneNumber(phone) {
 		return poppyPhonePage(f, typed, poppy.PageErrorInvalidPhone), nil
 	}
 

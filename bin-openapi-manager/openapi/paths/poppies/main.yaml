@@ -19,7 +19,7 @@ get:
                   result:
                     type: array
                     items:
-                      $ref: '#/components/schemas/WebchatManagerPoppy'
+                      $ref: '#/components/schemas/PoppyManagerPoppy'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':
@@ -79,7 +79,7 @@ post:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppy'
+            $ref: '#/components/schemas/PoppyManagerPoppy'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':

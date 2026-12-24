@@ -12,13 +12,13 @@ import (
 	"monorepo/bin-api-manager/pkg/poppysession"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	cerrors "monorepo/bin-common-handler/models/errors"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 )
 
-// reasons of the typed errors of the sign-in storage (bin-webchat-manager)
+// reasons of the typed errors of the sign-in storage (bin-poppy-manager)
 var poppySignInReasons = map[string]string{
 	"POPPY_INVALID_REQUEST":       poppy.OAuthInvalidRequest,
 	"POPPY_INVALID_SCOPE":         poppy.OAuthInvalidScope,
@@ -75,7 +75,7 @@ func (h *serviceHandler) PoppyPublicSignIn(ctx context.Context, poppyID string) 
 	}
 
 	// a configuration with sign-in off had it on if it has a signing key
-	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, state.Poppy.ID)
+	keys, err := h.reqHandler.PoppyV1PoppyKeyList(ctx, state.Poppy.ID)
 	if err != nil {
 		log := logrus.WithFields(logrus.Fields{"func": "PoppyPublicSignIn", "poppy_id": poppyID})
 		if errStorage := poppyStorageError(log, err); stderrors.Is(errStorage, serviceerrors.ErrNotFound) {
@@ -95,7 +95,7 @@ func (h *serviceHandler) PoppyPublicJWKS(ctx context.Context, poppyID string) (*
 		return nil, err
 	}
 
-	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, state.Poppy.ID)
+	keys, err := h.reqHandler.PoppyV1PoppyKeyList(ctx, state.Poppy.ID)
 	if err != nil {
 		log := logrus.WithFields(logrus.Fields{"func": "PoppyPublicJWKS", "poppy_id": poppyID})
 		return nil, poppyStorageError(log, err)
@@ -105,7 +105,7 @@ func (h *serviceHandler) PoppyPublicJWKS(ctx context.Context, poppyID string) (*
 }
 
 // poppyPublicKeys copies the public members of the stored keys, and nothing else.
-func poppyPublicKeys(keys []*wcsignin.PublicKey) []poppy.JWK {
+func poppyPublicKeys(keys []*pmsignin.PublicKey) []poppy.JWK {
 	res := []poppy.JWK{}
 	for _, k := range keys {
 		if k == nil {
@@ -189,14 +189,14 @@ func (h *serviceHandler) PoppyPublicToken(ctx context.Context, signIn *poppy.Sig
 	})
 
 	// the result carries the phone number of the user and the refresh token: it is never logged
-	var tg *wcsignin.TokenGrant
+	var tg *pmsignin.TokenGrant
 	switch req.GrantType {
 	case poppy.GrantTypeAuthorizationCode:
-		tg, err = h.reqHandler.WebchatV1PoppyAuthorizationCodeRedeem(ctx, signIn.PoppyID, req.Code, clientID, req.RedirectURI, req.CodeVerifier)
+		tg, err = h.reqHandler.PoppyV1PoppyAuthorizationCodeRedeem(ctx, signIn.PoppyID, req.Code, clientID, req.RedirectURI, req.CodeVerifier)
 	case poppy.GrantTypeDeviceCode:
-		tg, err = h.reqHandler.WebchatV1PoppyDeviceCodePoll(ctx, signIn.PoppyID, req.DeviceCode, clientID)
+		tg, err = h.reqHandler.PoppyV1PoppyDeviceCodePoll(ctx, signIn.PoppyID, req.DeviceCode, clientID)
 	default:
-		tg, err = h.reqHandler.WebchatV1PoppyRefreshTokenRotate(ctx, signIn.PoppyID, req.RefreshToken, clientID, strings.Fields(req.Scope))
+		tg, err = h.reqHandler.PoppyV1PoppyRefreshTokenRotate(ctx, signIn.PoppyID, req.RefreshToken, clientID, strings.Fields(req.Scope))
 	}
 	if err != nil {
 		return nil, poppyStorageError(log, err)
@@ -246,13 +246,13 @@ func (h *serviceHandler) PoppyPublicToken(ctx context.Context, signIn *poppy.Sig
 
 // poppySign signs the claims, a second time when the first request failed without an answer of the storage.
 func (h *serviceHandler) poppySign(ctx context.Context, poppyID uuid.UUID, claims map[string]any) (string, error) {
-	res, err := h.reqHandler.WebchatV1PoppyTokenSign(ctx, poppyID, claims)
+	res, err := h.reqHandler.PoppyV1PoppyTokenSign(ctx, poppyID, claims)
 	if err != nil {
 		var ve *cerrors.VoipbinError
 		if stderrors.As(err, &ve) && ve.Status != cerrors.StatusInternal && ve.Status != cerrors.StatusUnavailable {
 			return "", err
 		}
-		res, err = h.reqHandler.WebchatV1PoppyTokenSign(ctx, poppyID, claims)
+		res, err = h.reqHandler.PoppyV1PoppyTokenSign(ctx, poppyID, claims)
 	}
 	if err != nil {
 		return "", err
@@ -274,7 +274,7 @@ func (h *serviceHandler) PoppyPublicRevoke(ctx context.Context, signIn *poppy.Si
 	if err != nil {
 		return err
 	}
-	if err := h.reqHandler.WebchatV1PoppyRefreshTokenRevoke(ctx, signIn.PoppyID, req.Token, clientID); err != nil {
+	if err := h.reqHandler.PoppyV1PoppyRefreshTokenRevoke(ctx, signIn.PoppyID, req.Token, clientID); err != nil {
 		return poppyStorageError(logrus.WithFields(logrus.Fields{"func": "PoppyPublicRevoke", "poppy_id": signIn.PoppyID}), err)
 	}
 

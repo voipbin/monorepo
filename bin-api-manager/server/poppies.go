@@ -7,7 +7,7 @@ import (
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
@@ -54,22 +54,22 @@ func parsePoppyFlowID(v *string) (uuid.UUID, *cerrors.VoipbinError) {
 
 // poppySignInChange returns the sign-in settings of the request. A field that is omitted or null
 // stays nil: the stored value is kept.
-func poppySignInChange(req *openapi_server.PutPoppiesIdJSONBody) wcpoppy.SignInChange {
-	res := wcpoppy.SignInChange{
+func poppySignInChange(req *openapi_server.PutPoppiesIdJSONBody) pmpoppy.SignInChange {
+	res := pmpoppy.SignInChange{
 		Enabled:        req.SignInEnabled,
 		SourceNumber:   req.SignInSourceNumber,
 		DailySendLimit: req.SignInDailySendLimit,
 	}
 
 	if req.SignInScopes != nil {
-		scopes := make([]wcpoppy.Scope, 0, len(*req.SignInScopes))
+		scopes := make([]pmpoppy.Scope, 0, len(*req.SignInScopes))
 		for _, s := range *req.SignInScopes {
-			scopes = append(scopes, wcpoppy.Scope{
+			scopes = append(scopes, pmpoppy.Scope{
 				Name:        s.Name,
 				Description: s.Description,
-				Risk:        wcpoppy.ScopeRisk(s.Risk),
-				ScopeHints: wcpoppy.ScopeHints{
-					Changes:      wcpoppy.ScopeChanges(s.ScopeHints.Changes),
+				Risk:        pmpoppy.ScopeRisk(s.Risk),
+				ScopeHints: pmpoppy.ScopeHints{
+					Changes:      pmpoppy.ScopeChanges(s.ScopeHints.Changes),
 					PersonalData: s.ScopeHints.PersonalData,
 				},
 			})
@@ -272,9 +272,9 @@ func (h *server) PutPoppiesId(c *gin.Context, id openapi_types.UUID) {
 	}
 
 	// An omitted or null status and blocked_client_ids stay nil pointers: the stored value is kept.
-	var status *wcpoppy.Status
+	var status *pmpoppy.Status
 	if req.Status != nil {
-		tmp := wcpoppy.Status(*req.Status)
+		tmp := pmpoppy.Status(*req.Status)
 		status = &tmp
 	}
 

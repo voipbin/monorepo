@@ -14,8 +14,8 @@ import (
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -67,10 +67,10 @@ func refreshRequest() *poppy.TokenRequest {
 	}
 }
 
-func testGrant(expire time.Duration) *wcsignin.TokenGrant {
+func testGrant(expire time.Duration) *pmsignin.TokenGrant {
 	end := tokenNow.Add(expire)
-	return &wcsignin.TokenGrant{
-		Grant: &wcsignin.Grant{
+	return &pmsignin.TokenGrant{
+		Grant: &pmsignin.Grant{
 			Identity:    commonidentity.Identity{ID: tokenGrantID},
 			PhoneNumber: "+155****0200",
 			Scopes:      []string{"orders.read", "orders.cancel"},
@@ -89,7 +89,7 @@ func checkOAuth(t *testing.T, err error, code string) {
 }
 
 func storageError(reason string) error {
-	return cerrors.FailedPrecondition("webchat-manager", reason, "x")
+	return cerrors.FailedPrecondition("poppy-manager", reason, "x")
 }
 
 func Test_PoppyPublicToken_grants(t *testing.T) {
@@ -105,24 +105,24 @@ func Test_PoppyPublicToken_grants(t *testing.T) {
 			r.Scope = "ignored"
 			return r
 		}, func(f *tokenFixture) {
-			f.req.EXPECT().WebchatV1PoppyAuthorizationCodeRedeem(ctx, tokenPoppyID, "code", tokenClient, "https://agent.example.org/cb", "verifier").Return(testGrant(24*time.Hour), nil)
+			f.req.EXPECT().PoppyV1PoppyAuthorizationCodeRedeem(ctx, tokenPoppyID, "code", tokenClient, "https://agent.example.org/cb", "verifier").Return(testGrant(24*time.Hour), nil)
 		}},
 		{"device code", func() *poppy.TokenRequest {
 			r := refreshRequest()
 			r.GrantType, r.DeviceCode = poppy.GrantTypeDeviceCode, "device"
 			return r
 		}, func(f *tokenFixture) {
-			f.req.EXPECT().WebchatV1PoppyDeviceCodePoll(ctx, tokenPoppyID, "device", tokenClient).Return(testGrant(24*time.Hour), nil)
+			f.req.EXPECT().PoppyV1PoppyDeviceCodePoll(ctx, tokenPoppyID, "device", tokenClient).Return(testGrant(24*time.Hour), nil)
 		}},
 		{"refresh with all scopes", refreshRequest, func(f *tokenFixture) {
-			f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(testGrant(24*time.Hour), nil)
+			f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(testGrant(24*time.Hour), nil)
 		}},
 		{"refresh with asked scopes and a resource", func() *poppy.TokenRequest {
 			r := refreshRequest()
 			r.Scope, r.Resources = " orders.read  orders.cancel ", []string{"https://example.com", "https://example.com"}
 			return r
 		}, func(f *tokenFixture) {
-			f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{"orders.read", "orders.cancel"}).Return(testGrant(24*time.Hour), nil)
+			f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{"orders.read", "orders.cancel"}).Return(testGrant(24*time.Hour), nil)
 		}},
 	}
 	for _, tt := range tests {
@@ -131,10 +131,10 @@ func Test_PoppyPublicToken_grants(t *testing.T) {
 			f.authenticated(nil)
 			tt.expect(f)
 			var claims map[string]any
-			f.req.EXPECT().WebchatV1PoppyTokenSign(ctx, tokenPoppyID, gomock.Any()).DoAndReturn(
-				func(_ context.Context, _ uuid.UUID, c map[string]any) (*wcsignin.SignedToken, error) {
+			f.req.EXPECT().PoppyV1PoppyTokenSign(ctx, tokenPoppyID, gomock.Any()).DoAndReturn(
+				func(_ context.Context, _ uuid.UUID, c map[string]any) (*pmsignin.SignedToken, error) {
 					claims = c
-					return &wcsignin.SignedToken{Token: "signed"}, nil
+					return &pmsignin.SignedToken{Token: "signed"}, nil
 				})
 
 			res, err := f.h.PoppyPublicToken(ctx, testSignIn(), tt.req())
@@ -166,8 +166,8 @@ func Test_PoppyPublicToken_grantEnd(t *testing.T) {
 	ctx := context.Background()
 	f := newTokenFixture(t)
 	f.authenticated(nil)
-	f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(testGrant(time.Minute), nil)
-	f.req.EXPECT().WebchatV1PoppyTokenSign(ctx, tokenPoppyID, gomock.Any()).Return(&wcsignin.SignedToken{Token: "signed"}, nil)
+	f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(testGrant(time.Minute), nil)
+	f.req.EXPECT().PoppyV1PoppyTokenSign(ctx, tokenPoppyID, gomock.Any()).Return(&pmsignin.SignedToken{Token: "signed"}, nil)
 	res, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest())
 	if err != nil || res.ExpiresIn != 60 {
 		t.Errorf("Wrong result. got: %+v, err: %v", res, err)
@@ -175,7 +175,7 @@ func Test_PoppyPublicToken_grantEnd(t *testing.T) {
 
 	f = newTokenFixture(t)
 	f.authenticated(nil)
-	f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(testGrant(500*time.Millisecond), nil)
+	f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(testGrant(500*time.Millisecond), nil)
 	_, err = f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest())
 	checkOAuth(t, err, "invalid_grant")
 }
@@ -272,7 +272,7 @@ func Test_PoppyPublicToken_storageErrors(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newTokenFixture(t)
 			f.authenticated(nil)
-			f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(nil, tt.err)
+			f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(nil, tt.err)
 			_, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest())
 			checkOAuth(t, err, tt.code)
 		})
@@ -281,7 +281,7 @@ func Test_PoppyPublicToken_storageErrors(t *testing.T) {
 	t.Run("no such configuration", func(t *testing.T) {
 		f := newTokenFixture(t)
 		f.authenticated(nil)
-		f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(nil, cerrors.NotFound("webchat-manager", "POPPY_NOT_FOUND", "x"))
+		f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(nil, cerrors.NotFound("poppy-manager", "POPPY_NOT_FOUND", "x"))
 		if _, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest()); !errors.Is(err, serviceerrors.ErrNotFound) {
 			t.Errorf("Wrong error. got: %v", err)
 		}
@@ -290,7 +290,7 @@ func Test_PoppyPublicToken_storageErrors(t *testing.T) {
 	t.Run("incomplete answer", func(t *testing.T) {
 		f := newTokenFixture(t)
 		f.authenticated(nil)
-		f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(&wcsignin.TokenGrant{}, nil)
+		f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(&pmsignin.TokenGrant{}, nil)
 		_, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest())
 		checkOAuth(t, err, "temporarily_unavailable")
 	})
@@ -301,14 +301,14 @@ func Test_PoppyPublicToken_storageErrors(t *testing.T) {
 func Test_PoppyPublicToken_retryAfterRotation(t *testing.T) {
 	ctx := context.Background()
 	timeout := errors.New("context deadline exceeded")
-	rotate := func(f *tokenFixture, res *wcsignin.TokenGrant, err error) {
+	rotate := func(f *tokenFixture, res *pmsignin.TokenGrant, err error) {
 		f.authenticated(nil)
-		f.req.EXPECT().WebchatV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(res, err)
+		f.req.EXPECT().PoppyV1PoppyRefreshTokenRotate(ctx, tokenPoppyID, "old-token", tokenClient, []string{}).Return(res, err)
 	}
-	sign := func(f *tokenFixture, res *wcsignin.SignedToken, err error) *gomock.Call {
-		return f.req.EXPECT().WebchatV1PoppyTokenSign(ctx, tokenPoppyID, gomock.Any()).Return(res, err)
+	sign := func(f *tokenFixture, res *pmsignin.SignedToken, err error) *gomock.Call {
+		return f.req.EXPECT().PoppyV1PoppyTokenSign(ctx, tokenPoppyID, gomock.Any()).Return(res, err)
 	}
-	ok := &wcsignin.SignedToken{Token: "signed"}
+	ok := &pmsignin.SignedToken{Token: "signed"}
 
 	tests := []struct {
 		name  string
@@ -349,8 +349,8 @@ func Test_PoppyPublicToken_retryAfterRotation(t *testing.T) {
 		}
 	})
 	for name, signErr := range map[string]error{
-		"an unavailable storage is asked again": cerrors.Unavailable("webchat-manager", "SOMETHING", "x"),
-		"an internal error is asked again":      cerrors.Internal("webchat-manager", "SOMETHING", "x"),
+		"an unavailable storage is asked again": cerrors.Unavailable("poppy-manager", "SOMETHING", "x"),
+		"an internal error is asked again":      cerrors.Internal("poppy-manager", "SOMETHING", "x"),
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := newTokenFixture(t)
@@ -364,7 +364,7 @@ func Test_PoppyPublicToken_retryAfterRotation(t *testing.T) {
 	t.Run("an empty answer of the signing", func(t *testing.T) {
 		f := newTokenFixture(t)
 		rotate(f, testGrant(24*time.Hour), nil)
-		sign(f, &wcsignin.SignedToken{}, nil)
+		sign(f, &pmsignin.SignedToken{}, nil)
 		_, err := f.h.PoppyPublicToken(ctx, testSignIn(), refreshRequest())
 		checkOAuth(t, err, "temporarily_unavailable")
 	})
@@ -388,7 +388,7 @@ func Test_PoppyPublicRevoke(t *testing.T) {
 			signIn := testSignIn()
 			signIn.BlockedClientIDs = []string{tokenClient}
 			f.authenticated(nil)
-			f.req.EXPECT().WebchatV1PoppyRefreshTokenRevoke(ctx, tokenPoppyID, "old-token", tokenClient).Return(tt.err)
+			f.req.EXPECT().PoppyV1PoppyRefreshTokenRevoke(ctx, tokenPoppyID, "old-token", tokenClient).Return(tt.err)
 			err := f.h.PoppyPublicRevoke(ctx, signIn, req)
 			if tt.code == "" {
 				if err != nil {
@@ -406,21 +406,21 @@ func Test_PoppyPublicRevoke(t *testing.T) {
 
 func Test_PoppyPublicSignIn(t *testing.T) {
 	ctx := context.Background()
-	key := &wcsignin.PublicKey{KID: "k1"}
+	key := &pmsignin.PublicKey{KID: "k1"}
 	tests := []struct {
 		name    string
 		enabled bool
-		keys    []*wcsignin.PublicKey
+		keys    []*pmsignin.PublicKey
 		keysErr error
 		active  bool
 		code    string
 		notOK   error
 	}{
 		{name: "on", enabled: true, active: true},
-		{name: "never on", keys: []*wcsignin.PublicKey{}},
-		{name: "was on", keys: []*wcsignin.PublicKey{key}, active: true},
+		{name: "never on", keys: []*pmsignin.PublicKey{}},
+		{name: "was on", keys: []*pmsignin.PublicKey{key}, active: true},
 		{name: "keys unknown", keysErr: errors.New("timeout"), code: "temporarily_unavailable"},
-		{name: "gone", keysErr: cerrors.NotFound("webchat-manager", "POPPY_NOT_FOUND", "x"), notOK: serviceerrors.ErrNotFound},
+		{name: "gone", keysErr: cerrors.NotFound("poppy-manager", "POPPY_NOT_FOUND", "x"), notOK: serviceerrors.ErrNotFound},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -429,9 +429,9 @@ func Test_PoppyPublicSignIn(t *testing.T) {
 			state.Poppy.ID = tokenPoppyID
 			state.Poppy.SignInEnabled = tt.enabled
 			state.Poppy.BlockedClientIDs = []string{tokenClient}
-			f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
+			f.req.EXPECT().PoppyV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
 			if !tt.enabled {
-				f.req.EXPECT().WebchatV1PoppyKeyList(ctx, tokenPoppyID).Return(tt.keys, tt.keysErr)
+				f.req.EXPECT().PoppyV1PoppyKeyList(ctx, tokenPoppyID).Return(tt.keys, tt.keysErr)
 			}
 
 			res, err := f.h.PoppyPublicSignIn(ctx, tokenPoppyPathID)
@@ -454,7 +454,7 @@ func Test_PoppyPublicSignIn(t *testing.T) {
 func Test_PoppyPublicJWKS(t *testing.T) {
 	ctx := context.Background()
 	// the stored key has a private member by mistake: it is not in the answer
-	stored := []*wcsignin.PublicKey{
+	stored := []*pmsignin.PublicKey{
 		{KID: "new", Alg: "RS256", JWK: json.RawMessage(`{"kty":"RSA","n":"nn","e":"AQAB","d":"private","p":"private"}`)},
 		{KID: "broken", JWK: json.RawMessage(`{`)},
 		{KID: "ec", JWK: json.RawMessage(`{"kty":"EC","n":"x","e":"y"}`)},
@@ -463,7 +463,7 @@ func Test_PoppyPublicJWKS(t *testing.T) {
 	}
 	tests := []struct {
 		name   string
-		keys   []*wcsignin.PublicKey
+		keys   []*pmsignin.PublicKey
 		expect string
 	}{
 		{"none", nil, `{"keys":[]}`},
@@ -474,8 +474,8 @@ func Test_PoppyPublicJWKS(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newTokenFixture(t)
 			state := newServingState(tokenPoppyPathID, []string{"example.com"})
-			f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
-			f.req.EXPECT().WebchatV1PoppyKeyList(ctx, state.Poppy.ID).Return(tt.keys, nil)
+			f.req.EXPECT().PoppyV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
+			f.req.EXPECT().PoppyV1PoppyKeyList(ctx, state.Poppy.ID).Return(tt.keys, nil)
 			res, err := f.h.PoppyPublicJWKS(ctx, tokenPoppyPathID)
 			if err != nil {
 				t.Fatalf("Wrong error. err: %v", err)
@@ -488,13 +488,13 @@ func Test_PoppyPublicJWKS(t *testing.T) {
 
 	f := newTokenFixture(t)
 	state := newServingState(tokenPoppyPathID, []string{"example.com"})
-	f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
-	f.req.EXPECT().WebchatV1PoppyKeyList(ctx, state.Poppy.ID).Return(nil, errors.New("timeout"))
+	f.req.EXPECT().PoppyV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
+	f.req.EXPECT().PoppyV1PoppyKeyList(ctx, state.Poppy.ID).Return(nil, errors.New("timeout"))
 	_, err := f.h.PoppyPublicJWKS(ctx, tokenPoppyPathID)
 	checkOAuth(t, err, "temporarily_unavailable")
 
 	f = newTokenFixture(t)
-	f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(&wcpoppy.PublicState{Serving: false}, nil)
+	f.req.EXPECT().PoppyV1PoppyPublicState(ctx, tokenPoppyID).Return(&pmpoppy.PublicState{Serving: false}, nil)
 	if _, err := f.h.PoppyPublicJWKS(ctx, tokenPoppyPathID); !errors.Is(err, serviceerrors.ErrNotFound) {
 		t.Errorf("Wrong error. got: %v", err)
 	}

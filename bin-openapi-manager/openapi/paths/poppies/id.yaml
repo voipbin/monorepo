@@ -17,7 +17,7 @@ get:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppy'
+            $ref: '#/components/schemas/PoppyManagerPoppy'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':
@@ -89,7 +89,7 @@ put:
               description: "Fires on every inbound message. Omitting it, `null` and the nil UUID clear a previously set Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response."
               example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
             status:
-              $ref: '#/components/schemas/WebchatManagerPoppyStatus'
+              $ref: '#/components/schemas/PoppyManagerPoppyStatus'
               description: "Optional. Omitting it or sending `null` keeps the stored status. `inactive` hides the configuration from the public routes."
             blocked_client_ids:
               type: array
@@ -109,7 +109,7 @@ put:
               type: array
               description: "Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list."
               items:
-                $ref: '#/components/schemas/WebchatManagerPoppyScope'
+                $ref: '#/components/schemas/PoppyManagerPoppyScope'
             sign_in_daily_send_limit:
               type: integer
               description: "Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value."
@@ -122,7 +122,7 @@ put:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppy'
+            $ref: '#/components/schemas/PoppyManagerPoppy'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':
@@ -153,7 +153,7 @@ delete:
       content:
         application/json:
           schema:
-            $ref: '#/components/schemas/WebchatManagerPoppy'
+            $ref: '#/components/schemas/PoppyManagerPoppy'
     '400':
       $ref: '#/components/responses/BadRequest'
     '401':

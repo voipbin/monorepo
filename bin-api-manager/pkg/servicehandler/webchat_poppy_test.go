@@ -12,8 +12,8 @@ import (
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 	fmflow "monorepo/bin-flow-manager/models/flow"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wcsignin "monorepo/bin-webchat-manager/models/signin"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
@@ -49,12 +49,12 @@ func poppyDirect() *auth.AuthIdentity {
 	})
 }
 
-func poppyRecord(customerID uuid.UUID) *wcpoppy.Poppy {
-	return &wcpoppy.Poppy{
+func poppyRecord(customerID uuid.UUID) *pmpoppy.Poppy {
+	return &pmpoppy.Poppy{
 		Identity: commonidentity.Identity{ID: poppyID, CustomerID: customerID},
 		Name:     "Support",
 		Slug:     "acme-support",
-		Status:   wcpoppy.StatusActive,
+		Status:   pmpoppy.StatusActive,
 		Domains:  []string{"example.com"},
 	}
 }
@@ -76,7 +76,7 @@ func poppyHandler(mc *gomock.Controller) (*serviceHandler, *requesthandler.MockR
 // Test_WebchatPoppy_notAllowed verifies that every method refuses a direct identity
 // and a caller without the admin or manager role before any request is sent.
 func Test_WebchatPoppy_notAllowed(t *testing.T) {
-	status := wcpoppy.StatusActive
+	status := pmpoppy.StatusActive
 	blocked := []string{}
 
 	calls := map[string]func(h *serviceHandler, a *auth.AuthIdentity) error{
@@ -93,7 +93,7 @@ func Test_WebchatPoppy_notAllowed(t *testing.T) {
 			return err
 		},
 		"update": func(h *serviceHandler, a *auth.AuthIdentity) error {
-			_, err := h.WebchatPoppyUpdate(context.Background(), a, poppyID, "n", "o", "d", nil, poppySessionFlowID, uuid.Nil, &status, &blocked, wcpoppy.SignInChange{})
+			_, err := h.WebchatPoppyUpdate(context.Background(), a, poppyID, "n", "o", "d", nil, poppySessionFlowID, uuid.Nil, &status, &blocked, pmpoppy.SignInChange{})
 			return err
 		},
 		"delete": func(h *serviceHandler, a *auth.AuthIdentity) error {
@@ -146,10 +146,10 @@ func Test_WebchatPoppyGet(t *testing.T) {
 		name string
 
 		a        *auth.AuthIdentity
-		response *wcpoppy.Poppy
+		response *pmpoppy.Poppy
 		rpcErr   error
 
-		expectRes *wcpoppy.WebhookMessage
+		expectRes *pmpoppy.WebhookMessage
 		expectErr error
 	}{
 		{
@@ -199,7 +199,7 @@ func Test_WebchatPoppyGet(t *testing.T) {
 			ctx := context.Background()
 
 			// the request is always scoped to the customer of the caller
-			mockReq.EXPECT().WebchatV1PoppyGet(ctx, tt.a.CustomerID, poppyID).Return(tt.response, tt.rpcErr)
+			mockReq.EXPECT().PoppyV1PoppyGet(ctx, tt.a.CustomerID, poppyID).Return(tt.response, tt.rpcErr)
 
 			res, err := h.WebchatPoppyGet(ctx, tt.a, poppyID)
 			if tt.expectErr != nil {
@@ -225,26 +225,26 @@ func Test_WebchatPoppyList(t *testing.T) {
 		name string
 
 		token     string
-		responses []*wcpoppy.Poppy
+		responses []*pmpoppy.Poppy
 		rpcErr    error
 
 		expectToken string
-		expectRes   []*wcpoppy.WebhookMessage
+		expectRes   []*pmpoppy.WebhookMessage
 		expectErr   bool
 	}{
 		{
 			name:        "default token and items converted",
 			token:       "",
-			responses:   []*wcpoppy.Poppy{poppyRecord(poppyCustomerID)},
+			responses:   []*pmpoppy.Poppy{poppyRecord(poppyCustomerID)},
 			expectToken: "2026-01-01 00:00:00.000000",
-			expectRes:   []*wcpoppy.WebhookMessage{poppyRecord(poppyCustomerID).ConvertWebhookMessage()},
+			expectRes:   []*pmpoppy.WebhookMessage{poppyRecord(poppyCustomerID).ConvertWebhookMessage()},
 		},
 		{
 			name:        "given token is used and the empty result is an empty list",
 			token:       "2026-02-02 00:00:00.000000",
 			responses:   nil,
 			expectToken: "2026-02-02 00:00:00.000000",
-			expectRes:   []*wcpoppy.WebhookMessage{},
+			expectRes:   []*pmpoppy.WebhookMessage{},
 		},
 		{
 			name:        "request error",
@@ -268,11 +268,11 @@ func Test_WebchatPoppyList(t *testing.T) {
 			}
 
 			// customer scope and the deleted rows are forced by the service
-			filters := map[wcpoppy.Field]any{
-				wcpoppy.FieldCustomerID: poppyCustomerID,
-				wcpoppy.FieldDeleted:    false,
+			filters := map[pmpoppy.Field]any{
+				pmpoppy.FieldCustomerID: poppyCustomerID,
+				pmpoppy.FieldDeleted:    false,
 			}
-			mockReq.EXPECT().WebchatV1PoppyList(ctx, tt.expectToken, uint64(10), filters).Return(tt.responses, tt.rpcErr)
+			mockReq.EXPECT().PoppyV1PoppyList(ctx, tt.expectToken, uint64(10), filters).Return(tt.responses, tt.rpcErr)
 
 			res, err := h.WebchatPoppyList(ctx, a, 10, tt.token)
 			if tt.expectErr {
@@ -380,11 +380,11 @@ func Test_WebchatPoppyCreate(t *testing.T) {
 			}
 
 			if tt.expectCreate {
-				var resp *wcpoppy.Poppy
+				var resp *pmpoppy.Poppy
 				if tt.createErr == nil {
 					resp = poppyRecord(poppyCustomerID)
 				}
-				mockReq.EXPECT().WebchatV1PoppyCreate(ctx, poppyCustomerID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID).Return(resp, tt.createErr)
+				mockReq.EXPECT().PoppyV1PoppyCreate(ctx, poppyCustomerID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID).Return(resp, tt.createErr)
 			}
 
 			res, err := h.WebchatPoppyCreate(ctx, a, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID)
@@ -407,7 +407,7 @@ func Test_WebchatPoppyCreate(t *testing.T) {
 
 func Test_WebchatPoppyUpdate(t *testing.T) {
 	a := poppyAgent(poppyCustomerID, amagent.PermissionCustomerManager)
-	inactive := wcpoppy.StatusInactive
+	inactive := pmpoppy.StatusInactive
 	blocked := []string{"https://agent.example.com/client.json"}
 	empty := []string{}
 
@@ -418,14 +418,14 @@ func Test_WebchatPoppyUpdate(t *testing.T) {
 	tests := []struct {
 		name string
 
-		preRead    *wcpoppy.Poppy
+		preRead    *pmpoppy.Poppy
 		preReadErr error
 
 		sessionFlowID uuid.UUID
 		messageFlowID uuid.UUID
 		flows         map[uuid.UUID]*fmflow.Flow
 
-		status  *wcpoppy.Status
+		status  *pmpoppy.Status
 		blocked *[]string
 
 		expectUpdate bool
@@ -497,7 +497,7 @@ func Test_WebchatPoppyUpdate(t *testing.T) {
 			ctx := context.Background()
 			domains := []string{"example.com"}
 
-			pre := mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(tt.preRead, tt.preReadErr)
+			pre := mockReq.EXPECT().PoppyV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(tt.preRead, tt.preReadErr)
 
 			if tt.preReadErr == nil && tt.preRead.CustomerID == poppyCustomerID && tt.preRead.TMDelete == nil {
 				prev := pre
@@ -513,10 +513,10 @@ func Test_WebchatPoppyUpdate(t *testing.T) {
 			}
 
 			if tt.expectUpdate {
-				mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked, wcpoppy.SignInChange{}).Return(poppyRecord(poppyCustomerID), nil).After(pre)
+				mockReq.EXPECT().PoppyV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked, pmpoppy.SignInChange{}).Return(poppyRecord(poppyCustomerID), nil).After(pre)
 			}
 
-			res, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked, wcpoppy.SignInChange{})
+			res, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", domains, tt.sessionFlowID, tt.messageFlowID, tt.status, tt.blocked, pmpoppy.SignInChange{})
 			if tt.expectErr != nil {
 				if !errors.Is(err, tt.expectErr) {
 					t.Fatalf("Wrong match. expect: %v, got: %v", tt.expectErr, err)
@@ -542,10 +542,10 @@ func Test_WebchatPoppyUpdate_requestError(t *testing.T) {
 	ctx := context.Background()
 	a := poppyAgent(poppyCustomerID, amagent.PermissionCustomerAdmin)
 
-	mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(poppyRecord(poppyCustomerID), nil)
-	mockReq.EXPECT().WebchatV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", []string(nil), uuid.Nil, uuid.Nil, (*wcpoppy.Status)(nil), (*[]string)(nil), wcpoppy.SignInChange{}).Return(nil, serviceerrors.ErrInvalidArgument)
+	mockReq.EXPECT().PoppyV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(poppyRecord(poppyCustomerID), nil)
+	mockReq.EXPECT().PoppyV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "o", "d", []string(nil), uuid.Nil, uuid.Nil, (*pmpoppy.Status)(nil), (*[]string)(nil), pmpoppy.SignInChange{}).Return(nil, serviceerrors.ErrInvalidArgument)
 
-	if _, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", nil, uuid.Nil, uuid.Nil, nil, nil, wcpoppy.SignInChange{}); !errors.Is(err, serviceerrors.ErrInvalidArgument) {
+	if _, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "o", "d", nil, uuid.Nil, uuid.Nil, nil, nil, pmpoppy.SignInChange{}); !errors.Is(err, serviceerrors.ErrInvalidArgument) {
 		t.Errorf("Wrong match. expect: %v, got: %v", serviceerrors.ErrInvalidArgument, err)
 	}
 }
@@ -563,12 +563,12 @@ func Test_WebchatPoppyDelete(t *testing.T) {
 	tests := []struct {
 		name string
 
-		preRead    *wcpoppy.Poppy
+		preRead    *pmpoppy.Poppy
 		preReadErr error
 		deleteErr  error
 
 		expectDelete bool
-		expectRes    *wcpoppy.WebhookMessage
+		expectRes    *pmpoppy.WebhookMessage
 		expectErr    error
 	}{
 		{
@@ -609,13 +609,13 @@ func Test_WebchatPoppyDelete(t *testing.T) {
 			h, mockReq, _ := poppyHandler(mc)
 			ctx := context.Background()
 
-			pre := mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(tt.preRead, tt.preReadErr)
+			pre := mockReq.EXPECT().PoppyV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(tt.preRead, tt.preReadErr)
 			if tt.expectDelete {
-				var resp *wcpoppy.Poppy
+				var resp *pmpoppy.Poppy
 				if tt.deleteErr == nil {
 					resp = deletedRecord
 				}
-				mockReq.EXPECT().WebchatV1PoppyDelete(ctx, poppyCustomerID, poppyID).Return(resp, tt.deleteErr).After(pre)
+				mockReq.EXPECT().PoppyV1PoppyDelete(ctx, poppyCustomerID, poppyID).Return(resp, tt.deleteErr).After(pre)
 			}
 
 			res, err := h.WebchatPoppyDelete(ctx, a, poppyID)
@@ -635,13 +635,13 @@ func Test_WebchatPoppyDelete(t *testing.T) {
 	}
 }
 
-// Test_WebchatPoppy_signInAdmin verifies that the administration calls reach webchat-manager only
+// Test_WebchatPoppy_signInAdmin verifies that the administration calls reach poppy-manager only
 // for a configuration of the customer.
 func Test_WebchatPoppy_signInAdmin(t *testing.T) {
 	a := poppyAgent(poppyCustomerID, amagent.PermissionCustomerManager)
 	ctx := context.Background()
 
-	for name, record := range map[string]*wcpoppy.Poppy{
+	for name, record := range map[string]*pmpoppy.Poppy{
 		"own":              poppyRecord(poppyCustomerID),
 		"another customer": poppyRecord(poppyOtherCustomerID),
 	} {
@@ -650,10 +650,10 @@ func Test_WebchatPoppy_signInAdmin(t *testing.T) {
 			h, mockReq, _ := poppyHandler(mc)
 			own := record.CustomerID == poppyCustomerID
 
-			mockReq.EXPECT().WebchatV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(record, nil).Times(2)
+			mockReq.EXPECT().PoppyV1PoppyGet(ctx, poppyCustomerID, poppyID).Return(record, nil).Times(2)
 			if own {
-				mockReq.EXPECT().WebchatV1PoppySigningKeyRotate(ctx, poppyCustomerID, poppyID, true).Return(&wcsignin.KeyRotation{KID: "k"}, nil)
-				mockReq.EXPECT().WebchatV1PoppyGrantsRevoke(ctx, poppyCustomerID, poppyID).Return(&wcsignin.GrantsRevocation{Revoked: 2}, nil)
+				mockReq.EXPECT().PoppyV1PoppySigningKeyRotate(ctx, poppyCustomerID, poppyID, true).Return(&pmsignin.KeyRotation{KID: "k"}, nil)
+				mockReq.EXPECT().PoppyV1PoppyGrantsRevoke(ctx, poppyCustomerID, poppyID).Return(&pmsignin.GrantsRevocation{Revoked: 2}, nil)
 			}
 
 			rotation, errRotate := h.WebchatPoppySigningKeyRotate(ctx, a, poppyID, true)

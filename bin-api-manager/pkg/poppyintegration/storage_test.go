@@ -3,8 +3,6 @@ package poppyintegration
 import (
 	"context"
 	"database/sql"
-	"fmt"
-	"os"
 	"testing"
 
 	gomock "go.uber.org/mock/gomock"
@@ -55,32 +53,7 @@ var (
 		schemaDir: "../../../bin-poppy-manager/scripts/database_scripts_test",
 		start:     startPoppyStorage,
 	}
-
-	current storageBackend // the storage the scenarios run against
 )
-
-// onlyOnce skips the second run of a test that builds both storages itself.
-func onlyOnce(t *testing.T) {
-	t.Helper()
-
-	if current.name != webchatStorage.name {
-		t.Skip("runs both storages itself")
-	}
-}
-
-// TestMain runs the tests of the package once per storage.
-func TestMain(m *testing.M) {
-	code := 0
-	for _, backend := range []storageBackend{webchatStorage, poppyStorage} {
-		current = backend
-		fmt.Printf("=== storage: %s\n", backend.name)
-		if res := m.Run(); res != 0 {
-			code = res
-		}
-	}
-
-	os.Exit(code)
-}
 
 func startWebchatStorage(t *testing.T, db *sql.DB, redisAddr string, verified func() bool) *storageService {
 	t.Helper()

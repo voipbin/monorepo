@@ -9,7 +9,7 @@ import (
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	"monorepo/bin-common-handler/pkg/requesthandler"
-	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
@@ -28,8 +28,8 @@ func isPoppyNotFound(err error) bool {
 // poppyPublicState is the gate of the public Poppy routes. It returns the public state of the poppy
 // only when the configuration may be answered; every other case, whatever the reason, is
 // serviceerrors.ErrNotFound so that the routes answer one and the same 404.
-func (h *serviceHandler) poppyPublicState(ctx context.Context, poppyID string) (*wcpoppy.PublicState, error) {
-	id, ok := wcpoppy.ParsePublicID(poppyID)
+func (h *serviceHandler) poppyPublicState(ctx context.Context, poppyID string) (*pmpoppy.PublicState, error) {
+	id, ok := pmpoppy.ParsePublicID(poppyID)
 	if !ok {
 		return nil, serviceerrors.ErrNotFound
 	}
@@ -39,7 +39,7 @@ func (h *serviceHandler) poppyPublicState(ctx context.Context, poppyID string) (
 		"poppy_id": id,
 	})
 
-	state, err := h.reqHandler.WebchatV1PoppyPublicState(ctx, id)
+	state, err := h.reqHandler.PoppyV1PoppyPublicState(ctx, id)
 	if err != nil {
 		if isPoppyNotFound(err) {
 			return nil, serviceerrors.ErrNotFound
@@ -67,9 +67,9 @@ func (h *serviceHandler) poppyPublicState(ctx context.Context, poppyID string) (
 
 // PoppyPublicDocuments returns the documents of one domain of the active poppy of the id. It does
 // not look at the domain check, because a domain passes it only once it serves these documents.
-func (h *serviceHandler) PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*wcpoppy.Documents, error) {
+func (h *serviceHandler) PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*pmpoppy.Documents, error) {
 	// like the conversation routes, the call does not end with the request; the RPC timeout applies
-	res, err := h.reqHandler.WebchatV1PoppyPublicDocuments(context.WithoutCancel(ctx), id, domain)
+	res, err := h.reqHandler.PoppyV1PoppyPublicDocuments(context.WithoutCancel(ctx), id, domain)
 	if err != nil {
 		if isPoppyNotFound(err) {
 			return nil, serviceerrors.ErrNotFound
@@ -111,7 +111,7 @@ func (h *serviceHandler) PoppyPublicMetadataGet(ctx context.Context, poppyID str
 
 	// an issuer without a signing key can not answer a sign-in. A failed call is an error, so that
 	// a temporary problem is never answered as a company without sign-in.
-	keys, err := h.reqHandler.WebchatV1PoppyKeyList(ctx, state.Poppy.ID)
+	keys, err := h.reqHandler.PoppyV1PoppyKeyList(ctx, state.Poppy.ID)
 	if err != nil {
 		return nil, err
 	}

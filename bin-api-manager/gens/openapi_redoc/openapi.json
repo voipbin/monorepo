@@ -4692,7 +4692,7 @@
                         "result": {
                           "type": "array",
                           "items": {
-                            "$ref": "#/components/schemas/WebchatManagerPoppy"
+                            "$ref": "#/components/schemas/PoppyManagerPoppy"
                           }
                         }
                       }
@@ -4780,7 +4780,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppy"
+                  "$ref": "#/components/schemas/PoppyManagerPoppy"
                 }
               }
             }
@@ -4831,7 +4831,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppy"
+                  "$ref": "#/components/schemas/PoppyManagerPoppy"
                 }
               }
             }
@@ -4916,7 +4916,7 @@
                     "example": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
                   },
                   "status": {
-                    "$ref": "#/components/schemas/WebchatManagerPoppyStatus",
+                    "$ref": "#/components/schemas/PoppyManagerPoppyStatus",
                     "description": "Optional. Omitting it or sending `null` keeps the stored status. `inactive` hides the configuration from the public routes."
                   },
                   "blocked_client_ids": {
@@ -4941,7 +4941,7 @@
                     "type": "array",
                     "description": "Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list.",
                     "items": {
-                      "$ref": "#/components/schemas/WebchatManagerPoppyScope"
+                      "$ref": "#/components/schemas/PoppyManagerPoppyScope"
                     }
                   },
                   "sign_in_daily_send_limit": {
@@ -4963,7 +4963,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppy"
+                  "$ref": "#/components/schemas/PoppyManagerPoppy"
                 }
               }
             }
@@ -5009,7 +5009,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppy"
+                  "$ref": "#/components/schemas/PoppyManagerPoppy"
                 }
               }
             }
@@ -5075,7 +5075,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppySigningKeyRotation"
+                  "$ref": "#/components/schemas/PoppyManagerPoppySigningKeyRotation"
                 }
               }
             }
@@ -5126,7 +5126,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppyGrantsRevocation"
+                  "$ref": "#/components/schemas/PoppyManagerPoppyGrantsRevocation"
                 }
               }
             }
@@ -5185,7 +5185,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/WebchatManagerPoppyDocuments"
+                  "$ref": "#/components/schemas/PoppyManagerPoppyDocuments"
                 }
               }
             }
@@ -31367,7 +31367,7 @@
           "session_idle_timeout"
         ]
       },
-      "WebchatManagerPoppyStatus": {
+      "PoppyManagerPoppyStatus": {
         "type": "string",
         "description": "The status of the poppy configuration. `inactive` hides it from the public routes.",
         "enum": [
@@ -31375,12 +31375,12 @@
           "inactive"
         ],
         "x-enum-varnames": [
-          "WebchatManagerPoppyStatusActive",
-          "WebchatManagerPoppyStatusInactive"
+          "PoppyManagerPoppyStatusActive",
+          "PoppyManagerPoppyStatusInactive"
         ],
         "example": "active"
       },
-      "WebchatManagerPoppyDomainStatus": {
+      "PoppyManagerPoppyDomainStatus": {
         "type": "string",
         "description": "The result of the last domain check. A change of `domains` resets it to `unverified`.",
         "enum": [
@@ -31389,13 +31389,13 @@
           "failed"
         ],
         "x-enum-varnames": [
-          "WebchatManagerPoppyDomainStatusUnverified",
-          "WebchatManagerPoppyDomainStatusVerified",
-          "WebchatManagerPoppyDomainStatusFailed"
+          "PoppyManagerPoppyDomainStatusUnverified",
+          "PoppyManagerPoppyDomainStatusVerified",
+          "PoppyManagerPoppyDomainStatusFailed"
         ],
         "example": "unverified"
       },
-      "WebchatManagerPoppyDocuments": {
+      "PoppyManagerPoppyDocuments": {
         "type": "object",
         "description": "The two documents a customer publishes on one domain of a poppy. Each value is the exact text to publish.",
         "required": [
@@ -31421,7 +31421,7 @@
           }
         }
       },
-      "WebchatManagerPoppyScope": {
+      "PoppyManagerPoppyScope": {
         "type": "object",
         "description": "One permission a personal agent can ask the user for at sign-in.",
         "properties": {
@@ -31442,7 +31442,7 @@
               "low"
             ],
             "x-enum-varnames": [
-              "WebchatManagerPoppyScopeRiskLow"
+              "PoppyManagerPoppyScopeRiskLow"
             ],
             "x-go-type": "string",
             "example": "low"
@@ -31481,7 +31481,7 @@
           "scope_hints"
         ]
       },
-      "WebchatManagerPoppySigningKeyRotation": {
+      "PoppyManagerPoppySigningKeyRotation": {
         "type": "object",
         "description": "The result of a signing key rotation.",
         "properties": {
@@ -31495,7 +31495,7 @@
           "kid"
         ]
       },
-      "WebchatManagerPoppyGrantsRevocation": {
+      "PoppyManagerPoppyGrantsRevocation": {
         "type": "object",
         "description": "The result of revoking the sign-ins of a poppy.",
         "properties": {
@@ -31510,7 +31510,7 @@
           "revoked"
         ]
       },
-      "WebchatManagerPoppy": {
+      "PoppyManagerPoppy": {
         "type": "object",
         "description": "A customer's Poppy (Personal Agent Protocol) configuration: one company and one issuer.",
         "properties": {
@@ -31534,7 +31534,7 @@
             "example": "Acme support agent access"
           },
           "status": {
-            "$ref": "#/components/schemas/WebchatManagerPoppyStatus"
+            "$ref": "#/components/schemas/PoppyManagerPoppyStatus"
           },
           "organization_name": {
             "type": "string",
@@ -31569,7 +31569,7 @@
             "example": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
           },
           "domain_status": {
-            "$ref": "#/components/schemas/WebchatManagerPoppyDomainStatus"
+            "$ref": "#/components/schemas/PoppyManagerPoppyDomainStatus"
           },
           "tm_domain_check": {
             "type": "string",
@@ -31600,7 +31600,7 @@
             "type": "array",
             "description": "Scopes a personal agent can ask for. Always an array.",
             "items": {
-              "$ref": "#/components/schemas/WebchatManagerPoppyScope"
+              "$ref": "#/components/schemas/PoppyManagerPoppyScope"
             }
           },
           "sign_in_daily_send_limit": {

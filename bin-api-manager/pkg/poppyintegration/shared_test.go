@@ -20,10 +20,11 @@ import (
 
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 )
 
-// Both services work on the same tables and Redis keys until the callers have moved and the tables are
-// copied. The tests here run them on one database and one Redis.
+// Both services work on the same tables and Redis keys until the tables are copied. The tests here run them on one database and one Redis.
 
 type sharedStorage struct {
 	client requesthandler.RequestHandler
@@ -65,12 +66,39 @@ func newSharedStorage(t *testing.T, webchatVerified func() bool) (*sharedStorage
 	return s, execute
 }
 
+// createOldPoppy is createPoppy with the old service: the shared tests prove that the new service reads
+// and continues what the old one wrote.
+func createOldPoppy(t *testing.T, client requesthandler.RequestHandler, customerID uuid.UUID, sourceNumber string) uuid.UUID {
+	t.Helper()
+	ctx := context.Background()
+
+	p, err := client.WebchatV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	if err != nil {
+		t.Fatalf("could not create the poppy. err: %v", err)
+	}
+
+	personal, enabled := true, true
+	scopes := []wcpoppy.Scope{
+		{Name: scopeRead, Description: "Read orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesNone, PersonalData: &personal}},
+		{Name: scopeCancel, Description: "Cancel orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesReversible, PersonalData: &personal}},
+	}
+	change := wcpoppy.SignInChange{Enabled: &enabled, SourceNumber: &sourceNumber, Scopes: &scopes}
+	if _, err := client.WebchatV1PoppyUpdate(ctx, customerID, p.ID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, nil, nil, change); err != nil {
+		t.Fatalf("could not turn sign-in on. err: %v", err)
+	}
+
+	if _, err := client.WebchatV1PoppyDomainCheck(ctx, customerID, p.ID); err != nil {
+		t.Fatalf("could not check the domain. err: %v", err)
+	}
+
+	return p.ID
+}
+
 // Test_shared_signingKey: the key the old service created signs in the new one.
 func Test_shared_signingKey(t *testing.T) {
-	onlyOnce(t)
 	ctx := context.Background()
 	s, _ := newSharedStorage(t, func() bool { return true })
-	s.poppyID = createPoppy(t, s.client, s.customerID, "+15555200003")
+	s.poppyID = createOldPoppy(t, s.client, s.customerID, "+15555200003")
 
 	keys, err := s.client.WebchatV1PoppyKeyList(ctx, s.poppyID)
 	if err != nil || len(keys) != 1 {
@@ -114,7 +142,6 @@ func Test_shared_signingKey(t *testing.T) {
 // Test_shared_documents: the domain check compares the published documents with the generated ones, so
 // both services have to generate the same bytes.
 func Test_shared_documents(t *testing.T) {
-	onlyOnce(t)
 	ctx := context.Background()
 	s, _ := newSharedStorage(t, func() bool { return true })
 
@@ -122,7 +149,7 @@ func Test_shared_documents(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			var id uuid.UUID
 			if signIn {
-				id = createPoppy(t, s.client, s.customerID, "+15555200004")
+				id = createOldPoppy(t, s.client, s.customerID, "+15555200004")
 			} else {
 				p, err := s.client.WebchatV1PoppyCreate(ctx, s.customerID, "Plain", "Plain Inc", "Helps", []string{domain}, uuid.Nil, uuid.Nil)
 				if err != nil {
@@ -149,7 +176,6 @@ func Test_shared_documents(t *testing.T) {
 // Test_shared_domainCheck: both run the periodic check on the same row. The old one reads it first and
 // finishes last with another result: its write is dropped, because the row changed in between.
 func Test_shared_domainCheck(t *testing.T) {
-	onlyOnce(t)
 	ctx := context.Background()
 
 	var s *sharedStorage
@@ -161,7 +187,7 @@ func Test_shared_domainCheck(t *testing.T) {
 		s.poppy.domainCheckRun(ctx) // the other service runs while this check is under way
 		return false
 	})
-	s.poppyID = createPoppy(t, s.client, s.customerID, "+15555200005")
+	s.poppyID = createOldPoppy(t, s.client, s.customerID, "+15555200005")
 	if n := execute("UPDATE webchat_poppies SET tm_domain_check = '2020-01-01 00:00:00.000000'"); n != 1 {
 		t.Fatalf("could not make the configuration due. rows: %d", n)
 	}
@@ -180,10 +206,9 @@ func Test_shared_domainCheck(t *testing.T) {
 
 // Test_shared_cleanup: both remove the ended sign-in items of the same tables.
 func Test_shared_cleanup(t *testing.T) {
-	onlyOnce(t)
 	ctx := context.Background()
 	s, execute := newSharedStorage(t, func() bool { return true })
-	s.poppyID = createPoppy(t, s.client, s.customerID, "+15555200006")
+	s.poppyID = createOldPoppy(t, s.client, s.customerID, "+15555200006")
 
 	create := func() {
 		if _, err := s.client.WebchatV1PoppyDeviceCodeCreate(ctx, s.poppyID, "https://localhost/agent.json", []string{scopeRead}); err != nil {
@@ -224,7 +249,6 @@ var regComposeEnv = regexp.MustCompile(`(?m)^\s*- ([A-Z_]+)=(.*)$`)
 // Test_shared_composeEnvironment: the two stacks have to run with the same Poppy settings, or one service
 // writes a failed domain check or can not read the keys of the other.
 func Test_shared_composeEnvironment(t *testing.T) {
-	onlyOnce(t)
 
 	read := func(service string) map[string]string {
 		raw, err := os.ReadFile(filepath.Join("..", "..", "..", service, "komodo", "docker-compose.yml"))
@@ -252,7 +276,6 @@ func Test_shared_composeEnvironment(t *testing.T) {
 
 // Test_shared_testSchema: the tests of both services run on the same definition of the tables.
 func Test_shared_testSchema(t *testing.T) {
-	onlyOnce(t)
 
 	for _, name := range []string{"poppies.sql", "poppy_sign_in.sql"} {
 		old, errOld := os.ReadFile(filepath.Join(webchatStorage.schemaDir, name))
