@@ -91,6 +91,21 @@ func (mr *MockDBHandlerMockRecorder) AccountGet(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AccountGet", reflect.TypeOf((*MockDBHandler)(nil).AccountGet), ctx, id)
 }
 
+// AccountGetFromDB mocks base method.
+func (m *MockDBHandler) AccountGetFromDB(ctx context.Context, id uuid.UUID) (*account.Account, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AccountGetFromDB", ctx, id)
+	ret0, _ := ret[0].(*account.Account)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// AccountGetFromDB indicates an expected call of AccountGetFromDB.
+func (mr *MockDBHandlerMockRecorder) AccountGetFromDB(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AccountGetFromDB", reflect.TypeOf((*MockDBHandler)(nil).AccountGetFromDB), ctx, id)
+}
+
 // AccountList mocks base method.
 func (m *MockDBHandler) AccountList(arg0 context.Context, arg1 uint64, arg2 string, arg3 map[account.Field]any) ([]*account.Account, error) {
 	m.ctrl.T.Helper()

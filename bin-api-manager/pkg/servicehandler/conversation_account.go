@@ -29,7 +29,7 @@ func (h *serviceHandler) conversationAccountGet(ctx context.Context, conversatio
 		log.Errorf("Could not get the conversation info. err: %v", err)
 		return nil, err
 	}
-	log.WithField("conversation", res).Debug("Received result.")
+	log.Debug("Received result.")
 
 	return res, nil
 }

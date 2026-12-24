@@ -5230,10 +5230,11 @@ components:
 
     ConversationManagerAccountProviderData:
       type: object
-      writeOnly: true
       description: >
-        Platform-specific provider configuration. Write-only — never returned in GET responses or
-        webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.
+        Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and
+        webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only.
+        On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it.
+        For other account types a `PUT` replaces the whole object.
       properties:
         phone_number_id:
           type: string
@@ -5243,12 +5244,15 @@ components:
           example: "1234567890123456"
         app_secret:
           type: string
+          writeOnly: true
           description: >
             The Meta app secret for your WhatsApp Business App. Used to validate the
-            X-Hub-Signature-256 header on inbound webhook requests from Meta.
+            X-Hub-Signature-256 header on inbound webhook requests from Meta. Write-only. Inbound webhooks are
+            rejected while it is not set.
           example: "abc123def456...redacted..."
         sender_key:
           type: string
+          writeOnly: true
           description: >
             The sender profile key of the KakaoTalk channel (type `kakaotalk`), 1 to 64 characters. The webhook
             payload carries it and it is compared with this value.

@@ -689,7 +689,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">type</span></code> (enum string): The messaging platform type. See <a class="reference internal" href="#conversation-struct-account-type"><span class="std std-ref">Type</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (string): A human-readable name for this conversation account.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">detail</span></code> (string): Additional description or notes about this account.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object): Provider-specific configuration set at creation time. Omitted if not set. For WhatsApp accounts, contains <code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> and <code class="docutils literal notranslate"><span class="pre">app_secret</span></code>. See <a class="reference internal" href="#conversation-struct-account-whatsapp"><span class="std std-ref">WhatsApp Account Fields</span></a>. For KakaoTalk accounts it is write-only and is never returned. See <a class="reference internal" href="#conversation-struct-account-kakaotalk"><span class="std std-ref">KakaoTalk Account Fields</span></a>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object): Provider-specific configuration. Omitted if not set. In responses and webhook payloads it carries only the <code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> of a WhatsApp account; every other key is write-only. See <a class="reference internal" href="#conversation-struct-account-whatsapp"><span class="std std-ref">WhatsApp Account Fields</span></a>. For KakaoTalk accounts it is write-only and is never returned. See <a class="reference internal" href="#conversation-struct-account-kakaotalk"><span class="std std-ref">KakaoTalk Account Fields</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> (UUID): The flow to execute when a message is received on this account. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>. Set to <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> if no flow is assigned.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (string, ISO 8601): Timestamp when this account was created.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp of the last update to this account.</p></li>
@@ -746,7 +746,7 @@
 <tr class="row-even"><td><p>whatsapp</p></td>
 <td><p>Webhook verify token.</p></td>
 <td><p>Meta system user access token.</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> and <code class="docutils literal notranslate"><span class="pre">app_secret</span></code>.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code>, <code class="docutils literal notranslate"><span class="pre">app_secret</span></code> (write-only).</p></td>
 </tr>
 <tr class="row-odd"><td><p>kakaotalk</p></td>
 <td><p>Secret path segment of the webhook URL.</p></td>
@@ -760,19 +760,20 @@
 <section id="whatsapp-account-fields">
 <span id="conversation-struct-account-whatsapp"></span><h2>WhatsApp Account Fields<a class="headerlink" href="#whatsapp-account-fields" title="Link to this heading">¶</a></h2>
 <p>When creating a <code class="docutils literal notranslate"><span class="pre">whatsapp</span></code> account, the following fields are required in addition to <code class="docutils literal notranslate"><span class="pre">name</span></code>, <code class="docutils literal notranslate"><span class="pre">detail</span></code>, and <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code>.</p>
-<ul class="simple">
+<ul>
 <li><p><code class="docutils literal notranslate"><span class="pre">token</span></code> (string, write-only): The Meta system user access token. Used as the Bearer token when calling the Meta Cloud API to send outbound messages. Never returned in API responses.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">secret</span></code> (string, write-only): The webhook verify token. Echoed back verbatim during the Meta hub challenge (<code class="docutils literal notranslate"><span class="pre">GET</span></code> request from Meta to your webhook URL). Never returned in API responses.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object): WhatsApp-specific configuration. Returned in <code class="docutils literal notranslate"><span class="pre">GET</span></code> responses. Contains the following keys:</p>
-<ul>
+<li><p><code class="docutils literal notranslate"><span class="pre">provider_data</span></code> (object): WhatsApp-specific configuration. Contains the following keys:</p>
+<ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> (string): The Meta phone number ID associated with your WhatsApp Business phone number. Found in Meta Business Manager under <strong>WhatsApp → Phone numbers</strong>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">app_secret</span></code> (string): The Meta app secret. Used to validate the <code class="docutils literal notranslate"><span class="pre">X-Hub-Signature-256</span></code> header on inbound webhook requests.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">app_secret</span></code> (string, write-only): The Meta app secret. Used to validate the <code class="docutils literal notranslate"><span class="pre">X-Hub-Signature-256</span></code> header on inbound webhook requests. Never returned in API responses. Inbound webhooks are rejected while it is not set.</p></li>
 </ul>
+<p>In a <code class="docutils literal notranslate"><span class="pre">PUT</span></code> request, a key that you omit keeps its stored value and a key that you send as an empty string is removed. For example, <code class="docutils literal notranslate"><span class="pre">{&quot;provider_data&quot;:</span> <span class="pre">{&quot;app_secret&quot;:</span> <span class="pre">&quot;&lt;NEW_META_APP_SECRET&gt;&quot;}}</span></code> changes only the app secret. A request that removes <code class="docutils literal notranslate"><span class="pre">phone_number_id</span></code> is rejected and the account is not changed.</p>
 </li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code class="docutils literal notranslate"><span class="pre">token</span></code> and <code class="docutils literal notranslate"><span class="pre">secret</span></code> are <strong>write-only</strong>. They are accepted on <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversation_accounts</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversation_accounts/{id}</span></code> but are <strong>never included</strong> in <code class="docutils literal notranslate"><span class="pre">GET</span></code> responses or webhook payloads. <code class="docutils literal notranslate"><span class="pre">provider_data</span></code> is readable and returned in <code class="docutils literal notranslate"><span class="pre">GET</span></code> responses.</p>
+<p><code class="docutils literal notranslate"><span class="pre">token</span></code>, <code class="docutils literal notranslate"><span class="pre">secret</span></code> and <code class="docutils literal notranslate"><span class="pre">provider_data.app_secret</span></code> are <strong>write-only</strong>. They are accepted on <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversation_accounts</span></code> and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/conversation_accounts/{id}</span></code> but are <strong>never included</strong> in responses or webhook payloads. <code class="docutils literal notranslate"><span class="pre">provider_data.phone_number_id</span></code> is returned.</p>
 </div>
 </section>
 <section id="whatsapp-webhook-url">
@@ -862,8 +863,7 @@
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;WhatsApp Customer Support&quot;</span><span class="p">,</span>
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;WhatsApp Business account via Meta Cloud API&quot;</span><span class="p">,</span>
     <span class="s2">&quot;provider_data&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;phone_number_id&quot;</span><span class="p">:</span> <span class="s2">&quot;123456789012345&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;app_secret&quot;</span><span class="p">:</span> <span class="s2">&quot;abcdef1234567890abcdef1234567890&quot;</span>
+        <span class="s2">&quot;phone_number_id&quot;</span><span class="p">:</span> <span class="s2">&quot;123456789012345&quot;</span>
     <span class="p">},</span>
     <span class="s2">&quot;message_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:00:00.000000Z&quot;</span><span class="p">,</span>

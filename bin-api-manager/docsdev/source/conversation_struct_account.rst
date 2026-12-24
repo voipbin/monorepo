@@ -28,7 +28,7 @@ Account
 * ``type`` (enum string): The messaging platform type. See :ref:`Type <conversation-struct-account-type>`.
 * ``name`` (string): A human-readable name for this conversation account.
 * ``detail`` (string): Additional description or notes about this account.
-* ``provider_data`` (object): Provider-specific configuration set at creation time. Omitted if not set. For WhatsApp accounts, contains ``phone_number_id`` and ``app_secret``. See :ref:`WhatsApp Account Fields <conversation-struct-account-whatsapp>`. For KakaoTalk accounts it is write-only and is never returned. See :ref:`KakaoTalk Account Fields <conversation-struct-account-kakaotalk>`.
+* ``provider_data`` (object): Provider-specific configuration. Omitted if not set. In responses and webhook payloads it carries only the ``phone_number_id`` of a WhatsApp account; every other key is write-only. See :ref:`WhatsApp Account Fields <conversation-struct-account-whatsapp>`. For KakaoTalk accounts it is write-only and is never returned. See :ref:`KakaoTalk Account Fields <conversation-struct-account-kakaotalk>`.
 * ``message_flow_id`` (UUID): The flow to execute when a message is received on this account. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no flow is assigned.
 * ``tm_create`` (string, ISO 8601): Timestamp when this account was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to this account.
@@ -57,7 +57,7 @@ Type      ``secret`` (write-only)                          ``token`` (write-only
 ========= ================================================ ================================================ ================================================
 line      Channel secret.                                  Channel access token.                            Not used.
 sms       Not used.                                        Not used.                                        Not used.
-whatsapp  Webhook verify token.                            Meta system user access token.                   ``phone_number_id`` and ``app_secret``.
+whatsapp  Webhook verify token.                            Meta system user access token.                   ``phone_number_id``, ``app_secret`` (write-only).
 kakaotalk Secret path segment of the webhook URL.          API key of the counseling talk provider.         ``sender_key`` (write-only).
 ========= ================================================ ================================================ ================================================
 
@@ -70,14 +70,16 @@ When creating a ``whatsapp`` account, the following fields are required in addit
 
 * ``token`` (string, write-only): The Meta system user access token. Used as the Bearer token when calling the Meta Cloud API to send outbound messages. Never returned in API responses.
 * ``secret`` (string, write-only): The webhook verify token. Echoed back verbatim during the Meta hub challenge (``GET`` request from Meta to your webhook URL). Never returned in API responses.
-* ``provider_data`` (object): WhatsApp-specific configuration. Returned in ``GET`` responses. Contains the following keys:
+* ``provider_data`` (object): WhatsApp-specific configuration. Contains the following keys:
 
   * ``phone_number_id`` (string): The Meta phone number ID associated with your WhatsApp Business phone number. Found in Meta Business Manager under **WhatsApp → Phone numbers**.
-  * ``app_secret`` (string): The Meta app secret. Used to validate the ``X-Hub-Signature-256`` header on inbound webhook requests.
+  * ``app_secret`` (string, write-only): The Meta app secret. Used to validate the ``X-Hub-Signature-256`` header on inbound webhook requests. Never returned in API responses. Inbound webhooks are rejected while it is not set.
+
+  In a ``PUT`` request, a key that you omit keeps its stored value and a key that you send as an empty string is removed. For example, ``{"provider_data": {"app_secret": "<NEW_META_APP_SECRET>"}}`` changes only the app secret. A request that removes ``phone_number_id`` is rejected and the account is not changed.
 
 .. note::
 
-   ``token`` and ``secret`` are **write-only**. They are accepted on ``POST /conversation_accounts`` and ``PUT /conversation_accounts/{id}`` but are **never included** in ``GET`` responses or webhook payloads. ``provider_data`` is readable and returned in ``GET`` responses.
+   ``token``, ``secret`` and ``provider_data.app_secret`` are **write-only**. They are accepted on ``POST /conversation_accounts`` and ``PUT /conversation_accounts/{id}`` but are **never included** in responses or webhook payloads. ``provider_data.phone_number_id`` is returned.
 
 .. _conversation-struct-account-whatsapp-webhook:
 
@@ -186,8 +188,7 @@ WhatsApp account (with ``provider_data``):
         "name": "WhatsApp Customer Support",
         "detail": "WhatsApp Business account via Meta Cloud API",
         "provider_data": {
-            "phone_number_id": "123456789012345",
-            "app_secret": "abcdef1234567890abcdef1234567890"
+            "phone_number_id": "123456789012345"
         },
         "message_flow_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
         "tm_create": "2024-03-01T10:00:00.000000Z",

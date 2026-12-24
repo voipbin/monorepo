@@ -11887,7 +11887,7 @@
       },
       "put": {
         "summary": "Update a conversation account",
-        "description": "Updates the details of the conversation account specified by ID.",
+        "description": "Updates the details of the conversation account specified by ID. Only the sent fields change. In the `provider_data` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. A request that would leave a WhatsApp account without `phone_number_id` is rejected and nothing changes. For other account types `provider_data` is replaced as a whole.\n",
         "tags": [
           "Conversation"
         ],
@@ -34267,8 +34267,7 @@
       },
       "ConversationManagerAccountProviderData": {
         "type": "object",
-        "writeOnly": true,
-        "description": "Platform-specific provider configuration. Write-only — never returned in GET responses or webhook payloads. Used for WhatsApp and KakaoTalk accounts. A PUT replaces the whole object.\n",
+        "description": "Platform-specific provider configuration. Used for WhatsApp and KakaoTalk accounts. Responses and webhook payloads carry only the `phone_number_id` of a WhatsApp account. Every other key is write-only. On a `PUT` of a WhatsApp account an omitted key keeps the stored value and an empty string removes it. For other account types a `PUT` replaces the whole object.\n",
         "properties": {
           "phone_number_id": {
             "type": "string",
@@ -34277,11 +34276,13 @@
           },
           "app_secret": {
             "type": "string",
-            "description": "The Meta app secret for your WhatsApp Business App. Used to validate the X-Hub-Signature-256 header on inbound webhook requests from Meta.\n",
+            "writeOnly": true,
+            "description": "The Meta app secret for your WhatsApp Business App. Used to validate the X-Hub-Signature-256 header on inbound webhook requests from Meta. Write-only. Inbound webhooks are rejected while it is not set.\n",
             "example": "abc123def456...redacted..."
           },
           "sender_key": {
             "type": "string",
+            "writeOnly": true,
             "description": "The sender profile key of the KakaoTalk channel (type `kakaotalk`), 1 to 64 characters. The webhook payload carries it and it is compared with this value.\n",
             "example": "a1b2c3d4e5f6...redacted..."
           }

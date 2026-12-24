@@ -18,7 +18,7 @@ func TestConvertWebhookMessage(t *testing.T) {
 		expectProviderData json.RawMessage
 	}{
 		{
-			name: "forwards provider_data",
+			name: "keeps only the listed provider_data keys",
 
 			account: &Account{
 				Type:         TypeWhatsApp,
@@ -26,7 +26,7 @@ func TestConvertWebhookMessage(t *testing.T) {
 				ProviderData: json.RawMessage(`{"phone_number_id":"12345","app_secret":"s3cr3t"}`),
 			},
 
-			expectProviderData: json.RawMessage(`{"phone_number_id":"12345","app_secret":"s3cr3t"}`),
+			expectProviderData: json.RawMessage(`{"phone_number_id":"12345"}`),
 		},
 		{
 			name: "nil provider_data stays nil",
@@ -178,5 +178,46 @@ func Test_WebhookMessage_CreateWebhookEvent(t *testing.T) {
 	// the subscription address is the account id
 	if res := ac.ConvertWebhookMessage().EventSubscriptionID(); res != ac.ID.String() {
 		t.Errorf("Wrong subscription id. expect: %s, got: %s", ac.ID, res)
+	}
+}
+
+func Test_ConvertWebhookMessage_providerData(t *testing.T) {
+	tests := []struct {
+		name string
+
+		accountType  Type
+		providerData json.RawMessage
+
+		expectRes json.RawMessage
+	}{
+		{"whatsapp", TypeWhatsApp, json.RawMessage(`{"phone_number_id":"1","app_secret":"fake-app-secret"}`), json.RawMessage(`{"phone_number_id":"1"}`)},
+		{"whatsapp unknown key is hidden", TypeWhatsApp, json.RawMessage(`{"phone_number_id":"1","new_key":"v","App_Secret":"fake-app-secret"}`), json.RawMessage(`{"phone_number_id":"1"}`)},
+		{"whatsapp only hidden keys", TypeWhatsApp, json.RawMessage(`{"app_secret":"fake-app-secret"}`), json.RawMessage(`{}`)},
+		{"whatsapp stored null", TypeWhatsApp, json.RawMessage(`null`), json.RawMessage(`null`)},
+		{"whatsapp not an object", TypeWhatsApp, json.RawMessage(`"fake-app-secret"`), nil},
+		{"whatsapp array", TypeWhatsApp, json.RawMessage(`[{"app_secret":"fake-app-secret"}]`), nil},
+		{"line stored null", TypeLine, json.RawMessage(`null`), json.RawMessage(`null`)},
+		{"line object", TypeLine, json.RawMessage(`{"phone_number_id":"1","app_secret":"fake-app-secret"}`), json.RawMessage(`{}`)},
+		{"sms object", TypeSMS, json.RawMessage(`{"app_secret":"fake-app-secret"}`), json.RawMessage(`{}`)},
+		{"unknown type object", Type("new"), json.RawMessage(`{"app_secret":"fake-app-secret"}`), json.RawMessage(`{}`)},
+		{"kakaotalk", TypeKakaoTalk, json.RawMessage(`{"sender_key":"fake-sender-key"}`), nil},
+		{"empty", TypeWhatsApp, nil, nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ac := &Account{Type: tt.accountType, ProviderData: tt.providerData}
+
+			res := ac.ConvertWebhookMessage()
+			if !bytes.Equal(res.ProviderData, tt.expectRes) {
+				t.Errorf("Wrong match. expect: %s, got: %s", tt.expectRes, res.ProviderData)
+			}
+
+			// converting the received message again gives the same result
+			again := (&Account{Type: tt.accountType, ProviderData: res.ProviderData}).ConvertWebhookMessage()
+			if !bytes.Equal(again.ProviderData, tt.expectRes) {
+				t.Errorf("Wrong second conversion. expect: %s, got: %s", tt.expectRes, again.ProviderData)
+			}
+		})
 	}
 }

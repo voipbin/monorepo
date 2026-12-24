@@ -70,12 +70,40 @@ func (h *WebhookMessage) CreateWebhookEvent() ([]byte, error) {
 	return m, nil
 }
 
+// webhookProviderDataKeys lists, per account type, the provider_data keys that are returned.
+// Every other key is a write-only value, so a new key stays hidden until it is added here.
+var webhookProviderDataKeys = map[Type][]string{
+	TypeWhatsApp: {"phone_number_id"},
+}
+
 // webhookProviderData returns the provider_data for the customer-facing message.
-// The KakaoTalk provider_data holds the dealer sender profile key, which is a credential, so it is dropped.
+// The KakaoTalk provider_data is dropped as a whole, because it holds only the dealer sender profile key.
 func (h *Account) webhookProviderData() json.RawMessage {
-	if h.Type == TypeKakaoTalk {
+	if h.Type == TypeKakaoTalk || len(h.ProviderData) == 0 {
 		return nil
 	}
 
-	return h.ProviderData
+	var data map[string]json.RawMessage
+	if err := json.Unmarshal(h.ProviderData, &data); err != nil {
+		// not an object. it can not be filtered by key.
+		return nil
+	}
+	if data == nil {
+		// stored JSON null
+		return h.ProviderData
+	}
+
+	filtered := map[string]json.RawMessage{}
+	for _, key := range webhookProviderDataKeys[h.Type] {
+		if v, ok := data[key]; ok {
+			filtered[key] = v
+		}
+	}
+
+	res, err := json.Marshal(filtered)
+	if err != nil {
+		return nil
+	}
+
+	return res
 }
