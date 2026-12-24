@@ -210,17 +210,29 @@ func Test_Done_errors(t *testing.T) {
 		expectErr string
 	}{
 		{
-			name:   "status update error is returned before anything else is called",
+			name:   "first read error is returned before anything is written",
 			result: campaigncall.ResultFail,
 			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, _ *notifyhandler.MockNotifyHandler, _ *requesthandler.MockRequestHandler) {
+				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(nil, stderrors.New("get error"))
+			},
+			expectErr: "get error",
+		},
+		{
+			name:   "status update error is returned",
+			result: campaigncall.ResultFail,
+			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, _ *notifyhandler.MockNotifyHandler, mockReq *requesthandler.MockRequestHandler) {
+				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
+				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, targetID, omoutdialtarget.StatusIdle).Return(&omoutdialtarget.OutdialTarget{}, nil)
 				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, id, campaigncall.StatusDone, campaigncall.ResultFail).Return(stderrors.New("update error"))
 			},
 			expectErr: "update error",
 		},
 		{
-			name:   "read back error is returned before the outdial target is touched",
+			name:   "read back error is returned",
 			result: campaigncall.ResultFail,
-			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, _ *notifyhandler.MockNotifyHandler, _ *requesthandler.MockRequestHandler) {
+			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, _ *notifyhandler.MockNotifyHandler, mockReq *requesthandler.MockRequestHandler) {
+				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
+				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, targetID, omoutdialtarget.StatusIdle).Return(&omoutdialtarget.OutdialTarget{}, nil)
 				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, id, campaigncall.StatusDone, campaigncall.ResultFail).Return(nil)
 				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(nil, stderrors.New("get error"))
 			},
@@ -230,6 +242,7 @@ func Test_Done_errors(t *testing.T) {
 			name:   "unknown result is rejected before the outdial target is touched",
 			result: campaigncall.Result("unknown"),
 			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockNotify *notifyhandler.MockNotifyHandler, _ *requesthandler.MockRequestHandler) {
+				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
 				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, id, campaigncall.StatusDone, campaigncall.Result("unknown")).Return(nil)
 				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, cc.CustomerID, campaigncall.EventTypeCampaigncallUpdated, cc)
@@ -237,15 +250,26 @@ func Test_Done_errors(t *testing.T) {
 			expectErr: "status not found",
 		},
 		{
-			name:   "outdial target update error is returned",
+			name:   "outdial target update error is returned after the campaigncall is done",
 			result: campaigncall.ResultSuccess,
 			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockNotify *notifyhandler.MockNotifyHandler, mockReq *requesthandler.MockRequestHandler) {
+				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
+				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, targetID, omoutdialtarget.StatusDone).Return(nil, stderrors.New("outdial error"))
 				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, id, campaigncall.StatusDone, campaigncall.ResultSuccess).Return(nil)
 				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, cc.CustomerID, campaigncall.EventTypeCampaigncallUpdated, cc)
-				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, targetID, omoutdialtarget.StatusDone).Return(nil, stderrors.New("outdial error"))
 			},
 			expectErr: "outdial error",
+		},
+		{
+			name:   "the done error wins over the outdial target error",
+			result: campaigncall.ResultSuccess,
+			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, _ *notifyhandler.MockNotifyHandler, mockReq *requesthandler.MockRequestHandler) {
+				mockDB.EXPECT().CampaigncallGet(ctx, id).Return(cc, nil)
+				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, targetID, omoutdialtarget.StatusDone).Return(nil, stderrors.New("outdial error"))
+				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, id, campaigncall.StatusDone, campaigncall.ResultSuccess).Return(stderrors.New("update error"))
+			},
+			expectErr: "update error",
 		},
 	}
 

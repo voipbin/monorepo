@@ -354,54 +354,15 @@ func (h *listenHandler) v1OutdialsIDAvailableGet(ctx context.Context, m *sock.Re
 		"request":    m,
 	})
 
-	// Parse filters from request data (body)
-	var filters map[string]any
-	if len(m.Data) > 0 {
-		if err := json.Unmarshal(m.Data, &filters); err != nil {
-			log.Errorf("Could not unmarshal filters. err: %v", err)
-			return nil, fmt.Errorf("could not unmarshal filters: %w", err)
-		}
-	}
-
-	log.WithFields(logrus.Fields{
-		"filters":          filters,
-		"filters_raw_data": string(m.Data),
-	}).Debug("v1OutdialsIDAvailableGet: Parsed filters from request body")
-
-	// Extract parameters from filters
-	tryCount0, tryCount1, tryCount2, tryCount3, tryCount4 := 0, 0, 0, 0, 0
-	limit := uint64(0)
-
-	if tc0, ok := filters["try_count_0"]; ok {
-		if tc0Float, ok := tc0.(float64); ok {
-			tryCount0 = int(tc0Float)
-		}
-	}
-	if tc1, ok := filters["try_count_1"]; ok {
-		if tc1Float, ok := tc1.(float64); ok {
-			tryCount1 = int(tc1Float)
-		}
-	}
-	if tc2, ok := filters["try_count_2"]; ok {
-		if tc2Float, ok := tc2.(float64); ok {
-			tryCount2 = int(tc2Float)
-		}
-	}
-	if tc3, ok := filters["try_count_3"]; ok {
-		if tc3Float, ok := tc3.(float64); ok {
-			tryCount3 = int(tc3Float)
-		}
-	}
-	if tc4, ok := filters["try_count_4"]; ok {
-		if tc4Float, ok := tc4.(float64); ok {
-			tryCount4 = int(tc4Float)
-		}
-	}
-	if lim, ok := filters["limit"]; ok {
-		if limFloat, ok := lim.(float64); ok {
-			limit = uint64(limFloat)
-		}
-	}
+	// the requester (requesthandler.OutdialV1OutdialtargetGetsAvailable) sends the
+	// parameters in the URL query. A missing or non-numeric value is 0.
+	query := u.Query()
+	tryCount0, _ := strconv.Atoi(query.Get("try_count_0"))
+	tryCount1, _ := strconv.Atoi(query.Get("try_count_1"))
+	tryCount2, _ := strconv.Atoi(query.Get("try_count_2"))
+	tryCount3, _ := strconv.Atoi(query.Get("try_count_3"))
+	tryCount4, _ := strconv.Atoi(query.Get("try_count_4"))
+	limit, _ := strconv.ParseUint(query.Get("limit"), 10, 64)
 
 	tmp, err := h.outdialTargetHandler.GetAvailable(ctx, id, tryCount0, tryCount1, tryCount2, tryCount3, tryCount4, limit)
 	if err != nil {

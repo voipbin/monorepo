@@ -366,10 +366,9 @@ func Test_v1OutdialsIDAvailableGet(t *testing.T) {
 		{
 			"normal",
 			&sock.Request{
-				URI:      "/v1/outdials/c9668112-b36d-11ec-9e02-0f190974012d/available",
+				URI:      "/v1/outdials/c9668112-b36d-11ec-9e02-0f190974012d/available?try_count_0=3&try_count_1=0&try_count_2=0&try_count_3=0&try_count_4=0&limit=1",
 				Method:   sock.RequestMethodGet,
 				DataType: "application/json",
-				Data:     []byte(`{"try_count_0":3,"try_count_1":0,"try_count_2":0,"try_count_3":0,"try_count_4":0,"limit":1}`),
 			},
 
 			uuid.FromStringOrNil("c9668112-b36d-11ec-9e02-0f190974012d"),

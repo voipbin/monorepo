@@ -61,7 +61,7 @@ func Test_EventHandleActiveflowDeleted(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, tt.campaigncall.ID, campaigncall.StatusDone, campaigncall.ResultSuccess).Return(nil)
-			mockDB.EXPECT().CampaigncallGet(ctx, tt.campaigncall.ID).Return(tt.response, nil)
+			mockDB.EXPECT().CampaigncallGet(ctx, tt.campaigncall.ID).Return(tt.response, nil).Times(2)
 			mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, tt.response.OutdialTargetID, omoutdialtarget.StatusDone).Return(&omoutdialtarget.OutdialTarget{}, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaigncall.EventTypeCampaigncallUpdated, tt.response)
 
@@ -288,7 +288,7 @@ func Test_EventHandleReferenceCallHungup(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, tt.campaigncall.ID, campaigncall.StatusDone, tt.expectResult).Return(nil)
-			mockDB.EXPECT().CampaigncallGet(ctx, tt.campaigncall.ID).Return(tt.response, nil)
+			mockDB.EXPECT().CampaigncallGet(ctx, tt.campaigncall.ID).Return(tt.response, nil).Times(2)
 			mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, tt.response.OutdialTargetID, tt.expectStatus).Return(&omoutdialtarget.OutdialTarget{}, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaigncall.EventTypeCampaigncallUpdated, tt.response)
 
@@ -441,7 +441,7 @@ func Test_EventHandleReferenceCallHungup_alreadyDone(t *testing.T) {
 					Result: tt.expectResult,
 				}
 				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, campaigncallID, campaigncall.StatusDone, tt.expectResult).Return(nil)
-				mockDB.EXPECT().CampaigncallGet(ctx, campaigncallID).Return(expectRes, nil)
+				mockDB.EXPECT().CampaigncallGet(ctx, campaigncallID).Return(expectRes, nil).Times(2)
 				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, expectRes.OutdialTargetID, tt.expectTargetStatus).Return(&omoutdialtarget.OutdialTarget{}, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, expectRes.CustomerID, campaigncall.EventTypeCampaigncallUpdated, expectRes)
 			}

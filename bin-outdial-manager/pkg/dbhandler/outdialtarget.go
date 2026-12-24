@@ -8,6 +8,7 @@ import (
 	"github.com/Masterminds/squirrel"
 	"github.com/gofrs/uuid"
 
+	commonaddress "monorepo/bin-common-handler/models/address"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 	"monorepo/bin-outdial-manager/models/outdialtarget"
 )
@@ -15,7 +16,12 @@ import (
 const (
 	outdialtargetsTable = "outdial_outdialtargets"
 
-	// select query for available outdialtarget get
+	// select query for available outdialtarget get.
+	//
+	// A destination slot exists only if its target is a non-empty string. A SQL
+	// NULL column, a JSON null document, a missing key and an empty target are
+	// all the same "no destination", as in the campaign's destination selection.
+	// The outer select returns the model columns only, in the model's order.
 	outdialTargetSelectAvailable = `
 	select
 		id,
@@ -41,19 +47,58 @@ const (
 
 		tm_create,
 		tm_update,
-		tm_delete,
+		tm_delete
+	from (
+		select
+			id,
+			outdial_id,
 
-		case when destination_0 is null then 0 when try_count_0 < ? then 1 else 0 end as des_0,
-		case when destination_1 is null then 0 when try_count_1 < ? then 1 else 0 end as des_1,
-		case when destination_2 is null then 0 when try_count_2 < ? then 1 else 0 end as des_2,
-		case when destination_3 is null then 0 when try_count_3 < ? then 1 else 0 end as des_3,
-		case when destination_4 is null then 0 when try_count_4 < ? then 1 else 0 end as des_4
-	from
-		outdial_outdialtargets
-	having
-		status = "idle"
+			name,
+			detail,
+
+			data,
+			status,
+
+			destination_0,
+			destination_1,
+			destination_2,
+			destination_3,
+			destination_4,
+
+			try_count_0,
+			try_count_1,
+			try_count_2,
+			try_count_3,
+			try_count_4,
+
+			tm_create,
+			tm_update,
+			tm_delete,
+
+			case when json_type(json_extract(destination_0, '$.target')) = 'STRING'
+				and length(json_unquote(json_extract(destination_0, '$.target'))) > 0
+				and try_count_0 < ? then 1 else 0 end as des_0,
+			case when json_type(json_extract(destination_1, '$.target')) = 'STRING'
+				and length(json_unquote(json_extract(destination_1, '$.target'))) > 0
+				and try_count_1 < ? then 1 else 0 end as des_1,
+			case when json_type(json_extract(destination_2, '$.target')) = 'STRING'
+				and length(json_unquote(json_extract(destination_2, '$.target'))) > 0
+				and try_count_2 < ? then 1 else 0 end as des_2,
+			case when json_type(json_extract(destination_3, '$.target')) = 'STRING'
+				and length(json_unquote(json_extract(destination_3, '$.target'))) > 0
+				and try_count_3 < ? then 1 else 0 end as des_3,
+			case when json_type(json_extract(destination_4, '$.target')) = 'STRING'
+				and length(json_unquote(json_extract(destination_4, '$.target'))) > 0
+				and try_count_4 < ? then 1 else 0 end as des_4
+		from
+			outdial_outdialtargets
+		where
+			outdial_id = ?
+			and tm_delete is null
+	) as t
+	where
+		status = 'idle'
 		and des_0 + des_1 + des_2 + des_3 + des_4 > 0
-		and outdial_id = ?
 	order by tm_update asc
 	limit ?
 	`
@@ -70,135 +115,26 @@ func (h *handler) outdialTargetGetFromRow(row *sql.Rows) (*outdialtarget.Outdial
 	return res, nil
 }
 
-// outdialTargetGetFromRowForAvailable gets the outdialtarget from the row for available query.
-// This method handles the extra columns (des_0 to des_4) in the available query.
-func (h *handler) outdialTargetGetFromRowForAvailable(row *sql.Rows) (*outdialtarget.OutdialTarget, error) {
-	res := &outdialtarget.OutdialTarget{}
-	var des0, des1, des2, des3, des4 sql.NullInt64
-
-	var id, outdialID sql.NullString
-	var name, detail, data, status sql.NullString
-	var destination0, destination1, destination2, destination3, destination4 sql.NullString
-	var tryCount0, tryCount1, tryCount2, tryCount3, tryCount4 sql.NullInt64
-	var tmCreate, tmUpdate, tmDelete sql.NullTime
-
-	if err := row.Scan(
-		&id,
-		&outdialID,
-		&name,
-		&detail,
-		&data,
-		&status,
-		&destination0,
-		&destination1,
-		&destination2,
-		&destination3,
-		&destination4,
-		&tryCount0,
-		&tryCount1,
-		&tryCount2,
-		&tryCount3,
-		&tryCount4,
-		&tmCreate,
-		&tmUpdate,
-		&tmDelete,
-		&des0,
-		&des1,
-		&des2,
-		&des3,
-		&des4,
-	); err != nil {
-		return nil, fmt.Errorf("could not scan the row. outdialTargetGetFromRowForAvailable. err: %w", err)
-	}
-
-	// Convert scanned values to struct
-	if id.Valid {
-		parsed, err := uuid.FromBytes([]byte(id.String))
-		if err != nil {
-			return nil, fmt.Errorf("could not parse id. outdialTargetGetFromRowForAvailable. err: %w", err)
-		}
-		res.ID = parsed
-	}
-	if outdialID.Valid {
-		parsed, err := uuid.FromBytes([]byte(outdialID.String))
-		if err != nil {
-			return nil, fmt.Errorf("could not parse outdial id. outdialTargetGetFromRowForAvailable. err: %w", err)
-		}
-		res.OutdialID = parsed
-	}
-	if name.Valid {
-		res.Name = name.String
-	}
-	if detail.Valid {
-		res.Detail = detail.String
-	}
-	if data.Valid {
-		res.Data = data.String
-	}
-	if status.Valid {
-		res.Status = outdialtarget.Status(status.String)
-	}
-	if tryCount0.Valid {
-		res.TryCount0 = int(tryCount0.Int64)
-	}
-	if tryCount1.Valid {
-		res.TryCount1 = int(tryCount1.Int64)
-	}
-	if tryCount2.Valid {
-		res.TryCount2 = int(tryCount2.Int64)
-	}
-	if tryCount3.Valid {
-		res.TryCount3 = int(tryCount3.Int64)
-	}
-	if tryCount4.Valid {
-		res.TryCount4 = int(tryCount4.Int64)
-	}
-	if tmCreate.Valid {
-		res.TMCreate = &tmCreate.Time
-	}
-	if tmUpdate.Valid {
-		res.TMUpdate = &tmUpdate.Time
-	}
-	if tmDelete.Valid {
-		res.TMDelete = &tmDelete.Time
-	}
-
-	// Parse destinations (JSON fields)
-	if destination0.Valid && len(destination0.String) > 0 {
-		if err := parseDestination(destination0.String, &res.Destination0); err != nil {
-			return nil, fmt.Errorf("could not parse destination0: %w", err)
-		}
-	}
-	if destination1.Valid && len(destination1.String) > 0 {
-		if err := parseDestination(destination1.String, &res.Destination1); err != nil {
-			return nil, fmt.Errorf("could not parse destination1: %w", err)
-		}
-	}
-	if destination2.Valid && len(destination2.String) > 0 {
-		if err := parseDestination(destination2.String, &res.Destination2); err != nil {
-			return nil, fmt.Errorf("could not parse destination2: %w", err)
-		}
-	}
-	if destination3.Valid && len(destination3.String) > 0 {
-		if err := parseDestination(destination3.String, &res.Destination3); err != nil {
-			return nil, fmt.Errorf("could not parse destination3: %w", err)
-		}
-	}
-	if destination4.Valid && len(destination4.String) > 0 {
-		if err := parseDestination(destination4.String, &res.Destination4); err != nil {
-			return nil, fmt.Errorf("could not parse destination4: %w", err)
-		}
-	}
-
-	return res, nil
-}
-
 // OutdialTargetCreate insert a new outdialtarget record
 func (h *handler) OutdialTargetCreate(ctx context.Context, t *outdialtarget.OutdialTarget) error {
 	// Use PrepareFields to get field map
 	fields, err := commondatabasehandler.PrepareFields(t)
 	if err != nil {
 		return fmt.Errorf("could not prepare fields. OutdialTargetCreate. err: %w", err)
+	}
+
+	// a destination without a target is stored as SQL NULL, not as an empty
+	// object or the JSON literal null.
+	for field, destination := range map[outdialtarget.Field]*commonaddress.Address{
+		outdialtarget.FieldDestination0: t.Destination0,
+		outdialtarget.FieldDestination1: t.Destination1,
+		outdialtarget.FieldDestination2: t.Destination2,
+		outdialtarget.FieldDestination3: t.Destination3,
+		outdialtarget.FieldDestination4: t.Destination4,
+	} {
+		if destination == nil || destination.Target == "" {
+			fields[string(field)] = nil
+		}
 	}
 
 	// Use SetMap instead of Columns/Values
@@ -476,7 +412,7 @@ func (h *handler) OutdialTargetGetAvailable(
 
 	res := []*outdialtarget.OutdialTarget{}
 	for rows.Next() {
-		u, err := h.outdialTargetGetFromRowForAvailable(rows)
+		u, err := h.outdialTargetGetFromRow(rows)
 		if err != nil {
 			return nil, fmt.Errorf("could not scan the row. OutdialTargetGetAvailable. err: %w", err)
 		}

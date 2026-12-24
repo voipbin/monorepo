@@ -2,6 +2,7 @@ package campaignhandler
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
@@ -71,6 +72,12 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 
 	if target == nil {
 		// no more target left.
+		if c.EndHandle == campaign.EndHandleStop && c.Type == campaign.TypeCall {
+			// a target on a call is not available, but it may become retryable.
+			h.executeWaitOrStop(ctx, c, p)
+			return
+		}
+
 		if c.EndHandle == campaign.EndHandleStop {
 			log.Infof("The campaign has no outdial target left and end handle is stop. Stopping the campaign execution. campaign_id: %s", id)
 			if err := h.updateExecuteStop(ctx, id); err != nil {
@@ -129,6 +136,8 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 		cc, err = h.executeCall(ctx, c, p, target, destination, destinationIndex, tryCount)
 	case campaign.TypeFlow:
 		cc, err = h.executeFlow(ctx, c, p, target, destination, destinationIndex, tryCount)
+	default:
+		err = fmt.Errorf("unsupported campaign type. type: %s", c.Type)
 	}
 	if err != nil {
 		log.Infof("Could not execute the campaign correctly. Stopping campaign execution. err: %v", err)
@@ -179,6 +188,43 @@ func (h *campaignHandler) getTarget(ctx context.Context, c *campaign.Campaign, p
 
 	res := targets[0]
 	return &res, nil
+}
+
+// executeWaitOrStop decides what to do when a call campaign with the stop end handle has no available target.
+// It keeps the execution alive while a campaigncall is ongoing, and stops it only when nothing is left.
+func (h *campaignHandler) executeWaitOrStop(ctx context.Context, c *campaign.Campaign, p *outplan.Outplan) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":        "executeWaitOrStop",
+		"campaign_id": c.ID,
+	})
+
+	delay := 5000
+	ccs, err := h.campaigncallHandler.ListOngoingByCampaignID(ctx, c.ID, h.util.TimeGetCurTime(), 1)
+	switch {
+	case err != nil:
+		// unknown is not "none". try again later.
+		log.Errorf("Could not get ongoing campaigncalls. err: %v", err)
+
+	case len(ccs) == 0:
+		// a call may have finished after the target lookup. its target is updated before the campaigncall
+		// is marked done, so look up once more before stopping.
+		target, errTarget := h.getTarget(ctx, c, p)
+		if errTarget != nil || target == nil {
+			log.Infof("The campaign has no outdial target left and end handle is stop. Stopping the campaign execution. err: %v", errTarget)
+			if errStop := h.updateExecuteStop(ctx, c.ID); errStop != nil {
+				log.Errorf("Could not stop the campaign execute. err: %v", errStop)
+			}
+			return
+		}
+		delay = 500
+	}
+
+	if errExecute := h.reqHandler.CampaignV1CampaignExecute(ctx, c.ID, delay); errExecute != nil {
+		log.Errorf("Could not execute the campaign. Stopping the campaign execution. err: %v", errExecute)
+		if errStop := h.updateExecuteStop(ctx, c.ID); errStop != nil {
+			log.Errorf("Could not stop the campaign execute. err: %v", errStop)
+		}
+	}
 }
 
 // getDestination returns outdialtarget and target address.
@@ -446,7 +492,7 @@ func (h *campaignHandler) getTargetDestination(ctx context.Context, target *omou
 	}
 
 	for i, maxTryCount := range maxTryCounts {
-		if destinations[i] == nil {
+		if destinations[i] == nil || destinations[i].Target == "" {
 			continue
 		}
 

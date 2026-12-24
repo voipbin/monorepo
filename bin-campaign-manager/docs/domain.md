@@ -66,6 +66,8 @@ propagated as an error.
 
 7. **Actions define on-connect behavior**: The campaign's `actions` field specifies the flow actions to execute when a call is answered (e.g., play a message, transfer to queue). This is analogous to the flow actions in a call flow.
 
+**Dialing and end handling**: a destination slot without a `target` is never selected. A `call` campaign with `end_handle = stop` and no available outdial target keeps executing while a campaigncall is `dialing` or `progressing`, and stops when a second lookup also finds nothing. `campaigncallHandler.Done` updates the outdial target before it marks the campaigncall `done`, which that check relies on.
+
 ## Published Events
 
 Every event below is published to the per-service fanout exchange `bin-manager.campaign-manager.event`, and — since VOIP-1405 — also to the global topic exchange `bin-manager.event` with the routing key `campaign-manager.<resource>.<campaign-id>.<action>`. The third key segment is the *subscription address*: it is always the campaign-id, across both resource namespaces, so one campaign is followed with `campaign-manager.campaign.<id>.#` and `campaign-manager.campaigncall.<id>.#`.

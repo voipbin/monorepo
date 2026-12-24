@@ -5,10 +5,8 @@ package dbhandler
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"errors"
 
-	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
 	"github.com/gofrs/uuid"
@@ -75,15 +73,6 @@ func NewHandler(db *sql.DB, cache cachehandler.CacheHandler) DBHandler {
 		utilHandler: utilhandler.NewUtilHandler(),
 	}
 	return h
-}
-
-// parseDestination parses a JSON string into an Address pointer
-func parseDestination(jsonStr string, dest **commonaddress.Address) error {
-	if jsonStr == "" {
-		return nil
-	}
-	*dest = &commonaddress.Address{}
-	return json.Unmarshal([]byte(jsonStr), *dest)
 }
 
 // GetCurTime returns the current time in the database format.
