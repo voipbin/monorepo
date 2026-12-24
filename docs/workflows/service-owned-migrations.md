@@ -69,6 +69,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-number-manager | number_numbers, number_providers | `bin-number-manager/migrations/` |
 | bin-outdial-manager | outdial_outdials, outdial_outdialtargetcalls, outdial_outdialtargets | `bin-outdial-manager/migrations/` |
 | bin-pipecat-manager | pipecat_config_histories, pipecat_configs, pipecat_pipecatcalls | `bin-pipecat-manager/migrations/` |
+| bin-poppy-manager | poppy_authorization_codes, poppy_data_imports, poppy_device_codes, poppy_grants, poppy_keys, poppy_poppies, poppy_refresh_tokens | `bin-poppy-manager/migrations/` |
 | bin-push-manager | push_chat_mutes, push_devices, push_kind_prefs | `bin-push-manager/migrations/` |
 | bin-queue-manager | queue_queuecallreferences, queue_queuecalls, queue_queues | `bin-queue-manager/migrations/` |
 | bin-registrar-manager | registrar_customer_domains, registrar_extensions, registrar_sip_auths, registrar_trunks | `bin-registrar-manager/migrations/` |
@@ -80,7 +81,7 @@ Every PR that changes a migration file or the migration runner states, with evid
 | bin-timeline-manager | timeline_analyses | `bin-timeline-manager/migrations/mysql/` |
 | bin-transcribe-manager | transcribe_config_histories, transcribe_configs, transcribe_transcribes, transcribe_transcripts | `bin-transcribe-manager/migrations/` |
 | bin-tts-manager | tts_config_histories, tts_configs, tts_manager_speaking | `bin-tts-manager/migrations/` |
-| bin-webchat-manager | webchat_messages, webchat_poppies, webchat_poppy_authorization_codes, webchat_poppy_device_codes, webchat_poppy_grants, webchat_poppy_keys, webchat_poppy_refresh_tokens, webchat_sessions, webchat_widgets | `bin-webchat-manager/migrations/` |
+| bin-webchat-manager | webchat_messages, webchat_sessions, webchat_widgets; moved and no longer used: webchat_poppies, webchat_poppy_authorization_codes, webchat_poppy_device_codes, webchat_poppy_grants, webchat_poppy_keys, webchat_poppy_refresh_tokens | `bin-webchat-manager/migrations/` |
 
 This list is derived from the `CREATE TABLE` statements in each service's `migrations/` directory (`bin-timeline-manager` keeps its MySQL migrations under `migrations/mysql/` next to its ClickHouse migrations; `bin-rag-manager` uses PostgreSQL and is not part of `bin_manager`). A PR that adds or drops a table updates this document.
 
@@ -158,6 +159,13 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | pipecat_config_histories | bin-pipecat-manager | Change history of the stored settings (no values) |
 | pipecat_configs | bin-pipecat-manager | Stored settings (the platform keys of the voice AI vendors, encrypted) |
 | pipecat_pipecatcalls | bin-pipecat-manager | Pipecat AI voice sessions |
+| poppy_authorization_codes | bin-poppy-manager | Hashed Poppy authorization codes |
+| poppy_data_imports | bin-poppy-manager | Marker of the one time copy from bin-webchat-manager |
+| poppy_device_codes | bin-poppy-manager | Hashed Poppy device and user codes |
+| poppy_grants | bin-poppy-manager | Approvals of Poppy sign-in |
+| poppy_keys | bin-poppy-manager | Encrypted signing keys of the Poppy issuers |
+| poppy_poppies | bin-poppy-manager | Personal Agent Protocol (Poppy) configuration: domains, flows, domain check state |
+| poppy_refresh_tokens | bin-poppy-manager | Hashed Poppy refresh tokens |
 | push_chat_mutes | bin-push-manager | Chats an agent muted (a row means muted) |
 | push_devices | bin-push-manager | Agent device push tokens (FCM) |
 | push_kind_prefs | bin-push-manager | Notification kinds an agent switched off (a row means off) |
@@ -190,11 +198,11 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | tts_configs | bin-tts-manager | Platform-wide stored settings (TTS provider keys, encrypted; not read, the keys come from environment variables) |
 | tts_manager_speaking | bin-tts-manager | Text-to-speech speaking sessions |
 | webchat_messages | bin-webchat-manager | Individual inbound/outbound webchat messages |
-| webchat_poppies | bin-webchat-manager | Personal Agent Protocol (Poppy) configuration: domains, flows, domain check state |
-| webchat_poppy_authorization_codes | bin-webchat-manager | Hashed Poppy authorization codes |
-| webchat_poppy_device_codes | bin-webchat-manager | Hashed Poppy device and user codes |
-| webchat_poppy_grants | bin-webchat-manager | Approvals of Poppy sign-in |
-| webchat_poppy_keys | bin-webchat-manager | Encrypted signing keys of the Poppy issuers |
-| webchat_poppy_refresh_tokens | bin-webchat-manager | Hashed Poppy refresh tokens |
+| webchat_poppies | bin-webchat-manager | Moved to poppy_poppies of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_authorization_codes | bin-webchat-manager | Moved to poppy_authorization_codes of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_device_codes | bin-webchat-manager | Moved to poppy_device_codes of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_grants | bin-webchat-manager | Moved to poppy_grants of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_keys | bin-webchat-manager | Moved to poppy_keys of bin-poppy-manager (copied once, dropped by hand) |
+| webchat_poppy_refresh_tokens | bin-webchat-manager | Moved to poppy_refresh_tokens of bin-poppy-manager (copied once, dropped by hand) |
 | webchat_sessions | bin-webchat-manager | Visitor conversation sessions per widget |
 | webchat_widgets | bin-webchat-manager | Website chat widget configuration (flow_id, theme, direct-access hash) |

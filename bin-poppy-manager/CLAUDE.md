@@ -7,9 +7,9 @@ Personal Agent Protocol ("Poppy") service.
 ## Key facts
 
 - **RabbitMQ queue**: `bin-manager.poppy-manager.request`
-- **Tables**: the `webchat_popp*` tables, owned and migrated by bin-webchat-manager. This service has no `migrations` directory and must not create or alter them.
-- **Redis**: `webchat:poppy:<id>`, shared with bin-webchat-manager.
-- **Duplicate code**: bin-webchat-manager still serves the same requests on the same data. Change Poppy behavior in both services in one change, or not at all. `bin-api-manager/pkg/poppyintegration` runs against both.
+- **Tables**: `poppy_*`, owned and migrated by this service (`migrations/`, applied at startup).
+- **Redis**: `poppy:poppy:<id>`.
+- **One time copy**: the rows of the old `webchat_popp*` tables are copied once; until then requests get 503 and no job runs (`pkg/datagate`, `pkg/dbhandler/data_import.go`). Do not add a write path that skips the gate.
 - Request and response bodies carry codes, tokens and phone numbers and are not logged.
 
 ## Package layout
@@ -17,7 +17,8 @@ Personal Agent Protocol ("Poppy") service.
 | Package | Role |
 |---------|------|
 | `cmd/poppy-manager` | Daemon entry point and periodic jobs |
-| `cmd/poppy-control` | Admin CLI: `poppy-key reencrypt` (database only) |
+| `cmd/poppy-control` | Admin CLI: `migrate` and `poppy-key reencrypt` (database only) |
+| `pkg/datagate` | Holds requests and jobs until the data is copied |
 | `pkg/listenhandler` | RabbitMQ RPC router |
 | `pkg/poppyhandler` | Configurations, documents, domain check, public state |
 | `pkg/signinhandler`, `pkg/keyhandler` | Grants, codes, refresh tokens; issuer signing keys |

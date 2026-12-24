@@ -141,7 +141,7 @@ func Test_writeGuards(t *testing.T) {
 
 	// an approval after the expiry stores nothing
 	d, _ := f.signin.DeviceCodeCreate(ctx, f.poppy.ID, testClient, []string{"orders.read"})
-	expire(t, "webchat_poppy_device_codes", "device_code_hash", hash(d.DeviceCode))
+	expire(t, "poppy_device_codes", "device_code_hash", hash(d.DeviceCode))
 	g := &signin.Grant{PhoneNumber: testPhone, Scopes: []string{"orders.read"}, TMExpire: token.Grant.TMExpire}
 	g.ID = f.poppy.ID
 	approved, err := f.db.SigninDeviceCodeApprove(ctx, hash(d.DeviceCode), g)

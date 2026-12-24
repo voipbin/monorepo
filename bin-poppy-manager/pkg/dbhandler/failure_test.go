@@ -103,10 +103,10 @@ func testEntities() []dbEntity {
 	return []dbEntity{
 		{
 			name:  "poppy",
-			table: "webchat_poppies",
-			insertValidSQL: "INSERT INTO webchat_poppies(id, name, status, tm_create) " +
+			table: "poppy_poppies",
+			insertValidSQL: "INSERT INTO poppy_poppies(id, name, status, tm_create) " +
 				"VALUES (?, 'p', 'active', '" + testRowTime + "')",
-			insertBadSQL: "INSERT INTO webchat_poppies(id, name, status, domains, tm_create) " +
+			insertBadSQL: "INSERT INTO poppy_poppies(id, name, status, domains, tm_create) " +
 				"VALUES (?, 'p', 'active', 'not-json', '" + testRowTime + "')",
 			hasUpdate: true,
 			create: func(h *handler, ctx context.Context, id uuid.UUID) error {

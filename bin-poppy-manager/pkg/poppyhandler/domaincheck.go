@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
@@ -154,8 +155,20 @@ func (h *poppyHandler) DomainCheck(ctx context.Context, customerID uuid.UUID, id
 
 // DomainCheckRun checks the domains of the poppies that were not checked for an hour.
 func (h *poppyHandler) DomainCheckRun(ctx context.Context) {
+	h.domainCheckRun(ctx, h.db.PoppyListDomainCheckDue)
+}
+
+// DomainCheckRunAfterImport checks right after the data import. The time before it can have left a fresh
+// failed result, which the periodic job would not look at for an hour. A fresh verified result is left
+// alone: a passing error right after a deploy would take a working poppy off line.
+func (h *poppyHandler) DomainCheckRunAfterImport(ctx context.Context) {
+	h.domainCheckRun(ctx, h.db.PoppyListDomainCheckAfterImport)
+}
+
+// domainCheckRun checks the poppies that list returns for the check interval.
+func (h *poppyHandler) domainCheckRun(ctx context.Context, list func(context.Context, *time.Time, uint64) ([]*poppy.Poppy, error)) {
 	log := logrus.WithFields(logrus.Fields{
-		"func": "DomainCheckRun",
+		"func": "domainCheckRun",
 	})
 
 	if h.issuerBase == "" {
@@ -163,7 +176,7 @@ func (h *poppyHandler) DomainCheckRun(ctx context.Context) {
 	}
 
 	before := h.utilHandler.TimeNow().Add(-domainCheckInterval)
-	poppies, err := h.db.PoppyListDomainCheckDue(ctx, &before, domainCheckBatchSize)
+	poppies, err := list(ctx, &before, domainCheckBatchSize)
 	if err != nil {
 		log.Errorf("Could not list the poppies to check. err: %v", err)
 		return

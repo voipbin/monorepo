@@ -8,18 +8,16 @@ Website chat service. Owns the widget configuration, the visitor sessions and th
 
 - **MySQL + Redis** for records and cache. Soft-deletes via `tm_delete`.
 - **RabbitMQ queue**: `bin-manager.webchat-manager.request`
-- **Tables**: `webchat_widgets`, `webchat_sessions`, `webchat_messages`, `webchat_poppies`, `webchat_poppy_keys`, `webchat_poppy_grants`, `webchat_poppy_authorization_codes`, `webchat_poppy_device_codes`, `webchat_poppy_refresh_tokens`
+- **Tables**: `webchat_widgets`, `webchat_sessions`, `webchat_messages`. The `webchat_popp*` tables that the migrations create are no longer used: Poppy is served by `bin-poppy-manager`, which copied their rows (see its operations document).
 
 ## Package layout
 
 | Package | Role |
 |---------|------|
 | `cmd/webchat-manager` | Daemon entry point |
-| `cmd/webchat-control` | Admin CLI: `migrate` and `poppy-key reencrypt` (database only, bypasses Redis and RabbitMQ) |
+| `cmd/webchat-control` | Admin CLI: `migrate` (database only, bypasses Redis and RabbitMQ) |
 | `pkg/listenhandler` | RabbitMQ RPC router (regex dispatch) |
-| `pkg/widgethandler`, `pkg/sessionhandler`, `pkg/messagehandler`, `pkg/poppyhandler` | Business logic |
-| `pkg/signinhandler`, `pkg/keyhandler` | Poppy sign-in: grants, codes, refresh tokens; issuer signing keys |
-| `pkg/domaincheckhandler` | Fetches the two Poppy documents of a customer domain (address-guarded HTTPS client) and compares them with the generated ones |
+| `pkg/widgethandler`, `pkg/sessionhandler`, `pkg/messagehandler` | Business logic |
 | `pkg/dbhandler`, `pkg/cachehandler` | MySQL and Redis |
 | `migrations` | Embedded schema migration files |
 
@@ -54,9 +52,6 @@ golangci-lint run -v --timeout 5m
 | `REDIS_DATABASE` | Redis DB index | `1` |
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
 | `PROMETHEUS_LISTEN_ADDRESS` | Metrics port | `:2112` |
-| `POPPY_ENCRYPTION_KEYS` | Keys for the issuer signing keys (`<version>:<base64 32 bytes>[,...]`); optional | empty |
-| `API_PUBLIC_BASE_URL` | Public API address; the Poppy issuers are below it when `POPPY_PUBLIC_BASE_URL` is empty | `https://api.voipbin.net` |
-| `POPPY_PUBLIC_BASE_URL` | Public Poppy address; the Poppy issuers are below it (`https`, port 443, no path) | empty |
 
 ## Further reading
 

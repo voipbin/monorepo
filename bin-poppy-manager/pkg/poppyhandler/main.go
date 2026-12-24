@@ -89,6 +89,10 @@ type PoppyHandler interface {
 
 	// DomainCheckRun checks the domains of the poppies that are due. The periodic job calls it.
 	DomainCheckRun(ctx context.Context)
+
+	// DomainCheckRunAfterImport checks right after the data import: the due poppies and every one that is
+	// not verified.
+	DomainCheckRunAfterImport(ctx context.Context)
 }
 
 // limits of the domain check

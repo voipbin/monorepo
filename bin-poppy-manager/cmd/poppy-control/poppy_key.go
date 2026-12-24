@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"sort"
@@ -14,23 +15,37 @@ import (
 	"monorepo/bin-poppy-manager/pkg/keyhandler"
 )
 
+// keyStore is what the key command works on.
+type keyStore struct {
+	keys keyhandler.KeyHandler
+	// dataReady reports whether the data of webchat-manager was copied.
+	dataReady func(ctx context.Context) (bool, error)
+	close     func()
+}
+
 // openKeyHandler opens only the database and the encryption keys, so the command does not depend on
 // Redis or RabbitMQ. The signing key operations use no cache.
-func openKeyHandler() (keyhandler.KeyHandler, func(), error) {
+func openKeyHandler() (*keyStore, error) {
 	crypto, err := keyhandler.NewCryptoFromEnv()
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
 	db, err := commondatabasehandler.Connect(config.Get().DatabaseDSN)
 	if err != nil {
-		return nil, nil, fmt.Errorf("could not connect to the database. err: %w", err)
+		return nil, fmt.Errorf("could not connect to the database. err: %w", err)
 	}
 
-	return keyhandler.NewKeyHandler(dbhandler.NewHandler(db, nil), crypto), func() { _ = db.Close() }, nil
+	dbHandler := dbhandler.NewHandler(db, nil)
+
+	return &keyStore{
+		keys:      keyhandler.NewKeyHandler(dbHandler, crypto),
+		dataReady: dbHandler.DataImportDone,
+		close:     func() { _ = db.Close() },
+	}, nil
 }
 
-func newPoppyKeyCommand(open func() (keyhandler.KeyHandler, func(), error)) *cobra.Command {
+func newPoppyKeyCommand(open func() (*keyStore, error)) *cobra.Command {
 	cmd := &cobra.Command{Use: "poppy-key", Short: "Poppy signing key operations"}
 	cmd.AddCommand(&cobra.Command{
 		Use:          "reencrypt",
@@ -38,13 +53,22 @@ func newPoppyKeyCommand(open func() (keyhandler.KeyHandler, func(), error)) *cob
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			keys, closer, err := open()
+			store, err := open()
 			if err != nil {
 				return err
 			}
-			defer closer()
+			defer store.close()
 
-			res, err := keys.Reencrypt(cmd.Context())
+			// before the copy the table is empty, and "nothing to move" would be wrong
+			ready, err := store.dataReady(cmd.Context())
+			if err != nil {
+				return err
+			}
+			if !ready {
+				return fmt.Errorf("the data of webchat-manager was not copied yet, run this after the service copied it")
+			}
+
+			res, err := store.keys.Reencrypt(cmd.Context())
 			if err != nil {
 				return fmt.Errorf("could not re-encrypt the signing keys. err: %w", err)
 			}

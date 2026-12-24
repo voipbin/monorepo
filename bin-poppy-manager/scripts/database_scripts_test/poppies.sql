@@ -1,4 +1,4 @@
-create table webchat_poppies(
+create table poppy_poppies(
   -- identity
   id                    binary(16),
   customer_id           binary(16),
@@ -32,6 +32,6 @@ create table webchat_poppies(
   primary key(id)
 );
 
-create unique index idx_webchat_poppies_slug on webchat_poppies(slug);
-create index idx_webchat_poppies_customer_id_tm_create on webchat_poppies(customer_id, tm_create);
-create index idx_webchat_poppies_customer_id_tm_delete on webchat_poppies(customer_id, tm_delete);
+create unique index idx_poppy_poppies_slug on poppy_poppies(slug);
+create index idx_poppy_poppies_customer_id_tm_create on poppy_poppies(customer_id, tm_create);
+create index idx_poppy_poppies_customer_id_tm_delete on poppy_poppies(customer_id, tm_delete);

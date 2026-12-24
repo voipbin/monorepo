@@ -7,7 +7,10 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
 
+	"monorepo/bin-common-handler/pkg/migrationhandler"
+
 	"monorepo/bin-poppy-manager/internal/config"
+	"monorepo/bin-poppy-manager/migrations"
 )
 
 func main() {
@@ -34,6 +37,11 @@ func initCommand() *cobra.Command {
 	if err := config.Bootstrap(cmdRoot); err != nil {
 		cobra.CheckErr(errors.Wrap(err, "failed to bind infrastructure config"))
 	}
+
+	// the migrate commands open only the database, so they do not depend on Redis or RabbitMQ
+	cmdRoot.AddCommand(migrationhandler.NewMigrateCommand("migrate", func() (*migrationhandler.Migrator, error) {
+		return migrationhandler.New(config.Get().DatabaseDSN, migrations.FS, migrations.VersionTable)
+	}))
 
 	cmdRoot.AddCommand(newPoppyKeyCommand(openKeyHandler))
 

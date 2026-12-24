@@ -68,7 +68,7 @@ func (h *handler) PoppyKeyCleanup(ctx context.Context, supersededBefore time.Tim
 	deleted := squirrel.
 		Select("k.id").
 		From(poppyKeysTable + " k").
-		Join(webchatPoppiesTable + " p ON p.id = k.poppy_id").
+		Join(poppiesTable + " p ON p.id = k.poppy_id").
 		Where(squirrel.Lt{"p.tm_delete": deletedBefore})
 
 	for _, q := range []squirrel.SelectBuilder{superseded, deleted} {

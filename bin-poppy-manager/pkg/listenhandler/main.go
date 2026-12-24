@@ -41,6 +41,9 @@ type listenHandler struct {
 
 	poppyHandler  poppyhandler.PoppyHandler
 	signinHandler signinhandler.SigninHandler
+
+	// ready reports whether the data is in place. Requests are answered with 503 until then.
+	ready func(ctx context.Context) bool
 }
 
 var (
@@ -95,6 +98,9 @@ func init() {
 	)
 }
 
+// errNotReady answers every request until the data is in place.
+var errNotReady = cerrors.Unavailable(commonoutline.ServiceNamePoppyManager, "POPPY_DATA_NOT_READY", "Poppy is not available yet.")
+
 // simpleResponse returns simple rabbitmq response
 func simpleResponse(code int) *sock.Response {
 	return &sock.Response{
@@ -113,6 +119,7 @@ func NewListenHandler(
 	sockHandler sockhandler.SockHandler,
 	poppyHandler poppyhandler.PoppyHandler,
 	signinHandler signinhandler.SigninHandler,
+	ready func(ctx context.Context) bool,
 ) ListenHandler {
 	h := &listenHandler{
 		utilHanlder: utilhandler.NewUtilHandler(),
@@ -120,6 +127,7 @@ func NewListenHandler(
 
 		poppyHandler:  poppyHandler,
 		signinHandler: signinHandler,
+		ready:         ready,
 	}
 
 	return h
@@ -146,7 +154,7 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 
 // processRequest handles received request
 //
-//nolint:gocyclo // one route table; kept identical to the one of bin-webchat-manager while both serve Poppy
+//nolint:gocyclo // one route table
 func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) {
 	// the requests carry codes, tokens and phone numbers: their bodies are not logged
 	log := logrus.WithFields(logrus.Fields{
@@ -160,6 +168,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	var response *sock.Response
 
 	ctx := context.Background()
+
+	if !h.ready(ctx) {
+		log.Warn("The Poppy data is not ready yet, the request is refused.")
+		return errorResponse(errNotReady), nil
+	}
 
 	start := time.Now()
 	switch {

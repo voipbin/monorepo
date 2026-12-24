@@ -27,7 +27,7 @@ func Test_IsErrDuplicate(t *testing.T) {
 		{
 			name: "sqlite unique constraint",
 			// The test suite's driver reports it differently.
-			err:       fmt.Errorf("could not execute query. SigninDeviceCodeCreate. err: UNIQUE constraint failed: webchat_poppy_device_codes.user_code"),
+			err:       fmt.Errorf("could not execute query. SigninDeviceCodeCreate. err: UNIQUE constraint failed: poppy_device_codes.user_code"),
 			expectRes: true,
 		},
 		{

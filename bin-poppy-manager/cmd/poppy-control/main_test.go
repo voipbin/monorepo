@@ -69,14 +69,14 @@ func Test_initCommand_structure(t *testing.T) {
 			}
 		}
 
-		found := false
+		found := map[string]bool{}
 		for _, sub := range cmd.Commands() {
-			if sub.Name() == "poppy-key" {
-				found = true
-			}
+			found[sub.Name()] = true
 		}
-		if !found {
-			t.Errorf("The poppy-key subcommand is not registered.")
+		for _, name := range []string{"poppy-key", "migrate"} {
+			if !found[name] {
+				t.Errorf("The %s subcommand is not registered.", name)
+			}
 		}
 	}
 }

@@ -52,7 +52,9 @@ after a decline. `poppy_sign_in_total{result="failed"}` counts the approvals and
 A Device approval that the storage recorded without answering is counted `approved` only if the user
 submits again and the service finds the recorded approval.
 
-### bin-webchat-manager (`webchat_manager_`)
+### bin-poppy-manager (`poppy_manager_`)
+
+These two counters were in bin-webchat-manager (`webchat_manager_`) until Poppy moved to its own service.
 
 | Metric | Type | Labels | Counted |
 |---|---|---|---|
@@ -76,26 +78,26 @@ The series of `poppy_token_reuse_total`, `poppy_domain_check_total`, `poppy_sms_
   that the storage did not answer apart from a normal page.
 - The token endpoint refuses requests in the route (configuration without sign-in, malformed form) and
   in the service handler. The route sees every answer of the endpoint.
-- A reused code or refresh token looks like any other `invalid_grant` outside bin-webchat-manager, so
+- A reused code or refresh token looks like any other `invalid_grant` outside bin-poppy-manager, so
   the reuse is counted there.
 
 ## 5. Per configuration and per agent
 
 | Question | Source |
 |---|---|
-| approvals | table `webchat_poppy_grants` (`poppy_id`, `client_id`, `tm_create`); rows are removed one day after a grant ends |
+| approvals | table `poppy_grants` (`poppy_id`, `client_id`, `tm_create`); rows are removed one day after a grant ends |
 | conversations and messages | tables `conversation_poppy_conversations` (`poppy_id`, `client_id`) and `conversation_poppy_events` (`type = 'message'`) |
 | text messages and limits | a new bin-api-manager log of each send result and each refusal by a limit, with `poppy_id` and `client_id`; no phone number, no code |
 | sign-in success rate | overall: `poppy_sign_in_total{result="approved"}` over `poppy_sign_in_flow_total`. Per configuration or agent: a new log "Started a sign-in flow." and the existing log "The sign-in was approved." (which gets `client_id`), both with `poppy_id` and `client_id`. It counts flows, not users: a reload of the authorization page starts a new flow |
 | token refusals | the existing log of a refused token request (`slug`, error) |
-| domain checks that fail | column `webchat_poppies.domain_status` |
+| domain checks that fail | column `poppy_poppies.domain_status` |
 
 The number of open event streams is only available per process.
 
 ## 6. Affected services
 
 - bin-api-manager: metrics, logs, `docs/operations.md`.
-- bin-webchat-manager: two counters, `docs/operations.md`.
+- bin-poppy-manager: two counters, `docs/operations.md`.
 - bin-conversation-manager: two counters, `docs/operations.md`.
 
 No public HTTP contract, database schema, RPC or setting changes. The change needs no order of

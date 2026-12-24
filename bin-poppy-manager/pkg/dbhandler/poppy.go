@@ -14,9 +14,9 @@ import (
 	"monorepo/bin-poppy-manager/models/poppy"
 )
 
-// The tables are the ones bin-webchat-manager owns and migrates; this service only reads and writes them.
+// The tables are owned and migrated by this service.
 const (
-	webchatPoppiesTable = "webchat_poppies"
+	poppiesTable = "poppy_poppies"
 )
 
 // poppyGetFromRow gets the poppy from the row.
@@ -48,7 +48,7 @@ func (h *handler) PoppyCreate(ctx context.Context, p *poppy.Poppy) error {
 	}
 
 	sb := squirrel.
-		Insert(webchatPoppiesTable).
+		Insert(poppiesTable).
 		SetMap(fields).
 		PlaceholderFormat(squirrel.Question)
 
@@ -107,7 +107,7 @@ func (h *handler) poppyGetFromDB(ctx context.Context, id uuid.UUID) (*poppy.Popp
 	fields := commondatabasehandler.GetDBFields(&poppy.Poppy{})
 	query, args, err := squirrel.
 		Select(fields...).
-		From(webchatPoppiesTable).
+		From(poppiesTable).
 		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
 		PlaceholderFormat(squirrel.Question).
 		ToSql()
@@ -167,7 +167,7 @@ func (h *handler) PoppyGetActiveByID(ctx context.Context, id uuid.UUID) (*poppy.
 	fields := commondatabasehandler.GetDBFields(&poppy.Poppy{})
 	query, args, err := squirrel.
 		Select(fields...).
-		From(webchatPoppiesTable).
+		From(poppiesTable).
 		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
 		Where(squirrel.Eq{string(poppy.FieldStatus): string(poppy.StatusActive)}).
 		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
@@ -189,7 +189,7 @@ func (h *handler) PoppyList(ctx context.Context, size uint64, token string, filt
 	fields := commondatabasehandler.GetDBFields(&poppy.Poppy{})
 	sb := squirrel.
 		Select(fields...).
-		From(webchatPoppiesTable).
+		From(poppiesTable).
 		Where(squirrel.Lt{string(poppy.FieldTMCreate): token}).
 		OrderBy(string(poppy.FieldTMCreate) + " DESC").
 		Limit(size).
@@ -242,7 +242,7 @@ func (h *handler) PoppyUpdate(ctx context.Context, id uuid.UUID, fields map[popp
 		return fmt.Errorf("PoppyUpdate: prepare fields failed: %w", err)
 	}
 
-	q := squirrel.Update(webchatPoppiesTable).
+	q := squirrel.Update(poppiesTable).
 		SetMap(tmpFields).
 		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
 		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
@@ -272,7 +272,7 @@ func (h *handler) PoppyUpdateIfUnchanged(ctx context.Context, id uuid.UUID, base
 		return false, fmt.Errorf("PoppyUpdateIfUnchanged: prepare fields failed: %w", err)
 	}
 
-	q := squirrel.Update(webchatPoppiesTable).
+	q := squirrel.Update(poppiesTable).
 		SetMap(tmpFields).
 		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
 		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
@@ -319,7 +319,7 @@ func (h *handler) PoppyDelete(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("PoppyDelete: prepare fields failed: %w", err)
 	}
 
-	sb := squirrel.Update(webchatPoppiesTable).
+	sb := squirrel.Update(poppiesTable).
 		SetMap(tmpFields).
 		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
 		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
@@ -357,29 +357,53 @@ func (h *handler) PoppyGetFresh(ctx context.Context, id uuid.UUID) (*poppy.Poppy
 // PoppyListDomainCheckDue returns the active poppies that are not deleted and whose domains were not checked
 // before the given time (never checked included), the least recently checked first.
 func (h *handler) PoppyListDomainCheckDue(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error) {
-	fields := commondatabasehandler.GetDBFields(&poppy.Poppy{})
-
-	sb := squirrel.
-		Select(fields...).
-		From(webchatPoppiesTable).
-		Where(squirrel.Eq{string(poppy.FieldStatus): string(poppy.StatusActive)}).
-		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
+	sb := domainCheckCandidates(limit).
 		Where(squirrel.Or{
 			squirrel.Eq{string(poppy.FieldTMDomainCheck): nil},
 			squirrel.Lt{string(poppy.FieldTMDomainCheck): before},
 		}).
-		OrderBy(string(poppy.FieldTMDomainCheck)+" ASC", string(poppy.FieldTMCreate)+" ASC").
+		OrderBy(string(poppy.FieldTMDomainCheck)+" ASC", string(poppy.FieldTMCreate)+" ASC")
+
+	return h.poppyListByBuilder(ctx, "PoppyListDomainCheckDue", sb)
+}
+
+// PoppyListDomainCheckAfterImport returns the active poppies to check right after the data import: the due
+// ones and every one that is not verified, whatever the age of its result. The ones that are not verified
+// come first, so the limit cuts off verified ones.
+func (h *handler) PoppyListDomainCheckAfterImport(ctx context.Context, before *time.Time, limit uint64) ([]*poppy.Poppy, error) {
+	sb := domainCheckCandidates(limit).
+		Where(squirrel.Or{
+			squirrel.NotEq{string(poppy.FieldDomainStatus): string(poppy.DomainStatusVerified)},
+			squirrel.Eq{string(poppy.FieldTMDomainCheck): nil},
+			squirrel.Lt{string(poppy.FieldTMDomainCheck): before},
+		}).
+		OrderByClause("CASE WHEN "+string(poppy.FieldDomainStatus)+" = ? THEN 1 ELSE 0 END", string(poppy.DomainStatusVerified)).
+		OrderBy(string(poppy.FieldTMDomainCheck)+" ASC", string(poppy.FieldTMCreate)+" ASC")
+
+	return h.poppyListByBuilder(ctx, "PoppyListDomainCheckAfterImport", sb)
+}
+
+// domainCheckCandidates selects the active, not deleted poppies.
+func domainCheckCandidates(limit uint64) squirrel.SelectBuilder {
+	return squirrel.
+		Select(commondatabasehandler.GetDBFields(&poppy.Poppy{})...).
+		From(poppiesTable).
+		Where(squirrel.Eq{string(poppy.FieldStatus): string(poppy.StatusActive)}).
+		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
 		Limit(limit).
 		PlaceholderFormat(squirrel.Question)
+}
 
+// poppyListByBuilder runs the select and reads the poppies. name is the caller, for the errors.
+func (h *handler) poppyListByBuilder(ctx context.Context, name string, sb squirrel.SelectBuilder) ([]*poppy.Poppy, error) {
 	query, args, err := sb.ToSql()
 	if err != nil {
-		return nil, fmt.Errorf("could not build query. PoppyListDomainCheckDue. err: %w", err)
+		return nil, fmt.Errorf("could not build query. %s. err: %w", name, err)
 	}
 
 	rows, err := h.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("could not query. PoppyListDomainCheckDue. err: %w", err)
+		return nil, fmt.Errorf("could not query. %s. err: %w", name, err)
 	}
 	defer func() {
 		_ = rows.Close()
@@ -394,7 +418,7 @@ func (h *handler) PoppyListDomainCheckDue(ctx context.Context, before *time.Time
 		res = append(res, u)
 	}
 	if err = rows.Err(); err != nil {
-		return nil, fmt.Errorf("rows iteration error. PoppyListDomainCheckDue. err: %w", err)
+		return nil, fmt.Errorf("rows iteration error. %s. err: %w", name, err)
 	}
 
 	return res, nil
@@ -416,7 +440,7 @@ func (h *handler) PoppyUpdateDomainCheck(ctx context.Context, id uuid.UUID, base
 		return false, fmt.Errorf("PoppyUpdateDomainCheck: prepare fields failed: %w", err)
 	}
 
-	q := squirrel.Update(webchatPoppiesTable).
+	q := squirrel.Update(poppiesTable).
 		SetMap(fields).
 		Where(squirrel.Eq{string(poppy.FieldID): id.Bytes()}).
 		Where(squirrel.Eq{string(poppy.FieldTMDelete): nil}).
