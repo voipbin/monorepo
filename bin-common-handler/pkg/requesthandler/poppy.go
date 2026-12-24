@@ -59,8 +59,7 @@ func (r *requestHandler) PoppyV1PoppyGet(ctx context.Context, customerID uuid.UU
 	return r.poppyPoppyGet(ctx, id, &pmrequest.V1DataPoppiesIDGet{CustomerID: customerID})
 }
 
-// PoppyV1PoppyGetFresh is PoppyV1PoppyGet on the stored row instead of a cached one. An earlier
-// poppy-manager ignores the request and may answer from its cache.
+// PoppyV1PoppyGetFresh is PoppyV1PoppyGet on the stored row instead of a cached one.
 func (r *requestHandler) PoppyV1PoppyGetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error) {
 	return r.poppyPoppyGet(ctx, id, &pmrequest.V1DataPoppiesIDGet{CustomerID: customerID, Fresh: true})
 }

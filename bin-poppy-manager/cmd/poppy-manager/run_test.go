@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"os"
 	"os/signal"
 	"strings"
 	"syscall"
@@ -130,5 +131,56 @@ func Test_checkSigningKeys(t *testing.T) {
 				t.Errorf("Wrong match. expect: %s %q, got: %+v", tt.expectLevel, tt.expectMessage, got)
 			}
 		})
+	}
+}
+
+// Test_run_startsTheJobs: run needs a broker, so the start of the jobs is checked on the source. Without
+// them no domain is checked, nothing ended is removed and a wrong encryption key stays unnoticed.
+func Test_run_startsTheJobs(t *testing.T) {
+	src, err := os.ReadFile("main.go")
+	if err != nil {
+		t.Fatalf("could not read main.go. err: %v", err)
+	}
+
+	for _, call := range []string{
+		"go checkSigningKeys(ctx, keyHandler)",
+		"go runSigninCleanup(ctx, signinHandler, signin.CleanupInterval)",
+		"go runDomainCheck(ctx, poppyHandler, domainCheckTick)",
+	} {
+		if !strings.Contains(string(src), "\t"+call+"\n") {
+			t.Errorf("Wrong match. main.go does not start: %s", call)
+		}
+	}
+}
+
+func Test_runSigninCleanup(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSignin := signinhandler.NewMockSigninHandler(mc)
+
+	ctx, cancel := context.WithCancel(context.Background())
+	called := make(chan struct{}, 10)
+	mockSignin.EXPECT().CleanupRun(gomock.Any()).Do(func(_ context.Context) {
+		called <- struct{}{}
+	}).MinTimes(1)
+
+	done := make(chan struct{})
+	go func() {
+		runSigninCleanup(ctx, mockSignin, 10*time.Millisecond)
+		close(done)
+	}()
+
+	select {
+	case <-called:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("Wrong match. the cleanup did not run")
+	}
+
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(2 * time.Second):
+		t.Fatalf("Wrong match. the job did not stop after the cancel")
 	}
 }

@@ -219,7 +219,7 @@ func Test_PoppyV1PoppySigninWrappers(t *testing.T) {
 			expectMethod:   sock.RequestMethodPut,
 			expectDataType: ContentTypeJSON,
 			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"a","session_flow_id":"00000000-0000-0000-0000-000000000000","message_flow_id":"00000000-0000-0000-0000-000000000000"}`,
-			// a response of an earlier poppy-manager has no sign-in field
+			// a response without a sign-in field
 			responseData: `{"slug":"s"}`,
 			call: func(h *requestHandler) (any, error) {
 				return h.PoppyV1PoppyUpdate(context.Background(), customerID, poppyID, "a", "", "", nil, uuid.Nil, uuid.Nil, nil, nil, pmpoppy.SignInChange{})

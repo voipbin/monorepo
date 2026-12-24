@@ -185,23 +185,37 @@ func Test_shared_cleanup(t *testing.T) {
 	s, execute := newSharedStorage(t, func() bool { return true })
 	s.poppyID = createPoppy(t, s.client, s.customerID, "+15555200006")
 
-	for i := 0; i < 2; i++ {
+	create := func() {
 		if _, err := s.client.WebchatV1PoppyDeviceCodeCreate(ctx, s.poppyID, "https://localhost/agent.json", []string{scopeRead}); err != nil {
 			t.Fatalf("could not create a device code. err: %v", err)
 		}
 	}
-	// one of the two ended long ago
-	if n := execute("UPDATE webchat_poppy_device_codes SET tm_expire = '2020-01-01 00:00:00.000000' " +
-		"WHERE rowid = (SELECT min(rowid) FROM webchat_poppy_device_codes)"); n != 1 {
-		t.Fatalf("could not end a device code. rows: %d", n)
+	// end makes the newest device code one that ended long ago
+	end := func() {
+		if n := execute("UPDATE webchat_poppy_device_codes SET tm_expire = '2020-01-01 00:00:00.000000' " +
+			"WHERE rowid = (SELECT max(rowid) FROM webchat_poppy_device_codes)"); n != 1 {
+			t.Fatalf("could not end a device code. rows: %d", n)
+		}
+	}
+	count := func() int { return execute("UPDATE webchat_poppy_device_codes SET status = status") }
+
+	create() // stays alive
+
+	// each service removes an ended item by itself
+	for name, cleanup := range map[string]func(context.Context){"poppy": s.poppy.cleanupRun, "webchat": s.webchat.cleanupRun} {
+		create()
+		end()
+		cleanup(ctx)
+		if n := count(); n != 1 {
+			t.Errorf("Wrong count of device codes after %s. expect: the live one, got: %d", name, n)
+		}
 	}
 
-	s.webchat.cleanupRun(ctx)
+	// a second pass of the other service finds nothing
 	s.poppy.cleanupRun(ctx)
 	s.webchat.cleanupRun(ctx)
-
-	if n := execute("UPDATE webchat_poppy_device_codes SET status = status"); n != 1 {
-		t.Errorf("Wrong count of device codes. expect: the live one, got: %d", n)
+	if n := count(); n != 1 {
+		t.Errorf("Wrong count of device codes. expect: 1, got: %d", n)
 	}
 }
 
