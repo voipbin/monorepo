@@ -158,13 +158,8 @@ Database states:
 ### 4.4 Old instances during the rollout
 
 While the containers are replaced, instances of the PR 2 version still serve requests from the old tables and can
-write there after a new instance imported. Such a write is not in the new tables:
-
-- a new Poppy, settings change or delete is lost;
-- a signing key added, or deleted with `revoke_previous`, in that time is missing or still present;
-- a new grant or code is lost, and a grant revocation is lost;
-- an authorization code, device code or refresh token used there can be used once more, and the client holding the
-  token issued there has to sign in again.
+write there after a new instance imported. Such a write is not in the new tables: a change of a configuration, of its
+signing keys or of its sign-in state made in that time is lost, and a user who signed in then signs in again.
 
 The window is the time between the import of the first new instance and the stop of the last old one, which is
 normally seconds. Two ways to run PR 3:
