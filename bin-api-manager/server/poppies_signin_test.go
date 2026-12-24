@@ -32,7 +32,7 @@ func Test_PostPoppiesIdSignIn(t *testing.T) {
 		{name: "rotate with a bad body", method: "POST", path: rotate, body: `{"revoke_previous":"yes"}`, wantStatus: cerrors.StatusInvalidArgument, wantReason: "INVALID_JSON_BODY"},
 		{name: "rotate with no auth", method: "POST", path: rotate, noAuth: true, wantStatus: cerrors.StatusUnauthenticated, wantReason: "AUTHENTICATION_REQUIRED"},
 		{name: "rotate at the limit", method: "POST", path: rotate, setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-			m.EXPECT().WebchatPoppySigningKeyRotate(gomock.Any(), a, id, false).Return(nil, cerrors.FailedPrecondition(commonoutline.ServiceNameWebchatManager, "POPPY_SIGNING_KEY_LIMIT", "full"))
+			m.EXPECT().WebchatPoppySigningKeyRotate(gomock.Any(), a, id, false).Return(nil, cerrors.FailedPrecondition(commonoutline.ServiceNamePoppyManager, "POPPY_SIGNING_KEY_LIMIT", "full"))
 		}, wantStatus: cerrors.StatusFailedPrecondition, wantReason: "POPPY_SIGNING_KEY_LIMIT"},
 		{name: "revoke", method: "POST", path: revoke, setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 			m.EXPECT().WebchatPoppyGrantsRevoke(gomock.Any(), a, id).Return(&pmsignin.GrantsRevocation{Revoked: 5}, nil)

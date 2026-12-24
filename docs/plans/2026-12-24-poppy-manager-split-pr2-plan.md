@@ -71,11 +71,11 @@ request body says so.
    unknown domain, unknown scope, bad code and token, unknown user code, pending device code, sign-in off, unknown
    configuration).
 5. OpenAPI schema names, then `go generate` in bin-openapi-manager and bin-api-manager.
-   - The ReDoc bundle is built with the version CI uses, `npx @redocly/cli@2.76.0` (the generator only warns when it
-     is skipped or fails).
+   - `openapi.json` is built with the version CI uses, `npx @redocly/cli@2.76.0` (the generator only warns when it is
+     skipped or fails). `api.html` is not compared by CI and is served to users: it is built with a current CLI, as
+     before (2.98.0 here), so that the ReDoc viewer does not go back to an older version.
    - "Only the names differ": with the new prefix replaced back by the old one, the two generated Go files have the
-     same sorted lines and `openapi.json` is byte identical. `api.html` (not compared by CI) holds no old name and
-     does hold the new one.
+     same sorted lines apart from alignment white space, and `openapi.json` and `api.html` are byte identical.
 6. Documents: api-manager `docs/architecture.md`, `docs/routing.md`; the local dependency table of
    `bin-conversation-manager/docs/dependencies.md` gets bin-poppy-manager.
 
