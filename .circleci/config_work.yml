@@ -142,6 +142,10 @@ parameters:
     type: boolean
     default: false
 
+  run-bin-poppy-manager:
+    type: boolean
+    default: false
+
   run-bin-push-manager:
     type: boolean
     default: false
@@ -659,6 +663,24 @@ workflows:
           serial-group: << pipeline.project.slug >>/deploy-bin-pipecat-manager
           requires:
             - bin-pipecat-manager-build
+  bin-poppy-manager:
+    when: << pipeline.parameters.run-bin-poppy-manager >>
+    jobs:
+      - bin-poppy-manager-test:
+          <<: *non_main_filters
+      - bin-poppy-manager-test:
+          name: bin-poppy-manager-test-auto
+          <<: *deploy_filters
+      - bin-poppy-manager-build:
+          <<: *context_production
+          requires:
+            - bin-poppy-manager-test
+            - bin-poppy-manager-test-auto
+      - bin-poppy-manager-deploy:
+          <<: [*context_production, *deploy_filters]
+          serial-group: << pipeline.project.slug >>/deploy-bin-poppy-manager
+          requires:
+            - bin-poppy-manager-build
   bin-push-manager:
     when: << pipeline.parameters.run-bin-push-manager >>
     jobs:
@@ -1960,6 +1982,40 @@ jobs:
             DEPLOY_REQUIRE_LATEST_FOR_PATHS="bin-pipecat-manager" \
             CC_KOMODO_POLL_ATTEMPTS=60 CC_KOMODO_POLL_INTERVAL_S=3 \
               .circleci/scripts/komodo-api-deploy.sh bin-pipecat-manager bin-pipecat-manager/komodo/docker-compose.yml bin-pipecat-manager/komodo/environment.env
+
+  # bin-poppy-manager
+  bin-poppy-manager-test:
+    docker: *go_image
+    resource_class: small
+    steps:
+      - go-test:
+          source-directory: bin-poppy-manager
+
+  bin-poppy-manager-build:
+    docker: *gcp_image
+    resource_class: small
+    steps:
+      - docker-build:
+          project-id: voipbin
+          project-repository: bin-poppy-manager
+          source-directory: bin-poppy-manager
+
+  # Komodo-managed deploy. The service has no Stack level environment file.
+  bin-poppy-manager-deploy:
+    docker:
+      - image: cimg/base:2024.02
+    resource_class: small
+    steps:
+      - checkout
+      - run:
+          name: Render image tag into Komodo compose fragment
+          command: .circleci/scripts/render-image-tag.sh bin-poppy-manager/komodo/docker-compose.yml "$CIRCLE_SHA1"
+      - run:
+          name: Deploy bin-poppy-manager via Komodo API
+          command: |
+            DEPLOY_REQUIRE_LATEST_FOR_PATHS="bin-poppy-manager" \
+            CC_KOMODO_POLL_ATTEMPTS=60 CC_KOMODO_POLL_INTERVAL_S=3 \
+              .circleci/scripts/komodo-api-deploy.sh bin-poppy-manager bin-poppy-manager/komodo/docker-compose.yml
 
   # bin-push-manager
   bin-push-manager-test:

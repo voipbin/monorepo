@@ -360,6 +360,14 @@ func (r *requestHandler) sendRequestInterpret(ctx context.Context, uri string, m
 	return r.sendRequest(ctx, commonoutline.QueueNameInterpretRequest, uri, method, resource, timeout, delayed, dataType, data)
 }
 
+// sendRequestPoppy send a request to the poppy-manager and return the response
+// timeout millisecond
+// delayed millisecond
+func (r *requestHandler) sendRequestPoppy(ctx context.Context, uri string, method sock.RequestMethod, resource string, timeout, delayed int, dataType string, data json.RawMessage) (*sock.Response, error) {
+
+	return r.sendRequest(ctx, commonoutline.QueueNamePoppyRequest, uri, method, resource, timeout, delayed, dataType, data)
+}
+
 // sendRequestWebchat send a request to the webchat-manager and return the response
 // timeout millisecond
 // delayed millisecond

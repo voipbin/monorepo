@@ -83,6 +83,7 @@ The monorepo includes many backend services under separate directories:
 | `bin-openapi-manager`      | Shared OpenAPI specs                          |
 | `bin-outdial-manager`      | Outbound call dialer                          |
 | `bin-pipecat-manager`      | Realtime AI voice pipeline (Go/Python hybrid) |
+| `bin-poppy-manager`        | Personal Agent Protocol (Poppy) backend       |
 | `bin-push-manager`         | FCM push notifications for agent devices      |
 | `bin-queue-manager`        | Call queueing and routing logic               |
 | `bin-rag-manager`          | Retrieval-augmented generation backend        |

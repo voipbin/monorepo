@@ -29,6 +29,7 @@ const (
 	ServiceNameNumberManager       ServiceName = "number-manager"
 	ServiceNameOutdialManager      ServiceName = "outdial-manager"
 	ServiceNamePipecatManager      ServiceName = "pipecat-manager"
+	ServiceNamePoppyManager        ServiceName = "poppy-manager"
 	ServiceNamePushManager         ServiceName = "push-manager"
 	ServiceNameQueueManager        ServiceName = "queue-manager"
 	ServiceNameRagManager          ServiceName = "rag-manager"

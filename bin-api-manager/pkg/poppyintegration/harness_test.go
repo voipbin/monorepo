@@ -1,5 +1,8 @@
 // Package poppyintegration runs the Poppy sign-in of bin-api-manager against the real sign-in
-// storage of bin-webchat-manager in one process. It holds tests only.
+// storage in one process. It holds tests only.
+//
+// The storage exists twice, in bin-webchat-manager and in bin-poppy-manager, on the same tables.
+// Every test runs once against each of them (see TestMain), and some tests run both side by side.
 //
 // The message broker is in memory, so requests travel through the real RPC client and the real
 // listen handler. Replaced are the text message service, the domain check, the servers below the
@@ -24,8 +27,7 @@ import (
 	"github.com/alicebob/miniredis/v2"
 	"github.com/gin-gonic/gin"
 	"github.com/gofrs/uuid"
-	_ "github.com/mattn/go-sqlite3" // the database of the webchat storage
-	gomock "go.uber.org/mock/gomock"
+	_ "github.com/mattn/go-sqlite3" // the database of the storage
 
 	"monorepo/bin-api-manager/pkg/cachehandler"
 	"monorepo/bin-api-manager/pkg/servicehandler"
@@ -38,13 +40,6 @@ import (
 	"monorepo/bin-common-handler/pkg/sockhandler"
 
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
-	wccachehandler "monorepo/bin-webchat-manager/pkg/cachehandler"
-	wcdbhandler "monorepo/bin-webchat-manager/pkg/dbhandler"
-	"monorepo/bin-webchat-manager/pkg/domaincheckhandler"
-	"monorepo/bin-webchat-manager/pkg/keyhandler"
-	"monorepo/bin-webchat-manager/pkg/listenhandler"
-	"monorepo/bin-webchat-manager/pkg/poppyhandler"
-	"monorepo/bin-webchat-manager/pkg/signinhandler"
 )
 
 const (
@@ -53,8 +48,6 @@ const (
 
 	scopeRead   = "orders.read"
 	scopeCancel = "orders.cancel"
-
-	schemaDir = "../../../bin-webchat-manager/scripts/database_scripts_test"
 )
 
 // the address parts of the configuration of the running fixture. The tests do not run in parallel.
@@ -66,7 +59,7 @@ var (
 var regSMSCode = regexp.MustCompile(`\b[0-9]{6}\b`)
 
 // bus is the message broker of the test: it delivers the requests of the RPC client to the listen
-// handler of the webchat service and captures the text messages. Every request and response is
+// handler that consumes the queue and captures the text messages. Every request and response is
 // copied through JSON, as on the real broker. Methods that are not implemented here panic.
 type bus struct {
 	sockhandler.SockHandler
@@ -74,8 +67,8 @@ type bus struct {
 	consumers chan sock.CbMsgRPC
 
 	mu         sync.Mutex
-	webchat    sock.CbMsgRPC
-	texts      map[string]textMessage // the last message per destination
+	handlers   map[string]sock.CbMsgRPC // per request queue
+	texts      map[string]textMessage   // the last message per destination
 	unexpected []string
 }
 
@@ -100,9 +93,11 @@ func (b *bus) RequestPublish(_ context.Context, queue string, req *sock.Request)
 	b.mu.Lock()
 	defer b.mu.Unlock()
 
+	handle := b.handlers[queue]
+
 	switch {
-	case queue == string(commonoutline.QueueNameWebchatRequest) && b.webchat != nil:
-		res, err := b.webchat(&in)
+	case handle != nil:
+		res, err := handle(&in)
 		if err != nil {
 			return nil, err
 		}
@@ -147,7 +142,7 @@ func jsonCopy(src any, dst any) error {
 }
 
 // The RPC client registers its metrics once per process, so there is one client and one bus. Each
-// fixture puts its own webchat service behind the bus. The tests do not run in parallel.
+// fixture puts its own storage service behind the bus. The tests do not run in parallel.
 var (
 	theBus     = &bus{consumers: make(chan sock.CbMsgRPC, 1)}
 	rpcClient  requesthandler.RequestHandler
@@ -170,53 +165,66 @@ type fixture struct {
 	phones int
 }
 
-// newFixture starts both services with one configuration that has sign-in on.
-func newFixture(t *testing.T) *fixture {
+// reset removes the listen handlers and the captured messages of the test before.
+func (b *bus) reset() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+
+	b.handlers, b.texts, b.unexpected = map[string]sock.CbMsgRPC{}, map[string]textMessage{}, nil
+}
+
+// serve starts the listen handler of the storage service and delivers the queue to it.
+func (b *bus) serve(t *testing.T, s *storageService, queue commonoutline.QueueName) {
 	t.Helper()
-	ctx := context.Background()
-	mc := gomock.NewController(t)
 
-	// no request goes to the storage service; the variable lets its client start without credentials
-	t.Setenv("STORAGE_EMULATOR_HOST", "127.0.0.1:1")
-
-	// webchat service
-	db := newDatabase(t)
-	webchatRedis := miniredis.RunT(t)
-	webchatCache := wccachehandler.NewHandler(webchatRedis.Addr(), "", 0)
-	if err := webchatCache.Connect(); err != nil {
-		t.Fatalf("could not connect the webchat cache. err: %v", err)
+	if err := s.listen(b, string(queue)); err != nil {
+		t.Fatalf("could not run the listen handler. err: %v", err)
 	}
-	wcdb := wcdbhandler.NewHandler(db, webchatCache)
+	select {
+	case cb := <-b.consumers:
+		b.mu.Lock()
+		b.handlers[string(queue)] = cb
+		b.mu.Unlock()
+	case <-time.After(10 * time.Second):
+		t.Fatalf("the listen handler did not start to consume")
+	}
+}
+
+func newEncryption(t *testing.T) *secretcrypto.Crypto {
+	t.Helper()
 
 	encryption, err := secretcrypto.New("1:" + base64.StdEncoding.EncodeToString([]byte(strings.Repeat("k", 32))))
 	if err != nil {
 		t.Fatalf("could not create the encryption key. err: %v", err)
 	}
-	keys := keyhandler.NewKeyHandler(wcdb, encryption)
 
-	domainCheck := domaincheckhandler.NewMockDomainCheckHandler(mc)
-	domainCheck.EXPECT().Check(gomock.Any(), domain, gomock.Any(), gomock.Any()).
-		Return(&wcpoppy.DomainCheck{Domain: domain, Verified: true}).AnyTimes()
+	return encryption
+}
 
-	poppies := poppyhandler.NewPoppyHandler(wcdb, domainCheck, keys, publicBaseURL)
-	signins := signinhandler.NewSigninHandler(wcdb, keys, publicBaseURL)
+// newRPCClient returns the RPC client of the process, on the bus.
+func newRPCClient() requesthandler.RequestHandler {
+	rpcClients.Do(func() {
+		rpcClient = requesthandler.NewRequestHandler(theBus, commonoutline.ServiceNameAPIManager)
+	})
 
-	theBus.mu.Lock()
-	theBus.webchat, theBus.texts, theBus.unexpected = nil, map[string]textMessage{}, nil
-	theBus.mu.Unlock()
+	return rpcClient
+}
 
-	listener := listenhandler.NewListenHandler(theBus, nil, nil, nil, poppies, signins)
-	if err := listener.Run(string(commonoutline.QueueNameWebchatRequest), ""); err != nil {
-		t.Fatalf("could not run the listen handler. err: %v", err)
-	}
-	select {
-	case cb := <-theBus.consumers:
-		theBus.mu.Lock()
-		theBus.webchat = cb
-		theBus.mu.Unlock()
-	case <-time.After(10 * time.Second):
-		t.Fatalf("the listen handler did not start to consume")
-	}
+// newFixture starts the api service and the storage service with one configuration that has sign-in on.
+func newFixture(t *testing.T) *fixture {
+	t.Helper()
+	ctx := context.Background()
+
+	// no request goes to the storage bucket; the variable lets its client start without credentials
+	t.Setenv("STORAGE_EMULATOR_HOST", "127.0.0.1:1")
+
+	// storage service
+	storageRedis := miniredis.RunT(t)
+	storage := current.start(t, newDatabase(t, current.schemaDir), storageRedis.Addr(), func() bool { return true })
+
+	// the api service calls the storage on the queue of bin-webchat-manager
+	theBus.reset()
+	theBus.serve(t, storage, commonoutline.QueueNameWebchatRequest)
 	t.Cleanup(func() {
 		theBus.mu.Lock()
 		defer theBus.mu.Unlock()
@@ -231,10 +239,7 @@ func newFixture(t *testing.T) *fixture {
 	if err := cache.Connect(); err != nil {
 		t.Fatalf("could not connect the api cache. err: %v", err)
 	}
-	rpcClients.Do(func() {
-		rpcClient = requesthandler.NewRequestHandler(theBus, commonoutline.ServiceNameAPIManager)
-	})
-	service, err := servicehandler.NewServiceHandler(ctx, rpcClient, nil, cache, nil, "test-project", "test-bucket", "test-jwt-key", publicBaseURL)
+	service, err := servicehandler.NewServiceHandler(ctx, newRPCClient(), nil, cache, nil, "test-project", "test-bucket", "test-jwt-key", publicBaseURL)
 	if err != nil {
 		t.Fatalf("could not create the service handler. err: %v", err)
 	}
@@ -254,7 +259,7 @@ func newFixture(t *testing.T) *fixture {
 		customerID: uuid.Must(uuid.NewV4()),
 	}
 	f.sourceNumber = f.phone()
-	f.poppyID = createPoppy(t, poppies, f.customerID, f.sourceNumber)
+	f.poppyID = createPoppy(t, newRPCClient(), f.customerID, f.sourceNumber)
 	poppyPathID = f.poppyID.String()
 	issuer = publicBaseURL + "/poppies/" + poppyPathID
 	f.agent = newAgent(t, cache, "https://localhost/agent.json")
@@ -263,8 +268,8 @@ func newFixture(t *testing.T) *fixture {
 	return f
 }
 
-// newDatabase returns an empty sqlite database with the test schema of the webchat service.
-func newDatabase(t *testing.T) *sql.DB {
+// newDatabase returns an empty sqlite database with the test schema of a storage service.
+func newDatabase(t *testing.T, schemaDir string) *sql.DB {
 	t.Helper()
 
 	db, err := sql.Open("sqlite3", fmt.Sprintf("file:%s?mode=memory&cache=shared", uuid.Must(uuid.NewV4())))
@@ -292,11 +297,11 @@ func newDatabase(t *testing.T) *sql.DB {
 }
 
 // createPoppy creates a configuration with a verified domain, sign-in on and two scopes.
-func createPoppy(t *testing.T, poppies poppyhandler.PoppyHandler, customerID uuid.UUID, sourceNumber string) uuid.UUID {
+func createPoppy(t *testing.T, client requesthandler.RequestHandler, customerID uuid.UUID, sourceNumber string) uuid.UUID {
 	t.Helper()
 	ctx := context.Background()
 
-	p, err := poppies.Create(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	p, err := client.WebchatV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}
@@ -307,11 +312,11 @@ func createPoppy(t *testing.T, poppies poppyhandler.PoppyHandler, customerID uui
 		{Name: scopeCancel, Description: "Cancel orders", Risk: wcpoppy.ScopeRiskLow, ScopeHints: wcpoppy.ScopeHints{Changes: wcpoppy.ScopeChangesReversible, PersonalData: &personal}},
 	}
 	change := wcpoppy.SignInChange{Enabled: &enabled, SourceNumber: &sourceNumber, Scopes: &scopes}
-	if _, err := poppies.Update(ctx, customerID, p.ID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, nil, nil, change); err != nil {
+	if _, err := client.WebchatV1PoppyUpdate(ctx, customerID, p.ID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, nil, nil, change); err != nil {
 		t.Fatalf("could not turn sign-in on. err: %v", err)
 	}
 
-	if _, err := poppies.DomainCheck(ctx, customerID, p.ID); err != nil {
+	if _, err := client.WebchatV1PoppyDomainCheck(ctx, customerID, p.ID); err != nil {
 		t.Fatalf("could not check the domain. err: %v", err)
 	}
 

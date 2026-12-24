@@ -28,6 +28,7 @@ func Test_QueueNameRequestAll(t *testing.T) {
 		QueueNameNumberRequest,
 		QueueNameOutdialRequest,
 		QueueNamePipecatRequest,
+		QueueNamePoppyRequest,
 		QueueNamePushRequest,
 		QueueNameQueueRequest,
 		QueueNameRagRequest,

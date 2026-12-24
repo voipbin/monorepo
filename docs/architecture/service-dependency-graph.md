@@ -4,7 +4,7 @@
 
 ## Overview
 
-The monorepo contains 41 services organized into layers:
+The monorepo contains 42 services organized into layers:
 - **Core Services** - Depended on by many services
 - **Utility Services** - Medium dependency count
 - **Leaf Services** - Consume but aren't consumed
@@ -55,6 +55,7 @@ graph TD
         API[bin-api-manager]
         TAG[bin-tag-manager]
         PUSH[bin-push-manager]
+        POPPY[bin-poppy-manager]
         SENT[bin-sentinel-manager]
         TALK[bin-talk-manager]
         AI[bin-ai-manager]
@@ -145,6 +146,7 @@ graph TD
 | Service | Type | Description |
 |---------|------|-------------|
 | `bin-api-manager` | Gateway | REST API gateway (calls 15+ services) |
+| `bin-poppy-manager` | Integration | Personal Agent Protocol (Poppy) configurations and sign-in; subscribes to and publishes no events |
 | `bin-push-manager` | Notification | FCM push to agent devices; subscribes to `agent_deleted` and `customer_deleted`, publishes no events |
 | `bin-sentinel-manager` | Monitoring | Container lifecycle events |
 | `bin-openapi-manager` | Tooling | OpenAPI spec (not a runtime service) |
@@ -205,7 +207,7 @@ asterisk-proxy                call-manager              flow-manager
 **Impact: ALL SERVICES**
 
 ```bash
-# Must update and test all 41 services
+# Must update and test all 42 services
 ls -d bin-*/ | xargs -I {} bash -c "cd '{}' && go mod tidy && go mod vendor && go test ./..."
 ```
 

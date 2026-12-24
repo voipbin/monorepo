@@ -140,6 +140,13 @@ QueueNamePipecatRequest   = "bin-manager.pipecat-manager.request"
 QueueNamePipecatSubscribe = "bin-manager.pipecat-manager.subscribe"
 ```
 
+### Poppy Manager
+```go
+QueueNamePoppyRequest = "bin-manager.poppy-manager.request"
+```
+
+Poppy Manager publishes and subscribes no events, so it has only the request queue.
+
 ### Push Manager
 ```go
 QueueNamePushRequest   = "bin-manager.push-manager.request"

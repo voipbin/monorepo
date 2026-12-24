@@ -128,6 +128,8 @@ import (
 
 	tmtransfer "monorepo/bin-transfer-manager/models/transfer"
 
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+	pmsignin "monorepo/bin-poppy-manager/models/signin"
 	wcmessage "monorepo/bin-webchat-manager/models/message"
 	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 	wcsession "monorepo/bin-webchat-manager/models/session"
@@ -1747,6 +1749,56 @@ type RequestHandler interface {
 	) (*wcwidget.Widget, error)
 	WebchatV1WidgetDelete(ctx context.Context, id uuid.UUID) (*wcwidget.Widget, error)
 	WebchatV1WidgetDirectHashRegenerate(ctx context.Context, id uuid.UUID) (*wcwidget.Widget, error)
+
+	// poppy-manager poppies
+	PoppyV1PoppyCreate(
+		ctx context.Context,
+		customerID uuid.UUID,
+		name string,
+		organizationName string,
+		agentDescription string,
+		domains []string,
+		sessionFlowID uuid.UUID,
+		messageFlowID uuid.UUID,
+	) (*pmpoppy.Poppy, error)
+	PoppyV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error)
+	PoppyV1PoppyGetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error)
+	PoppyV1PoppyList(ctx context.Context, pageToken string, pageSize uint64, filters map[pmpoppy.Field]any) ([]*pmpoppy.Poppy, error)
+	PoppyV1PoppyUpdate(
+		ctx context.Context,
+		customerID uuid.UUID,
+		id uuid.UUID,
+		name string,
+		organizationName string,
+		agentDescription string,
+		domains []string,
+		sessionFlowID uuid.UUID,
+		messageFlowID uuid.UUID,
+		status *pmpoppy.Status,
+		blockedClientIDs *[]string,
+		signIn pmpoppy.SignInChange,
+	) (*pmpoppy.Poppy, error)
+	PoppyV1PoppyDelete(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error)
+	PoppyV1PoppyDocumentsGenerate(ctx context.Context, customerID uuid.UUID, id uuid.UUID, domain string) (*pmpoppy.Documents, error)
+	PoppyV1PoppyDomainCheck(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.DomainCheckResult, error)
+	PoppyV1PoppySigningKeyRotate(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, revokePrevious bool) (*pmsignin.KeyRotation, error)
+	PoppyV1PoppyGrantsRevoke(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID) (*pmsignin.GrantsRevocation, error)
+	PoppyV1PoppyPublicDocuments(ctx context.Context, id uuid.UUID, domain string) (*pmpoppy.Documents, error)
+	PoppyV1PoppyPublicState(ctx context.Context, id uuid.UUID) (*pmpoppy.PublicState, error)
+
+	// poppy-manager sign-in
+	PoppyV1PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*pmsignin.PublicKey, error)
+	PoppyV1PoppyTokenSign(ctx context.Context, poppyID uuid.UUID, claims map[string]any) (*pmsignin.SignedToken, error)
+	PoppyV1PoppyAuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, scopes []string, redirectURI string, codeChallenge string) (*pmsignin.IssuedCode, error)
+	PoppyV1PoppyAuthorizationCodeRedeem(ctx context.Context, poppyID uuid.UUID, code string, clientID string, redirectURI string, codeVerifier string) (*pmsignin.TokenGrant, error)
+	PoppyV1PoppyDeviceCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, scopes []string) (*pmsignin.DeviceAuthorization, error)
+	PoppyV1PoppyDeviceCodeLookup(ctx context.Context, poppyID uuid.UUID, userCode string) (*pmsignin.DeviceRequest, error)
+	PoppyV1PoppyDeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, scopes []string) (*pmsignin.DeviceRequest, error)
+	PoppyV1PoppyDeviceCodeDeny(ctx context.Context, poppyID uuid.UUID, userCode string) (*pmsignin.DeviceRequest, error)
+	PoppyV1PoppyDeviceCodePoll(ctx context.Context, poppyID uuid.UUID, deviceCode string, clientID string) (*pmsignin.TokenGrant, error)
+	PoppyV1PoppyRefreshTokenRotate(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string, scopes []string) (*pmsignin.TokenGrant, error)
+	PoppyV1PoppyRefreshTokenRevoke(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string) error
+	PoppyV1PoppyGrantGet(ctx context.Context, poppyID uuid.UUID, grantID uuid.UUID) (*pmsignin.Grant, error)
 
 	// webchat-manager poppies
 	WebchatV1PoppyCreate(

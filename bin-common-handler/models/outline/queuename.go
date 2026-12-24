@@ -187,6 +187,9 @@ const (
 	QueueNameUserRequest   QueueName = "bin-manager.user-manager.request"
 	QueueNameUserSubscribe QueueName = "bin-manager.user-manager.subscribe"
 
+	// poppy-manager
+	QueueNamePoppyRequest QueueName = "bin-manager.poppy-manager.request"
+
 	// webchat-manager
 	QueueNameWebchatEvent     QueueName = "bin-manager.webchat-manager.event"
 	QueueNameWebchatRequest   QueueName = "bin-manager.webchat-manager.request"
@@ -225,6 +228,7 @@ func QueueNameRequestAll() []QueueName {
 		QueueNameNumberRequest,
 		QueueNameOutdialRequest,
 		QueueNamePipecatRequest,
+		QueueNamePoppyRequest,
 		QueueNamePushRequest,
 		QueueNameQueueRequest,
 		QueueNameRagRequest,
