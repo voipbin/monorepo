@@ -360,6 +360,14 @@ pkg/callhandler/
 └── db_test.go        # Tests for db.go
 ```
 
+Naming rules for new test files:
+
+- Tests for one source file go in `<source>_test.go`, for example `call_test.go` for `call.go`. If that file gets too large, split it by topic as `<source>_<topic>_test.go`, for example `agent_password_test.go` for the password tests of `agent.go`.
+- Tests that span several source files go in a file named after what they verify, for example `v1_input_validation_test.go`.
+- Do not use `cov` or `coverage` as a word in the name, as in `call_cov2a_test.go` or `coverage_test.go`. It says why the file was written, not what it verifies.
+
+Existing files do not need to be renamed to match. CI does not check file names, so check them in review.
+
 ### Running Tests
 
 ```bash
