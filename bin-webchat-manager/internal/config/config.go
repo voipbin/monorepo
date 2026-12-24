@@ -25,6 +25,18 @@ type Config struct {
 	RedisDatabase           int
 	RedisPassword           string
 	APIPublicBaseURL        string
+	PoppyPublicBaseURL      string
+}
+
+// PoppyIssuerBaseURL returns the address the Poppy issuers are below: the public address of Poppy,
+// or the public address of the API when none is set. A value that is set is returned as it is,
+// also when it can not carry issuers: it is never replaced by the address of the API.
+func (c *Config) PoppyIssuerBaseURL() string {
+	if c.PoppyPublicBaseURL != "" {
+		return c.PoppyPublicBaseURL
+	}
+
+	return c.APIPublicBaseURL
 }
 
 // Bootstrap initializes configuration with Cobra command and Viper
@@ -45,7 +57,8 @@ func Bootstrap(rootCmd *cobra.Command) error {
 	f.String("redis_address", "127.0.0.1:6379", "Address of the Redis server")
 	f.String("redis_password", "", "Password for authenticating with the Redis server")
 	f.Int("redis_database", 1, "Redis database index to use")
-	f.String("api_public_base_url", "https://api.voipbin.net", "Public address of the API. The issuers of the Poppy configurations are below it")
+	f.String("api_public_base_url", "https://api.voipbin.net", "Public address of the API. The issuers of the Poppy configurations are below it when poppy_public_base_url is empty")
+	f.String("poppy_public_base_url", "", "Public address of Poppy. The issuers of the Poppy configurations are below it. Empty means the public address of the API")
 
 	bindings := map[string]string{
 		"database_dsn":              "DATABASE_DSN",
@@ -56,6 +69,7 @@ func Bootstrap(rootCmd *cobra.Command) error {
 		"redis_password":            "REDIS_PASSWORD",
 		"redis_database":            "REDIS_DATABASE",
 		"api_public_base_url":       "API_PUBLIC_BASE_URL",
+		"poppy_public_base_url":     "POPPY_PUBLIC_BASE_URL",
 	}
 
 	for flagKey, envKey := range bindings {
@@ -78,6 +92,7 @@ func Bootstrap(rootCmd *cobra.Command) error {
 		RedisDatabase:           viper.GetInt("redis_database"),
 		RedisPassword:           viper.GetString("redis_password"),
 		APIPublicBaseURL:        viper.GetString("api_public_base_url"),
+		PoppyPublicBaseURL:      viper.GetString("poppy_public_base_url"),
 	}
 
 	return nil
@@ -95,6 +110,7 @@ func LoadGlobalConfig() {
 			RedisDatabase:           viper.GetInt("redis_database"),
 			RedisPassword:           viper.GetString("redis_password"),
 			APIPublicBaseURL:        viper.GetString("api_public_base_url"),
+			PoppyPublicBaseURL:      viper.GetString("poppy_public_base_url"),
 		}
 	})
 }

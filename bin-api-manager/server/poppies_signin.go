@@ -47,7 +47,7 @@ func (h *server) PostPoppiesIdSigningKeyRotate(c *gin.Context, id openapi_types.
 	}
 	if len(bytes.TrimSpace(raw)) > 0 {
 		c.Request.Body = io.NopCloser(bytes.NewReader(raw))
-		if verr := decodePoppyBody(c, &req, false); verr != nil {
+		if verr := decodePoppyBody(c, &req); verr != nil {
 			log.Infof("Could not parse the request. err: %v", verr)
 			abortWithError(c, verr)
 			return

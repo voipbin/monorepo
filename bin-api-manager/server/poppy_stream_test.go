@@ -108,7 +108,7 @@ func Test_PoppyConversation_stream(t *testing.T) {
 
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 			mockSvc.EXPECT().PoppyConversationEventStream(gomock.Any(), convAccess, id, tt.expectCursor, gomock.Any()).
 				DoAndReturn(func(_ context.Context, _ *poppy.Access, _ uuid.UUID, _ string, sink servicehandler.PoppyStreamSink) error {
 					if tt.streamErr == nil {
@@ -168,7 +168,7 @@ func Test_PoppyConversation_streamRefused(t *testing.T) {
 
 			mockSvc := servicehandler.NewMockServiceHandler(mc)
 			r := convEngine(mockSvc, passThrough)
-			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil)
+			mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil)
 
 			req := httptest.NewRequest("GET", eventsPath, nil)
 			req.Header.Set("Accept", "text/event-stream")
@@ -193,7 +193,7 @@ func Test_PoppyConversation_streamEdges(t *testing.T) {
 
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
 	r := convEngine(mockSvc, passThrough)
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil).Times(2)
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil).Times(2)
 	gomock.InOrder(
 		mockSvc.EXPECT().PoppyConversationEventStream(gomock.Any(), convAccess, gomock.Any(), "", gomock.Any()).Return(nil),
 		mockSvc.EXPECT().PoppyConversationEventStream(gomock.Any(), convAccess, gomock.Any(), "", gomock.Any()).
@@ -301,7 +301,7 @@ func newStreamServer(
 	t.Helper()
 
 	mockSvc := servicehandler.NewMockServiceHandler(mc)
-	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicSlug, gomock.Any()).Return(convAccess, nil).AnyTimes()
+	mockSvc.EXPECT().PoppyConversationAccess(gomock.Any(), poppyPublicID, gomock.Any()).Return(convAccess, nil).AnyTimes()
 
 	app := gin.New()
 	app.Use(logmask.Middlewares(nil, io.Discard, io.Discard)...)

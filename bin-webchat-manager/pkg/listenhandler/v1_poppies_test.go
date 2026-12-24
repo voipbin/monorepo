@@ -70,7 +70,6 @@ func Test_processV1PoppiesPost(t *testing.T) {
 			gomock.Any(),
 			uuid.FromStringOrNil(testIDCust),
 			"test poppy",
-			"test-poppy",
 			"Acme Inc",
 			"Support agent",
 			[]string{"example.com"},
@@ -102,8 +101,8 @@ func Test_processV1PoppiesPost(t *testing.T) {
 		err    error
 		expect int
 	}{
-		{"invalid argument is 400", cerrors.InvalidArgument(outline.ServiceNameWebchatManager, "POPPY_SLUG_INVALID", "bad"), http.StatusBadRequest},
-		{"duplicate slug is 409", cerrors.AlreadyExists(outline.ServiceNameWebchatManager, "POPPY_SLUG_ALREADY_EXISTS", "taken"), http.StatusConflict},
+		{"invalid argument is 400", cerrors.InvalidArgument(outline.ServiceNameWebchatManager, "POPPY_NAME_INVALID", "bad"), http.StatusBadRequest},
+		{"already exists is 409", cerrors.AlreadyExists(outline.ServiceNameWebchatManager, "POPPY_ALREADY_EXISTS", "taken"), http.StatusConflict},
 		{"untyped error is 500", errors.New("boom"), http.StatusInternalServerError},
 	}
 	for _, e := range errs {
@@ -112,7 +111,7 @@ func Test_processV1PoppiesPost(t *testing.T) {
 			defer mc.Finish()
 			h, m := newTestHandler(mc)
 
-			m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, e.err)
+			m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, e.err)
 
 			data := `{"customer_id":"` + testIDCust + `","name":"x","slug":"test-poppy"}`
 			res, _ := h.processV1PoppiesPost(context.Background(), newTestRequest(sock.RequestMethodPost, "/v1/poppies", data))
@@ -291,11 +290,6 @@ func Test_processV1PoppiesIDPut(t *testing.T) {
 		name string
 		data string
 	}{
-		{"slug key", `{"customer_id":"` + testIDCust + `","name":"x","slug":"other"}`},
-		{"slug key null", `{"customer_id":"` + testIDCust + `","name":"x","slug":null}`},
-		{"slug key capitalized", `{"customer_id":"` + testIDCust + `","name":"x","Slug":"other"}`},
-		{"slug key upper case", `{"customer_id":"` + testIDCust + `","name":"x","SLUG":"other"}`},
-		{"slug key only", `{"slug":"other"}`},
 		{"empty body", ``},
 		{"bad json", `{bad`},
 		{"missing customer", `{"name":"x"}`},
@@ -334,47 +328,6 @@ func Test_processV1PoppiesIDPut(t *testing.T) {
 		m.poppy.EXPECT().Update(gomock.Any(), uuid.FromStringOrNil(testIDOther), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, dbhandler.ErrNotFound)
 
 		res, _ := h.processV1PoppiesIDPut(context.Background(), newTestRequest(sock.RequestMethodPut, uri, `{"customer_id":"`+testIDOther+`","name":"x"}`))
-		if res.StatusCode != http.StatusNotFound {
-			t.Errorf("Wrong match. expect: 404, got: %d", res.StatusCode)
-		}
-	})
-}
-
-func Test_processV1PoppiesSlugGet(t *testing.T) {
-	t.Run("found", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, m := newTestHandler(mc)
-		expect := testPoppy(testIDPoppy)
-
-		m.poppy.EXPECT().GetBySlug(gomock.Any(), "test-poppy").Return(expect, nil)
-
-		res, err := h.processV1PoppiesSlugGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/slug/test-poppy", ""))
-		if err != nil {
-			t.Fatalf("Wrong match. expect: ok, got: %v", err)
-		}
-		assertPoppyBody(t, res, expect)
-	})
-
-	t.Run("not found is 404", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, m := newTestHandler(mc)
-
-		m.poppy.EXPECT().GetBySlug(gomock.Any(), "gone").Return(nil, dbhandler.ErrNotFound)
-
-		res, _ := h.processV1PoppiesSlugGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/slug/gone", ""))
-		if res.StatusCode != http.StatusNotFound {
-			t.Errorf("Wrong match. expect: 404, got: %d", res.StatusCode)
-		}
-	})
-
-	t.Run("uri that is not a slug is 404 without a business call", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, _ := newTestHandler(mc)
-
-		res, _ := h.processV1PoppiesSlugGet(context.Background(), newTestRequest(sock.RequestMethodGet, "/v1/poppies/slug/Bad_Slug", ""))
 		if res.StatusCode != http.StatusNotFound {
 			t.Errorf("Wrong match. expect: 404, got: %d", res.StatusCode)
 		}
@@ -464,11 +417,8 @@ func Test_processV1PoppiesGet(t *testing.T) {
 	})
 }
 
-// Test_processRequest_poppiesRouting checks the dispatch of the poppy routes, including that the
-// slug route is not taken for the id route and the other way around.
+// Test_processRequest_poppiesRouting checks the dispatch of the poppy routes.
 func Test_processRequest_poppiesRouting(t *testing.T) {
-	uuidLikeSlug := "11111111-aaaa-bbbb-cccc-0000000000b2"
-
 	tests := []struct {
 		name   string
 		method sock.RequestMethod
@@ -481,7 +431,7 @@ func Test_processRequest_poppiesRouting(t *testing.T) {
 		{
 			name: "post", method: sock.RequestMethodPost, uri: "/v1/poppies", data: `{"customer_id":"` + testIDCust + `"}`,
 			expect: func(m *testMocks) {
-				m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(testPoppy(testIDPoppy), nil)
+				m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(testPoppy(testIDPoppy), nil)
 			},
 			expectStatus: 200,
 		},
@@ -513,22 +463,7 @@ func Test_processRequest_poppiesRouting(t *testing.T) {
 			},
 			expectStatus: 200,
 		},
-		{
-			name: "get by slug", method: sock.RequestMethodGet, uri: "/v1/poppies/slug/acme-support",
-			expect: func(m *testMocks) {
-				m.poppy.EXPECT().GetBySlug(gomock.Any(), "acme-support").Return(testPoppy(testIDPoppy), nil)
-			},
-			expectStatus: 200,
-		},
-		{
-			name: "a slug that looks like an id still goes to the slug route", method: sock.RequestMethodGet, uri: "/v1/poppies/slug/" + uuidLikeSlug,
-			expect: func(m *testMocks) {
-				m.poppy.EXPECT().GetBySlug(gomock.Any(), uuidLikeSlug).Return(testPoppy(testIDPoppy), nil)
-			},
-			expectStatus: 200,
-		},
-		{name: "post on the slug route is not found", method: sock.RequestMethodPost, uri: "/v1/poppies/slug/acme-support", expectStatus: 404},
-		{name: "delete on the slug route is not found", method: sock.RequestMethodDelete, uri: "/v1/poppies/slug/acme-support", expectStatus: 404},
+		{name: "the former slug route is not found", method: sock.RequestMethodGet, uri: "/v1/poppies/slug/acme-support", expectStatus: 404},
 		{name: "a uri that only ends with the poppy path is not routed", method: sock.RequestMethodGet, uri: "/x/v1/poppies/" + testIDPoppy, data: `{"customer_id":"` + testIDCust + `"}`, expectStatus: 404},
 		{name: "put on the list route is not found", method: sock.RequestMethodPut, uri: "/v1/poppies", expectStatus: 404},
 	}
@@ -558,5 +493,23 @@ func Test_poppyResponse_marshalFailure(t *testing.T) {
 	res, err := poppyResponse(logrus.NewEntry(logrus.StandardLogger()), make(chan int))
 	if err != nil || res.StatusCode != http.StatusInternalServerError {
 		t.Errorf("Wrong match. expect: 500, got: %v, %v", res, err)
+	}
+}
+
+func Test_processV1PoppiesIDPut_slugIsIgnored(t *testing.T) {
+	for _, key := range []string{"slug", "Slug", "SLUG"} {
+		t.Run(key, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+			h, m := newTestHandler(mc)
+
+			m.poppy.EXPECT().Update(gomock.Any(), uuid.FromStringOrNil(testIDCust), uuid.FromStringOrNil(testIDPoppy), "x", "", "", gomock.Any(), gomock.Any(), gomock.Any(), nil, nil, poppy.SignInChange{}).Return(testPoppy(testIDPoppy), nil)
+
+			data := `{"customer_id":"` + testIDCust + `","name":"x","` + key + `":"other"}`
+			res, _ := h.processV1PoppiesIDPut(context.Background(), newTestRequest(sock.RequestMethodPut, "/v1/poppies/"+testIDPoppy, data))
+			if res.StatusCode != http.StatusOK {
+				t.Errorf("Wrong match. expect: 200, got: %d", res.StatusCode)
+			}
+		})
 	}
 }

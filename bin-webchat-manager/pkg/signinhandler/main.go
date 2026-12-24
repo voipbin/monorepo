@@ -55,11 +55,11 @@ type signinHandler struct {
 }
 
 // NewSigninHandler returns a SigninHandler.
-func NewSigninHandler(db dbhandler.DBHandler, keys keyhandler.KeyHandler, apiPublicBaseURL string) SigninHandler {
+func NewSigninHandler(db dbhandler.DBHandler, keys keyhandler.KeyHandler, publicBaseURL string) SigninHandler {
 	return &signinHandler{
 		utilHandler: utilhandler.NewUtilHandler(),
 		db:          db,
 		keys:        keys,
-		issuerBase:  poppy.ParseIssuerBase(apiPublicBaseURL),
+		issuerBase:  poppy.ParseIssuerBase(publicBaseURL),
 	}
 }

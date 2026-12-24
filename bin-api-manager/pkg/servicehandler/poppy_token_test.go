@@ -22,9 +22,9 @@ import (
 )
 
 const (
-	tokenSlug   = "acme-support"
-	tokenIssuer = "https://api.example.net/poppies/acme-support"
-	tokenClient = "https://agent.example.org/client.json"
+	tokenPoppyPathID = "11111111-1111-4111-8111-111111111111"
+	tokenIssuer      = "https://api.example.net/poppies/11111111-1111-4111-8111-111111111111"
+	tokenClient      = "https://agent.example.org/client.json"
 )
 
 var (
@@ -425,16 +425,16 @@ func Test_PoppyPublicSignIn(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newTokenFixture(t)
-			state := newServingState(tokenSlug, []string{"example.com", "shop.example.com"})
+			state := newServingState(tokenPoppyPathID, []string{"example.com", "shop.example.com"})
 			state.Poppy.ID = tokenPoppyID
 			state.Poppy.SignInEnabled = tt.enabled
 			state.Poppy.BlockedClientIDs = []string{tokenClient}
-			f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenSlug).Return(state, nil)
+			f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
 			if !tt.enabled {
 				f.req.EXPECT().WebchatV1PoppyKeyList(ctx, tokenPoppyID).Return(tt.keys, tt.keysErr)
 			}
 
-			res, err := f.h.PoppyPublicSignIn(ctx, tokenSlug)
+			res, err := f.h.PoppyPublicSignIn(ctx, tokenPoppyPathID)
 			switch {
 			case tt.code != "":
 				checkOAuth(t, err, tt.code)
@@ -473,10 +473,10 @@ func Test_PoppyPublicJWKS(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			f := newTokenFixture(t)
-			state := newServingState(tokenSlug, []string{"example.com"})
-			f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenSlug).Return(state, nil)
+			state := newServingState(tokenPoppyPathID, []string{"example.com"})
+			f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
 			f.req.EXPECT().WebchatV1PoppyKeyList(ctx, state.Poppy.ID).Return(tt.keys, nil)
-			res, err := f.h.PoppyPublicJWKS(ctx, tokenSlug)
+			res, err := f.h.PoppyPublicJWKS(ctx, tokenPoppyPathID)
 			if err != nil {
 				t.Fatalf("Wrong error. err: %v", err)
 			}
@@ -487,15 +487,15 @@ func Test_PoppyPublicJWKS(t *testing.T) {
 	}
 
 	f := newTokenFixture(t)
-	state := newServingState(tokenSlug, []string{"example.com"})
-	f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenSlug).Return(state, nil)
+	state := newServingState(tokenPoppyPathID, []string{"example.com"})
+	f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(state, nil)
 	f.req.EXPECT().WebchatV1PoppyKeyList(ctx, state.Poppy.ID).Return(nil, errors.New("timeout"))
-	_, err := f.h.PoppyPublicJWKS(ctx, tokenSlug)
+	_, err := f.h.PoppyPublicJWKS(ctx, tokenPoppyPathID)
 	checkOAuth(t, err, "temporarily_unavailable")
 
 	f = newTokenFixture(t)
-	f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenSlug).Return(&wcpoppy.PublicState{Serving: false}, nil)
-	if _, err := f.h.PoppyPublicJWKS(ctx, tokenSlug); !errors.Is(err, serviceerrors.ErrNotFound) {
+	f.req.EXPECT().WebchatV1PoppyPublicState(ctx, tokenPoppyID).Return(&wcpoppy.PublicState{Serving: false}, nil)
+	if _, err := f.h.PoppyPublicJWKS(ctx, tokenPoppyPathID); !errors.Is(err, serviceerrors.ErrNotFound) {
 		t.Errorf("Wrong error. got: %v", err)
 	}
 }

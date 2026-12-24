@@ -14,7 +14,7 @@ import (
 )
 
 func Test_DocumentsGenerate(t *testing.T) {
-	const issuer = "https://api.example.net/poppies/acme-support"
+	const issuer = "https://api.example.net/poppies/a1000000-0000-4000-8000-000000000001"
 
 	tests := []struct {
 		name string

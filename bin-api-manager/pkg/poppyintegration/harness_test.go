@@ -49,14 +49,18 @@ import (
 
 const (
 	publicBaseURL = "https://api.example.net"
-	slug          = "acme-support"
-	issuer        = publicBaseURL + "/poppies/" + slug
 	domain        = "example.com"
 
 	scopeRead   = "orders.read"
 	scopeCancel = "orders.cancel"
 
 	schemaDir = "../../../bin-webchat-manager/scripts/database_scripts_test"
+)
+
+// the address parts of the configuration of the running fixture. The tests do not run in parallel.
+var (
+	poppyPathID string // the id in the public paths
+	issuer      string
 )
 
 var regSMSCode = regexp.MustCompile(`\b[0-9]{6}\b`)
@@ -251,6 +255,8 @@ func newFixture(t *testing.T) *fixture {
 	}
 	f.sourceNumber = f.phone()
 	f.poppyID = createPoppy(t, poppies, f.customerID, f.sourceNumber)
+	poppyPathID = f.poppyID.String()
+	issuer = publicBaseURL + "/poppies/" + poppyPathID
 	f.agent = newAgent(t, cache, "https://localhost/agent.json")
 	f.otherAgent = newAgent(t, cache, "https://localhost/other-agent.json")
 
@@ -290,7 +296,7 @@ func createPoppy(t *testing.T, poppies poppyhandler.PoppyHandler, customerID uui
 	t.Helper()
 	ctx := context.Background()
 
-	p, err := poppies.Create(ctx, customerID, "Acme", slug, "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	p, err := poppies.Create(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}

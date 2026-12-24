@@ -92,7 +92,6 @@ func Test_Create(t *testing.T) {
 
 		customerID uuid.UUID
 		poppyName  string
-		slug       string
 		org        string
 		desc       string
 		domains    []string
@@ -100,19 +99,15 @@ func Test_Create(t *testing.T) {
 		expectReason string
 		expectStatus int
 	}{
-		{name: "normal", customerID: testCustomerID, poppyName: "Acme", slug: "acme-support", org: "Acme Inc", desc: "Support", domains: []string{"Example.com"}},
-		{name: "no customer", customerID: uuid.Nil, poppyName: "Acme", slug: "acme-support", expectReason: reasonCustomerRequired, expectStatus: 400},
-		{name: "slug too short", customerID: testCustomerID, poppyName: "Acme", slug: "ab", expectReason: reasonSlugInvalid, expectStatus: 400},
-		{name: "slug uppercase", customerID: testCustomerID, poppyName: "Acme", slug: "Acme", expectReason: reasonSlugInvalid, expectStatus: 400},
-		{name: "slug leading hyphen", customerID: testCustomerID, poppyName: "Acme", slug: "-acme", expectReason: reasonSlugInvalid, expectStatus: 400},
-		{name: "slug reserved", customerID: testCustomerID, poppyName: "Acme", slug: "api", expectReason: reasonSlugReserved, expectStatus: 400},
-		{name: "name empty", customerID: testCustomerID, poppyName: "  ", slug: "acme-support", expectReason: reasonNameInvalid, expectStatus: 400},
-		{name: "name 256 runes", customerID: testCustomerID, poppyName: strings.Repeat("가", 256), slug: "acme-support", expectReason: reasonNameInvalid, expectStatus: 400},
-		{name: "name 4-byte rune", customerID: testCustomerID, poppyName: "Acme \U0001F600", slug: "acme-support", expectReason: reasonNameInvalid, expectStatus: 400},
-		{name: "organization too long", customerID: testCustomerID, poppyName: "Acme", slug: "acme-support", org: strings.Repeat("a", 256), expectReason: reasonOrganizationNameInvalid, expectStatus: 400},
-		{name: "description 1025 runes", customerID: testCustomerID, poppyName: "Acme", slug: "acme-support", desc: strings.Repeat("가", 1025), expectReason: reasonAgentDescriptionInvalid, expectStatus: 400},
-		{name: "description 1024 runes", customerID: testCustomerID, poppyName: "Acme", slug: "acme-support", desc: strings.Repeat("가", 1024)},
-		{name: "domain with port", customerID: testCustomerID, poppyName: "Acme", slug: "acme-support", domains: []string{"example.com:443"}, expectReason: reasonDomainsInvalid, expectStatus: 400},
+		{name: "normal", customerID: testCustomerID, poppyName: "Acme", org: "Acme Inc", desc: "Support", domains: []string{"Example.com"}},
+		{name: "no customer", customerID: uuid.Nil, poppyName: "Acme", expectReason: reasonCustomerRequired, expectStatus: 400},
+		{name: "name empty", customerID: testCustomerID, poppyName: "  ", expectReason: reasonNameInvalid, expectStatus: 400},
+		{name: "name 256 runes", customerID: testCustomerID, poppyName: strings.Repeat("가", 256), expectReason: reasonNameInvalid, expectStatus: 400},
+		{name: "name 4-byte rune", customerID: testCustomerID, poppyName: "Acme \U0001F600", expectReason: reasonNameInvalid, expectStatus: 400},
+		{name: "organization too long", customerID: testCustomerID, poppyName: "Acme", org: strings.Repeat("a", 256), expectReason: reasonOrganizationNameInvalid, expectStatus: 400},
+		{name: "description 1025 runes", customerID: testCustomerID, poppyName: "Acme", desc: strings.Repeat("가", 1025), expectReason: reasonAgentDescriptionInvalid, expectStatus: 400},
+		{name: "description 1024 runes", customerID: testCustomerID, poppyName: "Acme", desc: strings.Repeat("가", 1024)},
+		{name: "domain with port", customerID: testCustomerID, poppyName: "Acme", domains: []string{"example.com:443"}, expectReason: reasonDomainsInvalid, expectStatus: 400},
 	}
 
 	for _, tt := range tests {
@@ -126,7 +121,7 @@ func Test_Create(t *testing.T) {
 			if tt.expectReason == "" {
 				mockUtil.EXPECT().UUIDCreate().Return(testPoppyID)
 				mockDB.EXPECT().PoppyCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, p *poppy.Poppy) error {
-					if p.ID != testPoppyID || p.CustomerID != tt.customerID || p.Slug != tt.slug {
+					if p.ID != testPoppyID || p.CustomerID != tt.customerID || p.Slug != testPoppyID.String() {
 						t.Errorf("Wrong match. got: %+v", p)
 					}
 					if p.Status != poppy.StatusActive || p.DomainStatus != poppy.DomainStatusUnverified || p.TMDomainCheck != nil {
@@ -140,7 +135,7 @@ func Test_Create(t *testing.T) {
 				mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
 			}
 
-			res, err := h.Create(ctx, tt.customerID, tt.poppyName, tt.slug, tt.org, tt.desc, tt.domains, testFlowID, uuid.Nil)
+			res, err := h.Create(ctx, tt.customerID, tt.poppyName, tt.org, tt.desc, tt.domains, testFlowID, uuid.Nil)
 			if tt.expectReason != "" {
 				assertReason(t, err, tt.expectReason, tt.expectStatus)
 				return
@@ -170,26 +165,8 @@ func Test_Create_lowercasesDomains(t *testing.T) {
 	})
 	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
 
-	if _, err := h.Create(ctx, testCustomerID, "Acme", "acme-support", "", "", []string{"EXAMPLE.com"}, uuid.Nil, uuid.Nil); err != nil {
+	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", []string{"EXAMPLE.com"}, uuid.Nil, uuid.Nil); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
-	}
-}
-
-func Test_Create_duplicateSlug(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-	h, mockDB, mockUtil := newTestHandler(mc)
-	ctx := context.Background()
-
-	mockUtil.EXPECT().UUIDCreate().Return(testPoppyID)
-	mockDB.EXPECT().PoppyCreate(ctx, gomock.Any()).Return(errors.New("could not execute query. err: Error 1062 (23000): Duplicate entry 'acme-support' for key 'idx_webchat_poppies_slug'"))
-
-	_, err := h.Create(ctx, testCustomerID, "Acme", "acme-support", "", "", nil, uuid.Nil, uuid.Nil)
-	assertReason(t, err, reasonSlugAlreadyExists, 409)
-
-	// the typed error must not carry the driver text, or IsErrDuplicate would match it downstream
-	if dbhandler.IsErrDuplicate(err) {
-		t.Errorf("Wrong match. the duplicate error must not wrap the driver error: %v", err)
 	}
 }
 
@@ -203,7 +180,7 @@ func Test_Create_dbError(t *testing.T) {
 	mockUtil.EXPECT().UUIDCreate().Return(testPoppyID)
 	mockDB.EXPECT().PoppyCreate(ctx, gomock.Any()).Return(expectErr)
 
-	if _, err := h.Create(ctx, testCustomerID, "Acme", "acme-support", "", "", nil, uuid.Nil, uuid.Nil); !errors.Is(err, expectErr) {
+	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", nil, uuid.Nil, uuid.Nil); !errors.Is(err, expectErr) {
 		t.Errorf("Wrong match. expect: %v, got: %v", expectErr, err)
 	}
 }
@@ -218,7 +195,7 @@ func Test_Create_getFails(t *testing.T) {
 	mockDB.EXPECT().PoppyCreate(ctx, gomock.Any()).Return(nil)
 	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(nil, dbhandler.ErrNotFound)
 
-	if _, err := h.Create(ctx, testCustomerID, "Acme", "acme-support", "", "", nil, uuid.Nil, uuid.Nil); !errors.Is(err, dbhandler.ErrNotFound) {
+	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", nil, uuid.Nil, uuid.Nil); !errors.Is(err, dbhandler.ErrNotFound) {
 		t.Errorf("Wrong match. expect: %v, got: %v", dbhandler.ErrNotFound, err)
 	}
 }
@@ -278,66 +255,6 @@ func Test_Get(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
-	}
-}
-
-func Test_GetBySlug(t *testing.T) {
-	tests := []struct {
-		name string
-		slug string
-
-		callDB   bool
-		dbRes    *poppy.Poppy
-		dbErr    error
-		expectOK bool
-	}{
-		{name: "active", slug: "acme-support", callDB: true, dbRes: testPoppy(), expectOK: true},
-		{name: "not found in db", slug: "acme-support", callDB: true, dbErr: dbhandler.ErrNotFound},
-		{name: "uppercase never reaches the db", slug: "Acme-Support"},
-		{name: "trailing space never reaches the db", slug: "acme-support "},
-		{name: "empty never reaches the db", slug: ""},
-		{name: "too long never reaches the db", slug: strings.Repeat("a", 64)},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
-			h, mockDB, _ := newTestHandler(mc)
-			ctx := context.Background()
-
-			if tt.callDB {
-				mockDB.EXPECT().PoppyGetActiveBySlug(ctx, tt.slug).Return(tt.dbRes, tt.dbErr)
-			}
-
-			res, err := h.GetBySlug(ctx, tt.slug)
-			if tt.expectOK {
-				if err != nil || res != tt.dbRes {
-					t.Errorf("Wrong match. expect: ok, got: %v", err)
-				}
-				return
-			}
-			if !errors.Is(err, dbhandler.ErrNotFound) {
-				t.Errorf("Wrong match. expect: %v, got: %v", dbhandler.ErrNotFound, err)
-			}
-		})
-	}
-}
-
-func Test_GetBySlug_reservedSlugIsStillFound(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-	h, mockDB, _ := newTestHandler(mc)
-	ctx := context.Background()
-
-	// a later extension of the reserved list must not hide an existing slug
-	p := testPoppy()
-	p.Slug = "api"
-	mockDB.EXPECT().PoppyGetActiveBySlug(ctx, "api").Return(p, nil)
-
-	res, err := h.GetBySlug(ctx, "api")
-	if err != nil || res != p {
-		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
 
@@ -642,7 +559,7 @@ func Test_Update(t *testing.T) {
 				mockDB.EXPECT().PoppyUpdate(ctx, testPoppyID, gomock.Any()).DoAndReturn(
 					func(_ context.Context, _ uuid.UUID, f map[poppy.Field]any) error {
 						tt.expectFields(t, f)
-						if _, ok := f[poppy.FieldSlug]; ok {
+						if _, ok := f["slug"]; ok {
 							t.Errorf("Wrong match. the slug must never be written: %v", f)
 						}
 						if _, ok := f[poppy.FieldCustomerID]; ok {

@@ -193,7 +193,6 @@ func (h *serviceHandler) WebchatPoppyCreate(
 	ctx context.Context,
 	a *auth.AuthIdentity,
 	name string,
-	slug string,
 	organizationName string,
 	agentDescription string,
 	domains []string,
@@ -216,7 +215,7 @@ func (h *serviceHandler) WebchatPoppyCreate(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.WebchatV1PoppyCreate(ctx, a.CustomerID, name, slug, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	tmp, err := h.reqHandler.WebchatV1PoppyCreate(ctx, a.CustomerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
 	if err != nil {
 		log.Errorf("Could not create the poppy. err: %v", err)
 		return nil, err

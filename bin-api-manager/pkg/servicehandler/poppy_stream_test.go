@@ -569,7 +569,7 @@ func Test_PoppyConversationAccess_delegationExpiry(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	state := newServingState(testPoppySlug, []string{"example.com"})
+	state := newServingState(testPoppyPathID, []string{"example.com"})
 	expiry := time.Date(2026, 12, 23, 1, 2, 3, 0, time.UTC)
 
 	mockReq := requesthandler.NewMockRequestHandler(mc)
@@ -577,10 +577,10 @@ func Test_PoppyConversationAccess_delegationExpiry(t *testing.T) {
 	h := &serviceHandler{reqHandler: mockReq, poppySession: mockSession}
 	ctx := context.Background()
 
-	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppySlug).Return(state, nil)
+	mockReq.EXPECT().WebchatV1PoppyPublicState(gomock.Any(), testPoppyID).Return(state, nil)
 	mockSession.EXPECT().Verify(ctx, gomock.Any()).Return(&poppysession.Claims{ClientID: testPoppyClientID, UserID: "user-1", SessionID: "sid-1", DelegationExpiry: expiry}, nil)
 
-	res, err := h.PoppyConversationAccess(ctx, testPoppySlug, newTestSessionInput())
+	res, err := h.PoppyConversationAccess(ctx, testPoppyPathID, newTestSessionInput())
 	if err != nil || !res.DelegationExpiry.Equal(expiry) {
 		t.Errorf("Wrong match. expect: %v, got: %v, %v", expiry, res, err)
 	}

@@ -190,7 +190,7 @@ This list is derived from the `CREATE TABLE` statements in each service's `migra
 | tts_configs | bin-tts-manager | Platform-wide stored settings (TTS provider keys, encrypted; not read, the keys come from environment variables) |
 | tts_manager_speaking | bin-tts-manager | Text-to-speech speaking sessions |
 | webchat_messages | bin-webchat-manager | Individual inbound/outbound webchat messages |
-| webchat_poppies | bin-webchat-manager | Personal Agent Protocol (Poppy) configuration: slug, domains, flows, domain check state |
+| webchat_poppies | bin-webchat-manager | Personal Agent Protocol (Poppy) configuration: domains, flows, domain check state |
 | webchat_poppy_authorization_codes | bin-webchat-manager | Hashed Poppy authorization codes |
 | webchat_poppy_device_codes | bin-webchat-manager | Hashed Poppy device and user codes |
 | webchat_poppy_grants | bin-webchat-manager | Approvals of Poppy sign-in |

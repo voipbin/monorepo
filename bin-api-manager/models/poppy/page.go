@@ -79,7 +79,6 @@ type Page struct {
 	// Device is true on the pages of Device Sign-In.
 	Device bool
 
-	Slug   string
 	FlowID string
 	CSRF   string
 
@@ -207,7 +206,6 @@ type Flow struct {
 	Version     int       `json:"version"`
 	Device      bool      `json:"device"`
 	PoppyID     uuid.UUID `json:"poppy_id"`
-	Slug        string    `json:"slug"`
 	BrowserHash string    `json:"browser_hash"`
 	Step        FlowStep  `json:"step"`
 

@@ -35,10 +35,10 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 			expectURI:      "/v1/poppies",
 			expectMethod:   sock.RequestMethodPost,
 			expectDataType: ContentTypeJSON,
-			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"Acme","slug":"acme-support","organization_name":"Acme Inc","agent_description":"Support agent","domains":["example.com"],"session_flow_id":"b1d3f5a7-9c6e-4f08-9a4a-6c8e0a2c4e52","message_flow_id":"00000000-0000-0000-0000-000000000000"}`,
+			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"Acme","organization_name":"Acme Inc","agent_description":"Support agent","domains":["example.com"],"session_flow_id":"b1d3f5a7-9c6e-4f08-9a4a-6c8e0a2c4e52","message_flow_id":"00000000-0000-0000-0000-000000000000"}`,
 			responseData:   poppyResponse,
 			call: func(h *requestHandler) (any, error) {
-				return h.WebchatV1PoppyCreate(context.Background(), customerID, "Acme", "acme-support", "Acme Inc", "Support agent", []string{"example.com"}, sessionFlowID, uuid.Nil)
+				return h.WebchatV1PoppyCreate(context.Background(), customerID, "Acme", "Acme Inc", "Support agent", []string{"example.com"}, sessionFlowID, uuid.Nil)
 			},
 			expectRes: poppyWant,
 		},
@@ -52,18 +52,6 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 			responseData:   poppyResponse,
 			call: func(h *requestHandler) (any, error) {
 				return h.WebchatV1PoppyGet(context.Background(), customerID, poppyID)
-			},
-			expectRes: poppyWant,
-		},
-		{
-			name:           "get_by_slug_has_no_body",
-			queue:          webchatQueue,
-			expectURI:      "/v1/poppies/slug/acme-support",
-			expectMethod:   sock.RequestMethodGet,
-			expectDataType: ContentTypeNone,
-			responseData:   poppyResponse,
-			call: func(h *requestHandler) (any, error) {
-				return h.WebchatV1PoppyGetBySlug(context.Background(), "acme-support")
 			},
 			expectRes: poppyWant,
 		},
@@ -182,18 +170,18 @@ func Test_WebchatV1PoppyWrappers(t *testing.T) {
 		{
 			name:           "public_state_has_no_body",
 			queue:          webchatQueue,
-			expectURI:      "/v1/poppies/slug/acme-support/public-state",
+			expectURI:      "/v1/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/public-state",
 			expectMethod:   sock.RequestMethodGet,
 			expectDataType: ContentTypeNone,
-			responseData:   `{"serving":true,"reason":"","poppy":` + poppyResponse + `,"issuer":"https://api.example.net/poppies/acme-support","conversation_endpoint":"https://api.example.net/poppies/acme-support/conversations"}`,
+			responseData:   `{"serving":true,"reason":"","poppy":` + poppyResponse + `,"issuer":"https://api.example.net/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18","conversation_endpoint":"https://api.example.net/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/conversations"}`,
 			call: func(h *requestHandler) (any, error) {
-				return h.WebchatV1PoppyPublicState(context.Background(), "acme-support")
+				return h.WebchatV1PoppyPublicState(context.Background(), poppyID)
 			},
 			expectRes: &wcpoppy.PublicState{
 				Serving:              true,
 				Poppy:                poppyWant,
-				Issuer:               "https://api.example.net/poppies/acme-support",
-				ConversationEndpoint: "https://api.example.net/poppies/acme-support/conversations",
+				Issuer:               "https://api.example.net/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18",
+				ConversationEndpoint: "https://api.example.net/poppies/3a5c7e9b-1d2f-4b64-8c06-2e4a6c8e0b18/conversations",
 			},
 		},
 	}

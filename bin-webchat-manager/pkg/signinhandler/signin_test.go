@@ -85,8 +85,6 @@ type fixture struct {
 	poppy   *poppy.Poppy
 }
 
-var testSlug int
-
 // newFixture creates a configuration with one scope pair and sign-in on.
 func newFixture(t *testing.T) *fixture {
 	t.Helper()
@@ -104,8 +102,7 @@ func newFixture(t *testing.T) *fixture {
 		signin:  NewSigninHandler(db, keys, testBaseURL),
 	}
 
-	testSlug++
-	p, err := f.poppies.Create(context.Background(), uuid.Must(uuid.NewV4()), "Acme", fmt.Sprintf("signin-%d", testSlug), "", "", nil, uuid.Nil, uuid.Nil)
+	p, err := f.poppies.Create(context.Background(), uuid.Must(uuid.NewV4()), "Acme", "", "", nil, uuid.Nil, uuid.Nil)
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}
@@ -272,7 +269,7 @@ func Test_keys(t *testing.T) {
 		t.Errorf("Wrong signature. err: %v", err)
 	}
 	payload, _ := base64.RawURLEncoding.DecodeString(parts[1])
-	if !strings.Contains(string(payload), testBaseURL+"/poppies/"+f.poppy.Slug) {
+	if !strings.Contains(string(payload), testBaseURL+"/poppies/"+f.poppy.ID.String()) {
 		t.Errorf("Wrong issuer. got: %s", payload)
 	}
 
@@ -526,13 +523,13 @@ func Test_cleanup(t *testing.T) {
 // The published poppy.json follows the sign-in settings; a configuration with sign-in off names no scope.
 func Test_documentsFollowSignInSettings(t *testing.T) {
 	f := newFixture(t)
-	on, err := poppy.BuildPoppyJSON(f.poppy, "example.com", poppy.Issuer(testBaseURL, f.poppy.Slug))
+	on, err := poppy.BuildPoppyJSON(f.poppy, "example.com", poppy.Issuer(testBaseURL, f.poppy.ID))
 	if err != nil {
 		t.Fatalf("could not build. err: %v", err)
 	}
 	off := *f.poppy
 	off.SignInEnabled = false
-	res, err := poppy.BuildPoppyJSON(&off, "example.com", poppy.Issuer(testBaseURL, f.poppy.Slug))
+	res, err := poppy.BuildPoppyJSON(&off, "example.com", poppy.Issuer(testBaseURL, f.poppy.ID))
 	if err != nil {
 		t.Fatalf("could not build. err: %v", err)
 	}

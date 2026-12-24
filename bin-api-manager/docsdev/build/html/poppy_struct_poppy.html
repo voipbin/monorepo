@@ -674,7 +674,6 @@
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;slug&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;organization_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;agent_description&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
@@ -705,10 +704,9 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The Poppy’s unique identifier. Returned when creating a Poppy via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> or when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/poppies</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID): The Poppy’s unique identifier. Returned when creating a Poppy via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code> or when listing via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/poppies</span></code>. It is part of the issuer address.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">customer_id</span></code> (UUID): The customer who owns this Poppy. Obtained from the <code class="docutils literal notranslate"><span class="pre">id</span></code> field of <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customers</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">name</span></code> (String): Human-readable name of the configuration, 1 to 255 characters.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">slug</span></code> (String): Part of the issuer address. Set once at creation, globally unique and never reused, even after a delete.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">status</span></code> (enum string): See <a class="reference internal" href="#poppy-struct-poppy-status"><span class="std std-ref">Status</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">organization_name</span></code> (String): The company name used in the documents you publish, at most 255 characters.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">agent_description</span></code> (String): A short description of what a personal agent can do with your company, at most 1024 characters.</p></li>

@@ -54,7 +54,7 @@ const (
 	PublicStateReasonVerificationStale  PublicStateReason = "verification_stale"
 )
 
-// PublicState tells a public route whether the configuration of a slug may be served.
+// PublicState tells a public route whether the configuration may be served.
 // Poppy, Issuer and ConversationEndpoint are set only while serving.
 type PublicState struct {
 	Serving              bool              `json:"serving"`

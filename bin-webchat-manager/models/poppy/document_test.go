@@ -4,11 +4,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/gofrs/uuid"
 )
 
 func Test_BuildPoppyJSON(t *testing.T) {
-	const issuer = "https://api.example.net/poppies/acme-support"
+	const issuer = "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
 
 	tests := []struct {
 		name   string
@@ -33,13 +36,13 @@ func Test_BuildPoppyJSON(t *testing.T) {
   },
   "auth": {
     "disabled": true,
-    "issuer": "https://api.example.net/poppies/acme-support"
+    "issuer": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
   },
   "agent": {
     "protocols": [
       {
         "type": "poppy",
-        "endpoint": "https://api.example.net/poppies/acme-support/conversations",
+        "endpoint": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11/conversations",
         "description": "Order and returns help"
       }
     ]
@@ -61,13 +64,13 @@ func Test_BuildPoppyJSON(t *testing.T) {
   },
   "auth": {
     "disabled": true,
-    "issuer": "https://api.example.net/poppies/acme-support"
+    "issuer": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
   },
   "agent": {
     "protocols": [
       {
         "type": "poppy",
-        "endpoint": "https://api.example.net/poppies/acme-support/conversations",
+        "endpoint": "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11/conversations",
         "description": "Questions and requests about this company's products and services."
       }
     ]
@@ -98,7 +101,7 @@ func Test_BuildPoppyJSON(t *testing.T) {
 
 // Test_BuildPoppyJSON_keySet pins every key of the document, so a forbidden key can not appear unnoticed.
 func Test_BuildPoppyJSON_keySet(t *testing.T) {
-	res, err := BuildPoppyJSON(&Poppy{Name: "Acme"}, "example.com", "https://api.example.net/poppies/acme-support")
+	res, err := BuildPoppyJSON(&Poppy{Name: "Acme"}, "example.com", "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11")
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -143,7 +146,7 @@ func Test_BuildPoppyJSON_keySet(t *testing.T) {
 }
 
 func Test_BuildProtectedResource(t *testing.T) {
-	res, err := BuildProtectedResource("example.com", "https://api.example.net/poppies/acme-support")
+	res, err := BuildProtectedResource("example.com", "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11")
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -151,7 +154,7 @@ func Test_BuildProtectedResource(t *testing.T) {
 	expect := `{
   "resource": "https://example.com",
   "authorization_servers": [
-    "https://api.example.net/poppies/acme-support"
+    "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
   ]
 }
 `
@@ -176,11 +179,35 @@ func Test_EffectiveValues(t *testing.T) {
 }
 
 func Test_IssuerAndEndpoint(t *testing.T) {
-	issuer := Issuer("https://api.example.net", "acme-support")
-	if issuer != "https://api.example.net/poppies/acme-support" {
+	issuer := Issuer("https://api.example.net", uuid.FromStringOrNil("7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"))
+	if issuer != "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11" {
 		t.Errorf("Wrong match. issuer: %s", issuer)
 	}
-	if got := ConversationEndpoint(issuer); got != "https://api.example.net/poppies/acme-support/conversations" {
+	if got := ConversationEndpoint(issuer); got != "https://api.example.net/poppies/7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11/conversations" {
 		t.Errorf("Wrong match. endpoint: %s", got)
+	}
+}
+
+func Test_ParsePublicID(t *testing.T) {
+	const id = "7a1d5a1e-0b5e-4c2a-9a0f-3f0a2b9c4d11"
+
+	if res, ok := ParsePublicID(id); !ok || res.String() != id {
+		t.Errorf("Wrong match. expect: %s, got: %v %s", id, ok, res)
+	}
+
+	for _, raw := range []string{
+		"",
+		"acme-support",
+		"00000000-0000-0000-0000-000000000000",
+		strings.ToUpper(id),
+		"{" + id + "}",
+		"urn:uuid:" + id,
+		strings.ReplaceAll(id, "-", ""),
+		id + " ",
+		id + "/",
+	} {
+		if res, ok := ParsePublicID(raw); ok || res != uuid.Nil {
+			t.Errorf("Wrong match. raw: %q, expect: refused, got: %v %s", raw, ok, res)
+		}
 	}
 }

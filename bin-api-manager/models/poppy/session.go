@@ -215,7 +215,6 @@ type Access struct {
 	GrantID     uuid.UUID
 	TokenExpiry time.Time
 
-	Slug string
 	// ScopeNames are the scopes the configuration offers.
 	ScopeNames []string
 }

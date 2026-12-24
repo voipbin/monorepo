@@ -31,7 +31,7 @@ get:
 
 post:
   summary: Create a new poppy.
-  description: Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `slug` becomes part of the issuer address, so it cannot be changed afterwards and is never handed to another configuration, not even after a delete.
+  description: Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `id` of the configuration is part of its issuer address.
   tags:
     - Poppy
   requestBody:
@@ -45,10 +45,6 @@ post:
               type: string
               description: Display name of the configuration, 1 to 255 characters.
               example: "Acme support agent access"
-            slug:
-              type: string
-              description: "Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409)."
-              example: "acme-support"
             organization_name:
               type: string
               description: "Optional. Company name used in the documents the customer publishes, at most 255 characters."
@@ -77,7 +73,6 @@ post:
               example: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
           required:
             - name
-            - slug
   responses:
     '200':
       description: Details of the created poppy.

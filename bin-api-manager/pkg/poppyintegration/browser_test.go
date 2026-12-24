@@ -71,7 +71,7 @@ func (b *browser) do(t *testing.T, req *http.Request) {
 func (b *browser) open(t *testing.T, query url.Values) {
 	t.Helper()
 
-	b.do(t, httptest.NewRequest(http.MethodGet, "/poppies/"+slug+b.path+"?"+query.Encode(), nil))
+	b.do(t, httptest.NewRequest(http.MethodGet, "/poppies/"+poppyPathID+b.path+"?"+query.Encode(), nil))
 }
 
 // submit sends a form of the page on the screen, with the hidden values of the page.
@@ -86,7 +86,7 @@ func (b *browser) submit(t *testing.T, action string, values ...string) {
 		form.Set(values[i], values[i+1])
 	}
 
-	req := httptest.NewRequest(http.MethodPost, "/poppies/"+slug+b.path, strings.NewReader(form.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/poppies/"+poppyPathID+b.path, strings.NewReader(form.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	b.do(t, req)
 }

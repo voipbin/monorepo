@@ -684,7 +684,6 @@
     --header &#39;Content-Type: application/json&#39; \
     --data &#39;{
         &quot;name&quot;: &quot;Acme support agent access&quot;,
-        &quot;slug&quot;: &quot;acme-support&quot;,
         &quot;organization_name&quot;: &quot;Acme Corporation&quot;,
         &quot;agent_description&quot;: &quot;Ask about orders, returns and opening hours.&quot;,
         &quot;domains&quot;: [&quot;www.example.com&quot;],
@@ -696,7 +695,6 @@
     &quot;id&quot;: &quot;550e8400-e29b-41d4-a716-446655440000&quot;,
     &quot;customer_id&quot;: &quot;7c4d2f3a-1b8e-4f5c-9a6d-3e2f1a0b4c5d&quot;,
     &quot;name&quot;: &quot;Acme support agent access&quot;,
-    &quot;slug&quot;: &quot;acme-support&quot;,
     &quot;status&quot;: &quot;active&quot;,
     &quot;organization_name&quot;: &quot;Acme Corporation&quot;,
     &quot;agent_description&quot;: &quot;Ask about orders, returns and opening hours.&quot;,
@@ -709,14 +707,8 @@
 }
 </pre></div>
 </div>
-<p>Only <code class="docutils literal notranslate"><span class="pre">name</span></code> and <code class="docutils literal notranslate"><span class="pre">slug</span></code> are required. A new Poppy starts <code class="docutils literal notranslate"><span class="pre">active</span></code> with the domain status <code class="docutils literal notranslate"><span class="pre">unverified</span></code>. Fields that have no value yet, such as <code class="docutils literal notranslate"><span class="pre">tm_update</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code>, are omitted from the response.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">slug</span></code> becomes part of the issuer address of the Poppy, so the rules are strict:</p>
-<ul class="simple">
-<li><p>3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen.</p></li>
-<li><p>Not a reserved word (for example <code class="docutils literal notranslate"><span class="pre">api</span></code>, <code class="docutils literal notranslate"><span class="pre">admin</span></code>, <code class="docutils literal notranslate"><span class="pre">poppy</span></code>, <code class="docutils literal notranslate"><span class="pre">auth</span></code> or <code class="docutils literal notranslate"><span class="pre">token</span></code>).</p></li>
-<li><p>Globally unique. A slug that is already used, including the slug of a deleted Poppy, is refused with <code class="docutils literal notranslate"><span class="pre">409</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_ALREADY_EXISTS</span></code>.</p></li>
-<li><p>Fixed at creation. It cannot be changed later, and it is never handed to another configuration.</p></li>
-</ul>
+<p>Only <code class="docutils literal notranslate"><span class="pre">name</span></code> is required. A new Poppy starts <code class="docutils literal notranslate"><span class="pre">active</span></code> with the domain status <code class="docutils literal notranslate"><span class="pre">unverified</span></code>. Fields that have no value yet, such as <code class="docutils literal notranslate"><span class="pre">tm_update</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code>, are omitted from the response.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">id</span></code> of the Poppy is part of its issuer address, <code class="docutils literal notranslate"><span class="pre">https://poppy.voipbin.net/poppies/550e8400-e29b-41d4-a716-446655440000</span></code>. The management API stays on <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code>.</p>
 <p>Domains are host names in lowercase, without scheme, port or path, with at least two labels. At most 10 are accepted and duplicates are refused.</p>
 <p><code class="docutils literal notranslate"><span class="pre">session_flow_id</span></code> and <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> are optional. The flow must belong to your own customer. A flow of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span></code> and an unknown flow with <code class="docutils literal notranslate"><span class="pre">404</span></code>. A value that is not a UUID is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">INVALID_FLOW_ID</span></code>; the nil UUID (<code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>), <code class="docutils literal notranslate"><span class="pre">null</span></code> and an omitted field all mean no flow.</p>
 </section>
@@ -728,7 +720,7 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 </pre></div>
 </div>
 <p>The list returns the Poppies of your customer, newest first, without the deleted ones. <code class="docutils literal notranslate"><span class="pre">page_size</span></code> is 1 to 100 and a value outside that range is corrected to 100. Pass the <code class="docutils literal notranslate"><span class="pre">next_page_token</span></code> of a response as <code class="docutils literal notranslate"><span class="pre">page_token</span></code> to read the next page; a token that is not a valid timestamp is refused with the reason <code class="docutils literal notranslate"><span class="pre">POPPY_PAGE_TOKEN_INVALID</span></code>.</p>
-<p>Delete returns the deleted record once, with <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> set. A later read, update or delete of the same ID is answered with <code class="docutils literal notranslate"><span class="pre">404</span></code>, and the slug stays taken.</p>
+<p>Delete returns the deleted record once, with <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> set. A later read, update or delete of the same ID is answered with <code class="docutils literal notranslate"><span class="pre">404</span></code>.</p>
 <p>A Poppy of another customer, a deleted Poppy and an unknown ID are all answered with <code class="docutils literal notranslate"><span class="pre">404</span></code>. The API is always scoped to the customer of the caller, including for a project super admin.</p>
 </section>
 <section id="update-a-poppy">
@@ -750,7 +742,7 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <li><p>The sign-in settings <code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code>, <code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code>, <code class="docutils literal notranslate"><span class="pre">sign_in_scopes</span></code> and <code class="docutils literal notranslate"><span class="pre">sign_in_daily_send_limit</span></code> keep their stored value when you omit them or send <code class="docutils literal notranslate"><span class="pre">null</span></code>. An empty string clears the source number and an empty list clears the scopes.</p></li>
 </ul>
 <p>Sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code>. A Poppy offers sign-in to personal agents when sign-in is on and a source number is set (see <a class="reference internal" href="poppy_signin.html#poppy-signin"><span class="std std-ref">Poppy sign-in</span></a>). Publish <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> again after you change these settings, so that agents read the change. A domain that proxies the documents needs no new publication.</p>
-<p>The <code class="docutils literal notranslate"><span class="pre">slug</span></code> cannot be changed. A body that contains a <code class="docutils literal notranslate"><span class="pre">slug</span></code> key, in any letter case and with any value, is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">SLUG_NOT_CHANGEABLE</span></code>. Read-only fields such as <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">customer_id</span></code>, <code class="docutils literal notranslate"><span class="pre">domain_status</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_domain_check</span></code> are ignored if you send them.</p>
+<p>Read-only fields such as <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">customer_id</span></code>, <code class="docutils literal notranslate"><span class="pre">domain_status</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_domain_check</span></code>, and keys the API does not know, are ignored if you send them.</p>
 </section>
 <section id="rotate-the-signing-key">
 <h2>Rotate the signing key<a class="headerlink" href="#rotate-the-signing-key" title="Link to this heading">¶</a></h2>
@@ -824,7 +816,7 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <li><p>the Poppy document, <code class="docutils literal notranslate"><span class="pre">/.well-known/poppy.json</span></code></p></li>
 <li><p>the protected resource metadata, <code class="docutils literal notranslate"><span class="pre">/.well-known/oauth-protected-resource</span></code></p></li>
 </ul>
-<p>Publish downloaded copies, or let a proxy on the domain fetch them from VoIPBin (see <a class="reference internal" href="poppy_publishing.html#poppy-publishing"><span class="std std-ref">Publishing</span></a>). Both must be reachable over public TLS on port 443 on every host listed in <code class="docutils literal notranslate"><span class="pre">domains</span></code>. A deployment you host yourself works only when the API host is exposed on public TLS port 443 as well, because the issuer address and the endpoints use port 443 only.</p>
+<p>Publish downloaded copies, or let a proxy on the domain fetch them from VoIPBin (see <a class="reference internal" href="poppy_publishing.html#poppy-publishing"><span class="std std-ref">Publishing</span></a>). Both must be reachable over public TLS on port 443 on every host listed in <code class="docutils literal notranslate"><span class="pre">domains</span></code>. A deployment you host yourself works only when the Poppy host (the API host unless a separate address is configured) is exposed on public TLS port 443 as well, because the issuer address and the endpoints use port 443 only.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -837,8 +829,7 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">INVALID_JSON_BODY</span></code> (400): the body is empty, is not a JSON object, or a field has the wrong type.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">INVALID_FLOW_ID</span></code> (400): a flow id is not a UUID.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">SLUG_NOT_CHANGEABLE</span></code> (400): the update body contains a <code class="docutils literal notranslate"><span class="pre">slug</span></code> key.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_NAME_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_RESERVED</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_ORGANIZATION_NAME_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_AGENT_DESCRIPTION_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_DOMAINS_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_STATUS_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_BLOCKED_CLIENT_IDS_INVALID</span></code> (400): the value of the named field is not accepted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_NAME_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_ORGANIZATION_NAME_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_AGENT_DESCRIPTION_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_DOMAINS_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_STATUS_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_BLOCKED_CLIENT_IDS_INVALID</span></code> (400): the value of the named field is not accepted.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_SOURCE_REQUIRED</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_SCOPES_INVALID</span></code>, <code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID</span></code> (400): a sign-in setting is not accepted, or sign-in would be on without a source number.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (400): the source number is not an active <code class="docutils literal notranslate"><span class="pre">normal</span></code> number of your own.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_NOT_CONFIGURED</span></code> (409): sign-in is not available on this deployment, so it can not be turned on and the signing key can not be rotated.</p></li>
@@ -846,7 +837,6 @@ $ curl --request DELETE &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SIGNING_KEY_LIMIT</span></code> (409): the Poppy holds 10 signing keys. Rotate with <code class="docutils literal notranslate"><span class="pre">revoke_previous</span></code>, or wait until earlier keys are removed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_UPDATE_CONFLICT</span></code> (503): the Poppy was changed at the same time. Send the request again.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">POPPY_PAGE_TOKEN_INVALID</span></code> (400): the <code class="docutils literal notranslate"><span class="pre">page_token</span></code> is not a valid timestamp.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">POPPY_SLUG_ALREADY_EXISTS</span></code> (409): the slug is taken.</p></li>
 </ul>
 </section>
 </section>

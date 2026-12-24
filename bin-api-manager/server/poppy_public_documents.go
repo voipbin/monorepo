@@ -5,20 +5,17 @@ import (
 
 	"monorepo/bin-api-manager/gens/openapi_server"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
+	wcpoppy "monorepo/bin-webchat-manager/models/poppy"
 
 	"github.com/gin-gonic/gin"
-	"github.com/gofrs/uuid"
 )
 
 // RegisterDocumentRoutes registers the public route of the two documents of a domain, which the
 // proxy of the domain fetches. It has its own limit middleware.
-//
-// The path parameter named slug holds the poppy id: gin allows one parameter name per position, and
-// the other routes below /poppies use that name.
 func (h *PoppyPublicServer) RegisterDocumentRoutes(app gin.IRouter, limit gin.HandlerFunc) {
 	poppies := app.Group("/poppies")
 	poppies.Use(limit)
-	poppies.GET("/:slug/domains/:domain/documents/:name", h.GetDocument)
+	poppies.GET("/:poppy_id/domains/:domain/documents/:name", h.GetDocument)
 }
 
 // GetDocument answers one document with the same bytes and content type as the management route.
@@ -27,12 +24,11 @@ func (h *PoppyPublicServer) GetDocument(c *gin.Context) {
 	c.Header("Cache-Control", "no-store")
 	c.Header("X-Content-Type-Options", "nosniff")
 
-	// only the lowercase canonical form of an id is taken, so that a slug is never looked up
-	rawID := c.Param("slug")
-	id := uuid.FromStringOrNil(rawID)
+	// only the lowercase canonical form of an id is taken
+	id, ok := wcpoppy.ParsePublicID(c.Param("poppy_id"))
 	name := openapi_server.GetPoppiesIdDomainsDomainDocumentsNameParamsName(c.Param("name"))
 	domain := c.Param("domain")
-	if id == uuid.Nil || id.String() != rawID || !name.Valid() || domain == "" || len(domain) > poppyDomainMaxLength {
+	if !ok || !name.Valid() || domain == "" || len(domain) > poppyDomainMaxLength {
 		abortWithServiceError(c, serviceerrors.ErrNotFound)
 		return
 	}

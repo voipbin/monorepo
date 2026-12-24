@@ -3,18 +3,15 @@ package poppyhandler
 import (
 	"context"
 
+	"github.com/gofrs/uuid"
+
 	"monorepo/bin-webchat-manager/models/poppy"
-	"monorepo/bin-webchat-manager/pkg/dbhandler"
 )
 
-// PublicState tells whether the active poppy of the slug may be served.
-// A slug that is unknown, inactive or deleted is not found.
-func (h *poppyHandler) PublicState(ctx context.Context, slug string) (*poppy.PublicState, error) {
-	if !poppy.IsSlugFormatValid(slug) {
-		return nil, dbhandler.ErrNotFound
-	}
-
-	p, err := h.db.PoppyGetActiveBySlug(ctx, slug)
+// PublicState tells whether the active poppy of the id may be served.
+// An id that is unknown, inactive or deleted is not found.
+func (h *poppyHandler) PublicState(ctx context.Context, id uuid.UUID) (*poppy.PublicState, error) {
+	p, err := h.db.PoppyGetActiveByID(ctx, id)
 	if err != nil {
 		return nil, err
 	}

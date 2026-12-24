@@ -26,12 +26,12 @@ Runtime configuration is provided via CLI flags and/or environment variables, de
 | — (env var only) | `RATE_LIMIT_V1_BURST` | No | `400` | Burst size for `RATE_LIMIT_V1_RPS`. `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_PROVISIONING_PUBLIC_RPS` | No | `5` | Rate limit, requests/second per IP, for unauthenticated `/provisioning/*` routes (extension QR provisioning). `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_PROVISIONING_PUBLIC_BURST` | No | `10` | Burst size for `RATE_LIMIT_PROVISIONING_PUBLIC_RPS`. `<=0` disables the tier. |
-| — (env var only) | `RATE_LIMIT_POPPY_PUBLIC_RPS` | No | `10` | Rate limit, requests/second per IP, for the unauthenticated Poppy issuer routes (`/poppies/{slug}/jwks.json`, `/poppies/{slug}/token`, `/poppies/{slug}/revoke`, `/.well-known/oauth-authorization-server/poppies/{slug}`, `/.well-known/oauth-protected-resource/poppies/{slug}/conversations`), one budget across all of them. `<=0` disables the tier. |
+| — (env var only) | `RATE_LIMIT_POPPY_PUBLIC_RPS` | No | `10` | Rate limit, requests/second per IP, for the unauthenticated Poppy issuer routes (`/poppies/{poppy_id}/jwks.json`, `/poppies/{poppy_id}/token`, `/poppies/{poppy_id}/revoke`, `/.well-known/oauth-authorization-server/poppies/{poppy_id}`, `/.well-known/oauth-protected-resource/poppies/{poppy_id}/conversations`), one budget across all of them. `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_POPPY_PUBLIC_BURST` | No | `20` | Burst size for `RATE_LIMIT_POPPY_PUBLIC_RPS`. `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_POPPY_DOCUMENTS_RPS` | No | `30` | Rate limit, requests/second per IP, for the public Poppy document route (`/poppies/{id}/domains/{domain}/documents/{name}`). `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_POPPY_DOCUMENTS_BURST` | No | `60` | Burst size for `RATE_LIMIT_POPPY_DOCUMENTS_RPS`. `<=0` disables the tier. |
 | — | (Poppy agent lookup) | — | — | The Poppy conversation routes fetch the client metadata and key set of a personal agent from the agent's own host (outbound `https`, port 443 only, no redirects, 100 KiB per document) and cache them in Redis under `api-manager.poppy_agent.*` for 10 minutes (30 seconds after a failed lookup). Outbound traffic to those hosts must be allowed. At most 6 lookups of agents without a record, 2 refreshes, and 2 lookups per host run at the same time; a lookup that finds no free slot within 2 seconds is answered with `503` and `Retry-After`. |
-| — (env var only) | `RATE_LIMIT_POPPY_CONVERSATION_RPS` | No | `30` | Rate limit, requests/second per IP, for the six Poppy conversation routes (`/poppies/{slug}/conversations*`), one budget across all of them. `<=0` disables the tier. |
+| — (env var only) | `RATE_LIMIT_POPPY_CONVERSATION_RPS` | No | `30` | Rate limit, requests/second per IP, for the six Poppy conversation routes (`/poppies/{poppy_id}/conversations*`), one budget across all of them. `<=0` disables the tier. |
 | — (env var only) | `RATE_LIMIT_POPPY_CONVERSATION_BURST` | No | `60` | Burst size for `RATE_LIMIT_POPPY_CONVERSATION_RPS`. `<=0` disables the tier. |
 | — (env var only) | `API_PUBLIC_BASE_URL` | No | `https://api.voipbin.net` | Public base URL of this API, used to build absolute URLs handed to external clients (e.g. the extension provisioning URL). Override for self-hosted deployments. |
 | — (env var only) | `RATE_LIMIT_CUSTOMER_V1_RPS` | No | `16.7` | Redis-backed rate limit, requests/second per customer, shared by agent and accesskey identities (tier `v1_customer`, `v1` route group only). `<=0` disables the tier. |
@@ -145,10 +145,10 @@ Circuit-breaker metrics for each RabbitMQ RPC target are also registered under t
 | `auth_protected` | `/auth/unregister`, `/auth/delegate` | 10 req/s, burst 20 | `Authenticate()` |
 | `v1` | Entire authenticated `v1.0` API surface (~346 routes) | 200 req/s, burst 400 | `Authenticate()` |
 | `provisioning_public` | Unauthenticated `/provisioning/*` (extension QR provisioning) | 5 req/s, burst 10 | (no auth) |
-| `poppy_public` | Unauthenticated Poppy issuer routes (`/poppies/{slug}/jwks.json`, `/poppies/{slug}/token`, `/poppies/{slug}/revoke`, `/.well-known/*/poppies/*`), one shared budget | 10 req/s, burst 20 | (no auth) |
-| `poppy_sign_in` | Poppy sign-in pages and device authorization (`/poppies/{slug}/authorize`, `/device_authorization`, `/device`), values of `poppy_public` | 10 req/s, burst 20 | (no auth) |
+| `poppy_public` | Unauthenticated Poppy issuer routes (`/poppies/{poppy_id}/jwks.json`, `/poppies/{poppy_id}/token`, `/poppies/{poppy_id}/revoke`, `/.well-known/*/poppies/*`), one shared budget | 10 req/s, burst 20 | (no auth) |
+| `poppy_sign_in` | Poppy sign-in pages and device authorization (`/poppies/{poppy_id}/authorize`, `/device_authorization`, `/device`), values of `poppy_public` | 10 req/s, burst 20 | (no auth) |
 | `poppy_documents` | Public Poppy document route (`/poppies/{id}/domains/{domain}/documents/{name}`) | 30 req/s, burst 60 | (no auth) |
-| `poppy_conversation` | Poppy conversation routes (`/poppies/{slug}/conversations*`), one shared budget; the Session check runs after it | 30 req/s, burst 60 | (`Poppy-Session` header) |
+| `poppy_conversation` | Poppy conversation routes (`/poppies/{poppy_id}/conversations*`), one shared budget; the Session check runs after it | 30 req/s, burst 60 | (`Poppy-Session` header) |
 
 `POST /auth/email-verify-resend` additionally carries a per-account 60s cooldown and a 5-per-day cap enforced in bin-customer-manager (keyed on `customer_id`), because the per-IP tier alone cannot stop a distributed mailbomb against one address.
 
@@ -180,7 +180,7 @@ Each tier is independently tunable via the `RATE_LIMIT_*` environment variables 
 
 ### Poppy event streams
 
-`GET /poppies/{slug}/conversations/{id}/events` with `Accept: text/event-stream` holds a request open for up to 5 minutes. Per process: 256 streams, 64 per agent `client_id`, 4 per conversation; a request over a limit gets the JSON answer. Each stream reads the events from bin-conversation-manager once a second. The values are code defaults.
+`GET /poppies/{poppy_id}/conversations/{id}/events` with `Accept: text/event-stream` holds a request open for up to 5 minutes. Per process: 256 streams, 64 per agent `client_id`, 4 per conversation; a request over a limit gets the JSON answer. Each stream reads the events from bin-conversation-manager once a second. The values are code defaults.
 
 * A proxy in front of the service must not buffer `text/event-stream` answers, and its idle timeout has to be well above the keep-alive interval (15 seconds).
 * A write of a stream that does not return within 60 seconds closes the TCP connection of the request, with every request on that connection.

@@ -26,6 +26,7 @@ import (
 
 	"monorepo/bin-webchat-manager/internal/config"
 	"monorepo/bin-webchat-manager/migrations"
+	"monorepo/bin-webchat-manager/models/poppy"
 	"monorepo/bin-webchat-manager/models/signin"
 	"monorepo/bin-webchat-manager/pkg/cachehandler"
 	"monorepo/bin-webchat-manager/pkg/dbhandler"
@@ -149,8 +150,7 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 		return err
 	}
 	keyHandler := keyhandler.NewKeyHandler(db, poppyCrypto)
-	poppyHandler := poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), keyHandler, config.Get().APIPublicBaseURL)
-	signinHandler := signinhandler.NewSigninHandler(db, keyHandler, config.Get().APIPublicBaseURL)
+	poppyHandler, signinHandler := newPoppyHandlers(db, keyHandler, config.Get())
 
 	// remove the ended sign-in items periodically
 	go runSigninCleanup(ctx, signinHandler, signin.CleanupInterval)
@@ -165,6 +165,14 @@ func run(ctx context.Context, db dbhandler.DBHandler) error {
 	}
 
 	return nil
+}
+
+// newPoppyHandlers returns the handlers that build Poppy issuers. Both take the same base address.
+func newPoppyHandlers(db dbhandler.DBHandler, keys keyhandler.KeyHandler, cfg *config.Config) (poppyhandler.PoppyHandler, signinhandler.SigninHandler) {
+	base := cfg.PoppyIssuerBaseURL()
+
+	return poppyhandler.NewPoppyHandler(db, domaincheckhandler.NewDomainCheckHandler(), keys, base),
+		signinhandler.NewSigninHandler(db, keys, base)
 }
 
 // runDomainCheck runs the periodic domain check until the context is done. A pass that takes longer than
@@ -227,5 +235,16 @@ func logStartup(log *logrus.Entry, cfg *config.Config) {
 		"redis_address":             cfg.RedisAddress,
 		"redis_database":            cfg.RedisDatabase,
 		"api_public_base_url":       cfg.APIPublicBaseURL,
+		"poppy_public_base_url":     cfg.PoppyPublicBaseURL,
+		"poppy_issuer_base":         poppy.ParseIssuerBase(cfg.PoppyIssuerBaseURL()),
 	}).Info("Starting webchat-manager...")
+
+	// the widgets of this service work without it, so the process goes on
+	if poppy.ParseIssuerBase(cfg.PoppyIssuerBaseURL()) == "" {
+		setting := "API_PUBLIC_BASE_URL"
+		if cfg.PoppyPublicBaseURL != "" {
+			setting = "POPPY_PUBLIC_BASE_URL"
+		}
+		log.Errorf("The public address of Poppy can not carry issuers, no Poppy is served. It has to be an https address of a host name on port 443 without a path. setting: %s", setting)
+	}
 }

@@ -12,7 +12,7 @@ import (
 )
 
 // poppyOAuthResult is the metric label of an answer of the token or device authorization endpoint.
-// It is false for the 404 of a slug that is not served, which is not counted.
+// It is false for the 404 of a poppy that is not served, which is not counted.
 func poppyOAuthResult(err error) (string, bool) {
 	var oe *poppy.OAuthError
 	switch {
@@ -56,8 +56,8 @@ func countPoppyDeviceAuthorization(err error) {
 }
 
 // poppyAccess checks the agent of a conversation request and counts the result.
-func (h *PoppyPublicServer) poppyAccess(c *gin.Context, slug string, in *poppy.SessionInput) (*poppy.Access, error) {
-	res, err := h.serviceHandler.PoppyConversationAccess(c.Request.Context(), slug, in)
+func (h *PoppyPublicServer) poppyAccess(c *gin.Context, poppyID string, in *poppy.SessionInput) (*poppy.Access, error) {
+	res, err := h.serviceHandler.PoppyConversationAccess(c.Request.Context(), poppyID, in)
 
 	var pe *poppy.Error
 	switch {

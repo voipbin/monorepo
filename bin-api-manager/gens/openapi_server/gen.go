@@ -9606,9 +9606,6 @@ type WebchatManagerPoppy struct {
 	// SignInSourceNumber Number of the customer that sends the sign-in codes, E.164. Empty when none is set.
 	SignInSourceNumber string `json:"sign_in_source_number"`
 
-	// Slug Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete.
-	Slug string `json:"slug"`
-
 	// Status The status of the poppy configuration. `inactive` hides it from the public routes.
 	Status WebchatManagerPoppyStatus `json:"status"`
 
@@ -11669,9 +11666,6 @@ type PostPoppiesJSONBody struct {
 
 	// SessionFlowId Optional. Fires once per conversation. Omit it, send `null` or the nil UUID (00000000-0000-0000-0000-000000000000) for no Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
-
-	// Slug Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409).
-	Slug string `json:"slug"`
 }
 
 // PutPoppiesIdJSONBody defines parameters for PutPoppiesId.

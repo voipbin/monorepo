@@ -30,8 +30,8 @@ const (
 )
 
 // PoppyDeviceAuthorization starts a Device Sign-In of an agent (RFC 8628 3.1).
-func (h *serviceHandler) PoppyDeviceAuthorization(ctx context.Context, slug string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error) {
-	env, err := h.poppySignInState(ctx, slug)
+func (h *serviceHandler) PoppyDeviceAuthorization(ctx context.Context, poppyID string, req *poppy.DeviceAuthorizationRequest) (*poppy.DeviceAuthorizationResponse, error) {
+	env, err := h.poppySignInState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}
@@ -123,8 +123,8 @@ func poppyDevicePage(env *poppySignInEnv, screen poppy.Screen) *poppy.Page {
 }
 
 // PoppyDeviceStart shows the verification page. Opening it approves nothing.
-func (h *serviceHandler) PoppyDeviceStart(ctx context.Context, slug string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error) {
-	env, err := h.poppySignInState(ctx, slug)
+func (h *serviceHandler) PoppyDeviceStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, userCode string) (*poppy.Page, error) {
+	env, err := h.poppySignInState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}
@@ -136,8 +136,8 @@ func (h *serviceHandler) PoppyDeviceStart(ctx context.Context, slug string, call
 }
 
 // PoppyDeviceStep answers a submitted form of Device Sign-In.
-func (h *serviceHandler) PoppyDeviceStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
-	env, err := h.poppySignInState(ctx, slug)
+func (h *serviceHandler) PoppyDeviceStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
+	env, err := h.poppySignInState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}

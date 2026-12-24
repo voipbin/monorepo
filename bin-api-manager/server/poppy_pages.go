@@ -100,11 +100,11 @@ func renderPoppyPage(page *poppy.Page) ([]byte, error) {
 func (h *PoppyPublicServer) RegisterSignInRoutes(app gin.IRouter, limit gin.HandlerFunc) {
 	poppies := app.Group("/poppies")
 	poppies.Use(limit)
-	poppies.GET("/:slug/authorize", h.GetAuthorize)
-	poppies.POST("/:slug/authorize", h.PostAuthorize)
-	poppies.POST("/:slug/device_authorization", h.PostDeviceAuthorization)
-	poppies.GET("/:slug/device", h.GetDevice)
-	poppies.POST("/:slug/device", h.PostDevice)
+	poppies.GET("/:poppy_id/authorize", h.GetAuthorize)
+	poppies.POST("/:poppy_id/authorize", h.PostAuthorize)
+	poppies.POST("/:poppy_id/device_authorization", h.PostDeviceAuthorization)
+	poppies.GET("/:poppy_id/device", h.GetDevice)
+	poppies.POST("/:poppy_id/device", h.PostDevice)
 }
 
 // GetAuthorize is the authorization endpoint of Direct Sign-In.
@@ -134,7 +134,7 @@ func (h *PoppyPublicServer) GetAuthorize(c *gin.Context) {
 	}
 
 	h.answerPoppyPage(c, false, func(ctx context.Context) (*poppy.Page, error) {
-		return h.serviceHandler.PoppyAuthorizeStart(ctx, c.Param("slug"), caller, req)
+		return h.serviceHandler.PoppyAuthorizeStart(ctx, c.Param("poppy_id"), caller, req)
 	})
 }
 
@@ -149,7 +149,7 @@ func (h *PoppyPublicServer) PostAuthorize(c *gin.Context) {
 	in := poppyPageInput(c)
 
 	h.answerPoppyPage(c, false, func(ctx context.Context) (*poppy.Page, error) {
-		return h.serviceHandler.PoppyAuthorizeStep(ctx, c.Param("slug"), caller, in)
+		return h.serviceHandler.PoppyAuthorizeStep(ctx, c.Param("poppy_id"), caller, in)
 	})
 }
 
@@ -164,7 +164,7 @@ func (h *PoppyPublicServer) GetDevice(c *gin.Context) {
 	userCode := c.Query("user_code")
 
 	h.answerPoppyPage(c, true, func(ctx context.Context) (*poppy.Page, error) {
-		return h.serviceHandler.PoppyDeviceStart(ctx, c.Param("slug"), caller, userCode)
+		return h.serviceHandler.PoppyDeviceStart(ctx, c.Param("poppy_id"), caller, userCode)
 	})
 }
 
@@ -179,7 +179,7 @@ func (h *PoppyPublicServer) PostDevice(c *gin.Context) {
 	in := poppyPageInput(c)
 
 	h.answerPoppyPage(c, true, func(ctx context.Context) (*poppy.Page, error) {
-		return h.serviceHandler.PoppyDeviceStep(ctx, c.Param("slug"), caller, in)
+		return h.serviceHandler.PoppyDeviceStep(ctx, c.Param("poppy_id"), caller, in)
 	})
 }
 
@@ -193,7 +193,7 @@ func (h *PoppyPublicServer) PostDeviceAuthorization(c *gin.Context) {
 		abortPoppyOAuth(c, err)
 		return
 	}
-	res, err := h.serviceHandler.PoppyDeviceAuthorization(c.Request.Context(), c.Param("slug"), &poppy.DeviceAuthorizationRequest{
+	res, err := h.serviceHandler.PoppyDeviceAuthorization(c.Request.Context(), c.Param("poppy_id"), &poppy.DeviceAuthorizationRequest{
 		ClientID:            form.Get("client_id"),
 		ClientAssertionType: form.Get("client_assertion_type"),
 		ClientAssertion:     form.Get("client_assertion"),
@@ -209,7 +209,7 @@ func (h *PoppyPublicServer) PostDeviceAuthorization(c *gin.Context) {
 	c.JSON(http.StatusOK, res)
 }
 
-// answerPoppyPage renders the page and counts it. A slug that is not served answers like the other
+// answerPoppyPage renders the page and counts it. A poppy that is not served answers like the other
 // public routes and is not counted.
 func (h *PoppyPublicServer) answerPoppyPage(c *gin.Context, device bool, get func(ctx context.Context) (*poppy.Page, error)) {
 	page, err := get(c.Request.Context())

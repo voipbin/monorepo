@@ -65,13 +65,13 @@ type Config struct {
 
 	RateLimitMcpOAuthPublicRPS   float64 // RateLimitMcpOAuthPublicRPS is the per-IP request rate for the unauthenticated GET /mcpservers/oauth/callback route.
 	RateLimitMcpOAuthPublicBurst int     // RateLimitMcpOAuthPublicBurst is the burst size for RateLimitMcpOAuthPublicRPS.
-	RateLimitPoppyPublicRPS      float64 // RateLimitPoppyPublicRPS is the per-IP request rate for the unauthenticated Poppy issuer routes (/poppies/{slug}/* and /.well-known/*/poppies/*).
+	RateLimitPoppyPublicRPS      float64 // RateLimitPoppyPublicRPS is the per-IP request rate for the unauthenticated Poppy issuer routes (/poppies/{poppy_id}/* and /.well-known/*/poppies/*).
 	RateLimitPoppyPublicBurst    int     // RateLimitPoppyPublicBurst is the burst size for RateLimitPoppyPublicRPS.
 
 	RateLimitPoppyDocumentsRPS   float64 // RateLimitPoppyDocumentsRPS is the per-IP request rate for the public Poppy document route (/poppies/{id}/domains/{domain}/documents/{name}).
 	RateLimitPoppyDocumentsBurst int     // RateLimitPoppyDocumentsBurst is the burst size for RateLimitPoppyDocumentsRPS.
 
-	RateLimitPoppyConversationRPS   float64 // RateLimitPoppyConversationRPS is the per-IP request rate for the six Poppy conversation routes (/poppies/{slug}/conversations*).
+	RateLimitPoppyConversationRPS   float64 // RateLimitPoppyConversationRPS is the per-IP request rate for the six Poppy conversation routes (/poppies/{poppy_id}/conversations*).
 	RateLimitPoppyConversationBurst int     // RateLimitPoppyConversationBurst is the burst size for RateLimitPoppyConversationRPS.
 
 	// Customer-scoped rate limiting (Redis-backed, cross-pod global -- see

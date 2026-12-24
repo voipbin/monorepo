@@ -31,7 +31,7 @@ func newPoppyPageRouter(t *testing.T) (*gin.Engine, *servicehandler.MockServiceH
 
 func samplePoppyPage(screen poppy.Screen) *poppy.Page {
 	return &poppy.Page{
-		Screen: screen, Slug: "shop", FlowID: "flow-1", CSRF: "csrf-1",
+		Screen: screen, FlowID: "flow-1", CSRF: "csrf-1",
 		OrganizationName: "Harbor <Outfitters>", OrganizationDomain: "harbor.example",
 		AgentName: `<script>alert(1)</script>"`, AgentDomain: "agent.example",
 		Phone: "+12025550123", UserCode: "KTRM-WBHZ",

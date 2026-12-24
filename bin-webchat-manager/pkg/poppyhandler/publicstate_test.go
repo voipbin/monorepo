@@ -63,9 +63,9 @@ func Test_PublicState(t *testing.T) {
 
 			p := testPoppy()
 			tt.poppy(p)
-			mockDB.EXPECT().PoppyGetActiveBySlug(ctx, "acme-support").Return(p, nil)
+			mockDB.EXPECT().PoppyGetActiveByID(ctx, testPoppyID).Return(p, nil)
 
-			res, err := h.PublicState(ctx, "acme-support")
+			res, err := h.PublicState(ctx, testPoppyID)
 			if err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -75,7 +75,7 @@ func Test_PublicState(t *testing.T) {
 			}
 
 			if tt.expectServing {
-				if res.Poppy != p || res.Issuer != "https://api.example.net/poppies/acme-support" || res.ConversationEndpoint != "https://api.example.net/poppies/acme-support/conversations" {
+				if res.Poppy != p || res.Issuer != "https://api.example.net/poppies/"+testPoppyID.String() || res.ConversationEndpoint != "https://api.example.net/poppies/"+testPoppyID.String()+"/conversations" {
 					t.Errorf("Wrong match. got: %+v", res)
 				}
 				return
@@ -93,23 +93,16 @@ func Test_PublicState_notFound(t *testing.T) {
 	h, mockDB, _ := newTestHandler(mc)
 	ctx := context.Background()
 
-	// an unknown, inactive or deleted slug
-	mockDB.EXPECT().PoppyGetActiveBySlug(ctx, "unknown-slug").Return(nil, dbhandler.ErrNotFound)
-	if _, err := h.PublicState(ctx, "unknown-slug"); !errors.Is(err, dbhandler.ErrNotFound) {
+	// an unknown, inactive or deleted poppy
+	mockDB.EXPECT().PoppyGetActiveByID(ctx, testPoppyID).Return(nil, dbhandler.ErrNotFound)
+	if _, err := h.PublicState(ctx, testPoppyID); !errors.Is(err, dbhandler.ErrNotFound) {
 		t.Errorf("Wrong match. expect: %v, got: %v", dbhandler.ErrNotFound, err)
-	}
-
-	// a malformed slug never reaches the database
-	for _, slug := range []string{"", "Acme", "ab", "-abc", "abc-", "a b c", "acme/support"} {
-		if _, err := h.PublicState(ctx, slug); !errors.Is(err, dbhandler.ErrNotFound) {
-			t.Errorf("Wrong match. slug: %q, expect: %v, got: %v", slug, dbhandler.ErrNotFound, err)
-		}
 	}
 
 	// a database error is returned as it is
 	expectErr := errors.New("connection refused")
-	mockDB.EXPECT().PoppyGetActiveBySlug(ctx, "acme-support").Return(nil, expectErr)
-	if _, err := h.PublicState(ctx, "acme-support"); !errors.Is(err, expectErr) {
+	mockDB.EXPECT().PoppyGetActiveByID(ctx, testPoppyID).Return(nil, expectErr)
+	if _, err := h.PublicState(ctx, testPoppyID); !errors.Is(err, expectErr) {
 		t.Errorf("Wrong match. expect: %v, got: %v", expectErr, err)
 	}
 }

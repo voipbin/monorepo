@@ -52,16 +52,16 @@ func poppyAccessToken(v string) (token string, bearer bool, ok bool) {
 	return credential, strings.EqualFold(scheme, "Bearer"), true
 }
 
-// PoppyConversationAccess decides whether a request of a Personal Agent may use the conversation routes of the slug.
-// The order of the checks is: the public state of the slug (an unserved slug is a 404 before any header is read),
+// PoppyConversationAccess decides whether a request of a Personal Agent may use the conversation routes of the poppy.
+// The order of the checks is: the public state of the poppy (an unserved poppy is a 404 before any header is read),
 // the Session header, the version, the Authorization header, the Session JWT with the block list and the owner shape,
 // and the access token. A request without an access token is signed out.
-func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug string, in *poppy.SessionInput) (*poppy.Access, error) {
+func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, poppyID string, in *poppy.SessionInput) (*poppy.Access, error) {
 	// the calls to other services do not use the request context: a client that goes away must not count
 	// as a failure of the called service. Every call has its own timeout.
 	rpcCtx := context.WithoutCancel(ctx)
 
-	state, err := h.poppyPublicState(rpcCtx, slug)
+	state, err := h.poppyPublicState(rpcCtx, poppyID)
 	if err != nil {
 		return nil, err
 	}
@@ -121,7 +121,6 @@ func (h *serviceHandler) PoppyConversationAccess(ctx context.Context, slug strin
 
 		DelegationExpiry: claims.DelegationExpiry,
 
-		Slug:       slug,
 		ScopeNames: state.Poppy.ScopeNames(),
 	}
 

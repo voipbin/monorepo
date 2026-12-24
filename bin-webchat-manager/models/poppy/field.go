@@ -8,7 +8,6 @@ const (
 	FieldCustomerID Field = "customer_id"
 
 	FieldName             Field = "name"
-	FieldSlug             Field = "slug"
 	FieldStatus           Field = "status"
 	FieldOrganizationName Field = "organization_name"
 	FieldAgentDescription Field = "agent_description"

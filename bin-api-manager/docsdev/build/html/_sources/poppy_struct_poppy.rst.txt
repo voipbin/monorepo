@@ -15,7 +15,6 @@ Poppy struct
         "id": "<string>",
         "customer_id": "<string>",
         "name": "<string>",
-        "slug": "<string>",
         "status": "<string>",
         "organization_name": "<string>",
         "agent_description": "<string>",
@@ -44,10 +43,9 @@ Poppy struct
         "tm_delete": "<string>"
     }
 
-* ``id`` (UUID): The Poppy's unique identifier. Returned when creating a Poppy via ``POST /poppies`` or when listing via ``GET /poppies``.
+* ``id`` (UUID): The Poppy's unique identifier. Returned when creating a Poppy via ``POST /poppies`` or when listing via ``GET /poppies``. It is part of the issuer address.
 * ``customer_id`` (UUID): The customer who owns this Poppy. Obtained from the ``id`` field of ``GET /customers``.
 * ``name`` (String): Human-readable name of the configuration, 1 to 255 characters.
-* ``slug`` (String): Part of the issuer address. Set once at creation, globally unique and never reused, even after a delete.
 * ``status`` (enum string): See :ref:`Status <poppy-struct-poppy-status>`.
 * ``organization_name`` (String): The company name used in the documents you publish, at most 255 characters.
 * ``agent_description`` (String): A short description of what a personal agent can do with your company, at most 1024 characters.

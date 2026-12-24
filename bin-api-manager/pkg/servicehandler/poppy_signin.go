@@ -60,7 +60,6 @@ var errPoppyFlowLost = stderrors.New("the sign-in flow changed")
 
 // poppySignInEnv is the served configuration of one sign-in request.
 type poppySignInEnv struct {
-	slug   string
 	p      *wcpoppy.Poppy
 	issuer string
 }
@@ -73,13 +72,13 @@ type poppySignInFlow struct {
 	flow   *poppy.Flow
 }
 
-func (h *serviceHandler) poppySignInState(ctx context.Context, slug string) (*poppySignInEnv, error) {
-	state, err := h.poppyPublicState(ctx, slug)
+func (h *serviceHandler) poppySignInState(ctx context.Context, poppyID string) (*poppySignInEnv, error) {
+	state, err := h.poppyPublicState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}
 
-	return &poppySignInEnv{slug: slug, p: state.Poppy, issuer: state.Issuer}, nil
+	return &poppySignInEnv{p: state.Poppy, issuer: state.Issuer}, nil
 }
 
 func poppyHash(parts ...string) string {
@@ -156,7 +155,6 @@ func poppyAgentDisplay(clientID string, name string) (string, string) {
 func poppyPage(env *poppySignInEnv, screen poppy.Screen) *poppy.Page {
 	res := &poppy.Page{
 		Screen: screen,
-		Slug:   env.slug,
 		OrganizationName: poppyTruncate(
 			wcpoppy.EffectiveOrganizationName(strings.TrimSpace(env.p.OrganizationName), env.p.Name),
 			poppyOrganizationNameMax,
@@ -344,7 +342,6 @@ func (h *serviceHandler) poppyCreateFlow(ctx context.Context, env *poppySignInEn
 		return nil, err
 	}
 	flow.PoppyID = env.p.ID
-	flow.Slug = env.slug
 	flow.BrowserHash = poppyHash(caller.BrowserID)
 	if err := h.cacheHandler.PoppyFlowCreate(ctx, poppyHash(id), flow, ttl); err != nil {
 		return nil, err
@@ -423,8 +420,8 @@ func (h *serviceHandler) poppyEnd(ctx context.Context, f *poppySignInFlow, scree
 }
 
 // PoppyAuthorizeStart answers the authorization request of Direct Sign-In.
-func (h *serviceHandler) PoppyAuthorizeStart(ctx context.Context, slug string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error) {
-	env, err := h.poppySignInState(ctx, slug)
+func (h *serviceHandler) PoppyAuthorizeStart(ctx context.Context, poppyID string, caller *poppy.SignInCaller, req *poppy.AuthorizeRequest) (*poppy.Page, error) {
+	env, err := h.poppySignInState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}
@@ -531,7 +528,7 @@ func (h *serviceHandler) poppyLoadFlow(ctx context.Context, env *poppySignInEnv,
 	if err != nil {
 		return nil, err
 	}
-	if flow == nil || flow.Device != device || flow.Slug != env.slug || flow.PoppyID != env.p.ID ||
+	if flow == nil || flow.Device != device || flow.PoppyID != env.p.ID ||
 		!hmac.Equal([]byte(flow.BrowserHash), []byte(poppyHash(caller.BrowserID))) {
 		return nil, nil
 	}
@@ -632,8 +629,8 @@ func (h *serviceHandler) poppyCurrent(f *poppySignInFlow) *poppy.Page {
 }
 
 // PoppyAuthorizeStep answers a submitted form of Direct Sign-In.
-func (h *serviceHandler) PoppyAuthorizeStep(ctx context.Context, slug string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
-	env, err := h.poppySignInState(ctx, slug)
+func (h *serviceHandler) PoppyAuthorizeStep(ctx context.Context, poppyID string, caller *poppy.SignInCaller, in *poppy.PageInput) (*poppy.Page, error) {
+	env, err := h.poppySignInState(ctx, poppyID)
 	if err != nil {
 		return nil, err
 	}

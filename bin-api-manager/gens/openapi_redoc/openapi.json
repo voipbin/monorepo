@@ -4718,7 +4718,7 @@
       },
       "post": {
         "summary": "Create a new poppy.",
-        "description": "Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `slug` becomes part of the issuer address, so it cannot be changed afterwards and is never handed to another configuration, not even after a delete.",
+        "description": "Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `id` of the configuration is part of its issuer address.",
         "tags": [
           "Poppy"
         ],
@@ -4733,11 +4733,6 @@
                     "type": "string",
                     "description": "Display name of the configuration, 1 to 255 characters.",
                     "example": "Acme support agent access"
-                  },
-                  "slug": {
-                    "type": "string",
-                    "description": "Required. 3 to 63 characters of lowercase letters, digits and hyphen, without a leading or trailing hyphen, and not a reserved word. It is fixed at creation and globally unique; a slug of a deleted configuration is still taken (409).",
-                    "example": "acme-support"
                   },
                   "organization_name": {
                     "type": "string",
@@ -4773,8 +4768,7 @@
                   }
                 },
                 "required": [
-                  "name",
-                  "slug"
+                  "name"
                 ]
               }
             }
@@ -4861,7 +4855,7 @@
       },
       "put": {
         "summary": "Update a poppy.",
-        "description": "Updates a Poppy configuration and returns the updated resource.\n\nThe descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. A change of `domains`, or of the organization name or description the published documents carry (the name is used when `organization_name` is empty), resets `domain_status` to `unverified`, so send the current values when editing other fields.\n\n`status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.\n\nThe sign-in settings (`sign_in_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Sign-in can be turned on only with a source number, which must be an active number of the customer.\n\nThe `slug` cannot be changed: a body that contains a `slug` key (any case, any value) is rejected with 400. Read-only and unknown keys are ignored.\n",
+        "description": "Updates a Poppy configuration and returns the updated resource.\n\nThe descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. A change of `domains`, or of the organization name or description the published documents carry (the name is used when `organization_name` is empty), resets `domain_status` to `unverified`, so send the current values when editing other fields.\n\n`status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.\n\nThe sign-in settings (`sign_in_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Sign-in can be turned on only with a source number, which must be an active number of the customer.\n\nRead-only and unknown keys are ignored.\n",
         "tags": [
           "Poppy"
         ],
@@ -4993,7 +4987,7 @@
       },
       "delete": {
         "summary": "Delete a poppy.",
-        "description": "Deletes a Poppy configuration of the authenticated customer. The deleted record is returned once with `tm_delete` set; a later read, update or delete of the same ID is not found. The slug stays taken and cannot be used by another configuration.",
+        "description": "Deletes a Poppy configuration of the authenticated customer. The deleted record is returned once with `tm_delete` set; a later read, update or delete of the same ID is not found.",
         "tags": [
           "Poppy"
         ],
@@ -5041,7 +5035,7 @@
     "/poppies/{id}/signing_key_rotate": {
       "post": {
         "summary": "Rotate the signing key of a poppy.",
-        "description": "Stores a new signing key of the issuer. Access tokens are signed with the new key from then on.\n\nThe earlier key stays in the key set (`/poppies/{slug}/jwks.json`) for 25 hours, so access tokens signed with it keep verifying. With `revoke_previous: true` the earlier keys are removed at once: use it when a key has leaked. Access tokens signed with a removed key no longer verify; refresh tokens stay valid.\n\nThe configuration must have a signing key, which it gets when sign-in is turned on. Without `revoke_previous` a configuration can hold at most 10 keys. The call works while the poppy is inactive. If a call with `revoke_previous` fails, send it again: the earlier keys can still be published.\n\nOnly a customer admin or a customer manager can call this endpoint.\n",
+        "description": "Stores a new signing key of the issuer. Access tokens are signed with the new key from then on.\n\nThe earlier key stays in the key set (`/poppies/{poppy_id}/jwks.json`) for 25 hours, so access tokens signed with it keep verifying. With `revoke_previous: true` the earlier keys are removed at once: use it when a key has leaked. Access tokens signed with a removed key no longer verify; refresh tokens stay valid.\n\nThe configuration must have a signing key, which it gets when sign-in is turned on. Without `revoke_previous` a configuration can hold at most 10 keys. The call works while the poppy is inactive. If a call with `revoke_previous` fails, send it again: the earlier keys can still be published.\n\nOnly a customer admin or a customer manager can call this endpoint.\n",
         "tags": [
           "Poppy"
         ],
@@ -31539,11 +31533,6 @@
             "description": "Display name of the configuration.",
             "example": "Acme support agent access"
           },
-          "slug": {
-            "type": "string",
-            "description": "Part of the issuer address. Fixed at creation, globally unique and never reused, even after a delete.",
-            "example": "acme-support"
-          },
           "status": {
             "$ref": "#/components/schemas/WebchatManagerPoppyStatus"
           },
@@ -31645,7 +31634,6 @@
           "id",
           "customer_id",
           "name",
-          "slug",
           "status",
           "organization_name",
           "agent_description",

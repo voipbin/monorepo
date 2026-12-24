@@ -9,9 +9,6 @@ import (
 const (
 	reasonCustomerRequired        = "POPPY_CUSTOMER_REQUIRED"
 	reasonNameInvalid             = "POPPY_NAME_INVALID"
-	reasonSlugInvalid             = "POPPY_SLUG_INVALID"
-	reasonSlugReserved            = "POPPY_SLUG_RESERVED"
-	reasonSlugAlreadyExists       = "POPPY_SLUG_ALREADY_EXISTS"
 	reasonOrganizationNameInvalid = "POPPY_ORGANIZATION_NAME_INVALID"
 	reasonAgentDescriptionInvalid = "POPPY_AGENT_DESCRIPTION_INVALID"
 	reasonDomainsInvalid          = "POPPY_DOMAINS_INVALID"
