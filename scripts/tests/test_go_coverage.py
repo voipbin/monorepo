@@ -66,12 +66,14 @@ class DecisionTest(unittest.TestCase):
 
 
 class FakeRunner:
-    """Returns (or raises) prepared results per (tree, module), in order."""
+    """Returns (or raises) the prepared results of a tree, in order."""
 
     def __init__(self, **results):
         self.results = results
+        self.calls = []
 
     def measure(self, tree, module):
+        self.calls.append((tree, module))
         result = self.results[tree].pop(0)
         if isinstance(result, Exception):
             raise result
@@ -87,12 +89,13 @@ class RepeatTest(unittest.TestCase):
         gate.unreachable, gate.changed_code = [], {"f": set(changed)}
         gate.head_profiles, gate.base_profiles, gate.base_first, gate.base_errors = {}, {}, {}, {}
         gate.runner = FakeRunner(head=head, base=base)
-        original, gc.base_module = gc.base_module, lambda *_: "m"
+        original, gc.base_module = gc.base_module, lambda *_: "old"
         try:
             result = gate.run()
         finally:
             gc.base_module = original
         self.assertEqual((head, base), ([], []), "a prepared measurement was not used")
+        self.assertLessEqual(set(gate.runner.calls), {("head", "m"), ("base", "old")})
         return result["rows"][0][4], result["lines_ok"]
 
     def test_module_only_failure_is_measured_again(self):
@@ -103,6 +106,18 @@ class RepeatTest(unittest.TestCase):
     def test_base_counts_only_what_both_runs_executed(self):
         ten, eleven = set(range(1, 11)), set(range(1, 12))
         self.assertEqual(self.run_gate([eleven, eleven], [ten, eleven]), ("pass", True))
+
+    def test_repeated_base_does_not_relax_the_rule(self):
+        five, six = set(range(1, 6)), set(range(1, 7))
+        self.assertEqual(self.run_gate([six, six], [five, six]), ("FAIL", True))
+
+    def test_only_the_failed_module_is_measured_again(self):
+        gate = gc.Gate.__new__(gc.Gate)
+        gate.head, gate.modules, gate.head_profiles, gate.base_profiles = "head", ["m", "n"], {}, {}
+        gate.runner = FakeRunner(head=[{1}, {1}, {1}])
+        gate.evaluate = lambda: dict(lines_ok=True, failed=["n"])
+        gate.run()
+        self.assertEqual(gate.runner.calls, [("head", "m"), ("head", "n"), ("head", "n")])
 
     def test_failed_repeat_keeps_the_first_result(self):
         for reason in ("timeout", "tests-failed"):

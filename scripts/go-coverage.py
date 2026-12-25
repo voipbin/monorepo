@@ -543,7 +543,8 @@ def main(argv):
     workdir = runner = None
     try:
         for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
-            signal.signal(number, interrupted)
+            if signal.getsignal(number) != signal.SIG_IGN:  # for example under nohup
+                signal.signal(number, interrupted)
         parser = Parser(description="Checks the coverage rule in docs/conventions/testing.md.")
         parser.add_argument("--base", default="origin/main")
         parser.add_argument("--head", default="HEAD")
