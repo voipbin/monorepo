@@ -12,6 +12,7 @@ import (
 
 // Test_eventsArePublishedWithoutPassword parses every non-test source of the service and requires
 // that the payload of each PublishEvent*/PublishWebhook* call is a WithoutPassword() call.
+// It checks method names only and does not see a publish made directly through the sock handler.
 func Test_eventsArePublishedWithoutPassword(t *testing.T) {
 	root := filepath.Join("..", "..")
 	fset := token.NewFileSet()
