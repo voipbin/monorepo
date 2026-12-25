@@ -122,15 +122,15 @@ The campaigncall's current operational status. This is a read-only field managed
 Type        Description
 =========== ============
 dialing     The campaigncall is dialing the target. The call has not been answered yet.
-progressing The campaigncall is in progress. The target has answered and the flow actions are executing.
-done        The campaigncall has completed. The call has been hung up. Check the ``result`` field for the outcome.
+progressing The campaigncall is in progress. For ``call``, the target has answered and the flow actions are executing. For ``flow``, the activeflow has not ended: it has actions left or waits in a ``block`` action.
+done        The campaigncall has completed. For ``call``, the call has been hung up. For ``flow``, the activeflow has ended or has been deleted. Check the ``result`` field for the outcome.
 =========== ============
 
 .. _campaign-struct-campaigncall-result:
 
 Result
 ------
-The campaigncall's outcome, calculated from the final status of the referenced resource (call, SMS, etc.).
+The campaigncall's outcome. For ``call`` it is calculated from the hangup reason of the call. For ``flow`` it records that the flow ran to its end.
 
 For example, if the call ended with ``no_answer``, the result is calculated as ``fail``.
 
@@ -145,6 +145,8 @@ fail        The campaigncall ended unsuccessfully. The outdialtarget's status is
 .. note:: **AI Implementation Hint**
 
    Only a ``normal`` call hangup reason maps to ``success``. All other hangup reasons (busy, no_answer, failed, etc.) map to ``fail``. A ``fail`` result triggers a retry if the outdialtarget has not exceeded its ``max_try_count`` for the current destination index.
+
+For a ``flow`` campaigncall, ``success`` means that the activeflow ended. It does not mean that every action succeeded: a flow which finished and a flow which stopped because of an action error both give ``success``, and the outdialtarget is not tried again. The result is ``fail`` when the activeflow could not be created or its execution could not be requested. If the flow ran although the request reported an error, the result is corrected to ``success`` when the flow ends, and ``campaigncall_updated`` is sent again.
 
 The call hangup reason - result mapping table.
 

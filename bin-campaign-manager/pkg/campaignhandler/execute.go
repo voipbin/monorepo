@@ -402,7 +402,7 @@ func (h *campaignHandler) executeFlow(
 	)
 	if err != nil {
 		log.Errorf("Could not create an activeflow. err: %v", err)
-		_, _ = h.campaigncallHandler.Done(ctx, cc.ID, campaigncall.ResultFail)
+		_, _ = h.campaigncallHandler.DoneIfOpen(ctx, cc, campaigncall.ResultFail)
 		return nil, err
 	}
 	log.WithField("activeflow", activeflow).Debugf("Created a new activeflow. activeflow_id: %s", activeflow.ID)
@@ -410,7 +410,7 @@ func (h *campaignHandler) executeFlow(
 	// execute the activeflow
 	if errActiveflow := h.reqHandler.FlowV1ActiveflowExecute(ctx, activeflow.ID); errActiveflow != nil {
 		log.Errorf("Could not execute the created activeflow. err: %s", errActiveflow)
-		_, _ = h.campaigncallHandler.Done(ctx, cc.ID, campaigncall.ResultFail)
+		_, _ = h.campaigncallHandler.DoneIfOpen(ctx, cc, campaigncall.ResultFail)
 		return nil, errActiveflow
 	}
 

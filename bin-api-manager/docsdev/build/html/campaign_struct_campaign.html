@@ -789,7 +789,7 @@
 <td><p>The campaign is stopped. No dialing is occurring. This is the initial state after creation.</p></td>
 </tr>
 <tr class="row-odd"><td><p>stopping</p></td>
-<td><p>The campaign is transitioning to stopped. Active calls are being terminated before the campaign fully stops. This is a transient state.</p></td>
+<td><p>The campaign is transitioning to stopped. It makes no new attempts and waits for the ongoing campaigncalls to finish (calls to hang up, or the activeflows of a <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign to end). This is a transient state.</p></td>
 </tr>
 <tr class="row-even"><td><p>run</p></td>
 <td><p>The campaign is actively running. It will create new calls or flow executions based on the outplan and outdial configuration.</p></td>

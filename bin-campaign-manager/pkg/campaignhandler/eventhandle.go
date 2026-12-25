@@ -7,10 +7,11 @@ import (
 	"github.com/sirupsen/logrus"
 )
 
-// EventHandleActiveflowDeleted handles activeflow's deleted event.
-func (h *campaignHandler) EventHandleActiveflowDeleted(ctx context.Context, campaignID uuid.UUID) error {
+// EventHandleActiveflowFinished stops the campaign if nothing is left, after a flow campaigncall's activeflow
+// ended or was deleted.
+func (h *campaignHandler) EventHandleActiveflowFinished(ctx context.Context, campaignID uuid.UUID) error {
 	log := logrus.WithFields(logrus.Fields{
-		"func":        "EventHandleActiveflowDeleted",
+		"func":        "EventHandleActiveflowFinished",
 		"campaign_id": campaignID,
 	})
 
