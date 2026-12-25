@@ -26,7 +26,7 @@ func Test_PostGroupcalls_Errors(t *testing.T) {
 			m.EXPECT().GroupcallCreate(gomock.Any(), a,
 				commonaddress.Address{Type: commonaddress.Type("tel"), Target: "+15555550100"},
 				[]commonaddress.Address{{Type: commonaddress.Type("tel"), Target: "+15555550101"}},
-				s1ID(s1FlowID), []fmaction.Action{}, cmgroupcall.RingMethod("ring_all"), cmgroupcall.AnswerMethod("hangup_others")).Return(nil, err)
+				s1ID(s1FlowID), []fmaction.Action{}, cmgroupcall.RingMethod("ring_all"), cmgroupcall.AnswerMethod("hangup_others"), 0).Return(nil, err)
 		}),
 		{
 			name:   "minimal request uses zero values and returns the groupcall",
@@ -35,7 +35,7 @@ func Test_PostGroupcalls_Errors(t *testing.T) {
 			body:   `{"source":{},"destinations":[],"ring_method":"","answer_method":""}`,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 				m.EXPECT().GroupcallCreate(gomock.Any(), a, commonaddress.Address{}, []commonaddress.Address{}, uuid.Nil, []fmaction.Action{},
-					cmgroupcall.RingMethod(""), cmgroupcall.AnswerMethod("")).Return(res, nil)
+					cmgroupcall.RingMethod(""), cmgroupcall.AnswerMethod(""), 0).Return(res, nil)
 			},
 			wantBody: s1JSON(t, res),
 		},

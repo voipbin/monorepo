@@ -139,11 +139,11 @@ func Test_GroupcallCreate_guards_h3(t *testing.T) {
 	flowID := uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001")
 	call := func(fid uuid.UUID) func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) (*cmgroupcall.WebhookMessage, error) {
 		return func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) (*cmgroupcall.WebhookMessage, error) {
-			return h.GroupcallCreate(ctx, a, src, dests, fid, nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers)
+			return h.GroupcallCreate(ctx, a, src, dests, fid, nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, 0)
 		}
 	}
 	create := func(m *requesthandler.MockRequestHandler, ctx context.Context) *h3GomockCall {
-		return m.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, h3CustomerID, flowID, src, dests, uuid.Nil, uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "", map[string]string(nil))
+		return m.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, h3CustomerID, flowID, src, dests, uuid.Nil, uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "", map[string]string(nil), 0)
 	}
 	h3RunRes(t, h3GuardRows(h3Ops[*cmgroupcall.WebhookMessage]{
 		call:   call(flowID),
@@ -177,13 +177,13 @@ func Test_GroupcallCreate_tmpFlow_h3(t *testing.T) {
 		{
 			name: "tmp flow id is used for the groupcall", a: h3Admin(),
 			call: func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) (*cmgroupcall.WebhookMessage, error) {
-				return h.GroupcallCreate(ctx, a, src, dests, uuid.Nil, nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers)
+				return h.GroupcallCreate(ctx, a, src, dests, uuid.Nil, nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, 0)
 			},
 			setup: func(m *requesthandler.MockRequestHandler, ctx context.Context) {
 				m.EXPECT().FlowV1FlowCreate(ctx, h3CustomerID, fmflow.TypeFlow, "tmp", "tmp outbound flow", h3NilActions(), uuid.Nil, false).Return(&fmflow.Flow{
 					Identity: commonidentity.Identity{ID: tmpFlowID, CustomerID: h3CustomerID},
 				}, nil)
-				m.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, h3CustomerID, tmpFlowID, src, dests, uuid.Nil, uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "", map[string]string(nil)).Return(h3Groupcall(), nil)
+				m.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, h3CustomerID, tmpFlowID, src, dests, uuid.Nil, uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "", map[string]string(nil), 0).Return(h3Groupcall(), nil)
 			},
 			want: h3Groupcall().ConvertWebhookMessage(),
 		},

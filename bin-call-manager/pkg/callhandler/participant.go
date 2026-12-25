@@ -125,6 +125,7 @@ func (h *callHandler) AddParticipant(ctx context.Context, id uuid.UUID, destinat
 		groupcall.AnswerMethodHangupOthers,
 		"",
 		nil,
+		0, // the participant leg rings for the default time. participantClaimTTL assumes it.
 	)
 	if err != nil {
 		log.Errorf("Could not start the groupcall. err: %v", err)

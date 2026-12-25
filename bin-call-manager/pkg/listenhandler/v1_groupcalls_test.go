@@ -116,6 +116,7 @@ func Test_processV1GroupcallsPost(t *testing.T) {
 				tt.expectAnswerMethod,
 				"",
 				gomock.Any(),
+				0,
 			).Return(tt.responseGroupcall, nil)
 
 			res, err := h.processRequest(tt.request)

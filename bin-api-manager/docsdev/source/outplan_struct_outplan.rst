@@ -36,7 +36,7 @@ Outplan
 * ``name`` (String): Human-readable name for the outplan.
 * ``detail`` (String): Detailed description of the outplan's strategy.
 * ``source`` (Object): Source address (caller ID) used when dialing. See :ref:`Address <common-struct-address-address>`.
-* ``dial_timeout`` (Integer): Maximum time in milliseconds to wait for the target to answer before marking as no-answer. For example, ``30000`` = 30 seconds.
+* ``dial_timeout`` (Integer): Maximum time in milliseconds to wait for the target to answer before marking as no-answer, applied by campaigns of the ``call`` type. ``0`` uses the default of 60000 ms, otherwise 5000 to 120000. For example, ``30000`` = 30 seconds.
 * ``try_interval`` (Integer): Delay time in milliseconds between retry attempts to the same target. For example, ``3600000`` = 1 hour.
 * ``max_try_count_0`` (Integer): Maximum number of dial attempts for ``destination_0`` on outdialtargets.
 * ``max_try_count_1`` (Integer): Maximum number of dial attempts for ``destination_1`` on outdialtargets.

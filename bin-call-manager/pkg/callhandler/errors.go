@@ -13,6 +13,14 @@ import (
 // The typed errors of an outgoing call that is refused before it is placed. The messages are for the customer: they
 // carry no internal detail.
 
+func errInvalidDialTimeout() error {
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameCallManager,
+		call.ReasonInvalidDialTimeout,
+		call.MessageInvalidDialTimeout,
+	)
+}
+
 func errDestinationNotWhitelisted() error {
 	return cerrors.PermissionDenied(
 		commonoutline.ServiceNameCallManager,

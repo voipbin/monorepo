@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"time"
 
+	cmcall "monorepo/bin-call-manager/models/call"
+
 	commonaddress "monorepo/bin-common-handler/models/address"
 
 	"monorepo/bin-flow-manager/models/activeflow"
@@ -299,6 +301,14 @@ func (h *campaignHandler) executeCall(
 	}
 	log.WithField("campaigncall", cc).Debugf("Created a new campaign call. campaigncall_id: %s", cc.ID)
 
+	// an outplan stored before the range validation can hold an unusable value. Dial with the default
+	// for it instead of failing the call, so the campaign keeps running.
+	dialTimeout := p.DialTimeout
+	if !cmcall.IsValidDialTimeout(dialTimeout) {
+		log.Warnf("The outplan has an out of range dial timeout. Using the default. outplan_id: %s, dial_timeout: %d", p.ID, dialTimeout)
+		dialTimeout = 0
+	}
+
 	// create a call
 	newCall, err := h.reqHandler.CallV1CallCreateWithID(
 		ctx,
@@ -315,6 +325,7 @@ func (h *campaignHandler) executeCall(
 		"",
 		nil,
 		nil,
+		dialTimeout,
 	)
 	if err != nil {
 		// update camapaign call to fail

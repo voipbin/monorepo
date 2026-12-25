@@ -130,7 +130,7 @@ func Test_CreateCallOutgoing_NoRoute(t *testing.T) {
 			res, err := e.h.CreateCallOutgoing(ctx, uuid.Nil, tt.customerID, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil,
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestSourceTel},
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestDestTel},
-				false, false, "", nil, nil)
+				false, false, "", nil, nil, 0)
 			if res != nil {
 				t.Errorf("Wrong match. expect: nil call, got: %v", res)
 			}
@@ -157,7 +157,7 @@ func Test_CreateCallOutgoing_RouteLookupError(t *testing.T) {
 	res, err := e.h.CreateCallOutgoing(ctx, uuid.Nil, customerID, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil,
 		commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestSourceTel},
 		commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestDestTel},
-		false, false, "", nil, nil)
+		false, false, "", nil, nil, 0)
 	if res != nil || err == nil {
 		t.Fatalf("Wrong match. expect: error, got: %v, %v", res, err)
 	}
@@ -257,7 +257,7 @@ func Test_CreateCallOutgoing_Refusals(t *testing.T) {
 			res, err := e.h.CreateCallOutgoing(ctx, uuid.Nil, customerID, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil,
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestSourceTel},
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestDestTel},
-				false, false, "", nil, nil)
+				false, false, "", nil, nil, 0)
 			if res != nil {
 				t.Errorf("Wrong match. expect: nil call, got: %v", res)
 			}
@@ -307,11 +307,11 @@ func Test_CreateCallsOutgoing_typedPropagation(t *testing.T) {
 			e.mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil(typedTestCallID)).AnyTimes()
 			e.mockReq.EXPECT().CustomerV1CustomerGet(ctx, customerID).Return(typedTestCustomer(cucustomer.StatusActive, cucustomer.IdentityVerificationStatusNone), nil)
 			mockGroupcall.EXPECT().IsGroupcallTypeAddress(gomock.Any()).Return(true).AnyTimes()
-			mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), gomock.Any(), uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any()).Return(nil, extErr)
+			mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), gomock.Any(), uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any(), 0).Return(nil, extErr)
 
 			_, _, err := e.h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil,
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: typedTestSourceTel},
-				destinations, false, false, "", nil, nil)
+				destinations, false, false, "", nil, nil, 0)
 			var ve *cerrors.VoipbinError
 			if !stderrors.As(err, &ve) || ve.Reason != tt.expectReason {
 				t.Errorf("Wrong match. expect reason: %s, got: %v", tt.expectReason, err)

@@ -178,7 +178,7 @@ func Test_processV1CallsPost_providerDiagnosisMetadata(t *testing.T) {
 	h := &listenHandler{sockHandler: sockhandler.NewMockSockHandler(mc), callHandler: mockCall}
 
 	mockCall.EXPECT().CreateCallsOutgoing(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-		map[string]interface{}{call.MetadataKeyProviderDiagnosis: true}, gomock.Any()).Return(nil, nil, nil)
+		map[string]interface{}{call.MetadataKeyProviderDiagnosis: true}, gomock.Any(), 0).Return(nil, nil, nil)
 
 	res, err := h.processRequest(&sock.Request{
 		URI:      "/v1/calls",

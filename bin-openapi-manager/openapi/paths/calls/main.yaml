@@ -84,6 +84,13 @@ post:
               example:
                 campaign_id: "summer-2026"
                 customer_name: "Jane Doe"
+            dial_timeout:
+              type: integer
+              description: >-
+                Ring timeout of each dial in milliseconds. 0 or omitted uses the
+                default of 60000. Otherwise 5000 to 120000; a value that is not a
+                whole second is rounded up to the next second. It applies to every destination of the request.
+              example: 30000
   responses:
     '200':
       description: The details of the created call.

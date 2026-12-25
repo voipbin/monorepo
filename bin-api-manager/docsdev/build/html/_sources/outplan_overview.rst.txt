@@ -71,6 +71,10 @@ Configure outplan parameters based on your campaign needs.
 **Dial Timeout**
 
 The dial timeout specifies how long the system waits for the target to answer before marking the attempt as failed.
+It applies to campaigns of the ``call`` type. ``0`` uses the default of 60000 ms (60 seconds), otherwise the value must be
+between 5000 and 120000; creating or updating an outplan with another value is rejected with ``400``
+``INVALID_DIAL_TIMEOUT``. A value that is not a whole second is rounded up to the next second. An outplan stored earlier
+with a value outside of this range is dialed with the default.
 
 ::
 

@@ -196,7 +196,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			actionType: action.TypeCall,
 			option:     map[string]any{"flow_id": cov90ActionID.String()},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
-				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, cov90ActionID, uuid.Nil, gomock.Any(), gomock.Any(), false, false, gomock.Any(), nil, nil).Return([]*cmcall.Call{}, nil, nil)
+				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, cov90ActionID, uuid.Nil, gomock.Any(), gomock.Any(), false, false, gomock.Any(), nil, nil, 0).Return([]*cmcall.Call{}, nil, nil)
 			},
 			expectRes: &action.ActionNext,
 		},
@@ -259,7 +259,7 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 				callID := uuid.FromStringOrNil("c9b1c0de-1e2f-4a3b-8c4d-5e6f7a8b9c11")
 				m.req.EXPECT().CallV1ConfbridgeCreate(ctx, af.CustomerID, af.ID, cmconfbridge.ReferenceTypeCall, af.ReferenceID, cmconfbridge.TypeConnect).Return(&cmconfbridge.Confbridge{ID: cbID}, nil)
 				m.req.EXPECT().FlowV1FlowCreate(ctx, af.CustomerID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(&cov90Flow, nil)
-				m.req.EXPECT().CallV1CallsCreate(ctx, cov90Flow.CustomerID, cov90Flow.ID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, gomock.Any(), nil, nil).Return([]*cmcall.Call{{Identity: commonidentity.Identity{ID: callID}}}, nil, nil)
+				m.req.EXPECT().CallV1CallsCreate(ctx, cov90Flow.CustomerID, cov90Flow.ID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, gomock.Any(), nil, nil, 0).Return([]*cmcall.Call{{Identity: commonidentity.Identity{ID: callID}}}, nil, nil)
 				m.util.EXPECT().UUIDCreate().Return(cov90ActionID)
 				m.stack.EXPECT().PushStackByActions(af.StackMap, uuid.Nil, gomock.Any(), af.CurrentStackID, af.CurrentAction.ID).
 					Return(&stack.Stack{ID: cov90StackID, Actions: []action.Action{{ID: cov90ActionID}}}, nil)

@@ -226,7 +226,7 @@ When a call ends, VoIPBin tells you why it ended. This helps you build appropria
    * - noanswer
      - The destination phone rang but nobody picked up.
    * - dialout
-     - VoIPBin's dialing timeout expired before the destination answered. Different from noanswer - this is our timeout.
+     - The call ended while dialing or ringing without a specific cause from the network. An expired ``dial_timeout`` is reported as ``noanswer``.
    * - amd
      - The Answering Machine Detection (AMD) action detected a voicemail and hung up according to your settings.
 
@@ -575,7 +575,7 @@ Not all failures trigger failover. VoIPBin only tries the next route when recove
      - Network issue - another route might work
    * - dialout
      - Yes
-     - VoIPBin's own dialing timeout expired before an answer - another route might succeed
+     - The attempt ended without a specific cause - another route might succeed
    * - busy
      - No
      - The person is busy - trying again won't help
@@ -843,7 +843,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
    * - No answer timeout
      - Call ends with hangup_reason: "noanswer" after ring timeout
    * - Dial timeout
-     - Call ends with hangup_reason: "dialout" - our timeout expired
+     - Call ends with hangup_reason: "noanswer" after ``dial_timeout`` - no retry
    * - Call rejected
      - Call ends with hangup_reason: "noanswer" - destination refused
 

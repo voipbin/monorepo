@@ -122,6 +122,10 @@ const (
 	// if it sets to true, the outgoing call's From header will be anonymous and Privacy: id will be set.
 	// The PAI will carry the real source number for carrier routing.
 	DataTypeAnonymous DataType = "anonymous"
+
+	// the dial timeout override of the outgoing dial in milliseconds. Set only when it is not 0,
+	// so a route failover dials with the same value.
+	DataTypeDialTimeout DataType = "dial_timeout"
 )
 
 // AnonymousOption defines the tri-state anonymous caller ID option.

@@ -929,10 +929,10 @@
 <td><p>The call exceeded the maximum allowed duration after being answered.</p></td>
 </tr>
 <tr class="row-odd"><td><p>noanswer</p></td>
-<td><p>The destination did not answer before the destination’s ring timeout expired.</p></td>
+<td><p>The destination did not answer before the ring timeout expired (the <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> or the destination’s own).</p></td>
 </tr>
 <tr class="row-even"><td><p>dialout</p></td>
-<td><p>The call exceeded VoIPBin’s dialing timeout before being answered. This is VoIPBin’s own timeout for outgoing calls.</p></td>
+<td><p>The outgoing call ended while dialing or ringing without a specific cause from the network.</p></td>
 </tr>
 <tr class="row-odd"><td><p>amd</p></td>
 <td><p>The Answering Machine Detection (AMD) action detected a voicemail and hung up the call according to your AMD settings.</p></td>

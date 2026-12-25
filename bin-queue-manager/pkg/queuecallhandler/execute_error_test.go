@@ -68,7 +68,7 @@ func Test_Execute_errors(t *testing.T) {
 				mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil)
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flow, nil)
 				mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
-				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{}, nil)
+				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{}, nil)
 				mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, agentID, id).Return(errors.New("release failed"))
 			},
 		},
@@ -78,7 +78,7 @@ func Test_Execute_errors(t *testing.T) {
 				mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil)
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flow, nil)
 				mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
-				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil).Return(nil, nil, errExecTest)
+				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil, 0).Return(nil, nil, errExecTest)
 				mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, agentID, id).Return(errors.New("release failed"))
 			},
 		},
@@ -88,7 +88,7 @@ func Test_Execute_errors(t *testing.T) {
 				mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil)
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flow, nil)
 				mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
-				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
+				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
 				mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, id, agentID, groupcallID).Return(int64(0), errExecTest)
 				mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, agentID, id).Return(errors.New("release failed"))
 			},
@@ -99,7 +99,7 @@ func Test_Execute_errors(t *testing.T) {
 				mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil).Times(2)
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flow, nil)
 				mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
-				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
+				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
 				mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, id, agentID, groupcallID).Return(int64(1), nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, queuecall.EventTypeQueuecallConnecting, qc)
 				mockReq.EXPECT().FlowV1ActiveflowUpdateForwardActionID(ctx, activeflowID, actionID, true).Return(errExecTest)
@@ -162,7 +162,7 @@ func Test_Execute_entryCASLost_unwindFails(t *testing.T) {
 	mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil).Times(2)
 	mockReq.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(&fmflow.Flow{Identity: commonidentity.Identity{ID: flowID}}, nil)
 	mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
-	mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
+	mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
 	mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, id, agentID, groupcallID).Return(int64(0), nil)
 	mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(nil, errExecTest)
 	mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, agentID, id).Return(errExecTest)

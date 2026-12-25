@@ -234,7 +234,7 @@ func Test_actionHandleConnect_pushRing(t *testing.T) {
 					Return(tt.responseStart, tt.responseStartErr)
 			}
 
-			mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, referenceID, &source, tt.destinations, tt.earlyMedia, gomock.Any(), "", nil, nil).
+			mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, referenceID, &source, tt.destinations, tt.earlyMedia, gomock.Any(), "", nil, nil, 0).
 				Return(tt.responseCalls, tt.responseGroups, tt.responseCallsErr)
 
 			if tt.expectClose {

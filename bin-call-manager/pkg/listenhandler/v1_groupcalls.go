@@ -103,6 +103,7 @@ func (h *listenHandler) processV1GroupcallsPost(ctx context.Context, m *sock.Req
 		req.AnswerMethod,
 		req.Anonymous,
 		req.Variables,
+		req.DialTimeout,
 	)
 	if err != nil {
 		log.Debugf("Could not create a outgoing call. err: %v", err)

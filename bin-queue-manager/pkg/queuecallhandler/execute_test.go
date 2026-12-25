@@ -122,7 +122,7 @@ func Test_Execute(t *testing.T) {
 			mockReq.EXPECT().AgentV1AgentReserve(ctx, tt.agentID, "queuecall", tt.responseQueuecall.ID).Return(true, nil)
 
 			// dial
-			mockReq.EXPECT().CallV1CallsCreate(ctx, tt.responseQueuecall.CustomerID, tt.responseFlow.ID, tt.responseQueuecall.ReferenceID, &tt.responseQueuecall.Source, tt.expectDestinations, false, false, "", nil, nil).Return([]*cmcall.Call{}, tt.responseGroupcalls, nil)
+			mockReq.EXPECT().CallV1CallsCreate(ctx, tt.responseQueuecall.CustomerID, tt.responseFlow.ID, tt.responseQueuecall.ReferenceID, &tt.responseQueuecall.Source, tt.expectDestinations, false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, tt.responseGroupcalls, nil)
 
 			// UpdateStatusConnecting (entry CAS won)
 			mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, tt.responseQueuecall.ID, tt.agentID, tt.expectGroupcallID).Return(int64(1), nil)
@@ -275,7 +275,7 @@ func Test_Execute_dialFail(t *testing.T) {
 			mockDB.EXPECT().QueuecallGet(ctx, tt.id).Return(tt.responseQueuecall, nil)
 			mockReq.EXPECT().FlowV1FlowCreate(ctx, tt.responseQueuecall.CustomerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(tt.responseFlow, nil)
 			mockReq.EXPECT().AgentV1AgentReserve(ctx, tt.agentID, "queuecall", tt.responseQueuecall.ID).Return(true, nil)
-			mockReq.EXPECT().CallV1CallsCreate(ctx, tt.responseQueuecall.CustomerID, tt.responseFlow.ID, tt.responseQueuecall.ReferenceID, &tt.responseQueuecall.Source, gomock.Any(), false, false, "", nil, nil).Return([]*cmcall.Call{}, tt.responseGroupcalls, tt.responseDialErr)
+			mockReq.EXPECT().CallV1CallsCreate(ctx, tt.responseQueuecall.CustomerID, tt.responseFlow.ID, tt.responseQueuecall.ReferenceID, &tt.responseQueuecall.Source, gomock.Any(), false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, tt.responseGroupcalls, tt.responseDialErr)
 
 			// failure path must release the reservation
 			mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, tt.agentID, tt.responseQueuecall.ID).Return(nil)
@@ -347,7 +347,7 @@ func Test_Execute_entryCASLost(t *testing.T) {
 			mockDB.EXPECT().QueuecallGet(ctx, tt.id).Return(tt.responseQueuecall, nil)
 			mockReq.EXPECT().FlowV1FlowCreate(ctx, tt.responseQueuecall.CustomerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(tt.responseFlow, nil)
 			mockReq.EXPECT().AgentV1AgentReserve(ctx, tt.agentID, "queuecall", tt.responseQueuecall.ID).Return(true, nil)
-			mockReq.EXPECT().CallV1CallsCreate(ctx, tt.responseQueuecall.CustomerID, tt.responseFlow.ID, tt.responseQueuecall.ReferenceID, &tt.responseQueuecall.Source, gomock.Any(), false, false, "", nil, nil).Return([]*cmcall.Call{}, tt.responseGroupcalls, nil)
+			mockReq.EXPECT().CallV1CallsCreate(ctx, tt.responseQueuecall.CustomerID, tt.responseFlow.ID, tt.responseQueuecall.ReferenceID, &tt.responseQueuecall.Source, gomock.Any(), false, false, "", nil, nil, 0).Return([]*cmcall.Call{}, tt.responseGroupcalls, nil)
 
 			// entry CAS lost (affected == 0), no webhook
 			mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, tt.responseQueuecall.ID, tt.agentID, tt.expectGroupcallID).Return(int64(0), nil)

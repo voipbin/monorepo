@@ -142,6 +142,7 @@ func (h *transferHandler) attendedExecute(ctx context.Context, transfererCall *c
 		cmgroupcall.AnswerMethodHangupOthers,
 		"",
 		nil,
+		0, // dial_timeout: default
 	)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)
