@@ -28,6 +28,8 @@ A flow campaigncall starts an activeflow with `reference_type=campaign` and `ref
 | `activeflow_deleted` | campaigncall of reference type `flow` | finish as `success` if still open, then check whether the campaign can stop |
 | either | campaigncall of reference type `call` | nothing, the call hangup handles it |
 
+A flow campaigncall that is already `done` still gets the stop check, so a caller whose update changed nothing checks too (today the deleted event returns at once). The stop check also runs when finishing the campaigncall returned an error, as the deleted event does today.
+
 `success` means that the flow ended. It does not mean that every action succeeded: a finished flow and a failed one publish the same event. This includes a flow that was ended before its first action (`execute_count = 0`) while its campaigncall was still open, because it failed early or a user stopped it: the target is not tried again.
 
 A flow with actions left, or waiting in a `block` action, is not ended, so its campaigncall stays `progressing`.
@@ -35,6 +37,8 @@ A flow with actions left, or waiting in a `block` action, is not ended, so its c
 ## 4. Finishing exactly once
 
 The check "is it already done?" followed by a write is not safe: the ended and deleted events, or two ended events, can both read `progressing`. A process local lock does not help with several replicas. The database decides instead, with a conditional update; only the caller whose update changed the row updates the outdial target, publishes the webhook and counts the metric.
+
+The winner takes the outdial target id from the campaigncall it was given and updates the target before anything that can fail, so a failed re-read cannot leave the target `progressing`.
 
 - Finish an open campaigncall: `WHERE id=? AND status<>'done'`.
 - Correct a recorded failure to success: `WHERE id=? AND status='done' AND result='fail'`, only when the ended event has `execute_count > 0`.
@@ -54,7 +58,7 @@ For these flow paths the campaigncall is marked `done` first and the outdial tar
 | Order | Result |
 |---|---|
 | `stop` written first | the conditional write changes nothing, stays `stop` |
-| `stopping` written first | the later unconditional `stop` write wins |
+| `stopping` written first | the later unconditional `stop` write wins in the database (the cache limit of section 6 applies) |
 | the event read `execute` before it was `stop` | the campaigncall is already `done` when `campaignStop` looks for open ones, so it stops at once |
 
 This changes the behaviour of call campaigns only when the same race happens.
@@ -79,6 +83,7 @@ A campaigncall whose activeflow was never created or never executed (a process s
 
 Existing behaviour that the new path shares:
 
+- `campaignStopNow` checks and then writes. A run request between the stop check and the write can be overwritten with `stop`.
 - Cache writes are "read the database, then set". If two writers of one row interleave, the cache can keep the older value until the next write of the row or the cache expiry. A repeated stop request does not always repair this.
 - `isStoppable` treats a failed lookup of ongoing campaigncalls as "none".
 - A failure recorded and corrected at almost the same time sends two outdial target updates whose order is not guaranteed.
