@@ -77,7 +77,7 @@ A flow campaigncall stays `progressing` until its activeflow is deleted when the
 - the event still carries the old status because of a flow-manager cache update failure;
 - the campaigncall lookup fails in campaign-manager (an error is treated like "not found", as for the other events);
 - during a rolling update an old replica consumes and drops the event;
-- the conditional finish itself fails with a database error (the ended event is not sent again);
+- the conditional finish itself fails with a database error (the ended event is not sent again, and the failure path of `executeFlow` then leaves the target `progressing` too);
 - it was already left `progressing` before this change.
 
 A campaigncall whose activeflow was never created or never executed (a process stop between the steps) also stays open.
@@ -87,6 +87,7 @@ Existing behaviour that the new path shares:
 - `campaignStopNow` checks and then writes. A run request between the stop check and the write can be overwritten with `stop`.
 - Cache writes are "read the database, then set". If two writers of one row interleave, the cache can keep the older value until the next write of the row or the cache expiry. A repeated stop request does not always repair this.
 - `isStoppable` treats a failed lookup of ongoing campaigncalls as "none".
+- A failed cache update is ignored, so the winner's webhook can carry the older state, as with `Done()`.
 - A failure recorded and corrected at almost the same time sends two outdial target updates whose order is not guaranteed. If the `idle` update arrives last, the target can be tried again although its flow ran.
 
 ## 7. Implementation plan
@@ -107,6 +108,7 @@ Three conditional updates. Each returns whether its own update changed a row (`R
 - `EventHandleActiveflowDeleted(ctx, cc)`: `DoneIfOpen(success)`.
 - `EventHandleActiveflowEnded(ctx, cc, executed)`: `DoneIfOpen(success)`; if that changed nothing and `executed` is true, try the fail to success correction. It does not look at the status it read before, so a failure recorded after the read is corrected too.
 - The winner runs, in this order: outdial target update with `cc.OutdialTargetID`, done metric, re-read, webhook. A target update error does not skip the metric and the webhook; it is returned after them, as in `Done()`.
+- A database error of a conditional update (including `RowsAffected`) returns `changed=false` with the error: no side effect and no correction. When both the target update and the re-read fail, both errors are returned.
 - A correction publishes `campaigncall_updated` and counts the metric once more, like the late success of a call.
 
 ### 7.3 Campaign (`pkg/campaignhandler`)
