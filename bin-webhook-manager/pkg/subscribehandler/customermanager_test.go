@@ -53,6 +53,22 @@ func Test_processEventCSCustomerCreatedUpdated(t *testing.T) {
 			expectID:  uuid.FromStringOrNil("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
 			expectErr: true,
 		},
+		{
+			name: "id is not a uuid",
+
+			eventType: cscustomer.EventTypeCustomerUpdated,
+			data:      `{"id":"not-a-uuid"}`,
+
+			expectErr: true,
+		},
+		{
+			name: "no id",
+
+			eventType: cscustomer.EventTypeCustomerUpdated,
+			data:      `{}`,
+
+			expectErr: true,
+		},
 	}
 
 	for _, tt := range tests {
@@ -65,7 +81,10 @@ func Test_processEventCSCustomerCreatedUpdated(t *testing.T) {
 				accountHandler: mockAccount,
 			}
 
-			mockAccount.EXPECT().Delete(gomock.Any(), tt.expectID).Return(tt.deleteErr)
+			// nothing is deleted when the event has no usable id
+			if tt.expectID != uuid.Nil {
+				mockAccount.EXPECT().Delete(gomock.Any(), tt.expectID).Return(tt.deleteErr)
+			}
 
 			err := h.processEventCSCustomerCreatedUpdated(&sock.Event{
 				Type:      tt.eventType,
