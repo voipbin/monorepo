@@ -96,7 +96,7 @@ func Test_List_dbErrors(t *testing.T) {
 // expectStoppableChain expects the isStoppable lookup for an idle campaign
 // (execution already stopped, no ongoing campaigncall).
 func expectStoppableChain(ctx context.Context, m *executeMocks, idle *campaign.Campaign) {
-	m.db.EXPECT().CampaignGet(ctx, idle.ID).Return(idle, nil)
+	m.db.EXPECT().CampaignGetFromDB(ctx, idle.ID).Return(idle, nil)
 	m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000")
 	m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, idle.ID, "2026-01-01 00:00:00.000000", uint64(1)).Return(nil, nil)
 }
@@ -115,8 +115,8 @@ func Test_updateExecuteStop_stopFails(t *testing.T) {
 	m.db.EXPECT().CampaignUpdateExecute(ctx, id, campaign.ExecuteStop).Return(nil)
 	expectStoppableChain(ctx, m, idle)
 	// campaignStopNow fails at the status update, so no read back and no webhook follow
-	m.db.EXPECT().CampaignGet(ctx, id).Return(idle, nil)
-	m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(errDB)
+	m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(idle, nil)
+	m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(false, errDB)
 
 	if err := h.updateExecuteStop(ctx, id); !stderrors.Is(err, errDB) {
 		t.Errorf("Wrong match. expect: %v, got: %v", errDB, err)
@@ -137,7 +137,8 @@ func Test_Execute_notRunStopFails(t *testing.T) {
 	ctx := context.Background()
 
 	m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-	expectStopAbort(ctx, m, id)
+	m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(ctx, id).Return(false, stderrors.New("update error"))
+	m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 5000).Return(nil)
 
 	h.Execute(ctx, id)
 }
@@ -168,15 +169,15 @@ func Test_EventHandle_stopBranches(t *testing.T) {
 		{
 			name: "campaign still executing is left alone",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 			},
 		},
 		{
 			name: "stop failure is returned",
 			setup: func(ctx context.Context, m *executeMocks) {
 				expectStoppableChain(ctx, m, idle)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(idle, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(errDB)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(idle, nil)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(false, errDB)
 			},
 			expectErr: errDB,
 		},

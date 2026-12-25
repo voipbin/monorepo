@@ -5,12 +5,14 @@ import (
 	"errors"
 	"reflect"
 	"testing"
+	"time"
 
 	cmcall "monorepo/bin-call-manager/models/call"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
+	omoutdial "monorepo/bin-outdial-manager/models/outdial"
 	omoutdialtarget "monorepo/bin-outdial-manager/models/outdialtarget"
 
 	"github.com/gofrs/uuid"
@@ -21,8 +23,8 @@ import (
 	"monorepo/bin-campaign-manager/models/outplan"
 )
 
-// A call campaign with the stop end handle and no available target waits while a
-// call is ongoing, and stops only when nothing is left.
+// A campaign with the stop end handle and no available target waits while a
+// call is ongoing, and ends only when nothing is left.
 func Test_Execute_noAvailableTarget(t *testing.T) {
 	id := uuid.FromStringOrNil("c1000000-0000-4000-8000-000000000001")
 	outplanID := uuid.FromStringOrNil("c1000000-0000-4000-8000-000000000002")
@@ -40,6 +42,14 @@ func Test_Execute_noAvailableTarget(t *testing.T) {
 	list := func(ctx context.Context, m *executeMocks, res []*campaigncall.Campaigncall, err error) *gomock.Call {
 		m.util.EXPECT().TimeGetCurTime().Return(now)
 		return m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, id, now, uint64(1)).Return(res, err)
+	}
+
+	expectEnd := func(ctx context.Context, m *executeMocks) {
+		ended := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusStop}
+		m.req.EXPECT().OutdialV1OutdialGet(ctx, outdialID).Return(&omoutdial.Outdial{}, nil)
+		m.db.EXPECT().CampaignUpdateEnd(ctx, id, outdialID).Return(true, nil)
+		m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(ended, nil)
+		m.notify.EXPECT().PublishWebhookEvent(ctx, ended.CustomerID, campaign.EventTypeCampaignStatusStop, ended)
 	}
 
 	tests := []struct {
@@ -73,10 +83,20 @@ func Test_Execute_noAvailableTarget(t *testing.T) {
 			},
 		},
 		{
-			name: "stops when nothing is left",
+			name: "ends when nothing is left",
 			setup: func(ctx context.Context, m *executeMocks) {
 				lookup(ctx, m, none, nil).Times(2)
 				list(ctx, m, nil, nil)
+				expectEnd(ctx, m)
+			},
+		},
+		{
+			name: "stops without ending when the contact list is deleted",
+			setup: func(ctx context.Context, m *executeMocks) {
+				lookup(ctx, m, none, nil).Times(2)
+				list(ctx, m, nil, nil)
+				deleted := time.Now()
+				m.req.EXPECT().OutdialV1OutdialGet(ctx, outdialID).Return(&omoutdial.Outdial{TMDelete: &deleted}, nil)
 				expectStopAbort(ctx, m, id)
 			},
 		},
@@ -99,11 +119,21 @@ func Test_Execute_noAvailableTarget(t *testing.T) {
 			},
 		},
 		{
-			name:         "a flow campaign stops as before",
+			name:         "a flow campaign waits while a call is ongoing",
 			campaignType: campaign.TypeFlow,
 			setup: func(ctx context.Context, m *executeMocks) {
 				lookup(ctx, m, none, nil)
-				expectStopAbort(ctx, m, id)
+				list(ctx, m, ongoing, nil)
+				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 5000).Return(nil)
+			},
+		},
+		{
+			name:         "a flow campaign ends when nothing is left",
+			campaignType: campaign.TypeFlow,
+			setup: func(ctx context.Context, m *executeMocks) {
+				lookup(ctx, m, none, nil).Times(2)
+				list(ctx, m, nil, nil)
+				expectEnd(ctx, m)
 			},
 		},
 	}
@@ -221,6 +251,12 @@ func newRetryScenario(t *testing.T, ctx context.Context) (*campaignHandler, *ret
 		s.stopped = true
 		return errors.New("end of the stop chain for this test")
 	}).AnyTimes()
+	// a campaign that is not to run leaves the loop
+	m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(ctx, id).DoAndReturn(func(context.Context, uuid.UUID) (bool, error) {
+		s.stopped = true
+		return true, nil
+	}).AnyTimes()
+	m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, errors.New("end of the stop chain for this test")).AnyTimes()
 	m.outplan.EXPECT().Get(ctx, gomock.Any()).Return(plan, nil).AnyTimes()
 	m.util.EXPECT().UUIDCreate().Return(uuid.Nil).AnyTimes()
 	m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000").AnyTimes()

@@ -62,23 +62,6 @@ func expectStopAbort(ctx context.Context, m *executeMocks, id uuid.UUID) {
 	m.db.EXPECT().CampaignUpdateExecute(ctx, id, campaign.ExecuteStop).Return(errors.New("abort"))
 }
 
-// expectStopFull expects the whole stop chain of the campaign execution that
-// ends with the status stop.
-func expectStopFull(ctx context.Context, m *executeMocks, stopped *campaign.Campaign) {
-	m.db.EXPECT().CampaignUpdateExecute(ctx, stopped.ID, campaign.ExecuteStop).Return(nil)
-
-	// isStoppable
-	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000")
-	m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, stopped.ID, "2026-01-01 00:00:00.000000", uint64(1)).Return([]*campaigncall.Campaigncall{}, nil)
-
-	// campaignStopNow
-	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.db.EXPECT().CampaignUpdateStatus(ctx, stopped.ID, campaign.StatusStop).Return(nil)
-	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.notify.EXPECT().PublishWebhookEvent(ctx, stopped.CustomerID, campaign.EventTypeCampaignStatusStop, stopped)
-}
-
 func Test_Execute_branches(t *testing.T) {
 	id := uuid.FromStringOrNil("a1000000-0000-4000-8000-000000000001")
 	customerID := uuid.FromStringOrNil("a1000000-0000-4000-8000-000000000002")
@@ -137,7 +120,12 @@ func Test_Execute_branches(t *testing.T) {
 					c.Execute = campaign.ExecuteStop
 				})
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				expectStopFull(ctx, m, stopping)
+				m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(ctx, id).Return(true, nil)
+				expectStoppableChain(ctx, m, stopping)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusStopping}).Return(true, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.notify.EXPECT().PublishWebhookEvent(ctx, stopping.CustomerID, campaign.EventTypeCampaignStatusStop, stopping)
 			},
 		},
 		{
@@ -161,6 +149,10 @@ func Test_Execute_branches(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, []omoutdialtarget.OutdialTarget{}, nil)
+				m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000")
+				m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, id, gomock.Any(), uint64(1)).Return(nil, nil)
+				m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), 1).Return(nil, nil)
+				m.req.EXPECT().OutdialV1OutdialGet(ctx, gomock.Any()).Return(nil, errors.New("rpc error")).AnyTimes()
 				expectStopAbort(ctx, m, id)
 			},
 		},

@@ -47,6 +47,11 @@ func (h *campaignHandler) Create(
 	}
 
 	// validate
+	if errNext := h.validateNextCampaignSave(ctx, id, customerID, nextCampaignID); errNext != nil {
+		log.Errorf("Could not pass the next campaign validation. next_campaign_id: %s, err: %v", nextCampaignID, errNext)
+		return nil, errNext
+	}
+
 	if !h.validateResources(ctx, id, customerID, outplanID, outdialID, queueID, nextCampaignID) {
 		log.Errorf("Could not pass the resource validation. outplan_id: %s, outdial: %s, queue_id: %s, next_campaign_id: %s", outplanID, outdialID, queueID, nextCampaignID)
 		return nil, fmt.Errorf("could not pass the resource validation")
@@ -133,13 +138,18 @@ func (h *campaignHandler) Delete(ctx context.Context, id uuid.UUID) (*campaign.C
 
 	if c.Status != campaign.StatusStop {
 		log.Errorf("The campaign is not stop. status: %s", c.Status)
-		return nil, cerrors.FailedPrecondition(commonoutline.ServiceNameCampaignManager, "CAMPAIGN_NOT_STOPPED", "The campaign must be stopped before it can be deleted.")
+		return nil, errCampaignNotStopped()
 	}
 	log.WithField("campaign", c).Debugf("Deleting.")
 
-	if errDelete := h.db.CampaignDelete(ctx, id); errDelete != nil {
+	deleted, errDelete := h.db.CampaignDelete(ctx, id)
+	if errDelete != nil {
 		log.Errorf("Could not delete campaign. err: %v", errDelete)
 		return nil, errDelete
+	}
+	if !deleted {
+		log.Errorf("The campaign was started before it could be deleted.")
+		return nil, errCampaignNotStopped()
 	}
 
 	res, err := h.db.CampaignGet(ctx, id)
@@ -182,6 +192,11 @@ func (h *campaignHandler) Delete(ctx context.Context, id uuid.UUID) (*campaign.C
 	return res, nil
 }
 
+// errCampaignNotStopped is the refusal of a delete of a campaign that is not stopped.
+func errCampaignNotStopped() error {
+	return cerrors.FailedPrecondition(commonoutline.ServiceNameCampaignManager, "CAMPAIGN_NOT_STOPPED", "The campaign must be stopped before it can be deleted.")
+}
+
 // Get returns campaign.
 //
 // When the underlying DB layer returns dbhandler.ErrNotFound, Get returns a
@@ -195,17 +210,38 @@ func (h *campaignHandler) Get(ctx context.Context, id uuid.UUID) (*campaign.Camp
 	res, err := h.db.CampaignGet(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get campaign. err: %v", err)
-		if stderrors.Is(err, dbhandler.ErrNotFound) {
-			return nil, cerrors.NotFound(
-				commonoutline.ServiceNameCampaignManager,
-				"CAMPAIGN_NOT_FOUND",
-				"The campaign was not found.",
-			).Wrap(err)
-		}
-		return nil, err
+		return nil, campaignGetError(err)
 	}
 
 	return res, nil
+}
+
+// getFromDB returns the campaign from the database, without the cache, with the errors of Get.
+func (h *campaignHandler) getFromDB(ctx context.Context, id uuid.UUID) (*campaign.Campaign, error) {
+	res, err := h.db.CampaignGetFromDB(ctx, id)
+	if err != nil {
+		return nil, campaignGetError(err)
+	}
+
+	return res, nil
+}
+
+// campaignGetError types the not found error of a campaign read.
+func campaignGetError(err error) error {
+	if stderrors.Is(err, dbhandler.ErrNotFound) {
+		return errCampaignNotFound().Wrap(err)
+	}
+
+	return err
+}
+
+// errCampaignNotFound is the answer for a campaign that does not exist.
+func errCampaignNotFound() *cerrors.VoipbinError {
+	return cerrors.NotFound(
+		commonoutline.ServiceNameCampaignManager,
+		"CAMPAIGN_NOT_FOUND",
+		"The campaign was not found.",
+	)
 }
 
 // List returns list of campaigns with filters
@@ -330,6 +366,11 @@ func (h *campaignHandler) UpdateResourceInfo(
 		return nil, err
 	}
 
+	if errNext := h.validateNextCampaignSave(ctx, id, c.CustomerID, nextCampaignID); errNext != nil {
+		log.Errorf("Could not pass the next campaign validation. next_campaign_id: %s, err: %v", nextCampaignID, errNext)
+		return nil, errNext
+	}
+
 	if !h.validateResources(ctx, id, c.CustomerID, outplanID, outdialID, queueID, nextCampaignID) {
 		log.Errorf("Could not pass the resource validation. outplan_id: %s, outdial_id: %s, queue_id: %s, nex_campaign_id: %s",
 			outplanID, outdialID, queueID, nextCampaignID)
@@ -380,6 +421,17 @@ func (h *campaignHandler) UpdateNextCampaignID(ctx context.Context, id, nextCamp
 		"next_campaign_id": nextCampaignID,
 	})
 	log.Debug("Updating campaign next_campaign_id info.")
+
+	c, err := h.Get(ctx, id)
+	if err != nil {
+		log.Errorf("Could not get campaign. err: %v", err)
+		return nil, err
+	}
+
+	if errNext := h.validateNextCampaignSave(ctx, id, c.CustomerID, nextCampaignID); errNext != nil {
+		log.Errorf("Could not pass the next campaign validation. next_campaign_id: %s, err: %v", nextCampaignID, errNext)
+		return nil, errNext
+	}
 
 	if err := h.db.CampaignUpdateNextCampaignID(ctx, id, nextCampaignID); err != nil {
 		log.Errorf("Could not update campaign. err: %v", err)
