@@ -419,7 +419,7 @@ func Test_Delete_withoutDirect_skipsDirectDelete(t *testing.T) {
 		f.dbAst.EXPECT().AstAORDelete(ctx, ext.AORID).Return(nil),
 		f.dbBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(ext, nil),
 		f.dbBin.EXPECT().SIPAuthDelete(ctx, ext.ID).Return(nil),
-		f.notify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionDeleted, ext),
+		f.notify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionDeleted, ext.WithoutPassword()),
 	)
 
 	res, err := f.h.Delete(ctx, ext.ID)

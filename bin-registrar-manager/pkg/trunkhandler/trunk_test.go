@@ -134,7 +134,7 @@ func Test_Create(t *testing.T) {
 			mockDBBin.EXPECT().TrunkCreate(ctx, tt.expectTrunk)
 			mockDBBin.EXPECT().TrunkGet(ctx, tt.expectTrunk.ID).Return(tt.responseTrunk, nil)
 			mockDBBin.EXPECT().SIPAuthCreate(ctx, tt.expectSIPAuth).Return(nil)
-			mockNotify.EXPECT().PublishEvent(ctx, trunk.EventTypeTrunkCreated, tt.responseTrunk)
+			mockNotify.EXPECT().PublishEvent(ctx, trunk.EventTypeTrunkCreated, tt.responseTrunk.WithoutPassword())
 
 			res, err := h.Create(ctx, tt.customerID, tt.trunkName, tt.detail, tt.domainName, tt.authTypes, tt.username, tt.password, tt.allowedIPs)
 			if err != nil {
@@ -377,7 +377,7 @@ func Test_Update(t *testing.T) {
 		mockDBBin.EXPECT().TrunkUpdate(ctx, tt.id, tt.fields).Return(nil)
 		mockDBBin.EXPECT().TrunkGet(ctx, tt.responseTrunk.ID).Return(tt.responseTrunk, nil)
 		mockDBBin.EXPECT().SIPAuthUpdate(ctx, tt.id, gomock.Any()).Return(nil)
-		mockNotify.EXPECT().PublishEvent(ctx, trunk.EventTypeTrunkUpdated, tt.responseTrunk)
+		mockNotify.EXPECT().PublishEvent(ctx, trunk.EventTypeTrunkUpdated, tt.responseTrunk.WithoutPassword())
 		_, err := h.Update(ctx, tt.id, tt.fields)
 		if err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)

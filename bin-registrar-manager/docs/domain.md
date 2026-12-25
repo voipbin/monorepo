@@ -93,3 +93,5 @@ A read-only view of an active SIP registration. Sourced from Asterisk `ps_contac
 7. **Soft deletes on bin-manager tables**: The `extensions` and `trunks` tables use `tm_delete` sentinel. Asterisk tables do not use soft deletes — Asterisk records are hard-deleted.
 
 8. **Extension number uniqueness**: Extension numbers must be unique within the customer's domain (enforced at DB level).
+
+9. **Event payloads**: extension and trunk events carry the `password` key with an empty value (`WithoutPassword()` on both models). RPC responses keep the password.

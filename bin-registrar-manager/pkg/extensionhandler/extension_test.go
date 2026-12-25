@@ -162,7 +162,7 @@ func Test_Create(t *testing.T) {
 		mockDBBin.EXPECT().ExtensionCreate(ctx, tt.expectExtension).Return(nil)
 		mockDBBin.EXPECT().ExtensionGet(ctx, tt.expectExtension.ID).Return(tt.responseExtension, nil)
 		mockDBBin.EXPECT().SIPAuthCreate(ctx, tt.expectSIPAuth).Return(nil)
-		mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionCreated, tt.responseExtension)
+		mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionCreated, tt.responseExtension.WithoutPassword())
 
 		res, err := h.Create(ctx, tt.customerID, tt.extName, tt.detail, tt.ext, tt.password)
 		if err != nil {
@@ -305,7 +305,7 @@ func Test_Update(t *testing.T) {
 		mockDBBin.EXPECT().ExtensionGet(gomock.Any(), tt.responseExtension.ID).Return(tt.updatedExt, nil)
 		mockDBBin.EXPECT().SIPAuthUpdate(ctx, tt.id, gomock.Any()).Return(nil)
 
-		mockNotify.EXPECT().PublishEvent(gomock.Any(), extension.EventTypeExtensionUpdated, tt.updatedExt)
+		mockNotify.EXPECT().PublishEvent(gomock.Any(), extension.EventTypeExtensionUpdated, tt.updatedExt.WithoutPassword())
 		_, err := h.Update(ctx, tt.id, tt.fields)
 		if err != nil {
 			t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -384,7 +384,7 @@ func Test_ExtensionDelete(t *testing.T) {
 		mockDBAst.EXPECT().AstAORDelete(ctx, tt.responseExtension.AORID).Return(nil)
 		mockDBBin.EXPECT().ExtensionGet(ctx, tt.responseExtension.ID).Return(tt.responseExtension, nil)
 		mockDBBin.EXPECT().SIPAuthDelete(ctx, tt.responseExtension.ID).Return(nil)
-		mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionDeleted, tt.responseExtension)
+		mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionDeleted, tt.responseExtension.WithoutPassword())
 
 		res, err := h.Delete(ctx, tt.responseExtension.ID)
 		if err != nil {

@@ -33,7 +33,12 @@ This service does not make outbound RPC calls to other services.
 
 ### Events Published
 
-None. This service publishes no events.
+Published to the global topic exchange `bin-manager.event`. The `password` field of the payload is empty.
+
+| Resource | Events |
+|----------|--------|
+| Extension | `extension_created`, `extension_updated`, `extension_deleted` |
+| Trunk | `trunk_created`, `trunk_updated`, `trunk_deleted` |
 
 ## Go Module Dependencies
 

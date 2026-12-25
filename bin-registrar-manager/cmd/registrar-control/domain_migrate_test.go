@@ -156,7 +156,7 @@ func Test_reprovisionExtension_identityInvariants(t *testing.T) {
 	//    created/deleted event expectations exist, so those calls would fail)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	// NOTE: no requesthandler is involved at all — the re-provision path is
 	// structurally incapable of making a billing RPC.
@@ -228,7 +228,7 @@ func Test_reprovisionExtension_legacyNullRealmRow(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, ext.ID, gomock.Any()).Return(nil)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	record, err := reprovisionExtension(ctx, mockDBAst, mockDBBin, mockNotify, ext, newRealm)
 	if err != nil {
@@ -291,7 +291,7 @@ func Test_migrateCustomerDomain_execute(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, ext.ID, gomock.Any()).Return(nil)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	out := &bytes.Buffer{}
 	logBuf := &bytes.Buffer{}
@@ -394,7 +394,7 @@ func Test_migrateCustomerDomain_resumeRecoversOldRealmFromExtension(t *testing.T
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, pendingExt.ID, gomock.Any()).Return(nil)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, pendingExt.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	out := &bytes.Buffer{}
 	logBuf := &bytes.Buffer{}
@@ -498,7 +498,7 @@ func Test_migrateCustomerDomain_noRowDerivesOldRealmFromStoredFields(t *testing.
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, ext.ID, gomock.Any()).Return(nil)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	out := &bytes.Buffer{}
 	logBuf := &bytes.Buffer{}
@@ -643,7 +643,7 @@ func Test_domainMigrate_writesJSONLinesLog(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, ext.ID, gomock.Any()).Return(nil)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	logBuffer := &bytes.Buffer{}
 	out := &bytes.Buffer{}
@@ -804,7 +804,7 @@ func Test_domainMigrateRollback(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, extID, gomock.Any()).Return(nil)
 	restored := testExtension(secondCustomer, "1001", oldRealmSecond)
 	mockDBBin.EXPECT().ExtensionGet(ctx, extID).Return(restored, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, restored).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, restored.WithoutPassword()).Times(1)
 
 	out := &bytes.Buffer{}
 	rolledBack, err := domainMigrateRollback(ctx, mockDBAst, mockDBBin, mockCD, mockNotify, true, records, out)
@@ -1158,7 +1158,7 @@ func Test_domainMigrate_interruptedThenResumed_rollbackRestoresAll(t *testing.T)
 			mockDBBin.EXPECT().ExtensionUpdate(ctx, e.ID, gomock.Any()).Return(nil)
 			migrated := testExtensionWithID(e.ID, customerID, extNumbers[i], newRealm)
 			mockDBBin.EXPECT().ExtensionGet(ctx, e.ID).Return(migrated, nil)
-			mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, migrated)
+			mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, migrated.WithoutPassword())
 		}
 
 		// extension 4: the process "dies" (first mutation errors)
@@ -1220,7 +1220,7 @@ func Test_domainMigrate_interruptedThenResumed_rollbackRestoresAll(t *testing.T)
 			mockDBBin.EXPECT().ExtensionUpdate(ctx, e.ID, gomock.Any()).Return(nil)
 			migrated := testExtensionWithID(e.ID, customerID, extNumbers[i], newRealm)
 			mockDBBin.EXPECT().ExtensionGet(ctx, e.ID).Return(migrated, nil)
-			mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, migrated)
+			mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, migrated.WithoutPassword())
 		}
 
 		out := &bytes.Buffer{}

@@ -37,6 +37,14 @@ type Extension struct {
 	TMDelete *time.Time `json:"tm_delete" db:"tm_delete"`
 }
 
+// WithoutPassword returns a copy with an empty password, for event payloads.
+// The receiver is not changed.
+func (h *Extension) WithoutPassword() *Extension {
+	res := *h
+	res.Password = ""
+	return &res
+}
+
 // GenerateSIPAuth returns sipauth of the given extension
 func (h *Extension) GenerateSIPAuth() *sipauth.SIPAuth {
 	return &sipauth.SIPAuth{

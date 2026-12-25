@@ -107,7 +107,7 @@ func (h *trunkHandler) Create(
 		return nil, err
 	}
 
-	h.notifyHandler.PublishEvent(ctx, trunk.EventTypeTrunkCreated, res)
+	h.notifyHandler.PublishEvent(ctx, trunk.EventTypeTrunkCreated, res.WithoutPassword())
 	promTrunkCreateTotal.Inc()
 
 	return res, nil
@@ -202,7 +202,7 @@ func (h *trunkHandler) Update(ctx context.Context, id uuid.UUID, fields map[trun
 		return nil, err
 	}
 
-	h.notifyHandler.PublishEvent(ctx, trunk.EventTypeTrunkUpdated, res)
+	h.notifyHandler.PublishEvent(ctx, trunk.EventTypeTrunkUpdated, res.WithoutPassword())
 
 	return res, nil
 }
@@ -232,7 +232,7 @@ func (h *trunkHandler) Delete(ctx context.Context, id uuid.UUID) (*trunk.Trunk, 
 		return nil, err
 	}
 
-	h.notifyHandler.PublishEvent(ctx, trunk.EventTypeTrunkDeleted, res)
+	h.notifyHandler.PublishEvent(ctx, trunk.EventTypeTrunkDeleted, res.WithoutPassword())
 	promTrunkDeleteTotal.Inc()
 
 	return res, nil

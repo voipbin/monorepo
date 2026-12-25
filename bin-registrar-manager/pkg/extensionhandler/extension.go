@@ -162,7 +162,7 @@ func (h *extensionHandler) Create(
 		return nil, err
 	}
 
-	h.notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionCreated, res)
+	h.notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionCreated, res.WithoutPassword())
 	promExtensionCreateTotal.Inc()
 
 	return res, nil
@@ -271,7 +271,7 @@ func (h *extensionHandler) Update(ctx context.Context, id uuid.UUID, fields map[
 		return nil, err
 	}
 
-	h.notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionUpdated, res)
+	h.notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionUpdated, res.WithoutPassword())
 
 	return res, nil
 }
@@ -334,7 +334,7 @@ func (h *extensionHandler) Delete(ctx context.Context, id uuid.UUID) (*extension
 		return nil, err
 	}
 
-	h.notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionDeleted, res)
+	h.notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionDeleted, res.WithoutPassword())
 	promExtensionDeleteTotal.Inc()
 
 	return res, nil
