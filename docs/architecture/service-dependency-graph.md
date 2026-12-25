@@ -181,6 +181,7 @@ Services subscribe to events via RabbitMQ:
 | `customer-manager` | `customer_deleted` | billing, agent, tag, webhook, registrar, push |
 | `agent-manager` | `agent_deleted` | push |
 | `flow-manager` | `activeflow_deleted` | campaign |
+| `flow-manager` | `activeflow_updated` | campaign, call, webhook |
 | `message-manager` | `message_created` | billing, conversation |
 
 ### Event Flow Diagram

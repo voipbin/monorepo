@@ -41,7 +41,8 @@ Since VOIP-1406 the subscribe queue `bin-manager.campaign-manager.subscribe` rec
 | Pattern | Dispatch |
 |---------|----------|
 | `call-manager.call.*.hangup` | campaigncall outcome tracking on call hangup |
-| `flow-manager.activeflow.*.deleted` | campaigncall completion on activeflow deletion |
+| `flow-manager.activeflow.*.deleted` | flow campaigncall completion on activeflow deletion (path for a missed end) |
+| `flow-manager.activeflow.*.updated` | flow campaigncall completion when a campaign activeflow ends; events with another status or reference type are dropped before any query |
 
 The exact pattern set is pinned by `pkg/subscribehandler/binding_golden_test.go`. As of VOIP-1407, topic-pattern binding via `topicPatterns`/`QueueBind` is the sole intake mechanism — the fanout `QueueSubscribe` calls to `bin-manager.call-manager.event` and `bin-manager.flow-manager.event`, and the fanout-unbind rollback surface they fed, have been removed from `Run()` entirely. A `QueueCreate`, `TopicCreateWithKind`, or `QueueBind` failure now fails `Run()` immediately (`return err`); there is no fanout fallback left to degrade to.
 

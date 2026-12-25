@@ -63,4 +63,4 @@ The `service_level` throttle only applies when `queue_id` is set. Without a queu
 
 ### Stopping State Requires Cleanup
 
-The `stopping` transition waits for in-progress calls to complete. Do not force-stop a campaign in `stopping` state unless you are certain all associated calls have been cleaned up; orphaned calls may not be tracked properly.
+The `stopping` transition waits for in-progress calls to complete, and for the activeflows of a flow campaign to end. Do not force-stop a campaign in `stopping` state unless you are certain all associated calls have been cleaned up; orphaned calls may not be tracked properly.

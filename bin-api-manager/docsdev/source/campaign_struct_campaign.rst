@@ -113,7 +113,7 @@ Campaign's current operational status. Use ``PUT /campaigns/{id}`` with ``{"stat
 Type        Description
 =========== ============
 stop        The campaign is stopped. No dialing is occurring. This is the initial state after creation.
-stopping    The campaign is transitioning to stopped. Active calls are being terminated before the campaign fully stops. This is a transient state.
+stopping    The campaign is transitioning to stopped. It makes no new attempts and waits for the ongoing campaigncalls to finish (calls to hang up, or the activeflows of a ``flow`` campaign to end). This is a transient state.
 run         The campaign is actively running. It will create new calls or flow executions based on the outplan and outdial configuration.
 =========== ============
 

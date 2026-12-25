@@ -135,10 +135,13 @@ func Test_processEventFMActiveflowDeleted_branches(t *testing.T) {
 			},
 		},
 		{
-			name:  "already done campaigncall is dropped",
+			name:  "already done campaigncall still checks the campaign",
 			event: event,
 			setup: func(mockCampaign *campaignhandler.MockCampaignHandler, mockCampaigncall *campaigncallhandler.MockCampaigncallHandler) {
-				mockCampaigncall.EXPECT().GetByActiveflowID(gomock.Any(), activeflowID).Return(newCC(campaigncall.StatusDone, campaigncall.ReferenceTypeFlow), nil)
+				cc := newCC(campaigncall.StatusDone, campaigncall.ReferenceTypeFlow)
+				mockCampaigncall.EXPECT().GetByActiveflowID(gomock.Any(), activeflowID).Return(cc, nil)
+				mockCampaigncall.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), cc).Return(nil)
+				mockCampaign.EXPECT().EventHandleActiveflowFinished(gomock.Any(), campaignID).Return(nil)
 			},
 		},
 		{
@@ -154,8 +157,8 @@ func Test_processEventFMActiveflowDeleted_branches(t *testing.T) {
 			setup: func(mockCampaign *campaignhandler.MockCampaignHandler, mockCampaigncall *campaigncallhandler.MockCampaigncallHandler) {
 				cc := newCC(campaigncall.StatusProgressing, campaigncall.ReferenceTypeFlow)
 				mockCampaigncall.EXPECT().GetByActiveflowID(gomock.Any(), activeflowID).Return(cc, nil)
-				mockCampaigncall.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), cc).Return(nil, errHandler)
-				mockCampaign.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), campaignID).Return(nil)
+				mockCampaigncall.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), cc).Return(errHandler)
+				mockCampaign.EXPECT().EventHandleActiveflowFinished(gomock.Any(), campaignID).Return(nil)
 			},
 		},
 		{
@@ -164,8 +167,8 @@ func Test_processEventFMActiveflowDeleted_branches(t *testing.T) {
 			setup: func(mockCampaign *campaignhandler.MockCampaignHandler, mockCampaigncall *campaigncallhandler.MockCampaigncallHandler) {
 				cc := newCC(campaigncall.StatusProgressing, campaigncall.ReferenceTypeFlow)
 				mockCampaigncall.EXPECT().GetByActiveflowID(gomock.Any(), activeflowID).Return(cc, nil)
-				mockCampaigncall.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), cc).Return(cc, nil)
-				mockCampaign.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), campaignID).Return(errHandler)
+				mockCampaigncall.EXPECT().EventHandleActiveflowDeleted(gomock.Any(), cc).Return(nil)
+				mockCampaign.EXPECT().EventHandleActiveflowFinished(gomock.Any(), campaignID).Return(errHandler)
 			},
 		},
 	}

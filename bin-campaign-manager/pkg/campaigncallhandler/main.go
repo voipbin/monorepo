@@ -94,7 +94,10 @@ type CampaigncallHandler interface {
 
 	// eventhandle
 	EventHandleReferenceCallHungup(ctx context.Context, c *cmcall.Call, cc *campaigncall.Campaigncall) (*campaigncall.Campaigncall, error)
-	EventHandleActiveflowDeleted(ctx context.Context, cc *campaigncall.Campaigncall) (*campaigncall.Campaigncall, error)
+	DoneIfOpen(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) (bool, error)
+
+	EventHandleActiveflowDeleted(ctx context.Context, cc *campaigncall.Campaigncall) error
+	EventHandleActiveflowEnded(ctx context.Context, cc *campaigncall.Campaigncall, executed bool) error
 }
 
 // NewCampaigncallHandler returns CampaignCallHandler

@@ -1129,7 +1129,7 @@ func Test_updateExecuteStopAndCampaignIsNotStoppable(t *testing.T) {
 
 			// UpdateStatusStopping
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
-			mockDB.EXPECT().CampaignUpdateStatus(ctx, tt.id, campaign.StatusStopping).Return(nil)
+			mockDB.EXPECT().CampaignUpdateStatusStopping(ctx, tt.id).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStopping, tt.response)
 

@@ -12,20 +12,31 @@ import (
 )
 
 // EventHandleActiveflowDeleted handles activeflow's deleted event.
-func (h *campaigncallHandler) EventHandleActiveflowDeleted(ctx context.Context, cc *campaigncall.Campaigncall) (*campaigncall.Campaigncall, error) {
-	log := logrus.WithFields(logrus.Fields{
-		"func":            "EventHandleActiveflowDeleted",
-		"campaigncall_id": cc.ID,
-	})
+func (h *campaigncallHandler) EventHandleActiveflowDeleted(ctx context.Context, cc *campaigncall.Campaigncall) error {
+	_, err := h.DoneIfOpen(ctx, cc, campaigncall.ResultSuccess)
+	return err
+}
 
-	// update campaigncall to done.
-	res, err := h.Done(ctx, cc.ID, campaigncall.ResultSuccess)
-	if err != nil {
-		log.Errorf("Could not done the campaigncall. err: %v", err)
-		return nil, err
+// EventHandleActiveflowEnded handles the end of the campaigncall's activeflow.
+// success means that the flow ended. A finished and a failed flow can not be told apart.
+// executed tells whether the flow ran at least one action.
+func (h *campaigncallHandler) EventHandleActiveflowEnded(ctx context.Context, cc *campaigncall.Campaigncall, executed bool) error {
+	changed, err := h.DoneIfOpen(ctx, cc, campaigncall.ResultSuccess)
+	if err != nil || changed || !executed {
+		return err
 	}
 
-	return res, nil
+	// the campaigncall is done already. a failure can have been recorded although the flow ran: the execute
+	// request errored, but flow-manager handled it. correct it, like the late success of a call.
+	corrected, err := h.db.CampaigncallUpdateResultSuccess(ctx, cc.ID)
+	if err != nil {
+		return fmt.Errorf("could not correct the campaigncall result. campaigncall_id: %s, err: %w", cc.ID, err)
+	}
+	if !corrected {
+		return nil
+	}
+
+	return h.finished(ctx, cc, campaigncall.ResultSuccess)
 }
 
 // EventhandleReferenceCallHungup handles reference call's hangup.

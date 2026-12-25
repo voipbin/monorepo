@@ -2,6 +2,7 @@ package campaigncallhandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	omoutdialtarget "monorepo/bin-outdial-manager/models/outdialtarget"
@@ -45,6 +46,35 @@ func (h *campaigncallHandler) Done(ctx context.Context, id uuid.UUID, result cam
 	}
 
 	return cc, nil
+}
+
+// DoneIfOpen marks the campaigncall done unless it is done already, so concurrent callers finish it once.
+// changed is true for the caller that finished it, even when a later step of that caller failed.
+func (h *campaigncallHandler) DoneIfOpen(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) (bool, error) {
+	changed, err := h.db.CampaigncallUpdateStatusDone(ctx, cc.ID, result)
+	if err != nil {
+		return false, fmt.Errorf("could not finish the campaigncall. campaigncall_id: %s, err: %w", cc.ID, err)
+	}
+	if !changed {
+		return false, nil
+	}
+
+	return true, h.finished(ctx, cc, result)
+}
+
+// finished runs the side effects of a finish or a correction. Only the caller whose update changed the
+// campaigncall may call it. The outdial target comes first: it must not depend on reading the campaigncall again.
+func (h *campaigncallHandler) finished(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) error {
+	errTarget := h.updateDialtargetStatus(ctx, cc.OutdialTargetID, result)
+	promCampaigncallDoneTotal.WithLabelValues(string(result)).Inc()
+
+	res, err := h.Get(ctx, cc.ID)
+	if err != nil {
+		return errors.Join(errTarget, err)
+	}
+	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, campaigncall.EventTypeCampaigncallUpdated, res)
+
+	return errTarget
 }
 
 // updateDialtargetStatus updates the outdialtarget's status depends on the campaigncall result.
