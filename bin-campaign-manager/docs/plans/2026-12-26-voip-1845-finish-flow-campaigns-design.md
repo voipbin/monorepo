@@ -14,6 +14,10 @@ A flow campaigncall starts an activeflow with `reference_type=campaign` and `ref
 - The event data is the whole `activeflow.Activeflow`, including `execute_count`, which grows by one for every action taken (the finish action included).
 - Events are handled in one goroutine each, and the service can run more than one replica.
 
+- `execute_count` is 0 only when the activeflow was ended before its first action was selected (the run failed early, or a user stopped or deleted it).
+- An activeflow execute request that times out after 3 seconds can still be handled by flow-manager later. A create request that times out leaves at most an activeflow that is never executed.
+- `campaignStopNow` and `campaignStopping` write the campaign status without a condition.
+
 ## 3. Behaviour
 
 | Event | Condition | Effect |
@@ -24,7 +28,7 @@ A flow campaigncall starts an activeflow with `reference_type=campaign` and `ref
 | `activeflow_deleted` | campaigncall of reference type `flow` | finish as `success` if still open, then check whether the campaign can stop |
 | either | campaigncall of reference type `call` | nothing, the call hangup handles it |
 
-`success` means that the flow ended. It does not mean that every action succeeded: a finished flow and a failed one publish the same event.
+`success` means that the flow ended. It does not mean that every action succeeded: a finished flow and a failed one publish the same event. This includes a flow that was ended before its first action (`execute_count = 0`) while its campaigncall was still open, because it failed early or a user stopped it: the target is not tried again.
 
 A flow with actions left, or waiting in a `block` action, is not ended, so its campaigncall stays `progressing`.
 
@@ -35,11 +39,11 @@ The check "is it already done?" followed by a write is not safe: the ended and d
 - Finish an open campaigncall: `WHERE id=? AND status<>'done'`.
 - Correct a recorded failure to success: `WHERE id=? AND status='done' AND result='fail'`, only when the ended event has `execute_count > 0`.
 
-The correction covers an execute request that timed out although the flow ran later, like the late success of a call. `execute_count = 0` means that the flow never ran (for example a user stops or deletes an activeflow whose execution failed), so the failure stays. The deleted event never corrects.
+The correction covers an execute request that timed out although the flow ran later, like the late success of a call. It applies only to a campaigncall that is already recorded as failed: `execute_count = 0` means that the flow never ran (for example a user stops or deletes an activeflow whose execution failed), so that failure stays. The deleted event never corrects.
 
 The failure paths of `executeFlow` (activeflow create and execute) use the same conditional finish. An unconditional write there could overwrite a success that the event recorded while the failure path was still updating the outdial target.
 
-For these flow paths the campaigncall is marked `done` first and the outdial target is updated after it. The opposite order of `Done()` matters only to the wait-or-stop step of call campaigns. `Done()` and the call paths do not change.
+For these flow paths the campaigncall is marked `done` first and the outdial target is updated after it, because only the winner of the update may touch the target. If the target update fails, or the process stops in between, the target stays `progressing` and no later event retries it (`Done()` does not retry a failed target update either). The opposite order of `Done()` matters only to the wait-or-stop step of call campaigns. `Done()` and the call paths do not change.
 
 ## 5. Stop decision race
 
@@ -57,9 +61,24 @@ This changes the behaviour of call campaigns only when the same race happens.
 
 ## 6. Out of scope and limits
 
-- flow-manager, the OpenAPI contract and the database schema do not change.
+Not changed:
+
+- flow-manager, the OpenAPI contract and the database schema.
 - `activeflow_deleted` stays as the path for a missed ended event.
-- During a rolling update an old replica can consume and drop an `activeflow_updated` event. Such a campaigncall is finished when its activeflow is deleted.
-- Cache writes are "read the database, then set". If two writers of one row interleave, the cache can keep the older value. This is the existing behaviour of every update; a repeated stop request fixes a campaign.
+- The campaign `stop` write. Two concurrent stop checks can each publish `campaign_status_stop` and count the stop metric. Concurrent call hangups can do this today. With this change, flow campaigns can do it too: two activeflows of one campaign ending together, an ended event meeting the execution loop's stop, or the deletion of a running activeflow, which publishes both events. The exactly-once rule of this change covers the campaigncall (webhook, metric, outdial target).
+
+A flow campaigncall stays `progressing` until its activeflow is deleted when the ended event is not delivered or not usable:
+
+- flow-manager stops or restarts while running the flow, or the status write or the event publish fails;
+- the event still carries the old status because of a flow-manager cache update failure;
+- the campaigncall lookup fails in campaign-manager (an error is treated like "not found", as for the other events);
+- during a rolling update an old replica consumes and drops the event;
+- it was already left `progressing` before this change.
+
+A campaigncall whose activeflow was never created or never executed (a process stop between the steps) also stays open.
+
+Existing behaviour that the new path shares:
+
+- Cache writes are "read the database, then set". If two writers of one row interleave, the cache can keep the older value until the next write of the row or the cache expiry. A repeated stop request does not always repair this.
+- `isStoppable` treats a failed lookup of ongoing campaigncalls as "none".
 - A failure recorded and corrected at almost the same time sends two outdial target updates whose order is not guaranteed.
-- Two concurrent stop checks can each publish `campaign_status_stop`, as with call hangups today.
