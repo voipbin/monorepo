@@ -11,7 +11,7 @@ cmd/webhook-manager/main.go
     ├── pkg/listenhandler      (RabbitMQ RPC router)
     ├── pkg/subscribehandler   (event consumer from customer-manager + flow-manager)
     ├── pkg/webhookhandler     (core webhook delivery logic)
-    ├── pkg/accounthandler     (customer webhook config: URI + method)
+    ├── pkg/accounthandler     (customer webhook config: URI, method, signing key)
     ├── pkg/activeflowhandler  (per-activeflow webhook resolver: cache + fallback RPC)
     └── models/                (webhook, account, activeflow, event data structures)
 ```
@@ -27,7 +27,7 @@ cmd/webhook-manager/main.go
 | Transport | `pkg/subscribehandler` | Consumes customer-manager events (cache invalidation) and flow-manager activeflow events (per-activeflow webhook cache) |
 | Transport | notifyhandler (bin-common-handler) | Publishes `webhook_published` events |
 | Domain | `pkg/webhookhandler` | Webhook delivery — resolves destination, dispatches HTTP, publishes event |
-| Domain | `pkg/accounthandler` | Retrieves and caches customer webhook config (URI, method) from customer-manager |
+| Domain | `pkg/accounthandler` | Retrieves and caches customer webhook config (URI, method, signing key) from customer-manager |
 | Domain | `pkg/activeflowhandler` | Resolves the optional per-activeflow webhook destination: Redis cache lookup, single-flight `FlowV1ActiveflowGet` fallback on miss, monotonic cache backfill |
 | Data | `pkg/dbhandler` | MySQL for webhook records |
 | Data | `pkg/cachehandler` | Redis cache for account webhook config and per-activeflow webhook (positive/negative tombstone, atomic monotonic writes) |

@@ -43,11 +43,13 @@ is added after it is parsed.
 
 ## Accepted limits
 
-- The first send after any customer update costs one RPC. If that RPC fails, both send paths behave
-  as they already do on any cache miss. This change does not alter that.
+- After a customer update, each send that arrives before the cache is filled again costs one RPC. If
+  that RPC fails, both send paths behave as they already do on any cache miss. This change does not
+  alter that.
 - A lookup that is in progress during the delete can store the previous values again, until they
   expire or the customer changes again.
-- Entries cached before the rollout stay until they expire or the customer changes again.
+- Entries written before the rollout, or by an instance of the previous version during it, stay until
+  they expire or the customer changes again.
 - If `bin-customer-manager` failed to refresh its own cache, the reload returns the previous values.
 - If the delete fails, the previous entry stays until it expires. The failure is logged.
 
