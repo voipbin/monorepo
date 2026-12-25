@@ -172,3 +172,40 @@ func Test_NewHandler(t *testing.T) {
 		t.Errorf("Wrong match. expect: handler, got: nil")
 	}
 }
+
+func Test_AccountDelete(t *testing.T) {
+	tests := []struct {
+		name string
+
+		id          uuid.UUID
+		responseErr error
+	}{
+		{
+			name: "normal",
+
+			id: uuid.FromStringOrNil("7139cd76-833b-11ec-8037-3b32f3ee8e07"),
+		},
+		{
+			name: "cache error",
+
+			id:          uuid.FromStringOrNil("7139cd76-833b-11ec-8037-3b32f3ee8e07"),
+			responseErr: fmt.Errorf("cache error"),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockCache := cachehandler.NewMockCacheHandler(mc)
+			h := NewHandler(dbTest, mockCache)
+
+			mockCache.EXPECT().AccountDelete(gomock.Any(), tt.id).Return(tt.responseErr)
+
+			if err := h.AccountDelete(context.Background(), tt.id); err != tt.responseErr {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.responseErr, err)
+			}
+		})
+	}
+}

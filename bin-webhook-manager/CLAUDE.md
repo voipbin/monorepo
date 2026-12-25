@@ -15,7 +15,7 @@ Webhook subscription management and outbound delivery service. Manages customer 
 
 - **Webhook** — outbound HTTP notification to customer-configured URI when a VoIPbin event occurs
 - **Two delivery modes**: `SendWebhookToCustomer` (uses customer's saved URI/method from `bin-customer-manager`) vs `SendWebhookToURI` (caller-specified override)
-- **Cache invalidation** — `pkg/accounthandler` caches customer webhook configs in Redis; `subscribehandler` invalidates on `customer_updated`/`customer_deleted` events
+- **Cache invalidation** — `pkg/accounthandler` caches customer webhook configs in Redis; on `customer_created`/`customer_updated` events `subscribehandler` deletes the entry and the next delivery reads the customer from `bin-customer-manager`
 - **Relationship to bin-hook-manager** — `bin-hook-manager` receives inbound external webhooks; `bin-webhook-manager` dispatches outbound webhooks to customers
 
 ## Common commands

@@ -17,6 +17,7 @@ import (
 type DBHandler interface {
 	AccountGet(ctx context.Context, id uuid.UUID) (*account.Account, error)
 	AccountSet(ctx context.Context, u *account.Account) error
+	AccountDelete(ctx context.Context, id uuid.UUID) error
 }
 
 // handler database handler

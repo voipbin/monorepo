@@ -3,8 +3,6 @@ package accounthandler
 import (
 	"context"
 
-	cscustomer "monorepo/bin-customer-manager/models/customer"
-
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 
@@ -45,19 +43,7 @@ func (h *accountHandler) Update(ctx context.Context, m *account.Account) error {
 	return h.db.AccountSet(ctx, m)
 }
 
-// UpdateByCustomer updates the account by customer and return the updated account
-func (h *accountHandler) UpdateByCustomer(ctx context.Context, m *cscustomer.Customer) (*account.Account, error) {
-	log := logrus.WithFields(
-		logrus.Fields{
-			"func":        "UpdateByCustomer",
-			"customer_id": m.ID,
-		})
-
-	res := account.CreateAccountFromCustomer(m)
-	if errUpdate := h.Update(ctx, res); errUpdate != nil {
-		// we couldn't update the account, but keep going because we've got customer info
-		log.Errorf("Could not update the account. err: %v", errUpdate)
-	}
-
-	return res, nil
+// Delete deletes the stored account, so that the next Get reads it from the customer-manager.
+func (h *accountHandler) Delete(ctx context.Context, customerID uuid.UUID) error {
+	return h.db.AccountDelete(ctx, customerID)
 }

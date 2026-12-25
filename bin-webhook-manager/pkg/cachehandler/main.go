@@ -29,6 +29,7 @@ type CacheHandler interface {
 
 	AccountGet(ctx context.Context, id uuid.UUID) (*account.Account, error)
 	AccountSet(ctx context.Context, u *account.Account) error
+	AccountDelete(ctx context.Context, id uuid.UUID) error
 
 	ActiveflowWebhookGet(ctx context.Context, id uuid.UUID) (*mwactiveflow.Webhook, bool, error)
 	ActiveflowWebhookSet(ctx context.Context, id uuid.UUID, w *mwactiveflow.Webhook, ttl time.Duration) error

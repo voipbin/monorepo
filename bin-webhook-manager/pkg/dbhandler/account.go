@@ -38,3 +38,8 @@ func (h *handler) AccountGet(ctx context.Context, id uuid.UUID) (*account.Accoun
 func (h *handler) AccountSet(ctx context.Context, u *account.Account) error {
 	return h.accountSetToCache(ctx, u)
 }
+
+// AccountDelete deletes the account
+func (h *handler) AccountDelete(ctx context.Context, id uuid.UUID) error {
+	return h.cache.AccountDelete(ctx, id)
+}

@@ -44,3 +44,10 @@ func (h *handler) AccountGet(ctx context.Context, id uuid.UUID) (*account.Accoun
 
 	return &res, nil
 }
+
+// AccountDelete deletes the cached account info
+func (h *handler) AccountDelete(ctx context.Context, id uuid.UUID) error {
+	key := fmt.Sprintf("webhook.account:%s", id)
+
+	return cachehelper.DelSerialize(ctx, h.Cache, key)
+}

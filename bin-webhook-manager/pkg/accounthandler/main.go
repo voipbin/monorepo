@@ -7,8 +7,6 @@ import (
 
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
-	cscustomer "monorepo/bin-customer-manager/models/customer"
-
 	"github.com/gofrs/uuid"
 
 	"monorepo/bin-webhook-manager/models/account"
@@ -19,7 +17,7 @@ import (
 type AccountHandler interface {
 	Get(ctx context.Context, id uuid.UUID) (*account.Account, error)
 	Update(ctx context.Context, m *account.Account) error
-	UpdateByCustomer(ctx context.Context, m *cscustomer.Customer) (*account.Account, error)
+	Delete(ctx context.Context, customerID uuid.UUID) error
 }
 
 // accountHandler structure for service handle

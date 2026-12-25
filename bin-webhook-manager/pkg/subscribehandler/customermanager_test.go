@@ -12,137 +12,70 @@ import (
 	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
 
-	"monorepo/bin-webhook-manager/models/account"
 	"monorepo/bin-webhook-manager/pkg/accounthandler"
 	"monorepo/bin-webhook-manager/pkg/cachehandler"
 )
 
-func TestProcessEventCSCustomerCreatedCreated(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockSock := sockhandler.NewMockSockHandler(mc)
-	mockAccount := accounthandler.NewMockAccountHandler(mc)
-
-	h := &subscribeHandler{
-		sockHandler:    mockSock,
-		accountHandler: mockAccount,
-	}
-
+func Test_processEventCSCustomerCreatedUpdated(t *testing.T) {
 	tests := []struct {
-		name    string
-		event   *sock.Event
-		message *cscustomer.Customer
+		name string
+
+		eventType string
+		data      string
+		deleteErr error
+
+		expectID  uuid.UUID
+		expectErr bool
 	}{
 		{
-			"normal",
-			&sock.Event{
-				Type:      cscustomer.EventTypeCustomerCreated,
-				Publisher: publisherCustomerManager,
-				DataType:  "application/json",
-				Data:      []byte(`{"id":"c03b033e-8351-11ec-82e6-774ce7627f1b","webhook_method":"POST","webhook_uri":"test.com"}`),
-			},
-			&cscustomer.Customer{
-				ID:            uuid.FromStringOrNil("c03b033e-8351-11ec-82e6-774ce7627f1b"),
-				WebhookMethod: "POST",
-				WebhookURI:    "test.com",
-			},
+			name: "created",
+
+			eventType: cscustomer.EventTypeCustomerCreated,
+			data:      `{"id":"c03b033e-8351-11ec-82e6-774ce7627f1b","webhook_method":"POST","webhook_uri":"test.com"}`,
+
+			expectID: uuid.FromStringOrNil("c03b033e-8351-11ec-82e6-774ce7627f1b"),
+		},
+		{
+			name: "updated",
+
+			eventType: cscustomer.EventTypeCustomerUpdated,
+			data:      `{"id":"4aca412c-833e-11ec-b806-c7284f1cbb4a","webhook_method":"POST","webhook_uri":"test.com"}`,
+
+			expectID: uuid.FromStringOrNil("4aca412c-833e-11ec-b806-c7284f1cbb4a"),
+		},
+		{
+			name: "delete error",
+
+			eventType: cscustomer.EventTypeCustomerUpdated,
+			data:      `{"id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"}`,
+			deleteErr: fmt.Errorf("delete error"),
+
+			expectID:  uuid.FromStringOrNil("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
+			expectErr: true,
 		},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
 
-			mockAccount.EXPECT().UpdateByCustomer(gomock.Any(), tt.message).Return(&account.Account{}, nil)
+			mockAccount := accounthandler.NewMockAccountHandler(mc)
+			h := &subscribeHandler{
+				accountHandler: mockAccount,
+			}
 
-			h.processEvent(tt.event)
+			mockAccount.EXPECT().Delete(gomock.Any(), tt.expectID).Return(tt.deleteErr)
 
-		})
-	}
-}
-
-func TestProcessEventCSCustomerCreatedUpdated(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockSock := sockhandler.NewMockSockHandler(mc)
-	mockAccount := accounthandler.NewMockAccountHandler(mc)
-
-	h := &subscribeHandler{
-		sockHandler:    mockSock,
-		accountHandler: mockAccount,
-	}
-
-	tests := []struct {
-		name    string
-		event   *sock.Event
-		message *cscustomer.Customer
-	}{
-		{
-			"normal",
-			&sock.Event{
-				Type:      cscustomer.EventTypeCustomerUpdated,
+			err := h.processEventCSCustomerCreatedUpdated(&sock.Event{
+				Type:      tt.eventType,
 				Publisher: publisherCustomerManager,
 				DataType:  "application/json",
-				Data:      []byte(`{"id":"4aca412c-833e-11ec-b806-c7284f1cbb4a","webhook_method":"POST","webhook_uri":"test.com"}`),
-			},
-			&cscustomer.Customer{
-				ID:            uuid.FromStringOrNil("4aca412c-833e-11ec-b806-c7284f1cbb4a"),
-				WebhookMethod: "POST",
-				WebhookURI:    "test.com",
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-
-			mockAccount.EXPECT().UpdateByCustomer(gomock.Any(), tt.message).Return(&account.Account{}, nil)
-
-			h.processEvent(tt.event)
-
-		})
-	}
-}
-
-func TestProcessEventCSCustomerCreatedError(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockSock := sockhandler.NewMockSockHandler(mc)
-	mockAccount := accounthandler.NewMockAccountHandler(mc)
-
-	h := &subscribeHandler{
-		sockHandler:    mockSock,
-		accountHandler: mockAccount,
-	}
-
-	tests := []struct {
-		name    string
-		event   *sock.Event
-		message *cscustomer.Customer
-	}{
-		{
-			"update_error",
-			&sock.Event{
-				Type:      cscustomer.EventTypeCustomerCreated,
-				Publisher: publisherCustomerManager,
-				DataType:  "application/json",
-				Data:      []byte(`{"id":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee","webhook_method":"POST","webhook_uri":"test.com"}`),
-			},
-			&cscustomer.Customer{
-				ID:            uuid.FromStringOrNil("aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"),
-				WebhookMethod: "POST",
-				WebhookURI:    "test.com",
-			},
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mockAccount.EXPECT().UpdateByCustomer(gomock.Any(), tt.message).Return(nil, fmt.Errorf("update error"))
-
-			h.processEvent(tt.event)
+				Data:      []byte(tt.data),
+			})
+			if (err != nil) != tt.expectErr {
+				t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
+			}
 		})
 	}
 }

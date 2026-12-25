@@ -42,6 +42,20 @@ func (m *MockDBHandler) EXPECT() *MockDBHandlerMockRecorder {
 	return m.recorder
 }
 
+// AccountDelete mocks base method.
+func (m *MockDBHandler) AccountDelete(ctx context.Context, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AccountDelete", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AccountDelete indicates an expected call of AccountDelete.
+func (mr *MockDBHandlerMockRecorder) AccountDelete(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AccountDelete", reflect.TypeOf((*MockDBHandler)(nil).AccountDelete), ctx, id)
+}
+
 // AccountGet mocks base method.
 func (m *MockDBHandler) AccountGet(ctx context.Context, id uuid.UUID) (*account.Account, error) {
 	m.ctrl.T.Helper()

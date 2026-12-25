@@ -141,14 +141,20 @@ func (h *subscribeHandler) processEventRun(m *sock.Event) error {
 	return nil
 }
 
+// eventLogFields returns the fields of an event that are safe to log. It is an allowlist:
+// the event data is not logged.
+func eventLogFields(m *sock.Event) logrus.Fields {
+	return logrus.Fields{
+		"publisher": m.Publisher,
+		"type":      m.Type,
+		"data_len":  len(m.Data),
+	}
+}
+
 // processEvent processes the event message
 func (h *subscribeHandler) processEvent(m *sock.Event) {
 
-	log := logrus.WithFields(
-		logrus.Fields{
-			"message": m,
-		},
-	)
+	log := logrus.WithFields(eventLogFields(m)).WithField("func", "processEvent")
 	log.Debugf("Received subscribed event. publisher: %s, type: %s", m.Publisher, m.Type)
 
 	var err error

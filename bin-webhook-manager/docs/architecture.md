@@ -53,8 +53,8 @@ the subscribe queue is bound with one pattern per handled event pair
 
 | Binding pattern | Event | Action |
 |-----------------|-------|--------|
-| `customer-manager.customer.*.created` | `customer_created` | Refresh `pkg/accounthandler` Redis cache so next dispatch uses current URI/method |
-| `customer-manager.customer.*.updated` | `customer_updated` | Refresh `pkg/accounthandler` Redis cache so next dispatch uses current URI/method |
+| `customer-manager.customer.*.created` | `customer_created` | Delete the customer's `pkg/accounthandler` Redis cache entry, so the next dispatch reads the current URI, method and signing key from `bin-customer-manager`. Only the customer id is read from the event |
+| `customer-manager.customer.*.updated` | `customer_updated` | Delete the customer's `pkg/accounthandler` Redis cache entry, so the next dispatch reads the current URI, method and signing key from `bin-customer-manager`. Only the customer id is read from the event |
 | `flow-manager.activeflow.*.created` | `activeflow_created` | Pre-populate the per-activeflow webhook cache from the event payload (Option A: the event carries `webhook_uri` / `webhook_method`): a POSITIVE entry when `webhook_uri` is set, a NEGATIVE entry when empty, using the event timestamp as the monotonic Tm. The fallback path remains the lazy/miss safety net |
 | `flow-manager.activeflow.*.updated` | `activeflow_updated` | Same per-activeflow cache pre-population as `activeflow_created` |
 | `flow-manager.activeflow.*.deleted` | `activeflow_deleted` | Write a negative tombstone (carrying `tm_delete`) to the per-activeflow webhook cache so a deleted destination is not resurrected |
@@ -86,9 +86,8 @@ When an event is published under two or more routing keys (customer, owner, chat
 ```
 RabbitMQ RPC request
     → listenhandler (regex route)
-    → webhookhandler.SendToCustomer() or SendToURI()
-        → accounthandler.GetWebhookConfig()  (Redis cache → customer-manager)
+    → webhookhandler.SendWebhookToCustomer() or SendWebhookToURI()
+        → accounthandler.Get()  (Redis cache → customer-manager)
         → HTTP delivery to customer endpoint
-        → notifyhandler.Publish(webhook_published)
-        → dbhandler.Update()
+        → publish webhook_published
 ```
