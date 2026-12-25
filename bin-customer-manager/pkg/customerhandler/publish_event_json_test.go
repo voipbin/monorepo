@@ -386,16 +386,19 @@ func Test_publishCustomerEvent_json(t *testing.T) {
 				e.expectPublish(t, customer.EventTypeCustomerFrozen)
 				e.expectPublish(t, customer.EventTypeCustomerDeleted)
 
-				return func() *customer.Customer {
+				want := []wantEvent{
+					{customer.EventTypeCustomerFrozen, frozen, nil},
+					{customer.EventTypeCustomerDeleted, fx, nil},
+				}
+				run := func() *customer.Customer {
 					res, err := e.h.FreezeAndDelete(e.ctx, id)
 					if err != nil {
 						t.Fatalf("FreezeAndDelete failed. err: %v", err)
 					}
 					return res
-				}, []wantEvent{
-					{customer.EventTypeCustomerFrozen, frozen, nil},
-					{customer.EventTypeCustomerDeleted, fx, nil},
 				}
+
+				return run, want
 			},
 		},
 		{
