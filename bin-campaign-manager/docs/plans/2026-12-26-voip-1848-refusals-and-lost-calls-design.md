@@ -38,7 +38,7 @@ All transitions are conditional updates; only the caller that changed the row ru
 - The target is still updated before the row is marked done. The end of campaign check depends on it.
 - If mark done finds that the result was corrected to `success` in between, it marks done with `success` and writes the target as done again, so a late `idle` cannot be the last write.
 - A resumed claim skips the target update when a newer campaigncall exists for the same outdial target: that target was already released and dialed again.
-- The late success correction stays limited to the call hangup path.
+- This change adds no new correction path: the late success correction stays on the call hangup path (VOIP-1845 adds one for the activeflow ended event, on the same conditional write).
 - The "newer campaigncall" guard applies to every row the pass finishes, not only to resumed claims. A process that dies between the campaigncall insert and setting the target `progressing` leaves an open row while the target is dialed again.
 
 ### 2.2a Campaign stop transitions (R3)
@@ -70,7 +70,7 @@ A hangup reason that is not in the result table counts as `fail`, both in the ev
 
 After the rows, the pass looks at every `stopping` campaign with no open campaigncall. A failed lookup of the open calls does not count as "none". With `execute=stop` it is stopped at once. With `execute=run` the execute chain normally sets `stop` within seconds; if the campaign has not changed for 10 minutes the chain is lost, and the pass sets `execute=stop` (only while the status is still `stopping`) and stops it. Both stops go through `campaignStopNow`.
 
-Bounds of one pass: at most 500 campaigncalls and 500 campaigns, its own timeout of 90 seconds (the schedule timeout is 120 seconds). Rows are read oldest first. When a pass reaches a bound, the next pass of the same process continues after the last row it looked at, and starts over at the end, so calls that are still in progress cannot hide the rows behind them.
+Bounds of one pass: at most 500 campaigncalls and 500 campaigns, its own timeouts of 60 seconds for the rows and 30 for the campaigns (the schedule timeout is 120 seconds). Rows are read oldest first. When a pass reaches a bound, the next pass of the same process continues after the last row it looked at, and starts over at the end, so calls that are still in progress cannot hide the rows behind them.
 
 The first pass after the deploy finishes whatever is left open from before, with the usual webhooks. A target closed as `fail` this way can be dialed again when its campaign runs.
 
@@ -108,7 +108,8 @@ Two migrations.
 
 - `end_handle=continue` with a deleted list: no more dialing, the campaign stays `run`.
 - `isStoppable` returns true when the lookup of open calls fails.
-- A lost execute message; an outdial target left `progressing` without a campaigncall.
+- A lost execute message of a `run` campaign; an outdial target left `progressing` without a campaigncall.
+- A run request that reads `execute=run` just before the chain ends can leave a `run` campaign without a chain (existing behaviour).
 - Subscribing to the activeflow ended event (VOIP-1845).
 
 ## 5. Remaining limits
