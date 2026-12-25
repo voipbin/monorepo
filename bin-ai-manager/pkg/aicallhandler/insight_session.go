@@ -176,10 +176,11 @@ func (h *aicallHandler) insightSessionLastActivity(ctx context.Context, c *aical
 		consider(boundary)
 	}
 
+	// Deleted rows count: deleting a question does not mean it was never asked,
+	// and dropping it here would age the session and cut the rest of the thread.
 	rows, err := h.messageHandler.List(ctx, 1, "", map[message.Field]any{
 		message.FieldAIcallID: c.ID,
 		message.FieldRole:     message.RoleUser,
-		message.FieldDeleted:  false,
 	})
 	if err != nil {
 		return time.Time{}, false, errors.Wrapf(err, "could not get the newest user message. aicall_id: %s", c.ID)

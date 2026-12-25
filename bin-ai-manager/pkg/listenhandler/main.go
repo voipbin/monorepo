@@ -489,6 +489,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		response, err = h.processV1MessagesIDGet(ctx, m)
 		requestType = "/v1/messages/<message-id>"
 
+	// DELETE /messages/<message-id>
+	case regV1MessagesID.MatchString(m.URI) && m.Method == sock.RequestMethodDelete:
+		response, err = h.processV1MessagesIDDelete(ctx, m)
+		requestType = "/v1/messages/<message-id>"
+
 	/////////////////
 	// services
 	/////////////////
