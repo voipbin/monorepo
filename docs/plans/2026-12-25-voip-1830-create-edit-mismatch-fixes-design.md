@@ -103,9 +103,9 @@ Delayed requests stay in the broker across service restarts; broker persistence 
 
 - A new instance handles reservations of old instances with the rules above.
 - An old instance handles a reservation as a plain delete, as today.
-- A timeout changed by an old instance leaves `tm_timeout` as it was (or `NULL`): the conference can be removed at the earlier stored time, or at the arrival of the old reservation. The guarantee holds from the end of the rollout.
+- A timeout changed by an old instance leaves `tm_timeout` as it was (or `NULL`): the conference can be removed at the earlier stored time, or at the arrival of the old reservation. The guarantee holds from the end of the rollout, except for a timeout that an older image changed during a rollout or a rollback, and after a `down` run (section 9).
 
-An older image starts on the newer schema (the migration helper skips a database that is ahead) and ignores the column. After a rollback, a conference with a timeout longer than 24 days that already has a capped request is removed when that request arrives.
+An older image starts on a clean newer schema (the migration helper skips a database that is ahead) and ignores the column. After a rollback it treats every pending request as a plain delete (section 9.4).
 
 ## 5. Agent (bin-agent-manager)
 
@@ -124,6 +124,56 @@ An older image starts on the newer schema (the migration helper skips a database
 ## 8. Documents
 
 OpenAPI: the `target` parameter of `GET /service_agents/contact_addresses`, one primary per contact, 409 responses, meaning of omitted AI fields and the fields that are kept, route 400. Customer RST pages for contact, AI, route and conference where they describe these behaviors. Generated files are rebuilt.
+
+## 9. Schema impact analysis
+
+Migration `000002` of bin-conference-manager, applied by the service at startup:
+
+- up: `ALTER TABLE conference_conferences ADD COLUMN tm_timeout datetime(6) DEFAULT NULL, ALGORITHM=INPLACE, LOCK=NONE`
+- down: `ALTER TABLE conference_conferences DROP COLUMN tm_timeout, ALGORITHM=INPLACE, LOCK=NONE`
+
+### 9.1 Destructive operations
+
+None in the upgrade: no DROP, TRUNCATE, data UPDATE, DELETE or INSERT SELECT, type change, default change or removal, rename, new NOT NULL, UNIQUE, FOREIGN KEY or CHECK constraint, enum value removal, or NOT NULL column without a default. The down migration drops the new column (`DOWN-LOSSY`).
+
+### 9.2 Compatibility during a rolling deployment
+
+- Old code on the new schema: the queries work, because the service reads and writes an explicit column list built from its model (`pkg/dbhandler/conference.go`), and only bin-conference-manager uses the table (a search of the repository for the table name finds no other reader or writer). The behavior differs while old and new instances run together (section 4): an old instance changes `timeout` without `tm_timeout` and treats every delayed request it receives as a plain delete. A conference whose timeout an old instance extended can still be removed at the previously stored deadline, and one it shortened can stay until that deadline.
+- New code on the old schema: conference reads and inserts fail on the unknown column. A normal start cannot reach this state, because the daemon migrates before it connects to the broker. It needs a `down` run while the new image serves, or a new image that starts after a wrong `force 2`.
+
+### 9.3 Lock and duration
+
+The size of the table was checked separately. Measured on scratch containers with 262,144 rows (timings depend on hardware and row size):
+
+| engine | add column | drop column |
+|---|---|---|
+| MariaDB 12.3 | under 1 s | under 1 s |
+| MySQL 8.0 | 47 to 59 s (table rebuild) | 23 to 24 s (table rebuild) |
+
+- Reads and writes continue while MySQL rebuilds the table (`LOCK=NONE`). The statement still needs an exclusive metadata lock. When a long transaction holds the table, it waits up to 10 seconds (`lock_wait_timeout`), new queries on the table queue behind it, and then it fails. The statement takes the exclusive lock again when it finishes, so a long transaction can also make it fail after the rebuild.
+- The self-hosted install (voipbin/voipbin, `install/docker-compose.yml.dist`) uses `mysql:8.0`. With many rows, the first start of the new image takes correspondingly longer. The service takes no requests until the migration ends, so with a single instance conference requests are not served during that time.
+- No startup limit that ends the statement was found in the service or the install: `restart: always` does not act on the health state, `/metrics` listens before the migration, no other service depends on conference-manager, the schema wait of `start.sh` warns after 300 seconds and continues, and neither the migration helper nor the install DSN sets a statement or read timeout.
+- Do not stop, restart or redeploy the container while the statement runs. The process does not exit on SIGTERM during the migration. If the migration outlasts the stop timeout, the process is killed and the version stays dirty. MySQL can go on with the statement after the client is gone.
+- When several instances start and the migration takes longer than 10 seconds, the others exit with `can't acquire lock` and the restart policy retries. This does not make the database dirty.
+
+### 9.4 Rollback
+
+- Roll back by deploying the previous image. On a clean version 2 it skips the migration and starts, and the column stays. `down` is not needed.
+- The previous image treats every pending delayed request as a plain delete, including a request for a timeout that the new image has since removed (0) or extended. Such a conference is removed when that request arrives. A timeout longer than 24 days with a capped request is one case of this.
+- After a later roll-forward, a timeout that the previous image changed still has the old `tm_timeout`: the conference can be removed at that stored deadline, or stay until it.
+- `down` is manual only. Run it only with every instance of the new image stopped, and with the `conference-control` of the new image (the previous image has no file for version 2 and fails). When the new image starts again it adds the column with NULL in every row. Pending requests that carry a deadline are then ignored, so those conferences are not removed by their timeout until the timeout is changed or they are deleted.
+
+A migration that fails or is killed leaves the version dirty (for the upgrade: version 2). Then neither the previous nor the new image starts (`Dirty database version 2. Fix and force version.`). To recover:
+
+1. Make sure the `ALTER TABLE` is no longer running (`SHOW PROCESSLIST`). Forcing a version while it runs leads to another failed start.
+2. Check whether `conference_conferences.tm_timeout` exists.
+3. Run `conference-control migrate force 2` if it exists, or `conference-control migrate force 1` if it does not. Then start the service. The `DATABASE_DSN` environment variable gives the database.
+
+The same column check applies when a `down` run fails and leaves version 1 dirty. See `bin-conference-manager/docs/operations.md`.
+
+### 9.5 Data loss
+
+None on upgrade: existing rows get NULL, which is handled as a timeout set before this change. A rollback by image removes no stored data, but a conference can be removed before its current timeout (9.4). `down` loses the stored deadlines.
 
 ## Deployment order
 
