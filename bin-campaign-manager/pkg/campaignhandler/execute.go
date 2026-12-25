@@ -30,8 +30,8 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 
 	promCampaignExecuteTotal.Inc()
 
-	// get campaign
-	c, err := h.Get(ctx, id)
+	// get campaign. a stale cache would leave a restarted campaign without dialing
+	c, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get campaign. Stopping the campaign execution. campaign_id: %s, err: %v", id, err)
 		if err := h.updateExecuteStop(ctx, id); err != nil {

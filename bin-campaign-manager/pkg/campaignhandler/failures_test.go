@@ -136,7 +136,7 @@ func Test_Execute_notRunStopFails(t *testing.T) {
 	h, m := newExecuteTestHandler(mc)
 	ctx := context.Background()
 
-	m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
+	m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil)
 	m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(ctx, id).Return(false, stderrors.New("update error"))
 	m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 5000).Return(nil)
 

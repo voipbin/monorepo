@@ -78,6 +78,7 @@ func Test_Campaign_conditionalWrites(t *testing.T) {
 
 		{"resume of a stopping campaign", stopping, campaign.EndHandleStop, outdialID, resume, true, run},
 		{"resume of a running campaign", run, campaign.EndHandleStop, outdialID, resume, false, run},
+		{"resume of a deleted campaign", state{status: campaign.StatusStop, execute: campaign.ExecuteRun, deleted: true}, campaign.EndHandleStop, outdialID, resume, false, state{status: campaign.StatusStop, execute: campaign.ExecuteRun, deleted: true}},
 		{"resume without an execution", stopped, campaign.EndHandleStop, outdialID, resume, false, stopped},
 
 		{"release of a stopping campaign", stopping, campaign.EndHandleStop, outdialID, release, true, state{status: campaign.StatusStopping, execute: campaign.ExecuteStop}},

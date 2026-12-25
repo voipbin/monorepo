@@ -523,8 +523,13 @@ func Test_scenario_nextCampaignNotStarted(t *testing.T) {
 			expectFirst: campaign.StatusStop,
 		},
 		{
-			name:        "the next campaign is of another customer",
-			next:        func(c *campaign.Campaign) { c.CustomerID = uuid.Must(uuid.NewV4()) },
+			name: "the next campaign is of another customer",
+			// without resources, so only the customer check can keep it from starting
+			next: func(c *campaign.Campaign) {
+				c.CustomerID = uuid.Must(uuid.NewV4())
+				c.OutplanID = uuid.Nil
+				c.OutdialID = uuid.Nil
+			},
 			expectFirst: campaign.StatusStop,
 		},
 		{
@@ -549,8 +554,10 @@ func Test_scenario_nextCampaignNotStarted(t *testing.T) {
 		{
 			name: "the next campaign can not be read",
 			setup: func(e *chainEnv, _ uuid.UUID, _ uuid.UUID) {
-				// the first read is the ended campaign itself
-				e.onDB["end"] = func() { e.onDB["get"] = func() { e.onDB["get"] = func() { e.fail["get"] = errors.New("db error") } } }
+				// the first read after the end is the ended campaign itself, the second is the chain walk
+				e.onDB["end"] = func() {
+					e.onDB["get"] = func() { e.onDB["get"] = func() { e.fail["get"] = errors.New("db error") } }
+				}
 			},
 			expectFirst: campaign.StatusStop,
 		},
@@ -575,6 +582,39 @@ func Test_scenario_nextCampaignNotStarted(t *testing.T) {
 			e.assertEvent(campaign.EventTypeCampaignStatusRun, next, 0)
 		})
 	}
+}
+
+// A cached row that still says stopped does not end the loop of a restarted campaign.
+func Test_scenario_executeWithStaleCache(t *testing.T) {
+	e := newChainEnv(t)
+	id := e.running(uuid.Nil, nil)
+	e.ongoing(id)
+	c := e.cache[id]
+	c.Status = campaign.StatusStop
+	e.cache[id] = c
+	e.cacheFrozen = true
+
+	e.h.Execute(e.ctx, id)
+
+	e.assertState(id, campaign.StatusRun, campaign.ExecuteRun)
+	e.assertStarted(id, 1)
+	e.assertEvent(campaign.EventTypeCampaignStatusStop, id, 0)
+}
+
+// The end is published once even when the ended campaign can not be read back.
+func Test_scenario_endReadFailure(t *testing.T) {
+	e := newChainEnv(t)
+	next := e.campaign(nil)
+	first := e.running(next, nil)
+	// the first read after the end is written is the one of the ended campaign
+	e.onDB["end"] = func() { e.fail["get"] = errors.New("db error") }
+
+	e.h.Execute(e.ctx, first)
+
+	e.fail = map[string]error{}
+	e.assertState(first, campaign.StatusStop, campaign.ExecuteStop)
+	e.assertEvent(campaign.EventTypeCampaignStatusStop, first, 1)
+	e.assertStarted(next, 0)
 }
 
 // A change made while the end is being checked keeps the campaign running.

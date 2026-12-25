@@ -45,7 +45,7 @@ func Test_Execute_noAvailableTarget(t *testing.T) {
 	}
 
 	expectEnd := func(ctx context.Context, m *executeMocks) {
-		ended := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusStop}
+		ended := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusStop, Execute: campaign.ExecuteStop}
 		m.req.EXPECT().OutdialV1OutdialGet(ctx, outdialID).Return(&omoutdial.Outdial{}, nil)
 		m.db.EXPECT().CampaignUpdateEnd(ctx, id, outdialID).Return(true, nil)
 		m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(ended, nil)
@@ -157,7 +157,7 @@ func Test_Execute_noAvailableTarget(t *testing.T) {
 			if tt.campaignType != "" {
 				c.Type = tt.campaignType
 			}
-			m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+			m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(c, nil)
 			m.outplan.EXPECT().Get(ctx, outplanID).Return(plan, nil)
 			tt.setup(ctx, m)
 
@@ -179,7 +179,7 @@ func Test_Execute_unsupportedType(t *testing.T) {
 	c := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusRun}
 	target := omoutdialtarget.OutdialTarget{Destination0: &commonaddress.Address{Type: commonaddress.TypeTel, Target: "number-a"}}
 
-	m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+	m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(c, nil)
 	m.outplan.EXPECT().Get(ctx, gomock.Any()).Return(&outplan.Outplan{MaxTryCount0: 1}, nil)
 	m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, gomock.Any(), 1, 0, 0, 0, 0, 1).Return([]omoutdialtarget.OutdialTarget{target}, nil)
 	expectStopAbort(ctx, m, id)
@@ -201,7 +201,7 @@ func Test_Execute_noSource(t *testing.T) {
 	c := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusRun, Type: campaign.TypeCall}
 	target := omoutdialtarget.OutdialTarget{Destination0: &commonaddress.Address{Type: commonaddress.TypeTel, Target: "number-a"}}
 
-	m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+	m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(c, nil)
 	m.outplan.EXPECT().Get(ctx, gomock.Any()).Return(&outplan.Outplan{MaxTryCount0: 1}, nil)
 	m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, gomock.Any(), 1, 0, 0, 0, 0, 1).Return([]omoutdialtarget.OutdialTarget{target}, nil)
 	expectStopAbort(ctx, m, id)
@@ -216,6 +216,7 @@ type retryScenario struct {
 	target   omoutdialtarget.OutdialTarget
 	ongoing  bool
 	stopped  bool
+	released bool
 	dials    []int // try count of each call
 }
 
@@ -243,7 +244,10 @@ func newRetryScenario(t *testing.T, ctx context.Context) (*campaignHandler, *ret
 	t.Cleanup(mc.Finish)
 	h, m := newExecuteTestHandler(mc)
 
-	m.db.EXPECT().CampaignGet(ctx, id).DoAndReturn(func(context.Context, uuid.UUID) (*campaign.Campaign, error) {
+	m.db.EXPECT().CampaignGetFromDB(ctx, id).DoAndReturn(func(context.Context, uuid.UUID) (*campaign.Campaign, error) {
+		if s.released {
+			return nil, errors.New("end of the stop chain for this test")
+		}
 		c := s.campaign
 		return &c, nil
 	}).AnyTimes()
@@ -254,9 +258,9 @@ func newRetryScenario(t *testing.T, ctx context.Context) (*campaignHandler, *ret
 	// a campaign that is not to run leaves the loop
 	m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(ctx, id).DoAndReturn(func(context.Context, uuid.UUID) (bool, error) {
 		s.stopped = true
+		s.released = true
 		return true, nil
 	}).AnyTimes()
-	m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, errors.New("end of the stop chain for this test")).AnyTimes()
 	m.outplan.EXPECT().Get(ctx, gomock.Any()).Return(plan, nil).AnyTimes()
 	m.util.EXPECT().UUIDCreate().Return(uuid.Nil).AnyTimes()
 	m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000").AnyTimes()

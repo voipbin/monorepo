@@ -49,7 +49,7 @@ Why this meets the requirements:
 
 **Failure after winning a start.** If the campaign can not be read back or the `Execute` message can not be sent, the winner sets `execute=stop` and stops the campaign through the normal stop path (`stop`, or `stopping` while calls remain), so it can be started again. The stop path stops the campaign only when `execute` is `stop`.
 
-**Reads.** A start, a stop and leaving the loop decide from the database, not from the cache. A stale row must not drop a user stop, leave a resumed campaign without a loop, or keep a campaign `stopping`. Leaving the loop needs no read before its conditional stop (`from` = stopping), and reads the database when it changed no row. the campaign being started, the finished campaign (for `next_campaign_id`, read after the normal end is written) and every campaign of the chain.
+**Reads.** The execution loop, a start, a stop and leaving the loop decide from the database, not from the cache. A stale row must not drop a user stop, leave a resumed campaign without a loop, or keep a campaign `stopping`. Leaving the loop needs no read before its conditional stop (`from` = stopping), and reads the database when it changed no row. the campaign being started, the finished campaign (for `next_campaign_id`, read after the normal end is written) and every campaign of the chain.
 
 **Chain walk.** Follow `next_campaign_id` from the saved or finished campaign, remembering visited ids. A visited id means a loop. The walk ends at an empty id, or at a campaign that is missing, deleted or of another customer (the chain can not continue there). It reads at most 1000 campaigns; a longer chain is refused at save and not continued at start. A failed read refuses the save, or starts nothing.
 
@@ -69,7 +69,7 @@ No schema change, no new event, no flag.
 - The process can die right after a start, leaving `run` without a loop (same as a manual start). Recovery: see `docs/operations.md`.
 - A row left as `run` + `execute=stop` (the second write of the error stop path failed) is recovered by stopping and starting it, not by a manual execute.
 - A row left as `stop` + `execute=run` by an earlier failed start is only set to `run` by a manual start, as before; the automatic start skips it.
-- Other single campaign reads, including the one that starts each `Execute`, still come from the cache, as before.
+- Other single campaign reads still come from the cache, as before.
 
 ## Related change (VOIP-1848)
 

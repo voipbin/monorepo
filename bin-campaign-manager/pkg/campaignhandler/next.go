@@ -51,11 +51,21 @@ func (h *campaignHandler) executeEnd(ctx context.Context, c *campaign.Campaign) 
 	res, err := h.getFromDB(ctx, c.ID)
 	if err != nil {
 		log.Errorf("Could not get the ended campaign. The next campaign is not started. err: %v", err)
+		h.publishEnd(ctx, c)
 		return
 	}
-	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, campaign.EventTypeCampaignStatusStop, res)
+	h.publishEnd(ctx, res)
 
 	h.startNextCampaign(ctx, res)
+}
+
+// publishEnd publishes the stop webhook of a campaign that ended. The campaign may have been started
+// again since, so the event carries the state of the end.
+func (h *campaignHandler) publishEnd(ctx context.Context, c *campaign.Campaign) {
+	ended := *c
+	ended.Status = campaign.StatusStop
+	ended.Execute = campaign.ExecuteStop
+	h.notifyHandler.PublishWebhookEvent(ctx, ended.CustomerID, campaign.EventTypeCampaignStatusStop, &ended)
 }
 
 // isOutdialInUse returns true when the campaign has a contact list that can be read and is not deleted.
