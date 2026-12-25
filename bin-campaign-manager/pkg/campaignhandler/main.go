@@ -198,7 +198,7 @@ type CampaignHandler interface {
 
 	Execute(ctx context.Context, id uuid.UUID)
 
-	EventHandleActiveflowDeleted(ctx context.Context, campaignID uuid.UUID) error
+	EventHandleActiveflowFinished(ctx context.Context, campaignID uuid.UUID) error
 	EventHandleReferenceCallHungup(ctx context.Context, campaignID uuid.UUID) error
 
 	ReconcileOrphanedFlows(ctx context.Context, recentIntervalSec int64) (campaign.ReconcileResult, error)

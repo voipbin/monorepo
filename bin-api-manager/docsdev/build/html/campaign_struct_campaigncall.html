@@ -798,10 +798,10 @@
 <td><p>The campaigncall is dialing the target. The call has not been answered yet.</p></td>
 </tr>
 <tr class="row-odd"><td><p>progressing</p></td>
-<td><p>The campaigncall is in progress. The target has answered and the flow actions are executing.</p></td>
+<td><p>The campaigncall is in progress. For <code class="docutils literal notranslate"><span class="pre">call</span></code>, the target has answered and the flow actions are executing. For <code class="docutils literal notranslate"><span class="pre">flow</span></code>, the activeflow has not ended: it has actions left or waits in a <code class="docutils literal notranslate"><span class="pre">block</span></code> action.</p></td>
 </tr>
 <tr class="row-even"><td><p>done</p></td>
-<td><p>The campaigncall has completed. The call has been hung up. Check the <code class="docutils literal notranslate"><span class="pre">result</span></code> field for the outcome.</p></td>
+<td><p>The campaigncall has completed. For <code class="docutils literal notranslate"><span class="pre">call</span></code>, the call has been hung up. For <code class="docutils literal notranslate"><span class="pre">flow</span></code>, the activeflow has ended, has been deleted, or could not be started. Check the <code class="docutils literal notranslate"><span class="pre">result</span></code> field for the outcome.</p></td>
 </tr>
 </tbody>
 </table>
@@ -809,7 +809,7 @@
 </section>
 <section id="result">
 <span id="campaign-struct-campaigncall-result"></span><h2>Result<a class="headerlink" href="#result" title="Link to this heading">¶</a></h2>
-<p>The campaigncall’s outcome, calculated from the final status of the referenced resource (call, SMS, etc.).</p>
+<p>The campaigncall’s outcome. For <code class="docutils literal notranslate"><span class="pre">call</span></code> it is calculated from the hangup reason of the call. For <code class="docutils literal notranslate"><span class="pre">flow</span></code> it records whether the activeflow ended or could not be started.</p>
 <p>For example, if the call ended with <code class="docutils literal notranslate"><span class="pre">no_answer</span></code>, the result is calculated as <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -836,11 +836,11 @@
 <p><strong>AI Implementation Hint</strong></p>
 <p>Only a <code class="docutils literal notranslate"><span class="pre">normal</span></code> call hangup reason maps to <code class="docutils literal notranslate"><span class="pre">success</span></code>. All other hangup reasons (busy, no_answer, failed, etc.) map to <code class="docutils literal notranslate"><span class="pre">fail</span></code>. A <code class="docutils literal notranslate"><span class="pre">fail</span></code> result triggers a retry if the outdialtarget has not exceeded its <code class="docutils literal notranslate"><span class="pre">max_try_count</span></code> for the current destination index.</p>
 </div>
-<p>A campaigncall without a call also gets a result:</p>
+<p>For a <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaigncall, <code class="docutils literal notranslate"><span class="pre">success</span></code> means that the activeflow ended. It does not mean that every action succeeded: a flow which finished and a flow which stopped because of an action error both give <code class="docutils literal notranslate"><span class="pre">success</span></code>, and the outdialtarget is not tried again. The result is <code class="docutils literal notranslate"><span class="pre">fail</span></code> when the activeflow could not be created or its execution could not be requested. If the flow ran although the request reported an error, the result is corrected to <code class="docutils literal notranslate"><span class="pre">success</span></code> when the flow ends, and <code class="docutils literal notranslate"><span class="pre">campaigncall_updated</span></code> is sent again.</p>
+<p>A campaigncall can also get a result without the end of a call or activeflow:</p>
 <ul class="simple">
 <li><p>The dial was refused: <code class="docutils literal notranslate"><span class="pre">fail</span></code>. See <a class="reference internal" href="campaign_overview.html#campaign-overview"><span class="std std-ref">Campaign Overview</span></a> for which refusals stop the campaign.</p></li>
 <li><p>The referenced call or activeflow does not exist: <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p></li>
-<li><p>The campaign type is <code class="docutils literal notranslate"><span class="pre">flow</span></code> and the activeflow has ended or was deleted: <code class="docutils literal notranslate"><span class="pre">success</span></code>.</p></li>
 </ul>
 <p>The call hangup reason - result mapping table.</p>
 <div class="table-wrapper docutils container">

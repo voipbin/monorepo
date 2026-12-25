@@ -153,7 +153,7 @@ func Test_EventHandle_stopBranches(t *testing.T) {
 		fn   func(ctx context.Context, h *campaignHandler, id uuid.UUID) error
 	}{
 		{"activeflow deleted", func(ctx context.Context, h *campaignHandler, id uuid.UUID) error {
-			return h.EventHandleActiveflowDeleted(ctx, id)
+			return h.EventHandleActiveflowFinished(ctx, id)
 		}},
 		{"reference call hangup", func(ctx context.Context, h *campaignHandler, id uuid.UUID) error {
 			return h.EventHandleReferenceCallHungup(ctx, id)

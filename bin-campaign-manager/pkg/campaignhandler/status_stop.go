@@ -72,7 +72,7 @@ func (h *campaignHandler) campaignStopping(ctx context.Context, id uuid.UUID) (*
 
 	// Set status stopping
 	// the write applies to a running campaign only: the last campaigncall can finish and stop the campaign
-	// between the stoppable check and here.
+	// between the stoppable check and here, and a later event would not stop it again.
 	changed, err := h.db.CampaignUpdateStatusStopping(ctx, id)
 	if err != nil {
 		log.Errorf("Could not update campaign. err: %v", err)

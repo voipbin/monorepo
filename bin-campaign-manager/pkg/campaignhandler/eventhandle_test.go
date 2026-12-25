@@ -18,7 +18,7 @@ import (
 	"monorepo/bin-campaign-manager/pkg/dbhandler"
 )
 
-func Test_EventHandleActiveflowDeletedWithStoppableCampaign(t *testing.T) {
+func Test_EventHandleActiveflowFinishedWithStoppableCampaign(t *testing.T) {
 
 	tests := []struct {
 		name string
@@ -73,7 +73,7 @@ func Test_EventHandleActiveflowDeletedWithStoppableCampaign(t *testing.T) {
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStop, tt.response)
 
-			if err := h.EventHandleActiveflowDeleted(ctx, tt.id); err != nil {
+			if err := h.EventHandleActiveflowFinished(ctx, tt.id); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 

@@ -255,15 +255,6 @@ func Test_EventHandle_doneFailures(t *testing.T) {
 		expectResult campaigncall.Result
 	}{
 		{
-			name: "activeflow deleted",
-			fn: func(h *campaigncallHandler) (*campaigncall.Campaigncall, error) {
-				return h.EventHandleActiveflowDeleted(context.Background(), &campaigncall.Campaigncall{
-					Identity: commonidentity.Identity{ID: id},
-				})
-			},
-			expectResult: campaigncall.ResultSuccess,
-		},
-		{
 			name: "reference call hangup",
 			fn: func(h *campaigncallHandler) (*campaigncall.Campaigncall, error) {
 				return h.EventHandleReferenceCallHungup(

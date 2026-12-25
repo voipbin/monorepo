@@ -74,18 +74,18 @@ func (mr *MockCampaignHandlerMockRecorder) Delete(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockCampaignHandler)(nil).Delete), ctx, id)
 }
 
-// EventHandleActiveflowDeleted mocks base method.
-func (m *MockCampaignHandler) EventHandleActiveflowDeleted(ctx context.Context, campaignID uuid.UUID) error {
+// EventHandleActiveflowFinished mocks base method.
+func (m *MockCampaignHandler) EventHandleActiveflowFinished(ctx context.Context, campaignID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "EventHandleActiveflowDeleted", ctx, campaignID)
+	ret := m.ctrl.Call(m, "EventHandleActiveflowFinished", ctx, campaignID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
-// EventHandleActiveflowDeleted indicates an expected call of EventHandleActiveflowDeleted.
-func (mr *MockCampaignHandlerMockRecorder) EventHandleActiveflowDeleted(ctx, campaignID any) *gomock.Call {
+// EventHandleActiveflowFinished indicates an expected call of EventHandleActiveflowFinished.
+func (mr *MockCampaignHandlerMockRecorder) EventHandleActiveflowFinished(ctx, campaignID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventHandleActiveflowDeleted", reflect.TypeOf((*MockCampaignHandler)(nil).EventHandleActiveflowDeleted), ctx, campaignID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventHandleActiveflowFinished", reflect.TypeOf((*MockCampaignHandler)(nil).EventHandleActiveflowFinished), ctx, campaignID)
 }
 
 // EventHandleReferenceCallHungup mocks base method.

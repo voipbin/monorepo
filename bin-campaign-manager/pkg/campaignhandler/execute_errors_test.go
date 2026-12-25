@@ -264,7 +264,7 @@ func Test_Execute_branches(t *testing.T) {
 				m.campaigncall.EXPECT().Progressing(ctx, ccID).Return(progressed, nil)
 				m.req.EXPECT().FlowV1ActiveflowCreate(ctx, progressed.ActiveflowID, customerID, flowID, activeflow.ReferenceTypeCampaign, ccID, uuid.Nil, nil, "", activeflow.WebhookMethodNone).
 					Return(nil, errors.New("activeflow error"))
-				m.campaigncall.EXPECT().Done(ctx, ccID, campaigncall.ResultFail).Return(nil, nil)
+				m.campaigncall.EXPECT().DoneIfOpen(ctx, progressed, campaigncall.ResultFail).Return(true, nil)
 				expectStopAbort(ctx, m, id)
 			},
 		},
@@ -288,7 +288,7 @@ func Test_Execute_branches(t *testing.T) {
 				m.req.EXPECT().FlowV1ActiveflowCreate(ctx, afID, customerID, flowID, activeflow.ReferenceTypeCampaign, ccID, uuid.Nil, nil, "", activeflow.WebhookMethodNone).
 					Return(&activeflow.Activeflow{Identity: commonidentity.Identity{ID: afID}}, nil)
 				m.req.EXPECT().FlowV1ActiveflowExecute(ctx, afID).Return(errors.New("execute error"))
-				m.campaigncall.EXPECT().Done(ctx, ccID, campaigncall.ResultFail).Return(nil, nil)
+				m.campaigncall.EXPECT().DoneIfOpen(ctx, progressed, campaigncall.ResultFail).Return(true, nil)
 				expectStopAbort(ctx, m, id)
 			},
 		},

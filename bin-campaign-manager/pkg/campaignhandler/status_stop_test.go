@@ -258,25 +258,32 @@ func Test_isStoppable(t *testing.T) {
 	}
 }
 
-// The campaign left run between the check and the write: nothing is published.
-func Test_campaignStopping_notChanged(t *testing.T) {
-	id := uuid.FromStringOrNil("d3000000-0000-4000-8000-000000000001")
+// Test_campaignStopping_stoppedMeanwhile checks that a campaign which was stopped between the stoppable check
+// and the stopping write stays stopped and publishes no stopping webhook.
+func Test_campaignStopping_stoppedMeanwhile(t *testing.T) {
+	mc := gomock.NewController(t)
+
+	mockDB := dbhandler.NewMockDBHandler(mc)
+	// no expectation on the notify handler: nothing may be published
+	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+	h := &campaignHandler{db: mockDB, notifyHandler: mockNotify}
+
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("7a000001-0000-4000-8000-000000000001")
 	running := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusRun}
 	stopped := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusStop}
 
-	mc := gomock.NewController(t)
-	h, m := newExecuteTestHandler(mc)
-	ctx := context.Background()
-
 	gomock.InOrder(
-		m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil),
-		m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, nil),
-		m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil),
+		mockDB.EXPECT().CampaignGet(ctx, id).Return(running, nil),
+		mockDB.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, nil),
+		mockDB.EXPECT().CampaignGet(ctx, id).Return(stopped, nil),
 	)
-	// no webhook is expected
 
 	res, err := h.campaignStopping(ctx, id)
-	if err != nil || res.Status != campaign.StatusStop {
-		t.Errorf("Wrong match. expect: stop, got: %v, err: %v", res, err)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res != stopped {
+		t.Errorf("Wrong match. expect: %v, got: %v", stopped, res)
 	}
 }
