@@ -36,7 +36,7 @@ Statuses: `initiating`, `progressing`, `terminating`, `terminated`.
 
 7. **Timeout removal follows the stored deadline**: `tm_timeout` is set when the timeout is set or changed. The delayed request carries that deadline and deletes only when it still equals the stored one and has passed; a wait longer than 24 days is scheduled again. A `DELETE` published by another service acts at once.
 
-7. **Events published on conference state changes**: Conference created, updated, and deleted events are published to `bin-manager.conference-manager.event` for downstream consumers (e.g., webhook-manager for customer notifications). See [Published Events](#published-events) below.
+8. **Events published on conference state changes**: Conference created, updated, and deleted events are published to `bin-manager.conference-manager.event` for downstream consumers (e.g., webhook-manager for customer notifications). See [Published Events](#published-events) below.
 
 ## Published Events
 

@@ -4,7 +4,6 @@ import (
 	"context"
 	stderrors "errors"
 	"fmt"
-	"strings"
 
 	"github.com/gofrs/uuid"
 
@@ -33,12 +32,8 @@ func addressNotFoundError() error {
 func prepareAddressFields(t commonaddress.Type, fields map[string]any) error {
 	if target, ok := fields["target"].(string); ok {
 		target = normalizeTarget(t, target)
-		if strings.TrimSpace(target) == "" {
-			return cerrors.InvalidArgument(
-				commonoutline.ServiceNameContactManager,
-				"ADDRESS_TARGET_INVALID",
-				"The address target must not be empty.",
-			)
+		if err := validateTarget(target); err != nil {
+			return err
 		}
 		fields["target"] = target
 	}

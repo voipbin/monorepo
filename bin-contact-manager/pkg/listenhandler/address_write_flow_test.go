@@ -612,3 +612,21 @@ func Test_flow_unresolvedWriteBeforeClaim(t *testing.T) {
 		}
 	})
 }
+
+// A target that is empty after normalization is a 400 and writes nothing.
+func Test_flow_emptyTargetIsRejected(t *testing.T) {
+	e := newFlowEnv(t)
+	_, c := e.createContact()
+
+	for _, target := range []string{"", "   "} {
+		wantStatus(t, e.request(sock.RequestMethodPost, "/v1/contact_addresses", map[string]any{
+			"customer_id": e.customerID, "type": "tel", "target": target,
+		}), 400)
+		wantStatus(t, e.request(sock.RequestMethodPost, "/v1/contacts/"+c.ID.String()+"/addresses", map[string]any{
+			"type": "tel", "target": target,
+		}), 400)
+	}
+	if got := e.count("contact_addresses"); got != 0 {
+		t.Errorf("addresses: %d", got)
+	}
+}

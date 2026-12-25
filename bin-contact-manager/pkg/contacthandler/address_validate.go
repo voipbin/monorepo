@@ -2,6 +2,7 @@ package contacthandler
 
 import (
 	stderrors "errors"
+	"strings"
 	"unicode/utf8"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
@@ -24,6 +25,18 @@ func validateAddressFields(values ...string) error {
 				"The address target, name and detail must be at most 255 characters.",
 			)
 		}
+	}
+	return nil
+}
+
+// validateTarget rejects a target that is empty after normalization.
+func validateTarget(target string) error {
+	if strings.TrimSpace(target) == "" {
+		return cerrors.InvalidArgument(
+			commonoutline.ServiceNameContactManager,
+			"ADDRESS_TARGET_INVALID",
+			"The address target must not be empty.",
+		)
 	}
 	return nil
 }

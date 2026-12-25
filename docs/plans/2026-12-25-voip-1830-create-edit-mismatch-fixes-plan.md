@@ -40,7 +40,7 @@ Tests: real dbhandler (SQLite) through contacthandler for: unresolved update and
 
 - OpenAPI: `smart_turn_enabled` on AI create/update, `target` on the service agent address list, 409 responses, primary wording, omitted AI fields, route 400. Regenerate `bin-openapi-manager` then `bin-api-manager`.
 - `server/ais.go`, `servicehandler/ai.go`: pass the two AI fields.
-- `server/campaigns.go`: one helper for the optional IDs (empty or nil: none; unparsable: 400 `INVALID_ID`, the reason the next-campaign route already uses). `server/routes.go`: required IDs.
+- `server/campaigns.go`: one helper for the optional IDs (empty or nil: none; unparsable: 400 `INVALID_ARGUMENT`, the reason the next-campaign route already uses). `server/routes.go`: required IDs.
 - `server/contact_addresses.go`, `service_agents_contact_addresses.go`: read `unresolved`, `target`.
 - `ai-control`: compile check (it calls the handler directly).
 - RST pages that describe the changed behaviors; rebuild `docsdev/build`.

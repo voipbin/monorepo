@@ -3,6 +3,8 @@ package dbhandler
 import (
 	"context"
 	"fmt"
+	"math/rand/v2"
+	"time"
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/gofrs/uuid"
@@ -10,6 +12,14 @@ import (
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
 	"monorepo/bin-contact-manager/models/contact"
+)
+
+// The whole contact is one transaction, so concurrent creates of neighbouring
+// targets deadlock on the gap locks more often than a single address write.
+// The retries wait a random, growing time so that they do not collide again.
+const (
+	contactCreateMaxDeadlockRetries = 10
+	contactCreateRetryStep          = 20 * time.Millisecond
 )
 
 // ContactCreateWithRelations creates a contact with its addresses and tag
@@ -34,13 +44,14 @@ func (h *handler) ContactCreateWithRelations(ctx context.Context, c *contact.Con
 			if repaired[key] {
 				return err
 			}
-			repaired[key] = true
 
 			retry, errRepair := h.attemptStaleRowRepairNewTx(ctx, c.CustomerID, failed.Type, failed.Target, false)
 			if errRepair == nil {
 				if !retry {
 					return err
 				}
+				// marked only after a repair that ran: a deadlocked one is tried again
+				repaired[key] = true
 				continue
 			}
 			err = errRepair
@@ -50,8 +61,11 @@ func (h *handler) ContactCreateWithRelations(ctx context.Context, c *contact.Con
 			return err
 		}
 		deadlocks++
-		if deadlocks >= addressMaxDeadlockRetries {
+		if deadlocks >= contactCreateMaxDeadlockRetries {
 			return fmt.Errorf("could not create the contact: exhausted retries under sustained deadlock. err: %w", err)
+		}
+		if errWait := waitRetry(ctx, deadlocks); errWait != nil {
+			return errWait
 		}
 	}
 
@@ -59,6 +73,18 @@ func (h *handler) ContactCreateWithRelations(ctx context.Context, c *contact.Con
 	_ = h.contactUpdateToCache(ctx, c.ID)
 
 	return nil
+}
+
+// waitRetry waits a random time that grows with the number of the attempt.
+func waitRetry(ctx context.Context, attempt int) error {
+	wait := time.Duration(1+rand.Int64N(int64(contactCreateRetryStep))) * time.Duration(attempt) //nolint:gosec // jitter only, not a secret
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(wait):
+		return nil
+	}
 }
 
 // contactCreateAttempt runs one transaction. On an address failure it also

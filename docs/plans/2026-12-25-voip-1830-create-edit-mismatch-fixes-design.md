@@ -21,6 +21,8 @@ Server behavior matches what create and edit requests say, for contact addresses
 
 The reset of the previous primary moves into the transaction that writes the row: `AddressCreateTx` resets before it inserts a primary row that has a contact. `AddressUpdate` already resets inside its transaction. `AddAddress`, `UpdateAddress` and `Create` no longer call `AddressResetPrimary` themselves. A failed write keeps the previous primary.
 
+A contact create is one transaction, so concurrent creates of neighbouring targets can deadlock on gap locks. It retries up to 10 times with a random, growing wait, unlike the 3 immediate retries of a single address write.
+
 ### 1.4 Atomic contact create
 
 New `dbhandler.ContactCreateWithRelations(ctx, contact, addresses, tagIDs)` writes the contact, its addresses (with ownership periods) and its tag assignments in one transaction. Duplicate tag IDs are written once.

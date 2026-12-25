@@ -299,6 +299,9 @@ func (h *contactHandler) AddAddress(ctx context.Context, contactID uuid.UUID, a 
 	a.CustomerID = c.CustomerID
 	a.ContactID = contactID
 	a.Target = normalizeTarget(a.Type, a.Target)
+	if err := validateTarget(a.Target); err != nil {
+		return nil, err
+	}
 	if err := validateAddressFields(a.Target, a.Name, a.Detail); err != nil {
 		return nil, err
 	}
@@ -407,6 +410,9 @@ func (h *contactHandler) CreateUnresolvedAddress(ctx context.Context, customerID
 	a.CustomerID = customerID
 	a.ContactID = uuid.Nil // explicit: unresolved
 	a.Target = normalizeTarget(a.Type, a.Target)
+	if err := validateTarget(a.Target); err != nil {
+		return nil, err
+	}
 	if err := validateAddressFields(a.Target, a.Name, a.Detail); err != nil {
 		return nil, err
 	}
