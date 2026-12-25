@@ -165,7 +165,7 @@ The size of the table was checked separately. Measured on scratch containers wit
 
 A migration that fails or is killed leaves the version dirty (for the upgrade: version 2). Then neither the previous nor the new image starts (`Dirty database version 2. Fix and force version.`). To recover:
 
-1. Make sure the `ALTER TABLE` is no longer running (`SHOW PROCESSLIST`). Forcing a version while it runs leads to another failed start.
+1. Stop the restarting container, and make sure the `ALTER TABLE` is no longer running (`SHOW PROCESSLIST`). While it runs, the column does not exist yet, and `migrate force` fails with `can't acquire lock`.
 2. Check whether `conference_conferences.tm_timeout` exists.
 3. Run `conference-control migrate force 2` if it exists, or `conference-control migrate force 1` if it does not. Then start the service. The `DATABASE_DSN` environment variable gives the database.
 
