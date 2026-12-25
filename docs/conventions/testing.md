@@ -368,6 +368,33 @@ Naming rules for new test files:
 
 Existing files do not need to be renamed to match. CI does not check file names, so check them in review.
 
+### Coverage
+
+The target for every Go module in this repository is at least 95% statement coverage of its hand-written code. The target is per module, not an average over the repository. Modules that are still below it are raised over time.
+
+A pull request that changes Go code or `testdata/` must meet both checks:
+
+- At least 95% of the changed coverable lines are executed by the tests.
+- A module at 95% or higher, or a new module, stays at 95% or higher. A module still below 95% must not get worse: its percentage does not drop, or its number of uncovered statements does not grow.
+
+Generated code (`gens/`, `mock_*.go`, `*.pb.go`, files with a `Code generated ... DO NOT EDIT` header) and test helpers (`testhelper/`, `logtest/`, `*_testhook.go`) are not counted. A package counts only its own tests.
+
+Commit your changes, then run the check from the repository root:
+
+```bash
+git fetch origin main
+
+# Both checks, against origin/main
+python3 scripts/go-coverage.py
+
+# Total of one module
+python3 scripts/go-coverage.py --module bin-<service-name>
+```
+
+The `total:` line of `go tool cover -func` includes generated code, so do not compare it with this rule.
+
+Write tests that verify behavior. A test that runs a line without checking a result does not satisfy the rule in review. If no test can reach a changed line, say so in the pull request and ask a maintainer for an exception. CI does not run this check.
+
 ### Running Tests
 
 ```bash

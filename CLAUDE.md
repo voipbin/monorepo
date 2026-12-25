@@ -55,6 +55,8 @@ The full verification workflow consists of 5 steps that MUST all be run:
 
 **IMPORTANT: Vendor directories are NOT committed to git.** The `.gitignore` excludes `vendor/`. Do NOT use `git add -f` for vendor files. Each service's Dockerfile runs `go mod vendor` during Docker build to regenerate dependencies. The local `go mod vendor` step is only for local development and testing.
 
+**Coverage:** The target for every Go module is 95% coverage of hand-written code. Check a change with `python3 scripts/go-coverage.py` before opening a PR. → Detail: [docs/conventions/testing.md](docs/conventions/testing.md#coverage)
+
 → Detail: [docs/workflows/verification-workflows.md](docs/workflows/verification-workflows.md), [docs/workflows/special-cases.md](docs/workflows/special-cases.md)
 
 ## CRITICAL: Worktrees
