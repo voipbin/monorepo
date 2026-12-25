@@ -103,7 +103,7 @@ Three conditional updates. Each returns whether its own update changed a row (`R
 
 ### 7.2 Campaigncall (`pkg/campaigncallhandler`)
 
-- `DoneIfOpen(ctx, cc, result)`: conditional finish. Used by the two event handlers and by the two activeflow failure paths of `executeFlow`.
+- `DoneIfOpen(ctx, cc, result) (changed bool, err error)`: conditional finish. `changed` stays true when the winner's later step fails, so a winner is never taken for a loser. The two event handlers return only an error. Used by the two event handlers and by the two activeflow failure paths of `executeFlow`.
 - `EventHandleActiveflowDeleted(ctx, cc)`: `DoneIfOpen(success)`.
 - `EventHandleActiveflowEnded(ctx, cc, executed)`: `DoneIfOpen(success)`; if that changed nothing and `executed` is true, try the fail to success correction. It does not look at the status it read before, so a failure recorded after the read is corrected too.
 - The winner runs, in this order: outdial target update with `cc.OutdialTargetID`, done metric, re-read, webhook. A target update error does not skip the metric and the webhook; it is returned after them, as in `Done()`.
@@ -120,9 +120,12 @@ Three conditional updates. Each returns whether its own update changed a row (`R
 - The updated handler drops the event before any query unless `status=ended` and `reference_type=campaign`.
 - Both activeflow handlers: look up by activeflow id, return for a non-`flow` campaigncall, finish it, then run the campaign stop check even if finishing failed.
 
+Mocks of `dbhandler`, `campaigncallhandler` and `campaignhandler` are regenerated with `go generate`.
+
 ### 7.5 Tests
 
-- The new subscription and dispatch tests fail on the code before this change (RED).
+- RED on the code before this change, using only symbols that exist there: an ended `activeflow_updated` event given to `processEvent` must look up the campaigncall, and the binding golden list.
+- Existing tests that change their expectations: subscribehandler (done campaigncall, method name, pattern count), campaignhandler (`stopping` write, `executeFlow` failure paths, method name), campaigncallhandler (deleted event order).
 - dbhandler (sqlite): each condition, the second call, the cached row.
 - campaigncallhandler: winner side effects, loser has none, target error still publishes, failed re-read still updates the target, correction only with `executed`.
 - campaignhandler: no `stopping` webhook when nothing changed; failure paths of `executeFlow`.
