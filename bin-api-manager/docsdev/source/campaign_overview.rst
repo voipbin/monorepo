@@ -149,6 +149,52 @@ The campaign dialer processes targets according to the outplan strategy.
     +-------------------+
 
 
+Refused Dials
+-------------
+A dial can be refused before any call is placed. What happens next depends on whether the reason concerns only that destination or every dial of the campaign.
+
++----------------------------------------------+---------------------------------------------------------------+
+| Reason of the refusal                        | What the campaign does                                        |
++==============================================+===============================================================+
+| ``DESTINATION_NOT_WHITELISTED``              | Only this target fails. The campaign goes on with the next    |
+|                                              | target.                                                       |
++----------------------------------------------+---------------------------------------------------------------+
+| ``NO_ROUTE_AVAILABLE``                       | Only this target fails. The campaign goes on with the next    |
+|                                              | target.                                                       |
++----------------------------------------------+---------------------------------------------------------------+
+| Destination type other than ``sip`` or       | Only this target fails. The campaign goes on with the next    |
+| ``tel`` in a ``call`` campaign               | target.                                                       |
++----------------------------------------------+---------------------------------------------------------------+
+| Anything else, for example insufficient      | The campaign stops dialing. Its status becomes ``stop``, or   |
+| balance, identity verification required,     | ``stopping`` while calls are still in progress. Fix the cause |
+| customer not active, a source number         | and set the status to ``run`` again.                          |
+| problem, or a temporary system error         |                                                               |
++----------------------------------------------+---------------------------------------------------------------+
+
+A refused dial creates a campaigncall with result ``fail`` and counts as one try. The target is retried with the interval and the retry count of the outplan, and is not dialed again once the count is used up.
+
+.. note:: **AI Implementation Hint**
+
+   Because a refused target no longer stops the campaign, a campaign dials every remaining target of the outdial. Check the outdial before you start the campaign: each dial is chargeable.
+
+
+Calls Whose End Was Not Received
+--------------------------------
+The result of a campaigncall normally follows from the end of its call or activeflow. If that signal is missed, the platform checks the call or activeflow periodically and finishes the campaigncall, usually within about 15 minutes:
+
+- The call has ended: the result follows from its hangup reason, as usual.
+- The activeflow has ended or was deleted: the result is ``success``.
+- The call or activeflow does not exist: the result is ``fail``.
+- The call or activeflow is still running: nothing changes.
+
+A campaign in ``stopping`` status changes to ``stop`` once no campaigncall is in progress.
+
+
+Deleting the Outdial of a Campaign
+----------------------------------
+Targets of a deleted outdial are not dialed any more. Calls that are already in progress are not hung up. A campaign with ``end_handle`` set to ``stop`` then stops after its calls have ended. A campaign with ``end_handle`` set to ``continue`` stays in ``run`` status without dialing until you stop it.
+
+
 5W1H Framework
 --------------
 The campaign system follows the 5W1H principle for clarity.
@@ -349,6 +395,10 @@ Troubleshooting
 +===========================+================================================+
 | Campaign not dialing      | Check status is "run"; verify outdial has      |
 |                           | targets; check outplan timing settings         |
++---------------------------+------------------------------------------------+
+| Campaign stopped before   | The dial was refused for a reason that concerns|
+| all targets were dialed   | every target (see Refused Dials). Check the    |
+|                           | balance, account state and source number       |
 +---------------------------+------------------------------------------------+
 | Low answer rate           | Review calling times; check source number      |
 |                           | reputation; verify target number quality       |

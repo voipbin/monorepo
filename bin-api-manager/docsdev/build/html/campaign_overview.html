@@ -815,6 +815,63 @@
 </pre></div>
 </div>
 </section>
+<section id="refused-dials">
+<h2>Refused Dials<a class="headerlink" href="#refused-dials" title="Link to this heading">¶</a></h2>
+<p>A dial can be refused before any call is placed. What happens next depends on whether the reason concerns only that destination or every dial of the campaign.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Reason of the refusal</p></th>
+<th class="head"><p>What the campaign does</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DESTINATION_NOT_WHITELISTED</span></code></p></td>
+<td><p>Only this target fails. The campaign goes on with the next
+target.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">NO_ROUTE_AVAILABLE</span></code></p></td>
+<td><p>Only this target fails. The campaign goes on with the next
+target.</p></td>
+</tr>
+<tr class="row-even"><td><p>Destination type other than <code class="docutils literal notranslate"><span class="pre">sip</span></code> or
+<code class="docutils literal notranslate"><span class="pre">tel</span></code> in a <code class="docutils literal notranslate"><span class="pre">call</span></code> campaign</p></td>
+<td><p>Only this target fails. The campaign goes on with the next
+target.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Anything else, for example insufficient
+balance, identity verification required,
+customer not active, a source number
+problem, or a temporary system error</p></td>
+<td><p>The campaign stops dialing. Its status becomes <code class="docutils literal notranslate"><span class="pre">stop</span></code>, or
+<code class="docutils literal notranslate"><span class="pre">stopping</span></code> while calls are still in progress. Fix the cause
+and set the status to <code class="docutils literal notranslate"><span class="pre">run</span></code> again.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A refused dial creates a campaigncall with result <code class="docutils literal notranslate"><span class="pre">fail</span></code> and counts as one try. The target is retried with the interval and the retry count of the outplan, and is not dialed again once the count is used up.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p>Because a refused target no longer stops the campaign, a campaign dials every remaining target of the outdial. Check the outdial before you start the campaign: each dial is chargeable.</p>
+</div>
+</section>
+<section id="calls-whose-end-was-not-received">
+<h2>Calls Whose End Was Not Received<a class="headerlink" href="#calls-whose-end-was-not-received" title="Link to this heading">¶</a></h2>
+<p>The result of a campaigncall normally follows from the end of its call or activeflow. If that signal is missed, the platform checks the call or activeflow periodically and finishes the campaigncall, usually within about 15 minutes:</p>
+<ul class="simple">
+<li><p>The call has ended: the result follows from its hangup reason, as usual.</p></li>
+<li><p>The activeflow has ended or was deleted: the result is <code class="docutils literal notranslate"><span class="pre">success</span></code>.</p></li>
+<li><p>The call or activeflow does not exist: the result is <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p></li>
+<li><p>The call or activeflow is still running: nothing changes.</p></li>
+</ul>
+<p>A campaign in <code class="docutils literal notranslate"><span class="pre">stopping</span></code> status changes to <code class="docutils literal notranslate"><span class="pre">stop</span></code> once no campaigncall is in progress.</p>
+</section>
+<section id="deleting-the-outdial-of-a-campaign">
+<h2>Deleting the Outdial of a Campaign<a class="headerlink" href="#deleting-the-outdial-of-a-campaign" title="Link to this heading">¶</a></h2>
+<p>Targets of a deleted outdial are not dialed any more. Calls that are already in progress are not hung up. A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">stop</span></code> then stops after its calls have ended. A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">continue</span></code> stays in <code class="docutils literal notranslate"><span class="pre">run</span></code> status without dialing until you stop it.</p>
+</section>
 <section id="w1h-framework">
 <h2>5W1H Framework<a class="headerlink" href="#w1h-framework" title="Link to this heading">¶</a></h2>
 <p>The campaign system follows the 5W1H principle for clarity.</p>
@@ -1008,11 +1065,17 @@
 <td><p>Check status is “run”; verify outdial has
 targets; check outplan timing settings</p></td>
 </tr>
-<tr class="row-odd"><td><p>Low answer rate</p></td>
+<tr class="row-odd"><td><p>Campaign stopped before
+all targets were dialed</p></td>
+<td><p>The dial was refused for a reason that concerns
+every target (see Refused Dials). Check the
+balance, account state and source number</p></td>
+</tr>
+<tr class="row-even"><td><p>Low answer rate</p></td>
 <td><p>Review calling times; check source number
 reputation; verify target number quality</p></td>
 </tr>
-<tr class="row-even"><td><p>High abandon rate</p></td>
+<tr class="row-odd"><td><p>High abandon rate</p></td>
 <td><p>Add more agents to queue; reduce dial rate;
 check flow execution time</p></td>
 </tr>
@@ -1134,6 +1197,9 @@ interval settings</p></td>
 <li><a class="reference internal" href="#how-campaigns-work">How Campaigns Work</a></li>
 <li><a class="reference internal" href="#campaign-lifecycle">Campaign Lifecycle</a></li>
 <li><a class="reference internal" href="#dialing-process">Dialing Process</a></li>
+<li><a class="reference internal" href="#refused-dials">Refused Dials</a></li>
+<li><a class="reference internal" href="#calls-whose-end-was-not-received">Calls Whose End Was Not Received</a></li>
+<li><a class="reference internal" href="#deleting-the-outdial-of-a-campaign">Deleting the Outdial of a Campaign</a></li>
 <li><a class="reference internal" href="#w1h-framework">5W1H Framework</a></li>
 <li><a class="reference internal" href="#creating-a-campaign">Creating a Campaign</a></li>
 <li><a class="reference internal" href="#campaign-types">Campaign Types</a></li>

@@ -146,6 +146,12 @@ fail        The campaigncall ended unsuccessfully. The outdialtarget's status is
 
    Only a ``normal`` call hangup reason maps to ``success``. All other hangup reasons (busy, no_answer, failed, etc.) map to ``fail``. A ``fail`` result triggers a retry if the outdialtarget has not exceeded its ``max_try_count`` for the current destination index.
 
+A campaigncall without a call also gets a result:
+
+- The dial was refused: ``fail``. See :ref:`Campaign Overview <campaign-overview>` for which refusals stop the campaign.
+- The referenced call or activeflow does not exist: ``fail``.
+- The campaign type is ``flow`` and the activeflow has ended or was deleted: ``success``.
+
 The call hangup reason - result mapping table.
 
 ================== ============

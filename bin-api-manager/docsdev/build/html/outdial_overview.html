@@ -812,6 +812,10 @@
 </pre></div>
 </div>
 </section>
+<section id="deleting-an-outdial">
+<h2>Deleting an Outdial<a class="headerlink" href="#deleting-an-outdial" title="Link to this heading">¶</a></h2>
+<p>Deleting an outdial stops further dialing of its targets, also for campaigns that are running. Calls that are already in progress are not hung up. See <a class="reference internal" href="campaign_overview.html#campaign-overview"><span class="std std-ref">Campaign Overview</span></a> for what the campaign does afterwards.</p>
+</section>
 <section id="retry-mechanism">
 <h2>Retry Mechanism<a class="headerlink" href="#retry-mechanism" title="Link to this heading">¶</a></h2>
 <p>Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (<code class="docutils literal notranslate"><span class="pre">destination_0</span></code> through <code class="docutils literal notranslate"><span class="pre">destination_4</span></code>), each with its own try count (<code class="docutils literal notranslate"><span class="pre">try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">try_count_4</span></code>). The maximum retries per destination are controlled by the <a class="reference internal" href="outplan_overview.html#outplan-overview"><span class="std std-ref">Outplan</span></a> (<code class="docutils literal notranslate"><span class="pre">max_try_count_0</span></code> through <code class="docutils literal notranslate"><span class="pre">max_try_count_4</span></code>).</p>
@@ -1131,6 +1135,7 @@ for import errors</p></td>
 <li><a class="reference internal" href="#how-outdials-work">How Outdials Work</a></li>
 <li><a class="reference internal" href="#target-lifecycle">Target Lifecycle</a></li>
 <li><a class="reference internal" href="#managing-outdials">Managing Outdials</a></li>
+<li><a class="reference internal" href="#deleting-an-outdial">Deleting an Outdial</a></li>
 <li><a class="reference internal" href="#retry-mechanism">Retry Mechanism</a></li>
 <li><a class="reference internal" href="#target-types">Target Types</a></li>
 <li><a class="reference internal" href="#common-scenarios">Common Scenarios</a></li>

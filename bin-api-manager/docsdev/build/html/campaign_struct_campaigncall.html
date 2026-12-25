@@ -836,6 +836,12 @@
 <p><strong>AI Implementation Hint</strong></p>
 <p>Only a <code class="docutils literal notranslate"><span class="pre">normal</span></code> call hangup reason maps to <code class="docutils literal notranslate"><span class="pre">success</span></code>. All other hangup reasons (busy, no_answer, failed, etc.) map to <code class="docutils literal notranslate"><span class="pre">fail</span></code>. A <code class="docutils literal notranslate"><span class="pre">fail</span></code> result triggers a retry if the outdialtarget has not exceeded its <code class="docutils literal notranslate"><span class="pre">max_try_count</span></code> for the current destination index.</p>
 </div>
+<p>A campaigncall without a call also gets a result:</p>
+<ul class="simple">
+<li><p>The dial was refused: <code class="docutils literal notranslate"><span class="pre">fail</span></code>. See <a class="reference internal" href="campaign_overview.html#campaign-overview"><span class="std std-ref">Campaign Overview</span></a> for which refusals stop the campaign.</p></li>
+<li><p>The referenced call or activeflow does not exist: <code class="docutils literal notranslate"><span class="pre">fail</span></code>.</p></li>
+<li><p>The campaign type is <code class="docutils literal notranslate"><span class="pre">flow</span></code> and the activeflow has ended or was deleted: <code class="docutils literal notranslate"><span class="pre">success</span></code>.</p></li>
+</ul>
 <p>The call hangup reason - result mapping table.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
