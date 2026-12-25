@@ -15,10 +15,11 @@ func Test_topicPatterns_Golden(t *testing.T) {
 	expectedPatterns := []string{
 		"call-manager.call.*.hangup",
 		"flow-manager.activeflow.*.deleted",
+		"flow-manager.activeflow.*.updated",
 	}
 
-	if len(topicPatterns) != 2 {
-		t.Fatalf("topicPatterns count mismatch. expected: 2, got: %d (%v)", len(topicPatterns), topicPatterns)
+	if len(topicPatterns) != 3 {
+		t.Fatalf("topicPatterns count mismatch. expected: 3, got: %d (%v)", len(topicPatterns), topicPatterns)
 	}
 
 	for i, expected := range expectedPatterns {

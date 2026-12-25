@@ -66,6 +66,7 @@ type DBHandler interface {
 	CampaignUpdateResourceInfo(ctx context.Context, id, outplanID, outdialID, queueID, nextCampaignID uuid.UUID) error
 	CampaignUpdateNextCampaignID(ctx context.Context, id, nextCampaignID uuid.UUID) error
 	CampaignUpdateStatus(ctx context.Context, id uuid.UUID, status campaign.Status) error
+	CampaignUpdateStatusStopping(ctx context.Context, id uuid.UUID) (bool, error)
 	CampaignUpdateStatusAndExecute(ctx context.Context, id uuid.UUID, status campaign.Status, execute campaign.Execute) error
 	CampaignUpdateExecute(ctx context.Context, id uuid.UUID, execute campaign.Execute) error
 	CampaignUpdateServiceLevel(ctx context.Context, id uuid.UUID, serviceLevel int) error
@@ -87,6 +88,8 @@ type DBHandler interface {
 	CampaigncallUpdate(ctx context.Context, id uuid.UUID, fields map[campaigncall.Field]any) error
 	CampaigncallUpdateStatus(ctx context.Context, id uuid.UUID, status campaigncall.Status) error
 	CampaigncallUpdateStatusAndResult(ctx context.Context, id uuid.UUID, status campaigncall.Status, result campaigncall.Result) error
+	CampaigncallUpdateStatusDone(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error)
+	CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID) (bool, error)
 }
 
 // handler database handler

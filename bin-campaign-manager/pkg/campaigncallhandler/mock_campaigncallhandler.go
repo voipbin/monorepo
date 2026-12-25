@@ -89,19 +89,47 @@ func (mr *MockCampaigncallHandlerMockRecorder) Done(ctx, id, result any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Done", reflect.TypeOf((*MockCampaigncallHandler)(nil).Done), ctx, id, result)
 }
 
-// EventHandleActiveflowDeleted mocks base method.
-func (m *MockCampaigncallHandler) EventHandleActiveflowDeleted(ctx context.Context, cc *campaigncall.Campaigncall) (*campaigncall.Campaigncall, error) {
+// DoneIfOpen mocks base method.
+func (m *MockCampaigncallHandler) DoneIfOpen(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "EventHandleActiveflowDeleted", ctx, cc)
-	ret0, _ := ret[0].(*campaigncall.Campaigncall)
+	ret := m.ctrl.Call(m, "DoneIfOpen", ctx, cc, result)
+	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
+}
+
+// DoneIfOpen indicates an expected call of DoneIfOpen.
+func (mr *MockCampaigncallHandlerMockRecorder) DoneIfOpen(ctx, cc, result any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DoneIfOpen", reflect.TypeOf((*MockCampaigncallHandler)(nil).DoneIfOpen), ctx, cc, result)
+}
+
+// EventHandleActiveflowDeleted mocks base method.
+func (m *MockCampaigncallHandler) EventHandleActiveflowDeleted(ctx context.Context, cc *campaigncall.Campaigncall) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EventHandleActiveflowDeleted", ctx, cc)
+	ret0, _ := ret[0].(error)
+	return ret0
 }
 
 // EventHandleActiveflowDeleted indicates an expected call of EventHandleActiveflowDeleted.
 func (mr *MockCampaigncallHandlerMockRecorder) EventHandleActiveflowDeleted(ctx, cc any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventHandleActiveflowDeleted", reflect.TypeOf((*MockCampaigncallHandler)(nil).EventHandleActiveflowDeleted), ctx, cc)
+}
+
+// EventHandleActiveflowEnded mocks base method.
+func (m *MockCampaigncallHandler) EventHandleActiveflowEnded(ctx context.Context, cc *campaigncall.Campaigncall, executed bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EventHandleActiveflowEnded", ctx, cc, executed)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// EventHandleActiveflowEnded indicates an expected call of EventHandleActiveflowEnded.
+func (mr *MockCampaigncallHandlerMockRecorder) EventHandleActiveflowEnded(ctx, cc, executed any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventHandleActiveflowEnded", reflect.TypeOf((*MockCampaigncallHandler)(nil).EventHandleActiveflowEnded), ctx, cc, executed)
 }
 
 // EventHandleReferenceCallHungup mocks base method.

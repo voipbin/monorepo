@@ -399,6 +399,66 @@ func (h *handler) CampaigncallUpdateStatusAndResult(ctx context.Context, id uuid
 	return h.CampaigncallUpdate(ctx, id, fields)
 }
 
+// CampaigncallUpdateStatusDone marks an open campaigncall done with the given result.
+// It returns false when the campaigncall was already done. Only one concurrent caller gets true.
+func (h *handler) CampaigncallUpdateStatusDone(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error) {
+	fields := map[campaigncall.Field]any{
+		campaigncall.FieldStatus: campaigncall.StatusDone,
+		campaigncall.FieldResult: result,
+	}
+
+	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.NotEq{string(campaigncall.FieldStatus): campaigncall.StatusDone})
+}
+
+// CampaigncallUpdateResultSuccess corrects a done campaigncall's failed result to success.
+// It returns false when the campaigncall is not done with the fail result.
+func (h *handler) CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID) (bool, error) {
+	fields := map[campaigncall.Field]any{
+		campaigncall.FieldResult: campaigncall.ResultSuccess,
+	}
+
+	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.Eq{
+		string(campaigncall.FieldStatus): campaigncall.StatusDone,
+		string(campaigncall.FieldResult): campaigncall.ResultFail,
+	})
+}
+
+// campaigncallUpdateIf updates the campaigncall only when it matches the condition, and reports whether it did.
+func (h *handler) campaigncallUpdateIf(ctx context.Context, id uuid.UUID, fields map[campaigncall.Field]any, condition squirrel.Sqlizer) (bool, error) {
+	fields[campaigncall.FieldTMUpdate] = h.util.TimeNow()
+
+	tmpFields, err := commondatabasehandler.PrepareFields(fields)
+	if err != nil {
+		return false, fmt.Errorf("campaigncallUpdateIf: prepare fields failed: %w", err)
+	}
+
+	sqlStr, args, err := squirrel.Update(campaigncallsTable).
+		SetMap(tmpFields).
+		Where(squirrel.Eq{string(campaigncall.FieldID): id.Bytes()}).
+		Where(condition).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("campaigncallUpdateIf: build SQL failed: %w", err)
+	}
+
+	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	if err != nil {
+		return false, fmt.Errorf("campaigncallUpdateIf: exec failed: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("campaigncallUpdateIf: rows affected failed: %w", err)
+	}
+	if rows == 0 {
+		return false, nil
+	}
+
+	_ = h.campaigncallUpdateToCache(ctx, id)
+	return true, nil
+}
+
 // CampaigncallDelete deletes the given campaigncall
 func (h *handler) CampaigncallDelete(ctx context.Context, id uuid.UUID) error {
 	ts := h.util.TimeNow()

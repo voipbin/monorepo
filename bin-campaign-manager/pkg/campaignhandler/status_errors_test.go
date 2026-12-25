@@ -54,7 +54,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				// campaignStopping
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStopping).Return(nil)
+				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(true, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
 				m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, campaign.EventTypeCampaignStatusStopping, stopping)
 			},
@@ -75,7 +75,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStopping).Return(stderrors.New("update error"))
+				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, stderrors.New("update error"))
 			},
 			expectErr: "update error",
 		},
@@ -85,7 +85,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStopping).Return(nil)
+				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(true, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
 			},
 			expectErr: "read error",

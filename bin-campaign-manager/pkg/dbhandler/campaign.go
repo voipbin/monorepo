@@ -405,6 +405,44 @@ func (h *handler) CampaignUpdateStatus(ctx context.Context, id uuid.UUID, status
 	return h.CampaignUpdate(ctx, id, fields)
 }
 
+// CampaignUpdateStatusStopping updates a running campaign's status to stopping.
+// It returns false when the campaign was not running, so a stop written in the meantime is kept.
+// The cache is refreshed in both cases.
+func (h *handler) CampaignUpdateStatusStopping(ctx context.Context, id uuid.UUID) (bool, error) {
+	fields := map[campaign.Field]any{
+		campaign.FieldStatus:   campaign.StatusStopping,
+		campaign.FieldTMUpdate: h.util.TimeNow(),
+	}
+
+	tmpFields, err := commondatabasehandler.PrepareFields(fields)
+	if err != nil {
+		return false, fmt.Errorf("CampaignUpdateStatusStopping: prepare fields failed: %w", err)
+	}
+
+	sqlStr, args, err := squirrel.Update(campaignsTable).
+		SetMap(tmpFields).
+		Where(squirrel.Eq{string(campaign.FieldID): id.Bytes()}).
+		Where(squirrel.Eq{string(campaign.FieldStatus): campaign.StatusRun}).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("CampaignUpdateStatusStopping: build SQL failed: %w", err)
+	}
+
+	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	if err != nil {
+		return false, fmt.Errorf("CampaignUpdateStatusStopping: exec failed: %w", err)
+	}
+
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("CampaignUpdateStatusStopping: rows affected failed: %w", err)
+	}
+
+	_ = h.campaignUpdateToCache(ctx, id)
+	return rows > 0, nil
+}
+
 // CampaignUpdateStatusAndExecute updates campaign's status and execute.
 func (h *handler) CampaignUpdateStatusAndExecute(ctx context.Context, id uuid.UUID, status campaign.Status, execute campaign.Execute) error {
 	fields := map[campaign.Field]any{

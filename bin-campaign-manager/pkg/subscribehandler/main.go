@@ -36,6 +36,7 @@ const (
 var topicPatterns = []string{
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameCallManager), cmcall.EventTypeCallHangup),
 	eventtopic.PatternForEventType(string(commonoutline.ServiceNameFlowManager), fmactiveflow.EventTypeActiveflowDeleted),
+	eventtopic.PatternForEventType(string(commonoutline.ServiceNameFlowManager), fmactiveflow.EventTypeActiveflowUpdated),
 }
 
 // SubscribeHandler interface
@@ -161,6 +162,9 @@ func (h *subscribeHandler) processEvent(m *sock.Event) {
 	// activeflow
 	case m.Publisher == publisherFlowManager && (m.Type == string(fmactiveflow.EventTypeActiveflowDeleted)):
 		err = h.processEventFMActiveflowDeleted(ctx, m)
+
+	case m.Publisher == publisherFlowManager && (m.Type == string(fmactiveflow.EventTypeActiveflowUpdated)):
+		err = h.processEventFMActiveflowUpdated(ctx, m)
 
 	/////////////////////////////////////////////////////////////////////////////////////////////////
 	// No handler found
