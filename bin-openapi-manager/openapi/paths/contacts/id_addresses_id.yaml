@@ -41,7 +41,7 @@ put:
               example: "Primary contact number"
             is_primary:
               type: boolean
-              description: Whether this is the primary address for the given type.
+              description: Whether this is the primary address of the contact. A contact has one primary address across all types.
               example: true
   responses:
     '200':
@@ -58,6 +58,8 @@ put:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
     '500':
       $ref: '#/components/responses/InternalError'
 

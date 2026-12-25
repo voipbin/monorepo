@@ -37,7 +37,7 @@ func Test_ContactV1ContactAddressWrappers(t *testing.T) {
 		{
 			name:           "list_with_all_filters",
 			queue:          contactQueue,
-			expectURI:      "/v1/contact_addresses?customer_id=2b4d6f80-1a3c-4e57-9b81-0d2f4a6c8e13&contact_id=4d6f8a02-3c5e-4a79-8d03-2f4a6c8e0b35&type=tel&target=+15550100&page_token=token-1&page_size=20",
+			expectURI:      "/v1/contact_addresses?customer_id=2b4d6f80-1a3c-4e57-9b81-0d2f4a6c8e13&contact_id=4d6f8a02-3c5e-4a79-8d03-2f4a6c8e0b35&type=tel&target=%2B15550100&page_token=token-1&page_size=20",
 			expectMethod:   sock.RequestMethodGet,
 			expectDataType: ContentTypeNone,
 			responseData:   `{"result":[` + addressResponse + `]}`,

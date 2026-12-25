@@ -54,6 +54,8 @@ func (h *serviceHandler) AICreate(
 	toolNames []amtool.ToolName,
 	mcpServerIDs *[]uuid.UUID,
 	autoAICallAuditEnabled bool,
+	vadConfig *amai.VADConfig,
+	smartTurnEnabled bool,
 ) (*amai.WebhookMessage, error) {
 	if a.IsDirect() {
 		return nil, serviceerrors.ErrDirectAccessNotSupported
@@ -117,6 +119,8 @@ func (h *serviceHandler) AICreate(
 		toolNames,
 		mcpServerIDs,
 		autoAICallAuditEnabled,
+		vadConfig,
+		smartTurnEnabled,
 	)
 	if err != nil {
 		log.Errorf("Could not create a new ai. err: %v", err)
@@ -393,6 +397,8 @@ func (h *serviceHandler) AIUpdate(
 	toolNames []amtool.ToolName,
 	mcpServerIDs *[]uuid.UUID,
 	autoAICallAuditEnabled bool,
+	vadConfig *amai.VADConfig,
+	smartTurnEnabled bool,
 ) (*amai.WebhookMessage, error) {
 	if a.IsDirect() {
 		return nil, serviceerrors.ErrDirectAccessNotSupported
@@ -464,6 +470,8 @@ func (h *serviceHandler) AIUpdate(
 		toolNames,
 		mcpServerIDs,
 		autoAICallAuditEnabled,
+		vadConfig,
+		smartTurnEnabled,
 	)
 	if err != nil {
 		log.Errorf("Could not update the ai. err: %v", err)

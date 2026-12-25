@@ -172,6 +172,21 @@ func (mr *MockDBHandlerMockRecorder) ConferenceGetByConfbridgeID(ctx, confbridge
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConferenceGetByConfbridgeID", reflect.TypeOf((*MockDBHandler)(nil).ConferenceGetByConfbridgeID), ctx, confbridgeID)
 }
 
+// ConferenceGetFromDB mocks base method.
+func (m *MockDBHandler) ConferenceGetFromDB(ctx context.Context, id uuid.UUID) (*conference.Conference, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConferenceGetFromDB", ctx, id)
+	ret0, _ := ret[0].(*conference.Conference)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConferenceGetFromDB indicates an expected call of ConferenceGetFromDB.
+func (mr *MockDBHandlerMockRecorder) ConferenceGetFromDB(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConferenceGetFromDB", reflect.TypeOf((*MockDBHandler)(nil).ConferenceGetFromDB), ctx, id)
+}
+
 // ConferenceList mocks base method.
 func (m *MockDBHandler) ConferenceList(ctx context.Context, size uint64, token string, filters map[conference.Field]any) ([]*conference.Conference, error) {
 	m.ctrl.T.Helper()

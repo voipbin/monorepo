@@ -8,8 +8,6 @@ import (
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
 
-	commonaddress "monorepo/bin-common-handler/models/address"
-
 	"monorepo/bin-contact-manager/models/contact"
 	"monorepo/bin-contact-manager/pkg/addresshandler"
 	"monorepo/bin-contact-manager/pkg/contacthandler"
@@ -55,29 +53,25 @@ func Test_processRequest_ContactAddressesID_Routing(t *testing.T) {
 			expectCode: 200,
 		},
 		{
-			name: "PUT /contact_addresses/{id}?contact_id=... routes correctly",
+			name: "PUT /contact_addresses/{id}?customer_id=... routes correctly",
 			request: &sock.Request{
-				URI:    "/v1/contact_addresses/" + addressID.String() + "?contact_id=" + contactID.String(),
+				URI:    "/v1/contact_addresses/" + addressID.String() + "?customer_id=" + customerID.String(),
 				Method: sock.RequestMethodPut,
 				Data:   []byte(`{"target":"+15551234567"}`),
 			},
 			setupMock: func(_ *addresshandler.MockAddressHandler, mockContact *contacthandler.MockContactHandler) {
-				mockContact.EXPECT().UpdateAddress(gomock.Any(), contactID, addressID, gomock.Any()).Return(&contact.Contact{
-					Addresses: []contact.Address{
-						{Address: commonaddress.Address{Target: "+15551234567"}, ID: addressID, CustomerID: customerID},
-					},
-				}, nil)
+				mockContact.EXPECT().UpdateAddressByID(gomock.Any(), customerID, addressID, gomock.Any()).Return(&contact.Address{ID: addressID}, nil)
 			},
 			expectCode: 200,
 		},
 		{
-			name: "DELETE /contact_addresses/{id}?contact_id=... routes correctly",
+			name: "DELETE /contact_addresses/{id}?customer_id=... routes correctly",
 			request: &sock.Request{
-				URI:    "/v1/contact_addresses/" + addressID.String() + "?contact_id=" + contactID.String(),
+				URI:    "/v1/contact_addresses/" + addressID.String() + "?customer_id=" + customerID.String(),
 				Method: sock.RequestMethodDelete,
 			},
 			setupMock: func(_ *addresshandler.MockAddressHandler, mockContact *contacthandler.MockContactHandler) {
-				mockContact.EXPECT().RemoveAddress(gomock.Any(), contactID, addressID).Return(&contact.Contact{}, nil)
+				mockContact.EXPECT().RemoveAddressByID(gomock.Any(), customerID, addressID).Return(&contact.Contact{}, nil, nil)
 			},
 			expectCode: 200,
 		},

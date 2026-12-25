@@ -44,7 +44,7 @@ func Test_AIV1AIUpdate_EngineKeyWire(t *testing.T) {
 				})
 
 			if _, err := h.AIV1AIUpdate(context.Background(), uuid.Nil, "n", "d", amai.TypeNone, "openai.gpt-5", nil, tt.key, "", nil,
-				uuid.Nil, "", "", "", "", "", nil, nil, false); err != nil {
+				uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false); err != nil {
 				t.Fatalf("request failed: %v", err)
 			}
 

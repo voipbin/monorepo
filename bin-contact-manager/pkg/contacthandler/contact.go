@@ -72,54 +72,37 @@ func (h *contactHandler) Create(ctx context.Context, c *contact.Contact) (*conta
 	}
 
 	// Store addresses and tags for later
-	addresses := c.Addresses
+	addresses := []contact.Address{}
 	tagIDs := c.TagIDs
-
-	// Clear related data before inserting the contact
-	c.Addresses = nil
-	c.TagIDs = nil
-
-	// Create the contact
-	if err := h.db.ContactCreate(ctx, c); err != nil {
-		log.Errorf("Could not create contact. err: %v", err)
-		return nil, fmt.Errorf("could not create contact: %w", err)
-	}
-
-	// Add addresses
-	for _, a := range addresses {
+	for _, a := range c.Addresses {
 		if !isValidContactAddressType(a.Type) {
 			log.Warnf("Invalid contact address type. type: %v", a.Type)
 			continue
 		}
 
+		a.Target = normalizeTarget(a.Type, a.Target)
+		if strings.TrimSpace(a.Target) == "" {
+			log.Warnf("Empty contact address target. type: %v", a.Type)
+			continue
+		}
+		if err := validateAddressFields(a.Target, a.Name, a.Detail); err != nil {
+			return nil, err
+		}
+
 		a.ID = h.utilHandler.UUIDCreate()
 		a.CustomerID = c.CustomerID
 		a.ContactID = c.ID
-
-		// normalize
-		switch a.Type {
-		case commonaddress.TypeTel:
-			a.Target = normalizeE164("", a.Target)
-		case commonaddress.TypeEmail:
-			a.Target, _ = commonaddress.NormalizeTarget(commonaddress.TypeEmail, a.Target)
-		}
-
-		if a.IsPrimary {
-			if err := h.db.AddressResetPrimary(ctx, c.ID); err != nil {
-				log.Warnf("Could not reset primary address. err: %v", err)
-			}
-		}
-
-		if err := h.db.AddressCreate(ctx, &a); err != nil {
-			log.Warnf("Could not create address. err: %v", err)
-		}
+		addresses = append(addresses, a)
 	}
 
-	// Add tags
-	for _, tagID := range tagIDs {
-		if err := h.db.TagAssignmentCreate(ctx, c.ID, tagID); err != nil {
-			log.Warnf("Could not create tag assignment. err: %v", err)
-		}
+	// Clear related data before inserting the contact
+	c.Addresses = nil
+	c.TagIDs = nil
+
+	// Create the contact with its addresses and tags, all or nothing
+	if err := h.db.ContactCreateWithRelations(ctx, c, addresses, tagIDs); err != nil {
+		log.Errorf("Could not create contact. err: %v", err)
+		return nil, fmt.Errorf("could not create contact: %w", addressConflictError(err))
 	}
 
 	// Get the full contact with related data
@@ -315,42 +298,17 @@ func (h *contactHandler) AddAddress(ctx context.Context, contactID uuid.UUID, a 
 	a.ID = h.utilHandler.UUIDCreate()
 	a.CustomerID = c.CustomerID
 	a.ContactID = contactID
-
-	// normalize
-	switch a.Type {
-	case commonaddress.TypeTel:
-		a.Target = normalizeE164("", a.Target)
-	case commonaddress.TypeEmail:
-		a.Target, _ = commonaddress.NormalizeTarget(commonaddress.TypeEmail, a.Target)
+	a.Target = normalizeTarget(a.Type, a.Target)
+	if err := validateTarget(a.Target); err != nil {
+		return nil, err
+	}
+	if err := validateAddressFields(a.Target, a.Name, a.Detail); err != nil {
+		return nil, err
 	}
 
-	// Enforce single primary: reset existing primaries before setting new one.
-	// NOTE: AddressResetPrimary and AddressCreate are two separate,
-	// unguarded statements (no transaction wrapping them). Under
-	// concurrent AddAddress(IsPrimary=true) calls for the same contact,
-	// the reset/insert pair can interleave and the losing request's
-	// insert can then collide on idx_contact_addresses_cust_primary
-	// (the one-primary-per-contact invariant), which AddressCreate now
-	// correctly classifies as a non-ErrDuplicateTarget error (see the
-	// index-name check in AddressCreate) rather than misreporting it as
-	// ADDRESS_ALREADY_EXISTS. This ordering/non-atomicity predates this
-	// fix and is not addressed here; flagged for a future transactional
-	// follow-up if the race is ever observed in production.
-	if a.IsPrimary {
-		if err := h.db.AddressResetPrimary(ctx, contactID); err != nil {
-			return nil, fmt.Errorf("could not reset primary address: %w", err)
-		}
-	}
-
+	// AddressCreate clears the previous primary in the same transaction.
 	if err := h.db.AddressCreate(ctx, a); err != nil {
-		if stderrors.Is(err, dbhandler.ErrDuplicateTarget) {
-			return nil, cerrors.AlreadyExists(
-				commonoutline.ServiceNameContactManager,
-				"ADDRESS_ALREADY_EXISTS",
-				"An address with this type and target already exists for this customer.",
-			).Wrap(err)
-		}
-		return nil, fmt.Errorf("could not create address: %w", err)
+		return nil, fmt.Errorf("could not create address: %w", addressConflictError(err))
 	}
 
 	// Publish updated contact event
@@ -385,29 +343,17 @@ func (h *contactHandler) UpdateAddress(ctx context.Context, contactID, addressID
 		return nil, err // ErrNotFound → 404
 	}
 
-	// Normalize target if being updated
-	if target, ok := fields["target"]; ok {
-		if targetStr, isStr := target.(string); isStr {
-			switch addr.Type {
-			case commonaddress.TypeTel:
-				fields["target"] = normalizeE164("", targetStr)
-			case commonaddress.TypeEmail:
-				fields["target"], _ = commonaddress.NormalizeTarget(commonaddress.TypeEmail, targetStr)
-			}
-		}
+	if addr.ContactID != contactID {
+		return nil, addressNotFoundError()
 	}
 
-	// Enforce single primary if setting is_primary to true
-	if isPrimary, ok := fields["is_primary"]; ok {
-		if primary, isBool := isPrimary.(bool); isBool && primary {
-			if err := h.db.AddressResetPrimary(ctx, contactID); err != nil {
-				return nil, fmt.Errorf("could not reset primary address: %w", err)
-			}
-		}
+	if err := prepareAddressFields(addr.Type, fields); err != nil {
+		return nil, err
 	}
 
+	// AddressUpdate clears the previous primary in the same transaction.
 	if err := h.db.AddressUpdate(ctx, addressID, fields); err != nil {
-		return nil, fmt.Errorf("could not update address: %w", err)
+		return nil, fmt.Errorf("could not update address: %w", addressConflictError(err))
 	}
 
 	res, err := h.db.ContactGet(ctx, contactID)
@@ -435,8 +381,12 @@ func (h *contactHandler) RemoveAddress(ctx context.Context, contactID, addressID
 	}
 
 	// Verify address existence + tenant isolation
-	if _, err := h.db.AddressGet(ctx, c.CustomerID, addressID); err != nil {
+	addr, err := h.db.AddressGet(ctx, c.CustomerID, addressID)
+	if err != nil {
 		return nil, err // ErrNotFound → 404
+	}
+	if addr.ContactID != contactID {
+		return nil, addressNotFoundError()
 	}
 
 	if err := h.db.AddressDelete(ctx, addressID); err != nil {
@@ -459,6 +409,13 @@ func (h *contactHandler) CreateUnresolvedAddress(ctx context.Context, customerID
 	a.ID = h.utilHandler.UUIDCreate()
 	a.CustomerID = customerID
 	a.ContactID = uuid.Nil // explicit: unresolved
+	a.Target = normalizeTarget(a.Type, a.Target)
+	if err := validateTarget(a.Target); err != nil {
+		return nil, err
+	}
+	if err := validateAddressFields(a.Target, a.Name, a.Detail); err != nil {
+		return nil, err
+	}
 
 	if err := h.db.AddressCreate(ctx, a); err != nil {
 		return nil, fmt.Errorf("could not create unresolved address: %w", err)

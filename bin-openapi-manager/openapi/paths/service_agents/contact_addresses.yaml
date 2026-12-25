@@ -33,6 +33,13 @@ get:
       schema:
         type: boolean
         example: true
+    - name: target
+      in: query
+      required: false
+      description: Filter by exact address target value (E.164 for tel, email address for email).
+      schema:
+        type: string
+        example: "+155****4567"
   responses:
     '200':
       description: Successful response.
@@ -58,7 +65,8 @@ post:
     Create a new address (tel or email) for a contact as a service agent.
     If contact_id is omitted, creates an unresolved address (not yet
     attached to any contact) for the customer's unresolved pool; such an
-    address cannot be primary.
+    address cannot be primary. Creating an unresolved address that is already
+    registered currently answers 500 rather than 409.
   tags:
     - ServiceAgent
   requestBody:
@@ -115,5 +123,7 @@ post:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
     '500':
       $ref: '#/components/responses/InternalError'

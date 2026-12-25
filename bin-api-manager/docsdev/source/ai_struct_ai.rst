@@ -270,7 +270,7 @@ Model changed to a non custom model       ``engine_base_url`` and the stored key
 
 The key is stored encrypted and is never returned. A key is 1 to 512 printable ASCII characters. The legacy ``engine_key`` is never sent to your server: use ``engine_base_key``.
 
-``PUT /ais/{id}`` replaces the whole configuration (except that an omitted ``engine_key`` or ``engine_base_key`` keeps the stored key), so send ``engine_base_url`` again on every update of a ``customendpoint.`` AI. A client that does not know the field and omits it receives ``400 ENGINE_BASE_URL_REQUIRED``, and the stored settings are not changed.
+``PUT /ais/{id}`` replaces the whole configuration. An omitted field is cleared or turned off, including ``vad_config``, ``smart_turn_enabled`` and ``auto_aicall_audit_enabled``; the exceptions are ``type``, ``engine_key``, ``engine_base_key`` and ``mcp_server_ids``, which keep their stored value. So send ``engine_base_url`` again on every update of a ``customendpoint.`` AI. A client that does not know the field and omits it receives ``400 ENGINE_BASE_URL_REQUIRED``, and the stored settings are not changed.
 
 **When a change takes effect**
 

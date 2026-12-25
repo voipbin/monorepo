@@ -165,6 +165,18 @@ func Test_Update_providerDataMerge(t *testing.T) {
 			if (err != nil) != tt.expectErr {
 				t.Fatalf("Wrong error. expectErr: %v, got: %v", tt.expectErr, err)
 			}
+			if tt.expectErr {
+				// a rejected provider_data is a 400 with a reason and without values
+				var ve *cerrors.VoipbinError
+				if !errors.As(err, &ve) || ve.Status != cerrors.StatusInvalidArgument || ve.Reason != "INVALID_PROVIDER_DATA" {
+					t.Fatalf("Wrong error. expect: INVALID_PROVIDER_DATA, got: %v", err)
+				}
+				for _, value := range []string{"fake-app-secret", "text", "111"} {
+					if strings.Contains(err.Error(), value) {
+						t.Errorf("The error quotes a value: %v", err)
+					}
+				}
+			}
 			if written != tt.expectWrite {
 				t.Errorf("Wrong write. expect: %v, got: %v", tt.expectWrite, written)
 			}

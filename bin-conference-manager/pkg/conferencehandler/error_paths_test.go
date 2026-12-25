@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	bmaccount "monorepo/bin-billing-manager/models/account"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
@@ -373,10 +374,14 @@ func Test_Update_timeoutBelowMinimumIsRaised(t *testing.T) {
 	short := 30 // below the 60 seconds minimum
 	updated := &conference.Conference{Identity: commonidentity.Identity{ID: id}, Timeout: defaultConferenceTimeout}
 
-	m.db.EXPECT().ConferenceUpdate(ctx, id, map[conference.Field]any{conference.FieldTimeout: defaultConferenceTimeout}).Return(nil)
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	deadline := now.Add(defaultConferenceTimeout * time.Second)
+	m.util.EXPECT().TimeNow().Return(&now).AnyTimes()
+	m.db.EXPECT().ConferenceGetFromDB(ctx, id).Return(&conference.Conference{}, nil)
+	m.db.EXPECT().ConferenceUpdate(ctx, id, map[conference.Field]any{conference.FieldTimeout: defaultConferenceTimeout, conference.FieldTMTimeout: &deadline}).Return(nil)
 	m.db.EXPECT().ConferenceGet(ctx, id).Return(updated, nil)
 	m.notify.EXPECT().PublishWebhookEvent(ctx, updated.CustomerID, conference.EventTypeConferenceUpdated, updated)
-	m.req.EXPECT().ConferenceV1ConferenceDeleteDelay(ctx, id, defaultConferenceTimeout*1000).Return(errTestFailure)
+	m.req.EXPECT().ConferenceV1ConferenceDeleteDelay(ctx, id, defaultConferenceTimeout*1000, deadline).Return(errTestFailure)
 
 	res, err := h.Update(ctx, id, nil, nil, nil, &short, nil, nil)
 	if err != nil || res != updated {
@@ -406,8 +411,9 @@ func Test_Update_timeoutBoundaries(t *testing.T) {
 
 			h, m := newTestHandler(mc)
 			ctx := context.Background()
-			// the stored conference has no timeout so that no delayed delete is scheduled.
+			// the stored timeout equals the new one so that no delayed delete is scheduled.
 			updated := &conference.Conference{Identity: commonidentity.Identity{ID: id}}
+			m.db.EXPECT().ConferenceGetFromDB(ctx, id).Return(&conference.Conference{Timeout: tt.expectStored}, nil)
 
 			m.db.EXPECT().ConferenceUpdate(ctx, id, map[conference.Field]any{conference.FieldTimeout: tt.expectStored}).Return(nil)
 			m.db.EXPECT().ConferenceGet(ctx, id).Return(updated, nil)

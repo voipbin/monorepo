@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 
 	bmaccount "monorepo/bin-billing-manager/models/account"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
@@ -145,8 +146,12 @@ func Test_Create(t *testing.T) {
 			mockDB.EXPECT().ConferenceCreate(ctx, tt.expectConference).Return(nil)
 			mockDB.EXPECT().ConferenceGet(ctx, gomock.Any()).Return(tt.expectRes, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.expectRes.CustomerID, conference.EventTypeConferenceCreated, gomock.Any())
-			if tt.timeout > 0 {
-				mockReq.EXPECT().ConferenceV1ConferenceDeleteDelay(ctx, gomock.Any(), tt.timeout*1000).Return(nil)
+			now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			mockUtil.EXPECT().TimeNow().Return(&now).AnyTimes()
+			if timeout := tt.expectConference.Timeout; timeout > 0 {
+				deadline := now.Add(time.Duration(timeout) * time.Second)
+				tt.expectConference.TMTimeout = &deadline
+				mockReq.EXPECT().ConferenceV1ConferenceDeleteDelay(ctx, gomock.Any(), timeout*1000, deadline).Return(nil)
 			}
 
 			res, err := h.Create(ctx, tt.id, tt.customerID, tt.conferenceType, tt.conferenceName, tt.detail, tt.data, tt.timeout, tt.preFlowID, tt.postFlowID)
@@ -331,13 +336,27 @@ func Test_Update(t *testing.T) {
 			mockDB := dbhandler.NewMockDBHandler(mc)
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
+			mockUtil := utilhandler.NewMockUtilHandler(mc)
 			h := conferenceHandler{
 				reqHandler:    mockReq,
 				db:            mockDB,
 				notifyHandler: mockNotify,
+				utilHandler:   mockUtil,
 			}
 
 			ctx := context.Background()
+			now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+			mockUtil.EXPECT().TimeNow().Return(&now).AnyTimes()
+
+			// the stored conference has no timeout, so a positive one is a change
+			if tt.timeout != nil {
+				mockDB.EXPECT().ConferenceGetFromDB(ctx, tt.id).Return(&conference.Conference{}, nil)
+				if t, ok := tt.expectFields[conference.FieldTimeout].(int); ok && t > 0 {
+					deadline := now.Add(time.Duration(t) * time.Second)
+					tt.expectFields[conference.FieldTMTimeout] = &deadline
+					mockReq.EXPECT().ConferenceV1ConferenceDeleteDelay(ctx, tt.id, t*1000, deadline).Return(nil)
+				}
+			}
 
 			if tt.expectNoDBCall {
 				mockDB.EXPECT().ConferenceUpdate(ctx, tt.id, gomock.Any()).Times(0)
@@ -346,9 +365,6 @@ func Test_Update(t *testing.T) {
 				mockDB.EXPECT().ConferenceUpdate(ctx, tt.id, tt.expectFields).Return(nil)
 				mockDB.EXPECT().ConferenceGet(ctx, tt.id).Return(tt.responseConference, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseConference.CustomerID, conference.EventTypeConferenceUpdated, tt.responseConference)
-				if tt.responseConference.Timeout > 0 {
-					mockReq.EXPECT().ConferenceV1ConferenceDeleteDelay(ctx, tt.id, tt.responseConference.Timeout*1000).Return(nil)
-				}
 			}
 
 			res, err := h.Update(ctx, tt.id, tt.conferenceName, tt.detail, tt.data, tt.timeout, tt.preFlowID, tt.postFlowID)

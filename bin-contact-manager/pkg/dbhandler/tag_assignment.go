@@ -14,6 +14,18 @@ const (
 
 // TagAssignmentCreate creates a new tag assignment
 func (h *handler) TagAssignmentCreate(ctx context.Context, contactID, tagID uuid.UUID) error {
+	if err := h.tagAssignmentInsert(ctx, h.db, contactID, tagID); err != nil {
+		return err
+	}
+
+	// update the contact cache
+	_ = h.contactUpdateToCache(ctx, contactID)
+
+	return nil
+}
+
+// tagAssignmentInsert inserts one tag assignment on the given executor.
+func (h *handler) tagAssignmentInsert(ctx context.Context, execer sqlExecutor, contactID, tagID uuid.UUID) error {
 	tmCreate := h.utilHandler.TimeNow()
 
 	query, args, err := sq.Insert(tagAssignmentTable).
@@ -24,13 +36,12 @@ func (h *handler) TagAssignmentCreate(ctx context.Context, contactID, tagID uuid
 		return fmt.Errorf("could not build query. TagAssignmentCreate. err: %w", err)
 	}
 
-	_, err = h.db.ExecContext(ctx, query, args...)
-	if err != nil {
+	if _, err := execer.ExecContext(ctx, query, args...); err != nil {
+		if isMySQLDeadlock(err) {
+			return ErrDeadlock
+		}
 		return fmt.Errorf("could not execute. TagAssignmentCreate. err: %w", err)
 	}
-
-	// update the contact cache
-	_ = h.contactUpdateToCache(ctx, contactID)
 
 	return nil
 }

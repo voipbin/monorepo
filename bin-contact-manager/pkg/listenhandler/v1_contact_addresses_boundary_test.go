@@ -4,9 +4,12 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 
 	"github.com/gofrs/uuid"
@@ -262,73 +265,37 @@ func Test_processV1ContactAddressesIDPut(t *testing.T) {
 	body := []byte(`{"target":"+15550000009","name":"desk","detail":"floor 2","is_primary":true}`)
 	expectFields := map[string]any{"target": "+15550000009", "name": "desk", "detail": "floor 2", "is_primary": true}
 
-	t.Run("returns the updated address found on the contact", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, mockContact, _, _ := newTestListenHandlerAll(mc)
+	_ = contactID
 
-		mockContact.EXPECT().UpdateAddress(gomock.Any(), contactID, addressID, expectFields).
-			Return(&contact.Contact{Addresses: []contact.Address{{ID: uuid.Must(uuid.NewV4())}, {ID: addressID, Address: commonaddress.Address{Target: "+15550000009"}}}}, nil)
+	for _, tt := range []struct {
+		name       string
+		data       []byte
+		fields     map[string]any
+		res        *contact.Address
+		err        error
+		statusCode int
+	}{
+		{"returns the updated address", body, expectFields, &contact.Address{ID: addressID}, nil, 200},
+		{"a typed error keeps its status", body, expectFields, nil, cerrors.AlreadyExists(commonoutline.ServiceNameContactManager, "ADDRESS_ALREADY_EXISTS", "exists"), 409},
+		{"a missing address is a 404", body, expectFields, nil, dbhandler.ErrNotFound, 404},
+		{"another failure is a 500 and only supplied fields are forwarded", []byte(`{"name":"desk"}`), map[string]any{"name": "desk"}, nil, fmt.Errorf("storage failure"), 500},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+			h, mockContact, _, _ := newTestListenHandlerAll(mc)
 
-		res, err := h.processV1ContactAddressesIDPut(context.Background(), &sock.Request{URI: uri, Data: body})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		var got contact.Address
-		if errUnmarshal := json.Unmarshal(res.Data, &got); res.StatusCode != 200 || errUnmarshal != nil || got.ID != addressID || got.Target != "+15550000009" {
-			t.Errorf("response = %d %s (%v)", res.StatusCode, res.Data, errUnmarshal)
-		}
-	})
+			mockContact.EXPECT().UpdateAddressByID(gomock.Any(), customerID, addressID, tt.fields).Return(tt.res, tt.err)
 
-	t.Run("falls back to the address handler when the contact does not list it", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, mockContact, mockAddr, _ := newTestListenHandlerAll(mc)
-
-		mockContact.EXPECT().UpdateAddress(gomock.Any(), contactID, addressID, expectFields).Return(&contact.Contact{}, nil)
-		mockAddr.EXPECT().GetAddress(gomock.Any(), customerID, addressID).Return(&contact.Address{ID: addressID}, nil)
-
-		res, err := h.processV1ContactAddressesIDPut(context.Background(), &sock.Request{URI: uri, Data: body})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if res.StatusCode != 200 {
-			t.Errorf("StatusCode = %d, want 200", res.StatusCode)
-		}
-	})
-
-	t.Run("fallback lookup failure is a 500", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, mockContact, mockAddr, _ := newTestListenHandlerAll(mc)
-
-		mockContact.EXPECT().UpdateAddress(gomock.Any(), contactID, addressID, expectFields).Return(&contact.Contact{}, nil)
-		mockAddr.EXPECT().GetAddress(gomock.Any(), customerID, addressID).Return(nil, fmt.Errorf("storage failure"))
-
-		res, err := h.processV1ContactAddressesIDPut(context.Background(), &sock.Request{URI: uri, Data: body})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if res.StatusCode != 500 {
-			t.Errorf("StatusCode = %d, want 500", res.StatusCode)
-		}
-	})
-
-	t.Run("update failure is a 500 and only supplied fields are forwarded", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, mockContact, _, _ := newTestListenHandlerAll(mc)
-
-		mockContact.EXPECT().UpdateAddress(gomock.Any(), contactID, addressID, map[string]any{"name": "desk"}).Return(nil, fmt.Errorf("storage failure"))
-
-		res, err := h.processV1ContactAddressesIDPut(context.Background(), &sock.Request{URI: uri, Data: []byte(`{"name":"desk"}`)})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if res.StatusCode != 500 {
-			t.Errorf("StatusCode = %d, want 500", res.StatusCode)
-		}
-	})
+			res, err := h.processV1ContactAddressesIDPut(context.Background(), &sock.Request{URI: uri, Data: tt.data})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if res.StatusCode != tt.statusCode {
+				t.Errorf("StatusCode = %d, want %d", res.StatusCode, tt.statusCode)
+			}
+		})
+	}
 }
 
 func Test_processV1ContactAddressesIDClaim_Result(t *testing.T) {
@@ -372,40 +339,37 @@ func Test_processV1ContactAddressesIDClaim_Result(t *testing.T) {
 }
 
 func Test_processV1ContactAddressesIDDelete_Result(t *testing.T) {
-	contactID := uuid.FromStringOrNil("33333333-0078-0078-0078-000000000001")
+	customerID := uuid.FromStringOrNil("33333333-0078-0078-0078-000000000001")
 	addressID := uuid.FromStringOrNil("33333333-0078-0078-0078-000000000002")
-	uri := "/v1/contact_addresses/" + addressID.String() + "?contact_id=" + contactID.String()
+	uri := "/v1/contact_addresses/" + addressID.String() + "?customer_id=" + customerID.String()
 
-	t.Run("success returns the contact", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, mockContact, _, _ := newTestListenHandlerAll(mc)
+	for _, tt := range []struct {
+		name       string
+		contact    *contact.Contact
+		address    *contact.Address
+		err        error
+		statusCode int
+		body       string
+	}{
+		{"a linked address answers the contact", &contact.Contact{FirstName: "Pat"}, nil, nil, 200, `"first_name":"Pat"`},
+		{"an unresolved address answers itself", nil, &contact.Address{ID: addressID}, nil, 200, addressID.String()},
+		{"a missing address is a 404", nil, nil, dbhandler.ErrNotFound, 404, ""},
+		{"another failure is a 500", nil, nil, fmt.Errorf("storage failure"), 500, ""},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+			h, mockContact, _, _ := newTestListenHandlerAll(mc)
 
-		mockContact.EXPECT().RemoveAddress(gomock.Any(), contactID, addressID).Return(&contact.Contact{FirstName: "Pat"}, nil)
+			mockContact.EXPECT().RemoveAddressByID(gomock.Any(), customerID, addressID).Return(tt.contact, tt.address, tt.err)
 
-		res, err := h.processV1ContactAddressesIDDelete(context.Background(), &sock.Request{URI: uri})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		var got contact.Contact
-		if errUnmarshal := json.Unmarshal(res.Data, &got); res.StatusCode != 200 || errUnmarshal != nil || got.FirstName != "Pat" {
-			t.Errorf("response = %d %s (%v)", res.StatusCode, res.Data, errUnmarshal)
-		}
-	})
-
-	t.Run("remove failure is reported as 400", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-		h, mockContact, _, _ := newTestListenHandlerAll(mc)
-
-		mockContact.EXPECT().RemoveAddress(gomock.Any(), contactID, addressID).Return(nil, fmt.Errorf("storage failure"))
-
-		res, err := h.processV1ContactAddressesIDDelete(context.Background(), &sock.Request{URI: uri})
-		if err != nil {
-			t.Fatalf("unexpected error: %v", err)
-		}
-		if res.StatusCode != 400 {
-			t.Errorf("StatusCode = %d, want 400", res.StatusCode)
-		}
-	})
+			res, err := h.processV1ContactAddressesIDDelete(context.Background(), &sock.Request{URI: uri})
+			if err != nil {
+				t.Fatalf("unexpected error: %v", err)
+			}
+			if res.StatusCode != tt.statusCode || !strings.Contains(string(res.Data), tt.body) {
+				t.Errorf("response = %d %s", res.StatusCode, res.Data)
+			}
+		})
+	}
 }

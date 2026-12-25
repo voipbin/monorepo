@@ -105,13 +105,6 @@ func Test_UpdateAddress(t *testing.T) {
 			// AddressGet to verify existence + get type
 			mockDB.EXPECT().AddressGet(ctx, tt.responseContact.CustomerID, tt.addressID).Return(tt.responseAddress, nil)
 
-			// If setting primary, expect reset call
-			if isPrimary, ok := tt.fields["is_primary"]; ok {
-				if primary, isBool := isPrimary.(bool); isBool && primary {
-					mockDB.EXPECT().AddressResetPrimary(ctx, tt.contactID).Return(nil)
-				}
-			}
-
 			mockDB.EXPECT().AddressUpdate(ctx, tt.addressID, gomock.Any()).Return(nil)
 			mockDB.EXPECT().ContactGet(ctx, tt.contactID).Return(tt.responseContact, nil)
 			mockNotify.EXPECT().PublishEvent(ctx, contact.EventTypeContactUpdated, gomock.Any())
@@ -163,30 +156,6 @@ func Test_UpdateAddress_Error(t *testing.T) {
 			},
 		},
 		{
-			name:      "reset primary error",
-			contactID: uuid.FromStringOrNil("66666666-6666-6666-6666-666666666666"),
-			addressID: uuid.FromStringOrNil("77777777-7777-7777-7777-777777777777"),
-			fields:    map[string]any{"is_primary": true},
-			setupMock: func(mockDB *dbhandler.MockDBHandler, ctx context.Context, contactID, addressID uuid.UUID, fields map[string]any) {
-				responseContact := &contact.Contact{
-					Identity: commonidentity.Identity{
-						ID:         contactID,
-						CustomerID: uuid.FromStringOrNil("88888888-8888-8888-8888-888888888888"),
-					},
-				}
-				responseAddress := &contact.Address{
-					Address: commonaddress.Address{
-						Type: contact.AddressTypeTel,
-					},
-					ID:        addressID,
-					IsPrimary: false,
-				}
-				mockDB.EXPECT().ContactGet(ctx, contactID).Return(responseContact, nil)
-				mockDB.EXPECT().AddressGet(ctx, responseContact.CustomerID, addressID).Return(responseAddress, nil)
-				mockDB.EXPECT().AddressResetPrimary(ctx, contactID).Return(fmt.Errorf("reset error"))
-			},
-		},
-		{
 			name:      "update error",
 			contactID: uuid.FromStringOrNil("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
 			addressID: uuid.FromStringOrNil("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
@@ -202,7 +171,8 @@ func Test_UpdateAddress_Error(t *testing.T) {
 					Address: commonaddress.Address{
 						Type: contact.AddressTypeTel,
 					},
-					ID: addressID,
+					ID:        addressID,
+					ContactID: contactID,
 				}
 				mockDB.EXPECT().ContactGet(ctx, contactID).Return(responseContact, nil)
 				mockDB.EXPECT().AddressGet(ctx, responseContact.CustomerID, addressID).Return(responseAddress, nil)
@@ -225,7 +195,8 @@ func Test_UpdateAddress_Error(t *testing.T) {
 					Address: commonaddress.Address{
 						Type: contact.AddressTypeEmail,
 					},
-					ID: addressID,
+					ID:        addressID,
+					ContactID: contactID,
 				}
 				mockDB.EXPECT().ContactGet(ctx, contactID).Return(responseContact, nil)
 				mockDB.EXPECT().AddressGet(ctx, responseContact.CustomerID, addressID).Return(responseAddress, nil)
@@ -369,42 +340,3 @@ func Test_UpdateAddress_WithEmailTarget(t *testing.T) {
 }
 
 // Test_AddAddress_ResetPrimaryError tests error handling for reset primary
-func Test_AddAddress_ResetPrimaryError(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockUtil := utilhandler.NewMockUtilHandler(mc)
-	mockDB := dbhandler.NewMockDBHandler(mc)
-	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-	h := contactHandler{
-		utilHandler:   mockUtil,
-		db:            mockDB,
-		notifyHandler: mockNotify,
-	}
-	ctx := context.Background()
-
-	contactID := uuid.FromStringOrNil("a0a0a0a0-a0a0-a0a0-a0a0-a0a0a0a0a0a0")
-	addr := &contact.Address{
-		Address: commonaddress.Address{
-			Type:   contact.AddressTypeTel,
-			Target: "+15554567890",
-		},
-		IsPrimary: true,
-	}
-
-	responseContact := &contact.Contact{
-		Identity: commonidentity.Identity{
-			ID:         contactID,
-			CustomerID: uuid.FromStringOrNil("b0b0b0b0-b0b0-b0b0-b0b0-b0b0b0b0b0b0"),
-		},
-	}
-
-	mockDB.EXPECT().ContactGet(ctx, contactID).Return(responseContact, nil)
-	mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("c0c0c0c0-c0c0-c0c0-c0c0-c0c0c0c0c0c0"))
-	mockDB.EXPECT().AddressResetPrimary(ctx, contactID).Return(fmt.Errorf("reset error"))
-
-	_, err := h.AddAddress(ctx, contactID, addr)
-	if err == nil {
-		t.Error("AddAddress() expected error for reset primary failure")
-	}
-}

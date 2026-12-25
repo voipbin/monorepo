@@ -323,6 +323,8 @@ type ServiceHandler interface {
 		toolNames []amtool.ToolName,
 		mcpServerIDs *[]uuid.UUID,
 		autoAICallAuditEnabled bool,
+		vadConfig *amai.VADConfig,
+		smartTurnEnabled bool,
 	) (*amai.WebhookMessage, error)
 	AIGetsByCustomerID(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*amai.WebhookMessage, error)
 	AIModelList(ctx context.Context, a *auth.AuthIdentity) ([]*amai.ModelInfo, error)
@@ -352,6 +354,8 @@ type ServiceHandler interface {
 		toolNames []amtool.ToolName,
 		mcpServerIDs *[]uuid.UUID,
 		autoAICallAuditEnabled bool,
+		vadConfig *amai.VADConfig,
+		smartTurnEnabled bool,
 	) (*amai.WebhookMessage, error)
 	AIActivateInsight(ctx context.Context, a *auth.AuthIdentity, aiID uuid.UUID) (*amai.WebhookMessage, error)
 	AIDirectHashRegenerate(ctx context.Context, a *auth.AuthIdentity, aiID uuid.UUID) (*amai.WebhookMessage, error)

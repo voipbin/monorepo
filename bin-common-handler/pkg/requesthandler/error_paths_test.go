@@ -7,6 +7,7 @@ import (
 	"reflect"
 	"sort"
 	"testing"
+	"time"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 
@@ -333,7 +334,7 @@ func Test_RPCWrappers_DelayedTransportErrorPropagates(t *testing.T) {
 	fs := &errPathSock{err: sentinel}
 	h := &requestHandler{sock: fs}
 
-	err := h.ConferenceV1ConferenceDeleteDelay(context.Background(), uuid.Nil, 1000)
+	err := h.ConferenceV1ConferenceDeleteDelay(context.Background(), uuid.Nil, 1000, time.Time{})
 	if !errors.Is(err, sentinel) {
 		t.Errorf("Wrong match. expect: the delayed transport error propagated, got: %v", err)
 	}

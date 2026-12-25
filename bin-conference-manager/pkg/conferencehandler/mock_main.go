@@ -14,6 +14,7 @@ import (
 	recording "monorepo/bin-call-manager/models/recording"
 	conference "monorepo/bin-conference-manager/models/conference"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -221,6 +222,21 @@ func (m *MockConferenceHandler) Terminating(ctx context.Context, id uuid.UUID) (
 func (mr *MockConferenceHandlerMockRecorder) Terminating(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Terminating", reflect.TypeOf((*MockConferenceHandler)(nil).Terminating), ctx, id)
+}
+
+// TimeoutDelete mocks base method.
+func (m *MockConferenceHandler) TimeoutDelete(ctx context.Context, id uuid.UUID, tmTimeout *time.Time) (*conference.Conference, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TimeoutDelete", ctx, id, tmTimeout)
+	ret0, _ := ret[0].(*conference.Conference)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TimeoutDelete indicates an expected call of TimeoutDelete.
+func (mr *MockConferenceHandlerMockRecorder) TimeoutDelete(ctx, id, tmTimeout any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TimeoutDelete", reflect.TypeOf((*MockConferenceHandler)(nil).TimeoutDelete), ctx, id, tmTimeout)
 }
 
 // TranscribeStart mocks base method.

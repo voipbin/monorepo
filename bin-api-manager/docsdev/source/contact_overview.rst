@@ -257,7 +257,7 @@ Contacts support various communication and organizational workflows.
     | Addresses:                                  |
     |   +15551234567 (tel, "Mobile", primary)    |
     |   +15559876543 (tel, "Work")               |
-    |   john@acme.com (email, "Work", primary)   |
+    |   john@acme.com (email, "Work")            |
     |   john.smith@gmail.com (email, "Personal") |
     |                                            |
     | All channels linked to one identity        |

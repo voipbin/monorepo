@@ -35,6 +35,8 @@ type ContactHandler interface {
 	AddAddress(ctx context.Context, contactID uuid.UUID, a *contact.Address) (*contact.Address, error)
 	UpdateAddress(ctx context.Context, contactID, addressID uuid.UUID, fields map[string]any) (*contact.Contact, error)
 	RemoveAddress(ctx context.Context, contactID, addressID uuid.UUID) (*contact.Contact, error)
+	UpdateAddressByID(ctx context.Context, customerID, addressID uuid.UUID, fields map[string]any) (*contact.Address, error)
+	RemoveAddressByID(ctx context.Context, customerID, addressID uuid.UUID) (*contact.Contact, *contact.Address, error)
 	CreateUnresolvedAddress(ctx context.Context, customerID uuid.UUID, a *contact.Address) (*contact.Address, error)
 	ClaimAddress(ctx context.Context, customerID, addressID, contactID uuid.UUID, force bool) (*contact.Address, error)
 

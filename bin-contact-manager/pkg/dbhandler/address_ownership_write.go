@@ -12,6 +12,7 @@ package dbhandler
 import (
 	"context"
 	"database/sql"
+	stderrors "errors"
 	"fmt"
 	"strings"
 	"time"
@@ -55,6 +56,9 @@ func addressTypeTargetContactByID(ctx context.Context, execer sqlExecutor, id uu
 
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
+			if isMySQLDeadlock(err) {
+				return nil, ErrDeadlock
+			}
 			return nil, fmt.Errorf("could not iterate rows. addressTypeTargetContactByID. err: %w", err)
 		}
 		return nil, ErrNotFound
@@ -89,6 +93,14 @@ func (h *handler) AddressCreateTx(ctx context.Context, tx *sql.Tx, a *contact.Ad
 			validFrom = h.utilHandler.TimeNow() // AddressCreate: NOW(), design §4 Step 4
 		}
 		if err := h.applyOpenResolutionTx(ctx, tx, step, lockedRows, a.CustomerID, a.ContactID, a.Type, a.Target, validFrom); err != nil {
+			return err
+		}
+	}
+
+	// The previous primary is cleared in the same transaction that inserts the
+	// new one, so a failed insert keeps it.
+	if a.IsPrimary && a.ContactID != uuid.Nil {
+		if err := h.AddressResetPrimaryTx(ctx, tx, a.ContactID); err != nil {
 			return err
 		}
 	}
@@ -495,7 +507,7 @@ func (h *handler) AddressUpdateTx(ctx context.Context, tx *sql.Tx, id, customerI
 		newKey := string(newAddrType) + newTarget
 
 		doOld := func() error {
-			return h.closeOwnOpenPeriodTx(ctx, tx, customerID, contactID, oldType, oldTarget)
+			return h.closeOldPeriodTx(ctx, tx, customerID, contactID, oldType, oldTarget)
 		}
 		doNew := func() error {
 			return h.addressUpdateOpenNewTargetTx(ctx, tx, customerID, contactID, newAddrType, newTarget)
@@ -592,7 +604,7 @@ func (h *handler) addressUpdateOpenNewTargetTx(ctx context.Context, tx *sql.Tx, 
 // AddressDeleteTx is AddressDelete's Tx-suffixed sibling -- a CLOSE-ing
 // caller (design §5.1 round-48/49/52/57).
 func (h *handler) AddressDeleteTx(ctx context.Context, tx *sql.Tx, addressID, customerID, contactID uuid.UUID, addrType commonaddress.Type, target string) error {
-	if err := h.closeOwnOpenPeriodTx(ctx, tx, customerID, contactID, addrType, target); err != nil {
+	if err := h.closeOldPeriodTx(ctx, tx, customerID, contactID, addrType, target); err != nil {
 		return err
 	}
 
@@ -662,9 +674,21 @@ func (h *handler) closeOwnOpenPeriodTx(ctx context.Context, tx *sql.Tx, customer
 	return ErrConflict
 }
 
+// closeOldPeriodTx closes the open period of the target that an update or a
+// delete leaves behind. A period held by someone else is an internal
+// inconsistency here: ErrConflict means "the new target is taken" to the
+// callers, so it is not passed on.
+func (h *handler) closeOldPeriodTx(ctx context.Context, tx *sql.Tx, customerID, contactID uuid.UUID, addrType commonaddress.Type, target string) error {
+	err := h.closeOwnOpenPeriodTx(ctx, tx, customerID, contactID, addrType, target)
+	if stderrors.Is(err, ErrConflict) {
+		return fmt.Errorf("the open ownership period of the current target belongs to another contact. contact_id: %s", contactID)
+	}
+	return err
+}
+
 // AddressClaimTx is AddressClaim's Tx-suffixed sibling -- an OPEN-ing
 // caller.
-func (h *handler) AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, addressID, contactID uuid.UUID, addrType commonaddress.Type, target string) error {
+func (h *handler) AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, addressID, contactID, expectedOwner uuid.UUID, addrType commonaddress.Type, target string) error {
 	step, lockedRows, err := h.OwnershipPeriodsLockAndResolveTx(ctx, tx, customerID, contactID, addrType, target)
 	if err != nil {
 		return err
@@ -680,19 +704,33 @@ func (h *handler) AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, ad
 		return err
 	}
 
+	// The row must still be what was read: an update or a delete of an
+	// unresolved address does not lock the ownership periods.
+	var owner any
+	if expectedOwner != uuid.Nil {
+		owner = expectedOwner.Bytes()
+	}
 	query, args, err := sq.Update(addressTable).
 		Set("contact_id", contactID.Bytes()).
 		Set("tm_update", h.utilHandler.TimeNow()).
 		Where(sq.Eq{"id": addressID.Bytes()}).
+		Where(sq.Eq{"target": target}).
+		Where(sq.Eq{"contact_id": owner}).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("could not build query. AddressClaimTx. err: %w", err)
 	}
-	if _, err := tx.ExecContext(ctx, query, args...); err != nil {
+	res, err := tx.ExecContext(ctx, query, args...)
+	if err != nil {
 		if isMySQLDeadlock(err) {
 			return ErrDeadlock
 		}
 		return fmt.Errorf("could not execute. AddressClaimTx. err: %w", err)
+	}
+	if n, err := res.RowsAffected(); err != nil {
+		return fmt.Errorf("could not read rows affected. AddressClaimTx. err: %w", err)
+	} else if n == 0 {
+		return ErrStaleTarget // rolls the period written above back
 	}
 	return nil
 }

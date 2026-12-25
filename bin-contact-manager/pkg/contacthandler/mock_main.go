@@ -255,6 +255,22 @@ func (mr *MockContactHandlerMockRecorder) RemoveAddress(ctx, contactID, addressI
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveAddress", reflect.TypeOf((*MockContactHandler)(nil).RemoveAddress), ctx, contactID, addressID)
 }
 
+// RemoveAddressByID mocks base method.
+func (m *MockContactHandler) RemoveAddressByID(ctx context.Context, customerID, addressID uuid.UUID) (*contact.Contact, *contact.Address, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RemoveAddressByID", ctx, customerID, addressID)
+	ret0, _ := ret[0].(*contact.Contact)
+	ret1, _ := ret[1].(*contact.Address)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// RemoveAddressByID indicates an expected call of RemoveAddressByID.
+func (mr *MockContactHandlerMockRecorder) RemoveAddressByID(ctx, customerID, addressID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RemoveAddressByID", reflect.TypeOf((*MockContactHandler)(nil).RemoveAddressByID), ctx, customerID, addressID)
+}
+
 // RemoveTag mocks base method.
 func (m *MockContactHandler) RemoveTag(ctx context.Context, contactID, tagID uuid.UUID) (*contact.Contact, error) {
 	m.ctrl.T.Helper()
@@ -342,4 +358,19 @@ func (m *MockContactHandler) UpdateAddress(ctx context.Context, contactID, addre
 func (mr *MockContactHandlerMockRecorder) UpdateAddress(ctx, contactID, addressID, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAddress", reflect.TypeOf((*MockContactHandler)(nil).UpdateAddress), ctx, contactID, addressID, fields)
+}
+
+// UpdateAddressByID mocks base method.
+func (m *MockContactHandler) UpdateAddressByID(ctx context.Context, customerID, addressID uuid.UUID, fields map[string]any) (*contact.Address, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "UpdateAddressByID", ctx, customerID, addressID, fields)
+	ret0, _ := ret[0].(*contact.Address)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// UpdateAddressByID indicates an expected call of UpdateAddressByID.
+func (mr *MockContactHandlerMockRecorder) UpdateAddressByID(ctx, customerID, addressID, fields any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateAddressByID", reflect.TypeOf((*MockContactHandler)(nil).UpdateAddressByID), ctx, customerID, addressID, fields)
 }

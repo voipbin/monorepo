@@ -1177,6 +1177,8 @@ When one participant leaves:
 <li><p>All remaining participants are kicked</p></li>
 <li><p>Conference transitions to “terminated”</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">timeout</span></code> between 1 and 59 seconds is silently replaced with the default of 86400 seconds (24 hours); use <code class="docutils literal notranslate"><span class="pre">0</span></code> for no timeout, or 60 seconds or more for an explicit timeout</p></li>
+<li><p>Changing <code class="docutils literal notranslate"><span class="pre">timeout</span></code> counts from the time of the change, sending the current value again keeps the current deadline, and <code class="docutils literal notranslate"><span class="pre">0</span></code> removes it</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">DELETE</span></code> ends the conference at once, whatever the timeout</p></li>
 </ul>
 <p><strong>Auto-Cleanup When Empty</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Conference in &quot;terminating&quot; status

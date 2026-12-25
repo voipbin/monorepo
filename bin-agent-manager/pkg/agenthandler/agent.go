@@ -311,6 +311,12 @@ func (h *agentHandler) UpdateBasicInfo(ctx context.Context, id uuid.UUID, name *
 	})
 	log.Debug("Updating the agent's basic info.")
 
+	if ringMethod != nil {
+		if err := h.validateRingMethodUpdate(ctx, id, *ringMethod); err != nil {
+			return nil, err
+		}
+	}
+
 	res, err := h.dbUpdateInfo(ctx, id, name, detail, ringMethod)
 	if err != nil {
 		log.Errorf("Could not update the agent info. err: %v", err)
@@ -318,6 +324,28 @@ func (h *agentHandler) UpdateBasicInfo(ctx context.Context, id uuid.UUID, name *
 	}
 
 	return res, nil
+}
+
+// validateRingMethodUpdate accepts the known ring methods and the stored value,
+// so that resending an agent as it was read keeps working.
+func (h *agentHandler) validateRingMethodUpdate(ctx context.Context, id uuid.UUID, ringMethod agent.RingMethod) error {
+	if ringMethod == agent.RingMethodRingAll || ringMethod == agent.RingMethodLinear {
+		return nil
+	}
+
+	current, err := h.db.AgentGet(ctx, id)
+	if err != nil {
+		return errors.Wrap(err, "could not get the agent")
+	}
+	if current.RingMethod == ringMethod {
+		return nil
+	}
+
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameAgentManager,
+		"INVALID_RING_METHOD",
+		fmt.Sprintf("unsupported ring_method %q: use %q or %q", ringMethod, agent.RingMethodRingAll, agent.RingMethodLinear),
+	)
 }
 
 // UpdatePassword updates the agent's password.
@@ -353,7 +381,8 @@ func (h *agentHandler) UpdatePermission(ctx context.Context, id uuid.UUID, permi
 		return nil, errGuestImmutable()
 	}
 
-	if permission != agent.PermissionCustomerAdmin {
+	// only a change that loses admin rights can leave the customer without an admin
+	if !isAdminAgent(&agent.Agent{Permission: permission}) {
 		onlyAdmin, err := h.isOnlyAdmin(ctx, id)
 		if err != nil {
 			log.Errorf("Could not verify the other admin agents. err: %v", err)

@@ -113,6 +113,8 @@ func Test_AICreate(t *testing.T) {
 				nil,   // toolNames
 				nil,   // mcpServerIDs
 				false, // autoAICallAuditEnabled
+				nil,   // vadConfig
+				false, // smartTurnEnabled
 			).Return(tt.response, nil)
 
 			res, err := h.AICreate(
@@ -135,6 +137,8 @@ func Test_AICreate(t *testing.T) {
 				nil,   // toolNames
 				nil,   // mcpServerIDs
 				false, // autoAICallAuditEnabled
+				nil,   // vadConfig
+				false, // smartTurnEnabled
 			)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)

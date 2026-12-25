@@ -47,7 +47,11 @@ post:
           properties:
             customer_id:
               type: string
-              description: The ID of the customer for the route.
+              description: >-
+                The ID of the customer for the route. Must be a UUID other
+                than the all-zero UUID, otherwise 400. Use
+                00000000-0000-0000-0000-000000000001 for a default route of
+                all customers.
             name:
               type: string
               description: The name of the route.
@@ -56,7 +60,9 @@ post:
               description: The detail information of the route.
             provider_id:
               type: string
-              description: The provider ID for the route.
+              description: >-
+                The provider ID for the route. Must be a UUID other than the
+                all-zero UUID, otherwise 400.
             priority:
               type: integer
               description: The priority of the route.

@@ -267,8 +267,8 @@ func Test_AddressClaim_Flow(t *testing.T) {
 		{
 			name: "a target that keeps changing exhausts the retries",
 			setup: func(mock sqlmock.Sqlmock) {
-				existing(mock, owner)
 				for i := 0; i < addressMaxDeadlockRetries; i++ {
+					existing(mock, owner)
 					attemptStart(mock, preLockRows(commonaddress.TypeTel, "+15550009999", owner))
 					mock.ExpectRollback()
 				}

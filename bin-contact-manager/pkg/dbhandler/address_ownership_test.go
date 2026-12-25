@@ -717,11 +717,11 @@ func Test_AddressDeleteTx_Skew_NotAnError(t *testing.T) {
 	}
 }
 
-// Test_AddressDeleteTx_GenuineConflict_ErrConflict covers the CLOSE-ing
+// Test_AddressDeleteTx_PeriodMismatch_Error covers the CLOSE-ing
 // caller's genuine-conflict branch (design §5.1 round-49/57): lockedRows
 // is non-empty (a period DOES exist for this target) but no row is open
 // for this contact -- e.g. a concurrent operation already closed it.
-func Test_AddressDeleteTx_GenuineConflict_ErrConflict(t *testing.T) {
+func Test_AddressDeleteTx_PeriodMismatch_Error(t *testing.T) {
 	resetTestDB(t)
 
 	h, mc := newOwnershipTestHandler(t, timePtr(time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)))
@@ -763,9 +763,11 @@ func Test_AddressDeleteTx_GenuineConflict_ErrConflict(t *testing.T) {
 		t.Fatalf("tx.Commit() error = %v", err)
 	}
 
+	// an inconsistency of the current target is not reported as ErrConflict,
+	// which callers answer as "the new target is already registered"
 	err = h.AddressDelete(ctx, addrID)
-	if !stderrors.Is(err, ErrConflict) {
-		t.Errorf("AddressDelete() after concurrent close: error = %v, want ErrConflict", err)
+	if err == nil || stderrors.Is(err, ErrConflict) {
+		t.Errorf("AddressDelete() after concurrent close: error = %v, want an untyped error", err)
 	}
 }
 

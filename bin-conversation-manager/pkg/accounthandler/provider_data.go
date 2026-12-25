@@ -8,6 +8,9 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
+
 	"monorepo/bin-conversation-manager/models/account"
 )
 
@@ -38,7 +41,8 @@ func (h *accountHandler) mergeWhatsAppProviderData(ctx context.Context, id uuid.
 
 	var request map[string]any
 	if errUnmarshal := json.Unmarshal(raw, &request); errUnmarshal != nil {
-		return false, errors.Wrap(errUnmarshal, "invalid provider_data")
+		// the parse error is not wrapped: it can quote a value
+		return false, cerrors.InvalidArgument(commonoutline.ServiceNameConversationManager, "INVALID_PROVIDER_DATA", "provider_data must be a JSON object.")
 	}
 
 	if request != nil {

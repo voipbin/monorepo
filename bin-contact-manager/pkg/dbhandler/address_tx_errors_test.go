@@ -390,7 +390,7 @@ func Test_AddressClaimTx_Failures(t *testing.T) {
 			tx := openTestTx(t, h, mock)
 			tt.setup(mock)
 
-			err := h.AddressClaimTx(ctx, tx, txTestCustomerID, txTestAddressID, txTestContactID, commonaddress.TypeTel, txTestOldTarget)
+			err := h.AddressClaimTx(ctx, tx, txTestCustomerID, txTestAddressID, txTestContactID, uuid.Nil, commonaddress.TypeTel, txTestOldTarget)
 			if tt.wantErr != nil {
 				if err != tt.wantErr {
 					t.Errorf("error = %v, want the bare %v", err, tt.wantErr)

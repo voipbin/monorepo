@@ -6,7 +6,7 @@
 
 The top-level resource representing a multi-party audio conference session. A conference coordinates one or more participants (conferencecalls) and manages the shared audio bridge (confbridge) in call-manager.
 
-Key fields: `customer_id`, `name`, `type`, `status`, `confbridge_id` (reference to call-manager confbridge), `recording_id`, `transcribe_id`, `pre_flow_id`, `post_flow_id`, `timeout`, `direct_hash`.
+Key fields: `customer_id`, `name`, `type`, `status`, `confbridge_id` (reference to call-manager confbridge), `recording_id`, `transcribe_id`, `pre_flow_id`, `post_flow_id`, `timeout`, `tm_timeout` (deadline of the timeout), `direct_hash`.
 
 Types: `conference` (standard multi-party, persists until explicit stop), `connect` (auto-terminates when one participant remains), `queue` (used internally by queue-manager for agent routing).
 
@@ -34,7 +34,9 @@ Statuses: `initiating`, `progressing`, `terminating`, `terminated`.
 
 6. **Health checks prevent orphaned conferencecalls**: The `health-check` endpoint on conferencecalls allows call-manager to verify that a participant is still tracked. If the conferencecall is not found, call-manager can clean up the associated channel.
 
-7. **Events published on conference state changes**: Conference created, updated, and deleted events are published to `bin-manager.conference-manager.event` for downstream consumers (e.g., webhook-manager for customer notifications). See [Published Events](#published-events) below.
+7. **Timeout removal follows the stored deadline**: `tm_timeout` is set when the timeout is set or changed. The delayed request carries that deadline and deletes only when it still equals the stored one and has passed; a wait longer than 24 days is scheduled again. A `DELETE` published by another service acts at once.
+
+8. **Events published on conference state changes**: Conference created, updated, and deleted events are published to `bin-manager.conference-manager.event` for downstream consumers (e.g., webhook-manager for customer notifications). See [Published Events](#published-events) below.
 
 ## Published Events
 

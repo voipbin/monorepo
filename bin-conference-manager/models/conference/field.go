@@ -31,6 +31,8 @@ const (
 	FieldDirectID   Field = "direct_id"   // direct_id
 	FieldDirectHash Field = "direct_hash" // direct_hash
 
+	FieldTMTimeout Field = "tm_timeout" // tm_timeout
+
 	FieldTMEnd Field = "tm_end" // tm_end
 
 	FieldTMCreate Field = "tm_create" // tm_create

@@ -30,6 +30,7 @@ create table conference_conferences(
   direct_hash varchar(255),  -- direct hash
 
   -- timestamps
+  tm_timeout datetime(6),
   tm_end    datetime(6),  --
   tm_create datetime(6),  --
   tm_update datetime(6),  --
