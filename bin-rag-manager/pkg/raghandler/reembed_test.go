@@ -402,3 +402,70 @@ func Test_QueryRag_readinessError(t *testing.T) {
 		t.Errorf("Wrong match. expect: %v, got: %v", dbErr, err)
 	}
 }
+
+func Test_reembedSettings_schedule(t *testing.T) {
+	s := defaultReembedSettings()
+	errPass := errors.New("boom")
+
+	tests := []struct {
+		name string
+
+		backoff  time.Duration
+		embedded int
+		err      error
+
+		expectBackoff time.Duration
+		expectDelay   time.Duration
+	}{
+		{"success", time.Minute, 3, nil, 0, 30 * time.Second},
+		{"first failure", 0, 0, errPass, 10 * time.Second, 10 * time.Second},
+		{"next failure", 40 * time.Second, 0, errPass, 80 * time.Second, 80 * time.Second},
+		{"failure after progress", 80 * time.Second, 1, errPass, 10 * time.Second, 10 * time.Second},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			backoff, delay := s.schedule(tt.backoff, tt.embedded, tt.err)
+			if backoff != tt.expectBackoff || delay != tt.expectDelay {
+				t.Errorf("Wrong match. expect: %s, %s, got: %s, %s", tt.expectBackoff, tt.expectDelay, backoff, delay)
+			}
+		})
+	}
+}
+
+// blockingEmbedder never answers: a call ends only with its context.
+type blockingEmbedder struct{ scriptedEmbedder }
+
+func (e *blockingEmbedder) EmbedTexts(ctx context.Context, _ []string) ([][]float32, error) {
+	<-ctx.Done()
+	return nil, ctx.Err()
+}
+
+func Test_reembedCall_timeout(t *testing.T) {
+	h := &ragHandler{embedder: &blockingEmbedder{}, reembed: defaultReembedSettings()}
+	h.reembed.callTimeout = 10 * time.Millisecond
+	h.reembed.maxRetries = 0
+
+	ctx, cancel := context.WithTimeout(context.Background(), dispatchWait)
+	defer cancel()
+
+	if _, err := h.reembedCall(ctx, newReembedState(), "one"); !errors.Is(err, context.DeadlineExceeded) || ctx.Err() != nil {
+		t.Errorf("Wrong match. expect the call to time out by itself, got: %v", err)
+	}
+}
+
+func Test_reembedRun_successDropsTheFailureCount(t *testing.T) {
+	h, mockDB, _ := newReembedHandler(t)
+	state := newReembedState()
+	state.countFailure(reembedChunkID1, time.Now())
+
+	expectPass(mockDB, pendingChunks()[:1])
+	mockDB.EXPECT().ChunkSetEmbedding(gomock.Any(), reembedChunkID1, fakeModel, gomock.Any()).Return(nil)
+
+	if _, err := h.reembedRun(context.Background(), state); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if len(state.failures) != 0 {
+		t.Errorf("Wrong match. expect the count to be dropped, got: %d", len(state.failures))
+	}
+}

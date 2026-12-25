@@ -126,19 +126,27 @@ func (h *ragHandler) RunReembedWorker(ctx context.Context) {
 		if ctx.Err() != nil {
 			continue
 		}
+		backoff, delay = h.reembed.schedule(backoff, embedded, err)
 		if err == nil {
-			backoff = 0
-			delay = h.reembed.interval
 			continue
 		}
-
-		if embedded > 0 {
-			backoff = 0
-		}
-		backoff = nextBackoff(backoff, h.reembed.backoffMin, h.reembed.backoffMax)
-		delay = backoff
 		log.Warnf("Re-embedding pass failed. embedded: %d, retry_in: %s, err: %s", embedded, delay, embedder.Describe(err))
 	}
+}
+
+// schedule returns the backoff to remember and the wait before the next pass. The backoff
+// grows with each failed pass and starts over after a pass that embedded something.
+func (s reembedSettings) schedule(backoff time.Duration, embedded int, err error) (time.Duration, time.Duration) {
+	if err == nil {
+		return 0, s.interval
+	}
+
+	if embedded > 0 {
+		backoff = 0
+	}
+	backoff = nextBackoff(backoff, s.backoffMin, s.backoffMax)
+
+	return backoff, backoff
 }
 
 func nextBackoff(current, minimum, maximum time.Duration) time.Duration {

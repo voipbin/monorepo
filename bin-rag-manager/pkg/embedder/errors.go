@@ -9,8 +9,22 @@ import (
 	"google.golang.org/genai"
 )
 
+// statusClientClosedRequest is how Google APIs answer a canceled call.
+const statusClientClosedRequest = 499
+
 // ErrUnusableResponse is returned when the provider answered but the answer holds no usable vector.
 var ErrUnusableResponse = errors.New("unusable embedding response")
+
+// callError is the error of a provider call. Its text is safe to log, to store and to return:
+// the message of an API error is left out because the provider may repeat parts of the input in
+// it. The cause stays available to errors.As and errors.Is.
+type callError struct {
+	cause error
+}
+
+func (e *callError) Error() string { return Describe(e.cause) }
+
+func (e *callError) Unwrap() error { return e.cause }
 
 // IsRateLimited reports whether the provider refused the call because of its quota.
 func IsRateLimited(err error) bool {
@@ -30,7 +44,8 @@ func IsRetryable(err error) bool {
 		return true
 	}
 
-	return apiErr.Code == http.StatusTooManyRequests || apiErr.Code == http.StatusRequestTimeout || apiErr.Code >= http.StatusInternalServerError
+	return apiErr.Code == http.StatusTooManyRequests || apiErr.Code == http.StatusRequestTimeout ||
+		apiErr.Code == statusClientClosedRequest || apiErr.Code >= http.StatusInternalServerError
 }
 
 // IsRequestError reports whether the failure comes from the request itself, so repeating it is

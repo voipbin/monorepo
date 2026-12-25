@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net/http"
@@ -221,6 +222,7 @@ func Test_embed_errors(t *testing.T) {
 		{name: "server error", status: 500, resp: apiError(500, "INTERNAL"), expectRetryable: true},
 		{name: "unavailable", status: 503, resp: apiError(503, "UNAVAILABLE"), expectRetryable: true},
 		{name: "request timeout", status: 408, resp: apiError(408, "DEADLINE_EXCEEDED"), expectRetryable: true},
+		{name: "canceled by the provider", status: 499, resp: apiError(499, "CANCELLED"), expectRetryable: true},
 		{name: "invalid argument", status: 400, resp: apiError(400, "INVALID_ARGUMENT"), expectRequestError: true},
 		{name: "permission denied", status: 403, resp: apiError(403, "PERMISSION_DENIED"), expectRequestError: true},
 		{name: "other length", status: 200, resp: fixed(vectorResponse(3072, 0.1)), expectRequestError: true},
@@ -246,8 +248,12 @@ func Test_embed_errors(t *testing.T) {
 			if got := IsRequestError(err); got != tt.expectRequestError {
 				t.Errorf("Wrong match. request error expect: %v, got: %v", tt.expectRequestError, got)
 			}
-			if tt.status != 200 && strings.Contains(Describe(err), "secret input") {
-				t.Errorf("Wrong match. the api error message must not be described: %s", Describe(err))
+			// the provider message may repeat the input, so no form of the error may show it
+			_, errQuery := e.EmbedText(context.Background(), "alpha")
+			for _, text := range []string{Describe(err), err.Error(), fmt.Sprintf("%v %+v", err, err), errQuery.Error()} {
+				if strings.Contains(text, "secret input") {
+					t.Errorf("Wrong match. the api error message must not appear: %s", text)
+				}
 			}
 		})
 	}

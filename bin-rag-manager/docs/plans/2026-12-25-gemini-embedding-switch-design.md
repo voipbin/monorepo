@@ -53,14 +53,14 @@ The loop runs at startup and then every 30 seconds, which also picks up chunks i
 
 During a later model change, replicas of the two versions disagree about which rows are pending, and the lock holder converts towards its own model. Nothing is mixed, affected RAGs answer with the error, and the state converges once the previous version is gone. A model change therefore needs the replacement to complete.
 
-Alternative: claiming rows with `FOR UPDATE SKIP LOCKED` or a lease column. It lets both replicas work in parallel, but needs a transaction held across a remote call or a lease with expiry. The data set is small and the provider quota is shared, so a single worker is enough.
+Alternative: claiming rows with `FOR UPDATE SKIP LOCKED` or a lease column. It lets both replicas work in parallel, but needs a transaction held across a remote call or a lease with expiry. The provider quota is shared between replicas, so a single worker is enough.
 
 ### D4. Errors, retries and the permanently failed chunk
 
 - Documents, queries and the probe all request 768 output dimensions, and a response with another length, without a vector, or with a zero or non-finite value is an error.
 - Each embedding call of the worker has a 30 second timeout. HTTP 429, 5xx and transport errors are retried up to 5 times with exponential backoff (1 to 16 seconds). After a 429 all concurrent calls of the worker wait, not only the one that received it, so the worker does not push queries and ingestion out of the shared quota.
 - When a chunk still fails, the worker embeds a fixed probe text the same way. If the probe fails, the problem is not this chunk (credentials, project, location, model, quota, outage): the pass stops, nothing is recorded against any chunk, and the next pass waits longer: instead of the 30 second tick, 10 seconds doubling up to 5 minutes, starting over after a pass that embedded something. One warning per failed pass is logged. A database error also stops the pass without counting.
-- If the probe succeeds and the error is not 429, the failure is counted against the chunk. The chunk is marked failed (D1) after 5 counted passes when the error says the request itself is wrong (4xx other than 408 and 429, or an unusable response). For 5xx, timeouts and transport errors it additionally takes at least one hour since the first counted failure, so a partial outage cannot discard chunks within minutes. Counts are kept in memory per replica; a restart, or the lock moving to the other replica, only means more attempts. The counts of a chunk are dropped when it is embedded or marked failed.
+- If the probe succeeds and the error is not 429, the failure is counted against the chunk. The chunk is marked failed (D1) after 5 counted passes when the error says the request itself is wrong (4xx other than 408, 429 and 499, or an unusable response). For 5xx, timeouts and transport errors it additionally takes at least one hour since the first counted failure, so a partial outage cannot discard chunks within minutes. Counts are kept in memory per replica; a restart, or the lock moving to the other replica, only means more attempts. The counts of a chunk are dropped when it is embedded or marked failed.
 - A failed chunk no longer blocks its RAG. It is left out of search results, logged once as an error with its id, and counted in a metric. Recovery: remove and add the source again, or (operator) set `embedding_v2_model` of the row back to NULL; the worker then tries it again while the RAG stays searchable without it.
 
 ### D5. Configuration
@@ -71,17 +71,17 @@ A missing or invalid credential behaves as before at startup. When there is noth
 
 ### D6. Observability
 
-Progress is logged per batch and on completion. A histogram records the query embedding time. A counter records re-embedded and failed chunks. `docs/operations.md` holds a query that counts pending and failed live chunks. Chunk text, queries and credentials are not logged.
+Progress is logged per batch and on completion. A histogram records the query embedding time. A counter records re-embedded and failed chunks. `docs/operations.md` holds a query that counts pending and failed live chunks. Chunk text, queries and credentials are not logged. The embedder returns errors without the provider message, which may repeat the input, so ingestion and query errors are safe to log and store.
 
 ## Impact analysis (schema change)
 
 1. Destructive operations: none. `ADD COLUMN` three times, nullable, no default. No DROP, type change, rename or constraint. The application writes only the new columns of existing rows. The down migration drops the new columns (the vectors can be computed again).
 2. Rolling replacement compatibility: the previous version selects explicit column lists (`chunkColumns`, `ragColumns`, `documentColumns`), so added columns do not affect it. Old code on the new schema: works, but chunks written by new code have no old vector, so during the replacement an old replica leaves them out of its results, or fails a search when such a row reaches the top K. New code on the old schema: does not happen, migrations run before the service starts.
-3. Lock and duration: adding a nullable column without default changes only the catalog; the exclusive lock is momentary. Table size: at most a few thousand rows.
+3. Lock and duration: adding a nullable column without default changes only the catalog; the exclusive lock is momentary.
 4. Rollback: an older image cannot start after the migration (the migration tool does not find the applied version in its files). Roll back by a forward fix that keeps the migration file.
 5. Data loss: none. Old vectors are kept.
 
-Deployment effect: searches of a RAG fail until its chunks are re-embedded, expected to be minutes at most for a few thousand chunks. New ingestion shares the provider quota with the re-embedding during that time and may need its own retries. Scores change because the model changes. Embedding requests are processed in the US.
+Deployment effect: searches of a RAG fail until its chunks are re-embedded, for a time that grows with the number of chunks. New ingestion shares the provider quota with the re-embedding during that time and may need its own retries. Scores change because the model changes. Embedding requests are processed in the US.
 
 ## Implementation plan
 

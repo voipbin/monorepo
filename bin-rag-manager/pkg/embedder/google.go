@@ -90,7 +90,7 @@ func (e *googleEmbedder) embed(ctx context.Context, text, taskType string) ([]fl
 		},
 	)
 	if err != nil {
-		return nil, fmt.Errorf("could not create embedding: %w", err)
+		return nil, fmt.Errorf("could not create embedding: %w", &callError{cause: err})
 	}
 
 	if len(result.Embeddings) == 0 || result.Embeddings[0] == nil {
