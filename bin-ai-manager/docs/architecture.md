@@ -64,7 +64,7 @@ ListenHandler (`pkg/listenhandler/`) routes by regex URI pattern over the shared
 | `GET /v1/aicalls/<uuid>/participants(\?|$)` | List participants of an AI call (paginated) |
 | `GET /v1/ais/<uuid>/participants(\?|$)` | List AI calls an AI agent participated in (paginated) |
 | `GET /v1/messages?` | List messages |
-| `GET/POST /v1/messages/<uuid>` | Get / create message |
+| `GET/DELETE /v1/messages/<uuid>` | Get / soft delete message. A deleted message is not found by either; no event is published for the delete |
 | `POST /v1/messages/draft-decision` | Approve or reject an SMS, email or call draft card of an Insight AIcall without an LLM turn (`DraftDecision`). Public path is `POST /service_agents/aimessages/draft-decision` |
 | `POST /v1/services/type/aicall` | Create AI call service (used by flow-manager) |
 | `POST /v1/services/type/summary` | Create summary service |

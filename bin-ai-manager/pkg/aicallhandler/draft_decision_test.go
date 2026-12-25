@@ -44,6 +44,10 @@ type draftHarness struct {
 	req   *requesthandler.MockRequestHandler
 	sends *int32
 
+	// stale holds rows the cache returns instead of the database row, to model a
+	// cached row that is older than a write. Empty means every read misses.
+	stale map[uuid.UUID]*message.Message
+
 	c *aicall.AIcall
 
 	mu  sync.Mutex
@@ -79,7 +83,13 @@ func newDraftHarness(t *testing.T) *draftHarness {
 	}
 
 	mockCache := cachehandler.NewMockCacheHandler(mc)
-	mockCache.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(nil, stderrors.New("cache miss")).AnyTimes()
+	stale := map[uuid.UUID]*message.Message{}
+	mockCache.EXPECT().MessageGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*message.Message, error) {
+		if m, ok := stale[id]; ok {
+			return m, nil
+		}
+		return nil, stderrors.New("cache miss")
+	}).AnyTimes()
 	mockCache.EXPECT().MessageSet(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	realDB := dbhandler.NewHandler(conn, mockCache)
 
@@ -98,7 +108,7 @@ func newDraftHarness(t *testing.T) *draftHarness {
 		AssistanceID:   uuid.FromStringOrNil("d1000000-0000-11f0-0000-000000000004"),
 	}
 
-	x := &draftHarness{t: t, msg: msg, req: mockReq, c: c, sends: new(int32), now: time.Now()}
+	x := &draftHarness{t: t, msg: msg, req: mockReq, c: c, sends: new(int32), stale: stale, now: time.Now()}
 
 	mockDB := dbhandler.NewMockDBHandler(mc)
 	mockDB.EXPECT().AIcallGet(gomock.Any(), gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*aicall.AIcall, error) {

@@ -64,6 +64,21 @@ func (mr *MockMessageHandlerMockRecorder) Create(ctx, id, customerID, aicallID, 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockMessageHandler)(nil).Create), varargs...)
 }
 
+// Delete mocks base method.
+func (m *MockMessageHandler) Delete(ctx context.Context, id uuid.UUID) (*message.Message, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, id)
+	ret0, _ := ret[0].(*message.Message)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockMessageHandlerMockRecorder) Delete(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockMessageHandler)(nil).Delete), ctx, id)
+}
+
 // EventPMMessageBotLLM mocks base method.
 func (m *MockMessageHandler) EventPMMessageBotLLM(ctx context.Context, evt *message0.Message) {
 	m.ctrl.T.Helper()

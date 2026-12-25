@@ -105,7 +105,7 @@ func Test_Get_errorMapping(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			h, m := newCovHandler(t)
 			ctx := context.Background()
-			m.db.EXPECT().MessageGet(ctx, id).Return(nil, tt.dbErr)
+			m.db.EXPECT().MessageGetSkipCache(ctx, id).Return(nil, tt.dbErr)
 
 			res, err := h.Get(ctx, id)
 			if res != nil {
@@ -392,4 +392,34 @@ func Test_EventPMTeamMemberSwitched_createFails(t *testing.T) {
 		PipecatcallReferenceID: aicallID,
 		TransitionFunctionName: "escalate",
 	})
+}
+
+func Test_Delete_errors(t *testing.T) {
+	id := uuid.FromStringOrNil("11111111-1111-1111-1111-111111111111")
+	errBoom := errors.New("boom")
+
+	tests := []struct {
+		name      string
+		deleteErr error
+		getErr    error
+	}{
+		{name: "delete fails", deleteErr: errBoom},
+		{name: "read back fails", getErr: errBoom},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, m := newCovHandler(t)
+			ctx := context.Background()
+			m.db.EXPECT().MessageDelete(ctx, id).Return(tt.deleteErr)
+			if tt.deleteErr == nil {
+				m.db.EXPECT().MessageGetSkipCache(ctx, id).Return(nil, tt.getErr)
+			}
+
+			res, err := h.Delete(ctx, id)
+			if res != nil || !errors.Is(err, errBoom) {
+				t.Errorf("Delete() = %v, err = %v, want the cause", res, err)
+			}
+		})
+	}
 }

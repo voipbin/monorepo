@@ -2,6 +2,7 @@ package dbhandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"reflect"
 	"testing"
@@ -305,8 +306,9 @@ func Test_MessageAssistantReplyExists(t *testing.T) {
 					Role:           message.RoleAssistant,
 				},
 			},
-			query:     pcA,
-			expectRes: false,
+			query: pcA,
+			// a deleted record does not undo a delivery, so the row still counts.
+			expectRes: true,
 		},
 	}
 
@@ -448,5 +450,49 @@ func Test_MessageUpdateDeliveryStatus(t *testing.T) {
 				t.Fatalf("cleanup failed. err: %v", err)
 			}
 		})
+	}
+}
+
+func Test_MessageDelete(t *testing.T) {
+	resetTestDB(t)
+
+	mc := gomock.NewController(t)
+	mockCache := cachehandler.NewMockCacheHandler(mc)
+	h := handler{utilHandler: utilhandler.NewUtilHandler(), db: dbTest, cache: mockCache}
+	ctx := context.Background()
+
+	m := &message.Message{Identity: identity.Identity{ID: uuid.FromStringOrNil("c0000009-2c11-11f1-9000-000000000009")}}
+	mockCache.EXPECT().MessageSet(ctx, gomock.Any()).Return(nil)
+	if err := h.MessageCreate(ctx, m); err != nil {
+		t.Fatalf("MessageCreate() err = %v", err)
+	}
+
+	// a failed cache refresh does not fail the delete.
+	mockCache.EXPECT().MessageSet(ctx, gomock.Any()).Return(errors.New("cache down"))
+	if err := h.MessageDelete(ctx, m.ID); err != nil {
+		t.Fatalf("MessageDelete() err = %v", err)
+	}
+
+	// the read bypasses the cache: no MessageGet is expected on the mock.
+	res, err := h.MessageGetSkipCache(ctx, m.ID)
+	if err != nil || res.TMDelete == nil {
+		t.Fatalf("MessageGetSkipCache() = %+v, err = %v, want a deleted row", res, err)
+	}
+	deletedAt := *res.TMDelete
+
+	if err := h.MessageDelete(ctx, m.ID); !errors.Is(err, ErrNotFound) {
+		t.Errorf("second MessageDelete() err = %v, want ErrNotFound", err)
+	}
+	again, err := h.MessageGetSkipCache(ctx, m.ID)
+	if err != nil || !again.TMDelete.Equal(deletedAt) {
+		t.Errorf("the second delete must not move tm_delete. got: %+v, err: %v", again, err)
+	}
+
+	unknown := uuid.FromStringOrNil("c000000a-2c11-11f1-9000-00000000000a")
+	if err := h.MessageDelete(ctx, unknown); !errors.Is(err, ErrNotFound) {
+		t.Errorf("MessageDelete() of an unknown id err = %v, want ErrNotFound", err)
+	}
+	if _, err := h.MessageGetSkipCache(ctx, unknown); !errors.Is(err, ErrNotFound) {
+		t.Errorf("MessageGetSkipCache() of an unknown id err = %v, want ErrNotFound", err)
 	}
 }

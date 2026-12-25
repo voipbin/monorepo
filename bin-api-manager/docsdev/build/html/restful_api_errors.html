@@ -1209,9 +1209,9 @@
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AIMESSAGE_NOT_FOUND</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MESSAGE_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
-<td><p>AI message ID does not exist or belongs to another customer. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aimessages/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/aimessages/{id}</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aimessages</span></code> list call.</p></td>
+<td><p>AI message ID does not exist or the message was deleted. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aimessages/{id}</span></code> and <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/aimessages/{id}</span></code>. A message of another customer is refused with <code class="docutils literal notranslate"><span class="pre">403</span></code> instead. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/aimessages</span></code> list call.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">AI_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
@@ -1659,7 +1659,7 @@
 <p>Reasons fired by the agent-scoped talk surface (chats, channels, messages, participants, reactions) under <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_chats*</span></code>, <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_channels</span></code>, and <code class="docutils literal notranslate"><span class="pre">/service_agents/talk_messages*</span></code>. The talk surface is internal agent collaboration only — it does not deduct balance.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p><code class="docutils literal notranslate"><span class="pre">TALK_MESSAGE_NOT_FOUND</span></code> is intentionally distinct from <code class="docutils literal notranslate"><span class="pre">MESSAGE_NOT_FOUND</span></code> in the <strong>Message Reasons</strong> section above (which covers SMS messages under <code class="docutils literal notranslate"><span class="pre">/messages</span></code>); the two share no code path despite the similar shape.</p>
+<p><code class="docutils literal notranslate"><span class="pre">TALK_MESSAGE_NOT_FOUND</span></code> is intentionally distinct from <code class="docutils literal notranslate"><span class="pre">MESSAGE_NOT_FOUND</span></code> in the <strong>Message Reasons</strong> section above (which covers SMS messages under <code class="docutils literal notranslate"><span class="pre">/messages</span></code>) and from the <code class="docutils literal notranslate"><span class="pre">MESSAGE_NOT_FOUND</span></code> of AI messages under <code class="docutils literal notranslate"><span class="pre">/aimessages</span></code>; talk messages share no code path despite the similar shape.</p>
 </div>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
