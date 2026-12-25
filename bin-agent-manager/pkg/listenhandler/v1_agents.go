@@ -3,6 +3,8 @@ package listenhandler
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	"net/url"
 	"strconv"
 	"strings"
@@ -371,6 +373,11 @@ func (h *listenHandler) processV1AgentsIDPut(ctx context.Context, m *sock.Reques
 	tmp, err := h.agentHandler.UpdateBasicInfo(ctx, id, reqData.Name, reqData.Detail, ringMethod)
 	if err != nil {
 		log.Errorf("Could not update the agent's basic info. err: %v", err)
+		// only the ring method rejection carries its reason
+		var ve *cerrors.VoipbinError
+		if errors.As(err, &ve) && ve.Reason == "INVALID_RING_METHOD" {
+			return errorResponse(err), nil
+		}
 		return simpleResponse(400), nil
 	}
 

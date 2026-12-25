@@ -3,7 +3,9 @@ package whatsapphandler
 import (
 	"context"
 	"encoding/json"
-	"fmt"
+
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 
 	"monorepo/bin-conversation-manager/models/account"
 )
@@ -12,10 +14,17 @@ import (
 func (h *whatsappHandler) Setup(_ context.Context, ac *account.Account) error {
 	var pd account.WhatsAppProviderData
 	if err := json.Unmarshal(ac.ProviderData, &pd); err != nil {
-		return fmt.Errorf("whatsapphandler: invalid provider_data: %w", err)
+		// the parse error is not wrapped: it can quote a value
+		return errProviderData("provider_data is not a valid WhatsApp configuration object.")
 	}
 	if pd.PhoneNumberID == "" {
-		return fmt.Errorf("whatsapphandler: provider_data.phone_number_id is required")
+		return errProviderData("provider_data.phone_number_id is required.")
 	}
 	return nil
+}
+
+// errProviderData returns the 400 error of a rejected provider_data. The message
+// must not contain any of its values.
+func errProviderData(message string) error {
+	return cerrors.InvalidArgument(commonoutline.ServiceNameConversationManager, "INVALID_PROVIDER_DATA", message)
 }

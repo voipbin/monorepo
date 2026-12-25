@@ -288,6 +288,7 @@ func Test_RagUpdate_covers(t *testing.T) {
 					mockDB.EXPECT().RagGet(gomock.Any(), covRagID).Return(nil, tt.getErr)
 				} else {
 					mockDB.EXPECT().RagGet(gomock.Any(), covRagID).Return(&rag.Rag{ID: covRagID, Name: "new"}, nil)
+					mockDB.EXPECT().DocumentGetsByRagID(gomock.Any(), covRagID).Return([]*document.Document{{Status: document.StatusReady}}, nil)
 				}
 			}
 
@@ -298,7 +299,8 @@ func Test_RagUpdate_covers(t *testing.T) {
 					t.Errorf("Wrong match. expect nil and error containing %q, got: %v, %v", tt.wantErr, got, err)
 				}
 			default:
-				if err != nil || got.Name != "new" {
+				// sources and status are filled as in a get
+				if err != nil || got.Name != "new" || got.Status != document.StatusReady || len(got.Sources) != 1 {
 					t.Errorf("Wrong match. expect updated rag, got: %v, %v", got, err)
 				}
 			}

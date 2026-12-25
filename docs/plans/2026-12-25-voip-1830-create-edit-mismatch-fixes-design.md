@@ -108,7 +108,7 @@ An older image starts on the newer schema (the migration helper skips a database
 ## 5. Agent (bin-agent-manager)
 
 - The "only admin" check of a permission update runs only when the new permission loses admin rights, by the same test `isAdminAgent` uses.
-- Update accepts `ring_method` `ringall`, `linear`, or the stored value; anything else is 400 `INVALID_RING_METHOD`. Create is unchanged. The update route forwards typed errors; untyped errors keep the current 400.
+- Update accepts `ring_method` `ringall`, `linear`, or the stored value; anything else is 400 `INVALID_RING_METHOD`. Create is unchanged. The update route forwards the `INVALID_RING_METHOD` error; other errors keep the current 400.
 
 ## 6. RAG and WhatsApp
 

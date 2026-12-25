@@ -140,7 +140,8 @@ func (h *ragHandler) RagUpdate(ctx context.Context, id uuid.UUID, fields map[rag
 		return nil, fmt.Errorf("could not update rag: %w", err)
 	}
 
-	r, err := h.dbHandler.RagGet(ctx, id)
+	// answer with the same fields as a get, including sources and status
+	r, err := h.RagGet(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get updated rag. err: %v", err)
 		return nil, fmt.Errorf("could not get updated rag: %w", err)
