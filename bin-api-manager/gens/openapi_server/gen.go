@@ -8282,19 +8282,19 @@ type OutdialManagerOutdialtarget struct {
 	// Data The data associated with the outdial target.
 	Data *string `json:"data,omitempty"`
 
-	// Destination0 Contains source or destination detail info.
+	// Destination0 The destination address 0. `null` when the target has no destination in this slot.
 	Destination0 *CommonAddress `json:"destination_0,omitempty"`
 
-	// Destination1 Contains source or destination detail info.
+	// Destination1 The destination address 1. `null` when the target has no destination in this slot.
 	Destination1 *CommonAddress `json:"destination_1,omitempty"`
 
-	// Destination2 Contains source or destination detail info.
+	// Destination2 The destination address 2. `null` when the target has no destination in this slot.
 	Destination2 *CommonAddress `json:"destination_2,omitempty"`
 
-	// Destination3 Contains source or destination detail info.
+	// Destination3 The destination address 3. `null` when the target has no destination in this slot.
 	Destination3 *CommonAddress `json:"destination_3,omitempty"`
 
-	// Destination4 Contains source or destination detail info.
+	// Destination4 The destination address 4. `null` when the target has no destination in this slot.
 	Destination4 *CommonAddress `json:"destination_4,omitempty"`
 
 	// Detail Additional details about the outdial target.

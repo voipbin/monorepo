@@ -87,7 +87,7 @@ The available query requires a parent outdial that is not deleted. A target with
 
 ### 2.5 OpenAPI (R5)
 
-`destination_0..4` become `allOf: [CommonAddress]` with `nullable: true`. The generated Go types do not change (verified with oapi-codegen: only field comments differ). Response bodies do not change.
+`destination_0..4` become `type: object`, `nullable: true`, `allOf: [CommonAddress]` (in OpenAPI 3.0 `nullable` needs a `type` in the same schema object). The generated Go types do not change (verified with oapi-codegen: only field comments differ), and openapi-typescript yields `CommonAddress | null`. Response bodies do not change. A validator that applies `allOf` strictly still refuses `null` here; the only 3.0 form it accepts (`anyOf` with a null enum) would turn the generated Go types into unions, so it was not chosen.
 
 ## 3. Schema and schedule changes (impact analysis)
 

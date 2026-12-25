@@ -59,7 +59,7 @@ Reads:
 
 ## 4. API and documents
 
-- `bin-openapi-manager/openapi/openapi.yaml`: `allOf` + `nullable` on `destination_0..4`; regenerate `bin-openapi-manager`, `bin-api-manager` server code and redoc files.
+- `bin-openapi-manager/openapi/openapi.yaml`: `type: object` + `nullable` + `allOf` on `destination_0..4`; regenerate `bin-openapi-manager`, `bin-api-manager` server code and redoc files.
 - RST: `campaign_overview`, `campaign_struct_campaigncall`, `outdial_overview`; clean rebuild of the HTML.
 - `docs/` of campaign-manager and outdial-manager.
 
