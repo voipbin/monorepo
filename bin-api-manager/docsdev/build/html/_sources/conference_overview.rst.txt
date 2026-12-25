@@ -519,6 +519,8 @@ Conferences can be configured to automatically terminate after a period.
 - All remaining participants are kicked
 - Conference transitions to "terminated"
 - A ``timeout`` between 1 and 59 seconds is silently replaced with the default of 86400 seconds (24 hours); use ``0`` for no timeout, or 60 seconds or more for an explicit timeout
+- Changing ``timeout`` counts from the time of the change, sending the current value again keeps the current deadline, and ``0`` removes it
+- ``DELETE`` ends the conference at once, whatever the timeout
 
 **Auto-Cleanup When Empty**
 

@@ -732,7 +732,7 @@
 </section>
 <section id="the-unresolved-pool">
 <h2>The Unresolved Pool<a class="headerlink" href="#the-unresolved-pool" title="Link to this heading">¶</a></h2>
-<p>An address created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses</span></code> without a <code class="docutils literal notranslate"><span class="pre">contact_id</span></code> becomes “unresolved”: it exists in the customer’s address pool but is not attached to any contact, and it cannot be marked <code class="docutils literal notranslate"><span class="pre">is_primary</span></code>. This is useful for capturing an inbound caller’s or webchat visitor’s address before identity resolution has determined which contact (if any) it belongs to.</p>
+<p>An address created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contact_addresses</span></code> without a <code class="docutils literal notranslate"><span class="pre">contact_id</span></code> becomes “unresolved”: it exists in the customer’s address pool but is not attached to any contact, and it cannot be marked <code class="docutils literal notranslate"><span class="pre">is_primary</span></code>. This is useful for capturing an inbound caller’s or webchat visitor’s address before identity resolution has determined which contact (if any) it belongs to. An unresolved address can be updated and deleted like any other address; deleting it returns the deleted address.</p>
 <p><strong>List only unresolved addresses</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>GET https://api.voipbin.net/v1.0/contact_addresses?unresolved=true
 </pre></div>
@@ -779,6 +779,14 @@
 <dt><strong>409 Conflict when claiming an address:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> The address is already claimed by a different, still-active contact, and <code class="docutils literal notranslate"><span class="pre">force</span></code> was omitted or <code class="docutils literal notranslate"><span class="pre">false</span></code>.</p></li>
 <li><p><strong>Fix:</strong> Confirm the reassignment is intentional, then retry with <code class="docutils literal notranslate"><span class="pre">&quot;force&quot;:</span> <span class="pre">true</span></code>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>409 Conflict (ADDRESS_ALREADY_EXISTS):</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">type</span></code> and <code class="docutils literal notranslate"><span class="pre">target</span></code> are already registered for your customer, on another contact or as an unresolved address. This applies to creating and updating an address and to creating a contact with addresses. A rejected <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/contacts</span></code> creates nothing.</p></li>
+<li><p><strong>Fix:</strong> Find the existing entry with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/contact_addresses?target=&lt;target&gt;</span></code> (encode <code class="docutils literal notranslate"><span class="pre">+</span></code> as <code class="docutils literal notranslate"><span class="pre">%2B</span></code>) and update or claim it.</p></li>
 </ul>
 </dd>
 </dl>

@@ -27,7 +27,7 @@ Route
 * ``customer_id`` (UUID): The customer this route applies to. Obtained from ``GET /customers``. The special value ``00000000-0000-0000-0000-000000000001`` means this route applies to all customers (system default).
 * ``name`` (String): A human-readable label for the route. Free-form text for organizational use.
 * ``detail`` (String): A longer description of the route's purpose or configuration notes.
-* ``provider_id`` (UUID): The provider used for outbound calls on this route. Obtained from the ``id`` field of ``GET /providers``.
+* ``provider_id`` (UUID): The provider used for outbound calls on this route. Obtained from the ``id`` field of ``GET /providers``. Creating a route with an empty, all-zero or malformed ``customer_id`` or ``provider_id``, or updating it with such a ``provider_id``, is rejected with ``400``.
 * ``priority`` (Integer): Route priority for failover ordering. Lower values are attempted first (1 = highest priority). Routes with the same priority are attempted newest first, and a route without a priority is attempted last. Multiple routes with different priorities enable automatic failover.
 * ``target`` (String): Target country code prefix for destination matching (e.g., ``+82``, ``+1``). Set to ``"all"`` to match every destination.
 * ``tm_create`` (string, ISO 8601): Timestamp when the route was created.

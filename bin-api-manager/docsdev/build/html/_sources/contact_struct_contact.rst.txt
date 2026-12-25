@@ -90,7 +90,7 @@ Address
 * ``target_name`` (String): Optional display name associated with the address (e.g., a caller-ID name reported by the network). Empty string if not set.
 * ``name`` (String): Optional human-readable label for this address (e.g., "Main Office"). Empty string if not set. There is no fixed enum of sub-types (no "mobile"/"work"/"home"/"fax"/"personal" classification) — ``name`` is a free-form label, not a typed category.
 * ``detail`` (String): Optional free-form notes about this address. Empty string if not set.
-* ``is_primary`` (Boolean): Whether this is the primary address for the given type. Only one address per type should be marked primary.
+* ``is_primary`` (Boolean): Whether this is the primary address of the contact. A contact has one primary address across all types. Marking another address primary clears the previous one; when a create request marks several, the last one wins.
 * ``tm_create`` (string, ISO 8601): Timestamp when the address was added.
 
 .. _contact-struct-contact-addresstype:

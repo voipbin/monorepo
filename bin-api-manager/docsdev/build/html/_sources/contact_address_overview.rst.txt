@@ -62,7 +62,7 @@ Address Types
 The Unresolved Pool
 --------------------
 
-An address created via ``POST /contact_addresses`` without a ``contact_id`` becomes "unresolved": it exists in the customer's address pool but is not attached to any contact, and it cannot be marked ``is_primary``. This is useful for capturing an inbound caller's or webchat visitor's address before identity resolution has determined which contact (if any) it belongs to.
+An address created via ``POST /contact_addresses`` without a ``contact_id`` becomes "unresolved": it exists in the customer's address pool but is not attached to any contact, and it cannot be marked ``is_primary``. This is useful for capturing an inbound caller's or webchat visitor's address before identity resolution has determined which contact (if any) it belongs to. An unresolved address can be updated and deleted like any other address; deleting it returns the deleted address.
 
 **List only unresolved addresses**
 
@@ -108,6 +108,10 @@ Troubleshooting
 * **409 Conflict when claiming an address:**
     * **Cause:** The address is already claimed by a different, still-active contact, and ``force`` was omitted or ``false``.
     * **Fix:** Confirm the reassignment is intentional, then retry with ``"force": true``.
+
+* **409 Conflict (ADDRESS_ALREADY_EXISTS):**
+    * **Cause:** The ``type`` and ``target`` are already registered for your customer, on another contact or as an unresolved address. This applies to creating and updating an address and to creating a contact with addresses. A rejected ``POST /contacts`` creates nothing.
+    * **Fix:** Find the existing entry with ``GET /contact_addresses?target=<target>`` (encode ``+`` as ``%2B``) and update or claim it.
 
 * **is_primary rejected on creation:**
     * **Cause:** The address was created without a ``contact_id`` (unresolved), and unresolved addresses cannot be primary.
