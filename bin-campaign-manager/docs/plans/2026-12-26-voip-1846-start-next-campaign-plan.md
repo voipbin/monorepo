@@ -51,9 +51,3 @@ New and changed methods. Every conditional write goes through one helper, `campa
 - Besides the design's list: a failing end write; a failing leave write; `end_handle` or contacts changed during the check; a failed second target lookup; a failed read after winning a start; a failed send or read when leaving the loop; stop now refused for a running campaign going to stopping; a call event while the execution runs; the 400 mapping of the three save paths.
 - `dbhandler/campaign_start_test.go`: every conditional method, both the matching and each non-matching condition.
 - Existing mock tests are updated to the new calls.
-
-## Rebase with VOIP-1848
-
-Whichever is merged second keeps one `campaignUpdateIf`, one `CampaignUpdateStatusStop` and one `campaignStopNow(id, from ...)` (same signatures), merges the send failure handling of `campaignRun` into `startExecution`, and renames or merges test files.
-
-Verify: `go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run` in `bin-campaign-manager`, `bin-openapi-manager` and `bin-api-manager`; `scripts/check-*.sh`.

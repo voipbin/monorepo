@@ -71,10 +71,6 @@ No schema change, no new event, no flag.
 - A row left as `stop` + `execute=run` by an earlier failed start is only set to `run` by a manual start, as before; the automatic start skips it.
 - Other single campaign reads still come from the cache, as before.
 
-## Related change (VOIP-1848)
-
-This change needs "stop now only with a stopped execution" and adds `CampaignUpdateStatusStop(id, from)` for it, with the same signature as the open VOIP-1848 change; the one merged second is rebased. VOIP-1848 also adds a reconcile pass that releases `execute` of a campaign left `stopping` for a long time, which fits the table above, and it lets an execution go on after a refused target. A campaign whose targets are all refused then ends normally and starts the next one.
-
 ## Documents
 
 - `bin-campaign-manager`: `docs/domain.md`, `docs/architecture.md`, `docs/operations.md`, `CLAUDE.md`, `README.md`. Recovery in `operations.md`: check `execute` first; run a manual execute only for `run`/`run` and only after confirming the loop stopped; stop and start again for `run`/`stop`.
