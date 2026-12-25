@@ -34,6 +34,7 @@ func (h *groupcallHandler) Create(
 	ringMethod groupcall.RingMethod,
 	answerMethod groupcall.AnswerMethod,
 	anonymous string,
+	dialTimeout int,
 ) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":           "Create",
@@ -49,6 +50,7 @@ func (h *groupcallHandler) Create(
 		"ring_method":    ringMethod,
 		"answer_method":  answerMethod,
 		"anonymous":      anonymous,
+		"dial_timeout":   dialTimeout,
 	})
 
 	// Canonicalize the stored source/destinations through the shared address
@@ -85,6 +87,7 @@ func (h *groupcallHandler) Create(
 		RingMethod:   ringMethod,
 		AnswerMethod: answerMethod,
 		Anonymous:    anonymous,
+		DialTimeout:  dialTimeout,
 
 		AnswerCallID: uuid.Nil,
 		CallIDs:      callIDs,

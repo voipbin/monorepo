@@ -22,7 +22,7 @@ Statuses: `dialing`, `progressing`, `done`.
 
 Dialing configuration shared across one or more campaigns. Defines the dial timing and retry policy.
 
-Key fields: `customer_id`, `name`, `source` (caller ID to use), `dial_timeout` (seconds to wait for answer), `try_interval` (seconds between retries), `max_try_count_0` through `max_try_count_4` (max retries per destination slot), `dials` (list of phone numbers or patterns to dial).
+Key fields: `customer_id`, `name`, `source` (caller ID to use), `dial_timeout` (milliseconds to wait for answer, used by `call` campaigns: 0 is the default of 60000, otherwise 5000 to 120000; a stored value outside of this range is dialed with the default), `try_interval` (milliseconds between retries), `max_try_count_0` through `max_try_count_4` (max retries per destination slot), `dials` (list of phone numbers or patterns to dial).
 
 ### ReconcileResult (VOIP-1444)
 

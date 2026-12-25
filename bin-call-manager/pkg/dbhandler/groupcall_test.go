@@ -77,6 +77,7 @@ func Test_GroupcallCreate(t *testing.T) {
 				CallCount:      2,
 				GroupcallCount: 2,
 				DialIndex:      1,
+				DialTimeout:    30500,
 			},
 
 			responseCurTime: testhelper.TimePtr("2023-01-18T03:22:18.995000Z"),
@@ -124,6 +125,7 @@ func Test_GroupcallCreate(t *testing.T) {
 				CallCount:      2,
 				GroupcallCount: 2,
 				DialIndex:      1,
+				DialTimeout:    30500,
 				TMCreate:       testhelper.TimePtr("2023-01-18T03:22:18.995000Z"),
 				TMUpdate:       nil,
 				TMDelete:       nil,

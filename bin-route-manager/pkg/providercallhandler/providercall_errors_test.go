@@ -168,7 +168,7 @@ func Test_Create_Errors(t *testing.T) {
 		ctx := context.Background()
 
 		mockReq.EXPECT().
-			CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any()).
+			CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any(), 0).
 			Return(createdCall, nil, nil)
 		mockDB.EXPECT().ProviderCallCreate(ctx, gomock.Any()).Return(stderrors.New("insert failed"))
 		// no FlowV1FlowDelete expectation: the flow belongs to the caller
@@ -190,7 +190,7 @@ func Test_Create_Errors(t *testing.T) {
 			FlowV1FlowCreate(ctx, customerID, gomock.Any(), "tmp", gomock.Any(), actions, uuid.Nil, false).
 			Return(stubFlow(tempFlowID), nil)
 		mockReq.EXPECT().
-			CallV1CallsCreate(ctx, customerID, tempFlowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any()).
+			CallV1CallsCreate(ctx, customerID, tempFlowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any(), 0).
 			Return(createdCall, nil, nil)
 		mockDB.EXPECT().ProviderCallCreate(ctx, gomock.Any()).Return(stderrors.New("insert failed"))
 		mockReq.EXPECT().FlowV1FlowDelete(ctx, tempFlowID).Return(stubFlow(tempFlowID), nil)
@@ -208,7 +208,7 @@ func Test_Create_Errors(t *testing.T) {
 		ctx := context.Background()
 
 		mockReq.EXPECT().
-			CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any()).
+			CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any(), 0).
 			Return(createdCall, nil, nil)
 		mockDB.EXPECT().ProviderCallCreate(ctx, gomock.Any()).Return(nil)
 		mockDB.EXPECT().ProviderCallGet(ctx, gomock.Any()).Return(nil, stderrors.New("read failed"))

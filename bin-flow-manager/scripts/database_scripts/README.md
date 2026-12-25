@@ -40,7 +40,7 @@ hangup cause
 * cancelled: The call was cancelled by the originator before it was answered.
 * timeout: The call reached max call duration after it was answered.
 * noanswer: The destination didn't answer until destination's timeout.
-* dialout: The call reached timeout before it was answered. This timeout is fired by our time out.(outgoing call)
+* dialout: The call ended while dialing or ringing without a specific cause.(outgoing call) An expired dial timeout is noanswer.
 ```
 
 # NOTE

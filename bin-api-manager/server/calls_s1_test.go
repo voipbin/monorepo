@@ -130,7 +130,7 @@ func Test_PostCalls_Errors(t *testing.T) {
 		},
 		s1PermDenied("POST", "/calls", body, func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
 			m.EXPECT().CallCreate(gomock.Any(), a, s1ID(s1FlowID), []fmaction.Action{}, &wantSource,
-				[]commonaddress.Address{{Type: commonaddress.Type("tel"), Target: "+15555550101"}}, "auto", map[string]string{"a": "b"}).Return(nil, nil, err)
+				[]commonaddress.Address{{Type: commonaddress.Type("tel"), Target: "+15555550101"}}, "auto", map[string]string{"a": "b"}, 0).Return(nil, nil, err)
 		}),
 		{
 			name:   "empty request uses zero values",
@@ -138,7 +138,7 @@ func Test_PostCalls_Errors(t *testing.T) {
 			path:   "/calls",
 			body:   `{}`,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().CallCreate(gomock.Any(), a, uuid.Nil, []fmaction.Action{}, &commonaddress.Address{}, []commonaddress.Address{}, "", map[string]string(nil)).Return(res, resGroup, nil)
+				m.EXPECT().CallCreate(gomock.Any(), a, uuid.Nil, []fmaction.Action{}, &commonaddress.Address{}, []commonaddress.Address{}, "", map[string]string(nil), 0).Return(res, resGroup, nil)
 			},
 			wantBody: s1JSON(t, struct {
 				Calls      []*cmcall.WebhookMessage      `json:"calls"`

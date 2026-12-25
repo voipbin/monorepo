@@ -26,6 +26,7 @@ type V1DataCallsPost struct {
 	Anonymous      string                  `json:"anonymous,omitempty"`       // Tri-state: "yes", "no", "auto". Controls anonymous caller ID.
 	Metadata       map[string]interface{}  `json:"metadata,omitempty"`        // Internal-only metadata (e.g., route_provider_ids for admin-test overrides).
 	Variables      map[string]string       `json:"variables,omitempty"`       // Optional external initial variables seeded into the originated call's activeflow (sanitized by flow-manager).
+	DialTimeout    int                     `json:"dial_timeout,omitempty"`    // Dial timeout in milliseconds. 0 uses the default.
 }
 
 // V1DataCallsIDPost is
@@ -44,6 +45,7 @@ type V1DataCallsIDPost struct {
 	Anonymous      string                 `json:"anonymous,omitempty"`       // Tri-state: "yes", "no", "auto". Controls anonymous caller ID.
 	Metadata       map[string]interface{} `json:"metadata,omitempty"`        // Internal-only metadata (e.g., route_provider_ids for admin-test overrides).
 	Variables      map[string]string      `json:"variables,omitempty"`       // Optional external initial variables seeded into the originated call's activeflow (sanitized by flow-manager).
+	DialTimeout    int                    `json:"dial_timeout,omitempty"`    // Dial timeout in milliseconds. 0 uses the default.
 }
 
 // V1DataCallsIDHealthPost is

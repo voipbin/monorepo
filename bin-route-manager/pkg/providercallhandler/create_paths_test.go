@@ -58,7 +58,7 @@ func Test_Create_RecordsOnlyNonNilCallsAndGroupcalls(t *testing.T) {
 
 	// nil entries between valid ones must be skipped, not dereferenced
 	mockReq.EXPECT().
-		CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any()).
+		CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any(), 0).
 		Return(
 			[]*cmcall.Call{nil, {Identity: commonidentity.Identity{ID: callID}}},
 			[]*cmgroupcall.Groupcall{nil, {Identity: commonidentity.Identity{ID: groupcallID}}},
@@ -102,7 +102,7 @@ func Test_Create_TempFlowCleanupFailure_ReturnsOriginalError(t *testing.T) {
 		FlowV1FlowCreate(ctx, customerID, gomock.Any(), "tmp", gomock.Any(), actions, uuid.Nil, false).
 		Return(stubFlow(tempFlowID), nil)
 	mockReq.EXPECT().
-		CallV1CallsCreate(ctx, customerID, tempFlowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any()).
+		CallV1CallsCreate(ctx, customerID, tempFlowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any(), 0).
 		Return(nil, nil, errTestFailure)
 	// the cleanup is attempted exactly once and its own failure does not replace the original error
 	mockReq.EXPECT().FlowV1FlowDelete(ctx, tempFlowID).Return(nil, errorsNew("flow delete failed")).Times(1)
@@ -140,8 +140,8 @@ func Test_Create_ExtraMetadata_MergedWithoutOverwritingReservedKeys(t *testing.T
 	}
 
 	mockReq.EXPECT().
-		CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any()).
-		DoAndReturn(func(_ context.Context, _, _, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, _, _ bool, _ string, meta map[string]any, _ map[string]string) ([]*cmcall.Call, []*cmgroupcall.Groupcall, error) {
+		CallV1CallsCreate(ctx, customerID, flowID, uuid.Nil, nil, destinations, false, false, "", gomock.Any(), gomock.Any(), 0).
+		DoAndReturn(func(_ context.Context, _, _, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, _, _ bool, _ string, meta map[string]any, _ map[string]string, _ int) ([]*cmcall.Call, []*cmgroupcall.Groupcall, error) {
 			if meta[cmcall.MetadataKeyProviderDiagnosis] != true || meta["free_key"] != "kept" {
 				t.Errorf("the extra metadata must be merged: %v", meta)
 			}

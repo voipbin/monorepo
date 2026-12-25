@@ -56,6 +56,9 @@ Answer methods: `hangup_others` (when one answers, hang up the rest), `none` (do
 
 Statuses: `progressing`, `hangingup`, `hangup`.
 
+### Dial timeout override
+`POST /v1/calls`, `POST /v1/calls/<id>` and `POST /v1/groupcalls` accept `dial_timeout` in milliseconds: `0` or absent is the default (60 s), otherwise 5000 to 120000 (rounded up to whole seconds), anything else is refused with `INVALID_DIAL_TIMEOUT` before anything is created. A call keeps it in `Data` and passes it to the channel as a stasis argument, so a route failover uses the same value. A groupcall stores it (`call_groupcalls.dial_timeout`) and passes it to every leg, nested groupcall and linear destination. It is a request only field: it is in no API response or webhook. Flow actions, transfers, queues, AI tools and participant adds use the default. The join and recovery dials are not affected.
+
 ### DialRouteStats (derived, not stored)
 `dialroutestat.Stats` (`models/dialroutestat`) is the answer of `POST /v1/calls/dialroute-stats`: `total` (calls that ended on the routes, `cancel` hangups and calls with the `provider_diagnosis` metadata excluded), `answered` (calls with `tm_progressing`) and `hangup_reasons` (count per reason, a missing reason is `none`). A call is counted for the route in its `dialroute_id` at the end, which is the last route tried after a failover. Only outgoing tel calls have a `dialroute_id`. A failure on an earlier route of a call that failed over is not counted for that route, so the failed share can read low. `dialroute_id` has no index: the query is bounded by the `tm_create` window, the id limit and the per pod concurrency limit.
 

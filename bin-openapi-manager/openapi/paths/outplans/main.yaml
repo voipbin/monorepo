@@ -48,7 +48,9 @@ post:
               description: The source address for the outplan.
             dial_timeout:
               type: integer
-              description: The dial timeout in seconds.
+              description: >-
+                Ring timeout of each call in milliseconds. 0 uses the default of
+                60000. Otherwise 5000 to 120000.
             try_interval:
               type: integer
               description: The interval between retry attempts.

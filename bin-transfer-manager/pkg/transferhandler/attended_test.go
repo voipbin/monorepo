@@ -262,6 +262,7 @@ func Test_attendedExecute(t *testing.T) {
 				cmgroupcall.AnswerMethodHangupOthers,
 				"",
 				nil,
+				0,
 			).Return(tt.responseGroupcall, nil)
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDTransfer)
 			mockDB.EXPECT().TransferCreate(ctx, tt.expectTransfer).Return(nil)

@@ -326,7 +326,7 @@ func (h *callHandler) startContextOutgoingCall(ctx context.Context, cn *channel.
 
 	// dial
 	stage = stasismetric.Start(stasismetric.StageDial)
-	errDial := h.channelHandler.Dial(ctx, cn.ID, cn.ID, defaultDialTimeout)
+	errDial := h.channelHandler.Dial(ctx, cn.ID, cn.ID, getDialTimeoutSeconds(cn))
 	stage.Done()
 	if errDial != nil {
 		log.Errorf("Could not dial the channel. err: %v", errDial)
@@ -335,6 +335,17 @@ func (h *callHandler) startContextOutgoingCall(ctx context.Context, cn *channel.
 	}
 
 	return nil
+}
+
+// getDialTimeoutSeconds returns the dial timeout of the outgoing channel in seconds.
+// An absent or unusable stasis value gives the default: the result is never 0.
+func getDialTimeoutSeconds(cn *channel.Channel) int {
+	ms, err := strconv.Atoi(cn.StasisData[channel.StasisDataTypeDialTimeout])
+	if err != nil {
+		return defaultDialTimeout
+	}
+
+	return call.DialTimeoutSeconds(ms, defaultDialTimeout)
 }
 
 // startContextApplication handles contextApplication context type of StasisStart event.

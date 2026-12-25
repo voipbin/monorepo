@@ -519,7 +519,7 @@ func Test_CallCreate_guards_h3(t *testing.T) {
 	type fn func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) ([]*cmcall.WebhookMessage, []*cmgroupcall.WebhookMessage, error)
 	mk := func(dest []commonaddress.Address) fn {
 		return func(h *serviceHandler, ctx context.Context, a *auth.AuthIdentity) ([]*cmcall.WebhookMessage, []*cmgroupcall.WebhookMessage, error) {
-			return h.CallCreate(ctx, a, flowID, nil, nil, dest, "", nil)
+			return h.CallCreate(ctx, a, flowID, nil, nil, dest, "", nil, 0)
 		}
 	}
 	deletedAt := time.Date(2024, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -575,7 +575,7 @@ func Test_CallCreate_guards_h3(t *testing.T) {
 				m.EXPECT().FlowV1FlowGet(ctx, flowID).Return(&fmflow.Flow{
 					Identity: commonidentity.Identity{ID: flowID, CustomerID: h3CustomerID},
 				}, nil)
-				m.EXPECT().CallV1CallsCreate(ctx, h3CustomerID, flowID, uuid.Nil, (*commonaddress.Address)(nil), sip, false, false, "", nil, map[string]string(nil)).Return(nil, nil, errH3)
+				m.EXPECT().CallV1CallsCreate(ctx, h3CustomerID, flowID, uuid.Nil, (*commonaddress.Address)(nil), sip, false, false, "", nil, map[string]string(nil), 0).Return(nil, nil, errH3)
 			},
 		},
 	}

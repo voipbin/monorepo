@@ -113,6 +113,7 @@ func (h *transferHandler) blindExecute(ctx context.Context, transfererCall *cmca
 		cmgroupcall.AnswerMethodHangupOthers,
 		"",
 		nil,
+		0, // dial_timeout: default
 	)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)

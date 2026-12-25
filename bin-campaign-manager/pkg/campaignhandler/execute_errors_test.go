@@ -373,7 +373,7 @@ func Test_Execute_call_type(t *testing.T) {
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
 					activeflowID, flowID, campaigncall.ReferenceTypeCall, callID, plan.Source, dest, 1, 2).Return(cc, nil)
 				m.req.EXPECT().CallV1CallCreateWithID(ctx, callID, customerID, flowID, activeflowID, uuid.Nil, plan.Source, dest,
-					uuid.Nil, false, false, "", nil, nil).Return(&cmcall.Call{Identity: commonidentity.Identity{ID: callID}}, nil)
+					uuid.Nil, false, false, "", nil, nil, 0).Return(&cmcall.Call{Identity: commonidentity.Identity{ID: callID}}, nil)
 				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 500).Return(nil)
 			},
 		},
@@ -391,7 +391,7 @@ func Test_Execute_call_type(t *testing.T) {
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
 					activeflowID, flowID, campaigncall.ReferenceTypeCall, callID, plan.Source, dest, 1, 2).Return(cc, nil)
 				m.req.EXPECT().CallV1CallCreateWithID(ctx, callID, customerID, flowID, activeflowID, uuid.Nil, plan.Source, dest,
-					uuid.Nil, false, false, "", nil, nil).Return(nil, errors.New("call error"))
+					uuid.Nil, false, false, "", nil, nil, 0).Return(nil, errors.New("call error"))
 				m.campaigncall.EXPECT().Done(ctx, ccID, campaigncall.ResultFail).Return(nil, nil)
 				expectStopAbort(ctx, m, id)
 			},

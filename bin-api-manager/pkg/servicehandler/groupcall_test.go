@@ -172,9 +172,9 @@ func Test_GroupcallCreate(t *testing.T) {
 			if targetFlowID == uuid.Nil {
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, tt.agent.CustomerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), tt.actions, uuid.Nil, false).Return(tt.responseFlow, nil)
 			}
-			mockReq.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, tt.agent.CustomerID, targetFlowID, tt.source, tt.destinations, uuid.Nil, uuid.Nil, tt.ringMethod, tt.answerMethod, "", nil).Return(tt.responseGroupcall, nil)
+			mockReq.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, tt.agent.CustomerID, targetFlowID, tt.source, tt.destinations, uuid.Nil, uuid.Nil, tt.ringMethod, tt.answerMethod, "", nil, 0).Return(tt.responseGroupcall, nil)
 
-			res, err := h.GroupcallCreate(ctx, tt.agent, tt.source, tt.destinations, tt.flowID, tt.actions, tt.ringMethod, tt.answerMethod)
+			res, err := h.GroupcallCreate(ctx, tt.agent, tt.source, tt.destinations, tt.flowID, tt.actions, tt.ringMethod, tt.answerMethod, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

@@ -117,7 +117,7 @@ func Test_dialNextDestination_call(t *testing.T) {
 			mockDB.EXPECT().GroupcallSetCallIDsAndCallCountAndDialIndex(ctx, tt.groupcall.ID, tt.expectCallIDs, tt.expectCallCount, tt.expectDialIndex).Return(nil)
 			mockDB.EXPECT().GroupcallGet(ctx, tt.groupcall.ID).Return(tt.responseGroupcall, nil)
 
-			mockReq.EXPECT().CallV1CallCreateWithID(ctx, tt.responseUUID, tt.groupcall.CustomerID, tt.groupcall.FlowID, uuid.Nil, tt.groupcall.MasterCallID, tt.groupcall.Source, tt.expectDestination, tt.responseGroupcall.ID, false, false, "", nil, gomock.Any()).Return(tt.responseCall, nil)
+			mockReq.EXPECT().CallV1CallCreateWithID(ctx, tt.responseUUID, tt.groupcall.CustomerID, tt.groupcall.FlowID, uuid.Nil, tt.groupcall.MasterCallID, tt.groupcall.Source, tt.expectDestination, tt.responseGroupcall.ID, false, false, "", nil, gomock.Any(), 0).Return(tt.responseCall, nil)
 
 			res, err := h.dialNextDestination(ctx, tt.groupcall)
 			if err != nil {
@@ -247,7 +247,7 @@ func Test_dialNextDestination_groupcall(t *testing.T) {
 			mockDB.EXPECT().GroupcallSetGroupcallIDsAndGroupcallCountAndDialIndex(ctx, tt.groupcall.ID, tt.expectGroupcallIDs, tt.expectGroupcallCount, tt.expectDialIndex).Return(nil)
 			mockDB.EXPECT().GroupcallGet(ctx, tt.groupcall.ID).Return(tt.responseGroupcall, nil)
 
-			mockReq.EXPECT().CallV1GroupcallCreate(ctx, tt.responseUUID, tt.responseGroupcall.CustomerID, tt.responseGroupcall.FlowID, *tt.responseGroupcall.Source, tt.responseAgent.Addresses, tt.responseGroupcall.MasterCallID, tt.responseGroupcall.ID, tt.expectGroupcallRingMethod, tt.responseGroupcall.AnswerMethod, "", gomock.Any()).Return(&groupcall.Groupcall{}, nil)
+			mockReq.EXPECT().CallV1GroupcallCreate(ctx, tt.responseUUID, tt.responseGroupcall.CustomerID, tt.responseGroupcall.FlowID, *tt.responseGroupcall.Source, tt.responseAgent.Addresses, tt.responseGroupcall.MasterCallID, tt.responseGroupcall.ID, tt.expectGroupcallRingMethod, tt.responseGroupcall.AnswerMethod, "", gomock.Any(), 0).Return(&groupcall.Groupcall{}, nil)
 
 			res, err := h.dialNextDestination(ctx, tt.groupcall)
 			if err != nil {
@@ -424,7 +424,7 @@ func Test_Start_extensionNotRegistered_typedError(t *testing.T) {
 
 	mockReq.EXPECT().RegistrarV1ContactList(ctx, gomock.Any()).Return([]rmastcontact.AstContact{}, nil)
 
-	_, err := h.Start(ctx, uuid.FromStringOrNil("5a1b8f64-7d0e-4d6c-9a52-0b1d3a4f6c11"), customerID, uuid.Nil, &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15551230001"}, []commonaddress.Address{destination}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil)
+	_, err := h.Start(ctx, uuid.FromStringOrNil("5a1b8f64-7d0e-4d6c-9a52-0b1d3a4f6c11"), customerID, uuid.Nil, &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15551230001"}, []commonaddress.Address{destination}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil, 0)
 	if err == nil {
 		t.Fatalf("Wrong match. expect: error, got: ok")
 	}

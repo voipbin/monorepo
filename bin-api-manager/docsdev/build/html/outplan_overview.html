@@ -731,7 +731,11 @@
 <h2>Outplan Configuration<a class="headerlink" href="#outplan-configuration" title="Link to this heading">¶</a></h2>
 <p>Configure outplan parameters based on your campaign needs.</p>
 <p><strong>Dial Timeout</strong></p>
-<p>The dial timeout specifies how long the system waits for the target to answer before marking the attempt as failed.</p>
+<p>The dial timeout specifies how long the system waits for the target to answer before marking the attempt as failed.
+It applies to campaigns of the <code class="docutils literal notranslate"><span class="pre">call</span></code> type. <code class="docutils literal notranslate"><span class="pre">0</span></code> uses the default of 60000 ms (60 seconds), otherwise the value must be
+between 5000 and 120000; creating or updating an outplan with another value is rejected with <code class="docutils literal notranslate"><span class="pre">400</span></code>
+<code class="docutils literal notranslate"><span class="pre">INVALID_DIAL_TIMEOUT</span></code>. A value that is not a whole second is rounded up to the next second. An outplan stored earlier
+with a value outside of this range is dialed with the default.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Dial initiated
      |
      v

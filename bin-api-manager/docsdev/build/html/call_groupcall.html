@@ -706,7 +706,7 @@ This ensures that only one call is active at a time and the call flow is execute
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>With <code class="docutils literal notranslate"><span class="pre">ring_all</span></code>, if no destination answers within the dial timeout, all calls will be hung up with <code class="docutils literal notranslate"><span class="pre">hangup_reason:</span> <span class="pre">&quot;dialout&quot;</span></code>. Set an appropriate <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> (default: 30000 ms) to allow enough ring time. For PSTN destinations, 45000-60000 ms is recommended.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">ring_all</span></code>, if no destination answers within the dial timeout, the calls end with <code class="docutils literal notranslate"><span class="pre">hangup_reason:</span> <span class="pre">&quot;noanswer&quot;</span></code>. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/groupcalls</span></code> accepts an optional <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> in <strong>milliseconds</strong>: <code class="docutils literal notranslate"><span class="pre">0</span></code> or omitted uses the default of 60000 ms, otherwise the value must be between 5000 and 120000. A value that is not a whole second is rounded up to the next second. The same value applies to every call of the groupcall, including the calls to agents, extensions and nested groupcalls.</p>
 </div>
 </section>
 <section id="linear">
@@ -730,7 +730,7 @@ This process will continue until one of the destinations answers the call, at wh
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>With <code class="docutils literal notranslate"><span class="pre">linear</span></code> ring method, the total time to reach the last destination is the sum of all individual dial timeouts. For example, with 5 destinations and a 30-second timeout each, the last destination will not be tried until up to 150 seconds have elapsed. Plan your destination order and timeouts accordingly.</p>
+<p>With <code class="docutils literal notranslate"><span class="pre">linear</span></code> ring method, the <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> of the request applies to each destination in turn. The total time to reach the last destination is the sum of all individual dial timeouts. For example, with 5 destinations and a 30-second timeout each, the last destination will not be tried until up to 150 seconds have elapsed. Plan your destination order and timeouts accordingly.</p>
 </div>
 </section>
 <section id="unregistered-extension-destination">

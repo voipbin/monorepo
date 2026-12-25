@@ -98,8 +98,8 @@ func Test_dialNextDestinationGroupcall_cov(t *testing.T) {
 
 		var wg sync.WaitGroup
 		wg.Add(2)
-		m.req.EXPECT().CallV1GroupcallCreate(ctx, covNewID, covCustomer, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), covID, groupcall.RingMethodRingAll, gomock.Any(), "anonymous", gomock.Any()).DoAndReturn(
-			func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, commonaddress.Address, []commonaddress.Address, uuid.UUID, uuid.UUID, groupcall.RingMethod, groupcall.AnswerMethod, string, map[string]string) (*groupcall.Groupcall, error) {
+		m.req.EXPECT().CallV1GroupcallCreate(ctx, covNewID, covCustomer, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), covID, groupcall.RingMethodRingAll, gomock.Any(), "anonymous", gomock.Any(), 0).DoAndReturn(
+			func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, commonaddress.Address, []commonaddress.Address, uuid.UUID, uuid.UUID, groupcall.RingMethod, groupcall.AnswerMethod, string, map[string]string, int) (*groupcall.Groupcall, error) {
 				wg.Done()
 				return nil, errCov
 			})
@@ -127,8 +127,8 @@ func Test_dialNextDestinationCall_cov(t *testing.T) {
 
 		var wg sync.WaitGroup
 		wg.Add(2)
-		m.req.EXPECT().CallV1CallCreateWithID(ctx, covNewID, covCustomer, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), covID, false, false, "anonymous", gomock.Any(), gomock.Any()).DoAndReturn(
-			func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, *commonaddress.Address, *commonaddress.Address, uuid.UUID, bool, bool, string, map[string]any, map[string]string) (*call.Call, error) {
+		m.req.EXPECT().CallV1CallCreateWithID(ctx, covNewID, covCustomer, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), covID, false, false, "anonymous", gomock.Any(), gomock.Any(), 0).DoAndReturn(
+			func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, *commonaddress.Address, *commonaddress.Address, uuid.UUID, bool, bool, string, map[string]any, map[string]string, int) (*call.Call, error) {
 				wg.Done()
 				return nil, errCov
 			})

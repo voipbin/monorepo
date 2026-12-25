@@ -38,8 +38,8 @@ type callCreateRecord struct {
 func (x *draftHarness) expectCallCreate(result error) *[]callCreateRecord {
 	var mu sync.Mutex
 	calls := []callCreateRecord{}
-	x.req.EXPECT().CallV1CallsCreate(gomock.Any(), x.c.CustomerID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), false, false, gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, customerID, flowID, master uuid.UUID, src *commonaddress.Address, dests []commonaddress.Address, _ bool, _ bool, anonymous string, _ map[string]interface{}, vars map[string]string) ([]*cmcall.Call, []*cmgroupcall.Groupcall, error) {
+	x.req.EXPECT().CallV1CallsCreate(gomock.Any(), x.c.CustomerID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), false, false, gomock.Any(), gomock.Any(), gomock.Any(), 0).DoAndReturn(
+		func(_ context.Context, customerID, flowID, master uuid.UUID, src *commonaddress.Address, dests []commonaddress.Address, _ bool, _ bool, anonymous string, _ map[string]interface{}, vars map[string]string, _ int) ([]*cmcall.Call, []*cmgroupcall.Groupcall, error) {
 			mu.Lock()
 			calls = append(calls, callCreateRecord{customerID: customerID, flowID: flowID, masterCallID: master, source: src, destinations: dests, anonymous: anonymous, variables: vars})
 			mu.Unlock()

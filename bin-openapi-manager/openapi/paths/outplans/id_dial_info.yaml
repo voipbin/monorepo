@@ -22,7 +22,10 @@ put:
               description: The new source address. Omit to leave unchanged.
             dial_timeout:
               type: integer
-              description: The new dial timeout in seconds. Omit to leave unchanged.
+              description: >-
+                The new ring timeout of each call in milliseconds. 0 uses the
+                default of 60000. Otherwise 5000 to 120000. Omit to leave
+                unchanged.
             try_interval:
               type: integer
               description: The new interval between retry attempts. Omit to leave unchanged.
