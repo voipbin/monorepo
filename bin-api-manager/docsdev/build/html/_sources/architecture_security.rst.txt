@@ -869,7 +869,6 @@ Security standards adherence:
     | o Data subject rights supported          |
     | o Data portability APIs                  |
     | o Right to deletion implemented          |
-    | o EU data residency option               |
     +------------------------------------------+
 
     HIPAA (Optional):
