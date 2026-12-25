@@ -52,7 +52,7 @@ Deleting a message
 Deleting a message does not undo anything. Note the limits:
 
 * A turn that is already running, and a voice call that is in progress, keep the conversation they already have in memory.
-* A draft approval that started before the delete is carried out.
+* A draft approval that had already read the draft before the delete is carried out.
 * A deleted ``system`` message is removed from what you can read, but the AI of that session still follows it.
 * If you delete a message that records a tool call or a tool result, the AI no longer knows that it ran the tool and may run it again, including a tool that sends a message or places a call. In some older sessions, deleting tool messages can also pair a remaining tool call with the wrong result.
 * If you delete an answer, the AI may answer the earlier question again in a later turn.
