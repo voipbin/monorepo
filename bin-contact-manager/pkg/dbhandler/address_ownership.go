@@ -213,6 +213,10 @@ func (h *handler) OwnershipPeriodsLockAndResolveTx(ctx context.Context, tx *sql.
 	rowsErr := rows.Err()
 	_ = rows.Close()
 	if rowsErr != nil {
+		// with the mysql driver a deadlock of a locking read arrives here
+		if isMySQLDeadlock(rowsErr) {
+			return 0, nil, ErrDeadlock
+		}
 		return 0, nil, fmt.Errorf("row iteration error. OwnershipPeriodsLockAndResolveTx. err: %w", rowsErr)
 	}
 

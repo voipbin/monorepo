@@ -56,6 +56,9 @@ func addressTypeTargetContactByID(ctx context.Context, execer sqlExecutor, id uu
 
 	if !rows.Next() {
 		if err := rows.Err(); err != nil {
+			if isMySQLDeadlock(err) {
+				return nil, ErrDeadlock
+			}
 			return nil, fmt.Errorf("could not iterate rows. addressTypeTargetContactByID. err: %w", err)
 		}
 		return nil, ErrNotFound

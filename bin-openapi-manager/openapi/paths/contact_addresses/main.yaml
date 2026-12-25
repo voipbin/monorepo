@@ -65,7 +65,8 @@ post:
     Create a new address (tel or email) for a contact. If contact_id is
     omitted, creates an unresolved address (not yet attached to any
     contact) for the authenticated customer's unresolved pool; such an
-    address cannot be primary.
+    address cannot be primary. Creating an unresolved address that is already
+    registered currently answers 500 rather than 409.
   tags:
     - Contact
   requestBody:

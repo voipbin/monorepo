@@ -110,7 +110,7 @@ Troubleshooting
     * **Fix:** Confirm the reassignment is intentional, then retry with ``"force": true``.
 
 * **409 Conflict (ADDRESS_ALREADY_EXISTS):**
-    * **Cause:** The ``type`` and ``target`` are already registered for your customer, on another contact or as an unresolved address. This applies to creating and updating an address and to creating a contact with addresses. A rejected ``POST /contacts`` creates nothing.
+    * **Cause:** The ``type`` and ``target`` are already registered for your customer, on another contact or as an unresolved address. This applies to updating an address, adding an address to a contact and creating a contact with addresses. A rejected ``POST /contacts`` creates nothing. Creating an unresolved address (no ``contact_id``) that is already registered currently answers ``500``.
     * **Fix:** Find the existing entry with ``GET /contact_addresses?target=<target>`` (encode ``+`` as ``%2B``) and update or claim it.
 
 * **is_primary rejected on creation:**

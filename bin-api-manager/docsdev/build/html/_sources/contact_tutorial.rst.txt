@@ -49,7 +49,7 @@ Create a new contact with addresses (phone numbers and/or emails) and tags.
                     "type": "email",
                     "target": "john@acme.com",
                     "name": "Work",
-                    "is_primary": true
+                    "is_primary": false
                 }
             ],
             "tag_ids": [
@@ -103,7 +103,7 @@ Create a new contact with addresses (phone numbers and/or emails) and tags.
                 "target_name": "",
                 "name": "Work",
                 "detail": "",
-                "is_primary": true,
+                "is_primary": false,
                 "tm_create": "2026-02-07T14:45:59.038962Z"
             }
         ],
@@ -159,7 +159,7 @@ Retrieve all contacts. Supports pagination with ``page_size`` and ``page_token``
                         "target_name": "",
                         "name": "Work",
                         "detail": "",
-                        "is_primary": true,
+                        "is_primary": false,
                         "tm_create": "2026-02-07T14:45:59.038962Z"
                     }
                 ],
