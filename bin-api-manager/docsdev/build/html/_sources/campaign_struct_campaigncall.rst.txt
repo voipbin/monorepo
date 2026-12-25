@@ -123,7 +123,7 @@ Type        Description
 =========== ============
 dialing     The campaigncall is dialing the target. The call has not been answered yet.
 progressing The campaigncall is in progress. For ``call``, the target has answered and the flow actions are executing. For ``flow``, the activeflow has not ended: it has actions left or waits in a ``block`` action.
-done        The campaigncall has completed. For ``call``, the call has been hung up. For ``flow``, the activeflow has ended or has been deleted. Check the ``result`` field for the outcome.
+done        The campaigncall has completed. For ``call``, the call has been hung up. For ``flow``, the activeflow has ended, has been deleted, or could not be started. Check the ``result`` field for the outcome.
 =========== ============
 
 .. _campaign-struct-campaigncall-result:

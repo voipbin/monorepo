@@ -105,7 +105,7 @@ Campaigns progress through predictable states.
 | stopping    | Campaign is preparing to stop; in-progress calls finishing up    |
 +-------------+------------------------------------------------------------------+
 
-A campaign stays in ``stopping`` until every ongoing campaigncall is ``done``. In a campaign of type ``call``, a campaigncall is done when its call hangs up. In a campaign of type ``flow``, a campaigncall is done when the activeflow which the campaigncall started ends.
+A campaign stays in ``stopping`` until every ongoing campaigncall is ``done``. In a campaign of type ``call``, a campaigncall is done when its call hangs up. In a campaign of type ``flow``, a campaigncall is done when the activeflow which the campaigncall started ends, or when it could not be started.
 
 
 Dialing Process

@@ -42,6 +42,7 @@ func Test_CampaigncallConditionalUpdates(t *testing.T) {
 		{"correction turns a failure into success", campaigncall.StatusDone, campaigncall.ResultFail, correct, true, campaigncall.StatusDone, campaigncall.ResultSuccess},
 		{"correction keeps a success", campaigncall.StatusDone, campaigncall.ResultSuccess, correct, false, campaigncall.StatusDone, campaigncall.ResultSuccess},
 		{"correction keeps an open campaigncall", campaigncall.StatusProgressing, "", correct, false, campaigncall.StatusProgressing, ""},
+		{"correction keeps an open campaigncall with a failed result", campaigncall.StatusProgressing, campaigncall.ResultFail, correct, false, campaigncall.StatusProgressing, campaigncall.ResultFail},
 	}
 
 	for _, tt := range tests {
