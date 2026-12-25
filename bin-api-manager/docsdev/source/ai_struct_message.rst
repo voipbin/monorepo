@@ -56,6 +56,7 @@ Deleting a message does not undo anything. Note the limits:
 * A deleted ``system`` message is removed from what you can read, but the AI of that session still follows it.
 * If you delete a message that records a tool call or a tool result, the AI no longer knows that it ran the tool and may run it again, including a tool that sends a message or places a call. In some older sessions, deleting tool messages can also pair a remaining tool call with the wrong result.
 * If you delete an answer, the AI may answer the earlier question again in a later turn.
+* If you delete the records of a decided draft (the ``draft_decision`` notification or the result of the decision), an application can show the draft card as undecided or still processing. The draft cannot be decided again: the request is refused and nothing is sent.
 * Content that already left the message is not removed: messages delivered to your customer, webhooks already sent, event history, copies inside later tool results, and existing audits or prompt proposals. An audit can list more message ids than the messages you can still read.
 
 .. _ai-struct-message-role:
