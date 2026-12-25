@@ -80,6 +80,20 @@ func simpleResponse(code int) *sock.Response {
 	}
 }
 
+// responseLogFields returns the log fields of a response. The body is left out because it can
+// carry credentials (a customer's webhook secret, a new access key token).
+func responseLogFields(r *sock.Response) logrus.Fields {
+	if r == nil {
+		return logrus.Fields{}
+	}
+
+	return logrus.Fields{
+		"status_code": r.StatusCode,
+		"data_type":   r.DataType,
+		"data_len":    len(r.Data),
+	}
+}
+
 // errorResponse maps a business-handler error to the appropriate sock.Response.
 // The resolution order is described in listenerror.Response.
 func errorResponse(err error) *sock.Response {
@@ -275,11 +289,7 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		}
 		err = nil
 	} else {
-		log.WithFields(
-			logrus.Fields{
-				"response": response,
-			},
-		).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
+		log.WithFields(responseLogFields(response)).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
 	}
 
 	return response, err

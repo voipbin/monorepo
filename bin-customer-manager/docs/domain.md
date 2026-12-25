@@ -96,6 +96,8 @@ All customer and access key mutations publish events to exchange `bin-manager.cu
 
 These events are consumed by `bin-number-manager` (cascading deletions) and `bin-billing-manager` (account lifecycle).
 
+The `customer_*` event payload does not carry `webhook_secret`. Customer events are published through `publishCustomerEvent` and `publishCustomerCreatedEvent`, which publish a copy without the secret; the value is delivered by RPC only.
+
 ### Cross-Service Impact
 
 Because `customer_id` is the primary isolation boundary in VoIPbin, a customer deletion cascades through:

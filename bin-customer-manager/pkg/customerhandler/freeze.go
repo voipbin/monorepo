@@ -72,7 +72,7 @@ func (h *customerHandler) freeze(ctx context.Context, id uuid.UUID, allowUnverif
 	}
 
 	// Publish customer_frozen event
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerFrozen, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerFrozen, res)
 
 	return res, nil
 }
@@ -114,7 +114,7 @@ func (h *customerHandler) FreezeAndDelete(ctx context.Context, id uuid.UUID) (*c
 	}
 
 	// Step 5: Publish customer_deleted event (cascades all resource cleanup)
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerDeleted, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerDeleted, res)
 	log.Infof("Customer frozen and deleted immediately. customer_id: %s", c.ID)
 
 	return res, nil
@@ -166,7 +166,7 @@ func (h *customerHandler) Recover(ctx context.Context, id uuid.UUID) (*customer.
 	}
 
 	// Publish customer_recovered event
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerRecovered, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerRecovered, res)
 
 	return res, nil
 }

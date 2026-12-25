@@ -67,7 +67,7 @@ func (h *customerHandler) CleanupFrozenExpired(ctx context.Context) (int, error)
 		}
 
 		// Publish customer_deleted event (reuse existing event type for cascading cleanup)
-		h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerDeleted, res)
+		h.publishCustomerEvent(ctx, customer.EventTypeCustomerDeleted, res)
 		log.Infof("Processed expired frozen customer. customer_id: %s", c.ID)
 		processed++
 	}
