@@ -85,6 +85,10 @@ post:
             vad_config:
               $ref: '#/components/schemas/AIManagerVADConfig'
               description: Voice Activity Detection configuration. All fields are optional.
+            smart_turn_enabled:
+              type: boolean
+              description: Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.
+              example: false
             tool_names:
               type: array
               items:

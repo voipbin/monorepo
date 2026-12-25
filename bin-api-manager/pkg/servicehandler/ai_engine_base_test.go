@@ -107,7 +107,7 @@ func Test_AIUpdate_EngineBaseKeyStatesRoundTrip(t *testing.T) {
 
 			_, err := h.AIUpdate(context.Background(), engineBaseAgent(), uuid.FromStringOrNil(engineBaseTestAID),
 				"", "", "", amai.EngineModel("customendpoint.m1"), nil, stringPtr(""), engineBaseTestURL, req.EngineBaseKey,
-				uuid.Nil, "", "", "", "", "", nil, nil, false)
+				uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false)
 			if err != nil {
 				t.Fatalf("AIUpdate failed: %v", err)
 			}
@@ -158,7 +158,7 @@ func Test_AICreate_EngineBaseKeyStatesRoundTrip(t *testing.T) {
 
 			_, err := h.AICreate(context.Background(), engineBaseAgent(),
 				"n", "d", "", amai.EngineModel("customendpoint.m1"), nil, "", engineBaseTestURL, req.EngineBaseKey,
-				uuid.Nil, "", "", "", "", "", nil, nil, false)
+				uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false)
 			if err != nil {
 				t.Fatalf("AICreate failed: %v", err)
 			}
@@ -191,11 +191,11 @@ func Test_AIWrite_EngineBaseNotLogged(t *testing.T) {
 	model := amai.EngineModel("customendpoint.sentinel-model-id-9c1d")
 
 	if _, err := h.AICreate(ctx, engineBaseAgent(), "n", "d", "", model, nil, "", engineBaseTestURL, &key,
-		uuid.Nil, "", "", "", "", "", nil, nil, false); err != nil {
+		uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false); err != nil {
 		t.Fatalf("AICreate failed: %v", err)
 	}
 	if _, err := h.AIUpdate(ctx, engineBaseAgent(), uuid.FromStringOrNil(engineBaseTestAID), "n", "d", "", model, nil, stringPtr(""), engineBaseTestURL, &key,
-		uuid.Nil, "", "", "", "", "", nil, nil, false); err != nil {
+		uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false); err != nil {
 		t.Fatalf("AIUpdate failed: %v", err)
 	}
 

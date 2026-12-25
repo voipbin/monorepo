@@ -60,7 +60,12 @@ delete:
 
 put:
   summary: Update a ai.
-  description: Updates an existing ai's details and returns the updated information.
+  description: >-
+    Updates an existing ai's details and returns the updated information.
+    Send the full object: an omitted field is cleared or turned off, including
+    `vad_config`, `smart_turn_enabled` and `auto_aicall_audit_enabled`. The
+    exceptions are `type`, `engine_key`, `engine_base_key` and
+    `mcp_server_ids`, which keep their stored value when omitted.
   tags:
     - AI
   parameters:
@@ -126,6 +131,10 @@ put:
             vad_config:
               $ref: '#/components/schemas/AIManagerVADConfig'
               description: Voice Activity Detection configuration. All fields are optional.
+            smart_turn_enabled:
+              type: boolean
+              description: Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.
+              example: false
             tool_names:
               type: array
               items:

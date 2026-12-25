@@ -255,7 +255,7 @@ func Test_Ais_Matrix(t *testing.T) {
 		call: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) *gomock.Call {
 			return m.EXPECT().AICreate(gomock.Any(), a, "ai-1", "ai detail", amai.Type("normal"), amai.EngineModel("model-x"), param,
 				"ek", "https://example.com/v1", &bk, s4UUID(s4ID2), "hello", amai.TTSType("tts-a"), "voice-1",
-				amai.STTType("stt-a"), "en-US", tools, &mcpIDs, true)
+				amai.STTType("stt-a"), "en-US", tools, &mcpIDs, true, nil, false)
 		},
 		ret: ret, okStatus: 200,
 	})...)
@@ -266,7 +266,7 @@ func Test_Ais_Matrix(t *testing.T) {
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 				m.EXPECT().AICreate(gomock.Any(), a, "min", "", amai.Type(""), amai.EngineModel(""), map[string]any(nil),
 					"", "", (*string)(nil), uuid.Nil, "", amai.TTSType(""), "",
-					amai.STTType(""), "", []amtool.ToolName(nil), (*[]uuid.UUID)(nil), false).Return(ret, nil)
+					amai.STTType(""), "", []amtool.ToolName(nil), (*[]uuid.UUID)(nil), false, nil, false).Return(ret, nil)
 			},
 			wantStatus: 200, wantBody: ret,
 		},
@@ -276,7 +276,7 @@ func Test_Ais_Matrix(t *testing.T) {
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 				m.EXPECT().AICreate(gomock.Any(), a, "min", "", amai.Type(""), amai.EngineModel(""), map[string]any(nil),
 					"", "", (*string)(nil), uuid.Nil, "", amai.TTSType(""), "",
-					amai.STTType(""), "", []amtool.ToolName(nil), &emptyMCP, false).Return(ret, nil)
+					amai.STTType(""), "", []amtool.ToolName(nil), &emptyMCP, false, nil, false).Return(ret, nil)
 			},
 			wantStatus: 200, wantBody: ret,
 		},
@@ -288,7 +288,7 @@ func Test_Ais_Matrix(t *testing.T) {
 		call: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) *gomock.Call {
 			return m.EXPECT().AIUpdate(gomock.Any(), a, s4UUID(s4ID1), "ai-1", "ai detail", amai.Type("normal"), amai.EngineModel("model-x"), param,
 				aiTestStrPtr("ek"), "https://example.com/v1", &bk, s4UUID(s4ID2), "hello", amai.TTSType("tts-a"), "voice-1",
-				amai.STTType("stt-a"), "en-US", tools, &mcpIDs, true)
+				amai.STTType("stt-a"), "en-US", tools, &mcpIDs, true, nil, false)
 		},
 		ret: ret, okStatus: 200,
 	})...)
@@ -298,7 +298,7 @@ func Test_Ais_Matrix(t *testing.T) {
 		setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 			m.EXPECT().AIUpdate(gomock.Any(), a, s4UUID(s4ID1), "min", "", amai.Type(""), amai.EngineModel(""), map[string]any(nil),
 				(*string)(nil), "", (*string)(nil), uuid.Nil, "", amai.TTSType(""), "",
-				amai.STTType(""), "", []amtool.ToolName(nil), (*[]uuid.UUID)(nil), false).Return(ret, nil)
+				amai.STTType(""), "", []amtool.ToolName(nil), (*[]uuid.UUID)(nil), false, nil, false).Return(ret, nil)
 		},
 		wantStatus: 200, wantBody: ret,
 	})

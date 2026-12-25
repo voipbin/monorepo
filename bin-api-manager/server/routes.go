@@ -87,7 +87,18 @@ func (h *server) PostRoutes(c *gin.Context) {
 	}
 
 	customerID := uuid.FromStringOrNil(req.CustomerId)
+	if customerID == uuid.Nil {
+		log.Errorf("Invalid customer_id. customer_id: %s", req.CustomerId)
+		abortWithError(c, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_ARGUMENT", "customer_id is not a valid UUID."))
+		return
+	}
+
 	providerID := uuid.FromStringOrNil(req.ProviderId)
+	if providerID == uuid.Nil {
+		log.Errorf("Invalid provider_id. provider_id: %s", req.ProviderId)
+		abortWithError(c, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_ARGUMENT", "provider_id is not a valid UUID."))
+		return
+	}
 
 	res, err := h.serviceHandler.RouteCreate(
 		c.Request.Context(),
@@ -203,9 +214,9 @@ func (h *server) PutRoutesId(c *gin.Context, id string) {
 
 	var providerIDPtr *uuid.UUID
 	if req.ProviderId != nil {
-		parsedProviderID, errParse := uuid.FromString(*req.ProviderId)
-		if errParse != nil {
-			log.Errorf("Could not parse provider_id. err: %v", errParse)
+		parsedProviderID := uuid.FromStringOrNil(*req.ProviderId)
+		if parsedProviderID == uuid.Nil {
+			log.Errorf("Invalid provider_id. provider_id: %s", *req.ProviderId)
 			abortWithError(c, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_ARGUMENT", "provider_id is not a valid UUID."))
 			return
 		}

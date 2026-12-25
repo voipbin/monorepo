@@ -1,6 +1,7 @@
 package server
 
 import (
+	"fmt"
 	"monorepo/bin-api-manager/gens/openapi_server"
 	cmcampaign "monorepo/bin-campaign-manager/models/campaign"
 	cerrors "monorepo/bin-common-handler/models/errors"
@@ -41,10 +42,12 @@ func (h *server) PostCampaigns(c *gin.Context) {
 		actions = append(actions, tmp)
 	}
 
-	outplanID := uuid.FromStringOrNil(req.OutplanId)
-	outdialID := uuid.FromStringOrNil(req.OutdialId)
-	queueID := uuid.FromStringOrNil(req.QueueId)
-	nextCampaignID := uuid.FromStringOrNil(req.NextCampaignId)
+	outplanID, outdialID, queueID, nextCampaignID, err := parseCampaignResourceIDs(req.OutplanId, req.OutdialId, req.QueueId, req.NextCampaignId)
+	if err != nil {
+		log.Errorf("Could not parse the resource ids. err: %v", err)
+		abortWithError(c, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_ARGUMENT", err.Error()))
+		return
+	}
 
 	res, err := h.serviceHandler.CampaignCreate(c.Request.Context(), a, req.Name, req.Detail, cmcampaign.Type(req.Type), req.ServiceLevel, cmcampaign.EndHandle(req.EndHandle), actions, outplanID, outdialID, queueID, nextCampaignID)
 	if err != nil {
@@ -378,10 +381,12 @@ func (h *server) PutCampaignsIdResourceInfo(c *gin.Context, id string) {
 		return
 	}
 
-	outplanID := uuid.FromStringOrNil(req.OutplanId)
-	outdialID := uuid.FromStringOrNil(req.OutdialId)
-	queueID := uuid.FromStringOrNil(req.QueueId)
-	nextCampaignID := uuid.FromStringOrNil(req.NextCampaignId)
+	outplanID, outdialID, queueID, nextCampaignID, err := parseCampaignResourceIDs(req.OutplanId, req.OutdialId, req.QueueId, req.NextCampaignId)
+	if err != nil {
+		log.Errorf("Could not parse the resource ids. err: %v", err)
+		abortWithError(c, cerrors.InvalidArgument(commonoutline.ServiceNameAPIManager, "INVALID_ARGUMENT", err.Error()))
+		return
+	}
 
 	res, err := h.serviceHandler.CampaignUpdateResourceInfo(c.Request.Context(), a, target, outplanID, outdialID, queueID, nextCampaignID)
 	if err != nil {
@@ -505,4 +510,24 @@ func (h *server) GetCampaignsIdCampaigncalls(c *gin.Context, id string, params o
 
 	res := GenerateListResponse(tmps, nextToken)
 	c.JSON(200, res)
+}
+
+// parseCampaignResourceIDs parses the four resource ids of a campaign. An empty
+// string and the all-zero UUID mean "none"; anything else must be a UUID.
+func parseCampaignResourceIDs(outplanID, outdialID, queueID, nextCampaignID string) (uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, error) {
+	names := []string{"outplan_id", "outdial_id", "queue_id", "next_campaign_id"}
+	res := [4]uuid.UUID{}
+	for i, v := range []string{outplanID, outdialID, queueID, nextCampaignID} {
+		if v == "" {
+			continue
+		}
+
+		id, err := uuid.FromString(v)
+		if err != nil {
+			return uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, fmt.Errorf("%s is not a valid UUID", names[i])
+		}
+		res[i] = id
+	}
+
+	return res[0], res[1], res[2], res[3], nil
 }

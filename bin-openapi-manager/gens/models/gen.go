@@ -7450,7 +7450,7 @@ type ContactManagerAddress struct {
 	// Example: 550e8400-e29b-41d4-a716-446655440000
 	Id *openapi_types.UUID `json:"id,omitempty"`
 
-	// IsPrimary Indicates if this is the primary address for the given type.
+	// IsPrimary Indicates if this is the primary address of the contact. A contact has one primary address across all types.
 	//
 	// Example: true
 	IsPrimary *bool `json:"is_primary,omitempty"`
@@ -12926,6 +12926,11 @@ type PostAisJSONBody struct {
 	// RagId The knowledge base ID (UUID) for the search_knowledge tool. Returned from the `id` field of the `GET /rags` response. Send empty string or omit to clear.
 	RagId *string `json:"rag_id,omitempty"`
 
+	// SmartTurnEnabled Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.
+	//
+	// Example: false
+	SmartTurnEnabled *bool `json:"smart_turn_enabled,omitempty"`
+
 	// SttLanguage STT language in BCP-47 format (e.g., ko-KR, en-US).
 	//
 	// Example: en-US
@@ -12991,6 +12996,11 @@ type PutAisIdJSONBody struct {
 
 	// RagId The knowledge base ID (UUID) for the search_knowledge tool. Returned from the `id` field of the `GET /rags` response. Send empty string or omit to clear.
 	RagId *string `json:"rag_id,omitempty"`
+
+	// SmartTurnEnabled Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.
+	//
+	// Example: false
+	SmartTurnEnabled *bool `json:"smart_turn_enabled,omitempty"`
 
 	// SttLanguage STT language in BCP-47 format (e.g., ko-KR, en-US).
 	//
@@ -13741,7 +13751,7 @@ type PostContactsJSONBody struct {
 		// Example: Primary contact number
 		Detail *string `json:"detail,omitempty"`
 
-		// IsPrimary Whether this is the primary address of its type.
+		// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins.
 		IsPrimary *bool `json:"is_primary,omitempty"`
 
 		// Name Optional label for this address.
@@ -13808,7 +13818,7 @@ type PostContactsIdAddressesJSONBody struct {
 	// Example: Primary contact number
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	//
 	// Example: true
 	IsPrimary *bool `json:"is_primary,omitempty"`
@@ -13839,7 +13849,7 @@ type PutContactsIdAddressesAddressIdJSONBody struct {
 	// Example: Primary contact number
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	//
 	// Example: true
 	IsPrimary *bool `json:"is_primary,omitempty"`
@@ -15004,7 +15014,7 @@ type GetRoutesParams struct {
 
 // PostRoutesJSONBody defines parameters for PostRoutes.
 type PostRoutesJSONBody struct {
-	// CustomerId The ID of the customer for the route.
+	// CustomerId The ID of the customer for the route. Must be a UUID other than the all-zero UUID, otherwise 400. Use 00000000-0000-0000-0000-000000000001 for a default route of all customers.
 	CustomerId string `json:"customer_id"`
 
 	// Detail The detail information of the route.
@@ -15016,7 +15026,7 @@ type PostRoutesJSONBody struct {
 	// Priority The priority of the route.
 	Priority int `json:"priority"`
 
-	// ProviderId The provider ID for the route.
+	// ProviderId The provider ID for the route. Must be a UUID other than the all-zero UUID, otherwise 400.
 	ProviderId string `json:"provider_id"`
 
 	// Target The target of the route.
@@ -15034,7 +15044,7 @@ type PutRoutesIdJSONBody struct {
 	// Priority Omit to leave the current priority unchanged. Lower values are higher priority; 0 is a valid, meaningful value distinct from omission.
 	Priority *int `json:"priority,omitempty"`
 
-	// ProviderId Omit to leave the current provider_id unchanged. If present, must be a valid UUID referencing an existing provider.
+	// ProviderId Omit to leave the current provider_id unchanged. If present, must be a valid UUID referencing an existing provider. An empty, all-zero or malformed value is rejected with 400.
 	ProviderId *string `json:"provider_id,omitempty"`
 
 	// Target Omit to leave the current target unchanged.
@@ -15193,6 +15203,9 @@ type GetServiceAgentsContactAddressesParams struct {
 
 	// Unresolved When true, list only unresolved addresses (contact_id IS NULL) for the customer — the pool of addresses not yet attached to any contact. Mutually exclusive with contact_id; if both are given, unresolved=true wins and contact_id is ignored.
 	Unresolved *bool `form:"unresolved,omitempty" json:"unresolved,omitempty"`
+
+	// Target Filter by exact address target value (E.164 for tel, email address for email).
+	Target *string `form:"target,omitempty" json:"target,omitempty"`
 }
 
 // GetServiceAgentsContactAddressesParamsType defines parameters for GetServiceAgentsContactAddresses.
@@ -15382,7 +15395,7 @@ type PostServiceAgentsContactsJSONBody struct {
 		// Example: Primary contact number
 		Detail *string `json:"detail,omitempty"`
 
-		// IsPrimary Whether this is the primary address of its type.
+		// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins.
 		IsPrimary *bool `json:"is_primary,omitempty"`
 
 		// Name Optional label for this address.
@@ -15449,7 +15462,7 @@ type PostServiceAgentsContactsIdAddressesJSONBody struct {
 	// Example: Primary contact number
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	//
 	// Example: true
 	IsPrimary *bool `json:"is_primary,omitempty"`
@@ -15480,7 +15493,7 @@ type PutServiceAgentsContactsIdAddressesAddressIdJSONBody struct {
 	// Example: Primary contact number
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	//
 	// Example: true
 	IsPrimary *bool `json:"is_primary,omitempty"`

@@ -6456,7 +6456,7 @@ type ContactManagerAddress struct {
 	// Id Unique identifier for the address.
 	Id *openapi_types.UUID `json:"id,omitempty"`
 
-	// IsPrimary Indicates if this is the primary address for the given type.
+	// IsPrimary Indicates if this is the primary address of the contact. A contact has one primary address across all types.
 	IsPrimary *bool `json:"is_primary,omitempty"`
 
 	// Name Optional label for this address.
@@ -10122,6 +10122,9 @@ type PostAisJSONBody struct {
 	// RagId The knowledge base ID (UUID) for the search_knowledge tool. Returned from the `id` field of the `GET /rags` response. Send empty string or omit to clear.
 	RagId *string `json:"rag_id,omitempty"`
 
+	// SmartTurnEnabled Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.
+	SmartTurnEnabled *bool `json:"smart_turn_enabled,omitempty"`
+
 	// SttLanguage STT language in BCP-47 format (e.g., ko-KR, en-US).
 	SttLanguage *string `json:"stt_language,omitempty"`
 
@@ -10175,6 +10178,9 @@ type PutAisIdJSONBody struct {
 
 	// RagId The knowledge base ID (UUID) for the search_knowledge tool. Returned from the `id` field of the `GET /rags` response. Send empty string or omit to clear.
 	RagId *string `json:"rag_id,omitempty"`
+
+	// SmartTurnEnabled Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.
+	SmartTurnEnabled *bool `json:"smart_turn_enabled,omitempty"`
 
 	// SttLanguage STT language in BCP-47 format (e.g., ko-KR, en-US).
 	SttLanguage *string `json:"stt_language,omitempty"`
@@ -10844,7 +10850,7 @@ type PostContactsJSONBody struct {
 		// Detail Additional notes about this address.
 		Detail *string `json:"detail,omitempty"`
 
-		// IsPrimary Whether this is the primary address of its type.
+		// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins.
 		IsPrimary *bool `json:"is_primary,omitempty"`
 
 		// Name Optional label for this address.
@@ -10901,7 +10907,7 @@ type PostContactsIdAddressesJSONBody struct {
 	// Detail Optional free-form notes about this address.
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	IsPrimary *bool `json:"is_primary,omitempty"`
 
 	// Name Optional human-readable label for this address.
@@ -10922,7 +10928,7 @@ type PutContactsIdAddressesAddressIdJSONBody struct {
 	// Detail Optional free-form notes about this address.
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	IsPrimary *bool `json:"is_primary,omitempty"`
 
 	// Name Optional human-readable label for this address.
@@ -11960,7 +11966,7 @@ type GetRoutesParams struct {
 
 // PostRoutesJSONBody defines parameters for PostRoutes.
 type PostRoutesJSONBody struct {
-	// CustomerId The ID of the customer for the route.
+	// CustomerId The ID of the customer for the route. Must be a UUID other than the all-zero UUID, otherwise 400. Use 00000000-0000-0000-0000-000000000001 for a default route of all customers.
 	CustomerId string `json:"customer_id"`
 
 	// Detail The detail information of the route.
@@ -11972,7 +11978,7 @@ type PostRoutesJSONBody struct {
 	// Priority The priority of the route.
 	Priority int `json:"priority"`
 
-	// ProviderId The provider ID for the route.
+	// ProviderId The provider ID for the route. Must be a UUID other than the all-zero UUID, otherwise 400.
 	ProviderId string `json:"provider_id"`
 
 	// Target The target of the route.
@@ -11990,7 +11996,7 @@ type PutRoutesIdJSONBody struct {
 	// Priority Omit to leave the current priority unchanged. Lower values are higher priority; 0 is a valid, meaningful value distinct from omission.
 	Priority *int `json:"priority,omitempty"`
 
-	// ProviderId Omit to leave the current provider_id unchanged. If present, must be a valid UUID referencing an existing provider.
+	// ProviderId Omit to leave the current provider_id unchanged. If present, must be a valid UUID referencing an existing provider. An empty, all-zero or malformed value is rejected with 400.
 	ProviderId *string `json:"provider_id,omitempty"`
 
 	// Target Omit to leave the current target unchanged.
@@ -12121,6 +12127,9 @@ type GetServiceAgentsContactAddressesParams struct {
 
 	// Unresolved When true, list only unresolved addresses (contact_id IS NULL) for the customer — the pool of addresses not yet attached to any contact. Mutually exclusive with contact_id; if both are given, unresolved=true wins and contact_id is ignored.
 	Unresolved *bool `form:"unresolved,omitempty" json:"unresolved,omitempty"`
+
+	// Target Filter by exact address target value (E.164 for tel, email address for email).
+	Target *string `form:"target,omitempty" json:"target,omitempty"`
 }
 
 // GetServiceAgentsContactAddressesParamsType defines parameters for GetServiceAgentsContactAddresses.
@@ -12279,7 +12288,7 @@ type PostServiceAgentsContactsJSONBody struct {
 		// Detail Additional notes about this address.
 		Detail *string `json:"detail,omitempty"`
 
-		// IsPrimary Whether this is the primary address of its type.
+		// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins.
 		IsPrimary *bool `json:"is_primary,omitempty"`
 
 		// Name Optional label for this address.
@@ -12336,7 +12345,7 @@ type PostServiceAgentsContactsIdAddressesJSONBody struct {
 	// Detail Optional free-form notes about this address.
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	IsPrimary *bool `json:"is_primary,omitempty"`
 
 	// Name Optional human-readable label for this address.
@@ -12357,7 +12366,7 @@ type PutServiceAgentsContactsIdAddressesAddressIdJSONBody struct {
 	// Detail Optional free-form notes about this address.
 	Detail *string `json:"detail,omitempty"`
 
-	// IsPrimary Whether this is the primary address for the given type.
+	// IsPrimary Whether this is the primary address of the contact. A contact has one primary address across all types.
 	IsPrimary *bool `json:"is_primary,omitempty"`
 
 	// Name Optional human-readable label for this address.
@@ -23863,6 +23872,14 @@ func (siw *ServerInterfaceWrapper) GetServiceAgentsContactAddresses(c *gin.Conte
 	err = runtime.BindQueryParameterWithOptions("form", true, false, "unresolved", c.Request.URL.Query(), &params.Unresolved, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
 	if err != nil {
 		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter unresolved: %w", err), http.StatusBadRequest)
+		return
+	}
+
+	// ------------- Optional query parameter "target" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "target", c.Request.URL.Query(), &params.Target, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandler(c, fmt.Errorf("Invalid format for parameter target: %w", err), http.StatusBadRequest)
 		return
 	}
 
@@ -39085,6 +39102,20 @@ func (response PostContactAddresses404JSONResponse) VisitPostContactAddressesRes
 	return err
 }
 
+type PostContactAddresses409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostContactAddresses409JSONResponse) VisitPostContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactAddresses500JSONResponse) VisitPostContactAddressesResponse(w http.ResponseWriter) error {
@@ -39358,6 +39389,20 @@ func (response PutContactAddressesId404JSONResponse) VisitPutContactAddressesIdR
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContactAddressesId409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutContactAddressesId409JSONResponse) VisitPutContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -40838,6 +40883,20 @@ func (response PostContacts401JSONResponse) VisitPostContactsResponse(w http.Res
 	return err
 }
 
+type PostContacts409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostContacts409JSONResponse) VisitPostContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContacts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContacts500JSONResponse) VisitPostContactsResponse(w http.ResponseWriter) error {
@@ -41258,6 +41317,20 @@ func (response PostContactsIdAddresses404JSONResponse) VisitPostContactsIdAddres
 	return err
 }
 
+type PostContactsIdAddresses409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostContactsIdAddresses409JSONResponse) VisitPostContactsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostContactsIdAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostContactsIdAddresses500JSONResponse) VisitPostContactsIdAddressesResponse(w http.ResponseWriter) error {
@@ -41441,6 +41514,20 @@ func (response PutContactsIdAddressesAddressId404JSONResponse) VisitPutContactsI
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutContactsIdAddressesAddressId409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutContactsIdAddressesAddressId409JSONResponse) VisitPutContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -56712,6 +56799,20 @@ func (response PostServiceAgentsContactAddresses404JSONResponse) VisitPostServic
 	return err
 }
 
+type PostServiceAgentsContactAddresses409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostServiceAgentsContactAddresses409JSONResponse) VisitPostServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactAddresses500JSONResponse) VisitPostServiceAgentsContactAddressesResponse(w http.ResponseWriter) error {
@@ -56985,6 +57086,20 @@ func (response PutServiceAgentsContactAddressesId404JSONResponse) VisitPutServic
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactAddressesId409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutServiceAgentsContactAddressesId409JSONResponse) VisitPutServiceAgentsContactAddressesIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -58247,6 +58362,20 @@ func (response PostServiceAgentsContacts401JSONResponse) VisitPostServiceAgentsC
 	return err
 }
 
+type PostServiceAgentsContacts409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostServiceAgentsContacts409JSONResponse) VisitPostServiceAgentsContactsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContacts500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContacts500JSONResponse) VisitPostServiceAgentsContactsResponse(w http.ResponseWriter) error {
@@ -58667,6 +58796,20 @@ func (response PostServiceAgentsContactsIdAddresses404JSONResponse) VisitPostSer
 	return err
 }
 
+type PostServiceAgentsContactsIdAddresses409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostServiceAgentsContactsIdAddresses409JSONResponse) VisitPostServiceAgentsContactsIdAddressesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsContactsIdAddresses500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsContactsIdAddresses500JSONResponse) VisitPostServiceAgentsContactsIdAddressesResponse(w http.ResponseWriter) error {
@@ -58850,6 +58993,20 @@ func (response PutServiceAgentsContactsIdAddressesAddressId404JSONResponse) Visi
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type PutServiceAgentsContactsIdAddressesAddressId409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PutServiceAgentsContactsIdAddressesAddressId409JSONResponse) VisitPutServiceAgentsContactsIdAddressesAddressIdResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
 	_, err := buf.WriteTo(w)
 	return err
 }

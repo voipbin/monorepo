@@ -290,6 +290,8 @@ func Test_PostAis(t *testing.T) {
 				tt.expectedToolNames,
 				nil,   // mcpServerIDs
 				false, // autoAICallAuditEnabled
+				nil,   // vadConfig
+				false, // smartTurnEnabled
 			).Return(tt.responseAI, nil)
 
 			r.ServeHTTP(w, req)
@@ -357,7 +359,7 @@ func Test_PutAisId_McpServerIDsEmptyArrayClears(t *testing.T) {
 		"",
 		[]amtool.ToolName(nil),
 		&emptyIDs,
-		false,
+		false, nil, false,
 	).Return(&amai.WebhookMessage{Identity: commonidentity.Identity{ID: id}}, nil)
 
 	r.ServeHTTP(w, req)
@@ -416,7 +418,7 @@ func Test_PutAisId_McpServerIDsOmittedLeavesUntouched(t *testing.T) {
 		"",
 		[]amtool.ToolName(nil),
 		(*[]uuid.UUID)(nil),
-		false,
+		false, nil, false,
 	).Return(&amai.WebhookMessage{Identity: commonidentity.Identity{ID: id}}, nil)
 
 	r.ServeHTTP(w, req)
@@ -911,6 +913,8 @@ func Test_PutAisId(t *testing.T) {
 				tt.expectedToolNames,
 				nil,   // mcpServerIDs
 				false, // autoAICallAuditEnabled
+				nil,   // vadConfig
+				false, // smartTurnEnabled
 			).Return(tt.responseAI, nil)
 
 			r.ServeHTTP(w, req)
@@ -1105,8 +1109,8 @@ func Test_PutAisId_EngineBase(t *testing.T) {
 				gomock.Any(),
 				gomock.Any(),
 				gomock.Any(),
-				gomock.Any(),
-			).DoAndReturn(func(_ context.Context, _ *auth.AuthIdentity, _ uuid.UUID, _, _ string, _ amai.Type, _ amai.EngineModel, _ map[string]any, _ *string, url string, key *string, _ uuid.UUID, _ string, _ amai.TTSType, _ string, _ amai.STTType, _ string, _ []amtool.ToolName, _ *[]uuid.UUID, _ bool) (*amai.WebhookMessage, error) {
+				gomock.Any(), nil, false,
+			).DoAndReturn(func(_ context.Context, _ *auth.AuthIdentity, _ uuid.UUID, _, _ string, _ amai.Type, _ amai.EngineModel, _ map[string]any, _ *string, url string, key *string, _ uuid.UUID, _ string, _ amai.TTSType, _ string, _ amai.STTType, _ string, _ []amtool.ToolName, _ *[]uuid.UUID, _ bool, _ *amai.VADConfig, _ bool) (*amai.WebhookMessage, error) {
 				gotURL, gotKey = url, key
 				return ret, nil
 			})
@@ -1178,8 +1182,8 @@ func Test_PostAis_EngineBase(t *testing.T) {
 				gomock.Any(),
 				gomock.Any(),
 				gomock.Any(),
-				gomock.Any(),
-			).DoAndReturn(func(_ context.Context, _ *auth.AuthIdentity, _, _ string, _ amai.Type, _ amai.EngineModel, _ map[string]any, _ string, url string, key *string, _ uuid.UUID, _ string, _ amai.TTSType, _ string, _ amai.STTType, _ string, _ []amtool.ToolName, _ *[]uuid.UUID, _ bool) (*amai.WebhookMessage, error) {
+				gomock.Any(), nil, false,
+			).DoAndReturn(func(_ context.Context, _ *auth.AuthIdentity, _, _ string, _ amai.Type, _ amai.EngineModel, _ map[string]any, _ string, url string, key *string, _ uuid.UUID, _ string, _ amai.TTSType, _ string, _ amai.STTType, _ string, _ []amtool.ToolName, _ *[]uuid.UUID, _ bool, _ *amai.VADConfig, _ bool) (*amai.WebhookMessage, error) {
 				gotURL, gotKey = url, key
 				return &amai.WebhookMessage{}, nil
 			})
@@ -1241,9 +1245,9 @@ func Test_PutAisId_EngineKey(t *testing.T) {
 			mockSvc.EXPECT().AIUpdate(
 				gomock.Any(), agent, id,
 				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
+				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), nil, false,
 			).DoAndReturn(func(_ context.Context, _ *auth.AuthIdentity, _ uuid.UUID, _, _ string, _ amai.Type, _ amai.EngineModel, _ map[string]any, key *string, _ string, _ *string,
-				_ uuid.UUID, _ string, _ amai.TTSType, _ string, _ amai.STTType, _ string, _ []amtool.ToolName, _ *[]uuid.UUID, _ bool) (*amai.WebhookMessage, error) {
+				_ uuid.UUID, _ string, _ amai.TTSType, _ string, _ amai.STTType, _ string, _ []amtool.ToolName, _ *[]uuid.UUID, _ bool, _ *amai.VADConfig, _ bool) (*amai.WebhookMessage, error) {
 				gotKey, called = key, true
 				return ret, nil
 			})

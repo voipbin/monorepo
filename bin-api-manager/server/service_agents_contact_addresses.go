@@ -27,11 +27,19 @@ func (h *server) GetServiceAgentsContactAddresses(c *gin.Context, params openapi
 	}
 
 	filters := map[string]any{}
-	if params.ContactId != nil {
+	unresolved := params.Unresolved != nil && *params.Unresolved
+	if unresolved {
+		filters["unresolved"] = true
+	}
+	// unresolved wins over contact_id
+	if !unresolved && params.ContactId != nil {
 		cid := uuid.UUID(*params.ContactId)
 		if cid != uuid.Nil {
 			filters["contact_id"] = cid
 		}
+	}
+	if params.Target != nil && *params.Target != "" {
+		filters["target"] = *params.Target
 	}
 	if params.Type != nil {
 		filters["type"] = string(*params.Type)

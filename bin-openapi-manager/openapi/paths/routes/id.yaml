@@ -94,7 +94,8 @@ put:
               description: >
                 Omit to leave the current provider_id unchanged. If
                 present, must be a valid UUID referencing an existing
-                provider.
+                provider. An empty, all-zero or malformed value is
+                rejected with 400.
             priority:
               type: integer
               description: >

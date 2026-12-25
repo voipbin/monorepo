@@ -65,7 +65,7 @@ post:
                     properties:
                       is_primary:
                         type: boolean
-                        description: Whether this is the primary address of its type.
+                        description: Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins.
             tag_ids:
               type: array
               items:
@@ -82,5 +82,7 @@ post:
       $ref: '#/components/responses/BadRequest'
     '401':
       $ref: '#/components/responses/Unauthenticated'
+    '409':
+      $ref: '#/components/responses/Conflict'
     '500':
       $ref: '#/components/responses/InternalError'

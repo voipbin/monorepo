@@ -2107,7 +2107,7 @@
       },
       "put": {
         "summary": "Update a ai.",
-        "description": "Updates an existing ai's details and returns the updated information.",
+        "description": "Updates an existing ai's details and returns the updated information. Send the full object: an omitted field is cleared or turned off, including `vad_config`, `smart_turn_enabled` and `auto_aicall_audit_enabled`. The exceptions are `type`, `engine_key`, `engine_base_key` and `mcp_server_ids`, which keep their stored value when omitted.",
         "tags": [
           "AI"
         ],
@@ -2195,6 +2195,11 @@
                   "vad_config": {
                     "$ref": "#/components/schemas/AIManagerVADConfig",
                     "description": "Voice Activity Detection configuration. All fields are optional."
+                  },
+                  "smart_turn_enabled": {
+                    "type": "boolean",
+                    "description": "Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.",
+                    "example": false
                   },
                   "tool_names": {
                     "type": "array",
@@ -2669,6 +2674,11 @@
                   "vad_config": {
                     "$ref": "#/components/schemas/AIManagerVADConfig",
                     "description": "Voice Activity Detection configuration. All fields are optional."
+                  },
+                  "smart_turn_enabled": {
+                    "type": "boolean",
+                    "description": "Enable smart turn detection. When enabled, VAD stop_secs is forced to 0.2.",
+                    "example": false
                   },
                   "tool_names": {
                     "type": "array",
@@ -9964,6 +9974,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
@@ -10091,6 +10104,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -10328,7 +10344,7 @@
                           "properties": {
                             "is_primary": {
                               "type": "boolean",
-                              "description": "Whether this is the primary address of its type."
+                              "description": "Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins."
                             }
                           }
                         }
@@ -10363,6 +10379,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -10644,7 +10663,7 @@
                   },
                   "is_primary": {
                     "type": "boolean",
-                    "description": "Whether this is the primary address for the given type.",
+                    "description": "Whether this is the primary address of the contact. A contact has one primary address across all types.",
                     "example": true
                   }
                 }
@@ -10674,6 +10693,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -10736,7 +10758,7 @@
                   },
                   "is_primary": {
                     "type": "boolean",
-                    "description": "Whether this is the primary address for the given type.",
+                    "description": "Whether this is the primary address of the contact. A contact has one primary address across all types.",
                     "example": true
                   }
                 }
@@ -10766,6 +10788,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -19744,7 +19769,7 @@
                   },
                   "provider_id": {
                     "type": "string",
-                    "description": "Omit to leave the current provider_id unchanged. If present, must be a valid UUID referencing an existing provider.\n"
+                    "description": "Omit to leave the current provider_id unchanged. If present, must be a valid UUID referencing an existing provider. An empty, all-zero or malformed value is rejected with 400.\n"
                   },
                   "priority": {
                     "type": "integer",
@@ -19864,7 +19889,7 @@
                 "properties": {
                   "customer_id": {
                     "type": "string",
-                    "description": "The ID of the customer for the route."
+                    "description": "The ID of the customer for the route. Must be a UUID other than the all-zero UUID, otherwise 400. Use 00000000-0000-0000-0000-000000000001 for a default route of all customers."
                   },
                   "name": {
                     "type": "string",
@@ -19876,7 +19901,7 @@
                   },
                   "provider_id": {
                     "type": "string",
-                    "description": "The provider ID for the route."
+                    "description": "The provider ID for the route. Must be a UUID other than the all-zero UUID, otherwise 400."
                   },
                   "priority": {
                     "type": "integer",
@@ -23681,6 +23706,16 @@
               "type": "boolean",
               "example": true
             }
+          },
+          {
+            "name": "target",
+            "in": "query",
+            "required": false,
+            "description": "Filter by exact address target value (E.164 for tel, email address for email).",
+            "schema": {
+              "type": "string",
+              "example": "+155****4567"
+            }
           }
         ],
         "responses": {
@@ -23796,6 +23831,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -23924,6 +23962,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -24106,7 +24147,7 @@
                   },
                   "is_primary": {
                     "type": "boolean",
-                    "description": "Whether this is the primary address for the given type.",
+                    "description": "Whether this is the primary address of the contact. A contact has one primary address across all types.",
                     "example": true
                   }
                 }
@@ -24136,6 +24177,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -24198,7 +24242,7 @@
                   },
                   "is_primary": {
                     "type": "boolean",
-                    "description": "Whether this is the primary address for the given type.",
+                    "description": "Whether this is the primary address of the contact. A contact has one primary address across all types.",
                     "example": true
                   }
                 }
@@ -24228,6 +24272,9 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -25004,7 +25051,7 @@
                           "properties": {
                             "is_primary": {
                               "type": "boolean",
-                              "description": "Whether this is the primary address of its type."
+                              "description": "Whether this is the primary address of the contact. A contact has one primary address across all types; when several are marked, the last one wins."
                             }
                           }
                         }
@@ -25039,6 +25086,9 @@
           },
           "401": {
             "$ref": "#/components/responses/Unauthenticated"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
           },
           "500": {
             "$ref": "#/components/responses/InternalError"
@@ -34158,7 +34208,7 @@
               },
               "is_primary": {
                 "type": "boolean",
-                "description": "Indicates if this is the primary address for the given type.",
+                "description": "Indicates if this is the primary address of the contact. A contact has one primary address across all types.",
                 "example": true
               },
               "tm_create": {

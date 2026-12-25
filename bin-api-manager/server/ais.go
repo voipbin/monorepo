@@ -85,6 +85,11 @@ func (h *server) PostAis(c *gin.Context) {
 		mcpServerIDs = &ids
 	}
 
+	smartTurnEnabled := false
+	if req.SmartTurnEnabled != nil {
+		smartTurnEnabled = *req.SmartTurnEnabled
+	}
+
 	res, err := h.serviceHandler.AICreate(
 		c.Request.Context(),
 		a,
@@ -105,6 +110,8 @@ func (h *server) PostAis(c *gin.Context) {
 		toolNames,
 		mcpServerIDs,
 		autoAICallAuditEnabled,
+		convertVADConfig(req.VadConfig),
+		smartTurnEnabled,
 	)
 	if err != nil {
 		log.Errorf("Could not create a AI. err: %v", err)
@@ -311,6 +318,11 @@ func (h *server) PutAisId(c *gin.Context, id string) {
 		mcpServerIDs = &ids
 	}
 
+	smartTurnEnabled := false
+	if req.SmartTurnEnabled != nil {
+		smartTurnEnabled = *req.SmartTurnEnabled
+	}
+
 	res, err := h.serviceHandler.AIUpdate(
 		c.Request.Context(),
 		a,
@@ -332,6 +344,8 @@ func (h *server) PutAisId(c *gin.Context, id string) {
 		toolNames,
 		mcpServerIDs,
 		autoAICallAuditEnabled,
+		convertVADConfig(req.VadConfig),
+		smartTurnEnabled,
 	)
 	if err != nil {
 		log.Errorf("Could not update the ai. err: %v", err)
@@ -460,4 +474,19 @@ func (h *server) GetAisIdParticipants(c *gin.Context, id openapi_types.UUID, par
 
 	res := GenerateListResponse(tmps, nextToken)
 	c.JSON(200, res)
+}
+
+// convertVADConfig converts the request VAD configuration. An omitted one is
+// nil, which clears the setting.
+func convertVADConfig(v *openapi_server.AIManagerVADConfig) *amai.VADConfig {
+	if v == nil {
+		return nil
+	}
+
+	return &amai.VADConfig{
+		Confidence: v.Confidence,
+		StartSecs:  v.StartSecs,
+		StopSecs:   v.StopSecs,
+		MinVolume:  v.MinVolume,
+	}
 }
