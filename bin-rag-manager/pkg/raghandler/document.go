@@ -381,6 +381,8 @@ func (h *ragHandler) buildDBChunks(doc *document.Document, chunks []chunker.Chun
 			Text:         ch.Text,
 			SectionTitle: ch.SectionTitle,
 			TokenCount:   len(ch.Text) / 4,
+
+			EmbeddingModel: h.embedder.Model(),
 		})
 	}
 

@@ -14,11 +14,12 @@ import (
 )
 
 const (
-	chunkInsertSQL = "INSERT INTO rag_chunks (id,document_id,rag_id,customer_id,chunk_index,text,section_title,embedding,token_count,tm_create) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::vector,$9,$10)"
+	chunkInsertSQL = "INSERT INTO rag_chunks (id,document_id,rag_id,customer_id,chunk_index,text,section_title,embedding_v2,embedding_v2_model,token_count,tm_create) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::vector,$9,$10,$11)"
 	chunkSearchSQL = `WITH scoped AS MATERIALIZED (
-                  SELECT id, embedding <=> $1::vector AS distance
+                  SELECT id, embedding_v2 <=> $1::vector AS distance
                   FROM rag_chunks
                   WHERE rag_id = $2 AND tm_delete IS NULL
+                    AND embedding_v2_model = $4 AND embedding_v2 IS NOT NULL
               ), nearest AS (
                   SELECT id, distance FROM scoped ORDER BY distance LIMIT $3
               )
@@ -31,7 +32,7 @@ const (
 func newTestChunk(id uuid.UUID, index int, text string) *chunk.Chunk {
 	return &chunk.Chunk{
 		ID: id, DocumentID: testID2, RagID: testID3, CustomerID: testID4,
-		ChunkIndex: index, Text: text, SectionTitle: "sec", TokenCount: 7,
+		ChunkIndex: index, Text: text, SectionTitle: "sec", TokenCount: 7, EmbeddingModel: "m1",
 	}
 }
 
@@ -49,7 +50,7 @@ func Test_handler_ChunkCreate(t *testing.T) {
 			h, mock, util := newTestHandler(t)
 			expectNow(util, 1)
 
-			exp := mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 3, "hello", "sec", "[0.5,-1,0.25]", 7, testNow)
+			exp := mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 3, "hello", "sec", "[0.5,-1,0.25]", "m1", 7, testNow)
 			if tt.execErr != nil {
 				exp.WillReturnError(tt.execErr)
 			} else {
@@ -109,8 +110,8 @@ func Test_handler_ChunkCreateBatch(t *testing.T) {
 		h, mock, util := newTestHandler(t)
 		expectNow(util, 2)
 		mock.ExpectBegin()
-		mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 0, "first", "sec", "[1,2]", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
-		mock.ExpectExec(chunkInsertSQL).WithArgs(testID4, testID2, testID3, testID4, 1, "second", "sec", "[3,4]", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 0, "first", "sec", "[1,2]", "m1", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectExec(chunkInsertSQL).WithArgs(testID4, testID2, testID3, testID4, 1, "second", "sec", "[3,4]", "m1", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectCommit()
 
 		chunks := []*chunk.Chunk{c1(), c2()}
@@ -130,8 +131,8 @@ func Test_handler_ChunkCreateBatch(t *testing.T) {
 		expectNow(util, 2)
 		dbErr := errors.New("constraint")
 		mock.ExpectBegin()
-		mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 0, "first", "sec", "[1,2]", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
-		mock.ExpectExec(chunkInsertSQL).WithArgs(testID4, testID2, testID3, testID4, 1, "second", "sec", "[3,4]", 7, testNow).WillReturnError(dbErr)
+		mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 0, "first", "sec", "[1,2]", "m1", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectExec(chunkInsertSQL).WithArgs(testID4, testID2, testID3, testID4, 1, "second", "sec", "[3,4]", "m1", 7, testNow).WillReturnError(dbErr)
 		mock.ExpectRollback()
 
 		err := h.ChunkCreateBatch(context.Background(), []*chunk.Chunk{c1(), c2()}, embs)
@@ -146,7 +147,7 @@ func Test_handler_ChunkCreateBatch(t *testing.T) {
 		expectNow(util, 1)
 		dbErr := errors.New("commit failed")
 		mock.ExpectBegin()
-		mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 0, "first", "sec", "[1,2]", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
+		mock.ExpectExec(chunkInsertSQL).WithArgs(testID1, testID2, testID3, testID4, 0, "first", "sec", "[1,2]", "m1", 7, testNow).WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectCommit().WillReturnError(dbErr)
 
 		err := h.ChunkCreateBatch(context.Background(), []*chunk.Chunk{c1()}, embs[:1])
@@ -162,13 +163,13 @@ func Test_handler_ChunkSearchByRagID(t *testing.T) {
 
 	t.Run("score is one minus the cosine distance, best match first", func(t *testing.T) {
 		h, mock, _ := newTestHandler(t)
-		mock.ExpectQuery(chunkSearchSQL).WithArgs("[0.5,0.5]", testID3, 2).WillReturnRows(
+		mock.ExpectQuery(chunkSearchSQL).WithArgs("[0.5,0.5]", testID3, 2, "m1").WillReturnRows(
 			sqlmock.NewRows(cols).
 				AddRow(testID1.String(), testID2.String(), testID3.String(), testID4.String(), 0, "near", "s1", 5, testNow, 0.2).
 				AddRow(testID4.String(), testID2.String(), testID3.String(), testID4.String(), 1, "far", "s2", 6, testNow, 0.75),
 		)
 
-		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, []float32{0.5, 0.5}, 2)
+		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, "m1", []float32{0.5, 0.5}, 2)
 		if err != nil {
 			t.Fatalf("Wrong match. expect ok, got: %v", err)
 		}
@@ -183,9 +184,9 @@ func Test_handler_ChunkSearchByRagID(t *testing.T) {
 
 	t.Run("no match returns empty non-nil slices", func(t *testing.T) {
 		h, mock, _ := newTestHandler(t)
-		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5).WillReturnRows(sqlmock.NewRows(cols))
+		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5, "m1").WillReturnRows(sqlmock.NewRows(cols))
 
-		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, []float32{1}, 5)
+		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, "m1", []float32{1}, 5)
 		if err != nil || chunks == nil || scores == nil || len(chunks) != 0 || len(scores) != 0 {
 			t.Errorf("Wrong match. expect empty non-nil slices, got: %v, %v, %v", chunks, scores, err)
 		}
@@ -195,9 +196,9 @@ func Test_handler_ChunkSearchByRagID(t *testing.T) {
 	t.Run("query error", func(t *testing.T) {
 		h, mock, _ := newTestHandler(t)
 		dbErr := errors.New("boom")
-		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5).WillReturnError(dbErr)
+		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5, "m1").WillReturnError(dbErr)
 
-		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, []float32{1}, 5)
+		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, "m1", []float32{1}, 5)
 		if !errors.Is(err, dbErr) || chunks != nil || scores != nil {
 			t.Errorf("Wrong match. expect wrapped query error and nils, got: %v, %v, %v", chunks, scores, err)
 		}
@@ -206,11 +207,11 @@ func Test_handler_ChunkSearchByRagID(t *testing.T) {
 
 	t.Run("scan error", func(t *testing.T) {
 		h, mock, _ := newTestHandler(t)
-		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5).WillReturnRows(
+		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5, "m1").WillReturnRows(
 			sqlmock.NewRows(cols).AddRow("bad", testID2.String(), testID3.String(), testID4.String(), 0, "t", "s", 1, testNow, 0.1),
 		)
 
-		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, []float32{1}, 5)
+		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, "m1", []float32{1}, 5)
 		if err == nil || chunks != nil || scores != nil {
 			t.Errorf("Wrong match. expect scan error and nils, got: %v, %v, %v", chunks, scores, err)
 		}
@@ -220,11 +221,11 @@ func Test_handler_ChunkSearchByRagID(t *testing.T) {
 	t.Run("row iteration error", func(t *testing.T) {
 		h, mock, _ := newTestHandler(t)
 		rowErr := errors.New("stream broken")
-		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5).WillReturnRows(
+		mock.ExpectQuery(chunkSearchSQL).WithArgs("[1]", testID3, 5, "m1").WillReturnRows(
 			sqlmock.NewRows(cols).AddRow(testID1.String(), testID2.String(), testID3.String(), testID4.String(), 0, "t", "s", 1, testNow, 0.1).RowError(0, rowErr),
 		)
 
-		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, []float32{1}, 5)
+		chunks, scores, err := h.ChunkSearchByRagID(context.Background(), testID3, "m1", []float32{1}, 5)
 		if !errors.Is(err, rowErr) || chunks != nil || scores != nil {
 			t.Errorf("Wrong match. expect row error and nils, got: %v, %v, %v", chunks, scores, err)
 		}

@@ -41,13 +41,8 @@ spec:
                 secretKeyRef:
                   name: voipbin
                   key: GCP_PROJECT_ID
-            - name: GCP_REGION
-              valueFrom:
-                secretKeyRef:
-                  name: voipbin
-                  key: GCP_REGION
             - name: GOOGLE_EMBEDDING_MODEL
-              value: "text-embedding-004"
+              value: "gemini-embedding-001"
             - name: RAG_TOP_K
               value: "5"
             - name: PROMETHEUS_ENDPOINT

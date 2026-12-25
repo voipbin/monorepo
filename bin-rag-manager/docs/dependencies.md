@@ -16,7 +16,7 @@
 |-----------|-----|
 | RabbitMQ | Listens on `bin-manager.rag-manager.request` for RPC requests |
 | PostgreSQL + pgvector | Stores RAG configs, document metadata, and 768-dim embedding vectors |
-| Google Vertex AI (Gemini) | `text-embedding-004` model for chunk and query embedding; authenticated via GKE Workload Identity |
+| Google Vertex AI (Gemini) | `gemini-embedding-001` model (location `us-east4`) for chunk and query embedding; authenticated via GKE Workload Identity |
 | GCS (`gcp_bucket_name_media`) | Source document files are read from this bucket via `bin-storage-manager` |
 
 ## Monorepo Module Dependencies

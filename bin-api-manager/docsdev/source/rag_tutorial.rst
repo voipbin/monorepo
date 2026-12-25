@@ -247,7 +247,7 @@ Response (all sources processed):
 
 .. note:: **AI Implementation Hint**
 
-   Poll with a reasonable interval (e.g., every 5 seconds). Processing time depends on document size: a short FAQ page may complete in seconds, while a large PDF manual may take several minutes. When the RAG ``status`` is ``ready``, at least one source has been successfully processed and the RAG can be used for queries. Check individual source ``status`` fields for per-document details.
+   Poll with a reasonable interval (e.g., every 5 seconds). Processing time depends on document size: a short FAQ page may complete in seconds, while a large PDF manual may take several minutes. When the RAG ``status`` is ``ready``, at least one source has been successfully processed and the RAG can be used for queries. Check individual source ``status`` fields for per-document details. While the platform re-indexes a knowledge base (after a change of the embedding model), queries can fail temporarily although the ``status`` is ``ready``.
 
 Step 6: Update RAG
 --------------------

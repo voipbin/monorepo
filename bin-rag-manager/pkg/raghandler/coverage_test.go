@@ -44,6 +44,10 @@ type fakeEmbedder struct {
 	queryErr    error
 }
 
+const fakeModel = "test-model"
+
+func (f *fakeEmbedder) Model() string { return fakeModel }
+
 func (f *fakeEmbedder) EmbedTexts(_ context.Context, texts []string) ([][]float32, error) {
 	f.textBatches = append(f.textBatches, append([]string(nil), texts...))
 	if f.failOnCall != 0 && len(f.textBatches) == f.failOnCall {
@@ -416,7 +420,8 @@ func Test_QueryRag_covers(t *testing.T) {
 			emb := &fakeEmbedder{}
 			h := &ragHandler{dbHandler: mockDB, embedder: emb}
 
-			mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, []float32{0.1, 0.2}, 5).Return([]*chunk.Chunk{}, []float64{}, nil)
+			mockDB.EXPECT().RagEmbeddingReady(gomock.Any(), covRagID, fakeModel).Return(true, nil).Times(2)
+			mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, fakeModel, []float32{0.1, 0.2}, 5).Return([]*chunk.Chunk{}, []float64{}, nil)
 
 			got, err := h.QueryRag(context.Background(), covRagID, "hello", topK)
 			if err != nil || len(got.Sources) != 0 {
@@ -435,7 +440,8 @@ func Test_QueryRag_covers(t *testing.T) {
 		mockDB := dbhandler.NewMockDBHandler(mc)
 		h := &ragHandler{dbHandler: mockDB, embedder: &fakeEmbedder{}}
 
-		mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, gomock.Any(), 9).Return(nil, nil, nil)
+		mockDB.EXPECT().RagEmbeddingReady(gomock.Any(), covRagID, fakeModel).Return(true, nil).Times(2)
+		mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, fakeModel, gomock.Any(), 9).Return(nil, nil, nil)
 
 		if _, err := h.QueryRag(context.Background(), covRagID, "q", 9); err != nil {
 			t.Errorf("Wrong match. expect ok, got: %v", err)
@@ -446,7 +452,9 @@ func Test_QueryRag_covers(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 		embErr := errors.New("quota")
-		h := &ragHandler{dbHandler: dbhandler.NewMockDBHandler(mc), embedder: &fakeEmbedder{queryErr: embErr}}
+		mockDB := dbhandler.NewMockDBHandler(mc)
+		h := &ragHandler{dbHandler: mockDB, embedder: &fakeEmbedder{queryErr: embErr}}
+		mockDB.EXPECT().RagEmbeddingReady(gomock.Any(), covRagID, fakeModel).Return(true, nil)
 
 		got, err := h.QueryRag(context.Background(), covRagID, "q", 3)
 		if got != nil || !errors.Is(err, embErr) {
@@ -461,7 +469,8 @@ func Test_QueryRag_covers(t *testing.T) {
 		h := &ragHandler{dbHandler: mockDB, embedder: &fakeEmbedder{}}
 
 		dbErr := errors.New("boom")
-		mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, gomock.Any(), 3).Return(nil, nil, dbErr)
+		mockDB.EXPECT().RagEmbeddingReady(gomock.Any(), covRagID, fakeModel).Return(true, nil)
+		mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, fakeModel, gomock.Any(), 3).Return(nil, nil, dbErr)
 
 		got, err := h.QueryRag(context.Background(), covRagID, "q", 3)
 		if got != nil || !errors.Is(err, dbErr) {
@@ -477,7 +486,8 @@ func Test_QueryRag_covers(t *testing.T) {
 
 		docA := uuid.FromStringOrNil("11111111-1111-4111-8111-111111111111")
 		docB := uuid.FromStringOrNil("22222222-2222-4222-8222-222222222222")
-		mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, gomock.Any(), 2).Return(
+		mockDB.EXPECT().RagEmbeddingReady(gomock.Any(), covRagID, fakeModel).Return(true, nil).Times(2)
+		mockDB.EXPECT().ChunkSearchByRagID(gomock.Any(), covRagID, fakeModel, gomock.Any(), 2).Return(
 			[]*chunk.Chunk{{DocumentID: docA, SectionTitle: "s1", Text: "t1"}, {DocumentID: docB, SectionTitle: "s2", Text: "t2"}},
 			[]float64{0.9, 0.4}, nil)
 		mockDB.EXPECT().DocumentGet(gomock.Any(), docA).Return(&document.Document{Name: "doc A"}, nil)
@@ -671,7 +681,7 @@ func Test_embedTextsWithHeartbeat_covers(t *testing.T) {
 }
 
 func Test_buildDBChunks_covers(t *testing.T) {
-	h := &ragHandler{}
+	h := &ragHandler{embedder: &fakeEmbedder{}}
 	doc := &document.Document{ID: covDocID, RagID: covRagID, CustomerID: covCustomerID}
 
 	got, err := h.buildDBChunks(doc, []chunker.Chunk{
@@ -688,7 +698,7 @@ func Test_buildDBChunks_covers(t *testing.T) {
 		t.Errorf("Wrong match. expect distinct generated ids, got: %s, %s", got[0].ID, got[1].ID)
 	}
 	for i, c := range got {
-		if c.ChunkIndex != i || c.DocumentID != covDocID || c.RagID != covRagID || c.CustomerID != covCustomerID {
+		if c.ChunkIndex != i || c.DocumentID != covDocID || c.RagID != covRagID || c.CustomerID != covCustomerID || c.EmbeddingModel != fakeModel {
 			t.Errorf("Wrong match. chunk %d has wrong linkage: %+v", i, c)
 		}
 	}

@@ -51,8 +51,8 @@ func init() {
 	rootCmd.Flags().String("prometheus_listen_address", ":2112", "Address for Prometheus to listen on")
 	rootCmd.Flags().String("rabbitmq_address", "amqp://guest:guest@localhost:5672", "Address of the RabbitMQ server")
 	rootCmd.Flags().String("gcp_project_id", "", "GCP project ID for Vertex AI")
-	rootCmd.Flags().String("gcp_region", "", "GCP region for Vertex AI")
-	rootCmd.Flags().String("google_embedding_model", "text-embedding-004", "Google embedding model")
+	rootCmd.Flags().String("google_embedding_location", "us-east4", "Vertex AI location of the embedding model")
+	rootCmd.Flags().String("google_embedding_model", "gemini-embedding-001", "Google embedding model")
 	rootCmd.Flags().Int("rag_top_k", 5, "Default number of chunks to retrieve")
 	rootCmd.Flags().String("gcp_bucket_name_media", "", "GCS bucket name for media files")
 	rootCmd.Flags().String("postgresql_dsn", "", "PostgreSQL connection string")
@@ -180,7 +180,7 @@ func runService(cfg config.Config) error {
 	dbH := dbhandler.NewHandler(db)
 
 	// Initialize Google Gemini embedder
-	emb, err := embedder.NewGoogleEmbedder(ctx, cfg.GoogleCloudProject, cfg.GoogleCloudRegion, cfg.GoogleEmbeddingModel)
+	emb, err := embedder.NewGoogleEmbedder(ctx, cfg.GoogleCloudProject, cfg.GoogleEmbeddingLocation, cfg.GoogleEmbeddingModel)
 	if err != nil {
 		return fmt.Errorf("could not create embedder: %w", err)
 	}
@@ -193,6 +193,9 @@ func runService(cfg config.Config) error {
 
 	// Start periodic ticker
 	go ragH.RunIngestionTicker(ctx, 5*time.Minute)
+
+	// Embed the chunks that do not have a vector of the current model yet
+	go ragH.RunReembedWorker(ctx)
 
 	// Run listen handler
 	if err := runListen(sockHandler, ragH); err != nil {

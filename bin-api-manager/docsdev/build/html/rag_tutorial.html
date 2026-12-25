@@ -894,7 +894,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Poll with a reasonable interval (e.g., every 5 seconds). Processing time depends on document size: a short FAQ page may complete in seconds, while a large PDF manual may take several minutes. When the RAG <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ready</span></code>, at least one source has been successfully processed and the RAG can be used for queries. Check individual source <code class="docutils literal notranslate"><span class="pre">status</span></code> fields for per-document details.</p>
+<p>Poll with a reasonable interval (e.g., every 5 seconds). Processing time depends on document size: a short FAQ page may complete in seconds, while a large PDF manual may take several minutes. When the RAG <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ready</span></code>, at least one source has been successfully processed and the RAG can be used for queries. Check individual source <code class="docutils literal notranslate"><span class="pre">status</span></code> fields for per-document details. While the platform re-indexes a knowledge base (after a change of the embedding model), queries can fail temporarily although the <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ready</span></code>.</p>
 </div>
 </section>
 <section id="step-6-update-rag">

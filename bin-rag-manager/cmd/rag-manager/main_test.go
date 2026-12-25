@@ -34,14 +34,13 @@ func testUniqueEndpoint() string {
 }
 
 // testRunEnv isolates the global viper state and sets the environment the run command reads.
-func testRunEnv(t *testing.T, project, region, dsn string) {
+func testRunEnv(t *testing.T, project, dsn string) {
 	t.Helper()
 
 	viper.Reset()
 	t.Cleanup(viper.Reset)
 
 	t.Setenv("GCP_PROJECT_ID", project)
-	t.Setenv("GCP_REGION", region)
 	t.Setenv("POSTGRESQL_DSN", dsn)
 	t.Setenv("PROMETHEUS_ENDPOINT", testUniqueEndpoint())
 	t.Setenv("PROMETHEUS_LISTEN_ADDRESS", "127.0.0.1:0")
@@ -63,7 +62,6 @@ func Test_run_invalidConfiguration(t *testing.T) {
 		name string
 
 		project string
-		region  string
 		dsn     string
 
 		expectErr string
@@ -72,25 +70,14 @@ func Test_run_invalidConfiguration(t *testing.T) {
 			name: "project missing",
 
 			project: "",
-			region:  "test-region",
 			dsn:     testSyntheticDSN,
 
 			expectErr: "invalid configuration: GCP_PROJECT_ID is required",
 		},
 		{
-			name: "region missing",
-
-			project: "test-project",
-			region:  "",
-			dsn:     testSyntheticDSN,
-
-			expectErr: "invalid configuration: GCP_REGION is required",
-		},
-		{
 			name: "dsn missing",
 
 			project: "test-project",
-			region:  "test-region",
 			dsn:     "",
 
 			expectErr: "invalid configuration: POSTGRESQL_DSN is required",
@@ -99,7 +86,7 @@ func Test_run_invalidConfiguration(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			testRunEnv(t, tt.project, tt.region, tt.dsn)
+			testRunEnv(t, tt.project, tt.dsn)
 
 			err := run(rootCmd, nil)
 			if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
@@ -110,7 +97,7 @@ func Test_run_invalidConfiguration(t *testing.T) {
 }
 
 func Test_run_migrationSourceError(t *testing.T) {
-	testRunEnv(t, "test-project", "test-region", testSyntheticDSN)
+	testRunEnv(t, "test-project", testSyntheticDSN)
 
 	// no migrations directory here, so the migration source cannot be opened and no network is used
 	t.Chdir(t.TempDir())

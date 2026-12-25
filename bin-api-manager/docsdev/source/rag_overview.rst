@@ -143,6 +143,10 @@ Troubleshooting
     * **Cause:** The source URL is unreachable, the uploaded file format is unsupported, or the file is corrupted.
     * **Fix:** Check the ``status_message`` field in the source entry for the specific error. Re-upload or provide a corrected URL via ``POST https://api.voipbin.net/v1.0/rags/{id}/sources``.
 
+* **Knowledge search fails although the RAG status is** ``ready``:
+    * **Cause:** The platform is re-indexing the knowledge base after a change of the embedding model.
+    * **Fix:** No action is needed. The search works again once the re-indexing is complete.
+
 * **AI does not use RAG knowledge during calls:**
     * **Cause:** The RAG is not linked to the AI configuration, or all documents are still in ``pending``/``processing`` status.
     * **Fix:** Verify the AI resource has ``rag_id`` set to your RAG's UUID via ``GET https://api.voipbin.net/v1.0/ais/{ai-id}``. Verify at least one source has ``status: ready`` via ``GET https://api.voipbin.net/v1.0/rags/{id}``.

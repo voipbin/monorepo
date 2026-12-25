@@ -34,6 +34,7 @@ type RagHandler interface {
 
 	DocumentIngestPendingAll(ctx context.Context)
 	RunIngestionTicker(ctx context.Context, interval time.Duration)
+	RunReembedWorker(ctx context.Context)
 }
 
 // maxConcurrentIngestions limits how many documents can be ingested simultaneously
@@ -47,6 +48,7 @@ type ragHandler struct {
 	bucketReader bucketreader.BucketReader
 	bucketName   string
 	ingestSem    chan struct{} // semaphore to limit concurrent ingestion goroutines
+	reembed      reembedSettings
 }
 
 // NewRagHandler creates a new RagHandler
@@ -64,5 +66,6 @@ func NewRagHandler(
 		bucketReader: br,
 		bucketName:   bucketName,
 		ingestSem:    make(chan struct{}, maxConcurrentIngestions),
+		reembed:      defaultReembedSettings(),
 	}
 }

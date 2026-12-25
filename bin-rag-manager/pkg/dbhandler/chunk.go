@@ -54,7 +54,8 @@ func (h *handler) ChunkCreate(ctx context.Context, c *chunk.Chunk, embedding []f
 			"chunk_index",
 			"text",
 			"section_title",
-			"embedding",
+			"embedding_v2",
+			"embedding_v2_model",
 			"token_count",
 			"tm_create",
 		).
@@ -68,6 +69,7 @@ func (h *handler) ChunkCreate(ctx context.Context, c *chunk.Chunk, embedding []f
 			c.SectionTitle,
 			// pgvector accepts a string literal cast to vector type
 			sq.Expr("?::vector", embStr),
+			c.EmbeddingModel,
 			c.TokenCount,
 			c.TMCreate,
 		)
@@ -117,7 +119,8 @@ func (h *handler) ChunkCreateBatch(ctx context.Context, chunks []*chunk.Chunk, e
 				"chunk_index",
 				"text",
 				"section_title",
-				"embedding",
+				"embedding_v2",
+				"embedding_v2_model",
 				"token_count",
 				"tm_create",
 			).
@@ -130,6 +133,7 @@ func (h *handler) ChunkCreateBatch(ctx context.Context, chunks []*chunk.Chunk, e
 				c.Text,
 				c.SectionTitle,
 				sq.Expr("?::vector", embStr),
+				c.EmbeddingModel,
 				c.TokenCount,
 				c.TMCreate,
 			)
@@ -153,18 +157,20 @@ func (h *handler) ChunkCreateBatch(ctx context.Context, chunks []*chunk.Chunk, e
 }
 
 // ChunkSearchByRagID performs an exact vector similarity search within a rag.
+// Only the vectors produced by the given model are compared.
 // It returns the matching chunks and their relevance scores (1 - cosine_distance).
 // Raw SQL is used here because squirrel cannot express the pgvector <=> (cosine distance) operator.
-func (h *handler) ChunkSearchByRagID(ctx context.Context, ragID uuid.UUID, queryEmbedding []float32, topK int) ([]*chunk.Chunk, []float64, error) {
+func (h *handler) ChunkSearchByRagID(ctx context.Context, ragID uuid.UUID, model string, queryEmbedding []float32, topK int) ([]*chunk.Chunk, []float64, error) {
 	embStr := formatEmbedding(queryEmbedding)
 
 	// The HNSW index is shared by all rags and returns its candidates before the rag_id filter,
 	// which loses results. The materialized CTE keeps the distance sort away from that index, so
 	// every live chunk of the rag is compared. Only ids and distances are materialized.
 	query := `WITH scoped AS MATERIALIZED (
-                  SELECT id, embedding <=> $1::vector AS distance
+                  SELECT id, embedding_v2 <=> $1::vector AS distance
                   FROM rag_chunks
                   WHERE rag_id = $2 AND tm_delete IS NULL
+                    AND embedding_v2_model = $4 AND embedding_v2 IS NOT NULL
               ), nearest AS (
                   SELECT id, distance FROM scoped ORDER BY distance LIMIT $3
               )
@@ -173,7 +179,7 @@ func (h *handler) ChunkSearchByRagID(ctx context.Context, ragID uuid.UUID, query
               FROM nearest n JOIN rag_chunks c ON c.id = n.id
               ORDER BY n.distance`
 
-	rows, err := h.db.QueryContext(ctx, query, embStr, ragID, topK)
+	rows, err := h.db.QueryContext(ctx, query, embStr, ragID, topK, model)
 	if err != nil {
 		return nil, nil, fmt.Errorf("could not execute chunk search query: %w", err)
 	}
