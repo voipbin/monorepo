@@ -109,6 +109,9 @@ func Test_forbiddenPublish(t *testing.T) {
 // Test_noRawPublish fails when a source file of this package publishes a customer event without
 // the helpers, because the event would carry the webhook secret.
 //
+// It checks the selectors named Publish* of this package only: a wrapper with another name, or a
+// publish from another package, is out of its reach.
+//
 // The number of helper calls is pinned on purpose: a new publish site is expected to use a helper,
 // and adding one means updating the numbers here.
 func Test_noRawPublish(t *testing.T) {
