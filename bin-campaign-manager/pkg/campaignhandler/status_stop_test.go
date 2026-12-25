@@ -257,3 +257,26 @@ func Test_isStoppable(t *testing.T) {
 		})
 	}
 }
+
+// The campaign left run between the check and the write: nothing is published.
+func Test_campaignStopping_notChanged(t *testing.T) {
+	id := uuid.FromStringOrNil("d3000000-0000-4000-8000-000000000001")
+	running := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusRun}
+	stopped := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusStop}
+
+	mc := gomock.NewController(t)
+	h, m := newExecuteTestHandler(mc)
+	ctx := context.Background()
+
+	gomock.InOrder(
+		m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil),
+		m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, nil),
+		m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil),
+	)
+	// no webhook is expected
+
+	res, err := h.campaignStopping(ctx, id)
+	if err != nil || res.Status != campaign.StatusStop {
+		t.Errorf("Wrong match. expect: stop, got: %v, err: %v", res, err)
+	}
+}

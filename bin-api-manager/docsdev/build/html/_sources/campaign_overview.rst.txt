@@ -183,7 +183,7 @@ Calls Whose End Was Not Received
 The result of a campaigncall normally follows from the end of its call or activeflow. If that signal is missed, the platform checks the call or activeflow periodically and finishes the campaigncall, usually within about 15 minutes:
 
 - The call has ended: the result follows from its hangup reason, as usual.
-- The activeflow has ended or was deleted: the result is ``success``.
+- In a ``flow`` campaign, the activeflow has ended or was deleted: the result is ``success``.
 - The call or activeflow does not exist: the result is ``fail``.
 - The call or activeflow is still running: nothing changes.
 

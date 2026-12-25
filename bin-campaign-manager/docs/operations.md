@@ -139,7 +139,7 @@ It looks at `dialing` and `progressing` campaigncalls older than 10 minutes, old
 | still in progress | none |
 | lookup error or timeout | none, counted as `failed` |
 
-A campaigncall that was claimed but never marked done is finished with its recorded result. Then every `stopping` campaign without an ongoing campaigncall is changed to `stop`; if its execution is still marked `run` and it did not change for 10 minutes, the execution is marked stopped first.
+A campaigncall that was claimed but never marked done is finished with its recorded result. Then a `stopping` campaign without an ongoing campaigncall is changed to `stop` when its execution is stopped. If its execution is still marked `run`, it is left alone until it has not changed for 10 minutes; then the execution is marked stopped and the campaign stopped.
 
 One pass examines at most 500 campaigncalls (60 seconds) and 500 campaigns (30 seconds). A pass that reaches a limit reports `partial`, and the next pass of the same process continues after the last row. The first pass after a deployment also finishes campaigncalls that were left open before.
 

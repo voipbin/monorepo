@@ -46,6 +46,12 @@ func Test_Execute_refusedContact_continues(t *testing.T) {
 			wantCalls:   []string{"number-a", "number-b", "number-a"},
 		},
 		{
+			name:        "a sip address is sent to call-manager",
+			destination: &commonaddress.Address{Type: commonaddress.TypeSIP, Target: "sip-a"},
+			callError:   callManagerError(cmcall.ReasonDestinationNotWhitelisted),
+			wantCalls:   []string{"sip-a", "number-b", "sip-a"},
+		},
+		{
 			name:        "no route available, wrapped",
 			destination: tel("number-a"),
 			callError:   fmt.Errorf("wrapped: %w", callManagerError(cmcall.ReasonNoRouteAvailable)),

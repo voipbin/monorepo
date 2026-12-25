@@ -365,6 +365,64 @@ func Test_Reconcile_newerCampaigncall(t *testing.T) {
 	}
 }
 
+// A resumed claim leaves the target alone only when this target has a newer campaigncall.
+func Test_Reconcile_resume_newerCampaigncall(t *testing.T) {
+	tests := []struct {
+		name       string
+		sameTarget bool
+		targets    []omoutdialtarget.Status
+	}{
+		{"newer campaigncall of the same target", true, nil},
+		{"newer campaigncall of another target", false, []omoutdialtarget.Status{omoutdialtarget.StatusDone}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			f := newDBFixture(t)
+			f.expectTargetUpdates(nil)
+			old := f.create(t, campaigncall.ReferenceTypeCall, uuid.Must(uuid.NewV4()))
+			if claimed, err := f.db.CampaigncallClaimResult(context.Background(), old.ID, campaigncall.ResultSuccess); err != nil || !claimed {
+				t.Fatalf("could not claim. claimed: %v, err: %v", claimed, err)
+			}
+			time.Sleep(2 * time.Millisecond)
+			targetID := old.OutdialTargetID
+			if !tt.sameTarget {
+				targetID = uuid.Must(uuid.NewV4())
+			}
+			f.create(t, campaigncall.ReferenceTypeCall, targetID)
+
+			finished, err := f.h.Reconcile(context.Background(), f.get(t, old.ID), time.Now().UTC().Add(time.Minute))
+			if err != nil || !finished {
+				t.Fatalf("expected the old claim to be resumed. finished: %v, err: %v", finished, err)
+			}
+			f.assert(t, old.ID, campaigncall.StatusDone, campaigncall.ResultSuccess, tt.targets, 1)
+		})
+	}
+}
+
+// A claim taken over while its first owner was only slow: the campaigncall is marked done and published once.
+func Test_finish_twice(t *testing.T) {
+	f := newDBFixture(t)
+	f.expectTargetUpdates(nil)
+	cc := f.create(t, campaigncall.ReferenceTypeCall, uuid.Must(uuid.NewV4()))
+	if claimed, err := f.db.CampaigncallClaimResult(context.Background(), cc.ID, campaigncall.ResultFail); err != nil || !claimed {
+		t.Fatalf("could not claim. claimed: %v, err: %v", claimed, err)
+	}
+
+	for range 2 {
+		if err := f.h.finish(context.Background(), cc, campaigncall.ResultFail, false); err != nil {
+			t.Fatalf("could not finish: %v", err)
+		}
+	}
+
+	if len(f.webhooks) != 1 {
+		t.Errorf("wrong webhook count. expect: 1, got: %d", len(f.webhooks))
+	}
+	if reclaimed, err := f.db.CampaigncallReclaim(context.Background(), cc.ID, time.Now().UTC().Add(time.Minute)); err != nil || reclaimed {
+		t.Errorf("a done campaigncall must not be taken over. reclaimed: %v, err: %v", reclaimed, err)
+	}
+}
+
 func Test_ListOpen(t *testing.T) {
 	f := newDBFixture(t)
 	f.expectTargetUpdates(nil)
