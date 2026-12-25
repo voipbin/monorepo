@@ -76,7 +76,7 @@ func Test_Execute_call_type_dialTimeout(t *testing.T) {
 		p := *plan
 		p.DialTimeout = tt.stored
 
-		m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+		m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(c, nil)
 		m.outplan.EXPECT().Get(ctx, outplanID).Return(&p, nil)
 		m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, outdialID, 0, 3, 0, 0, 0, 1).Return([]omoutdialtarget.OutdialTarget{target}, nil)
 		gomock.InOrder(
