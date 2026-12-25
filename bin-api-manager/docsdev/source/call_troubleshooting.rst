@@ -248,7 +248,7 @@ Call Rings But No Answer
     +------------------------------------------+
     | Nobody answered before the ring time     |
     | ended: your dial_timeout, or the         |
-    | destination's own timeout or voicemail.  |
+    | destination's own timeout.               |
     +------------------------------------------+
 
     "dialout":

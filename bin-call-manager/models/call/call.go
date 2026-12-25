@@ -169,7 +169,7 @@ const (
 	HangupReasonCanceled HangupReason = "cancel"   // call was cancelled by the originator before it was answered.
 	HangupReasonTimeout  HangupReason = "timeout"  // call reached max call duration after it was answered.
 	HangupReasonNoanswer HangupReason = "noanswer" // The call rejected with noanswer status.
-	HangupReasonDialout  HangupReason = "dialout"  // The call reached dialing timeout before it was answered. This timeout is fired by our time out(outgoing call).
+	HangupReasonDialout  HangupReason = "dialout"  // The call ended while dialing or ringing without a specific cause(outgoing call). An expired dial timeout is noanswer.
 	HangupReasonAMD      HangupReason = "amd"      // the call's amd action result hung up the call.
 )
 
@@ -482,7 +482,7 @@ func ConvertHangupReasonToChannelCause(reason HangupReason) ari.ChannelCause {
 		HangupReasonCanceled: ari.ChannelCauseNormalClearing, // call was cancelled by the originator before it was answered.
 		HangupReasonTimeout:  ari.ChannelCauseNormalClearing, // call reached max call duration after it was answered.
 		HangupReasonNoanswer: ari.ChannelCauseNoAnswer,       // The call rejected with noanswer status.
-		HangupReasonDialout:  ari.ChannelCauseNoAnswer,       // The call reached dialing timeout before it was answered. This timeout is fired by our time out(outgoing call).
+		HangupReasonDialout:  ari.ChannelCauseNoAnswer,       // The call ended while dialing or ringing without a specific cause(outgoing call).
 		HangupReasonAMD:      ari.ChannelCauseCallAMD,        // the call's amd action result hung up the call.
 	}
 
