@@ -168,26 +168,23 @@ func Test_Update(t *testing.T) {
 	}
 }
 
-func Test_UpdateByCustomer(t *testing.T) {
-
+func Test_Delete(t *testing.T) {
 	tests := []struct {
 		name string
 
-		customerInfo *cscustomer.Customer
-		data         *account.Account
+		customerID  uuid.UUID
+		responseErr error
 	}{
 		{
-			"normal",
-			&cscustomer.Customer{
-				ID:            uuid.FromStringOrNil("51a5325a-833d-11ec-8759-c79414e8a44e"),
-				WebhookMethod: "POST",
-				WebhookURI:    "test.com",
-			},
-			&account.Account{
-				ID:            uuid.FromStringOrNil("51a5325a-833d-11ec-8759-c79414e8a44e"),
-				WebhookMethod: "POST",
-				WebhookURI:    "test.com",
-			},
+			name: "normal",
+
+			customerID: uuid.FromStringOrNil("51a5325a-833d-11ec-8759-c79414e8a44e"),
+		},
+		{
+			name: "store error",
+
+			customerID:  uuid.FromStringOrNil("51a5325a-833d-11ec-8759-c79414e8a44e"),
+			responseErr: fmt.Errorf("store down"),
 		},
 	}
 
@@ -197,27 +194,15 @@ func Test_UpdateByCustomer(t *testing.T) {
 			defer mc.Finish()
 
 			mockDB := dbhandler.NewMockDBHandler(mc)
-			mockReq := requesthandler.NewMockRequestHandler(mc)
-
 			h := accountHandler{
-				db:         mockDB,
-				reqHandler: mockReq,
+				db: mockDB,
 			}
 
-			ctx := context.Background()
+			mockDB.EXPECT().AccountDelete(gomock.Any(), tt.customerID).Return(tt.responseErr)
 
-			tmp := account.CreateAccountFromCustomer(tt.customerInfo)
-			mockDB.EXPECT().AccountSet(gomock.Any(), tmp).Return(nil)
-
-			res, err := h.UpdateByCustomer(ctx, tt.customerInfo)
-			if err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			if err := h.Delete(context.Background(), tt.customerID); err != tt.responseErr {
+				t.Errorf("Wrong match. expect: %v, got: %v", tt.responseErr, err)
 			}
-
-			if !reflect.DeepEqual(res, tt.data) {
-				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.data, res)
-			}
-
 		})
 	}
 }
@@ -324,41 +309,5 @@ func Test_NewAccountHandler(t *testing.T) {
 	h := NewAccountHandler(mockDB, mockReq)
 	if h == nil {
 		t.Errorf("Wrong match. expect: handler, got: nil")
-	}
-}
-
-func Test_UpdateByCustomer_update_error(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	mockDB := dbhandler.NewMockDBHandler(mc)
-	mockReq := requesthandler.NewMockRequestHandler(mc)
-
-	h := accountHandler{
-		db:         mockDB,
-		reqHandler: mockReq,
-	}
-
-	customer := &cscustomer.Customer{
-		ID:            uuid.FromStringOrNil("51a5325a-833d-11ec-8759-c79414e8a44e"),
-		WebhookMethod: "POST",
-		WebhookURI:    "test.com",
-	}
-	expect := &account.Account{
-		ID:            uuid.FromStringOrNil("51a5325a-833d-11ec-8759-c79414e8a44e"),
-		WebhookMethod: "POST",
-		WebhookURI:    "test.com",
-	}
-
-	// the account is still returned when the store update fails.
-	mockDB.EXPECT().AccountSet(gomock.Any(), expect).Return(fmt.Errorf("store down"))
-
-	res, err := h.UpdateByCustomer(context.Background(), customer)
-	if err != nil {
-		t.Errorf("Wrong match. expect: ok, got: %v", err)
-	}
-
-	if !reflect.DeepEqual(res, expect) {
-		t.Errorf("Wrong match.\nexpect: %v\ngot: %v", expect, res)
 	}
 }

@@ -54,8 +54,8 @@ The payload published on the topic exchange for `conversation_message_*` events 
 
 ## Cache Invalidation
 
-`pkg/accounthandler` caches customer webhook configs in Redis to avoid repeated RPC calls to `bin-customer-manager`. The cache must be invalidated when:
-- `customer_updated` event received — customer may have changed their webhook URI/method
-- `customer_deleted` event received — customer no longer exists
+`pkg/accounthandler` caches the webhook URI, method and signing key of a customer in Redis (`webhook.account:<id>`, 24h) to avoid repeated RPC calls to `bin-customer-manager`.
 
-Without invalidation, webhook dispatches continue to stale endpoints until cache TTL expires. The `pkg/subscribehandler` drives this invalidation.
+On `customer_created` and `customer_updated`, `pkg/subscribehandler` reads only the customer id from the event and deletes the entry. The next delivery misses the cache and reads the customer from `bin-customer-manager`. A failed delete is logged as an error, and the previous entry stays until it expires.
+
+`customer_deleted` is not subscribed, so the entry of a deleted customer stays until the cache TTL expires.

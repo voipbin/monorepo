@@ -11,7 +11,6 @@ package accounthandler
 
 import (
 	context "context"
-	customer "monorepo/bin-customer-manager/models/customer"
 	account "monorepo/bin-webhook-manager/models/account"
 	reflect "reflect"
 
@@ -43,6 +42,20 @@ func (m *MockAccountHandler) EXPECT() *MockAccountHandlerMockRecorder {
 	return m.recorder
 }
 
+// Delete mocks base method.
+func (m *MockAccountHandler) Delete(ctx context.Context, customerID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Delete", ctx, customerID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Delete indicates an expected call of Delete.
+func (mr *MockAccountHandlerMockRecorder) Delete(ctx, customerID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Delete", reflect.TypeOf((*MockAccountHandler)(nil).Delete), ctx, customerID)
+}
+
 // Get mocks base method.
 func (m *MockAccountHandler) Get(ctx context.Context, id uuid.UUID) (*account.Account, error) {
 	m.ctrl.T.Helper()
@@ -70,19 +83,4 @@ func (m_2 *MockAccountHandler) Update(ctx context.Context, m *account.Account) e
 func (mr *MockAccountHandlerMockRecorder) Update(ctx, m any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockAccountHandler)(nil).Update), ctx, m)
-}
-
-// UpdateByCustomer mocks base method.
-func (m_2 *MockAccountHandler) UpdateByCustomer(ctx context.Context, m *customer.Customer) (*account.Account, error) {
-	m_2.ctrl.T.Helper()
-	ret := m_2.ctrl.Call(m_2, "UpdateByCustomer", ctx, m)
-	ret0, _ := ret[0].(*account.Account)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// UpdateByCustomer indicates an expected call of UpdateByCustomer.
-func (mr *MockAccountHandlerMockRecorder) UpdateByCustomer(ctx, m any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "UpdateByCustomer", reflect.TypeOf((*MockAccountHandler)(nil).UpdateByCustomer), ctx, m)
 }

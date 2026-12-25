@@ -158,3 +158,58 @@ func Test_setSerialize_unmarshalable(t *testing.T) {
 		t.Errorf("Wrong match. expect: key not stored")
 	}
 }
+
+func Test_AccountDelete(t *testing.T) {
+	tests := []struct {
+		name string
+
+		seed       bool
+		redisError string
+
+		expectErr bool
+	}{
+		{
+			name: "cached account",
+
+			seed: true,
+		},
+		{
+			name: "no cached account",
+		},
+		{
+			name: "server error",
+
+			seed:       true,
+			redisError: "store down",
+
+			expectErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, mr := setupTestHandler(t)
+			defer mr.Close()
+
+			ctx := context.Background()
+			id := uuid.FromStringOrNil("66666666-6666-6666-6666-666666666666")
+			key := "webhook.account:66666666-6666-6666-6666-666666666666"
+			if tt.seed {
+				if err := h.AccountSet(ctx, &account.Account{ID: id}); err != nil {
+					t.Fatalf("Could not set the account. err: %v", err)
+				}
+			}
+			mr.SetError(tt.redisError)
+
+			err := h.AccountDelete(ctx, id)
+			if (err != nil) != tt.expectErr {
+				t.Errorf("Wrong match. expect error: %v, got: %v", tt.expectErr, err)
+			}
+
+			mr.SetError("")
+			if exists := mr.Exists(key); exists != tt.expectErr {
+				t.Errorf("Wrong match. expect the key to exist: %v, got: %v", tt.expectErr, exists)
+			}
+		})
+	}
+}
