@@ -6954,7 +6954,7 @@ type CampaignManagerCampaign struct {
 	// Example: Q1 Outbound Campaign
 	Name *string `json:"name,omitempty"`
 
-	// NextCampaignId The unique identifier of the next campaign to execute after this one completes. Returned from the `POST /campaigns` or `GET /campaigns` response.
+	// NextCampaignId The unique identifier of the campaign which is started after this one ends by itself because no target is left. Returned from the `POST /campaigns` or `GET /campaigns` response.
 	//
 	// Example: c3d4e5f6-a7b8-9012-3456-7890abcdef01
 	NextCampaignId *string `json:"next_campaign_id,omitempty"`
@@ -13333,7 +13333,7 @@ type PostCampaignsJSONBody struct {
 	// Name Name of the campaign
 	Name string `json:"name"`
 
-	// NextCampaignId ID of the next campaign
+	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
 	// OutdialId Outdial ID for the campaign
@@ -13388,13 +13388,13 @@ type GetCampaignsIdCampaigncallsParams struct {
 
 // PutCampaignsIdNextCampaignIdJSONBody defines parameters for PutCampaignsIdNextCampaignId.
 type PutCampaignsIdNextCampaignIdJSONBody struct {
-	// NextCampaignId The next campaign's id.
+	// NextCampaignId The id of the campaign to start after this one ends by itself.
 	NextCampaignId string `json:"next_campaign_id"`
 }
 
 // PutCampaignsIdResourceInfoJSONBody defines parameters for PutCampaignsIdResourceInfo.
 type PutCampaignsIdResourceInfoJSONBody struct {
-	// NextCampaignId next campaign's id.
+	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
 	// OutdialId outplan's id.

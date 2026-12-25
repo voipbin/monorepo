@@ -1,6 +1,9 @@
 put:
-  summary: Update campaign's service level
-  description: Updates the sevice level of a specific campaign and return the updated campaign info.
+  summary: Update campaign's next campaign
+  description: |
+    Updates the next campaign of a specific campaign and returns the updated campaign info.
+    The next campaign is started once, after this campaign ends by itself because no target of its outdial is left (`end_handle` is `stop`). It is not started after a user stop or an error.
+    An empty value or `00000000-0000-0000-0000-000000000000` removes it. The next campaign must be an existing campaign of the same customer. A chain that loops, including the campaign itself, is refused with the reason `CAMPAIGN_CHAIN_LOOP`.
   tags:
     - Campaign
   parameters:
@@ -19,7 +22,7 @@ put:
           properties:
             next_campaign_id:
               type: string
-              description: The next campaign's id.
+              description: The id of the campaign to start after this one ends by itself.
           required:
             - next_campaign_id
   responses:
