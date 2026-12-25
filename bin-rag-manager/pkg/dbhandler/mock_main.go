@@ -45,6 +45,21 @@ func (m *MockDBHandler) EXPECT() *MockDBHandlerMockRecorder {
 	return m.recorder
 }
 
+// ChunkCountPendingEmbedding mocks base method.
+func (m *MockDBHandler) ChunkCountPendingEmbedding(ctx context.Context, model string) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChunkCountPendingEmbedding", ctx, model)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ChunkCountPendingEmbedding indicates an expected call of ChunkCountPendingEmbedding.
+func (mr *MockDBHandlerMockRecorder) ChunkCountPendingEmbedding(ctx, model any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkCountPendingEmbedding", reflect.TypeOf((*MockDBHandler)(nil).ChunkCountPendingEmbedding), ctx, model)
+}
+
 // ChunkCreate mocks base method.
 func (m *MockDBHandler) ChunkCreate(ctx context.Context, c *chunk.Chunk, embedding []float32) error {
 	m.ctrl.T.Helper()
@@ -101,10 +116,25 @@ func (mr *MockDBHandlerMockRecorder) ChunkDeleteByRagID(ctx, ragID any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkDeleteByRagID", reflect.TypeOf((*MockDBHandler)(nil).ChunkDeleteByRagID), ctx, ragID)
 }
 
-// ChunkSearchByRagID mocks base method.
-func (m *MockDBHandler) ChunkSearchByRagID(ctx context.Context, ragID uuid.UUID, queryEmbedding []float32, topK int) ([]*chunk.Chunk, []float64, error) {
+// ChunkGetsPendingEmbedding mocks base method.
+func (m *MockDBHandler) ChunkGetsPendingEmbedding(ctx context.Context, model string, afterRagID, afterID uuid.UUID, limit int) ([]*chunk.Chunk, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ChunkSearchByRagID", ctx, ragID, queryEmbedding, topK)
+	ret := m.ctrl.Call(m, "ChunkGetsPendingEmbedding", ctx, model, afterRagID, afterID, limit)
+	ret0, _ := ret[0].([]*chunk.Chunk)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ChunkGetsPendingEmbedding indicates an expected call of ChunkGetsPendingEmbedding.
+func (mr *MockDBHandlerMockRecorder) ChunkGetsPendingEmbedding(ctx, model, afterRagID, afterID, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkGetsPendingEmbedding", reflect.TypeOf((*MockDBHandler)(nil).ChunkGetsPendingEmbedding), ctx, model, afterRagID, afterID, limit)
+}
+
+// ChunkSearchByRagID mocks base method.
+func (m *MockDBHandler) ChunkSearchByRagID(ctx context.Context, ragID uuid.UUID, model string, queryEmbedding []float32, topK int) ([]*chunk.Chunk, []float64, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChunkSearchByRagID", ctx, ragID, model, queryEmbedding, topK)
 	ret0, _ := ret[0].([]*chunk.Chunk)
 	ret1, _ := ret[1].([]float64)
 	ret2, _ := ret[2].(error)
@@ -112,9 +142,37 @@ func (m *MockDBHandler) ChunkSearchByRagID(ctx context.Context, ragID uuid.UUID,
 }
 
 // ChunkSearchByRagID indicates an expected call of ChunkSearchByRagID.
-func (mr *MockDBHandlerMockRecorder) ChunkSearchByRagID(ctx, ragID, queryEmbedding, topK any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) ChunkSearchByRagID(ctx, ragID, model, queryEmbedding, topK any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkSearchByRagID", reflect.TypeOf((*MockDBHandler)(nil).ChunkSearchByRagID), ctx, ragID, queryEmbedding, topK)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkSearchByRagID", reflect.TypeOf((*MockDBHandler)(nil).ChunkSearchByRagID), ctx, ragID, model, queryEmbedding, topK)
+}
+
+// ChunkSetEmbedding mocks base method.
+func (m *MockDBHandler) ChunkSetEmbedding(ctx context.Context, id uuid.UUID, model string, embedding []float32) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChunkSetEmbedding", ctx, id, model, embedding)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ChunkSetEmbedding indicates an expected call of ChunkSetEmbedding.
+func (mr *MockDBHandlerMockRecorder) ChunkSetEmbedding(ctx, id, model, embedding any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkSetEmbedding", reflect.TypeOf((*MockDBHandler)(nil).ChunkSetEmbedding), ctx, id, model, embedding)
+}
+
+// ChunkSetEmbeddingFailed mocks base method.
+func (m *MockDBHandler) ChunkSetEmbeddingFailed(ctx context.Context, id uuid.UUID, model string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChunkSetEmbeddingFailed", ctx, id, model)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ChunkSetEmbeddingFailed indicates an expected call of ChunkSetEmbeddingFailed.
+func (mr *MockDBHandlerMockRecorder) ChunkSetEmbeddingFailed(ctx, id, model any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChunkSetEmbeddingFailed", reflect.TypeOf((*MockDBHandler)(nil).ChunkSetEmbeddingFailed), ctx, id, model)
 }
 
 // ChunkSoftDeleteByDocumentID mocks base method.
@@ -349,6 +407,22 @@ func (mr *MockDBHandlerMockRecorder) DocumentUpdateHeartbeat(ctx, id any) *gomoc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DocumentUpdateHeartbeat", reflect.TypeOf((*MockDBHandler)(nil).DocumentUpdateHeartbeat), ctx, id)
 }
 
+// EmbeddingWorkerLock mocks base method.
+func (m *MockDBHandler) EmbeddingWorkerLock(ctx context.Context) (func(), bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EmbeddingWorkerLock", ctx)
+	ret0, _ := ret[0].(func())
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// EmbeddingWorkerLock indicates an expected call of EmbeddingWorkerLock.
+func (mr *MockDBHandlerMockRecorder) EmbeddingWorkerLock(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EmbeddingWorkerLock", reflect.TypeOf((*MockDBHandler)(nil).EmbeddingWorkerLock), ctx)
+}
+
 // RagCreate mocks base method.
 func (m *MockDBHandler) RagCreate(ctx context.Context, r *rag.Rag) error {
 	m.ctrl.T.Helper()
@@ -375,6 +449,49 @@ func (m *MockDBHandler) RagDelete(ctx context.Context, id uuid.UUID) error {
 func (mr *MockDBHandlerMockRecorder) RagDelete(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RagDelete", reflect.TypeOf((*MockDBHandler)(nil).RagDelete), ctx, id)
+}
+
+// RagEmbeddingClearOtherMarks mocks base method.
+func (m *MockDBHandler) RagEmbeddingClearOtherMarks(ctx context.Context, model string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RagEmbeddingClearOtherMarks", ctx, model)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RagEmbeddingClearOtherMarks indicates an expected call of RagEmbeddingClearOtherMarks.
+func (mr *MockDBHandlerMockRecorder) RagEmbeddingClearOtherMarks(ctx, model any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RagEmbeddingClearOtherMarks", reflect.TypeOf((*MockDBHandler)(nil).RagEmbeddingClearOtherMarks), ctx, model)
+}
+
+// RagEmbeddingMarkReady mocks base method.
+func (m *MockDBHandler) RagEmbeddingMarkReady(ctx context.Context, model string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RagEmbeddingMarkReady", ctx, model)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// RagEmbeddingMarkReady indicates an expected call of RagEmbeddingMarkReady.
+func (mr *MockDBHandlerMockRecorder) RagEmbeddingMarkReady(ctx, model any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RagEmbeddingMarkReady", reflect.TypeOf((*MockDBHandler)(nil).RagEmbeddingMarkReady), ctx, model)
+}
+
+// RagEmbeddingReady mocks base method.
+func (m *MockDBHandler) RagEmbeddingReady(ctx context.Context, ragID uuid.UUID, model string) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "RagEmbeddingReady", ctx, ragID, model)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// RagEmbeddingReady indicates an expected call of RagEmbeddingReady.
+func (mr *MockDBHandlerMockRecorder) RagEmbeddingReady(ctx, ragID, model any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RagEmbeddingReady", reflect.TypeOf((*MockDBHandler)(nil).RagEmbeddingReady), ctx, ragID, model)
 }
 
 // RagGet mocks base method.

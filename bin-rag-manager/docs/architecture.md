@@ -9,7 +9,7 @@ cmd/rag-manager/        — Cobra/Viper daemon entry point
 pkg/listenhandler/      — RabbitMQ RPC request router (regex URI dispatch)
 pkg/raghandler/         — Core business logic and pipeline orchestration
 pkg/chunker/            — Document parsers (RST, Markdown, OpenAPI YAML)
-pkg/embedder/           — Google Gemini embedding client (text-embedding-004)
+pkg/embedder/           — Google Gemini embedding client (gemini-embedding-001)
 pkg/dbhandler/          — PostgreSQL operations (pgvector storage and retrieval)
 ```
 
@@ -19,9 +19,9 @@ pkg/dbhandler/          — PostgreSQL operations (pgvector storage and retrieva
 |-------|---------|---------------|
 | Entry | `cmd/rag-manager` | Configuration via pflag/Viper; starts ListenHandler |
 | Transport | `pkg/listenhandler` | Consumes `bin-manager.rag-manager.request` queue; regex-routes to raghandler |
-| Business logic | `pkg/raghandler` | Orchestrates RAG lifecycle: CRUD, ingest pipeline, query execution |
+| Business logic | `pkg/raghandler` | Orchestrates RAG lifecycle: CRUD, ingest pipeline, query execution, re-embedding |
 | Document parsing | `pkg/chunker` | Splits RST, Markdown, and OpenAPI YAML into semantic chunks |
-| Embedding | `pkg/embedder` | Calls Google Gemini `text-embedding-004`; produces 768-dim vectors |
+| Embedding | `pkg/embedder` | Calls Google Gemini `gemini-embedding-001`; produces 768-dim vectors |
 | Persistence | `pkg/dbhandler` | Reads/writes rags, documents, and chunks; nearest-neighbor search via pgvector |
 
 Unlike most services in the monorepo, this service uses **PostgreSQL** (not MySQL) with the pgvector extension. The DSN is supplied via `POSTGRESQL_DSN`.
@@ -49,5 +49,9 @@ RabbitMQ → listenhandler (regex dispatch)
      embedder     dbhandler
      (Gemini)    (pgvector)
 ```
+
+## Re-embed worker
+
+`raghandler.RunReembedWorker` runs in every replica. A pass is run by the one replica that holds a PostgreSQL advisory lock. It embeds every live chunk that has no vector of the configured model, at startup and then every 30 seconds. A query on a RAG that is not converted yet fails with `Unavailable` / `RAG_EMBEDDING_IN_PROGRESS`.
 
 Authentication to Google Vertex AI uses GKE Workload Identity (Application Default Credentials). No API keys are required in production.

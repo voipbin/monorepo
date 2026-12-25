@@ -4,12 +4,42 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|-----------|
-| Embedding calls fail / timeout | GCP credential file missing/invalid, or Vertex AI quota exhausted | Verify `GOOGLE_APPLICATION_CREDENTIALS` points to a valid service account key file; verify `GCP_PROJECT_ID` and `GCP_REGION` |
+| Embedding calls fail / timeout | GCP credential file missing/invalid, or Vertex AI quota exhausted | Verify `GOOGLE_APPLICATION_CREDENTIALS` points to a valid service account key file; verify `GCP_PROJECT_ID` and `GOOGLE_EMBEDDING_LOCATION` |
 | "missing go.sum entry" at Docker build | `go mod tidy` not run after dependency change | Run full verification workflow |
 | pgvector extension missing | PostgreSQL instance provisioned without pgvector | Run `CREATE EXTENSION IF NOT EXISTS vector` on the database |
 | Query returns 0 chunks | The RAG has no live chunks (no indexed sources, or all deleted) | Verify documents were successfully ingested; count rows in `rag_chunks` for the `rag_id` with `tm_delete IS NULL` |
 | Source ingestion fails silently | Unsupported file format or corrupted file in GCS | Check `pkg/chunker` format detection; verify source file is readable |
+| Query fails with `RAG_EMBEDDING_IN_PROGRESS` | The RAG has chunks that are not embedded with the configured model yet | See "Re-embedding" below |
 | RabbitMQ connection refused | RABBITMQ_ADDRESS misconfigured | Verify network policy and secret value in k8s |
+
+## Re-embedding
+
+After the embedding model changes (and after an upgrade to the version that introduced `embedding_v2`), the service embeds the existing chunks again by itself. Nothing has to be started. Until a RAG is complete, queries on it fail with `RAG_EMBEDDING_IN_PROGRESS`, although the RAG status is still `ready`. The duration grows with the number of chunks.
+
+Progress and completion (live chunks only; replace the model name if `GOOGLE_EMBEDDING_MODEL` is set):
+
+```sql
+SELECT count(*) AS live,
+       count(*) FILTER (WHERE c.embedding_v2_model IS DISTINCT FROM 'gemini-embedding-001') AS pending,
+       count(*) FILTER (WHERE c.embedding_v2_model = 'gemini-embedding-001' AND c.embedding_v2 IS NULL) AS failed
+FROM rag_chunks c
+JOIN rag_documents d ON d.id = c.document_id
+WHERE c.tm_delete IS NULL AND d.tm_delete IS NULL;
+```
+
+The conversion is complete when `pending` is 0. The log shows `Re-embedding chunks`, `Re-embedding in progress` and `Re-embedding pass finished`.
+
+- `Re-embedding pass failed`: the provider or the database does not work (credential, project, location, model, quota, outage). Nothing is recorded against any chunk; the pass is repeated after 10 seconds, doubling up to 5 minutes. Fix the cause; no other action is needed.
+- `Gave up embedding the chunk` (with `chunk_id`): one chunk could not be embedded although the provider works. It happens after 5 passes for a rejected request or an unusable answer, and after 5 passes and at least one hour for other errors. The RAG is searchable without this chunk.
+
+Recovery of failed chunks: remove the source from the RAG and add it again. An operator with database access can instead make the worker try again:
+
+```sql
+UPDATE rag_chunks SET embedding_v2_model = NULL
+WHERE embedding_v2_model = 'gemini-embedding-001' AND embedding_v2 IS NULL AND tm_delete IS NULL;
+```
+
+Rolling back: an older image cannot start once the schema is migrated. Fix forward with an image that keeps the migration files. When the model is changed later, the replacement of all replicas has to complete; while two models run, the affected RAGs answer with the error.
 
 ## Debugging Guide
 
@@ -45,8 +75,8 @@ Environment variables (sourced from the `voipbin` k8s secret via `secretKeyRef`)
 | `RABBITMQ_ADDRESS` | RabbitMQ connection string | required |
 | `POSTGRESQL_DSN` | PostgreSQL connection (secret key: `DATABASE_DSN_POSTGRES`) | required |
 | `GCP_PROJECT_ID` | GCP project ID for Vertex AI | required |
-| `GCP_REGION` | GCP region for Vertex AI | required |
-| `GOOGLE_EMBEDDING_MODEL` | Gemini embedding model name | `text-embedding-004` |
+| `GOOGLE_EMBEDDING_LOCATION` | Vertex AI location of the embedding model | `us-east4` |
+| `GOOGLE_EMBEDDING_MODEL` | Gemini embedding model name | `gemini-embedding-001` |
 | `RAG_TOP_K` | Number of chunks returned per query | `5` |
 | `GCP_BUCKET_NAME_MEDIA` | GCS bucket for media/source files | required |
 | `PROMETHEUS_ENDPOINT` | Metrics path | `/metrics` |
@@ -58,7 +88,9 @@ Metrics are served at `PROMETHEUS_LISTEN_ADDRESS` (default `:2112`) on `PROMETHE
 
 | Metric | Type | Labels | Description |
 |--------|------|--------|-------------|
-| `rag_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration |
+| `bin_rag_manager_receive_request_process_time` | Histogram | `type`, `method` | RPC request processing duration (ms) |
+| `bin_rag_manager_query_embedding_process_time` | Histogram | | Time to embed a query (ms) |
+| `bin_rag_manager_reembed_chunk_total` | Counter | `result` (`embedded`, `failed`) | Chunks handled by the re-embed worker |
 
 ## Deployment (Komodo)
 

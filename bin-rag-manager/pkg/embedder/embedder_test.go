@@ -11,6 +11,8 @@ type mockEmbedder struct {
 	embedTextFunc  func(ctx context.Context, text string) ([]float32, error)
 }
 
+func (m *mockEmbedder) Model() string { return "test-model" }
+
 func (m *mockEmbedder) EmbedTexts(ctx context.Context, texts []string) ([][]float32, error) {
 	if m.embedTextsFunc != nil {
 		return m.embedTextsFunc(ctx, texts)

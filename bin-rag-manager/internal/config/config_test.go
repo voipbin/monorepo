@@ -12,7 +12,7 @@ import (
 
 var configEnvKeys = []string{
 	"PROMETHEUS_ENDPOINT", "PROMETHEUS_LISTEN_ADDRESS", "RABBITMQ_ADDRESS", "GCP_PROJECT_ID", "GCP_REGION",
-	"GOOGLE_EMBEDDING_MODEL", "RAG_TOP_K", "GCP_BUCKET_NAME_MEDIA", "POSTGRESQL_DSN",
+	"GOOGLE_EMBEDDING_LOCATION", "GOOGLE_EMBEDDING_MODEL", "RAG_TOP_K", "GCP_BUCKET_NAME_MEDIA", "POSTGRESQL_DSN",
 }
 
 // resetConfigState isolates a test from the caller's environment and from the package globals
@@ -51,7 +51,7 @@ func resetConfigState(t *testing.T) {
 }
 
 func Test_Config_Validate(t *testing.T) {
-	valid := Config{RabbitMQAddress: "amqp://rabbit.invalid", GoogleCloudProject: "proj", GoogleCloudRegion: "region", PostgreSQLDSN: "dsn"}
+	valid := Config{RabbitMQAddress: "amqp://rabbit.invalid", GoogleCloudProject: "proj", PostgreSQLDSN: "dsn"}
 
 	tests := []struct {
 		name    string
@@ -61,7 +61,6 @@ func Test_Config_Validate(t *testing.T) {
 		{name: "all required values set", mutate: func(c *Config) {}},
 		{name: "missing rabbitmq address", mutate: func(c *Config) { c.RabbitMQAddress = "" }, wantErr: "RABBITMQ_ADDRESS is required"},
 		{name: "missing project", mutate: func(c *Config) { c.GoogleCloudProject = "" }, wantErr: "GCP_PROJECT_ID is required"},
-		{name: "missing region", mutate: func(c *Config) { c.GoogleCloudRegion = "" }, wantErr: "GCP_REGION is required"},
 		{name: "missing dsn", mutate: func(c *Config) { c.PostgreSQLDSN = "" }, wantErr: "POSTGRESQL_DSN is required"},
 		{name: "optional values may be empty", mutate: func(c *Config) { c.GCPBucketNameMedia = ""; c.GoogleEmbeddingModel = ""; c.RAGTopK = 0 }},
 	}
@@ -110,14 +109,15 @@ func Test_Bootstrap_and_LoadGlobalConfig_defaults(t *testing.T) {
 		PrometheusEndpoint:      "/metrics",
 		PrometheusListenAddress: ":2112",
 		RabbitMQAddress:         rabbit,
-		GoogleEmbeddingModel:    "text-embedding-004",
+		GoogleEmbeddingLocation: "us-east4",
+		GoogleEmbeddingModel:    "gemini-embedding-001",
 		RAGTopK:                 5,
 	}
 	if *Get() != want {
 		t.Errorf("Wrong match.\nexpect: %+v\ngot: %+v", want, *Get())
 	}
 
-	for _, name := range []string{"prometheus_endpoint", "prometheus_listen_address", "rabbitmq_address", "gcp_project_id", "gcp_region", "google_embedding_model", "rag_top_k", "gcp_bucket_name_media", "postgresql_dsn"} {
+	for _, name := range []string{"prometheus_endpoint", "prometheus_listen_address", "rabbitmq_address", "gcp_project_id", "google_embedding_location", "google_embedding_model", "rag_top_k", "gcp_bucket_name_media", "postgresql_dsn"} {
 		if cmd.PersistentFlags().Lookup(name) == nil {
 			t.Errorf("Wrong match. expect flag %s to be registered", name)
 		}
@@ -131,7 +131,7 @@ func Test_Bootstrap_environment_overrides_defaults(t *testing.T) {
 	t.Setenv("PROMETHEUS_LISTEN_ADDRESS", ":9999")
 	t.Setenv("RABBITMQ_ADDRESS", "amqp://rabbit.invalid")
 	t.Setenv("GCP_PROJECT_ID", "proj")
-	t.Setenv("GCP_REGION", "region")
+	t.Setenv("GOOGLE_EMBEDDING_LOCATION", "location")
 	t.Setenv("GOOGLE_EMBEDDING_MODEL", "model-x")
 	t.Setenv("RAG_TOP_K", "12")
 	t.Setenv("GCP_BUCKET_NAME_MEDIA", "bucket")
@@ -147,7 +147,7 @@ func Test_Bootstrap_environment_overrides_defaults(t *testing.T) {
 		PrometheusListenAddress: ":9999",
 		RabbitMQAddress:         "amqp://rabbit.invalid",
 		GoogleCloudProject:      "proj",
-		GoogleCloudRegion:       "region",
+		GoogleEmbeddingLocation: "location",
 		GoogleEmbeddingModel:    "model-x",
 		RAGTopK:                 12,
 		GCPBucketNameMedia:      "bucket",
@@ -198,7 +198,7 @@ func Test_InitConfig_maps_every_setting_from_the_environment(t *testing.T) {
 	t.Setenv("PROMETHEUS_LISTEN_ADDRESS", ":9999")
 	t.Setenv("RABBITMQ_ADDRESS", "amqp://rabbit.invalid")
 	t.Setenv("GCP_PROJECT_ID", "proj")
-	t.Setenv("GCP_REGION", "region")
+	t.Setenv("GOOGLE_EMBEDDING_LOCATION", "location")
 	t.Setenv("GOOGLE_EMBEDDING_MODEL", "model-x")
 	t.Setenv("RAG_TOP_K", "8")
 	t.Setenv("GCP_BUCKET_NAME_MEDIA", "bucket")
@@ -213,7 +213,7 @@ func Test_InitConfig_maps_every_setting_from_the_environment(t *testing.T) {
 		PrometheusListenAddress: ":9999",
 		RabbitMQAddress:         "amqp://rabbit.invalid",
 		GoogleCloudProject:      "proj",
-		GoogleCloudRegion:       "region",
+		GoogleEmbeddingLocation: "location",
 		GoogleEmbeddingModel:    "model-x",
 		RAGTopK:                 8,
 		GCPBucketNameMedia:      "bucket",
@@ -232,7 +232,7 @@ func Test_InitConfig_uses_flag_defaults_without_environment(t *testing.T) {
 	}
 
 	got := Get()
-	if got.RAGTopK != 5 || got.GoogleEmbeddingModel != "text-embedding-004" || got.PrometheusEndpoint != "/metrics" || got.PrometheusListenAddress != ":2112" {
+	if got.RAGTopK != 5 || got.GoogleEmbeddingModel != "gemini-embedding-001" || got.GoogleEmbeddingLocation != "us-east4" || got.PrometheusEndpoint != "/metrics" || got.PrometheusListenAddress != ":2112" {
 		t.Errorf("Wrong match. unexpected defaults: %+v", *got)
 	}
 	if got.PostgreSQLDSN != "" || got.GoogleCloudProject != "" || got.GCPBucketNameMedia != "" {
@@ -244,20 +244,20 @@ func Test_InitConfig_flag_value_is_used_when_no_environment_is_set(t *testing.T)
 	resetConfigState(t)
 
 	cmd := newInitCommand(t)
-	if err := cmd.Flags().Set("gcp_region", "from-flag"); err != nil {
+	if err := cmd.Flags().Set("google_embedding_location", "from-flag"); err != nil {
 		t.Fatalf("could not set flag: %v", err)
 	}
 	if err := InitConfig(cmd); err != nil {
 		t.Fatalf("Wrong match. expect ok, got: %v", err)
 	}
 
-	if got := Get().GoogleCloudRegion; got != "from-flag" {
+	if got := Get().GoogleEmbeddingLocation; got != "from-flag" {
 		t.Errorf("Wrong match. expect: from-flag, got: %s", got)
 	}
 }
 
 func Test_InitConfig_missing_flag_is_reported_by_name(t *testing.T) {
-	flags := []string{"prometheus_endpoint", "prometheus_listen_address", "rabbitmq_address", "gcp_project_id", "gcp_region", "google_embedding_model", "rag_top_k", "gcp_bucket_name_media", "postgresql_dsn"}
+	flags := []string{"prometheus_endpoint", "prometheus_listen_address", "rabbitmq_address", "gcp_project_id", "google_embedding_location", "google_embedding_model", "rag_top_k", "gcp_bucket_name_media", "postgresql_dsn"}
 
 	for _, missing := range flags {
 		t.Run(missing, func(t *testing.T) {
@@ -281,5 +281,26 @@ func Test_InitConfig_missing_flag_is_reported_by_name(t *testing.T) {
 				t.Errorf("Wrong match. expect an error naming %s, got: %v", missing, err)
 			}
 		})
+	}
+}
+
+// a deployment that only passes the former GCP_REGION setting keeps working, and the region
+// does not move the embedding calls.
+func Test_InitConfig_ignores_gcp_region(t *testing.T) {
+	resetConfigState(t)
+
+	t.Setenv("RABBITMQ_ADDRESS", "amqp://rabbit.invalid")
+	t.Setenv("GCP_PROJECT_ID", "proj")
+	t.Setenv("GCP_REGION", "europe-west4")
+	t.Setenv("POSTGRESQL_DSN", "dsn")
+
+	if err := InitConfig(newInitCommand(t)); err != nil {
+		t.Fatalf("Wrong match. expect ok, got: %v", err)
+	}
+	if err := Get().Validate(); err != nil {
+		t.Errorf("Wrong match. expect a valid configuration, got: %v", err)
+	}
+	if got := Get().GoogleEmbeddingLocation; got != "us-east4" {
+		t.Errorf("Wrong match. expect: us-east4, got: %s", got)
 	}
 }

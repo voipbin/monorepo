@@ -21,9 +21,9 @@ type Config struct {
 	RabbitMQAddress         string
 
 	// Google Cloud / Vertex AI
-	GoogleCloudProject   string
-	GoogleCloudRegion    string
-	GoogleEmbeddingModel string
+	GoogleCloudProject      string
+	GoogleEmbeddingLocation string
+	GoogleEmbeddingModel    string
 
 	// RAG
 	RAGTopK int
@@ -49,8 +49,8 @@ func Bootstrap(cmd *cobra.Command) error {
 	f.String("prometheus_listen_address", ":2112", "Prometheus listen address")
 	f.String("rabbitmq_address", "amqp://guest:guest@localhost:5672", "RabbitMQ server address")
 	f.String("gcp_project_id", "", "GCP project ID for Vertex AI")
-	f.String("gcp_region", "", "GCP region for Vertex AI")
-	f.String("google_embedding_model", "text-embedding-004", "Google embedding model")
+	f.String("google_embedding_location", "us-east4", "Vertex AI location of the embedding model")
+	f.String("google_embedding_model", "gemini-embedding-001", "Google embedding model")
 	f.Int("rag_top_k", 5, "Number of chunks to retrieve")
 	f.String("gcp_bucket_name_media", "", "GCS bucket name for media files")
 	f.String("postgresql_dsn", "", "PostgreSQL connection string")
@@ -60,7 +60,7 @@ func Bootstrap(cmd *cobra.Command) error {
 		"prometheus_listen_address": "PROMETHEUS_LISTEN_ADDRESS",
 		"rabbitmq_address":          "RABBITMQ_ADDRESS",
 		"gcp_project_id":            "GCP_PROJECT_ID",
-		"gcp_region":                "GCP_REGION",
+		"google_embedding_location": "GOOGLE_EMBEDDING_LOCATION",
 		"google_embedding_model":    "GOOGLE_EMBEDDING_MODEL",
 		"rag_top_k":                 "RAG_TOP_K",
 		"gcp_bucket_name_media":     "GCP_BUCKET_NAME_MEDIA",
@@ -88,7 +88,7 @@ func LoadGlobalConfig() {
 			PrometheusListenAddress: viper.GetString("prometheus_listen_address"),
 			RabbitMQAddress:         viper.GetString("rabbitmq_address"),
 			GoogleCloudProject:      viper.GetString("gcp_project_id"),
-			GoogleCloudRegion:       viper.GetString("gcp_region"),
+			GoogleEmbeddingLocation: viper.GetString("google_embedding_location"),
 			GoogleEmbeddingModel:    viper.GetString("google_embedding_model"),
 			RAGTopK:                 viper.GetInt("rag_top_k"),
 			GCPBucketNameMedia:      viper.GetString("gcp_bucket_name_media"),
@@ -104,9 +104,6 @@ func (c *Config) Validate() error {
 	}
 	if c.GoogleCloudProject == "" {
 		return fmt.Errorf("GCP_PROJECT_ID is required")
-	}
-	if c.GoogleCloudRegion == "" {
-		return fmt.Errorf("GCP_REGION is required")
 	}
 	if c.PostgreSQLDSN == "" {
 		return fmt.Errorf("POSTGRESQL_DSN is required")
@@ -132,8 +129,8 @@ func InitConfig(cmd *cobra.Command) error {
 	if err = viper.BindPFlag("gcp_project_id", cmd.Flags().Lookup("gcp_project_id")); err != nil {
 		return errors.Wrapf(err, "error binding gcp_project_id flag")
 	}
-	if err = viper.BindPFlag("gcp_region", cmd.Flags().Lookup("gcp_region")); err != nil {
-		return errors.Wrapf(err, "error binding gcp_region flag")
+	if err = viper.BindPFlag("google_embedding_location", cmd.Flags().Lookup("google_embedding_location")); err != nil {
+		return errors.Wrapf(err, "error binding google_embedding_location flag")
 	}
 	if err = viper.BindPFlag("google_embedding_model", cmd.Flags().Lookup("google_embedding_model")); err != nil {
 		return errors.Wrapf(err, "error binding google_embedding_model flag")
@@ -153,7 +150,7 @@ func InitConfig(cmd *cobra.Command) error {
 		PrometheusListenAddress: viper.GetString("prometheus_listen_address"),
 		RabbitMQAddress:         viper.GetString("rabbitmq_address"),
 		GoogleCloudProject:      viper.GetString("gcp_project_id"),
-		GoogleCloudRegion:       viper.GetString("gcp_region"),
+		GoogleEmbeddingLocation: viper.GetString("google_embedding_location"),
 		GoogleEmbeddingModel:    viper.GetString("google_embedding_model"),
 		RAGTopK:                 viper.GetInt("rag_top_k"),
 		GCPBucketNameMedia:      viper.GetString("gcp_bucket_name_media"),

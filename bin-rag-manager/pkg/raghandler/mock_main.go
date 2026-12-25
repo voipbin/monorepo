@@ -217,3 +217,15 @@ func (mr *MockRagHandlerMockRecorder) RunIngestionTicker(ctx, interval any) *gom
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunIngestionTicker", reflect.TypeOf((*MockRagHandler)(nil).RunIngestionTicker), ctx, interval)
 }
+
+// RunReembedWorker mocks base method.
+func (m *MockRagHandler) RunReembedWorker(ctx context.Context) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "RunReembedWorker", ctx)
+}
+
+// RunReembedWorker indicates an expected call of RunReembedWorker.
+func (mr *MockRagHandlerMockRecorder) RunReembedWorker(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RunReembedWorker", reflect.TypeOf((*MockRagHandler)(nil).RunReembedWorker), ctx)
+}

@@ -120,6 +120,7 @@ func (m *mockRagHandlerForListen) QueryRag(_ context.Context, _ uuid.UUID, _ str
 }
 func (m *mockRagHandlerForListen) DocumentIngestPendingAll(_ context.Context)            {}
 func (m *mockRagHandlerForListen) RunIngestionTicker(_ context.Context, _ time.Duration) {}
+func (m *mockRagHandlerForListen) RunReembedWorker(_ context.Context)                    {}
 
 func TestListenHandler_Interface(t *testing.T) {
 	var _ ListenHandler = &listenHandler{}
