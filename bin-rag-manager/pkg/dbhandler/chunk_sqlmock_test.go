@@ -15,12 +15,17 @@ import (
 
 const (
 	chunkInsertSQL = "INSERT INTO rag_chunks (id,document_id,rag_id,customer_id,chunk_index,text,section_title,embedding,token_count,tm_create) VALUES ($1,$2,$3,$4,$5,$6,$7,$8::vector,$9,$10)"
-	chunkSearchSQL = `SELECT id, document_id, rag_id, customer_id, chunk_index, text, section_title, token_count, tm_create,
-                     embedding <=> $1::vector AS distance
-              FROM rag_chunks
-              WHERE rag_id = $2 AND tm_delete IS NULL
-              ORDER BY embedding <=> $1::vector
-              LIMIT $3`
+	chunkSearchSQL = `WITH scoped AS MATERIALIZED (
+                  SELECT id, embedding <=> $1::vector AS distance
+                  FROM rag_chunks
+                  WHERE rag_id = $2 AND tm_delete IS NULL
+              ), nearest AS (
+                  SELECT id, distance FROM scoped ORDER BY distance LIMIT $3
+              )
+              SELECT c.id, c.document_id, c.rag_id, c.customer_id, c.chunk_index, c.text, c.section_title, c.token_count, c.tm_create,
+                     n.distance
+              FROM nearest n JOIN rag_chunks c ON c.id = n.id
+              ORDER BY n.distance`
 )
 
 func newTestChunk(id uuid.UUID, index int, text string) *chunk.Chunk {
