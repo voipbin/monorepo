@@ -77,6 +77,7 @@ A flow campaigncall stays `progressing` until its activeflow is deleted when the
 - the event still carries the old status because of a flow-manager cache update failure;
 - the campaigncall lookup fails in campaign-manager (an error is treated like "not found", as for the other events);
 - during a rolling update an old replica consumes and drops the event;
+- the conditional finish itself fails with a database error (the ended event is not sent again);
 - it was already left `progressing` before this change.
 
 A campaigncall whose activeflow was never created or never executed (a process stop between the steps) also stays open.
@@ -86,4 +87,47 @@ Existing behaviour that the new path shares:
 - `campaignStopNow` checks and then writes. A run request between the stop check and the write can be overwritten with `stop`.
 - Cache writes are "read the database, then set". If two writers of one row interleave, the cache can keep the older value until the next write of the row or the cache expiry. A repeated stop request does not always repair this.
 - `isStoppable` treats a failed lookup of ongoing campaigncalls as "none".
-- A failure recorded and corrected at almost the same time sends two outdial target updates whose order is not guaranteed.
+- A failure recorded and corrected at almost the same time sends two outdial target updates whose order is not guaranteed. If the `idle` update arrives last, the target can be tried again although its flow ran.
+
+## 7. Implementation plan
+
+### 7.1 Database (`pkg/dbhandler`)
+
+Three conditional updates. Each returns whether its own update changed a row (`RowsAffected`). `tm_update` changes on every matched row, so counting matched or changed rows gives the same answer.
+
+| Method | Condition | Cache refresh |
+|---|---|---|
+| `CampaigncallUpdateStatusDone(ctx, id, result)` | `status<>'done'` | when changed |
+| `CampaigncallUpdateResultSuccess(ctx, id)` | `status='done' AND result='fail'` | when changed |
+| `CampaignUpdateStatusStopping(ctx, id)` | `status='run'` | always |
+
+### 7.2 Campaigncall (`pkg/campaigncallhandler`)
+
+- `DoneIfOpen(ctx, cc, result)`: conditional finish. Used by the two event handlers and by the two activeflow failure paths of `executeFlow`.
+- `EventHandleActiveflowDeleted(ctx, cc)`: `DoneIfOpen(success)`.
+- `EventHandleActiveflowEnded(ctx, cc, executed)`: `DoneIfOpen(success)`; if that changed nothing and `executed` is true, try the fail to success correction. It does not look at the status it read before, so a failure recorded after the read is corrected too.
+- The winner runs, in this order: outdial target update with `cc.OutdialTargetID`, done metric, re-read, webhook. A target update error does not skip the metric and the webhook; it is returned after them, as in `Done()`.
+- A correction publishes `campaigncall_updated` and counts the metric once more, like the late success of a call.
+
+### 7.3 Campaign (`pkg/campaignhandler`)
+
+- `campaignStopping` uses `CampaignUpdateStatusStopping`. When it changed nothing, it returns the current campaign without a webhook.
+- `EventHandleActiveflowDeleted` is renamed to `EventHandleActiveflowFinished`; both activeflow events use it. Its body does not change.
+
+### 7.4 Subscription (`pkg/subscribehandler`)
+
+- Bind `flow-manager` `activeflow_updated` and dispatch it.
+- The updated handler drops the event before any query unless `status=ended` and `reference_type=campaign`.
+- Both activeflow handlers: look up by activeflow id, return for a non-`flow` campaigncall, finish it, then run the campaign stop check even if finishing failed.
+
+### 7.5 Tests
+
+- The new subscription and dispatch tests fail on the code before this change (RED).
+- dbhandler (sqlite): each condition, the second call, the cached row.
+- campaigncallhandler: winner side effects, loser has none, target error still publishes, failed re-read still updates the target, correction only with `executed`.
+- campaignhandler: no `stopping` webhook when nothing changed; failure paths of `executeFlow`.
+- subscribehandler: filtered events touch nothing; call campaigncall untouched; unknown activeflow; done campaigncall still checks the stop; binding golden list.
+
+### 7.6 Documentation
+
+`bin-campaign-manager` `docs/architecture.md`, `docs/domain.md`, `docs/operations.md`, `CLAUDE.md`; `docs/architecture/service-dependency-graph.md`; RST `campaign_overview.rst`, `campaign_struct_campaign.rst`, `campaign_struct_campaigncall.rst` with the rebuilt HTML.
