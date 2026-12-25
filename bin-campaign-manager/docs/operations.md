@@ -113,6 +113,8 @@ All metric names are prefixed with `campaign_manager_` at runtime.
 |-------------|------|-------------|
 | `campaigncall_create_total` | Counter | Total campaigncalls (call attempts) created |
 | `campaigncall_done_total` | Counter | Total campaigncalls completed (any outcome) |
+| `campaigncall_reconcile_finished_total` | Counter | Campaigncalls finished by the reconcile pass. A steady increase means end events are being lost. |
+| `campaigncall_reconcile_failed_total` | Counter | Campaigncalls the reconcile pass could not check or finish |
 | `campaign_create_total` | Counter | Total campaigns created |
 | `campaign_execute_total` | Counter | Total campaign execute calls (each execution loop trigger) |
 | `campaign_flow_delete_failed_total` | CounterVec | Total failures to delete a campaign's backing flow during campaign delete (labels: `reason` = `not_found` \| `error`). Best-effort cleanup; a failure here does not fail the campaign delete but leaves the flow orphaned, counting against bin-flow-manager's per-customer flow cap. |
@@ -122,6 +124,26 @@ All metric names are prefixed with `campaign_manager_` at runtime.
 | `campaign_status_stop_total` | Counter | Total campaigns transitioned to `stop` status |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |
 | `receive_subscribe_event_process_time` | Histogram | Event subscription processing time (labels: `publisher`, `type`) |
+
+## Lost Campaigncall Reconciliation
+
+`POST /v1/campaigncalls/reconcile` (internal-only) is fired every 5 minutes by the `bin-schedule-manager` `campaigncall-reconcile` schedule (migration `000003`, enabled).
+
+It looks at `dialing` and `progressing` campaigncalls older than 10 minutes, oldest first:
+
+| State of the referenced resource | Action |
+|---|---|
+| call is `hangup` | same result as the hangup event |
+| activeflow ended or deleted | `success` |
+| typed not found of the owning service | `fail` |
+| still in progress | none |
+| lookup error or timeout | none, counted as `failed` |
+
+A campaigncall that was claimed but never marked done is finished with its recorded result. Then every `stopping` campaign without an ongoing campaigncall is changed to `stop`; if its execution is still marked `run` and it did not change for 10 minutes, the execution is marked stopped first.
+
+One pass examines at most 500 campaigncalls (60 seconds) and 500 campaigns (30 seconds). A pass that reaches a limit reports `partial`, and the next pass of the same process continues after the last row. The first pass after a deployment also finishes campaigncalls that were left open before.
+
+A `flow` campaigncall whose activeflow was created but never executed stays open, because the activeflow reports that it is running.
 
 ## Orphaned Flow Reconciliation (VOIP-1444)
 

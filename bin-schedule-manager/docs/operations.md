@@ -27,7 +27,7 @@ Migrations run at startup, before the service listens. A failure exits the proce
 
 ## Order on a New Database
 
-On a new database the service creates its tables at startup (the baseline is `CREATE TABLE IF NOT EXISTS`); no other schema tool runs first. The seed file `000002` inserts the nine platform schedules only when `schedule_schedules` has no row. The service account also needs permission to create tables (for the version table).
+On a new database the service creates its tables at startup (the baseline is `CREATE TABLE IF NOT EXISTS`); no other schema tool runs first. The seed file `000002` inserts the nine platform schedules only when `schedule_schedules` has no row. The seed file `000003` adds the enabled `campaigncall-reconcile` schedule (every 5 minutes, `POST /v1/campaigncalls/reconcile` of campaign-manager) only when no platform schedule has that name. The service account also needs permission to create tables (for the version table).
 
 ## Debugging Guide
 

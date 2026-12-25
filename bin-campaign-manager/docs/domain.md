@@ -50,6 +50,12 @@ RPC loop short before every candidate was examined).
 fails; every other outcome is counted in `ReconcileResult`, never
 propagated as an error.
 
+### Campaigncall ReconcileResult
+
+The response of `POST /v1/campaigncalls/reconcile` (`models/campaigncall/reconcile.go`), marshaled as is.
+
+Key fields: `checked` (open campaigncalls examined), `finished` (finished by this pass), `skipped` (still in progress or finished by somebody else), `failed` (state unknown or a step failed, tried again by a later pass), `stopped` (stopping campaigns changed to stop), `partial` (the pass reached its row or time limit).
+
 ## Key Business Rules
 
 1. **Campaign status controls dialing**: Only campaigns in `run` status make new call attempts. A campaign in `stop` state will not dial. The `stopping` state is a transitional state while in-progress calls are being wrapped up before the campaign fully stops.
@@ -65,6 +71,10 @@ propagated as an error.
 6. **Events published on campaign state changes**: Campaign created, deleted, updated, and status change (run/stop/stopping) events are published to `bin-manager.campaign-manager.event` for downstream consumers. See [Published Events](#published-events) below.
 
 7. **Actions define on-connect behavior**: The campaign's `actions` field specifies the flow actions to execute when a call is answered (e.g., play a message, transfer to queue). This is analogous to the flow actions in a call flow.
+
+**Refused dials**: a dial error fails only its target, and the execution goes on, when it is a `call-manager` `DESTINATION_NOT_WHITELISTED` or `NO_ROUTE_AVAILABLE` error, or when the destination of a `call` campaign is not of type `sip` or `tel` (checked here, before asking call-manager). Every other error stops the execution. The refused attempt counts as a try.
+
+**Finishing once**: a campaigncall is finished by claiming its empty `result` with a conditional update, then updating the outdial target, then marking it `done`. Only the caller that claimed it updates the target, publishes and counts. A success that arrives after a recorded failure corrects the result. Campaign changes to `stopping` and `stop` are conditional updates too, so their webhooks are sent once.
 
 **Dialing and end handling**: a destination slot without a `target` is never selected. A `call` campaign with `end_handle = stop` and no available outdial target keeps executing while a campaigncall is `dialing` or `progressing`, and stops when a second lookup also finds nothing. `campaigncallHandler.Done` updates the outdial target before it marks the campaigncall `done`, which that check relies on. A `call` campaign whose outplan has no source stops its execution without dialing.
 
