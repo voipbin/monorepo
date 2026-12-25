@@ -39,6 +39,36 @@ func Test_NewCampaigncallHandler(t *testing.T) {
 	}
 }
 
+// A handler built by the constructor must be able to create a campaigncall.
+func Test_NewCampaigncallHandler_Create(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockDB := dbhandler.NewMockDBHandler(mc)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+	h := NewCampaigncallHandler(mockDB, mockReq, mockNotify)
+
+	ctx := context.Background()
+	targetID := uuid.FromStringOrNil("5c1a0002-0000-4000-8000-000000000001")
+
+	var createdID uuid.UUID
+	mockDB.EXPECT().CampaigncallCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, c *campaigncall.Campaigncall) error {
+		createdID = c.ID
+		return nil
+	})
+	mockDB.EXPECT().CampaigncallGet(ctx, gomock.Any()).Return(&campaigncall.Campaigncall{}, nil)
+	mockNotify.EXPECT().PublishWebhookEvent(ctx, gomock.Any(), campaigncall.EventTypeCampaigncallCreated, gomock.Any())
+	mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatusProgressing(ctx, targetID, 0).Return(&omoutdialtarget.OutdialTarget{}, nil)
+
+	if _, err := h.Create(ctx, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, targetID, uuid.Nil, uuid.Nil, uuid.Nil, campaigncall.ReferenceTypeCall, uuid.Nil, nil, nil, 0, 1); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if createdID == uuid.Nil {
+		t.Errorf("Wrong match. expect: a new campaigncall id, got: nil uuid")
+	}
+}
+
 func Test_Create_failures(t *testing.T) {
 	campaignTargetID := uuid.FromStringOrNil("5c1a0001-0000-4000-8000-000000000001")
 	newID := uuid.FromStringOrNil("5c1a0001-0000-4000-8000-000000000002")

@@ -66,7 +66,7 @@ propagated as an error.
 
 7. **Actions define on-connect behavior**: The campaign's `actions` field specifies the flow actions to execute when a call is answered (e.g., play a message, transfer to queue). This is analogous to the flow actions in a call flow.
 
-**Dialing and end handling**: a destination slot without a `target` is never selected. A `call` campaign with `end_handle = stop` and no available outdial target keeps executing while a campaigncall is `dialing` or `progressing`, and stops when a second lookup also finds nothing. `campaigncallHandler.Done` updates the outdial target before it marks the campaigncall `done`, which that check relies on.
+**Dialing and end handling**: a destination slot without a `target` is never selected. A `call` campaign with `end_handle = stop` and no available outdial target keeps executing while a campaigncall is `dialing` or `progressing`, and stops when a second lookup also finds nothing. `campaigncallHandler.Done` updates the outdial target before it marks the campaigncall `done`, which that check relies on. A `call` campaign whose outplan has no source stops its execution without dialing.
 
 ## Published Events
 

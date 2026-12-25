@@ -2,12 +2,17 @@
 
 ## Problem
 
-Four defects in the dialing path.
+Defects in the dialing path.
 
 1. A deleted outdial target can still be dialed. `OutdialTargetDelete` writes `tm_delete` only and keeps `status = idle`. The available-target query does not look at `tm_delete`, while the list API hides deleted targets.
 2. A destination slot with no number counts as a slot. A create request without `destination_1..4` stores `{}` (or JSON `null`) in those columns. The query and `getTargetDestination` treat every non-NULL value as a number. After the real number used up its tries, the blank slot is selected, the call is rejected, and the campaign execution stops.
 3. The available-target lookup never returns a row. The requester sends the try limits and `limit` in the URL query; the listener reads them from the request body, so `limit` is 0. Behind it, the lookup scans timestamps into `sql.NullTime`, which fails when the DSN has no `parseTime=true` (the self-hosted install has none).
 4. When every remaining target is on a call, the lookup returns nothing and a campaign with `end_handle = stop` ends before the retry of the last target.
+
+Running both services together showed two more on the same path, which this change makes reachable.
+
+5. `NewCampaigncallHandler` does not set its `util` dependency, so creating the first campaigncall ends the process with a nil pointer dereference.
+6. For a call campaign, an outplan stored without a source ends the process the same way: the call request dereferences the source.
 
 ## Goals
 
@@ -22,7 +27,7 @@ Four defects in the dialing path.
 
 - No change to the shared database conversion in `bin-common-handler`, no migration, no data correction.
 - No change to the public API request or response schema.
-- Flow campaigns, deleting a whole outdial and call creation error handling are not changed here.
+- Flow campaign behavior beyond the constructor fix, deleting a whole outdial and call creation error handling are not changed here.
 
 ## Design
 
@@ -86,7 +91,7 @@ In `Execute`, when no target is available, `end_handle` is `stop` and the campai
 2. If there is one, schedule the next execution in 5 seconds.
 3. If there is none, look up the target once more. If a target is found, schedule the next execution in 500 ms. If the lookup fails or finds nothing, stop the execution as today.
 
-An execution of a campaign whose type is neither `call` nor `flow` stops.
+An execution that reaches dialing for a campaign whose type is neither `call` nor `flow` stops.
 
 If scheduling fails, stop the execution, so the campaign is not left in `run` with no execution chain. `continue` campaigns and flow campaigns are unchanged.
 
@@ -96,16 +101,32 @@ The check reads campaign calls, not the target status, because a campaign call i
 
 A user stop during a call sets `stopping`; the next execution sees a status other than `run` and stops without dialing. This is existing behavior and gets a test.
 
+### Process safety on the dialing path (bin-campaign-manager)
+
+- `NewCampaigncallHandler` sets `util`. A test builds the handler through the constructor.
+- `executeCall` returns an error when the outplan has no source, before it creates a campaigncall or touches the target. The execution stops, as for a missing destination. An empty source address is still passed to call-manager, which decides as before. Flow campaigns do not use the source in a request.
+
+### Campaigncalls without a completion signal
+
+Once the call request or the activeflow execution has succeeded, a campaigncall is finished only by an event: `call_hangup` for a call, `activeflow_deleted` for a flow. There is no time limit, and this change adds none.
+
+- A flow that ends normally does not delete its activeflow, so a flow campaigncall stays `progressing` until the activeflow is deleted, and also if the delete event is not delivered or handling it fails before the campaigncall is marked done. A call campaigncall stays `dialing` if the hang up event is not delivered, its reason is unknown, or handling it fails before the campaigncall is marked done.
+- The outdial target of such a campaigncall stays `progressing` and is not selected again. The same happens to the target alone when `Done` cannot update it.
+- A call campaign with `end_handle = stop` and no other candidate stays `run` and checks every 5 seconds. A flow campaign with `end_handle = stop` and no other candidate becomes `stopping`. A `continue` campaign keeps dialing other targets; when the campaign has a queue, a `dialing` campaigncall counts against its service level.
+- A user stop leaves the campaign `stopping`. It cannot be deleted in that state. Deleting an activeflow that is not yet deleted finishes a flow campaigncall; once a call has ended, no request finishes its campaigncall.
+- If reading a new campaigncall back fails, the row stays `dialing` with no call and the target stays `idle`.
+
 ### Public API documents
 
 The developer documentation already states that an unconfigured `destination_N` is `null`, with examples. No change. `docs/domain.md` of both services records the new rules.
 
 ## Deployment
 
-The two services deploy separately, in no fixed order. No migration.
+The two services deploy separately, and one merge deploys both with no ordering between them. No migration.
 
-- **A campaign that is already in `run` starts dialing as soon as the new outdial-manager is deployed**, without any user action. Check for campaigns in `run` before deploying and stop those that must not dial.
-- Until campaign-manager is deployed too, the blank-slot and retry fixes are not complete.
+- **No campaign may be in `run` from the merge until both services are deployed.** If they are deployed one at a time, deploy campaign-manager before outdial-manager.
+- **A campaign that is already in `run` starts dialing as soon as the new outdial-manager is deployed**, without any user action.
+- A new outdial-manager with an old campaign-manager ends the campaign-manager process at the first dial.
 
 ## Verification
 
@@ -114,3 +135,5 @@ The two services deploy separately, in no fixed order. No migration.
 - Cases: deleted target excluded; blank slot shapes; blank slots stored as SQL `NULL` and returned as `null`; selection order for one, two and five numbers and an empty middle slot.
 - A test feeds the request built by `requesthandler` into the outdial listener.
 - Campaign execution: one target with three tries is redialed after two failures and ends when used up; no redial after a user stop during a call; `Done` call order; the second lookup finds a target; errors of the ongoing list and of scheduling.
+- Constructor test for the first campaigncall; no campaigncall and no call request for an outplan without a source.
+- Both services run together against local containers with fake call-manager and flow-manager: retry, empty slots, stop during a call, a retry interval, a flow campaign, an outplan without a source.

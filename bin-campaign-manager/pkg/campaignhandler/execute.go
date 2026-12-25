@@ -263,6 +263,11 @@ func (h *campaignHandler) executeCall(
 	})
 	log.Debug("Execute executeCall.")
 
+	// the call request dereferences the source
+	if p.Source == nil {
+		return nil, fmt.Errorf("the outplan has no source. outplan_id: %s", p.ID)
+	}
+
 	// create call_id
 	callID := h.util.UUIDCreate()
 	activeflowID := h.util.UUIDCreate()

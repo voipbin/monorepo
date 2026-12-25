@@ -157,6 +157,28 @@ func Test_Execute_unsupportedType(t *testing.T) {
 	h.Execute(ctx, id)
 }
 
+// A call campaign whose outplan has no source stops before it creates a
+// campaigncall or requests a call.
+func Test_Execute_noSource(t *testing.T) {
+	id := uuid.FromStringOrNil("c4000000-0000-4000-8000-000000000001")
+
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	h, m := newExecuteTestHandler(mc)
+	ctx := context.Background()
+
+	c := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusRun, Type: campaign.TypeCall}
+	target := omoutdialtarget.OutdialTarget{Destination0: &commonaddress.Address{Type: commonaddress.TypeTel, Target: "number-a"}}
+
+	m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+	m.outplan.EXPECT().Get(ctx, gomock.Any()).Return(&outplan.Outplan{MaxTryCount0: 1}, nil)
+	m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, gomock.Any(), 1, 0, 0, 0, 0, 1).Return([]omoutdialtarget.OutdialTarget{target}, nil)
+	expectStopAbort(ctx, m, id)
+
+	h.Execute(ctx, id)
+}
+
 // retryScenario runs the execution against one contact with a single number.
 // The mocks keep the state the outdial and campaigncall services would keep.
 type retryScenario struct {
@@ -184,7 +206,8 @@ func newRetryScenario(t *testing.T, ctx context.Context) (*campaignHandler, *ret
 			Destination2: &commonaddress.Address{},
 		},
 	}
-	plan := &outplan.Outplan{MaxTryCount0: 3, MaxTryCount1: 3, MaxTryCount2: 3}
+	// an empty source address is passed to the call request as it is
+	plan := &outplan.Outplan{Source: &commonaddress.Address{}, MaxTryCount0: 3, MaxTryCount1: 3, MaxTryCount2: 3}
 
 	mc := gomock.NewController(t)
 	t.Cleanup(mc.Finish)
