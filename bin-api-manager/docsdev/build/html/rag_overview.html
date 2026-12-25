@@ -826,6 +826,14 @@
 </dl>
 </li>
 <li><dl class="simple">
+<dt><strong>Knowledge search fails although the RAG status is</strong> <code class="docutils literal notranslate"><span class="pre">ready</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The platform is re-indexing the knowledge base after a change of the embedding model.</p></li>
+<li><p><strong>Fix:</strong> No action is needed. The search works again once the re-indexing is complete.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
 <dt><strong>AI does not use RAG knowledge during calls:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> The RAG is not linked to the AI configuration, or all documents are still in <code class="docutils literal notranslate"><span class="pre">pending</span></code>/<code class="docutils literal notranslate"><span class="pre">processing</span></code> status.</p></li>
 <li><p><strong>Fix:</strong> Verify the AI resource has <code class="docutils literal notranslate"><span class="pre">rag_id</span></code> set to your RAG’s UUID via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/ais/{ai-id}</span></code>. Verify at least one source has <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">ready</span></code> via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/rags/{id}</span></code>.</p></li>

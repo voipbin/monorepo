@@ -46,6 +46,8 @@ RAG
 
    Poll ``GET /rags/{id}`` to check ingestion progress. When ``status`` becomes ``ready``, the RAG can be queried.
 
+   While the platform re-indexes a knowledge base (after a change of the embedding model), a query can fail temporarily although ``status`` is ``ready``. It works again without any action once the re-indexing is complete.
+
 Example
 +++++++
 

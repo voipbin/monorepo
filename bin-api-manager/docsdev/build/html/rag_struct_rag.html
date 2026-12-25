@@ -708,6 +708,7 @@
 <li><p>Only when <strong>all</strong> documents have <code class="docutils literal notranslate"><span class="pre">error</span></code> status does the RAG show <code class="docutils literal notranslate"><span class="pre">error</span></code>.</p></li>
 </ul>
 <p>Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/rags/{id}</span></code> to check ingestion progress. When <code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">ready</span></code>, the RAG can be queried.</p>
+<p>While the platform re-indexes a knowledge base (after a change of the embedding model), a query can fail temporarily although <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">ready</span></code>. It works again without any action once the re-indexing is complete.</p>
 </div>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>

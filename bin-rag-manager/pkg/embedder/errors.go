@@ -15,9 +15,9 @@ const statusClientClosedRequest = 499
 // ErrUnusableResponse is returned when the provider answered but the answer holds no usable vector.
 var ErrUnusableResponse = errors.New("unusable embedding response")
 
-// callError is the error of a provider call. Its text is safe to log, to store and to return:
-// the message of an API error is left out because the provider may repeat parts of the input in
-// it. The cause stays available to errors.As and errors.Is.
+// callError is the error of a provider call. Its text does not repeat the input, so it can be
+// logged and stored. The message of an API error is left out because the
+// provider may repeat parts of the input in it. The cause stays available to errors.As and errors.Is.
 type callError struct {
 	cause error
 }

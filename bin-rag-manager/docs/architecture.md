@@ -50,8 +50,8 @@ RabbitMQ → listenhandler (regex dispatch)
      (Gemini)    (pgvector)
 ```
 
+Authentication to Google Vertex AI uses Application Default Credentials, read from the service account key file named by `GOOGLE_APPLICATION_CREDENTIALS`.
+
 ## Re-embed worker
 
 `raghandler.RunReembedWorker` runs in every replica. A pass is run by the one replica that holds a PostgreSQL advisory lock. It embeds every live chunk that has no vector of the configured model, at startup and then every 30 seconds. A query on a RAG that is not converted yet fails with `Unavailable` / `RAG_EMBEDDING_IN_PROGRESS`.
-
-Authentication to Google Vertex AI uses GKE Workload Identity (Application Default Credentials). No API keys are required in production.
