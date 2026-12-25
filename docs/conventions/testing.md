@@ -362,7 +362,7 @@ pkg/callhandler/
 
 Naming rules for new test files:
 
-- Tests for one source file go in `<source>_test.go`, for example `call_test.go` for `call.go`. If that file gets too large, split it by topic as `<source>_<topic>_test.go`, for example `agent_password_test.go` for the password tests of `agent.go`.
+- Tests for one source file go in `<source>_test.go`, for example `call_test.go` for `call.go`. If that file gets too large, split it by topic as `<source>_<topic>_test.go`, for example `agent_password_test.go` for the password tests of `agent.go`. If another document (not a design or plan document) sets a different name for the test file, use that name, for example `error_response_test.go` in [listenhandler-error-mapping.md](listenhandler-error-mapping.md).
 - Tests that span several source files go in a file named after what they verify, for example `v1_input_validation_test.go`.
 - Do not use `cov` or `coverage` as a word in the name, as in `call_cov2a_test.go` or `coverage_test.go`. It says why the file was written, not what it verifies.
 
