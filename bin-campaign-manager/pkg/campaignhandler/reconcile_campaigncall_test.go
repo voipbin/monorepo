@@ -192,3 +192,35 @@ func Test_ReconcileCampaigncalls_stoppingCampaigns(t *testing.T) {
 		})
 	}
 }
+
+// The time budget can run out on the last row of a full page. The pass reports partial then, and does not
+// fail on reading the next page.
+func Test_ReconcileCampaigncalls_rows_budgetAtPageEnd(t *testing.T) {
+	now := time.Date(2026, 1, 1, 1, 0, 0, 0, time.UTC)
+	cutoff := now.Add(-10 * time.Minute)
+
+	defer func(page uint64, timeout time.Duration) {
+		reconcilePageSize, reconcileRowsTimeout = page, timeout
+	}(reconcilePageSize, reconcileRowsTimeout)
+	reconcilePageSize, reconcileRowsTimeout = 1, 10*time.Millisecond
+
+	tm := now.Add(-time.Hour)
+	cc := &campaigncall.Campaigncall{Identity: commonidentity.Identity{ID: uuid.Must(uuid.NewV4())}, TMCreate: &tm}
+
+	mc := gomock.NewController(t)
+	h, m := newExecuteTestHandler(mc)
+
+	m.util.EXPECT().TimeNow().Return(&now).AnyTimes()
+	m.db.EXPECT().CampaignList(gomock.Any(), "", uint64(1), stoppingFilters).Return(nil, nil)
+	m.campaigncall.EXPECT().ListOpen(gomock.Any(), nil, uuid.Nil, cutoff, uint64(1)).Return([]*campaigncall.Campaigncall{cc}, nil)
+	m.campaigncall.EXPECT().Reconcile(gomock.Any(), cc, cutoff).DoAndReturn(
+		func(ctx context.Context, _ *campaigncall.Campaigncall, _ time.Time) (bool, error) {
+			<-ctx.Done()
+			return true, nil
+		})
+
+	res, err := h.ReconcileCampaigncalls(context.Background())
+	if expect := (campaigncall.ReconcileResult{Checked: 1, Finished: 1, Partial: true}); err != nil || res != expect {
+		t.Errorf("wrong result. expect: %+v, got: %+v, err: %v", expect, res, err)
+	}
+}

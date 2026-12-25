@@ -64,6 +64,12 @@ func (h *campaignHandler) reconcileRows(ctx context.Context, cutoff time.Time, r
 	defer cancel()
 
 	for res.Checked < reconcileLimit {
+		if pctx.Err() != nil {
+			// the time budget ran out at the end of a page
+			res.Partial = true
+			return nil
+		}
+
 		ccs, err := h.campaigncallHandler.ListOpen(pctx, h.reconcileCursor.tmCreate, h.reconcileCursor.id, cutoff, reconcilePageSize)
 		if err != nil {
 			return fmt.Errorf("could not list open campaigncalls. err: %w", err)
@@ -117,6 +123,12 @@ func (h *campaignHandler) reconcileStoppingCampaigns(ctx context.Context, cutoff
 	}
 
 	for checked := 0; checked < reconcileLimit; {
+		if pctx.Err() != nil {
+			// the time budget ran out at the end of a page
+			res.Partial = true
+			return nil
+		}
+
 		cs, err := h.db.CampaignList(pctx, h.reconcileCursor.campaignToken, reconcilePageSize, filters)
 		if err != nil {
 			return fmt.Errorf("could not list stopping campaigns. err: %w", err)
