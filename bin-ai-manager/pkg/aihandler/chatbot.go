@@ -27,6 +27,15 @@ func errInvalidEngineModel(engineModel ai.EngineModel) error {
 	)
 }
 
+// errInvalidVADConfig returns the typed INVALID_VAD_CONFIG error (HTTP 400).
+func errInvalidVADConfig(err error) error {
+	return cerrors.InvalidArgument(
+		commonoutline.ServiceNameAIManager,
+		"INVALID_VAD_CONFIG",
+		"invalid vad_config: "+err.Error(),
+	).Wrap(err)
+}
+
 // errEngineKeyRequired returns the typed ENGINE_KEY_REQUIRED error (HTTP 400).
 func errEngineKeyRequired() error {
 	return cerrors.InvalidArgument(
@@ -165,7 +174,7 @@ func (h *aiHandler) Create(
 	}
 
 	if err := vadConfig.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid vad_config: %w", err)
+		return nil, errInvalidVADConfig(err)
 	}
 
 	// The network check and the sealing run after the cheap checks and before anything is created
@@ -247,7 +256,7 @@ func (h *aiHandler) Update(
 	}
 
 	if err := vadConfig.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid vad_config: %w", err)
+		return nil, errInvalidVADConfig(err)
 	}
 
 	// Pre-fetch unconditionally so all three branches can detect changes.
