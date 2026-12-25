@@ -39,6 +39,19 @@ All transitions are conditional updates; only the caller that changed the row ru
 - If mark done finds that the result was corrected to `success` in between, it marks done with `success` and writes the target as done again, so a late `idle` cannot be the last write.
 - A resumed claim skips the target update when a newer campaigncall exists for the same outdial target: that target was already released and dialed again.
 - The late success correction stays limited to the call hangup path.
+- The "newer campaigncall" guard applies to every row the pass finishes, not only to resumed claims. A process that dies between the campaigncall insert and setting the target `progressing` leaves an open row while the target is dialed again.
+
+### 2.2a Campaign stop transitions (R3)
+
+The campaign status writes become conditional, and only the caller that changed the row publishes the webhook and counts the metric.
+
+| Transition | Condition |
+|---|---|
+| to `stopping` | status is `run` |
+| to `stop` (every caller of `campaignStopNow`) | status is `run` or `stopping`, and `execute` is `stop` |
+| to `stop` from the pass | status is `stopping`, and `execute` is `stop` |
+
+The failure path of the run request (the first execute message could not be sent) sets `execute=stop` before it stops the campaign, so it meets the condition. A run request that arrives between the check and the write is not overwritten.
 
 ### 2.3 Lost ends (R2)
 
@@ -55,9 +68,13 @@ A new internal pass, `POST /v1/campaigncalls/reconcile`, looks at open campaignc
 
 A hangup reason that is not in the result table counts as `fail`, both in the event path and in the pass.
 
-After the rows, the pass stops every campaign that is `stopping`, has `execute=stop` and has no open campaigncall. A failed lookup of the open calls does not count as "none". The stop goes through `campaignStopNow`, conditional on the status still being `stopping`, so a concurrent run request is not overwritten.
+After the rows, the pass looks at every `stopping` campaign with no open campaigncall. A failed lookup of the open calls does not count as "none". With `execute=stop` it is stopped at once. With `execute=run` the execute chain normally sets `stop` within seconds; if the campaign has not changed for 10 minutes the chain is lost, and the pass sets `execute=stop` (only while the status is still `stopping`) and stops it. Both stops go through `campaignStopNow`.
 
-The pass is triggered by a new platform schedule (every 5 minutes) in bin-schedule-manager. A lost end is finished within about 15 minutes.
+Bounds of one pass: at most 500 campaigncalls and 500 campaigns, its own timeout of 90 seconds (the schedule timeout is 120 seconds). Rows are read oldest first. When a pass reaches a bound, the next pass of the same process continues after the last row it looked at, and starts over at the end, so calls that are still in progress cannot hide the rows behind them.
+
+The first pass after the deploy finishes whatever is left open from before, with the usual webhooks. A target closed as `fail` this way can be dialed again when its campaign runs.
+
+The pass is triggered by a new platform schedule (every 5 minutes, enabled) in bin-schedule-manager. A lost end is finished within about 15 minutes.
 
 Alternatives:
 
@@ -85,16 +102,18 @@ Two migrations.
 | Rolling deploy compatibility | The index is invisible to old code. The schedule row targets a new route: if schedule-manager is deployed first, the request fails with 404 and is recorded as a failed execution until campaign-manager is up. Old and new campaign-manager replicas can run together; the old one keeps its unconditional writes until it is replaced. No column changes. |
 | Lock and duration | Online index build on a table with one row per dial attempt. One row insert. |
 | Rollback | Revert the code and ship a new image; migration files stay. Old code works with the index. The schedule row stays and records failures until disabled. |
-| Data loss | None. |
+| Data loss | None. The migrations do not touch existing rows. The first run of the pass closes campaigncalls that are already stuck (see 2.3). |
 
 ## 4. Not in scope
 
 - `end_handle=continue` with a deleted list: no more dialing, the campaign stays `run`.
 - `isStoppable` returns true when the lookup of open calls fails.
 - A lost execute message; an outdial target left `progressing` without a campaigncall.
-- Subscribing to the activeflow ended event (VOIP-1845), and the unconditional `stopping` write of `campaignStopping`. If it overwrites `stop`, the pass stops the campaign again, which repeats the stop webhook.
+- Subscribing to the activeflow ended event (VOIP-1845).
 
 ## 5. Remaining limits
+
+A flow campaigncall whose activeflow was created but never executed (the process died between the two requests) stays open: the activeflow reports `running`.
 
 No distributed lock is used. A process that dies inside a few milliseconds window can leave: a correction written but the target not updated; or a row marked done whose webhook and metric were not sent. These are not repeated.
 
