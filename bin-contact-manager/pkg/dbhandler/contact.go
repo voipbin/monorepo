@@ -30,24 +30,8 @@ func (h *handler) contactGetFromRow(rows *sql.Rows) (*contact.Contact, error) {
 
 // ContactCreate creates a new contact record
 func (h *handler) ContactCreate(ctx context.Context, c *contact.Contact) error {
-	c.TMCreate = h.utilHandler.TimeNow()
-	c.TMUpdate = nil
-	c.TMDelete = nil
-
-	// prepare fields for insert
-	fields, err := commondatabasehandler.PrepareFields(c)
-	if err != nil {
-		return fmt.Errorf("could not prepare fields. ContactCreate. err: %w", err)
-	}
-
-	query, args, err := sq.Insert(contactTable).SetMap(fields).ToSql()
-	if err != nil {
-		return fmt.Errorf("could not build query. ContactCreate. err: %w", err)
-	}
-
-	_, err = h.db.ExecContext(ctx, query, args...)
-	if err != nil {
-		return fmt.Errorf("could not execute. ContactCreate. err: %w", err)
+	if err := h.contactInsert(ctx, h.db, c); err != nil {
+		return err
 	}
 
 	// update the cache

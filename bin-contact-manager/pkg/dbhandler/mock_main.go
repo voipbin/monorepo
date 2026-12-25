@@ -64,17 +64,17 @@ func (mr *MockDBHandlerMockRecorder) AddressClaim(ctx, customerID, addressID, co
 }
 
 // AddressClaimTx mocks base method.
-func (m *MockDBHandler) AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, addressID, contactID uuid.UUID, addrType address.Type, target string) error {
+func (m *MockDBHandler) AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, addressID, contactID, expectedOwner uuid.UUID, addrType address.Type, target string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AddressClaimTx", ctx, tx, customerID, addressID, contactID, addrType, target)
+	ret := m.ctrl.Call(m, "AddressClaimTx", ctx, tx, customerID, addressID, contactID, expectedOwner, addrType, target)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // AddressClaimTx indicates an expected call of AddressClaimTx.
-func (mr *MockDBHandlerMockRecorder) AddressClaimTx(ctx, tx, customerID, addressID, contactID, addrType, target any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) AddressClaimTx(ctx, tx, customerID, addressID, contactID, expectedOwner, addrType, target any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddressClaimTx", reflect.TypeOf((*MockDBHandler)(nil).AddressClaimTx), ctx, tx, customerID, addressID, contactID, addrType, target)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddressClaimTx", reflect.TypeOf((*MockDBHandler)(nil).AddressClaimTx), ctx, tx, customerID, addressID, contactID, expectedOwner, addrType, target)
 }
 
 // AddressCreate mocks base method.
@@ -145,6 +145,20 @@ func (m *MockDBHandler) AddressDeleteTx(ctx context.Context, tx *sql.Tx, address
 func (mr *MockDBHandlerMockRecorder) AddressDeleteTx(ctx, tx, addressID, customerID, contactID, addrType, target any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddressDeleteTx", reflect.TypeOf((*MockDBHandler)(nil).AddressDeleteTx), ctx, tx, addressID, customerID, contactID, addrType, target)
+}
+
+// AddressDeleteUnresolved mocks base method.
+func (m *MockDBHandler) AddressDeleteUnresolved(ctx context.Context, customerID, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddressDeleteUnresolved", ctx, customerID, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddressDeleteUnresolved indicates an expected call of AddressDeleteUnresolved.
+func (mr *MockDBHandlerMockRecorder) AddressDeleteUnresolved(ctx, customerID, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddressDeleteUnresolved", reflect.TypeOf((*MockDBHandler)(nil).AddressDeleteUnresolved), ctx, customerID, id)
 }
 
 // AddressGet mocks base method.
@@ -276,6 +290,20 @@ func (m *MockDBHandler) AddressUpdateTx(ctx context.Context, tx *sql.Tx, id, cus
 func (mr *MockDBHandlerMockRecorder) AddressUpdateTx(ctx, tx, id, customerID, contactID, oldType, oldTarget, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddressUpdateTx", reflect.TypeOf((*MockDBHandler)(nil).AddressUpdateTx), ctx, tx, id, customerID, contactID, oldType, oldTarget, fields)
+}
+
+// AddressUpdateUnresolved mocks base method.
+func (m *MockDBHandler) AddressUpdateUnresolved(ctx context.Context, customerID, id uuid.UUID, fields map[string]any) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "AddressUpdateUnresolved", ctx, customerID, id, fields)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// AddressUpdateUnresolved indicates an expected call of AddressUpdateUnresolved.
+func (mr *MockDBHandlerMockRecorder) AddressUpdateUnresolved(ctx, customerID, id, fields any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AddressUpdateUnresolved", reflect.TypeOf((*MockDBHandler)(nil).AddressUpdateUnresolved), ctx, customerID, id, fields)
 }
 
 // BeginTx mocks base method.
@@ -595,6 +623,20 @@ func (m *MockDBHandler) ContactCreate(ctx context.Context, c *contact.Contact) e
 func (mr *MockDBHandlerMockRecorder) ContactCreate(ctx, c any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ContactCreate", reflect.TypeOf((*MockDBHandler)(nil).ContactCreate), ctx, c)
+}
+
+// ContactCreateWithRelations mocks base method.
+func (m *MockDBHandler) ContactCreateWithRelations(ctx context.Context, c *contact.Contact, addresses []contact.Address, tagIDs []uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ContactCreateWithRelations", ctx, c, addresses, tagIDs)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ContactCreateWithRelations indicates an expected call of ContactCreateWithRelations.
+func (mr *MockDBHandlerMockRecorder) ContactCreateWithRelations(ctx, c, addresses, tagIDs any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ContactCreateWithRelations", reflect.TypeOf((*MockDBHandler)(nil).ContactCreateWithRelations), ctx, c, addresses, tagIDs)
 }
 
 // ContactDelete mocks base method.

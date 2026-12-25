@@ -167,13 +167,6 @@ func (h *handler) addressCreateAttempt(ctx context.Context, a *contact.Address) 
 // claim, rather than a pre-lock ErrConflict.
 // Wraps AddressClaimTx in a BeginTx/commit/retry loop (design §5.1/§5.3).
 func (h *handler) AddressClaim(ctx context.Context, customerID, addressID, contactID uuid.UUID, force bool) error {
-	existing, err := h.AddressGet(ctx, customerID, addressID) // tenant-scoped fetch
-	if err != nil {
-		return err // ErrNotFound propagates as-is
-	}
-	if existing.ContactID == contactID {
-		return nil // already claimed by this contact -- idempotent success
-	}
 	// Note: unlike an earlier version of this check, a non-Nil
 	// existing.ContactID does NOT short-circuit to ErrConflict here --
 	// the owner might be tombstoned (design §4 round-27(a)'s
@@ -181,11 +174,21 @@ func (h *handler) AddressClaim(ctx context.Context, customerID, addressID, conta
 	// (with its own contact_contacts read under lock) can determine
 	// definitively. The pre-lock read above is purely an optimization
 	// for the common already-claimed-by-me case; every other outcome
-	// is decided post-lock, inside addressClaimAttempt.
+	// is decided post-lock, inside addressClaimAttempt. The read is repeated
+	// on every iteration: an update or delete of the unresolved address can
+	// move the row between two attempts.
 
 	var lastErr error
 	for attempt := 0; attempt < addressMaxDeadlockRetries; attempt++ {
-		err := h.addressClaimAttempt(ctx, customerID, addressID, contactID, existing.Type, existing.Target, force)
+		existing, err := h.AddressGet(ctx, customerID, addressID) // tenant-scoped fetch
+		if err != nil {
+			return err // ErrNotFound propagates as-is
+		}
+		if existing.ContactID == contactID {
+			return nil // already claimed by this contact -- idempotent success
+		}
+
+		err = h.addressClaimAttempt(ctx, customerID, addressID, contactID, existing.Type, existing.Target, force)
 		if err == nil {
 			lastErr = nil
 			break
@@ -227,6 +230,9 @@ func (h *handler) addressClaimAttempt(ctx context.Context, customerID, addressID
 	if current.Type != string(addrType) || current.Target != target {
 		return ErrStaleTarget
 	}
+	// expectedOwner is the contact_id the final UPDATE requires the row to
+	// still have.
+	expectedOwner := current.ContactID
 	if current.ContactID != uuid.Nil && current.ContactID != contactID {
 		tmDelete, tombErr := contactTombstoneTx(ctx, tx, current.ContactID)
 		if tombErr != nil {
@@ -245,8 +251,8 @@ func (h *handler) addressClaimAttempt(ctx context.Context, customerID, addressID
 				return err
 			}
 			// contact_addresses 행 자체의 NULL 리셋은 불필요 --
-			// AddressClaimTx의 UPDATE가 id 조건만으로 곧바로 새
-			// contact_id를 덮어쓴다.
+			// AddressClaimTx의 UPDATE가 곧바로 새 contact_id를
+			// 덮어쓴다.
 		} else {
 			// tombstone된 소유자: 기존 repair-in-place 경로, 변경 없음.
 			if _, repairErr := h.staleRowRepairTx(ctx, tx, customerID, addrType, target, true); repairErr != nil {
@@ -255,10 +261,11 @@ func (h *handler) addressClaimAttempt(ctx context.Context, customerID, addressID
 			// The row is now unresolved (contact_id reset to NULL) --
 			// AddressClaimTx's final UPDATE below proceeds exactly as the
 			// ordinary unresolved-address claim path.
+			expectedOwner = uuid.Nil
 		}
 	}
 
-	if err := h.AddressClaimTx(ctx, tx, customerID, addressID, contactID, addrType, target); err != nil {
+	if err := h.AddressClaimTx(ctx, tx, customerID, addressID, contactID, expectedOwner, addrType, target); err != nil {
 		return err
 	}
 

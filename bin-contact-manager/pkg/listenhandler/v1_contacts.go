@@ -123,7 +123,7 @@ func (h *listenHandler) processV1ContactsPost(ctx context.Context, m *sock.Reque
 	tmp, err := h.contactHandler.Create(ctx, c)
 	if err != nil {
 		log.Errorf("Could not create a contact. err: %v", err)
-		return simpleResponse(500), nil
+		return errorResponse(err), nil
 	}
 
 	data, err := json.Marshal(tmp)

@@ -27,6 +27,7 @@ import (
 type DBHandler interface {
 	// Contact operations
 	ContactCreate(ctx context.Context, c *contact.Contact) error
+	ContactCreateWithRelations(ctx context.Context, c *contact.Contact, addresses []contact.Address, tagIDs []uuid.UUID) error
 	ContactGet(ctx context.Context, id uuid.UUID) (*contact.Contact, error)
 	ContactList(ctx context.Context, size uint64, token string, filters map[contact.Field]any) ([]*contact.Contact, error)
 	ContactUpdate(ctx context.Context, id uuid.UUID, fields map[contact.Field]any) error
@@ -51,6 +52,8 @@ type DBHandler interface {
 	AddressListAllByContactID(ctx context.Context, contactID uuid.UUID) ([]contact.Address, error)
 	AddressUpdate(ctx context.Context, id uuid.UUID, fields map[string]any) error
 	AddressDelete(ctx context.Context, id uuid.UUID) error
+	AddressUpdateUnresolved(ctx context.Context, customerID, id uuid.UUID, fields map[string]any) error
+	AddressDeleteUnresolved(ctx context.Context, customerID, id uuid.UUID) error
 	AddressResetPrimary(ctx context.Context, contactID uuid.UUID) error
 	AddressClaim(ctx context.Context, customerID, addressID, contactID uuid.UUID, force bool) error
 
@@ -61,7 +64,7 @@ type DBHandler interface {
 	AddressCreateTx(ctx context.Context, tx *sql.Tx, a *contact.Address) error
 	AddressUpdateTx(ctx context.Context, tx *sql.Tx, id, customerID, contactID uuid.UUID, oldType commonaddress.Type, oldTarget string, fields map[string]any) error
 	AddressDeleteTx(ctx context.Context, tx *sql.Tx, addressID, customerID, contactID uuid.UUID, addrType commonaddress.Type, target string) error
-	AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, addressID, contactID uuid.UUID, addrType commonaddress.Type, target string) error
+	AddressClaimTx(ctx context.Context, tx *sql.Tx, customerID, addressID, contactID, expectedOwner uuid.UUID, addrType commonaddress.Type, target string) error
 	AddressResetPrimaryTx(ctx context.Context, tx *sql.Tx, contactID uuid.UUID) error
 	AddressDeleteCompensating(ctx context.Context, customerID, contactID uuid.UUID, addrType commonaddress.Type, target string) error
 

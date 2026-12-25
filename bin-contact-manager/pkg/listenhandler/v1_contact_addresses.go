@@ -113,7 +113,7 @@ func (h *listenHandler) processV1ContactAddressesPost(ctx context.Context, m *so
 		})
 		if err != nil {
 			log.Errorf("Could not create unresolved address. err: %v", err)
-			return simpleResponse(500), nil
+			return errorResponse(err), nil
 		}
 
 		data, err := json.Marshal(tmp)
@@ -227,8 +227,12 @@ func (h *listenHandler) processV1ContactAddressesIDPut(ctx context.Context, m *s
 		return simpleResponse(400), nil
 	}
 
-	// Build contact_id from URI query (needed for UpdateAddress)
-	contactID := uuid.FromStringOrNil(u.Query().Get("contact_id"))
+	// customer_id scopes the address; the stored row tells the contact
+	customerID := uuid.FromStringOrNil(u.Query().Get("customer_id"))
+	if customerID == uuid.Nil {
+		log.Error("Missing or invalid customer_id.")
+		return simpleResponse(400), nil
+	}
 
 	fields := map[string]any{}
 	if reqData.Target != nil {
@@ -244,28 +248,10 @@ func (h *listenHandler) processV1ContactAddressesIDPut(ctx context.Context, m *s
 		fields["is_primary"] = *reqData.IsPrimary
 	}
 
-	tmp, err := h.contactHandler.UpdateAddress(ctx, contactID, id, fields)
+	updated, err := h.contactHandler.UpdateAddressByID(ctx, customerID, id, fields)
 	if err != nil {
 		log.Errorf("Could not update address. err: %v", err)
-		return simpleResponse(500), nil
-	}
-
-	// Return updated address
-	var updated *contact.Address
-	for i := range tmp.Addresses {
-		if tmp.Addresses[i].ID == id {
-			updated = &tmp.Addresses[i]
-			break
-		}
-	}
-	if updated == nil {
-		// fetch directly via contactHandler
-		u2, _ := url.Parse(m.URI)
-		customerID := uuid.FromStringOrNil(u2.Query().Get("customer_id"))
-		updated, err = h.addressHandler.GetAddress(ctx, customerID, id)
-		if err != nil {
-			return simpleResponse(500), nil //nolint:nilerr // failure is reported as a 500 response
-		}
+		return errorResponse(err), nil
 	}
 
 	data, err := json.Marshal(updated)
@@ -359,12 +345,22 @@ func (h *listenHandler) processV1ContactAddressesIDDelete(ctx context.Context, m
 	})
 	log.WithField("request", m).Debug("Received request.")
 
-	contactID := uuid.FromStringOrNil(u.Query().Get("contact_id"))
+	customerID := uuid.FromStringOrNil(u.Query().Get("customer_id"))
+	if customerID == uuid.Nil {
+		log.Error("Missing or invalid customer_id.")
+		return simpleResponse(400), nil
+	}
 
-	tmp, err := h.contactHandler.RemoveAddress(ctx, contactID, id)
+	// a linked address answers the updated contact, an unresolved one itself
+	c, removed, err := h.contactHandler.RemoveAddressByID(ctx, customerID, id)
 	if err != nil {
 		log.Errorf("Could not delete address. err: %v", err)
-		return simpleResponse(400), nil
+		return errorResponse(err), nil
+	}
+
+	var tmp any = c
+	if removed != nil {
+		tmp = removed
 	}
 
 	data, err := json.Marshal(tmp)

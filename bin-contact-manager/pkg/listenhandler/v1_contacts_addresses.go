@@ -158,7 +158,7 @@ func (h *listenHandler) processV1ContactsAddressesIDPut(ctx context.Context, m *
 	tmp, err := h.contactHandler.UpdateAddress(ctx, contactID, addressID, fields)
 	if err != nil {
 		log.Errorf("Could not update address. err: %v", err)
-		return simpleResponse(500), nil
+		return errorResponse(err), nil
 	}
 
 	data, err := json.Marshal(tmp)
@@ -196,7 +196,7 @@ func (h *listenHandler) processV1ContactsAddressesIDDelete(ctx context.Context, 
 	tmp, err := h.contactHandler.RemoveAddress(ctx, contactID, addressID)
 	if err != nil {
 		log.Errorf("Could not remove address. err: %v", err)
-		return simpleResponse(400), nil
+		return errorResponse(err), nil
 	}
 
 	data, err := json.Marshal(tmp)

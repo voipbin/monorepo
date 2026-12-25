@@ -356,20 +356,9 @@ func Test_AddressCreate_Duplicate(t *testing.T) {
 	}
 }
 
-// Test_AddressCreate_PrimaryIndexCollision_NotMisclassified is a regression
-// test for a round-2 PR-review finding on issue #1044's fix:
-// contact_addresses has a SECOND unique index,
-// idx_contact_addresses_cust_primary(customer_id, primary_contact_uk), which
-// enforces the one-primary-per-contact invariant via a generated column.
-// Both this index and idx_contact_addresses_cust_type_target can raise
-// MySQL errno 1062 / SQLite "UNIQUE constraint failed", so AddressCreate's
-// duplicate-target detection must inspect WHICH index/key fired, not just
-// the errno/substring — otherwise a primary-invariant violation (two
-// addresses with DIFFERENT type/target, both IsPrimary=true, for the same
-// contact) gets misclassified as ErrDuplicateTarget / ADDRESS_ALREADY_EXISTS
-// (409), which is materially wrong for what is actually a different
-// constraint being violated.
-func Test_AddressCreate_PrimaryIndexCollision_NotMisclassified(t *testing.T) {
+// Test_AddressCreate_PrimaryReplacesPrimary verifies that creating a second
+// primary address moves the primary.
+func Test_AddressCreate_PrimaryReplacesPrimary(t *testing.T) {
 	resetTestDB(t)
 
 	mc := gomock.NewController(t)
@@ -415,10 +404,10 @@ func Test_AddressCreate_PrimaryIndexCollision_NotMisclassified(t *testing.T) {
 		t.Fatalf("first AddressCreate() error = %v", err)
 	}
 
-	// second primary address: DIFFERENT type/target, same contact, also
-	// primary — collides on idx_contact_addresses_cust_primary, NOT on
-	// idx_contact_addresses_cust_type_target. Must NOT be ErrDuplicateTarget.
+	// second primary address: the previous primary is cleared in the same
+	// transaction, so it does not collide with the one-primary index.
 	mockUtil.EXPECT().TimeNow().Return(curTime).AnyTimes()
+	mockCache.EXPECT().ContactSet(ctx, gomock.Any())
 	a2 := &contact.Address{
 		Address: commonaddress.Address{
 			Type:   contact.AddressTypeEmail,
@@ -429,12 +418,16 @@ func Test_AddressCreate_PrimaryIndexCollision_NotMisclassified(t *testing.T) {
 		ContactID:  contactID,
 		IsPrimary:  true,
 	}
-	err := h.AddressCreate(ctx, a2)
-	if err == nil {
-		t.Fatal("AddressCreate() expected an error for the primary-index collision, got nil")
+	if err := h.AddressCreate(ctx, a2); err != nil {
+		t.Fatalf("second AddressCreate() error = %v", err)
 	}
-	if stderrors.Is(err, ErrDuplicateTarget) {
-		t.Errorf("AddressCreate() primary-index collision must NOT be classified as ErrDuplicateTarget (that index/key is idx_contact_addresses_cust_primary, not idx_contact_addresses_cust_type_target), got: %v", err)
+
+	first, err := h.AddressGet(ctx, customerID, a1.ID)
+	if err != nil {
+		t.Fatalf("AddressGet() error = %v", err)
+	}
+	if first.IsPrimary {
+		t.Errorf("the first address is still primary")
 	}
 }
 

@@ -180,7 +180,7 @@ func Test_processV1ContactsAddressesIDDelete_Result(t *testing.T) {
 		}
 	})
 
-	t.Run("remove failure is reported as 400", func(t *testing.T) {
+	t.Run("remove failure is reported as 500", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 		h, mockContact, _, _ := newTestListenHandlerAll(mc)
@@ -191,8 +191,8 @@ func Test_processV1ContactsAddressesIDDelete_Result(t *testing.T) {
 		if err != nil {
 			t.Fatalf("unexpected error: %v", err)
 		}
-		if res.StatusCode != 400 {
-			t.Errorf("StatusCode = %d, want 400", res.StatusCode)
+		if res.StatusCode != 500 {
+			t.Errorf("StatusCode = %d, want 500", res.StatusCode)
 		}
 	})
 }

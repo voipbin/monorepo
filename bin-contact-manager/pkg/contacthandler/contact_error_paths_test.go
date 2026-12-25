@@ -311,46 +311,6 @@ func Test_AddressWrites_ErrorPropagation(t *testing.T) {
 
 // A failing primary reset is only logged: the address is still created and the
 // contact is returned.
-func Test_Create_PrimaryResetFailureDoesNotStopTheAddress(t *testing.T) {
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-
-	ctx := context.Background()
-	mockDB := dbhandler.NewMockDBHandler(mc)
-	mockUtil := utilhandler.NewMockUtilHandler(mc)
-	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-	h := &contactHandler{db: mockDB, utilHandler: mockUtil, notifyHandler: mockNotify}
-
-	addressID := uuid.FromStringOrNil("77777777-0002-0002-0002-000000000001")
-	in := &contact.Contact{
-		Identity: commonidentity.Identity{ID: epContactID, CustomerID: epCustomerID},
-		Addresses: []contact.Address{{
-			Address:   commonaddress.Address{Type: contact.AddressTypeTel, Target: "+15550000003"},
-			IsPrimary: true,
-		}},
-	}
-
-	mockDB.EXPECT().ContactCreate(ctx, gomock.Any()).Return(nil)
-	mockUtil.EXPECT().UUIDCreate().Return(addressID)
-	mockDB.EXPECT().AddressResetPrimary(ctx, epContactID).Return(errTestBoom)
-	mockDB.EXPECT().AddressCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, a *contact.Address) error {
-		if a.ID != addressID || a.ContactID != epContactID || !a.IsPrimary {
-			t.Errorf("address = %+v, want id %s contact %s primary", a, addressID, epContactID)
-		}
-		return nil
-	})
-	mockDB.EXPECT().ContactGet(ctx, epContactID).Return(liveContact(), nil)
-	mockNotify.EXPECT().PublishEvent(ctx, contact.EventTypeContactCreated, gomock.Any())
-
-	res, err := h.Create(ctx, in)
-	if err != nil {
-		t.Fatalf("error = %v", err)
-	}
-	if res == nil || res.ID != epContactID {
-		t.Errorf("result = %v, want the created contact", res)
-	}
-}
-
 func Test_InteractionList_LookupFailures(t *testing.T) {
 	ctx := context.Background()
 

@@ -57,17 +57,17 @@ func Test_processRequest_RouteTable(t *testing.T) {
 			expectCode: 201, bodyHas: []string{aid}, bodyNot: []string{"first_name"},
 		},
 		{
-			name: "contact_addresses update", method: sock.RequestMethodPut, uri: "/v1/contact_addresses/" + aid + "?contact_id=" + contactID.String(),
+			name: "contact_addresses update", method: sock.RequestMethodPut, uri: "/v1/contact_addresses/" + aid + "?customer_id=" + cid,
 			data: []byte(`{"name":"x"}`),
 			expect: func(c *contacthandler.MockContactHandler, k *casehandler.MockCaseHandler) {
-				c.EXPECT().UpdateAddress(gomock.Any(), contactID, addressID, map[string]any{"name": "x"}).Return(pat, nil)
+				c.EXPECT().UpdateAddressByID(gomock.Any(), customerID, addressID, map[string]any{"name": "x"}).Return(&contact.Address{ID: addressID}, nil)
 			},
 			expectCode: 200, bodyHas: []string{aid}, bodyNot: []string{"first_name"},
 		},
 		{
-			name: "contact_addresses delete", method: sock.RequestMethodDelete, uri: "/v1/contact_addresses/" + aid + "?contact_id=" + contactID.String(),
+			name: "contact_addresses delete", method: sock.RequestMethodDelete, uri: "/v1/contact_addresses/" + aid + "?customer_id=" + cid,
 			expect: func(c *contacthandler.MockContactHandler, k *casehandler.MockCaseHandler) {
-				c.EXPECT().RemoveAddress(gomock.Any(), contactID, addressID).Return(pat, nil)
+				c.EXPECT().RemoveAddressByID(gomock.Any(), customerID, addressID).Return(pat, nil, nil)
 			},
 			expectCode: 200, bodyHas: []string{"Pat"},
 		},
