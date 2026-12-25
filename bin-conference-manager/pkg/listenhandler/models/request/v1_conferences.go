@@ -1,6 +1,8 @@
 package request
 
 import (
+	"time"
+
 	cmrecording "monorepo/bin-call-manager/models/recording"
 
 	"github.com/gofrs/uuid"
@@ -21,6 +23,13 @@ type V1DataConferencesPost struct {
 	Timeout    int             `json:"timeout,omitempty"`      // timeout. second
 	PreFlowID  uuid.UUID       `json:"pre_flow_id,omitempty"`  // pre flow id
 	PostFlowID uuid.UUID       `json:"post_flow_id,omitempty"` // post flow id
+}
+
+// V1DataConferencesIDDelete is
+// v1 data type request struct for the delayed (timeout)
+// /v1/conferences/<conference-id> DELETE. A user delete has no body.
+type V1DataConferencesIDDelete struct {
+	TMTimeout *time.Time `json:"tm_timeout,omitempty"` // the deadline the request was made for
 }
 
 // V1DataConferencesIDPut is

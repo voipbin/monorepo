@@ -96,6 +96,8 @@ func (r *requestHandler) AIV1AICreate(
 	toolNames []amtool.ToolName,
 	mcpServerIDs *[]uuid.UUID,
 	autoAICallAuditEnabled bool,
+	vadConfig *amai.VADConfig,
+	smartTurnEnabled bool,
 ) (*amai.AI, error) {
 	uri := "/v1/ais"
 
@@ -126,6 +128,9 @@ func (r *requestHandler) AIV1AICreate(
 		McpServerIDs: mcpServerIDs,
 
 		AutoAICallAuditEnabled: autoAICallAuditEnabled,
+
+		VADConfig:        vadConfig,
+		SmartTurnEnabled: smartTurnEnabled,
 	}
 
 	m, err := json.Marshal(data)
@@ -225,6 +230,8 @@ func (r *requestHandler) AIV1AIUpdate(
 	toolNames []amtool.ToolName,
 	mcpServerIDs *[]uuid.UUID,
 	autoAICallAuditEnabled bool,
+	vadConfig *amai.VADConfig,
+	smartTurnEnabled bool,
 ) (*amai.AI, error) {
 	uri := fmt.Sprintf("/v1/ais/%s", aiID)
 
@@ -254,6 +261,9 @@ func (r *requestHandler) AIV1AIUpdate(
 		McpServerIDs: mcpServerIDs,
 
 		AutoAICallAuditEnabled: autoAICallAuditEnabled,
+
+		VADConfig:        vadConfig,
+		SmartTurnEnabled: smartTurnEnabled,
 	}
 
 	m, err := json.Marshal(data)

@@ -3,6 +3,7 @@ package listenhandler
 import (
 	"context"
 	"encoding/json"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"net/url"
 	"strconv"
 	"strings"
@@ -129,7 +130,22 @@ func (h *listenHandler) processV1ConferencesIDDelete(ctx context.Context, m *soc
 	}
 	id := uuid.FromStringOrNil(uriItems[3])
 
-	cf, err := h.conferenceHandler.Delete(ctx, id)
+	// conference-manager sends itself the delayed delete of a timeout. It must
+	// still pass the timeout check; a delete by anyone else acts at once.
+	var cf *conference.Conference
+	var err error
+	if m.Publisher == string(commonoutline.ServiceNameConferenceManager) {
+		var reqData request.V1DataConferencesIDDelete
+		if len(m.Data) > 0 {
+			if errUnmarshal := json.Unmarshal(m.Data, &reqData); errUnmarshal != nil {
+				log.Errorf("Could not unmarshal the request. err: %v", errUnmarshal)
+				return simpleResponse(400), nil
+			}
+		}
+		cf, err = h.conferenceHandler.TimeoutDelete(ctx, id, reqData.TMTimeout)
+	} else {
+		cf, err = h.conferenceHandler.Delete(ctx, id)
+	}
 	if err != nil {
 		log.Errorf("Could not delete the conference. err: %v", err)
 		return errorResponse(err), nil

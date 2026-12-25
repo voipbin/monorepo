@@ -3,6 +3,7 @@ package conferencehandler
 import (
 	"context"
 	stderrors "errors"
+	"time"
 
 	"fmt"
 
@@ -105,6 +106,7 @@ func (h *conferenceHandler) Create(
 		Detail:       detail,
 		Data:         data,
 		Timeout:      timeout,
+		TMTimeout:    h.timeoutDeadline(timeout),
 
 		PreFlowID:  preFlowID,
 		PostFlowID: postFlowID,
@@ -140,10 +142,8 @@ func (h *conferenceHandler) Create(
 	log.WithField("conference", res).Debugf("Created a new conference. conference_id: %s", res.ID)
 
 	// set the timeout if it was set
-	if res.Timeout > 0 {
-		if err := h.reqHandler.ConferenceV1ConferenceDeleteDelay(ctx, id, res.Timeout*1000); err != nil {
-			log.Errorf("Could not start conference timeout. err: %v", err)
-		}
+	if tmp.TMTimeout != nil {
+		h.scheduleTimeout(ctx, id, *tmp.TMTimeout)
 	}
 
 	return res, nil
@@ -265,12 +265,25 @@ func (h *conferenceHandler) Update(
 	if data != nil {
 		fields[conference.FieldData] = *data
 	}
+	// deadline is set only when the timeout changes: the same value keeps the
+	// current deadline and its request
+	var deadline *time.Time
 	if timeout != nil {
 		t := *timeout
 		if t > 0 && t < 60 {
 			t = defaultConferenceTimeout
 		}
+
+		current, errGet := h.db.ConferenceGetFromDB(ctx, id)
+		if errGet != nil {
+			return nil, errors.Wrapf(errGet, "Could not get the conference. conference_id: %s", id)
+		}
+
 		fields[conference.FieldTimeout] = t
+		if t != current.Timeout {
+			deadline = h.timeoutDeadline(t)
+			fields[conference.FieldTMTimeout] = deadline
+		}
 	}
 	if preFlowID != nil {
 		fields[conference.FieldPreFlowID] = *preFlowID
@@ -295,11 +308,8 @@ func (h *conferenceHandler) Update(
 	}
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, conference.EventTypeConferenceUpdated, res)
 
-	// set the timeout if it was set
-	if res.Timeout > 0 {
-		if err := h.reqHandler.ConferenceV1ConferenceDeleteDelay(ctx, id, res.Timeout*1000); err != nil {
-			log.Errorf("Could not start conference timeout. err: %v", err)
-		}
+	if deadline != nil {
+		h.scheduleTimeout(ctx, id, *deadline)
 	}
 
 	return res, nil

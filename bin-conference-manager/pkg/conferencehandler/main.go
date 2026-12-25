@@ -4,6 +4,7 @@ package conferencehandler
 
 import (
 	"context"
+	"time"
 
 	cmrecording "monorepo/bin-call-manager/models/recording"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -33,6 +34,7 @@ type ConferenceHandler interface {
 		postFlowID uuid.UUID,
 	) (*conference.Conference, error)
 	Delete(ctx context.Context, id uuid.UUID) (*conference.Conference, error)
+	TimeoutDelete(ctx context.Context, id uuid.UUID, tmTimeout *time.Time) (*conference.Conference, error)
 	Get(ctx context.Context, id uuid.UUID) (*conference.Conference, error)
 	GetByConfbridgeID(ctx context.Context, id uuid.UUID) (*conference.Conference, error)
 	List(ctx context.Context, size uint64, token string, filters map[conference.Field]any) ([]*conference.Conference, error)

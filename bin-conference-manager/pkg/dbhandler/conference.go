@@ -128,6 +128,12 @@ func (h *handler) conferenceGetFromCache(ctx context.Context, id uuid.UUID) (*co
 }
 
 // conferenceGetFromDB gets conference.
+// ConferenceGetFromDB returns the stored row, bypassing the cache. The timeout
+// deadline is decided on it.
+func (h *handler) ConferenceGetFromDB(ctx context.Context, id uuid.UUID) (*conference.Conference, error) {
+	return h.conferenceGetFromDB(ctx, id)
+}
+
 func (h *handler) conferenceGetFromDB(ctx context.Context, id uuid.UUID) (*conference.Conference, error) {
 	fields := commondatabasehandler.GetDBFields(&conference.Conference{})
 	query, args, err := squirrel.

@@ -81,6 +81,16 @@ func (r *requestHandler) ContactV1AddressUpdate(
 	uri := fmt.Sprintf("/v1/contacts/%s/addresses/%s", contactID, addressID)
 
 	data := &cmrequest.AddressUpdate{}
+	if v, ok := fields["name"]; ok {
+		if s, isStr := v.(string); isStr {
+			data.Name = &s
+		}
+	}
+	if v, ok := fields["detail"]; ok {
+		if s, isStr := v.(string); isStr {
+			data.Detail = &s
+		}
+	}
 	if v, ok := fields["target"]; ok {
 		if s, isStr := v.(string); isStr {
 			data.Target = &s

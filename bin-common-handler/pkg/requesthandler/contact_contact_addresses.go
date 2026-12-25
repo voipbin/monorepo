@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/url"
 
 	cmcontact "monorepo/bin-contact-manager/models/contact"
 	cmrequest "monorepo/bin-contact-manager/pkg/listenhandler/models/request"
@@ -14,7 +15,7 @@ import (
 )
 
 // ContactV1ContactAddressList sends a request to contact-manager to list addresses.
-// filters: contact_id (uuid), type (string)
+// filters: contact_id (uuid), type (string), target (string), unresolved (bool)
 func (r *requestHandler) ContactV1ContactAddressList(
 	ctx context.Context,
 	customerID uuid.UUID,
@@ -28,14 +29,19 @@ func (r *requestHandler) ContactV1ContactAddressList(
 			uri += fmt.Sprintf("&contact_id=%s", cid)
 		}
 	}
+	if v, ok := filters["unresolved"]; ok {
+		if b, ok2 := v.(bool); ok2 && b {
+			uri += "&unresolved=true"
+		}
+	}
 	if v, ok := filters["type"]; ok {
 		if t, ok2 := v.(string); ok2 && t != "" {
-			uri += fmt.Sprintf("&type=%s", t)
+			uri += fmt.Sprintf("&type=%s", url.QueryEscape(t))
 		}
 	}
 	if v, ok := filters["target"]; ok {
 		if t, ok2 := v.(string); ok2 && t != "" {
-			uri += fmt.Sprintf("&target=%s", t)
+			uri += fmt.Sprintf("&target=%s", url.QueryEscape(t))
 		}
 	}
 	if pageToken != "" {
@@ -169,6 +175,16 @@ func (r *requestHandler) ContactV1ContactAddressUpdate(
 	uri := fmt.Sprintf("/v1/contact_addresses/%s?customer_id=%s&contact_id=%s", addressID, customerID, contactID)
 
 	data := &cmrequest.AddressUpdate{}
+	if v, ok := fields["name"]; ok {
+		if s, isStr := v.(string); isStr {
+			data.Name = &s
+		}
+	}
+	if v, ok := fields["detail"]; ok {
+		if s, isStr := v.(string); isStr {
+			data.Detail = &s
+		}
+	}
 	if v, ok := fields["target"]; ok {
 		if s, isStr := v.(string); isStr {
 			data.Target = &s

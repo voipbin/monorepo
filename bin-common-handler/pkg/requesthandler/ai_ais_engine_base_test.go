@@ -53,10 +53,10 @@ func Test_AIV1AI_EngineBaseKeyWire(t *testing.T) {
 				var err error
 				if op == "create" {
 					_, err = h.AIV1AICreate(context.Background(), uuid.Nil, "n", "d", amai.TypeNone, "customendpoint.m", nil, "", "https://a.example.com/v1", tt.key,
-						uuid.Nil, "", "", "", "", "", nil, nil, false)
+						uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false)
 				} else {
 					_, err = h.AIV1AIUpdate(context.Background(), uuid.Nil, "n", "d", amai.TypeNone, "customendpoint.m", nil, ptrStr(""), "https://a.example.com/v1", tt.key,
-						uuid.Nil, "", "", "", "", "", nil, nil, false)
+						uuid.Nil, "", "", "", "", "", nil, nil, false, nil, false)
 				}
 				if err != nil {
 					t.Fatalf("request failed: %v", err)

@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/url"
+	"time"
 
 	cmrecording "monorepo/bin-call-manager/models/recording"
 	"monorepo/bin-common-handler/models/sock"
@@ -84,13 +85,19 @@ func (r *requestHandler) ConferenceV1ConferenceDelete(ctx context.Context, confe
 	return &res, nil
 }
 
-// ConferenceV1ConferenceDeleteDelay sends a request to conference-manager
-// to deleting a conference.
-// it returns deleted conference if it succeed.
-func (r *requestHandler) ConferenceV1ConferenceDeleteDelay(ctx context.Context, conferenceID uuid.UUID, delay int) error {
+// ConferenceV1ConferenceDeleteDelay schedules the timeout removal of a
+// conference. tmTimeout is the deadline the request is made for;
+// conference-manager ignores the request when the deadline has changed.
+// delay: milliseconds
+func (r *requestHandler) ConferenceV1ConferenceDeleteDelay(ctx context.Context, conferenceID uuid.UUID, delay int, tmTimeout time.Time) error {
 	uri := fmt.Sprintf("/v1/conferences/%s", conferenceID)
 
-	tmp, err := r.sendRequestConference(ctx, uri, sock.RequestMethodDelete, "conference/conferences", requestTimeoutDefault, delay, ContentTypeNone, nil)
+	m, err := json.Marshal(&cfrequest.V1DataConferencesIDDelete{TMTimeout: &tmTimeout})
+	if err != nil {
+		return err
+	}
+
+	tmp, err := r.sendRequestConference(ctx, uri, sock.RequestMethodDelete, "conference/conferences", requestTimeoutDefault, delay, ContentTypeJSON, m)
 	if err != nil {
 		return err
 	}

@@ -38,6 +38,10 @@ type Conference struct {
 	DirectID   uuid.UUID `json:"direct_id" db:"direct_id,uuid"`
 	DirectHash string    `json:"direct_hash" db:"direct_hash"`
 
+	// TMTimeout is the time at which the timeout removes the conference. Nil
+	// without a timeout, and for conferences created before it was stored.
+	TMTimeout *time.Time `json:"tm_timeout,omitempty" db:"tm_timeout"`
+
 	TMEnd *time.Time `json:"tm_end" db:"tm_end"` // represent the timestamp for conference ended.
 
 	TMCreate *time.Time `json:"tm_create" db:"tm_create"`

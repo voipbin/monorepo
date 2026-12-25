@@ -27,6 +27,7 @@ type DBHandler interface {
 	ConferenceDelete(ctx context.Context, id uuid.UUID) error
 	ConferenceEnd(ctx context.Context, id uuid.UUID) error
 	ConferenceGet(ctx context.Context, id uuid.UUID) (*conference.Conference, error)
+	ConferenceGetFromDB(ctx context.Context, id uuid.UUID) (*conference.Conference, error)
 	ConferenceGetByConfbridgeID(ctx context.Context, confbridgeID uuid.UUID) (*conference.Conference, error)
 	ConferenceList(ctx context.Context, size uint64, token string, filters map[conference.Field]any) ([]*conference.Conference, error)
 	ConferenceRemoveConferencecallID(ctx context.Context, id, callID uuid.UUID) error

@@ -265,6 +265,8 @@ type RequestHandler interface {
 		toolNames []amtool.ToolName,
 		mcpServerIDs *[]uuid.UUID,
 		autoAICallAuditEnabled bool,
+		vadConfig *amai.VADConfig,
+		smartTurnEnabled bool,
 	) (*amai.AI, error)
 	AIV1BuilderChat(ctx context.Context, customerID uuid.UUID, req *ambuilder.ChatRequest) (*ambuilder.ChatResponse, error)
 	AIV1BuilderStatus(ctx context.Context) (*ambuilder.StatusResponse, error)
@@ -294,6 +296,8 @@ type RequestHandler interface {
 		toolNames []amtool.ToolName,
 		mcpServerIDs *[]uuid.UUID,
 		autoAICallAuditEnabled bool,
+		vadConfig *amai.VADConfig,
+		smartTurnEnabled bool,
 	) (*amai.AI, error)
 
 	// ai-manager prompt histories
@@ -922,7 +926,7 @@ type RequestHandler interface {
 		postFlowID uuid.UUID,
 	) (*cfconference.Conference, error)
 	ConferenceV1ConferenceDelete(ctx context.Context, conferenceID uuid.UUID) (*cfconference.Conference, error)
-	ConferenceV1ConferenceDeleteDelay(ctx context.Context, conferenceID uuid.UUID, delay int) error
+	ConferenceV1ConferenceDeleteDelay(ctx context.Context, conferenceID uuid.UUID, delay int, tmTimeout time.Time) error
 	ConferenceV1ConferenceUpdate(
 		ctx context.Context,
 		id uuid.UUID,
