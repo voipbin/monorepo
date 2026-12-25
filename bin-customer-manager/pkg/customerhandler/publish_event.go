@@ -7,7 +7,7 @@ import (
 )
 
 // publishCustomerEvent publishes a customer event without the webhook signing secret.
-// The event bus is archived and logged by its subscribers, so the secret is delivered by RPC only.
+// Event consumers must not receive the secret, which is delivered by RPC only.
 // Only a copy is stripped: the customer the caller returns keeps its secret.
 func (h *customerHandler) publishCustomerEvent(ctx context.Context, eventType string, c *customer.Customer) {
 	if c == nil {
