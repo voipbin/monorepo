@@ -76,6 +76,7 @@ Individual message within an AIcall conversation. Persisted in MySQL for context
 | `listen_internal` | No — internal bookkeeping | The mechanical tool-call / tool-result rows a listen evaluation turn writes. **Never** replayed into any future LLM context — `getPipecatcallMessages` excludes them at the SQL layer, so they cannot evict the AIcall's own system prompt or the agent's Q&A history from the capped replay window. Still reaches webhook payloads, so it is documented rather than hidden |
 - `active_ai_id` — UUID of the AI configuration that was active when the message was created; `uuid.Nil` if the aicall or team lookup fails at creation time, or for non-AICall reference paths
 - Supports tool call payloads for function-calling workflows
+- Delete (`DELETE /v1/messages/<uuid>`) is a soft delete: `tm_delete` is set and the row stays. `messageHandler.Get` reads the database (not the cache) and does not find a deleted message. Readers that show content or give it to the model exclude deleted rows, except the system rows of a new AI turn; readers that decide whether something happened (delivered reply, latest row, notice de-duplication, Insight idle time) count them
 
 ### Summary
 Async LLM-generated summary of an AIcall's message history.

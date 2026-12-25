@@ -157,10 +157,10 @@ func (h *messageHandler) confirmForeignPipecatcall(ctx context.Context, cached *
 // same category created within pipelineErrorNoticeWindow. Errors and unparseable rows count as no
 // match (fail-open).
 func (h *messageHandler) pipelineErrorNoticeRecent(ctx context.Context, aicallID uuid.UUID, category pmmessage.ErrorCategory) bool {
+	// Deleted notices count: deleting one must not produce it again.
 	filters := map[message.Field]any{
 		message.FieldAIcallID: aicallID,
 		message.FieldRole:     message.RoleNotification,
-		message.FieldDeleted:  false,
 	}
 	msgs, err := h.db.MessageList(ctx, pipelineErrorNoticeScanSize, "", filters)
 	if err != nil {
