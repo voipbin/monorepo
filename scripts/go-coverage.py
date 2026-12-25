@@ -546,8 +546,9 @@ def main(argv):
             if signal.getsignal(number) != signal.SIG_IGN:  # for example under nohup
                 signal.signal(number, interrupted)
         parser = Parser(description="Checks the coverage rule in docs/conventions/testing.md.")
-        parser.add_argument("--base", default="origin/main")
-        parser.add_argument("--head", default="HEAD")
+        parser.add_argument("--base", default="origin/main",
+                            help="branch the change will be merged into (default: %(default)s)")
+        parser.add_argument("--head", default="HEAD", help="commit to check (default: %(default)s)")
         parser.add_argument("--module", help="print the coverage of one module and stop")
         parser.add_argument("--unreachable", action="append", default=[], type=parse_range,
                             metavar="FILE:START-END", help="leave out changed code no test can reach")
@@ -556,7 +557,7 @@ def main(argv):
         # The script may be run from a copy outside the repository.
         os.chdir(git("rev-parse", "--show-toplevel").rstrip("\n"))
         head_sha = git("rev-parse", "--verify", args.head + "^{commit}").strip()
-        if git("status", "--porcelain", "--untracked-files=no").strip():
+        if git("status", "--porcelain").strip():
             print("note: uncommitted changes are not measured")
         workdir = tempfile.mkdtemp(prefix="go-coverage-")
         runner = Runner(workdir)
@@ -570,7 +571,10 @@ def main(argv):
             print("%s %s %d/%d" % (module, percent(*total), *total))
             return 0 if meets_target(*total) else 1
 
-        base_sha = git("merge-base", args.base, head_sha).strip()
+        try:
+            base_sha = git("merge-base", args.base, head_sha).strip()
+        except GateError as error:
+            raise GateError("git", "%s\nno common ancestor with %s: fetch it with its full history" % (error, args.base))
         gate = Gate(Tree(base_sha, workdir, "base"), head, runner, args.unreachable)
         if gate.modules:
             result = gate.run()

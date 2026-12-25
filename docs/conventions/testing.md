@@ -374,7 +374,7 @@ The target for every Go module in this repository is at least 95% statement cove
 
 A pull request that changes Go code or `testdata/` must meet both checks:
 
-- At least 95% of the changed coverable lines are executed by the tests.
+- At least 95% of the changed coverable lines are executed by the tests. A line that belongs to several blocks, such as an `if` line, counts only when all of them are executed.
 - A module at 95% or higher, or a new module, stays at 95% or higher. A module still below 95% must not get worse: its percentage does not drop, or its number of uncovered statements does not grow.
 
 Generated code (`gens/`, `mock_*.go`, `*.pb.go`, files with a `Code generated ... DO NOT EDIT` header) and test helpers (`testhelper/`, `logtest/`, `*_testhook.go`) are not counted. A package counts only its own tests.
@@ -390,6 +390,8 @@ python3 scripts/go-coverage.py
 # Total of one module
 python3 scripts/go-coverage.py --module bin-<service-name>
 ```
+
+In a fork, fetch the `main` branch of this repository and pass it with `--base`, for example `--base upstream/main`.
 
 The `total:` line of `go tool cover -func` includes generated code, so do not compare it with this rule.
 

@@ -417,6 +417,10 @@ class EndToEndTest(unittest.TestCase):
     def test_uncommitted_changes_are_not_measured(self):
         self.write("full/p/a.go", source("Alpha", "Beta", "Gamma"))
         self.assertIn("uncommitted changes are not measured", self.gate(self.PASS, commit=False))
+        self.commit()
+        self.git("branch", "-f", "base")
+        self.write("full/p/new.go", source("Delta"))
+        self.assertIn("uncommitted changes are not measured", self.gate(self.PASS, commit=False))
 
     def test_module_mode(self):
         proc = subprocess.run([sys.executable, self.script, "--module", "half/"], cwd=self.repo,
@@ -426,6 +430,8 @@ class EndToEndTest(unittest.TestCase):
     def test_wrong_usage_is_an_error(self):
         self.assertIn("reason: usage", self.gate(self.ERROR, "--unreachable", "x", commit=False))
         self.assertIn("reason: git", self.gate(self.ERROR, "--head", "nope", commit=False))
+        self.git("checkout", "-q", "--orphan", "unrelated")
+        self.assertIn("no common ancestor with base", self.gate(self.ERROR))
 
     def test_signal_stops_the_tests_and_cleans_up(self):
         started = os.path.join(self.tmp, "started")
