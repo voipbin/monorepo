@@ -62,7 +62,7 @@ func Test_UpdateStatusStopping(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
-			mockDB.EXPECT().CampaignUpdateStatus(ctx, tt.id, campaign.StatusStopping).Return(nil)
+			mockDB.EXPECT().CampaignUpdateStatusStopping(ctx, tt.id).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCampaign.CustomerID, campaign.EventTypeCampaignStatusStopping, tt.responseCampaign)
 
@@ -119,7 +119,7 @@ func Test_updateStatusStop(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
-			mockDB.EXPECT().CampaignUpdateStatus(ctx, tt.id, campaign.StatusStop).Return(nil)
+			mockDB.EXPECT().CampaignUpdateStatusStop(ctx, tt.id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStop, tt.response)
 

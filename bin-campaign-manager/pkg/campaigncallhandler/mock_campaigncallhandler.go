@@ -15,6 +15,7 @@ import (
 	campaigncall "monorepo/bin-campaign-manager/models/campaigncall"
 	address "monorepo/bin-common-handler/models/address"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -87,6 +88,21 @@ func (m *MockCampaigncallHandler) Done(ctx context.Context, id uuid.UUID, result
 func (mr *MockCampaigncallHandlerMockRecorder) Done(ctx, id, result any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Done", reflect.TypeOf((*MockCampaigncallHandler)(nil).Done), ctx, id, result)
+}
+
+// DoneIfOpen mocks base method.
+func (m *MockCampaigncallHandler) DoneIfOpen(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "DoneIfOpen", ctx, cc, result)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// DoneIfOpen indicates an expected call of DoneIfOpen.
+func (mr *MockCampaigncallHandlerMockRecorder) DoneIfOpen(ctx, cc, result any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DoneIfOpen", reflect.TypeOf((*MockCampaigncallHandler)(nil).DoneIfOpen), ctx, cc, result)
 }
 
 // EventHandleActiveflowDeleted mocks base method.
@@ -239,6 +255,21 @@ func (mr *MockCampaigncallHandlerMockRecorder) ListOngoingByCampaignID(ctx, camp
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOngoingByCampaignID", reflect.TypeOf((*MockCampaigncallHandler)(nil).ListOngoingByCampaignID), ctx, campaignID, token, limit)
 }
 
+// ListOpen mocks base method.
+func (m *MockCampaigncallHandler) ListOpen(ctx context.Context, afterCreate *time.Time, afterID uuid.UUID, createdBefore time.Time, limit uint64) ([]*campaigncall.Campaigncall, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ListOpen", ctx, afterCreate, afterID, createdBefore, limit)
+	ret0, _ := ret[0].([]*campaigncall.Campaigncall)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ListOpen indicates an expected call of ListOpen.
+func (mr *MockCampaigncallHandlerMockRecorder) ListOpen(ctx, afterCreate, afterID, createdBefore, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListOpen", reflect.TypeOf((*MockCampaigncallHandler)(nil).ListOpen), ctx, afterCreate, afterID, createdBefore, limit)
+}
+
 // Progressing mocks base method.
 func (m *MockCampaigncallHandler) Progressing(ctx context.Context, id uuid.UUID) (*campaigncall.Campaigncall, error) {
 	m.ctrl.T.Helper()
@@ -252,4 +283,19 @@ func (m *MockCampaigncallHandler) Progressing(ctx context.Context, id uuid.UUID)
 func (mr *MockCampaigncallHandlerMockRecorder) Progressing(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Progressing", reflect.TypeOf((*MockCampaigncallHandler)(nil).Progressing), ctx, id)
+}
+
+// Reconcile mocks base method.
+func (m *MockCampaigncallHandler) Reconcile(ctx context.Context, cc *campaigncall.Campaigncall, staleBefore time.Time) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Reconcile", ctx, cc, staleBefore)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// Reconcile indicates an expected call of Reconcile.
+func (mr *MockCampaigncallHandlerMockRecorder) Reconcile(ctx, cc, staleBefore any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Reconcile", reflect.TypeOf((*MockCampaigncallHandler)(nil).Reconcile), ctx, cc, staleBefore)
 }

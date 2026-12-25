@@ -71,7 +71,10 @@ func (h *campaignHandler) campaignStopping(ctx context.Context, id uuid.UUID) (*
 	}
 
 	// Set status stopping
-	if err := h.db.CampaignUpdateStatus(ctx, id, campaign.StatusStopping); err != nil {
+	// the write applies to a running campaign only: the last campaigncall can finish and stop the campaign
+	// between the stoppable check and here.
+	changed, err := h.db.CampaignUpdateStatusStopping(ctx, id)
+	if err != nil {
 		log.Errorf("Could not update campaign. err: %v", err)
 		return nil, err
 	}
@@ -82,13 +85,18 @@ func (h *campaignHandler) campaignStopping(ctx context.Context, id uuid.UUID) (*
 		log.Errorf("Could not get updated campaign info. err: %v", err)
 		return nil, err
 	}
+	if !changed {
+		return res, nil
+	}
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, campaign.EventTypeCampaignStatusStopping, res)
 
 	return res, nil
 }
 
-// campaignStopNow updates the campaign's status to stop.
-func (h *campaignHandler) campaignStopNow(ctx context.Context, id uuid.UUID) (*campaign.Campaign, error) {
+// campaignStopNow updates the status of a campaign, whose execution is stopped, to stop.
+// from limits the statuses it stops from; without it a running or stopping campaign is stopped.
+// Only the caller that changed the status publishes the webhook and counts the metric.
+func (h *campaignHandler) campaignStopNow(ctx context.Context, id uuid.UUID, from ...campaign.Status) (*campaign.Campaign, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "campaignStopNow",
 		"id":   id,
@@ -108,7 +116,11 @@ func (h *campaignHandler) campaignStopNow(ctx context.Context, id uuid.UUID) (*c
 	}
 
 	// Set status stop
-	if err := h.db.CampaignUpdateStatus(ctx, id, campaign.StatusStop); err != nil {
+	if len(from) == 0 {
+		from = []campaign.Status{campaign.StatusRun, campaign.StatusStopping}
+	}
+	changed, err := h.db.CampaignUpdateStatusStop(ctx, id, from)
+	if err != nil {
 		log.Errorf("Could not update campaign. err: %v", err)
 		return nil, err
 	}
@@ -118,6 +130,9 @@ func (h *campaignHandler) campaignStopNow(ctx context.Context, id uuid.UUID) (*c
 	if err != nil {
 		log.Errorf("Could not get updated campaign info. err: %v", err)
 		return nil, err
+	}
+	if !changed {
+		return res, nil
 	}
 	promCampaignStatusStopTotal.Inc()
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, campaign.EventTypeCampaignStatusStop, res)

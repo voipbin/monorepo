@@ -4,6 +4,7 @@ package campaigncallhandler
 
 import (
 	"context"
+	"time"
 
 	cmcall "monorepo/bin-call-manager/models/call"
 
@@ -91,6 +92,12 @@ type CampaigncallHandler interface {
 	// status
 	Done(ctx context.Context, id uuid.UUID, result campaigncall.Result) (*campaigncall.Campaigncall, error)
 	Progressing(ctx context.Context, id uuid.UUID) (*campaigncall.Campaigncall, error)
+
+	DoneIfOpen(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) (bool, error)
+
+	// reconcile
+	ListOpen(ctx context.Context, afterCreate *time.Time, afterID uuid.UUID, createdBefore time.Time, limit uint64) ([]*campaigncall.Campaigncall, error)
+	Reconcile(ctx context.Context, cc *campaigncall.Campaigncall, staleBefore time.Time) (bool, error)
 
 	// eventhandle
 	EventHandleReferenceCallHungup(ctx context.Context, c *cmcall.Call, cc *campaigncall.Campaigncall) (*campaigncall.Campaigncall, error)

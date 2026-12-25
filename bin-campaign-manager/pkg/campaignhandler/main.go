@@ -4,6 +4,7 @@ package campaignhandler
 
 import (
 	"context"
+	"sync"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -15,6 +16,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"monorepo/bin-campaign-manager/models/campaign"
+	"monorepo/bin-campaign-manager/models/campaigncall"
 	"monorepo/bin-campaign-manager/pkg/campaigncallhandler"
 	"monorepo/bin-campaign-manager/pkg/dbhandler"
 	"monorepo/bin-campaign-manager/pkg/outplanhandler"
@@ -112,6 +114,8 @@ func init() {
 		promCampaignFlowDeleteFailedTotal,
 		promCampaignFlowReconcileCleanedTotal,
 		promCampaignFlowReconcileFailedTotal,
+		promCampaigncallReconcileFinishedTotal,
+		promCampaigncallReconcileFailedTotal,
 	)
 
 	// pre-initialize both label series so they read 0 from process start,
@@ -122,6 +126,24 @@ func init() {
 	promCampaignFlowDeleteFailedTotal.WithLabelValues("error")
 }
 
+var (
+	promCampaigncallReconcileFinishedTotal = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Namespace: metricsNamespace,
+			Name:      "campaigncall_reconcile_finished_total",
+			Help:      "Total number of campaigncalls finished by the reconciliation pass, because their end was not handled.",
+		},
+	)
+
+	promCampaigncallReconcileFailedTotal = prometheus.NewCounter(
+		prometheus.CounterOpts{
+			Namespace: metricsNamespace,
+			Name:      "campaigncall_reconcile_failed_total",
+			Help:      "Total number of campaigncalls the reconciliation pass could not resolve.",
+		},
+	)
+)
+
 // campaignHandler defines
 type campaignHandler struct {
 	util          utilhandler.UtilHandler
@@ -131,6 +153,10 @@ type campaignHandler struct {
 
 	campaigncallHandler campaigncallhandler.CampaigncallHandler
 	outplanHandler      outplanhandler.OutplanHandler
+
+	// reconcileMu serialises the reconcile passes of this process and guards the cursor
+	reconcileMu     sync.Mutex
+	reconcileCursor reconcileCursor
 }
 
 // CampaignHandler interface
@@ -176,6 +202,7 @@ type CampaignHandler interface {
 	EventHandleReferenceCallHungup(ctx context.Context, campaignID uuid.UUID) error
 
 	ReconcileOrphanedFlows(ctx context.Context, recentIntervalSec int64) (campaign.ReconcileResult, error)
+	ReconcileCampaigncalls(ctx context.Context) (campaigncall.ReconcileResult, error)
 }
 
 // NewCampaignHandler return CampaignHandler

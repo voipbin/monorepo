@@ -74,7 +74,7 @@ func expectStopFull(ctx context.Context, m *executeMocks, stopped *campaign.Camp
 
 	// campaignStopNow
 	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.db.EXPECT().CampaignUpdateStatus(ctx, stopped.ID, campaign.StatusStop).Return(nil)
+	m.db.EXPECT().CampaignUpdateStatusStop(ctx, stopped.ID, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
 	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
 	m.notify.EXPECT().PublishWebhookEvent(ctx, stopped.CustomerID, campaign.EventTypeCampaignStatusStop, stopped)
 }

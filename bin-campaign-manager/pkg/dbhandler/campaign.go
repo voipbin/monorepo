@@ -396,13 +396,71 @@ func (h *handler) CampaignUpdateNextCampaignID(ctx context.Context, id, nextCamp
 	return h.CampaignUpdate(ctx, id, fields)
 }
 
-// CampaignUpdateStatus updates campaign's status.
-func (h *handler) CampaignUpdateStatus(ctx context.Context, id uuid.UUID, status campaign.Status) error {
+// CampaignUpdateStatusStopping updates a running campaign's status to stopping.
+// It returns false when the campaign was not running, so a stop written in the meantime is kept.
+func (h *handler) CampaignUpdateStatusStopping(ctx context.Context, id uuid.UUID) (bool, error) {
 	fields := map[campaign.Field]any{
-		campaign.FieldStatus: status,
+		campaign.FieldStatus: campaign.StatusStopping,
 	}
 
-	return h.CampaignUpdate(ctx, id, fields)
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.Eq{string(campaign.FieldStatus): campaign.StatusRun})
+}
+
+// CampaignUpdateStatusStop stops a campaign that is in one of the from statuses and whose execution is
+// stopped. Only one concurrent caller gets true.
+func (h *handler) CampaignUpdateStatusStop(ctx context.Context, id uuid.UUID, from []campaign.Status) (bool, error) {
+	fields := map[campaign.Field]any{
+		campaign.FieldStatus: campaign.StatusStop,
+	}
+
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.Eq{
+		string(campaign.FieldStatus):  from,
+		string(campaign.FieldExecute): campaign.ExecuteStop,
+	})
+}
+
+// CampaignUpdateExecuteStopIfStopping stops the execution of a campaign that is still stopping.
+func (h *handler) CampaignUpdateExecuteStopIfStopping(ctx context.Context, id uuid.UUID) (bool, error) {
+	fields := map[campaign.Field]any{
+		campaign.FieldExecute: campaign.ExecuteStop,
+	}
+
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.Eq{string(campaign.FieldStatus): campaign.StatusStopping})
+}
+
+// campaignUpdateIf updates the campaign only when it matches the condition, and reports whether it did.
+// The cache is refreshed in both cases, so a refused caller reads the current row.
+func (h *handler) campaignUpdateIf(ctx context.Context, id uuid.UUID, fields map[campaign.Field]any, condition squirrel.Sqlizer) (bool, error) {
+	fields[campaign.FieldTMUpdate] = h.util.TimeNow()
+
+	tmpFields, err := commondatabasehandler.PrepareFields(fields)
+	if err != nil {
+		return false, fmt.Errorf("could not prepare fields. campaignUpdateIf. err: %w", err)
+	}
+
+	query, args, err := squirrel.Update(campaignsTable).
+		SetMap(tmpFields).
+		Where(squirrel.Eq{string(campaign.FieldID): id.Bytes()}).
+		Where(condition).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("could not build query. campaignUpdateIf. err: %w", err)
+	}
+
+	res, err := h.db.ExecContext(ctx, query, args...)
+	if err != nil {
+		return false, fmt.Errorf("could not execute query. campaignUpdateIf. err: %w", err)
+	}
+
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("could not get affected rows. campaignUpdateIf. err: %w", err)
+	}
+
+	_ = h.campaignUpdateToCache(ctx, id)
+
+	return rows > 0, nil
 }
 
 // CampaignUpdateStatusAndExecute updates campaign's status and execute.

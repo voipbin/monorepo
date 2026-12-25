@@ -63,6 +63,10 @@ func (h *campaignHandler) campaignRun(ctx context.Context, id uuid.UUID) (*campa
 		log.Debugf("Starting campaign execute.")
 		if errExecute := h.reqHandler.CampaignV1CampaignExecute(ctx, id, 1000); errExecute != nil {
 			log.Errorf("Could not execute the campaign correctly. Stopping the campaign. campaign_id: %s", id)
+			// no execution runs, so the campaign can be stopped
+			if errUpdate := h.db.CampaignUpdateExecute(ctx, id, campaign.ExecuteStop); errUpdate != nil {
+				log.Errorf("Could not stop the campaign execute. err: %v", errUpdate)
+			}
 			_, _ = h.campaignStopNow(ctx, id)
 			return nil, errExecute
 		}

@@ -69,7 +69,7 @@ func Test_EventHandleActiveflowDeletedWithStoppableCampaign(t *testing.T) {
 
 			// updateStatusStop
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
-			mockDB.EXPECT().CampaignUpdateStatus(ctx, tt.id, campaign.StatusStop).Return(nil)
+			mockDB.EXPECT().CampaignUpdateStatusStop(ctx, tt.id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStop, tt.response)
 
@@ -131,7 +131,7 @@ func Test_EventHandleReferenceCallHungupWithStoppableCampaign(t *testing.T) {
 
 			// updateStatusStop
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
-			mockDB.EXPECT().CampaignUpdateStatus(ctx, tt.id, campaign.StatusStop).Return(nil)
+			mockDB.EXPECT().CampaignUpdateStatusStop(ctx, tt.id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStop, tt.response)
 

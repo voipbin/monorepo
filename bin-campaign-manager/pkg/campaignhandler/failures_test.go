@@ -116,7 +116,7 @@ func Test_updateExecuteStop_stopFails(t *testing.T) {
 	expectStoppableChain(ctx, m, idle)
 	// campaignStopNow fails at the status update, so no read back and no webhook follow
 	m.db.EXPECT().CampaignGet(ctx, id).Return(idle, nil)
-	m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(errDB)
+	m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(false, errDB)
 
 	if err := h.updateExecuteStop(ctx, id); !stderrors.Is(err, errDB) {
 		t.Errorf("Wrong match. expect: %v, got: %v", errDB, err)
@@ -176,7 +176,7 @@ func Test_EventHandle_stopBranches(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				expectStoppableChain(ctx, m, idle)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(idle, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(errDB)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(false, errDB)
 			},
 			expectErr: errDB,
 		},

@@ -54,7 +54,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				// campaignStopping
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStopping).Return(nil)
+				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(true, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
 				m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, campaign.EventTypeCampaignStatusStopping, stopping)
 			},
@@ -75,7 +75,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStopping).Return(stderrors.New("update error"))
+				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, stderrors.New("update error"))
 			},
 			expectErr: "update error",
 		},
@@ -85,7 +85,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStopping).Return(nil)
+				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(true, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
 			},
 			expectErr: "read error",
@@ -154,7 +154,7 @@ func Test_campaignStopNow_errors(t *testing.T) {
 			name: "status update error",
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(stderrors.New("update error"))
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(false, stderrors.New("update error"))
 			},
 			expectErr: "update error",
 		},
@@ -162,7 +162,7 @@ func Test_campaignStopNow_errors(t *testing.T) {
 			name: "read back error",
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(nil)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
 			},
 			expectErr: "read error",
@@ -298,6 +298,8 @@ func Test_campaignRun_errors(t *testing.T) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
 				m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, campaign.EventTypeCampaignStatusRun, running)
 				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 1000).Return(stderrors.New("rpc error"))
+				// no execution runs, so it is stopped before the campaign
+				m.db.EXPECT().CampaignUpdateExecute(ctx, id, campaign.ExecuteStop).Return(nil)
 				// campaignStopNow ends at its first lookup
 				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("stop lookup error"))
 			},

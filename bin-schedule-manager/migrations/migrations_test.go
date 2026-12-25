@@ -78,3 +78,36 @@ func Test_seed(t *testing.T) {
 		t.Errorf("Wrong match. %s must not delete the seeded rows", downName)
 	}
 }
+
+// Test_seedCampaigncallReconcile pins the shape of the campaigncall-reconcile seed: marked destructive
+// (INSERT SELECT), guarded by the platform name, and its down does nothing.
+func Test_seedCampaigncallReconcile(t *testing.T) {
+	const upName = "000003_schedule_schedules_seed_campaigncall_reconcile.up.sql"
+	const downName = "000003_schedule_schedules_seed_campaigncall_reconcile.down.sql"
+
+	up, err := fs.ReadFile(FS, upName)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	for _, want := range []string{
+		"WHERE name = 'campaigncall-reconcile' AND customer_id = UNHEX('00000000000000000000000000000000')",
+		"'bin-manager.campaign-manager.request', '/v1/campaigncalls/reconcile', 'POST'",
+		"'*/5 * * * *'",
+		"120000, 0, 1, NULL",
+	} {
+		if !strings.Contains(string(up), want) {
+			t.Errorf("Wrong match. %s must contain: %s", upName, want)
+		}
+	}
+	if !strings.HasPrefix(string(up), "-- DESTRUCTIVE: ") {
+		t.Errorf("Wrong match. %s must start with the -- DESTRUCTIVE: marker", upName)
+	}
+
+	down, err := fs.ReadFile(FS, downName)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if strings.Contains(strings.ToUpper(string(down)), "DELETE") {
+		t.Errorf("Wrong match. %s must not delete the seeded row", downName)
+	}
+}

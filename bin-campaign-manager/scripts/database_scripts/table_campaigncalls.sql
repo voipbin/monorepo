@@ -38,3 +38,4 @@ create index idx_campaign_campaigncalls_outdial_target_id on campaign_campaignca
 create index idx_campaign_campaigncalls_activeflow_id on campaign_campaigncalls(activeflow_id);
 create index idx_campaign_campaigncalls_reference_id on campaign_campaigncalls(reference_id);
 create index idx_campaign_campaigncalls_campaign_id_status on campaign_campaigncalls(campaign_id, status);
+create index idx_campaign_campaigncalls_status_tm_create on campaign_campaigncalls(status, tm_create);

@@ -119,8 +119,9 @@ func Test_Create_failures(t *testing.T) {
 				mockDB.EXPECT().CampaigncallGet(gomock.Any(), newID).Return(created, nil)
 
 				// the failure closes the campaigncall with the fail result and resets the target
-				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(gomock.Any(), newID, campaigncall.StatusDone, campaigncall.ResultFail).Return(nil)
-				mockDB.EXPECT().CampaigncallGet(gomock.Any(), newID).Return(done, nil)
+				mockDB.EXPECT().CampaigncallClaimResult(gomock.Any(), newID, campaigncall.ResultFail).Return(true, nil)
+				mockDB.EXPECT().CampaigncallUpdateStatusDone(gomock.Any(), newID, campaigncall.ResultFail).Return(true, nil)
+				mockDB.EXPECT().CampaigncallGet(gomock.Any(), newID).Return(done, nil).Times(2)
 				mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, campaigncall.EventTypeCampaigncallUpdated, done)
 				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(gomock.Any(), campaignTargetID, omoutdialtarget.StatusIdle).Return(&omoutdialtarget.OutdialTarget{}, nil)
 			},
@@ -285,9 +286,10 @@ func Test_EventHandle_doneFailures(t *testing.T) {
 
 			h, mockDB, _, mockReq := newErrorsTestHandler(mc)
 
-			mockDB.EXPECT().CampaigncallGet(gomock.Any(), id).Return(&campaigncall.Campaigncall{}, nil)
+			mockDB.EXPECT().CampaigncallGet(gomock.Any(), id).Return(&campaigncall.Campaigncall{Identity: commonidentity.Identity{ID: id}}, nil).AnyTimes()
+			mockDB.EXPECT().CampaigncallClaimResult(gomock.Any(), id, tt.expectResult).Return(true, nil)
 			mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(gomock.Any(), uuid.Nil, gomock.Any()).Return(&omoutdialtarget.OutdialTarget{}, nil)
-			mockDB.EXPECT().CampaigncallUpdateStatusAndResult(gomock.Any(), id, campaigncall.StatusDone, tt.expectResult).Return(errDB)
+			mockDB.EXPECT().CampaigncallUpdateStatusDone(gomock.Any(), id, tt.expectResult).Return(false, errDB)
 
 			res, err := tt.fn(h)
 			if res != nil {
