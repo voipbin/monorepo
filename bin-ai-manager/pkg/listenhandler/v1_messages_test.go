@@ -5,10 +5,13 @@ import (
 	"monorepo/bin-ai-manager/pkg/aicallhandler"
 	"monorepo/bin-ai-manager/pkg/aihandler"
 	"monorepo/bin-ai-manager/pkg/messagehandler"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	"monorepo/bin-common-handler/models/identity"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/sockhandler"
 	reflect "reflect"
+	"strings"
 	"testing"
 
 	"github.com/gofrs/uuid"
@@ -223,6 +226,65 @@ func Test_processV1MessagesIDGet(t *testing.T) {
 
 			if reflect.DeepEqual(res, tt.expectRes) != true {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
+			}
+		})
+	}
+}
+
+func Test_processV1MessagesIDDelete(t *testing.T) {
+	id := uuid.FromStringOrNil("e56b73fa-f2c0-11ef-a99b-fb5e1f39d249")
+
+	tests := []struct {
+		name string
+
+		responseMessage *message.Message
+		responseErr     error
+
+		expectStatus int
+		expectData   string
+	}{
+		{
+			name: "normal",
+
+			responseMessage: &message.Message{
+				Identity: identity.Identity{ID: id},
+			},
+
+			expectStatus: 200,
+			expectData:   `"id":"e56b73fa-f2c0-11ef-a99b-fb5e1f39d249"`,
+		},
+		{
+			name: "not found",
+
+			responseErr: cerrors.NotFound(commonoutline.ServiceNameAIManager, "MESSAGE_NOT_FOUND", "The message was not found."),
+
+			expectStatus: 404,
+			expectData:   `MESSAGE_NOT_FOUND`,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockMessage := messagehandler.NewMockMessageHandler(mc)
+			h := &listenHandler{messageHandler: mockMessage}
+
+			mockMessage.EXPECT().Delete(gomock.Any(), id).Return(tt.responseMessage, tt.responseErr)
+			res, err := h.processRequest(&sock.Request{
+				URI:    "/v1/messages/" + id.String(),
+				Method: sock.RequestMethodDelete,
+			})
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+
+			if res.StatusCode != tt.expectStatus {
+				t.Errorf("Wrong status. expect: %d, got: %d", tt.expectStatus, res.StatusCode)
+			}
+			if !strings.Contains(string(res.Data), tt.expectData) {
+				t.Errorf("Wrong data. expect to contain: %s, got: %s", tt.expectData, res.Data)
 			}
 		})
 	}

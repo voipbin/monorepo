@@ -385,9 +385,9 @@ Reasons fired by AI endpoints (``/aimessages``, ``/ais``, ``/aicalls``, ``/aisum
    * - Reason
      - HTTP
      - Cause → Fix
-   * - ``AIMESSAGE_NOT_FOUND``
+   * - ``MESSAGE_NOT_FOUND``
      - 404
-     - AI message ID does not exist or belongs to another customer. Fired by ``GET /aimessages/{id}`` and ``DELETE /aimessages/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /aimessages`` list call.
+     - AI message ID does not exist or the message was deleted. Fired by ``GET /aimessages/{id}`` and ``DELETE /aimessages/{id}``. A message of another customer is refused with ``403`` instead. **Fix:** Verify the ID was obtained from a recent ``GET /aimessages`` list call.
    * - ``AI_NOT_FOUND``
      - 404
      - AI configuration ID does not exist or belongs to another customer. Fired by ``GET /ais/{id}``, ``PUT /ais/{id}``, ``DELETE /ais/{id}``, and ``POST /ais/{id}/direct_hash_regenerate``. **Fix:** Verify the ID was obtained from a recent ``GET /ais`` list call.
@@ -690,7 +690,7 @@ Reasons fired by the agent-scoped talk surface (chats, channels, messages, parti
 
 .. note::
 
-   ``TALK_MESSAGE_NOT_FOUND`` is intentionally distinct from ``MESSAGE_NOT_FOUND`` in the **Message Reasons** section above (which covers SMS messages under ``/messages``); the two share no code path despite the similar shape.
+   ``TALK_MESSAGE_NOT_FOUND`` is intentionally distinct from ``MESSAGE_NOT_FOUND`` in the **Message Reasons** section above (which covers SMS messages under ``/messages``) and from the ``MESSAGE_NOT_FOUND`` of AI messages under ``/aimessages``; talk messages share no code path despite the similar shape.
 
 .. list-table::
    :header-rows: 1

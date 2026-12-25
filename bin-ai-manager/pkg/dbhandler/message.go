@@ -6,6 +6,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	uuid "github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
@@ -126,7 +127,15 @@ func (h *handler) MessageGet(ctx context.Context, id uuid.UUID) (*message.Messag
 	return res, nil
 }
 
-// MessageDelete deletes the message.
+// MessageGetSkipCache returns the message read from the database, bypassing the
+// cache. A deleted row is returned with TMDelete set. Callers that must not act
+// on a deleted message use this: the cached row can be older than the delete.
+func (h *handler) MessageGetSkipCache(ctx context.Context, id uuid.UUID) (*message.Message, error) {
+	return h.messageGetFromDB(ctx, id)
+}
+
+// MessageDelete soft deletes the message. It returns ErrNotFound when there is
+// no message with the id or it is already deleted.
 func (h *handler) MessageDelete(ctx context.Context, id uuid.UUID) error {
 	ts := h.utilHandler.TimeNow()
 
@@ -135,18 +144,32 @@ func (h *handler) MessageDelete(ctx context.Context, id uuid.UUID) error {
 			"tm_delete": ts,
 		}).
 		Where(sq.Eq{"id": id.Bytes()}).
+		Where(sq.Eq{"tm_delete": nil}).
 		ToSql()
 	if err != nil {
 		return fmt.Errorf("MessageDelete: could not build query. err: %w", err)
 	}
 
-	_, err = h.db.ExecContext(ctx, query, args...)
+	res, err := h.db.ExecContext(ctx, query, args...)
 	if err != nil {
 		return fmt.Errorf("MessageDelete: could not execute. err: %w", err)
 	}
 
-	// update the cache
-	_ = h.messageUpdateToCache(ctx, id)
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("MessageDelete: could not get the affected rows. err: %w", err)
+	}
+	if affected == 0 {
+		return ErrNotFound
+	}
+
+	// the row is deleted at this point, so a failed cache refresh does not fail the delete.
+	if errCache := h.messageUpdateToCache(ctx, id); errCache != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":       "MessageDelete",
+			"message_id": id,
+		}).Errorf("Could not update the cache of the deleted message. err: %v", errCache)
+	}
 
 	return nil
 }
@@ -179,6 +202,10 @@ func (h *handler) MessageUpdateDeliveryStatus(ctx context.Context, id uuid.UUID,
 // reply exists for the given pipecatcall_id. Returns false (and no error) when no
 // such row is present. Used by the aicall terminate-drop guard to decide whether
 // to wait for the in-flight assistant reply to finalize before terminating.
+//
+// Deleted rows count: the question is whether a reply was delivered, and deleting
+// its record does not undo the delivery. Ignoring it would send the customer the
+// fallback reply for a turn that was answered.
 func (h *handler) MessageAssistantReplyExists(ctx context.Context, pipecatcallID uuid.UUID) (bool, error) {
 	query, args, err := sq.Select("1").
 		From(messageTable).
@@ -188,7 +215,6 @@ func (h *handler) MessageAssistantReplyExists(ctx context.Context, pipecatcallID
 			"direction":       string(message.DirectionIncoming),
 			"role":            string(message.RoleAssistant),
 		}).
-		Where(sq.Eq{"tm_delete": nil}).
 		Limit(1).
 		ToSql()
 	if err != nil {

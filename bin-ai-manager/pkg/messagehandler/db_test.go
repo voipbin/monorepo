@@ -235,7 +235,7 @@ func Test_Get(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().MessageGet(ctx, tt.id).Return(tt.responseMessage, nil)
+			mockDB.EXPECT().MessageGetSkipCache(ctx, tt.id).Return(tt.responseMessage, nil)
 
 			res, err := h.Get(ctx, tt.id)
 			if err != nil {

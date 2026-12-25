@@ -120,9 +120,7 @@ func (h *aicallHandler) buildListenTurnMessages(ctx context.Context, c *aicall.A
 	// Over-fetch and filter in process: ApplyFields builds equality clauses per
 	// field and has no IN support, so "role in (user, assistant)" cannot be
 	// expressed in the query. FieldDeleted:false IS expressible and is applied,
-	// unlike getPipecatcallMessages which does not filter deleted rows today --
-	// this is a new code path, so it gets the correct filter rather than
-	// inheriting that gap.
+	// so a deleted message is not given to the model.
 	qaRowsDesc, err := h.messageHandler.List(ctx, 30, "", map[message.Field]any{
 		message.FieldAIcallID: c.ID,
 		message.FieldDeleted:  false,

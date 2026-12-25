@@ -786,6 +786,10 @@ func (h *aicallHandler) getPipecatcallMessages(ctx context.Context, c *aicall.AI
 	// refresh (VOIP-1484), so they ACCUMULATE one block per refresh. The
 	// boundary cut below keeps only the current session's block; the cap is 20
 	// so several stale blocks can never push the current one out of the fetch.
+	//
+	// Deleted system rows are deliberately NOT filtered out. Deleting a system
+	// message removes it from what the customer can read, but the running AI
+	// keeps its instructions instead of being left without any.
 	systemRowsDesc, err := h.messageHandler.List(ctx, 20, "", map[message.Field]any{
 		message.FieldAIcallID: c.ID,
 		message.FieldRole:     message.RoleSystem,
@@ -801,6 +805,7 @@ func (h *aicallHandler) getPipecatcallMessages(ctx context.Context, c *aicall.AI
 		message.FieldAIcallID: c.ID,
 		message.FieldRole:     commondatabasehandler.NotEq{Value: message.RoleSystem},
 		message.FieldOrigin:   commondatabasehandler.NotEq{Value: message.OriginListenInternal},
+		message.FieldDeleted:  false,
 	})
 	if err != nil {
 		return nil, errors.Wrap(err, "Could not get messages")

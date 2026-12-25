@@ -1079,6 +1079,7 @@ func (h *aicallHandler) toolHandleGetAIcallMessages(ctx context.Context, c *aica
 
 	messages, err := h.messageHandler.List(ctx, 1000, "", map[message.Field]any{
 		message.FieldAIcallID: tmp.ID,
+		message.FieldDeleted:  false,
 	})
 	if err != nil {
 		fillFailed(res, err)

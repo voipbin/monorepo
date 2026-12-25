@@ -38,14 +38,12 @@ func newTerminatedEvent() *pmpipecatcall.Pipecatcall {
 
 var latestNonNotificationFilter = map[message.Field]any{
 	message.FieldAIcallID: testPEAicallID,
-	message.FieldDeleted:  false,
 	message.FieldRole:     commondatabasehandler.NotEq{Value: string(message.RoleNotification)},
 }
 
 var noticeScanFilter = map[message.Field]any{
 	message.FieldAIcallID: testPEAicallID,
 	message.FieldRole:     message.RoleNotification,
-	message.FieldDeleted:  false,
 }
 
 func noticeRowFor(t *testing.T, category pmmessage.ErrorCategory, pipecatcallID uuid.UUID, created time.Time) *message.Message {

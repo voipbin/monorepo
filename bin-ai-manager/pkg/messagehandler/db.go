@@ -76,21 +76,49 @@ func (h *messageHandler) Create(
 	return res, nil
 }
 
-// Get returns ai.
+// Get returns the message. A deleted message is not found.
+//
+// It reads the database, not the cache: its callers are the public read and the
+// draft decision, and a cached row from before a delete must not let the draft
+// of a deleted message be sent.
 func (h *messageHandler) Get(ctx context.Context, id uuid.UUID) (*message.Message, error) {
-	res, err := h.db.MessageGet(ctx, id)
+	res, err := h.db.MessageGetSkipCache(ctx, id)
 	if err != nil {
 		if stderrors.Is(err, dbhandler.ErrNotFound) {
-			return nil, cerrors.NotFound(
-				commonoutline.ServiceNameAIManager,
-				"MESSAGE_NOT_FOUND",
-				"The message was not found.",
-			).Wrap(err)
+			return nil, messageNotFound(err)
 		}
 		return nil, errors.Wrapf(err, "could not get data")
 	}
+	if res.TMDelete != nil {
+		return nil, messageNotFound(dbhandler.ErrNotFound)
+	}
 
 	return res, nil
+}
+
+// Delete soft deletes the message and returns it. No event is published.
+func (h *messageHandler) Delete(ctx context.Context, id uuid.UUID) (*message.Message, error) {
+	if err := h.db.MessageDelete(ctx, id); err != nil {
+		if stderrors.Is(err, dbhandler.ErrNotFound) {
+			return nil, messageNotFound(err)
+		}
+		return nil, errors.Wrapf(err, "could not delete the message")
+	}
+
+	res, err := h.db.MessageGetSkipCache(ctx, id)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not get the deleted message")
+	}
+
+	return res, nil
+}
+
+func messageNotFound(cause error) error {
+	return cerrors.NotFound(
+		commonoutline.ServiceNameAIManager,
+		"MESSAGE_NOT_FOUND",
+		"The message was not found.",
+	).Wrap(cause)
 }
 
 func (h *messageHandler) List(ctx context.Context, size uint64, token string, filters map[message.Field]any) ([]*message.Message, error) {
