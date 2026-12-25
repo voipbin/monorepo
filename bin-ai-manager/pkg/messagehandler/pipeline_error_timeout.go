@@ -86,9 +86,9 @@ func (h *messageHandler) eventPMPipecatcallTerminatedContactCase(ctx context.Con
 // userMessageUnanswered reports whether the newest non-notification message of the aicall is a user
 // message and the pipecatcall has no delivered assistant reply.
 func (h *messageHandler) userMessageUnanswered(ctx context.Context, aicallID, pipecatcallID uuid.UUID) (bool, error) {
+	// Deleted rows count: the question is how the turn actually ended.
 	msgs, err := h.db.MessageList(ctx, 1, "", map[message.Field]any{
 		message.FieldAIcallID: aicallID,
-		message.FieldDeleted:  false,
 		message.FieldRole:     commondatabasehandler.NotEq{Value: string(message.RoleNotification)},
 	})
 	if err != nil {
@@ -110,10 +110,10 @@ func (h *messageHandler) userMessageUnanswered(ctx context.Context, aicallID, pi
 // one of the same category exists on the aicall within pipelineErrorNoticeWindow. Only the newest
 // pipelineErrorNoticeScanSize notification rows are scanned. Errors count as no match (fail-open).
 func (h *messageHandler) pipelineErrorNoticeBlocks(ctx context.Context, aicallID, pipecatcallID uuid.UUID, category pmmessage.ErrorCategory) bool {
+	// Deleted notices count: deleting one must not produce it again.
 	msgs, err := h.db.MessageList(ctx, pipelineErrorNoticeScanSize, "", map[message.Field]any{
 		message.FieldAIcallID: aicallID,
 		message.FieldRole:     message.RoleNotification,
-		message.FieldDeleted:  false,
 	})
 	if err != nil {
 		logrus.WithField("aicall_id", aicallID).Warnf("Could not list notification messages for the dedup check. err: %v", err)

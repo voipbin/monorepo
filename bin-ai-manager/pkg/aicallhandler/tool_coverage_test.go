@@ -458,7 +458,7 @@ func Test_toolHandle_invalidArgumentsAndDependencyErrors(t *testing.T) {
 				d.EXPECT().AIcallGet(gomock.Any(), otherAIcallID).Return(&aicall.AIcall{
 					Identity: commonidentity.Identity{ID: otherAIcallID, CustomerID: customerID},
 				}, nil)
-				m.EXPECT().List(gomock.Any(), uint64(1000), "", map[message.Field]any{message.FieldAIcallID: otherAIcallID}).Return(nil, fmt.Errorf("list down"))
+				m.EXPECT().List(gomock.Any(), uint64(1000), "", map[message.Field]any{message.FieldAIcallID: otherAIcallID, message.FieldDeleted: false}).Return(nil, fmt.Errorf("list down"))
 			},
 
 			expectMessage: "list down",

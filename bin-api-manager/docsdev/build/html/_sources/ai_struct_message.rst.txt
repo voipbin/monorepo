@@ -38,6 +38,26 @@ Message
 * ``tool_call_id`` (string): The ID of the tool call this message is responding to (for ``tool`` role messages only). Empty string if not a tool response.
 * ``tm_create`` (string, ISO 8601): Timestamp when this message was created.
 
+.. _ai-struct-message-deletion:
+
+Deleting a message
+------------------
+
+``DELETE /aimessages/{id}`` deletes one message and returns it. The returned object has the fields above and no separate deletion field. After the delete:
+
+* The message is no longer returned by ``GET /aimessages`` or ``GET /aimessages/{id}``. Reading it, or deleting it again, answers ``404`` with the reason ``MESSAGE_NOT_FOUND``.
+* Approving or rejecting a deleted SMS, email or call draft answers ``404`` with the reason ``DRAFT_NOT_FOUND``, and nothing is sent.
+* The message is not given to the AI model any more, starting with the next AI turn.
+
+Deleting a message does not undo anything. Note the limits:
+
+* A turn that is already running, and a voice call that is in progress, keep the conversation they already have in memory.
+* A draft approval that started before the delete is carried out.
+* A deleted ``system`` message is removed from what you can read, but the AI of that session still follows it.
+* If you delete a message that records a tool call or a tool result, the AI no longer knows that it ran the tool and may run it again, including a tool that sends a message or places a call. In some older sessions, deleting tool messages can also pair a remaining tool call with the wrong result.
+* If you delete an answer, the AI may answer the earlier question again in a later turn.
+* Content that already left the message is not removed: messages delivered to your customer, webhooks already sent, event history, copies inside later tool results, and existing audits or prompt proposals. An audit can list more message ids than the messages you can still read.
+
 .. _ai-struct-message-role:
 
 Role

@@ -154,6 +154,47 @@ func (h *listenHandler) processV1MessagesIDGet(ctx context.Context, m *sock.Requ
 	return res, nil
 }
 
+// processV1MessagesIDDelete handles DELETE /v1/messages/<message-id> request
+func (h *listenHandler) processV1MessagesIDDelete(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"handler":  "processV1MessagesIDDelete",
+		"method":   m.Method,
+		"uri":      m.URI,
+		"data_len": len(m.Data),
+	})
+
+	uriItems := strings.Split(m.URI, "/")
+	if len(uriItems) < 4 {
+		log.Errorf("Wrong uri item count. uri_items: %d", len(uriItems))
+		return simpleResponse(400), nil
+	}
+	id := uuid.FromStringOrNil(uriItems[3])
+	if id == uuid.Nil {
+		log.Errorf("Invalid message ID.")
+		return simpleResponse(400), nil
+	}
+
+	tmp, err := h.messageHandler.Delete(ctx, id)
+	if err != nil {
+		log.Errorf("Could not delete the message. err: %v", err)
+		return errorResponse(err), nil
+	}
+
+	data, err := json.Marshal(tmp)
+	if err != nil {
+		log.Errorf("Could not marshal the response message. err: %v", err)
+		return simpleResponse(500), nil
+	}
+
+	res := &sock.Response{
+		StatusCode: 200,
+		DataType:   "application/json",
+		Data:       data,
+	}
+
+	return res, nil
+}
+
 // processV1MessagesDraftDecisionPost handles POST /v1/messages/draft-decision request
 func (h *listenHandler) processV1MessagesDraftDecisionPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{

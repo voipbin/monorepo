@@ -6359,6 +6359,7 @@ func Test_getPipecatcallMessages_TwoFetch(t *testing.T) {
 		message.FieldAIcallID: c.ID,
 		message.FieldRole:     commondatabasehandler.NotEq{Value: message.RoleSystem},
 		message.FieldOrigin:   commondatabasehandler.NotEq{Value: message.OriginListenInternal},
+		message.FieldDeleted:  false,
 	}).Return([]*message.Message{
 		{Role: message.RoleAssistant, Content: "answer"},
 		{Role: message.RoleUser, Content: "question"},
@@ -6448,13 +6449,12 @@ func (m activeAIIDOptionMatcher) String() string {
 //
 // Pinned through a helper rather than gomock.Any() because the filter map IS
 // the idle rule: dropping FieldRole would age the thread off ANY row (including
-// the assistant's own proactive notes), and dropping FieldDeleted would let a
-// deleted question keep a dead session alive forever.
+// the assistant's own proactive notes), and filtering on FieldDeleted would age
+// a live thread because one question was deleted.
 func insightSessionUserRowFilters(aicallID uuid.UUID) map[message.Field]any {
 	return map[message.Field]any{
 		message.FieldAIcallID: aicallID,
 		message.FieldRole:     message.RoleUser,
-		message.FieldDeleted:  false,
 	}
 }
 
@@ -6463,5 +6463,6 @@ func pipecatRestMessageFilters(aicallID uuid.UUID) map[message.Field]any {
 		message.FieldAIcallID: aicallID,
 		message.FieldRole:     commondatabasehandler.NotEq{Value: message.RoleSystem},
 		message.FieldOrigin:   commondatabasehandler.NotEq{Value: message.OriginListenInternal},
+		message.FieldDeleted:  false,
 	}
 }

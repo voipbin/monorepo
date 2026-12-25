@@ -360,7 +360,6 @@ func Test_EventPMPipelineError_foreignPipecatcall(t *testing.T) {
 				m.db.EXPECT().MessageList(gomock.Any(), uint64(50), "", map[message.Field]any{
 					message.FieldAIcallID: testPEAicallID,
 					message.FieldRole:     message.RoleNotification,
-					message.FieldDeleted:  false,
 				}).Return(tt.listRes, tt.listErr)
 			} else {
 				m.db.EXPECT().MessageList(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(0)
@@ -456,7 +455,6 @@ func Test_EventPMPipelineError_unrecognizedCategoryDedup(t *testing.T) {
 			m.db.EXPECT().MessageList(gomock.Any(), uint64(50), "", map[message.Field]any{
 				message.FieldAIcallID: testPEAicallID,
 				message.FieldRole:     message.RoleNotification,
-				message.FieldDeleted:  false,
 			}).Return([]*message.Message{noticeRow(t, pmmessage.ErrorCategoryUnknown, now.Add(-1*time.Minute))}, nil)
 			m.expectNoCreate()
 

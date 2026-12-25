@@ -754,6 +754,21 @@ func (mr *MockDBHandlerMockRecorder) MessageGet(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageGet", reflect.TypeOf((*MockDBHandler)(nil).MessageGet), ctx, id)
 }
 
+// MessageGetSkipCache mocks base method.
+func (m *MockDBHandler) MessageGetSkipCache(ctx context.Context, id uuid.UUID) (*message.Message, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "MessageGetSkipCache", ctx, id)
+	ret0, _ := ret[0].(*message.Message)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// MessageGetSkipCache indicates an expected call of MessageGetSkipCache.
+func (mr *MockDBHandlerMockRecorder) MessageGetSkipCache(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "MessageGetSkipCache", reflect.TypeOf((*MockDBHandler)(nil).MessageGetSkipCache), ctx, id)
+}
+
 // MessageList mocks base method.
 func (m *MockDBHandler) MessageList(ctx context.Context, size uint64, token string, filters map[message.Field]any) ([]*message.Message, error) {
 	m.ctrl.T.Helper()
