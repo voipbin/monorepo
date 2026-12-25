@@ -244,7 +244,7 @@ func Test_calls_backendError(t *testing.T) {
 			fn:      (*listenHandler).processV1CallsPost,
 			request: &sock.Request{URI: "/v1/calls", Data: []byte(`{"customer_id":"` + other.String() + `"}`)},
 			setup: func(m *callhandler.MockCallHandler) {
-				m.EXPECT().CreateCallsOutgoing(gomock.Any(), other, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), false, false, "", gomock.Any(), gomock.Any()).Return(nil, nil, errTestBackend)
+				m.EXPECT().CreateCallsOutgoing(gomock.Any(), other, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), false, false, "", gomock.Any(), gomock.Any(), 0).Return(nil, nil, errTestBackend)
 			},
 			expectStatus: 500,
 		},
@@ -253,7 +253,7 @@ func Test_calls_backendError(t *testing.T) {
 			fn:      (*listenHandler).processV1CallsIDPost,
 			request: &sock.Request{URI: uri, Data: []byte(`{"customer_id":"` + other.String() + `"}`)},
 			setup: func(m *callhandler.MockCallHandler) {
-				m.EXPECT().CreateCallOutgoing(gomock.Any(), id, other, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), false, false, "", gomock.Any(), gomock.Any()).Return(nil, errTestBackend)
+				m.EXPECT().CreateCallOutgoing(gomock.Any(), id, other, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), false, false, "", gomock.Any(), gomock.Any(), 0).Return(nil, errTestBackend)
 			},
 			expectStatus: 500,
 		},

@@ -289,7 +289,7 @@ func newRetryScenario(t *testing.T, ctx context.Context) (*campaignHandler, *ret
 			return &campaigncall.Campaigncall{}, nil
 		}).AnyTimes()
 	m.req.EXPECT().CallV1CallCreateWithID(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-		gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(&cmcall.Call{}, nil).AnyTimes()
+		gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), 0).Return(&cmcall.Call{}, nil).AnyTimes()
 	m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, gomock.Any()).Return(nil).AnyTimes()
 
 	return h, s

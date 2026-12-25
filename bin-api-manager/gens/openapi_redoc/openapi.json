@@ -8115,6 +8115,11 @@
                       "campaign_id": "summer-2026",
                       "customer_name": "Jane Doe"
                     }
+                  },
+                  "dial_timeout": {
+                    "type": "integer",
+                    "description": "Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. It applies to every destination of the request.",
+                    "example": 30000
                   }
                 }
               }
@@ -14430,6 +14435,11 @@
                   },
                   "answer_method": {
                     "$ref": "#/components/schemas/CallManagerGroupcallAnswerMethod"
+                  },
+                  "dial_timeout": {
+                    "type": "integer",
+                    "description": "Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. With the linear ring method it applies to each destination in turn.",
+                    "example": 30000
                   }
                 },
                 "required": [
@@ -16446,7 +16456,7 @@
                   },
                   "dial_timeout": {
                     "type": "integer",
-                    "description": "The new dial timeout in seconds. Omit to leave unchanged."
+                    "description": "The new ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000. Omit to leave unchanged."
                   },
                   "try_interval": {
                     "type": "integer",
@@ -16743,7 +16753,7 @@
                   },
                   "dial_timeout": {
                     "type": "integer",
-                    "description": "The dial timeout in seconds."
+                    "description": "Ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000."
                   },
                   "try_interval": {
                     "type": "integer",
@@ -30519,7 +30529,7 @@
           },
           "dial_timeout": {
             "type": "integer",
-            "description": "Dial timeout in milliseconds.",
+            "description": "Ring timeout of each call of a call type campaign, in milliseconds. 0 uses the default of 60000.",
             "example": 30000
           },
           "try_interval": {

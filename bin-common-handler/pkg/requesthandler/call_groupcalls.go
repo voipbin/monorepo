@@ -32,6 +32,7 @@ func (r *requestHandler) CallV1GroupcallCreate(
 	answerMethod cmgroupcall.AnswerMethod,
 	anonymous string,
 	variables map[string]string,
+	dialTimeout int,
 ) (*cmgroupcall.Groupcall, error) {
 	uri := "/v1/groupcalls"
 
@@ -47,6 +48,7 @@ func (r *requestHandler) CallV1GroupcallCreate(
 		AnswerMethod:      answerMethod,
 		Anonymous:         anonymous,
 		Variables:         variables,
+		DialTimeout:       dialTimeout,
 	}
 
 	m, err := json.Marshal(reqData)

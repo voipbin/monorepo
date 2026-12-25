@@ -42,6 +42,7 @@ type GroupcallHandler interface {
 		answerMethod groupcall.AnswerMethod,
 		anonymous string,
 		variables map[string]string,
+		dialTimeout int,
 	) (*groupcall.Groupcall, error)
 	AnswerCall(ctx context.Context, groupcallID uuid.UUID, answerCallID uuid.UUID) error
 	AnswerGroupcall(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID) (*groupcall.Groupcall, error)

@@ -57,6 +57,7 @@ func Test_CreateCallOutgoing_TypeSIP(t *testing.T) {
 		destination    commonaddress.Address
 		earlyExecution bool
 		connect        bool
+		dialTimeout    int
 
 		responseActiveflow  *fmactiveflow.Activeflow
 		responseAgent       *amagent.Agent
@@ -158,6 +159,99 @@ func Test_CreateCallOutgoing_TypeSIP(t *testing.T) {
 				"PJSIP_HEADER(add," + common.SIPHeaderSDPTransport + ")": "RTP/AVP",
 			},
 		},
+		{
+			name: "with dial timeout",
+
+			dialTimeout: 30500,
+
+			id:           uuid.FromStringOrNil("f1afa9ce-ecb2-11ea-ab94-a768ab787da0"),
+			customerID:   uuid.FromStringOrNil("5999f628-7f44-11ec-801f-173217f33e3f"),
+			flowID:       uuid.FromStringOrNil("fd5b3234-ecb2-11ea-8f23-4369cba01ddb"),
+			activeflowID: uuid.FromStringOrNil("679f0eb2-8c21-41a6-876d-9d778b1b0167"),
+			masterCallID: uuid.FromStringOrNil("5935ff8a-8c8f-11ec-b26a-3fee169eaf45"),
+			source: commonaddress.Address{
+				Type:       commonaddress.TypeSIP,
+				Target:     "testsrc@test.com",
+				TargetName: "test",
+			},
+			destination: commonaddress.Address{
+				Type:       commonaddress.TypeSIP,
+				Target:     "testoutgoing@test.com",
+				TargetName: "test target",
+			},
+			earlyExecution: true,
+			connect:        true,
+
+			responseActiveflow: &fmactiveflow.Activeflow{
+				CurrentAction: fmaction.Action{
+					ID: fmaction.IDStart,
+				},
+			},
+			responseAgent: &amagent.Agent{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("1aa075dc-2bfe-11ef-9203-37278cb94d16"),
+					CustomerID: uuid.FromStringOrNil("5999f628-7f44-11ec-801f-173217f33e3f"),
+				},
+			},
+			responseUUIDChannel: uuid.FromStringOrNil("80d67b3a-5f3b-11ed-a709-0f2943ef0184"),
+
+			expectDialrouteTarget: "",
+			expectCall: &call.Call{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("f1afa9ce-ecb2-11ea-ab94-a768ab787da0"),
+					CustomerID: uuid.FromStringOrNil("5999f628-7f44-11ec-801f-173217f33e3f"),
+				},
+				Owner: commonidentity.Owner{
+					OwnerType: commonidentity.OwnerTypeAgent,
+					OwnerID:   uuid.FromStringOrNil("1aa075dc-2bfe-11ef-9203-37278cb94d16"),
+				},
+				ChannelID: "80d67b3a-5f3b-11ed-a709-0f2943ef0184",
+				FlowID:    uuid.FromStringOrNil("fd5b3234-ecb2-11ea-8f23-4369cba01ddb"),
+				Type:      call.TypeFlow,
+
+				ChainedCallIDs:   []uuid.UUID{},
+				RecordingIDs:     []uuid.UUID{},
+				ExternalMediaIDs: []uuid.UUID{},
+
+				Status:      call.StatusDialing,
+				Direction:   call.DirectionOutgoing,
+				GroupcallID: uuid.Nil,
+				Source: commonaddress.Address{
+					Type:       commonaddress.TypeSIP,
+					Target:     "testsrc@test.com",
+					TargetName: "test",
+				},
+				Destination: commonaddress.Address{
+					Type:       commonaddress.TypeSIP,
+					Target:     "testoutgoing@test.com",
+					TargetName: "test target",
+				},
+				Data: map[call.DataType]string{
+					call.DataTypeEarlyExecution:            "true",
+					call.DataTypeExecuteNextMasterOnHangup: "true",
+					call.DataTypeAnonymous:                 "false",
+					call.DataTypeDialTimeout:               "30500",
+				},
+				Action: fmaction.Action{
+					ID: fmaction.IDStart,
+				},
+
+				Dialroutes: []rmroute.Route{},
+
+				TMCreate:      testhelper.TimePtr("2021-02-19T06:32:14.621Z"),
+				TMUpdate:      nil,
+				TMRinging:     nil,
+				TMProgressing: nil,
+				TMHangup:      nil,
+			},
+			expectArgs:        "context_type=call,context=call-out,call_id=f1afa9ce-ecb2-11ea-ab94-a768ab787da0,transport=udp,direction=outgoing,dial_timeout=30500",
+			expectEndpointDst: "pjsip/call-out/sip:testoutgoing@test.com",
+			expectVariables: map[string]string{
+				"CALLERID(name)": "test",
+				"CALLERID(num)":  "testsrc@test.com",
+				"PJSIP_HEADER(add," + common.SIPHeaderSDPTransport + ")": "RTP/AVP",
+			},
+		},
 	}
 
 	for _, tt := range tests {
@@ -217,7 +311,7 @@ func Test_CreateCallOutgoing_TypeSIP(t *testing.T) {
 
 			mockChannel.EXPECT().StartChannel(ctx, requesthandler.AsteriskIDCall, gomock.Any(), tt.expectArgs, tt.expectEndpointDst, "", "", "", tt.expectVariables).Return(&channel.Channel{}, nil)
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", nil, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", nil, nil, tt.dialTimeout)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -392,7 +486,7 @@ func Test_CreateCallOutgoing_Metadata(t *testing.T) {
 
 			mockChannel.EXPECT().StartChannel(ctx, requesthandler.AsteriskIDCall, gomock.Any(), gomock.Any(), gomock.Any(), "", "", "", gomock.Any()).Return(&channel.Channel{}, nil)
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", tt.metadata, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", tt.metadata, nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -563,7 +657,7 @@ func Test_CreateCallOutgoing_ProviderDiagnosis_SkipBalance(t *testing.T) {
 
 			mockChannel.EXPECT().StartChannel(ctx, requesthandler.AsteriskIDCall, gomock.Any(), gomock.Any(), gomock.Any(), "", "", "", gomock.Any()).Return(&channel.Channel{}, nil)
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", tt.metadata, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", tt.metadata, nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -824,7 +918,7 @@ func Test_CreateCallOutgoing_RTPDebug(t *testing.T) {
 
 			mockChannel.EXPECT().StartChannel(ctx, requesthandler.AsteriskIDCall, gomock.Any(), gomock.Any(), gomock.Any(), "", "", "", gomock.Any()).Return(&channel.Channel{}, nil)
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, false, true, "", tt.metadata, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, false, true, "", tt.metadata, nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -1054,7 +1148,7 @@ func Test_CreateCallOutgoing_TypeTel(t *testing.T) {
 
 			mockChannel.EXPECT().StartChannel(ctx, requesthandler.AsteriskIDCall, gomock.Any(), tt.expectArgs, tt.expectEndpointDst, "", "", "", tt.expectVariables).Return(&channel.Channel{}, nil)
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", nil, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", nil, nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -1152,7 +1246,7 @@ func Test_CreateCallOutgoing_TypeTel_OutboundConfigFetchError_FailClosed(t *test
 			// no further interactions: dialroutes, activeflow create, channel start, etc.
 			// must NOT be invoked. gomock will fail the test if any unexpected call lands.
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, false, false, "", nil, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, false, false, "", nil, nil, 0)
 
 			// fail-closed: must return (nil, error)
 			if res != nil {
@@ -1301,7 +1395,7 @@ func Test_CreateCallOutgoing_TypeSIP_OutboundConfigFetchError_FailClosed(t *test
 			// no further interactions: dialroutes, activeflow create, channel start, etc.
 			// must NOT be invoked. gomock will fail the test if any unexpected call lands.
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, false, false, "", nil, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, false, false, "", nil, nil, 0)
 
 			if res != nil {
 				t.Errorf("Wrong match. expect: nil call, got: %v", res)
@@ -1379,9 +1473,9 @@ func Test_createCallsOutgoingGroupcall_endpoint(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockGroupcall.EXPECT().Start(ctx, uuid.Nil, tt.customerID, tt.flowID, tt.source, []commonaddress.Address{*tt.destination}, tt.masterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any()).Return(tt.responseGroupcall, nil)
+			mockGroupcall.EXPECT().Start(ctx, uuid.Nil, tt.customerID, tt.flowID, tt.source, []commonaddress.Address{*tt.destination}, tt.masterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any(), 0).Return(tt.responseGroupcall, nil)
 
-			res, err := h.createCallsOutgoingGroupcall(ctx, tt.customerID, tt.flowID, tt.masterCallID, tt.source, tt.destination, "", nil)
+			res, err := h.createCallsOutgoingGroupcall(ctx, tt.customerID, tt.flowID, tt.masterCallID, tt.source, tt.destination, "", nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -1492,10 +1586,10 @@ func Test_CreateCallsOutgoing_groupcallStartFailure(t *testing.T) {
 
 			for i := range tt.destinations {
 				mockGroupcall.EXPECT().IsGroupcallTypeAddress(&tt.destinations[i]).Return(true).AnyTimes()
-				mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), []commonaddress.Address{tt.destinations[i]}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any()).Return(nil, tt.startErrs[i])
+				mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), []commonaddress.Address{tt.destinations[i]}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any(), 0).Return(nil, tt.startErrs[i])
 			}
 
-			_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, tt.destinations, false, false, "", nil, nil)
+			_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, tt.destinations, false, false, "", nil, nil, 0)
 			if err == nil {
 				t.Fatalf("Wrong match. expect: error, got: ok")
 			}
@@ -1544,10 +1638,10 @@ func Test_CreateCallsOutgoing_groupcallPartialSuccess(t *testing.T) {
 	for i := range destinations {
 		mockGroupcall.EXPECT().IsGroupcallTypeAddress(&destinations[i]).Return(true).AnyTimes()
 	}
-	mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), []commonaddress.Address{destinations[0]}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any()).Return(nil, typedErr)
-	mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), []commonaddress.Address{destinations[1]}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any()).Return(responseGroupcall, nil)
+	mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), []commonaddress.Address{destinations[0]}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any(), 0).Return(nil, typedErr)
+	mockGroupcall.EXPECT().Start(ctx, uuid.Nil, customerID, uuid.Nil, gomock.Any(), []commonaddress.Address{destinations[1]}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any(), 0).Return(responseGroupcall, nil)
 
-	resCalls, resGroupcalls, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil)
+	resCalls, resGroupcalls, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil, 0)
 	if err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -1579,7 +1673,7 @@ func Test_CreateCallsOutgoing_sipFailure(t *testing.T) {
 		mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("5a1b8f64-7d0e-4d6c-9a52-0b1d3a4f6c11")).AnyTimes()
 		mockReq.EXPECT().CustomerV1CustomerGet(ctx, customerID).Return(nil, deeper)
 
-		_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil)
+		_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil, 0)
 		if err == nil {
 			t.Fatalf("Wrong match. expect: error, got: ok")
 		}
@@ -1609,7 +1703,7 @@ func Test_CreateCallsOutgoing_sipFailure(t *testing.T) {
 		mockReq.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(ctx, customerID, bmbilling.ReferenceTypeCall, gomock.Any(), 1).Return(true, nil)
 		mockOutboundConfig.EXPECT().GetByCustomerID(ctx, customerID).Return(nil, fmt.Errorf("db down"))
 
-		_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil)
+		_, _, err := h.CreateCallsOutgoing(ctx, customerID, uuid.Nil, uuid.Nil, source, destinations, false, false, "", nil, nil, 0)
 		assertTypedReason(t, err, cerrors.StatusUnavailable, call.ReasonOutboundConfigUnavailable)
 	})
 }
@@ -1676,9 +1770,9 @@ func Test_createCallsOutgoingGroupcall_agent(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockGroupcall.EXPECT().Start(ctx, uuid.Nil, tt.customerID, tt.flowID, tt.source, []commonaddress.Address{*tt.destination}, tt.masterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any()).Return(tt.responseGroupcall, nil)
+			mockGroupcall.EXPECT().Start(ctx, uuid.Nil, tt.customerID, tt.flowID, tt.source, []commonaddress.Address{*tt.destination}, tt.masterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", gomock.Any(), 0).Return(tt.responseGroupcall, nil)
 
-			res, err := h.createCallsOutgoingGroupcall(ctx, tt.customerID, tt.flowID, tt.masterCallID, tt.source, tt.destination, "", nil)
+			res, err := h.createCallsOutgoingGroupcall(ctx, tt.customerID, tt.flowID, tt.masterCallID, tt.source, tt.destination, "", nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -4024,7 +4118,7 @@ func Test_createChannelOutgoing_ProviderCodecs(t *testing.T) {
 				return &channel.Channel{}, nil
 			})
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", nil, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, tt.masterCallID, uuid.Nil, tt.source, tt.destination, tt.earlyExecution, tt.connect, "", nil, nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -4144,7 +4238,7 @@ func Test_CreateCallOutgoing_whitelistRejectedEvent(t *testing.T) {
 
 			mockNotify.EXPECT().PublishEvent(ctx, call.EventTypeCallOutboundWhitelistRejected, tt.expectEvent)
 
-			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, tt.source, tt.destination, false, false, "", nil, nil)
+			res, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, tt.source, tt.destination, false, false, "", nil, nil, 0)
 			if !stderrors.Is(err, outboundconfig.ErrDestinationNotWhitelisted) {
 				t.Errorf("Wrong match. expect: %v, got: %v", outboundconfig.ErrDestinationNotWhitelisted, err)
 			}
@@ -4392,7 +4486,7 @@ func Test_CreateCallOutgoing_OwnerInheritance(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableSetVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 			mockChannel.EXPECT().StartChannel(ctx, requesthandler.AsteriskIDCall, gomock.Any(), gomock.Any(), gomock.Any(), "", "", "", gomock.Any()).Return(&channel.Channel{}, nil)
 
-			_, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, uuid.Nil, tt.groupcallID, tt.source, tt.destination, false, false, "", nil, nil)
+			_, err := h.CreateCallOutgoing(ctx, tt.id, tt.customerID, tt.flowID, tt.activeflowID, uuid.Nil, tt.groupcallID, tt.source, tt.destination, false, false, "", nil, nil, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

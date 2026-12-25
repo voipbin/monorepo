@@ -610,6 +610,7 @@ type RequestHandler interface {
 		anonymous string,
 		metadata map[string]interface{},
 		variables map[string]string,
+		dialTimeout int,
 	) ([]*cmcall.Call, []*cmgroupcall.Groupcall, error)
 	CallV1CallCreateWithID(
 		ctx context.Context,
@@ -626,6 +627,7 @@ type RequestHandler interface {
 		anonymous string,
 		metadata map[string]interface{},
 		variables map[string]string,
+		dialTimeout int,
 	) (*cmcall.Call, error)
 	CallV1CallDelete(ctx context.Context, callID uuid.UUID) (*cmcall.Call, error)
 	CallV1CallGet(ctx context.Context, callID uuid.UUID) (*cmcall.Call, error)
@@ -750,6 +752,7 @@ type RequestHandler interface {
 		answerMethod cmgroupcall.AnswerMethod,
 		anonymous string,
 		variables map[string]string,
+		dialTimeout int,
 	) (*cmgroupcall.Groupcall, error)
 	CallV1GroupcallList(ctx context.Context, pageToken string, pageSize uint64, filters map[cmgroupcall.Field]any) ([]cmgroupcall.Groupcall, error)
 	CallV1GroupcallGet(ctx context.Context, groupcallID uuid.UUID) (*cmgroupcall.Groupcall, error)

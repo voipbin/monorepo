@@ -85,7 +85,12 @@ func (h *server) PostCalls(c *gin.Context) {
 		return
 	}
 
-	tmpCalls, tmpGroupcalls, err := h.serviceHandler.CallCreate(c.Request.Context(), a, flowID, actions, &source, destinations, anonymous, variables)
+	dialTimeout := 0
+	if req.DialTimeout != nil {
+		dialTimeout = *req.DialTimeout
+	}
+
+	tmpCalls, tmpGroupcalls, err := h.serviceHandler.CallCreate(c.Request.Context(), a, flowID, actions, &source, destinations, anonymous, variables, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create a call for outgoing. err; %v", err)
 		abortWithServiceError(c, err)

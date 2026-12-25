@@ -240,28 +240,22 @@ Call Rings But No Answer
 
 **Symptom:** Call reaches ``ringing`` status, then hangs up. The ``hangup_reason`` is ``noanswer`` or ``dialout``.
 
-**Understanding the difference:**
+**Understanding the reason:**
 
 .. code::
 
     "noanswer":
     +------------------------------------------+
-    | The destination phone rang until the     |
-    | destination's voicemail or timeout       |
-    | kicked in.                               |
-    |                                          |
-    | Duration: Typically 30-60 seconds        |
-    | Cause: Nobody picked up                  |
+    | Nobody answered before the ring time     |
+    | ended: your dial_timeout, or the         |
+    | destination's own timeout.               |
     +------------------------------------------+
 
     "dialout":
     +------------------------------------------+
-    | VoIPBin's dial timeout expired before    |
-    | the call was answered.                   |
-    |                                          |
-    | Duration: Your configured timeout        |
-    | Cause: Your timeout is shorter than      |
-    |        typical ring time                 |
+    | The call ended while dialing or ringing  |
+    | without a specific cause from the        |
+    | network.                                 |
     +------------------------------------------+
 
 **Fix for "noanswer":**
@@ -272,21 +266,18 @@ Call Rings But No Answer
     - Consider using AMD to detect voicemail and leave a message
     - Implement retry logic in your application
     - Use groupcall with multiple destinations for fallback
-
-**Fix for "dialout":**
-
-.. code::
-
-    Increase dial_timeout in your call request:
+    - If the call stops ringing too early, set a longer dial_timeout:
 
     POST /calls
     {
-      "dial_timeout": 45000,
+      "dial_timeout": 90000,
       "destinations": [...]
     }
 
-    Default timeout is 30000 ms (30 seconds).
-    Recommended: 45000-60000 ms for PSTN calls.
+``dial_timeout`` is in **milliseconds**. ``0`` or omitted uses the default of 60000 ms (60 seconds), otherwise the value
+must be between 5000 and 120000. A value outside of this range is rejected with ``400`` and the reason
+``INVALID_DIAL_TIMEOUT``. A value that is not a whole second is rounded up to the next second. If the call is retried on
+another route for another reason, the new attempt rings with the same value.
 
 Call Answers But No Audio
 -------------------------
@@ -702,16 +693,16 @@ Error Reference
     | normal         | Call completed successfully      | No action needed       |
     | failed         | Network/routing failure          | Check number, routes   |
     | busy           | Destination busy                 | Retry later            |
-    | noanswer       | No answer before timeout         | Leave voicemail        |
+    | noanswer       | No answer before timeout         | Check dial_timeout     |
     | cancel         | Caller cancelled                 | No action needed       |
-    | dialout        | VoIPBin timeout                  | Increase dial_timeout  |
+    | dialout        | No specific cause while dialing  | Retry, check number    |
     | timeout        | Max call duration exceeded       | Check timeout settings |
     | amd            | Answering machine detected       | Expected behavior      |
     +----------------+----------------------------------+------------------------+
 
 .. note:: **AI Implementation Hint**
 
-   The ``hangup_reason`` field is the most important diagnostic field. ``failed`` means the call never reached the phone network (check number format, provisioning, balance). ``noanswer`` and ``dialout`` both mean nobody picked up, but ``dialout`` is your timeout while ``noanswer`` is the destination's timeout. ``cancel`` means the originator hung up before the call was answered. ``amd`` means voicemail was detected and your AMD settings triggered a hangup.
+   The ``hangup_reason`` field is the most important diagnostic field. ``failed`` means the call never reached the phone network (check number format, provisioning, balance). ``noanswer`` means nobody picked up before the ``dial_timeout`` or the destination's timeout. ``dialout`` means the call ended without a specific cause while dialing or ringing. ``cancel`` means the originator hung up before the call was answered. ``amd`` means voicemail was detected and your AMD settings triggered a hangup.
 
 **HTTP Error Codes:**
 

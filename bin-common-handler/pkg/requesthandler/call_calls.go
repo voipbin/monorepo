@@ -121,6 +121,7 @@ func (r *requestHandler) CallV1CallsCreate(
 	anonymous string,
 	metadata map[string]interface{},
 	variables map[string]string,
+	dialTimeout int,
 ) ([]*cmcall.Call, []*cmgroupcall.Groupcall, error) {
 	uri := "/v1/calls"
 
@@ -135,6 +136,7 @@ func (r *requestHandler) CallV1CallsCreate(
 		Anonymous:      anonymous,
 		Metadata:       metadata,
 		Variables:      variables,
+		DialTimeout:    dialTimeout,
 	})
 	if err != nil {
 		return nil, nil, err
@@ -171,6 +173,7 @@ func (r *requestHandler) CallV1CallCreateWithID(
 	anonymous string,
 	metadata map[string]interface{},
 	variables map[string]string,
+	dialTimeout int,
 ) (*cmcall.Call, error) {
 	uri := fmt.Sprintf("/v1/calls/%s", id.String())
 
@@ -187,6 +190,7 @@ func (r *requestHandler) CallV1CallCreateWithID(
 		Anonymous:      anonymous,
 		Metadata:       metadata,
 		Variables:      variables,
+		DialTimeout:    dialTimeout,
 	})
 	if err != nil {
 		return nil, err

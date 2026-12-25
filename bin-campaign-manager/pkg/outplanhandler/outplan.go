@@ -12,6 +12,7 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 
+	cmcall "monorepo/bin-call-manager/models/call"
 	"monorepo/bin-campaign-manager/models/outplan"
 	"monorepo/bin-campaign-manager/pkg/dbhandler"
 )
@@ -37,6 +38,11 @@ func (h *outplanHandler) Create(
 		"func":        "Create",
 		"customer_id": customerID,
 	})
+
+	if errTimeout := validateDialTimeout(dialTimeout); errTimeout != nil {
+		log.Infof("Rejecting the outplan. Invalid dial timeout. dial_timeout: %d", dialTimeout)
+		return nil, errTimeout
+	}
 
 	id := h.util.UUIDCreate()
 	t := &outplan.Outplan{
@@ -214,6 +220,11 @@ func (h *outplanHandler) UpdateDialInfo(
 		fields[outplan.FieldSource] = source
 	}
 	if dialTimeout != nil {
+		// only a given value is validated: an omitted field keeps the stored value, whatever it is.
+		if errTimeout := validateDialTimeout(*dialTimeout); errTimeout != nil {
+			log.Infof("Rejecting the outplan dial info. Invalid dial timeout. dial_timeout: %d", *dialTimeout)
+			return nil, errTimeout
+		}
 		fields[outplan.FieldDialTimeout] = *dialTimeout
 	}
 	if tryInterval != nil {
@@ -252,4 +263,13 @@ func (h *outplanHandler) UpdateDialInfo(
 	}
 
 	return res, nil
+}
+
+// validateDialTimeout returns a typed error if the given dial timeout(milliseconds) is not acceptable.
+func validateDialTimeout(dialTimeout int) error {
+	if cmcall.IsValidDialTimeout(dialTimeout) {
+		return nil
+	}
+
+	return cerrors.InvalidArgument(commonoutline.ServiceNameCampaignManager, cmcall.ReasonInvalidDialTimeout, cmcall.MessageInvalidDialTimeout)
 }

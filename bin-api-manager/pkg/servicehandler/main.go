@@ -226,7 +226,7 @@ type ServiceHandler interface {
 	BillingGet(ctx context.Context, a *auth.AuthIdentity, billingID uuid.UUID) (*bmbilling.WebhookMessage, error)
 
 	// call handlers
-	CallCreate(ctx context.Context, a *auth.AuthIdentity, flowID uuid.UUID, actions []fmaction.Action, source *commonaddress.Address, destinations []commonaddress.Address, anonymous string, variables map[string]string) ([]*cmcall.WebhookMessage, []*cmgroupcall.WebhookMessage, error)
+	CallCreate(ctx context.Context, a *auth.AuthIdentity, flowID uuid.UUID, actions []fmaction.Action, source *commonaddress.Address, destinations []commonaddress.Address, anonymous string, variables map[string]string, dialTimeout int) ([]*cmcall.WebhookMessage, []*cmgroupcall.WebhookMessage, error)
 	CallGet(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmcall.WebhookMessage, error)
 	CallList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*cmcall.WebhookMessage, error)
 	CallDelete(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmcall.WebhookMessage, error)
@@ -798,7 +798,7 @@ type ServiceHandler interface {
 	// grpupcall handlers
 	GroupcallList(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*cmgroupcall.WebhookMessage, error)
 	GroupcallGet(ctx context.Context, a *auth.AuthIdentity, groupcallID uuid.UUID) (*cmgroupcall.WebhookMessage, error)
-	GroupcallCreate(ctx context.Context, a *auth.AuthIdentity, source commonaddress.Address, destinations []commonaddress.Address, flowID uuid.UUID, actions []fmaction.Action, ringMethod cmgroupcall.RingMethod, answerMethod cmgroupcall.AnswerMethod) (*cmgroupcall.WebhookMessage, error)
+	GroupcallCreate(ctx context.Context, a *auth.AuthIdentity, source commonaddress.Address, destinations []commonaddress.Address, flowID uuid.UUID, actions []fmaction.Action, ringMethod cmgroupcall.RingMethod, answerMethod cmgroupcall.AnswerMethod, dialTimeout int) (*cmgroupcall.WebhookMessage, error)
 	GroupcallHangup(ctx context.Context, a *auth.AuthIdentity, groupcallID uuid.UUID) (*cmgroupcall.WebhookMessage, error)
 	GroupcallDelete(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID) (*cmgroupcall.WebhookMessage, error)
 

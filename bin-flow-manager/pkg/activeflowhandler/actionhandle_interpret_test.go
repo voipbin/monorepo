@@ -369,7 +369,7 @@ func Test_actionHandleConnect_interpretAborted(t *testing.T) {
 	mockReq.EXPECT().CallV1ConfbridgeCreate(ctx, af.CustomerID, af.ID, cmconfbridge.ReferenceTypeCall, af.ReferenceID, cmconfbridge.TypeConnect).Return(&cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: testInterpretConfbridgeID}}, nil)
 	mockReq.EXPECT().InterpretV1InterpretCreateForConfbridge(gomock.Any(), af.CustomerID, af.ID, testInterpretConfbridgeID, af.ReferenceID, originOpts, nil).Return([]*interpret.Interpret{{CallID: af.ReferenceID, Direction: interpret.DirectionBoth}}, nil)
 	mockReq.EXPECT().FlowV1FlowCreate(ctx, af.CustomerID, flow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flowResp, nil)
-	mockReq.EXPECT().CallV1CallsCreate(ctx, flowResp.CustomerID, flowResp.ID, af.ReferenceID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), nil, nil).Return(nil, nil, fmt.Errorf("could not create"))
+	mockReq.EXPECT().CallV1CallsCreate(ctx, flowResp.CustomerID, flowResp.ID, af.ReferenceID, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), nil, nil, 0).Return(nil, nil, fmt.Errorf("could not create"))
 	mockReq.EXPECT().InterpretV1InterpretStopByConfbridge(ctx, testInterpretConfbridgeID).Return([]*interpret.Interpret{{}}, nil)
 
 	if err := h.actionHandleConnect(ctx, af); err == nil {

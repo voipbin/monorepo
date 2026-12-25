@@ -351,7 +351,7 @@ func Test_resources_backendError(t *testing.T) {
 			fn:      (*listenHandler).processV1GroupcallsPost,
 			request: &sock.Request{URI: "/v1/groupcalls", Data: []byte(`{"customer_id":"` + testResID + `"}`)},
 			setup: func(m *resourceMocks) {
-				m.groupcall.EXPECT().Start(gomock.Any(), gomock.Any(), id, uuid.Nil, gomock.Any(), gomock.Any(), uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, errTestBackend)
+				m.groupcall.EXPECT().Start(gomock.Any(), gomock.Any(), id, uuid.Nil, gomock.Any(), gomock.Any(), uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), 0).Return(nil, errTestBackend)
 			},
 			expectStatus: 500,
 		},

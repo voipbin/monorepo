@@ -1985,7 +1985,9 @@ components:
           description: Source address for outbound calls.
         dial_timeout:
           type: integer
-          description: Dial timeout in milliseconds.
+          description: >-
+            Ring timeout of each call of a call type campaign, in milliseconds. 0
+            uses the default of 60000.
           example: 30000
         try_interval:
           type: integer

@@ -44,7 +44,7 @@ The diagram shows the sequence of events for a Group Call request in VoIPBin wit
 
 .. note:: **AI Implementation Hint**
 
-   With ``ring_all``, if no destination answers within the dial timeout, all calls will be hung up with ``hangup_reason: "dialout"``. Set an appropriate ``dial_timeout`` (default: 30000 ms) to allow enough ring time. For PSTN destinations, 45000-60000 ms is recommended.
+   With ``ring_all``, if no destination answers within the dial timeout, the calls end with ``hangup_reason: "noanswer"``. ``POST /groupcalls`` accepts an optional ``dial_timeout`` in **milliseconds**: ``0`` or omitted uses the default of 60000 ms, otherwise the value must be between 5000 and 120000. A value that is not a whole second is rounded up to the next second. The same value applies to every call of the groupcall, including the calls to agents, extensions and nested groupcalls.
 
 Linear
 ------
@@ -71,7 +71,7 @@ For example, you might use the linear method for a sales team to call potential 
 
 .. note:: **AI Implementation Hint**
 
-   With ``linear`` ring method, the total time to reach the last destination is the sum of all individual dial timeouts. For example, with 5 destinations and a 30-second timeout each, the last destination will not be tried until up to 150 seconds have elapsed. Plan your destination order and timeouts accordingly.
+   With ``linear`` ring method, the ``dial_timeout`` of the request applies to each destination in turn. The total time to reach the last destination is the sum of all individual dial timeouts. For example, with 5 destinations and a 30-second timeout each, the last destination will not be tried until up to 150 seconds have elapsed. Plan your destination order and timeouts accordingly.
 
 Unregistered extension destination
 ----------------------------------

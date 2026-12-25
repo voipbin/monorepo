@@ -183,7 +183,7 @@ func Test_CreateCallOutgoing_cov2b_sip(t *testing.T) {
 			}
 
 			res, err := h.CreateCallOutgoing(ctx, uuid.FromStringOrNil(cov2bCallID), uuid.FromStringOrNil(cov2bCustomerID), uuid.FromStringOrNil(cov2bFlowID), uuid.Nil, uuid.Nil, uuid.Nil,
-				commonaddress.Address{Type: commonaddress.TypeSIP, Target: "alice@example.com"}, tt.destination, false, false, "", nil, nil)
+				commonaddress.Address{Type: commonaddress.TypeSIP, Target: "alice@example.com"}, tt.destination, false, false, "", nil, nil, 0)
 			if err == nil || !strings.Contains(err.Error(), tt.expectErr) {
 				t.Errorf("Wrong error. expect: %q, got: %v", tt.expectErr, err)
 			}
@@ -253,7 +253,7 @@ func Test_CreateCallOutgoing_cov2b_sipContinues(t *testing.T) {
 
 			res, err := h.CreateCallOutgoing(ctx, uuid.FromStringOrNil(cov2bCallID), uuid.FromStringOrNil(cov2bCustomerID), uuid.FromStringOrNil(cov2bFlowID), uuid.Nil, st.masterCallID, uuid.Nil,
 				commonaddress.Address{Type: commonaddress.TypeSIP, Target: "alice@example.com"},
-				commonaddress.Address{Type: commonaddress.TypeSIP, Target: "bob@example.com"}, false, false, st.anonymous, nil, nil)
+				commonaddress.Address{Type: commonaddress.TypeSIP, Target: "bob@example.com"}, false, false, st.anonymous, nil, nil, 0)
 			if err != nil {
 				t.Fatalf("Wrong error. got: %v", err)
 			}
@@ -306,7 +306,7 @@ func Test_CreateCallOutgoing_cov2b_telNoValidSource(t *testing.T) {
 
 			res, err := h.CreateCallOutgoing(ctx, callID, customerID, flowID, uuid.Nil, uuid.Nil, uuid.Nil,
 				commonaddress.Address{Type: commonaddress.TypeTel, Target: "not-e164"},
-				commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821055550001"}, false, false, "", nil, nil)
+				commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821055550001"}, false, false, "", nil, nil, 0)
 			if err == nil || !strings.Contains(err.Error(), "SOURCE_NOT_OWNED") {
 				t.Errorf("Wrong error. got: %v", err)
 			}
@@ -333,7 +333,7 @@ func Test_CreateCallOutgoing_cov2b_telDialrouteListError(t *testing.T) {
 
 	res, err := h.CreateCallOutgoing(ctx, uuid.FromStringOrNil(cov2bCallID), customerID, uuid.FromStringOrNil(cov2bFlowID), uuid.Nil, uuid.Nil, uuid.Nil,
 		commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821055550002"},
-		commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821055550001"}, false, false, "", nil, nil)
+		commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821055550001"}, false, false, "", nil, nil, 0)
 	if err == nil || !strings.Contains(err.Error(), "could not get the dialroutes") {
 		t.Errorf("Wrong error. got: %v", err)
 	}
@@ -361,7 +361,7 @@ func Test_CreateCallsOutgoing_cov2b(t *testing.T) {
 	calls, groupcalls, err := h.CreateCallsOutgoing(ctx, uuid.FromStringOrNil(cov2bCustomerID), uuid.FromStringOrNil(cov2bFlowID), uuid.Nil,
 		commonaddress.Address{Type: commonaddress.TypeSIP, Target: "alice@example.com"},
 		[]commonaddress.Address{{Type: commonaddress.TypeSIP, Target: "bob@example.com"}, unsupported},
-		false, false, "", nil, nil)
+		false, false, "", nil, nil, 0)
 	if err != nil {
 		t.Fatalf("Wrong error. got: %v", err)
 	}
@@ -382,7 +382,7 @@ func Test_CreateCallsOutgoing_cov2b_allUnsupported(t *testing.T) {
 	calls, groupcalls, err := h.CreateCallsOutgoing(ctx, uuid.FromStringOrNil(cov2bCustomerID), uuid.FromStringOrNil(cov2bFlowID), uuid.Nil,
 		commonaddress.Address{Type: commonaddress.TypeSIP, Target: "alice@example.com"},
 		[]commonaddress.Address{{Type: commonaddress.TypeNone, Target: "x"}},
-		false, false, "", nil, nil)
+		false, false, "", nil, nil, 0)
 	if err == nil || !strings.Contains(err.Error(), "all destinations failed") {
 		t.Errorf("Wrong error. got: %v", err)
 	}
@@ -680,7 +680,7 @@ func Test_CreateCallOutgoing_cov2b_inactiveCustomer(t *testing.T) {
 
 	res, err := h.CreateCallOutgoing(ctx, uuid.FromStringOrNil(cov2bCallID), customerID, uuid.FromStringOrNil(cov2bFlowID), uuid.Nil, uuid.Nil, uuid.Nil,
 		commonaddress.Address{Type: commonaddress.TypeSIP, Target: "alice@example.com"},
-		commonaddress.Address{Type: commonaddress.TypeSIP, Target: "bob@example.com"}, false, false, "", nil, nil)
+		commonaddress.Address{Type: commonaddress.TypeSIP, Target: "bob@example.com"}, false, false, "", nil, nil, 0)
 	if err == nil || !strings.Contains(err.Error(), "not active") || res != nil {
 		t.Errorf("Wrong match. res: %v, err: %v", res, err)
 	}

@@ -420,7 +420,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
 				m.req.EXPECT().CallV1ConfbridgeCreate(ctx, af.CustomerID, af.ID, cmconfbridge.ReferenceTypeCall, af.ReferenceID, cmconfbridge.TypeConnect).Return(&cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: depConfbridgeID}}, nil)
 				m.req.EXPECT().FlowV1FlowCreate(ctx, af.CustomerID, flow.TypeFlow, "tmp", "tmp flow for action connect", gomock.Any(), uuid.Nil, false).Return(&flow.Flow{Identity: commonidentity.Identity{ID: depFlowID, CustomerID: af.CustomerID}}, nil)
-				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, "", nil, nil).Return(nil, nil, errDepInjected)
+				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, "", nil, nil, 0).Return(nil, nil, errDepInjected)
 			},
 			expectCause: errDepInjected,
 		},
@@ -433,7 +433,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
 				m.req.EXPECT().CallV1ConfbridgeCreate(ctx, af.CustomerID, af.ID, cmconfbridge.ReferenceTypeCall, af.ReferenceID, cmconfbridge.TypeConnect).Return(&cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: depConfbridgeID}}, nil)
 				m.req.EXPECT().FlowV1FlowCreate(ctx, af.CustomerID, flow.TypeFlow, "tmp", "tmp flow for action connect", gomock.Any(), uuid.Nil, false).Return(&flow.Flow{Identity: commonidentity.Identity{ID: depFlowID, CustomerID: af.CustomerID}}, nil)
-				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, "", nil, nil).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{}, nil)
+				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, "", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{}, nil)
 			},
 			expectMessage: "could not create any outgoing calls",
 		},
@@ -446,7 +446,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
 				m.req.EXPECT().CallV1ConfbridgeCreate(ctx, af.CustomerID, af.ID, cmconfbridge.ReferenceTypeCall, af.ReferenceID, cmconfbridge.TypeConnect).Return(&cmconfbridge.Confbridge{Identity: commonidentity.Identity{ID: depConfbridgeID}}, nil)
 				m.req.EXPECT().FlowV1FlowCreate(ctx, af.CustomerID, flow.TypeFlow, "tmp", "tmp flow for action connect", gomock.Any(), uuid.Nil, false).Return(&flow.Flow{Identity: commonidentity.Identity{ID: depFlowID, CustomerID: af.CustomerID}}, nil)
-				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, "", nil, nil).Return([]*cmcall.Call{{Identity: commonidentity.Identity{ID: depServiceID}}}, nil, nil)
+				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, af.ReferenceID, gomock.Any(), gomock.Any(), false, true, "", nil, nil, 0).Return([]*cmcall.Call{{Identity: commonidentity.Identity{ID: depServiceID}}}, nil, nil)
 				m.util.EXPECT().UUIDCreate().Return(depTargetActionID)
 				m.stack.EXPECT().PushStackByActions(af.StackMap, uuid.Nil, gomock.Any(), af.CurrentStackID, af.CurrentAction.ID).Return(nil, errDepInjected)
 			},
@@ -560,7 +560,7 @@ func Test_actionHandle_dependencyError(t *testing.T) {
 			option:     map[string]any{"flow_id": depFlowID.String()},
 			call:       func(h *activeflowHandler, af *activeflow.Activeflow) error { return h.actionHandleCall(ctx, af) },
 			setup: func(m *depMocks, af *activeflow.Activeflow) {
-				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, uuid.Nil, gomock.Any(), gomock.Any(), false, false, "", nil, nil).Return(nil, nil, errDepInjected)
+				m.req.EXPECT().CallV1CallsCreate(ctx, af.CustomerID, depFlowID, uuid.Nil, gomock.Any(), gomock.Any(), false, false, "", nil, nil, 0).Return(nil, nil, errDepInjected)
 			},
 			expectCause: errDepInjected,
 		},

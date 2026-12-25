@@ -924,6 +924,7 @@ func Test_StartCallHandle_Outgoing(t *testing.T) {
 		responseUUIDBridge uuid.UUID
 		responseBridge     *bridge.Bridge
 		expectCallID       uuid.UUID
+		expectDialTimeout  int
 	}{
 		{
 			name: "normal without early exeuction",
@@ -945,7 +946,8 @@ func Test_StartCallHandle_Outgoing(t *testing.T) {
 			responseBridge: &bridge.Bridge{
 				ID: "694c7770-5e60-11ed-8fe2-7f388186ee27",
 			},
-			expectCallID: uuid.FromStringOrNil("086c90e2-8b31-11eb-b3a0-4ba972148103"),
+			expectCallID:      uuid.FromStringOrNil("086c90e2-8b31-11eb-b3a0-4ba972148103"),
+			expectDialTimeout: 60,
 		},
 		{
 			name: "normal with early exeuction",
@@ -957,8 +959,9 @@ func Test_StartCallHandle_Outgoing(t *testing.T) {
 				DestinationNumber: "+123456789",
 				State:             ari.ChannelStateRing,
 				StasisData: map[channel.StasisDataType]string{
-					"context": string(channel.ContextCallOutgoing),
-					"call_id": "d4420dd7-0b31-4bc1-b933-9c0283b8e93d",
+					"context":      string(channel.ContextCallOutgoing),
+					"call_id":      "d4420dd7-0b31-4bc1-b933-9c0283b8e93d",
+					"dial_timeout": "30500",
 				},
 			},
 
@@ -966,7 +969,8 @@ func Test_StartCallHandle_Outgoing(t *testing.T) {
 			responseBridge: &bridge.Bridge{
 				ID: "694c7770-5e60-11ed-8fe2-7f388186ee27",
 			},
-			expectCallID: uuid.FromStringOrNil("d4420dd7-0b31-4bc1-b933-9c0283b8e93d"),
+			expectCallID:      uuid.FromStringOrNil("d4420dd7-0b31-4bc1-b933-9c0283b8e93d"),
+			expectDialTimeout: 31,
 		},
 	}
 
@@ -1000,7 +1004,7 @@ func Test_StartCallHandle_Outgoing(t *testing.T) {
 			mockBridge.EXPECT().Start(ctx, tt.channel.AsteriskID, tt.responseUUIDBridge.String(), gomock.Any(), []bridge.Type{bridge.TypeMixing, bridge.TypeVideoSFU}).Return(tt.responseBridge, nil)
 			mockBridge.EXPECT().ChannelJoin(ctx, tt.responseUUIDBridge.String(), tt.channel.ID, "", false, false).Return(nil)
 			mockDB.EXPECT().CallSetBridgeID(ctx, tt.expectCallID, gomock.Any()).Return(nil)
-			mockChannel.EXPECT().Dial(ctx, tt.channel.ID, tt.channel.ID, defaultDialTimeout).Return(nil)
+			mockChannel.EXPECT().Dial(ctx, tt.channel.ID, tt.channel.ID, tt.expectDialTimeout).Return(nil)
 
 			stagesBefore := stageSnapshot(t)
 			if err := h.Start(ctx, tt.channel); err != nil {

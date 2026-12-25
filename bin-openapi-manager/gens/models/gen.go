@@ -7151,7 +7151,7 @@ type CampaignManagerOutplan struct {
 	// Example: Default outbound dialing plan for campaigns
 	Detail *string `json:"detail,omitempty"`
 
-	// DialTimeout Dial timeout in milliseconds.
+	// DialTimeout Ring timeout of each call of a call type campaign, in milliseconds. 0 uses the default of 60000.
 	//
 	// Example: 30000
 	DialTimeout *int `json:"dial_timeout,omitempty"`
@@ -13211,6 +13211,11 @@ type PostCallsJSONBody struct {
 	Anonymous    *PostCallsJSONBodyAnonymous `json:"anonymous,omitempty"`
 	Destinations *[]CommonAddress            `json:"destinations,omitempty"`
 
+	// DialTimeout Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. It applies to every destination of the request.
+	//
+	// Example: 30000
+	DialTimeout *int `json:"dial_timeout,omitempty"`
+
 	// FlowId The flow to execute for this call. The flow ID returned from the POST /flows or GET /flows response. Provide either flow_id or actions. If both are supplied, flow_id takes precedence and actions is ignored.
 	//
 	// Example: f1a2b3c4-d5e6-7890-1234-567890abcdef
@@ -14179,6 +14184,11 @@ type PostGroupcallsJSONBody struct {
 	AnswerMethod CallManagerGroupcallAnswerMethod `json:"answer_method"`
 	Destinations []CommonAddress                  `json:"destinations"`
 
+	// DialTimeout Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. With the linear ring method it applies to each destination in turn.
+	//
+	// Example: 30000
+	DialTimeout *int `json:"dial_timeout,omitempty"`
+
 	// FlowId The flow to execute for the groupcall. Provide either flow_id or actions; if both are set, flow_id takes precedence and actions is ignored. The flow ID returned from the POST /flows or GET /flows response.
 	//
 	// Example: c1d2e3f4-a5b6-7890-cdef-1234567890ab
@@ -14565,7 +14575,7 @@ type PostOutplansJSONBody struct {
 	// Detail Additional details about the outplan.
 	Detail string `json:"detail"`
 
-	// DialTimeout The dial timeout in seconds.
+	// DialTimeout Ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000.
 	DialTimeout int `json:"dial_timeout"`
 
 	// MaxTryCount0 Maximum retry count for destination 0.
@@ -14604,7 +14614,7 @@ type PutOutplansIdJSONBody struct {
 
 // PutOutplansIdDialInfoJSONBody defines parameters for PutOutplansIdDialInfo.
 type PutOutplansIdDialInfoJSONBody struct {
-	// DialTimeout The new dial timeout in seconds. Omit to leave unchanged.
+	// DialTimeout The new ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000. Omit to leave unchanged.
 	DialTimeout *int `json:"dial_timeout,omitempty"`
 
 	// MaxTryCount0 The new maximum retry count for destination 0. Omit to leave unchanged.

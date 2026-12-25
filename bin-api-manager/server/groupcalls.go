@@ -58,7 +58,12 @@ func (h *server) PostGroupcalls(c *gin.Context) {
 		}
 	}
 
-	res, err := h.serviceHandler.GroupcallCreate(c.Request.Context(), a, source, destinations, flowID, actions, cmgroupcall.RingMethod(req.RingMethod), cmgroupcall.AnswerMethod(req.AnswerMethod))
+	dialTimeout := 0
+	if req.DialTimeout != nil {
+		dialTimeout = *req.DialTimeout
+	}
+
+	res, err := h.serviceHandler.GroupcallCreate(c.Request.Context(), a, source, destinations, flowID, actions, cmgroupcall.RingMethod(req.RingMethod), cmgroupcall.AnswerMethod(req.AnswerMethod), dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create a groupcall. err: %v", err)
 		abortWithServiceError(c, err)

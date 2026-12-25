@@ -230,24 +230,24 @@ func (mr *MockCallHandlerMockRecorder) ChainedCallIDRemove(ctx, id, chainedCallI
 }
 
 // CreateCallOutgoing mocks base method.
-func (m *MockCallHandler) CreateCallOutgoing(ctx context.Context, id, customerID, flowID, activeflowID, masterCallID, groupcallID uuid.UUID, source, destination address.Address, earlyExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string) (*call.Call, error) {
+func (m *MockCallHandler) CreateCallOutgoing(ctx context.Context, id, customerID, flowID, activeflowID, masterCallID, groupcallID uuid.UUID, source, destination address.Address, earlyExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string, dialTimeout int) (*call.Call, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateCallOutgoing", ctx, id, customerID, flowID, activeflowID, masterCallID, groupcallID, source, destination, earlyExecution, connect, anonymous, metadata, variables)
+	ret := m.ctrl.Call(m, "CreateCallOutgoing", ctx, id, customerID, flowID, activeflowID, masterCallID, groupcallID, source, destination, earlyExecution, connect, anonymous, metadata, variables, dialTimeout)
 	ret0, _ := ret[0].(*call.Call)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CreateCallOutgoing indicates an expected call of CreateCallOutgoing.
-func (mr *MockCallHandlerMockRecorder) CreateCallOutgoing(ctx, id, customerID, flowID, activeflowID, masterCallID, groupcallID, source, destination, earlyExecution, connect, anonymous, metadata, variables any) *gomock.Call {
+func (mr *MockCallHandlerMockRecorder) CreateCallOutgoing(ctx, id, customerID, flowID, activeflowID, masterCallID, groupcallID, source, destination, earlyExecution, connect, anonymous, metadata, variables, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateCallOutgoing", reflect.TypeOf((*MockCallHandler)(nil).CreateCallOutgoing), ctx, id, customerID, flowID, activeflowID, masterCallID, groupcallID, source, destination, earlyExecution, connect, anonymous, metadata, variables)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateCallOutgoing", reflect.TypeOf((*MockCallHandler)(nil).CreateCallOutgoing), ctx, id, customerID, flowID, activeflowID, masterCallID, groupcallID, source, destination, earlyExecution, connect, anonymous, metadata, variables, dialTimeout)
 }
 
 // CreateCallsOutgoing mocks base method.
-func (m *MockCallHandler) CreateCallsOutgoing(ctx context.Context, customerID, flowID, masterCallID uuid.UUID, source address.Address, destinations []address.Address, earlyExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string) ([]*call.Call, []*groupcall.Groupcall, error) {
+func (m *MockCallHandler) CreateCallsOutgoing(ctx context.Context, customerID, flowID, masterCallID uuid.UUID, source address.Address, destinations []address.Address, earlyExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string, dialTimeout int) ([]*call.Call, []*groupcall.Groupcall, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CreateCallsOutgoing", ctx, customerID, flowID, masterCallID, source, destinations, earlyExecution, connect, anonymous, metadata, variables)
+	ret := m.ctrl.Call(m, "CreateCallsOutgoing", ctx, customerID, flowID, masterCallID, source, destinations, earlyExecution, connect, anonymous, metadata, variables, dialTimeout)
 	ret0, _ := ret[0].([]*call.Call)
 	ret1, _ := ret[1].([]*groupcall.Groupcall)
 	ret2, _ := ret[2].(error)
@@ -255,9 +255,9 @@ func (m *MockCallHandler) CreateCallsOutgoing(ctx context.Context, customerID, f
 }
 
 // CreateCallsOutgoing indicates an expected call of CreateCallsOutgoing.
-func (mr *MockCallHandlerMockRecorder) CreateCallsOutgoing(ctx, customerID, flowID, masterCallID, source, destinations, earlyExecution, connect, anonymous, metadata, variables any) *gomock.Call {
+func (mr *MockCallHandlerMockRecorder) CreateCallsOutgoing(ctx, customerID, flowID, masterCallID, source, destinations, earlyExecution, connect, anonymous, metadata, variables, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateCallsOutgoing", reflect.TypeOf((*MockCallHandler)(nil).CreateCallsOutgoing), ctx, customerID, flowID, masterCallID, source, destinations, earlyExecution, connect, anonymous, metadata, variables)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateCallsOutgoing", reflect.TypeOf((*MockCallHandler)(nil).CreateCallsOutgoing), ctx, customerID, flowID, masterCallID, source, destinations, earlyExecution, connect, anonymous, metadata, variables, dialTimeout)
 }
 
 // Delete mocks base method.

@@ -210,6 +210,9 @@ const (
 	StasisDataTypeReferenceType   StasisDataType = "reference_type"    // given channel's reference type
 	StasisDataTypeReferenceID     StasisDataType = "reference_id"      // given channel's reference id
 
+	// dial timeout override of an outgoing dial in milliseconds. Absent means the default.
+	StasisDataTypeDialTimeout StasisDataType = "dial_timeout"
+
 	// call recovery
 	StasisDataTypeRecoveryChannelID StasisDataType = "recovery_channel_id" // channel id the recovery channel takes over from
 
