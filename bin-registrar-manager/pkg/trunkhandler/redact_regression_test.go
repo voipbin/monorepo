@@ -68,7 +68,7 @@ func Test_Update_neverLogsPlaintextPassword(t *testing.T) {
 	mockDBBin.EXPECT().TrunkUpdate(ctx, id, fields).Return(nil)
 	mockDBBin.EXPECT().TrunkGet(ctx, id).Return(responseTrunk, nil)
 	mockDBBin.EXPECT().SIPAuthUpdate(ctx, id, gomock.Any()).Return(nil)
-	mockNotify.EXPECT().PublishEvent(ctx, trunk.EventTypeTrunkUpdated, responseTrunk)
+	mockNotify.EXPECT().PublishEvent(ctx, trunk.EventTypeTrunkUpdated, responseTrunk.WithoutPassword())
 
 	if _, err := h.Update(ctx, id, fields); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)

@@ -102,7 +102,7 @@ func Test_Create_neverLogsPlaintextPassword(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionCreate(ctx, gomock.Any()).Return(nil)
 	mockDBBin.EXPECT().ExtensionGet(ctx, extID).Return(responseExtension, nil)
 	mockDBBin.EXPECT().SIPAuthCreate(ctx, gomock.Any()).Return(nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionCreated, responseExtension)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionCreated, responseExtension.WithoutPassword())
 
 	if _, err := h.Create(ctx, customerID, "test name", "test detail", "ce4f2a40-6ec1-11eb-a84c-2bb788ac26e4", plaintextPassword); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
@@ -151,7 +151,7 @@ func Test_Update_neverLogsPlaintextPassword(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionUpdate(gomock.Any(), id, fields).Return(nil)
 	mockDBBin.EXPECT().ExtensionGet(gomock.Any(), id).Return(after, nil)
 	mockDBBin.EXPECT().SIPAuthUpdate(ctx, id, gomock.Any()).Return(nil)
-	mockNotify.EXPECT().PublishEvent(gomock.Any(), extension.EventTypeExtensionUpdated, after)
+	mockNotify.EXPECT().PublishEvent(gomock.Any(), extension.EventTypeExtensionUpdated, after.WithoutPassword())
 
 	if _, err := h.Update(ctx, id, fields); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)

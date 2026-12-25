@@ -147,7 +147,7 @@ func Test_reprovisionExtension_emptyIDs(t *testing.T) {
 	mockDBBin.EXPECT().ExtensionUpdate(ctx, ext.ID, gomock.Any()).Return(nil)
 	updated := testExtension(customerID, "1001", newRealm)
 	mockDBBin.EXPECT().ExtensionGet(ctx, ext.ID).Return(updated, nil)
-	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated).Times(1)
+	mockNotify.EXPECT().PublishEvent(ctx, extension.EventTypeExtensionUpdated, updated.WithoutPassword()).Times(1)
 
 	record, err := reprovisionExtension(ctx, mockDBAst, mockDBBin, mockNotify, ext, newRealm)
 	if err != nil {

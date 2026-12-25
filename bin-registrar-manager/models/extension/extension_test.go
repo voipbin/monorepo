@@ -1,6 +1,7 @@
 package extension
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
@@ -140,5 +141,20 @@ func TestExtension_GenerateSIPAuth(t *testing.T) {
 	}
 	if len(result.AllowedIPs) != 0 {
 		t.Errorf("GenerateSIPAuth().AllowedIPs length = %v, expected %v", len(result.AllowedIPs), 0)
+	}
+}
+
+func Test_Extension_WithoutPassword(t *testing.T) {
+	source := &Extension{Name: "test name", Username: "test username", Password: "dummy-password"}
+
+	res := source.WithoutPassword()
+
+	expect := *source
+	expect.Password = ""
+	if !reflect.DeepEqual(res, &expect) {
+		t.Errorf("Wrong match.\nexpect: %v\ngot: %v", &expect, res)
+	}
+	if source.Password != "dummy-password" {
+		t.Errorf("Wrong match. the receiver must keep its password, got: %q", source.Password)
 	}
 }

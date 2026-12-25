@@ -588,7 +588,7 @@ func reprovisionExtension(
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get the updated extension")
 	}
-	notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionUpdated, res)
+	notifyHandler.PublishEvent(ctx, extension.EventTypeExtensionUpdated, res.WithoutPassword())
 
 	return &extensionMigrationRecord{
 		ID:            ext.ID,

@@ -1,6 +1,7 @@
 package trunk
 
 import (
+	"reflect"
 	"testing"
 	"time"
 
@@ -131,5 +132,20 @@ func TestTrunk_GenerateSIPAuth(t *testing.T) {
 	}
 	if len(result.AllowedIPs) != 1 {
 		t.Errorf("GenerateSIPAuth().AllowedIPs length = %v, expected %v", len(result.AllowedIPs), 1)
+	}
+}
+
+func Test_Trunk_WithoutPassword(t *testing.T) {
+	source := &Trunk{Name: "test name", Username: "test username", Password: "dummy-password"}
+
+	res := source.WithoutPassword()
+
+	expect := *source
+	expect.Password = ""
+	if !reflect.DeepEqual(res, &expect) {
+		t.Errorf("Wrong match.\nexpect: %v\ngot: %v", &expect, res)
+	}
+	if source.Password != "dummy-password" {
+		t.Errorf("Wrong match. the receiver must keep its password, got: %q", source.Password)
 	}
 }
