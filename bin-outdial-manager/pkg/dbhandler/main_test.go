@@ -2,21 +2,83 @@ package dbhandler
 
 import (
 	"database/sql"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
-	commonaddress "monorepo/bin-common-handler/models/address"
-
-	_ "github.com/mattn/go-sqlite3"
+	sqlite3 "github.com/mattn/go-sqlite3"
 	"github.com/sirupsen/logrus"
 	"github.com/smotes/purse"
 )
 
 var dbTest *sql.DB = nil // database for test
 
+// sqliteTestDriver is sqlite3 with the JSON functions used by the available query.
+// The test build of sqlite has no JSON extension, and MariaDB/MySQL are the
+// authority for their semantics: these cover only the flat "$.target" path.
+const sqliteTestDriver = "sqlite3_outdial"
+
+func init() {
+	sql.Register(sqliteTestDriver, &sqlite3.SQLiteDriver{
+		ConnectHook: func(conn *sqlite3.SQLiteConn) error {
+			for name, fn := range map[string]any{
+				"json_extract": sqliteJSONExtract,
+				"json_type":    sqliteJSONType,
+				"json_unquote": sqliteJSONUnquote,
+			} {
+				if err := conn.RegisterFunc(name, fn, true); err != nil {
+					return err
+				}
+			}
+			return nil
+		},
+	})
+}
+
+// sqliteText returns the text of a sqlite function argument. A NULL is empty.
+func sqliteText(v any) string {
+	switch s := v.(type) {
+	case []byte:
+		return string(s)
+	case string:
+		return s
+	}
+	return ""
+}
+
+// sqliteJSONExtract returns the raw JSON of the "$.target" key, or nil if the document has no such key.
+func sqliteJSONExtract(doc any, _ string) []byte {
+	m := map[string]json.RawMessage{}
+	if err := json.Unmarshal([]byte(sqliteText(doc)), &m); err != nil {
+		return nil
+	}
+	return []byte(m["target"])
+}
+
+func sqliteJSONType(v any) string {
+	switch s := sqliteText(v); {
+	case s == "" || s == "null":
+		return "NULL"
+	case s[0] == '"':
+		return "STRING"
+	}
+	return "OTHER"
+}
+
+// sqliteJSONUnquote unquotes a JSON string. Like MariaDB and MySQL, it returns
+// the text of any other value as is, so a JSON null becomes "null".
+func sqliteJSONUnquote(v any) string {
+	s := sqliteText(v)
+	res := ""
+	if len(s) > 0 && s[0] == '"' && json.Unmarshal([]byte(s), &res) == nil {
+		return res
+	}
+	return s
+}
+
 func TestMain(m *testing.M) {
-	db, err := sql.Open("sqlite3", `file::memory:?cache=shared`)
+	db, err := sql.Open(sqliteTestDriver, `file::memory:?cache=shared`)
 	if err != nil {
 		logrus.Errorf("err: %v", err)
 	}
@@ -50,57 +112,6 @@ func TestMain(m *testing.M) {
 	}()
 
 	os.Exit(m.Run())
-}
-
-func Test_parseDestination(t *testing.T) {
-	tests := []struct {
-		name      string
-		jsonStr   string
-		expectErr bool
-		expectNil bool
-	}{
-		{
-			name:      "parse valid JSON",
-			jsonStr:   `{"type":"phone","target":"+12345678900"}`,
-			expectErr: false,
-			expectNil: false,
-		},
-		{
-			name:      "parse empty string",
-			jsonStr:   "",
-			expectErr: false,
-			expectNil: true,
-		},
-		{
-			name:      "parse invalid JSON",
-			jsonStr:   `{invalid json}`,
-			expectErr: true,
-			expectNil: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			var dest *commonaddress.Address
-			err := parseDestination(tt.jsonStr, &dest)
-
-			if tt.expectErr {
-				if err == nil {
-					t.Error("Expected error but got nil")
-				}
-			} else {
-				if err != nil {
-					t.Errorf("Expected no error but got: %v", err)
-				}
-				if tt.expectNil && dest != nil {
-					t.Error("Expected nil destination but got non-nil")
-				}
-				if !tt.expectNil && !tt.expectErr && tt.jsonStr != "" && dest == nil {
-					t.Error("Expected non-nil destination but got nil")
-				}
-			}
-		})
-	}
 }
 
 func Test_GetCurTime(t *testing.T) {

@@ -39,6 +39,36 @@ func Test_NewCampaigncallHandler(t *testing.T) {
 	}
 }
 
+// A handler built by the constructor must be able to create a campaigncall.
+func Test_NewCampaigncallHandler_Create(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockDB := dbhandler.NewMockDBHandler(mc)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+	h := NewCampaigncallHandler(mockDB, mockReq, mockNotify)
+
+	ctx := context.Background()
+	targetID := uuid.FromStringOrNil("5c1a0002-0000-4000-8000-000000000001")
+
+	var createdID uuid.UUID
+	mockDB.EXPECT().CampaigncallCreate(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, c *campaigncall.Campaigncall) error {
+		createdID = c.ID
+		return nil
+	})
+	mockDB.EXPECT().CampaigncallGet(ctx, gomock.Any()).Return(&campaigncall.Campaigncall{}, nil)
+	mockNotify.EXPECT().PublishWebhookEvent(ctx, gomock.Any(), campaigncall.EventTypeCampaigncallCreated, gomock.Any())
+	mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatusProgressing(ctx, targetID, 0).Return(&omoutdialtarget.OutdialTarget{}, nil)
+
+	if _, err := h.Create(ctx, uuid.Nil, uuid.Nil, uuid.Nil, uuid.Nil, targetID, uuid.Nil, uuid.Nil, uuid.Nil, campaigncall.ReferenceTypeCall, uuid.Nil, nil, nil, 0, 1); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if createdID == uuid.Nil {
+		t.Errorf("Wrong match. expect: a new campaigncall id, got: nil uuid")
+	}
+}
+
 func Test_Create_failures(t *testing.T) {
 	campaignTargetID := uuid.FromStringOrNil("5c1a0001-0000-4000-8000-000000000001")
 	newID := uuid.FromStringOrNil("5c1a0001-0000-4000-8000-000000000002")
@@ -84,6 +114,9 @@ func Test_Create_failures(t *testing.T) {
 				mockDB.EXPECT().CampaigncallGet(gomock.Any(), newID).Return(created, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, campaigncall.EventTypeCampaigncallCreated, created)
 				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatusProgressing(gomock.Any(), campaignTargetID, 0).Return(nil, errDB)
+
+				// Done reads the campaigncall for the outdial target id
+				mockDB.EXPECT().CampaigncallGet(gomock.Any(), newID).Return(created, nil)
 
 				// the failure closes the campaigncall with the fail result and resets the target
 				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(gomock.Any(), newID, campaigncall.StatusDone, campaigncall.ResultFail).Return(nil)
@@ -250,8 +283,10 @@ func Test_EventHandle_doneFailures(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, mockDB, _, _ := newErrorsTestHandler(mc)
+			h, mockDB, _, mockReq := newErrorsTestHandler(mc)
 
+			mockDB.EXPECT().CampaigncallGet(gomock.Any(), id).Return(&campaigncall.Campaigncall{}, nil)
+			mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(gomock.Any(), uuid.Nil, gomock.Any()).Return(&omoutdialtarget.OutdialTarget{}, nil)
 			mockDB.EXPECT().CampaigncallUpdateStatusAndResult(gomock.Any(), id, campaigncall.StatusDone, tt.expectResult).Return(errDB)
 
 			res, err := tt.fn(h)

@@ -21,7 +21,18 @@ func (h *campaigncallHandler) Done(ctx context.Context, id uuid.UUID, result cam
 	})
 	log.Debugf("Updating campaigncall status done. campagincall_id: %s, result: %s", id, result)
 
-	// update campaigncall to done
+	// get the campaigncall for the outdial target id
+	tmp, err := h.Get(ctx, id)
+	if err != nil {
+		log.Errorf("Could not get the campaigncall. err: %v", err)
+		return nil, err
+	}
+
+	// update the outdial target before the campaigncall is marked done. The campaign execution relies on this
+	// order: once it sees no ongoing campaigncall, every finished target is already updated.
+	errTarget := h.updateDialtargetStatus(ctx, tmp.OutdialTargetID, result)
+
+	// update campaigncall to done. this runs even if the target update failed.
 	cc, err := h.updateStatusDone(ctx, id, result)
 	if err != nil {
 		log.Errorf("Could not update the campaigncall status to done. err: %v", err)
@@ -29,23 +40,38 @@ func (h *campaigncallHandler) Done(ctx context.Context, id uuid.UUID, result cam
 	}
 	promCampaigncallDoneTotal.WithLabelValues(string(result)).Inc()
 
+	if errTarget != nil {
+		return nil, errTarget
+	}
+
+	return cc, nil
+}
+
+// updateDialtargetStatus updates the outdialtarget's status depends on the campaigncall result.
+func (h *campaigncallHandler) updateDialtargetStatus(ctx context.Context, outdialTargetID uuid.UUID, result campaigncall.Result) error {
+	log := logrus.WithFields(logrus.Fields{
+		"func":             "updateDialtargetStatus",
+		"outdialtarget_id": outdialTargetID,
+		"result":           result,
+	})
+
 	// calculate omoutdialtarget status
 	otStatus, err := calcDialtargetStatus(result)
 	if err != nil {
 		log.Errorf("Could not calculate the dialtarget status. err: %v", err)
-		return nil, err
+		return err
 	}
 	log.Debugf("Calculated dialtarget status. status: %s", otStatus)
 
 	// send request to update outdial target
-	ot, err := h.reqHandler.OutdialV1OutdialtargetUpdateStatus(ctx, cc.OutdialTargetID, otStatus)
+	ot, err := h.reqHandler.OutdialV1OutdialtargetUpdateStatus(ctx, outdialTargetID, otStatus)
 	if err != nil {
 		log.Errorf("Could not update the outdialtarget status correctly. status: %s, err: %v", otStatus, err)
-		return nil, err
+		return err
 	}
 	log.WithField("otdialtarget", ot).Debugf("Updated outdial target status. status: %s", otStatus)
 
-	return cc, nil
+	return nil
 }
 
 // Progressing updates the campaigncall status to progressing and update the outdialtarget's status depends on the result.

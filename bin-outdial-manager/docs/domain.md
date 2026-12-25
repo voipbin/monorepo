@@ -16,7 +16,7 @@ The top-level container for an outbound dialing campaign batch.
 | `data` | JSON | Custom data payload (arbitrary JSON) |
 | `tm_create` | timestamp | |
 | `tm_update` | timestamp | |
-| `tm_delete` | timestamp | Soft-delete; active = `9999-01-01` |
+| `tm_delete` | timestamp | Soft-delete; NULL while active |
 
 An outdial is a batch of targets. It belongs to a customer and optionally to a campaign.
 
@@ -36,7 +36,7 @@ An individual call target within an outdial. Supports up to 5 destination number
 | `status` | enum | `idle` / `processing` / `done` |
 | `tm_create` | timestamp | |
 | `tm_update` | timestamp | |
-| `tm_delete` | timestamp | Soft-delete sentinel |
+| `tm_delete` | timestamp | Soft-delete; NULL while active |
 
 ### OutdialTargetCall
 
@@ -62,8 +62,9 @@ A single call attempt record linked to an OutdialTarget.
    - `done` — all attempts exhausted or target manually completed
 
 3. **Available query**: `GET /v1/outdials/{id}/available?try_count_0=N&...&limit=N` returns targets whose per-destination try counts are below the given thresholds. Used exclusively by `bin-campaign-manager` to claim work.
+   A candidate is an `idle`, not deleted target with at least one destination slot that has a non-empty `target` and tries left. Slots without a `target` do not exist; new targets store them as SQL NULL. The parameters are read from the URL query.
 
-4. **Soft deletes**: `tm_delete` sentinel `9999-01-01 00:00:00.000000` marks active records. All active-record queries include this filter.
+4. **Soft deletes**: `tm_delete` is NULL for active records. List and available-target queries filter on it.
 
 5. **Custom data**: Both `Outdial.data` and `OutdialTarget.data` accept arbitrary JSON. The platform passes this data through to downstream call handlers, enabling per-target scripting or metadata.
 

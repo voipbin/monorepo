@@ -100,9 +100,8 @@ func errorCases() []errorCase {
 			},
 		},
 		{
-			name:      "outdials id available get",
-			request:   &sock.Request{URI: outdialURI + "/available", Method: sock.RequestMethodGet, DataType: "application/json", Data: []byte(`{}`)},
-			malformed: &sock.Request{URI: outdialURI + "/available", Method: sock.RequestMethodGet, DataType: "application/json", Data: []byte(`{broken`)},
+			name:    "outdials id available get",
+			request: &sock.Request{URI: outdialURI + "/available", Method: sock.RequestMethodGet, DataType: "application/json"},
 			expect: func(_ *outdialhandler.MockOutdialHandler, ot *outdialtargethandler.MockOutdialTargetHandler, err error) {
 				ot.EXPECT().GetAvailable(gomock.Any(), uuid.FromStringOrNil(testOutdialID), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, err)
 			},

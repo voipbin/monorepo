@@ -22,7 +22,6 @@ var availableColumns = []string{
 	"destination_0", "destination_1", "destination_2", "destination_3", "destination_4",
 	"try_count_0", "try_count_1", "try_count_2", "try_count_3", "try_count_4",
 	"tm_create", "tm_update", "tm_delete",
-	"des_0", "des_1", "des_2", "des_3", "des_4",
 }
 
 func Test_OutdialTargetGetAvailable_args(t *testing.T) {
@@ -76,8 +75,7 @@ func Test_OutdialTargetGetAvailable_mapping(t *testing.T) {
 			`{"type":"tel","target":"+15550100003"}`,
 			`{"type":"tel","target":"+15550100004"}`,
 			int64(10), int64(11), int64(12), int64(13), int64(14),
-			tmCreate, tmUpdate, tmDelete,
-			int64(1), int64(0), int64(1), int64(0), int64(1),
+			tmCreate.Format("2006-01-02 15:04:05.000000"), tmUpdate.Format("2006-01-02 15:04:05.000000"), tmDelete.Format("2006-01-02 15:04:05.000000"),
 		).
 		// nullable columns left NULL
 		AddRow(
@@ -85,7 +83,6 @@ func Test_OutdialTargetGetAvailable_mapping(t *testing.T) {
 			nil, nil, nil, nil, nil,
 			nil, nil, nil, nil, nil,
 			nil, nil, nil,
-			nil, nil, nil, nil, nil,
 		)
 
 	mock.ExpectPrepare(regexp.QuoteMeta(outdialTargetSelectAvailable)).
@@ -163,7 +160,6 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 		row = append(row, dests...)
 		row = append(row, int64(0), int64(0), int64(0), int64(0), int64(0))
 		row = append(row, nil, nil, nil)
-		row = append(row, int64(1), int64(1), int64(1), int64(1), int64(1))
 		return row
 	}
 
@@ -201,7 +197,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows([]string{"id"}).AddRow(outdialID.Bytes()))
 			},
-			"could not scan the row. outdialTargetGetFromRowForAvailable",
+			"could not scan the row. outdialTargetGetFromRow",
 		},
 		{
 			"invalid json in destination 0",
@@ -210,7 +206,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWith(0, "{broken")...))
 			},
-			"could not parse destination0",
+			"cannot unmarshal JSON",
 		},
 		{
 			"invalid json in destination 1",
@@ -219,7 +215,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWith(1, "{broken")...))
 			},
-			"could not parse destination1",
+			"cannot unmarshal JSON",
 		},
 		{
 			"invalid json in destination 2",
@@ -228,7 +224,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWith(2, "{broken")...))
 			},
-			"could not parse destination2",
+			"cannot unmarshal JSON",
 		},
 		{
 			"invalid json in destination 3",
@@ -237,7 +233,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWith(3, "{broken")...))
 			},
-			"could not parse destination3",
+			"cannot unmarshal JSON",
 		},
 		{
 			"invalid json in destination 4",
@@ -246,7 +242,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWith(4, "{broken")...))
 			},
-			"could not parse destination4",
+			"cannot unmarshal JSON",
 		},
 		{
 			"invalid id length",
@@ -255,16 +251,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWithIDs(0, good, []byte("abc"), outdialID.Bytes())...))
 			},
-			"could not parse id",
-		},
-		{
-			"empty id",
-			func(mock sqlmock.Sqlmock) {
-				mock.ExpectPrepare(regexp.QuoteMeta(outdialTargetSelectAvailable)).
-					ExpectQuery().
-					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWithIDs(0, good, []byte{}, outdialID.Bytes())...))
-			},
-			"could not parse id",
+			"cannot convert bytes to UUID",
 		},
 		{
 			"invalid outdial id length",
@@ -273,7 +260,7 @@ func Test_OutdialTargetGetAvailable_error(t *testing.T) {
 					ExpectQuery().
 					WillReturnRows(sqlmock.NewRows(availableColumns).AddRow(rowWithIDs(0, good, outdialID.Bytes(), []byte("abc"))...))
 			},
-			"could not parse outdial id",
+			"cannot convert bytes to UUID",
 		},
 	}
 

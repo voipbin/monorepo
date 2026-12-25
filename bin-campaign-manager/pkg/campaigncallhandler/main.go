@@ -104,6 +104,7 @@ func NewCampaigncallHandler(
 	notifyHandler notifyhandler.NotifyHandler,
 ) CampaigncallHandler {
 	h := &campaigncallHandler{
+		util:          utilhandler.NewUtilHandler(),
 		db:            db,
 		reqHandler:    reqHandler,
 		notifyHandler: notifyHandler,
