@@ -7,7 +7,7 @@
 | Embedding calls fail / timeout | GCP credential file missing/invalid, or Vertex AI quota exhausted | Verify `GOOGLE_APPLICATION_CREDENTIALS` points to a valid service account key file; verify `GCP_PROJECT_ID` and `GCP_REGION` |
 | "missing go.sum entry" at Docker build | `go mod tidy` not run after dependency change | Run full verification workflow |
 | pgvector extension missing | PostgreSQL instance provisioned without pgvector | Run `CREATE EXTENSION IF NOT EXISTS vector` on the database |
-| Query returns 0 chunks | RAG config has no indexed sources, or embedding dimension mismatch | Verify documents were successfully ingested; check chunk count in DB |
+| Query returns 0 chunks | The RAG has no live chunks (no indexed sources, or all deleted) | Verify documents were successfully ingested; count rows in `rag_chunks` for the `rag_id` with `tm_delete IS NULL` |
 | Source ingestion fails silently | Unsupported file format or corrupted file in GCS | Check `pkg/chunker` format detection; verify source file is readable |
 | RabbitMQ connection refused | RABBITMQ_ADDRESS misconfigured | Verify network policy and secret value in k8s |
 

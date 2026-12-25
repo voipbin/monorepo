@@ -19,6 +19,7 @@ A 768-dimension floating-point vector produced by Google Gemini `text-embedding-
 - **Customer isolation.** All RAG configurations and their documents are scoped to a `customer_id`. Queries only search within the customer's own knowledge base.
 - **Storage dependency.** Document source files are retrieved from `bin-storage-manager` before parsing. A valid file reference is required to add a source.
 - **top_k is per-RAG.** The number of chunks returned per query (`RAG_TOP_K`) defaults to 5 and can be tuned globally; per-RAG overrides may exist in the configuration.
+- **Exact chunk search.** A query compares every live chunk of the RAG with the query embedding and returns the nearest ones. It does not use the approximate HNSW index, which is shared by all RAGs and can drop results. Search time grows with the number of chunks in the RAG.
 - **No answer generation here.** This service returns ranked chunks only. The calling service (`bin-ai-manager`) is responsible for sending those chunks along with the original query to a language model.
 - **pgvector, not MySQL.** This service is the only one in the monorepo that uses PostgreSQL with the pgvector extension. Use `POSTGRESQL_DSN` (not `DATABASE_DSN`) in configuration.
 - **Chunker format detection.** The `pkg/chunker` selects the parser based on the document's MIME type or file extension. Adding a new document format requires a new parser implementation in `pkg/chunker`.

@@ -1,7 +1,6 @@
 package dbhandler
 
 import (
-	"strings"
 	"testing"
 	"time"
 
@@ -156,26 +155,6 @@ func Test_ChunkSoftDeleteByRagID_SQL(t *testing.T) {
 	}
 }
 
-func Test_ChunkSearchByRagID_QueryFormat(t *testing.T) {
-	expectedQuery := `SELECT id, document_id, rag_id, customer_id, chunk_index, text, section_title, token_count, tm_create,
-                     embedding <=> $1::vector AS distance
-              FROM rag_chunks
-              WHERE rag_id = $2 AND tm_delete IS NULL
-              ORDER BY embedding <=> $1::vector
-              LIMIT $3`
-
-	if !containsAll(expectedQuery, []string{
-		"<=> $1::vector",
-		"AS distance",
-		"rag_id = $2",
-		"tm_delete IS NULL",
-		"ORDER BY embedding <=> $1::vector",
-		"LIMIT $3",
-	}) {
-		t.Errorf("search query missing expected pgvector elements")
-	}
-}
-
 func Test_ChunkInsert_SQL(t *testing.T) {
 	embedding := []float32{0.1, 0.2, 0.3}
 	embStr := formatEmbedding(embedding)
@@ -214,14 +193,4 @@ func Test_ChunkInsert_SQL(t *testing.T) {
 	if embArg, ok := args[7].(string); !ok || embArg != "[0.1,0.2,0.3]" {
 		t.Errorf("embedding arg = %v, want %q", args[7], "[0.1,0.2,0.3]")
 	}
-}
-
-// containsAll checks if s contains all the given substrings.
-func containsAll(s string, substrings []string) bool {
-	for _, sub := range substrings {
-		if !strings.Contains(s, sub) {
-			return false
-		}
-	}
-	return true
 }
