@@ -15,6 +15,8 @@ This service has **no SubscribeHandler** and subscribes to no external events. A
 | `bin-manager.customer-manager.event` | `accesskey_updated` | Access key updated |
 | `bin-manager.customer-manager.event` | `accesskey_deleted` | Access key soft-deleted |
 
+The `customer_*` events are published through `publishCustomerEvent` and `publishCustomerCreatedEvent` (`pkg/customerhandler/publish_event.go`), which leave `webhook_secret` out of the payload. The secret is delivered by RPC only.
+
 ## Outbound RPC Calls (made during request processing)
 
 | Target Service | When | Purpose |

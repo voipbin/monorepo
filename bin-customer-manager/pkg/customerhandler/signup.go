@@ -111,10 +111,7 @@ func (h *customerHandler) Signup(
 	// Publish customer_created event with headless=true at signup time.
 	// This triggers downstream resource creation (billing, agent, storage).
 	// Must only be published here — billing-manager and storage-manager have no idempotency guards.
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerCreated, &customer.CustomerCreatedEvent{
-		Customer: res,
-		Headless: true,
-	})
+	h.publishCustomerCreatedEvent(ctx, res, true)
 
 	// Best-effort verification email: generate token, store in Redis, and send email.
 	// Failures here are non-fatal because the customer and access key are already committed

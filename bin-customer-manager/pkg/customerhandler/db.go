@@ -124,10 +124,7 @@ func (h *customerHandler) Create(
 	}
 
 	// notify
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerCreated, &customer.CustomerCreatedEvent{
-		Customer: res,
-		Headless: false,
-	})
+	h.publishCustomerCreatedEvent(ctx, res, false)
 
 	return res, nil
 }
@@ -154,7 +151,7 @@ func (h *customerHandler) dbDelete(ctx context.Context, id uuid.UUID) (*customer
 	}
 
 	// notify
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerDeleted, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerDeleted, res)
 
 	return res, nil
 }
@@ -227,7 +224,7 @@ func (h *customerHandler) UpdateBasicInfo(
 	}
 
 	// notify
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerUpdated, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerUpdated, res)
 
 	return res, nil
 }
@@ -257,7 +254,7 @@ func (h *customerHandler) UpdateBillingAccountID(ctx context.Context, id uuid.UU
 	}
 
 	// notify
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerUpdated, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerUpdated, res)
 
 	return res, nil
 }
@@ -287,7 +284,7 @@ func (h *customerHandler) UpdateMetadata(ctx context.Context, id uuid.UUID, meta
 	log.WithField("customer_id", res.ID).Debugf("Retrieved updated customer info. customer_id: %s", res.ID)
 
 	// notify
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerUpdated, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerUpdated, res)
 
 	return res, nil
 }

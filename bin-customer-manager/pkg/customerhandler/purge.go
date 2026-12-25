@@ -84,7 +84,7 @@ func (h *customerHandler) PurgeExpiredUnverified(ctx context.Context) (int, erro
 		res.Status = customer.StatusDeleted
 		res.TMDelete = ts
 		res.TMUpdate = ts
-		h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerDeleted, &res)
+		h.publishCustomerEvent(ctx, customer.EventTypeCustomerDeleted, &res)
 
 		log.Infof("Purged expired unverified customer. customer_id: %s", c.ID)
 		purged++

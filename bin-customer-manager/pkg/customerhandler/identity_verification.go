@@ -50,7 +50,7 @@ func (h *customerHandler) UpdateIdentityVerificationStatus(ctx context.Context, 
 	}
 	log.WithFields(logrus.Fields{"customer_id": res.ID, "identity_verification_status": res.IdentityVerificationStatus}).Debugf("Retrieved updated customer info. customer_id: %s", res.ID)
 
-	h.notifyHandler.PublishEvent(ctx, customer.EventTypeCustomerIdentityVerificationUpdated, res)
+	h.publishCustomerEvent(ctx, customer.EventTypeCustomerIdentityVerificationUpdated, res)
 
 	return res, nil
 }
