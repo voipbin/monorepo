@@ -130,7 +130,7 @@ done        The campaigncall has completed. For ``call``, the call has been hung
 
 Result
 ------
-The campaigncall's outcome. For ``call`` it is calculated from the hangup reason of the call. For ``flow`` it records that the flow ran to its end.
+The campaigncall's outcome. For ``call`` it is calculated from the hangup reason of the call. For ``flow`` it records whether the activeflow ended or could not be started.
 
 For example, if the call ended with ``no_answer``, the result is calculated as ``fail``.
 

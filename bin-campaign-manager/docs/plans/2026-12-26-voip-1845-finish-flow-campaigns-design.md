@@ -109,6 +109,7 @@ Three conditional updates. Each returns whether its own update changed a row (`R
 - `EventHandleActiveflowEnded(ctx, cc, executed)`: `DoneIfOpen(success)`; if that changed nothing and `executed` is true, try the fail to success correction. It does not look at the status it read before, so a failure recorded after the read is corrected too.
 - The winner runs, in this order: outdial target update with `cc.OutdialTargetID`, done metric, re-read, webhook. A target update error does not skip the metric and the webhook; it is returned after them, as in `Done()`.
 - A database error of a conditional update (including `RowsAffected`) returns `changed=false` with the error: no side effect and no correction. When both the target update and the re-read fail, both errors are returned.
+- A campaigncall which was soft deleted in the meantime is corrected too: its flow ran, so its target must not be tried again.
 - A correction publishes `campaigncall_updated` and counts the metric once more, like the late success of a call.
 
 ### 7.3 Campaign (`pkg/campaignhandler`)

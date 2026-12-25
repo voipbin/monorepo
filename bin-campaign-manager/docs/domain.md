@@ -101,7 +101,7 @@ stateDiagram-v2
     stopping --> stop : all active calls completed
 ```
 
-A campaigncall of reference type `call` is finished by the hangup of its call. A campaigncall of reference type `flow` is finished when its activeflow ends (`activeflow_updated` with `status=ended`) or is deleted. Its result is `success`, which means that the flow ended, not that every action succeeded. A flow with actions left, or waiting in a `block` action, keeps its campaigncall `progressing`.
+A campaigncall of reference type `call` is finished by the hangup of its call. A campaigncall of reference type `flow` is finished when its activeflow ends (`activeflow_updated` with `status=ended`) or is deleted. Its result is `success`, which means that the flow ended, not that every action succeeded. It is `fail` when the activeflow could not be created or its execution could not be requested; if the flow ran nevertheless, its end corrects the result to `success`. A flow with actions left, or waiting in a `block` action, keeps its campaigncall `progressing`.
 
 ### Campaigncall Lifecycle
 
