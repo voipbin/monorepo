@@ -6144,7 +6144,7 @@ type CampaignManagerCampaign struct {
 	// Name Display name of the campaign.
 	Name *string `json:"name,omitempty"`
 
-	// NextCampaignId The unique identifier of the next campaign to execute after this one completes. Returned from the `POST /campaigns` or `GET /campaigns` response.
+	// NextCampaignId The unique identifier of the campaign which is started after this one ends by itself because no target is left. Returned from the `POST /campaigns` or `GET /campaigns` response.
 	NextCampaignId *string `json:"next_campaign_id,omitempty"`
 
 	// OutdialId The unique identifier of the outdial. Returned from the `POST /outdials` or `GET /outdials` response.
@@ -10484,7 +10484,7 @@ type PostCampaignsJSONBody struct {
 	// Name Name of the campaign
 	Name string `json:"name"`
 
-	// NextCampaignId ID of the next campaign
+	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
 	// OutdialId Outdial ID for the campaign
@@ -10537,13 +10537,13 @@ type GetCampaignsIdCampaigncallsParams struct {
 
 // PutCampaignsIdNextCampaignIdJSONBody defines parameters for PutCampaignsIdNextCampaignId.
 type PutCampaignsIdNextCampaignIdJSONBody struct {
-	// NextCampaignId The next campaign's id.
+	// NextCampaignId The id of the campaign to start after this one ends by itself.
 	NextCampaignId string `json:"next_campaign_id"`
 }
 
 // PutCampaignsIdResourceInfoJSONBody defines parameters for PutCampaignsIdResourceInfo.
 type PutCampaignsIdResourceInfoJSONBody struct {
-	// NextCampaignId next campaign's id.
+	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
 	// OutdialId outplan's id.
@@ -14002,7 +14002,7 @@ type ServerInterface interface {
 	// Update campaign's actions
 	// (GET /campaigns/{id}/campaigncalls)
 	GetCampaignsIdCampaigncalls(c *gin.Context, id string, params GetCampaignsIdCampaigncallsParams)
-	// Update campaign's service level
+	// Update campaign's next campaign
 	// (PUT /campaigns/{id}/next_campaign_id)
 	PutCampaignsIdNextCampaignId(c *gin.Context, id string)
 	// Update campaign's resource info
@@ -69537,7 +69537,7 @@ type StrictServerInterface interface {
 	// Update campaign's actions
 	// (GET /campaigns/{id}/campaigncalls)
 	GetCampaignsIdCampaigncalls(ctx context.Context, request GetCampaignsIdCampaigncallsRequestObject) (GetCampaignsIdCampaigncallsResponseObject, error)
-	// Update campaign's service level
+	// Update campaign's next campaign
 	// (PUT /campaigns/{id}/next_campaign_id)
 	PutCampaignsIdNextCampaignId(ctx context.Context, request PutCampaignsIdNextCampaignIdRequestObject) (PutCampaignsIdNextCampaignIdResponseObject, error)
 	// Update campaign's resource info

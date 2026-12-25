@@ -8,7 +8,7 @@ Outbound calling campaign orchestration service for VoIPbin. Manages Campaign co
 - **Campaigncall**: Single call attempt; up to 5 destination slots with independent retry counters; references a Call or Activeflow
 - **Outplan**: Dialing configuration — `source` (caller ID), `dial_timeout`, `try_interval`, `max_try_count_0..4`; shared across campaigns
 - **Service level**: Percentage throttle (0–100) based on available agents in the linked queue; 0 means no dialing
-- **Next campaign chaining**: `next_campaign_id` enables sequential campaign execution after current campaign completes
+- **Next campaign chaining**: `next_campaign_id` is started once after the current campaign ends normally; not after a user stop or an error
 
 ## Public RPC Entrypoints
 

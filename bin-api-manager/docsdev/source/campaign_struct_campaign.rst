@@ -43,7 +43,7 @@ Campaign
 * ``outplan_id`` (UUID): The outplan controlling dialing strategy. Obtained from the ``id`` field of ``GET /outplans``. Set to ``00000000-0000-0000-0000-000000000000`` if not assigned.
 * ``outdial_id`` (UUID): The outdial containing target destinations. Obtained from the ``id`` field of ``GET /outdials``. Set to ``00000000-0000-0000-0000-000000000000`` if not assigned.
 * ``queue_id`` (UUID): The queue for routing answered calls to agents. Obtained from the ``id`` field of ``GET /queues``. Set to ``00000000-0000-0000-0000-000000000000`` if not assigned.
-* ``next_campaign_id`` (UUID): The campaign to chain after this one finishes. Obtained from the ``id`` field of ``GET /campaigns``. Set to ``00000000-0000-0000-0000-000000000000`` if not assigned.
+* ``next_campaign_id`` (UUID): The campaign to start after this one finishes by itself, see :ref:`When a Campaign Finishes <campaign-overview-finish>`. Obtained from the ``id`` field of ``GET /campaigns``. Set to ``00000000-0000-0000-0000-000000000000`` if not assigned.
 * ``tm_create`` (string, ISO 8601): Timestamp when the campaign was created.
 * ``tm_update`` (string, ISO 8601, nullable): Timestamp of the last update to any campaign property. ``null`` if never updated.
 * ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the campaign was deleted. ``null`` if not deleted.

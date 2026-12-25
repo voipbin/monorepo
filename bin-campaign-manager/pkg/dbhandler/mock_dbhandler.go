@@ -62,11 +62,12 @@ func (mr *MockDBHandlerMockRecorder) CampaignCreate(ctx, t any) *gomock.Call {
 }
 
 // CampaignDelete mocks base method.
-func (m *MockDBHandler) CampaignDelete(ctx context.Context, id uuid.UUID) error {
+func (m *MockDBHandler) CampaignDelete(ctx context.Context, id uuid.UUID) (bool, error) {
 	m.ctrl.T.Helper()
 	ret := m.ctrl.Call(m, "CampaignDelete", ctx, id)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // CampaignDelete indicates an expected call of CampaignDelete.
@@ -88,6 +89,21 @@ func (m *MockDBHandler) CampaignGet(ctx context.Context, id uuid.UUID) (*campaig
 func (mr *MockDBHandlerMockRecorder) CampaignGet(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignGet", reflect.TypeOf((*MockDBHandler)(nil).CampaignGet), ctx, id)
+}
+
+// CampaignGetFromDB mocks base method.
+func (m *MockDBHandler) CampaignGetFromDB(ctx context.Context, id uuid.UUID) (*campaign.Campaign, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaignGetFromDB", ctx, id)
+	ret0, _ := ret[0].(*campaign.Campaign)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaignGetFromDB indicates an expected call of CampaignGetFromDB.
+func (mr *MockDBHandlerMockRecorder) CampaignGetFromDB(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignGetFromDB", reflect.TypeOf((*MockDBHandler)(nil).CampaignGetFromDB), ctx, id)
 }
 
 // CampaignList mocks base method.
@@ -177,6 +193,21 @@ func (mr *MockDBHandlerMockRecorder) CampaignUpdateBasicInfo(ctx, id, name, deta
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateBasicInfo", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateBasicInfo), ctx, id, name, detail, campaignType, serviceLevel, endHandle)
 }
 
+// CampaignUpdateEnd mocks base method.
+func (m *MockDBHandler) CampaignUpdateEnd(ctx context.Context, id, outdialID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaignUpdateEnd", ctx, id, outdialID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaignUpdateEnd indicates an expected call of CampaignUpdateEnd.
+func (mr *MockDBHandlerMockRecorder) CampaignUpdateEnd(ctx, id, outdialID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateEnd", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateEnd), ctx, id, outdialID)
+}
+
 // CampaignUpdateEndHandle mocks base method.
 func (m *MockDBHandler) CampaignUpdateEndHandle(ctx context.Context, id uuid.UUID, endHandle campaign.EndHandle) error {
 	m.ctrl.T.Helper()
@@ -203,6 +234,21 @@ func (m *MockDBHandler) CampaignUpdateExecute(ctx context.Context, id uuid.UUID,
 func (mr *MockDBHandlerMockRecorder) CampaignUpdateExecute(ctx, id, execute any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateExecute", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateExecute), ctx, id, execute)
+}
+
+// CampaignUpdateExecuteStopIfNotRun mocks base method.
+func (m *MockDBHandler) CampaignUpdateExecuteStopIfNotRun(ctx context.Context, id uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaignUpdateExecuteStopIfNotRun", ctx, id)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaignUpdateExecuteStopIfNotRun indicates an expected call of CampaignUpdateExecuteStopIfNotRun.
+func (mr *MockDBHandlerMockRecorder) CampaignUpdateExecuteStopIfNotRun(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateExecuteStopIfNotRun", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateExecuteStopIfNotRun), ctx, id)
 }
 
 // CampaignUpdateNextCampaignID mocks base method.
@@ -233,6 +279,21 @@ func (mr *MockDBHandlerMockRecorder) CampaignUpdateResourceInfo(ctx, id, outplan
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateResourceInfo", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateResourceInfo), ctx, id, outplanID, outdialID, queueID, nextCampaignID)
 }
 
+// CampaignUpdateResume mocks base method.
+func (m *MockDBHandler) CampaignUpdateResume(ctx context.Context, id uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaignUpdateResume", ctx, id)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaignUpdateResume indicates an expected call of CampaignUpdateResume.
+func (mr *MockDBHandlerMockRecorder) CampaignUpdateResume(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateResume", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateResume), ctx, id)
+}
+
 // CampaignUpdateServiceLevel mocks base method.
 func (m *MockDBHandler) CampaignUpdateServiceLevel(ctx context.Context, id uuid.UUID, serviceLevel int) error {
 	m.ctrl.T.Helper()
@@ -247,32 +308,34 @@ func (mr *MockDBHandlerMockRecorder) CampaignUpdateServiceLevel(ctx, id, service
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateServiceLevel", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateServiceLevel), ctx, id, serviceLevel)
 }
 
-// CampaignUpdateStatus mocks base method.
-func (m *MockDBHandler) CampaignUpdateStatus(ctx context.Context, id uuid.UUID, status campaign.Status) error {
+// CampaignUpdateStart mocks base method.
+func (m *MockDBHandler) CampaignUpdateStart(ctx context.Context, id uuid.UUID, from []campaign.Status) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CampaignUpdateStatus", ctx, id, status)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret := m.ctrl.Call(m, "CampaignUpdateStart", ctx, id, from)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
-// CampaignUpdateStatus indicates an expected call of CampaignUpdateStatus.
-func (mr *MockDBHandlerMockRecorder) CampaignUpdateStatus(ctx, id, status any) *gomock.Call {
+// CampaignUpdateStart indicates an expected call of CampaignUpdateStart.
+func (mr *MockDBHandlerMockRecorder) CampaignUpdateStart(ctx, id, from any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateStatus", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateStatus), ctx, id, status)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateStart", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateStart), ctx, id, from)
 }
 
-// CampaignUpdateStatusAndExecute mocks base method.
-func (m *MockDBHandler) CampaignUpdateStatusAndExecute(ctx context.Context, id uuid.UUID, status campaign.Status, execute campaign.Execute) error {
+// CampaignUpdateStatusStop mocks base method.
+func (m *MockDBHandler) CampaignUpdateStatusStop(ctx context.Context, id uuid.UUID, from []campaign.Status) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CampaignUpdateStatusAndExecute", ctx, id, status, execute)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret := m.ctrl.Call(m, "CampaignUpdateStatusStop", ctx, id, from)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
-// CampaignUpdateStatusAndExecute indicates an expected call of CampaignUpdateStatusAndExecute.
-func (mr *MockDBHandlerMockRecorder) CampaignUpdateStatusAndExecute(ctx, id, status, execute any) *gomock.Call {
+// CampaignUpdateStatusStop indicates an expected call of CampaignUpdateStatusStop.
+func (mr *MockDBHandlerMockRecorder) CampaignUpdateStatusStop(ctx, id, from any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateStatusAndExecute", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateStatusAndExecute), ctx, id, status, execute)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateStatusStop", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateStatusStop), ctx, id, from)
 }
 
 // CampaignUpdateStatusStopping mocks base method.

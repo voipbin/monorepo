@@ -97,7 +97,8 @@ func entityOpsList() []entityOps {
 				return h.campaignUpdateToCache(ctx, id)
 			},
 			deleteRecord: func(h *handler, ctx context.Context, id uuid.UUID) error {
-				return h.CampaignDelete(ctx, id)
+				_, err := h.CampaignDelete(ctx, id)
+				return err
 			},
 			update: func(h *handler, ctx context.Context, id uuid.UUID) error {
 				return h.CampaignUpdate(ctx, id, map[campaign.Field]any{})

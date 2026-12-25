@@ -107,6 +107,29 @@ Campaigns progress through predictable states.
 
 A campaign stays in ``stopping`` until every ongoing campaigncall is ``done``. In a campaign of type ``call``, a campaigncall is done when its call hangs up. In a campaign of type ``flow``, a campaigncall is done when the activeflow which the campaigncall started ends, or when it could not be started.
 
+.. _campaign-overview-finish:
+
+When a Campaign Finishes
+~~~~~~~~~~~~~~~~~~~~~~~~
+A campaign with ``end_handle`` set to ``stop`` finishes by itself, and goes from ``run`` to ``stop``, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is done when it was reached or its attempts are used up. An empty outdial also finishes the campaign. A ``flow`` campaign stays in ``run`` until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.
+
+A campaign with ``end_handle`` set to ``continue`` does not finish by itself.
+
+**Starting the next campaign**
+
+If ``next_campaign_id`` is set, VoIPBIN starts that campaign once, right after this campaign finished by itself. The next campaign starts dialing without any request from you, and its calls are charged as usual.
+
+The next campaign is **not** started when:
+
+- the campaign was stopped by a request, or because of an error,
+- the campaign has no outdial, or its outdial was deleted or could not be read,
+- the next campaign was deleted, is not in ``stop`` status, or one of its resources is not valid,
+- the chain of next campaigns loops.
+
+The start is not retried. Start the next campaign with ``PUT /campaigns/{id}/status`` if it did not start.
+
+When you set ``next_campaign_id``, it must be a campaign of your own account. A chain which leads back to a campaign of the same chain, including the campaign itself, is refused with the reason ``CAMPAIGN_CHAIN_LOOP``. An empty value or ``00000000-0000-0000-0000-000000000000`` removes the next campaign.
+
 
 Dialing Process
 ---------------

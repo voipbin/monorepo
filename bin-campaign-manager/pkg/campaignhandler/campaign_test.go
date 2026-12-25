@@ -145,7 +145,9 @@ func Test_Create(t *testing.T) {
 				mockReq.EXPECT().QueueV1QueueGet(ctx, tt.queueID).Return(tt.responseQueue, nil)
 			}
 			if tt.nextCampaignID != uuid.Nil {
-				mockDB.EXPECT().CampaignGet(ctx, tt.nextCampaignID).Return(tt.responseNextCampaign, nil)
+				// the save check and the resource validation
+				mockDB.EXPECT().CampaignGet(ctx, tt.nextCampaignID).Return(tt.responseNextCampaign, nil).Times(2)
+				mockDB.EXPECT().CampaignGetFromDB(ctx, tt.nextCampaignID).Return(tt.responseNextCampaign, nil)
 			}
 
 			mockReq.EXPECT().FlowV1FlowCreate(ctx, tt.customerID, fmflow.TypeCampaign, "", "", gomock.Any(), uuid.Nil, true).Return(&fmflow.Flow{}, nil)
@@ -217,7 +219,7 @@ func Test_Delete(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
-			mockDB.EXPECT().CampaignDelete(ctx, tt.id).Return(nil)
+			mockDB.EXPECT().CampaignDelete(ctx, tt.id).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, gomock.Any()).Return(tt.responseCampaign, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCampaign.CustomerID, campaign.EventTypeCampaignDeleted, tt.responseCampaign)
 			mockReq.EXPECT().FlowV1FlowDelete(ctx, tt.responseCampaign.FlowID).Return(&fmflow.Flow{}, nil)
@@ -292,7 +294,7 @@ func Test_Delete_flow_delete_failure(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
-			mockDB.EXPECT().CampaignDelete(ctx, tt.id).Return(nil)
+			mockDB.EXPECT().CampaignDelete(ctx, tt.id).Return(true, nil)
 			mockDB.EXPECT().CampaignGet(ctx, gomock.Any()).Return(tt.responseCampaign, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCampaign.CustomerID, campaign.EventTypeCampaignDeleted, tt.responseCampaign)
 			mockReq.EXPECT().FlowV1FlowDelete(ctx, tt.responseCampaign.FlowID).Return(nil, tt.flowDeleteErr)
@@ -681,7 +683,9 @@ func Test_UpdateResourceInfo(t *testing.T) {
 				mockReq.EXPECT().QueueV1QueueGet(ctx, tt.queueID).Return(tt.responseQueue, nil)
 			}
 			if tt.nextCampaignID != uuid.Nil {
-				mockDB.EXPECT().CampaignGet(ctx, tt.nextCampaignID).Return(tt.responseNextCampaign, nil)
+				// the save check and the resource validation
+				mockDB.EXPECT().CampaignGet(ctx, tt.nextCampaignID).Return(tt.responseNextCampaign, nil).Times(2)
+				mockDB.EXPECT().CampaignGetFromDB(ctx, tt.nextCampaignID).Return(tt.responseNextCampaign, nil)
 
 			}
 
@@ -749,6 +753,10 @@ func Test_UpdateNextCampaignID(t *testing.T) {
 
 			ctx := context.Background()
 
+			next := &campaign.Campaign{Identity: commonidentity.Identity{ID: tt.nextCampaignID, CustomerID: tt.response.CustomerID}}
+			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGet(ctx, tt.nextCampaignID).Return(next, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.nextCampaignID).Return(next, nil)
 			mockDB.EXPECT().CampaignUpdateNextCampaignID(ctx, tt.id, tt.nextCampaignID).Return(nil)
 			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignUpdated, tt.response)
@@ -1064,14 +1072,14 @@ func Test_updateExecuteStopAndCampaignIsStoppable(t *testing.T) {
 			mockDB.EXPECT().CampaignUpdateExecute(ctx, tt.id, campaign.ExecuteStop).Return(nil)
 
 			// isstoppable
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 			mockUtil.EXPECT().TimeGetCurTime().Return(utilhandler.TimeGetCurTime())
 			mockCampaigncall.EXPECT().ListOngoingByCampaignID(ctx, tt.id, gomock.Any(), uint64(1)).Return([]*campaigncall.Campaigncall{}, nil)
 
 			// updateStatusStop
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
-			mockDB.EXPECT().CampaignUpdateStatus(ctx, tt.id, campaign.StatusStop).Return(nil)
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignUpdateStatusStop(ctx, tt.id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStop, tt.response)
 
 			if err := h.updateExecuteStop(ctx, tt.id); err != nil {
@@ -1125,12 +1133,12 @@ func Test_updateExecuteStopAndCampaignIsNotStoppable(t *testing.T) {
 			mockDB.EXPECT().CampaignUpdateExecute(ctx, tt.id, campaign.ExecuteStop).Return(nil)
 
 			// is stoppable
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 
 			// UpdateStatusStopping
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 			mockDB.EXPECT().CampaignUpdateStatusStopping(ctx, tt.id).Return(true, nil)
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStopping, tt.response)
 
 			if err := h.updateExecuteStop(ctx, tt.id); err != nil {

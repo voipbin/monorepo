@@ -8458,8 +8458,8 @@
     },
     "/campaigns/{id}/next_campaign_id": {
       "put": {
-        "summary": "Update campaign's service level",
-        "description": "Updates the sevice level of a specific campaign and return the updated campaign info.",
+        "summary": "Update campaign's next campaign",
+        "description": "Updates the next campaign of a specific campaign and returns the updated campaign info.\nThe next campaign is started once, after this campaign ends by itself because no target of its outdial is left (`end_handle` is `stop`). It is not started after a user stop or an error.\nAn empty value or `00000000-0000-0000-0000-000000000000` removes it. The next campaign must be an existing campaign of the same customer. A chain that loops, including the campaign itself, is refused with the reason `CAMPAIGN_CHAIN_LOOP`.\n",
         "tags": [
           "Campaign"
         ],
@@ -8483,7 +8483,7 @@
                 "properties": {
                   "next_campaign_id": {
                     "type": "string",
-                    "description": "The next campaign's id."
+                    "description": "The id of the campaign to start after this one ends by itself."
                   }
                 },
                 "required": [
@@ -8560,7 +8560,7 @@
                   },
                   "next_campaign_id": {
                     "type": "string",
-                    "description": "next campaign's id."
+                    "description": "ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop."
                   }
                 },
                 "required": [
@@ -9008,7 +9008,7 @@
                   },
                   "next_campaign_id": {
                     "type": "string",
-                    "description": "ID of the next campaign"
+                    "description": "ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop."
                   }
                 },
                 "required": [
@@ -30296,7 +30296,7 @@
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "The unique identifier of the next campaign to execute after this one completes. Returned from the `POST /campaigns` or `GET /campaigns` response.",
+            "description": "The unique identifier of the campaign which is started after this one ends by itself because no target is left. Returned from the `POST /campaigns` or `GET /campaigns` response.",
             "example": "c3d4e5f6-a7b8-9012-3456-7890abcdef01"
           },
           "tm_create": {

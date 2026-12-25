@@ -42,7 +42,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			name:   "run on a running campaign returns it unchanged",
 			status: campaign.StatusRun,
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 			},
 			expectRes: running,
 		},
@@ -51,11 +51,11 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			status: campaign.StatusStop,
 			setup: func(ctx context.Context, m *executeMocks) {
 				// isStoppable: the execution is still running.
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 				// campaignStopping
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(true, nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
 				m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, campaign.EventTypeCampaignStatusStopping, stopping)
 			},
 			expectRes: stopping,
@@ -64,8 +64,8 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			name:   "stop on a campaign that is already stopping returns it without a status update",
 			status: campaign.StatusStop,
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
 			},
 			expectRes: stopping,
 		},
@@ -73,8 +73,8 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			name:   "stop status update error is returned",
 			status: campaign.StatusStop,
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, stderrors.New("update error"))
 			},
 			expectErr: "update error",
@@ -83,10 +83,10 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			name:   "stop read back error is returned",
 			status: campaign.StatusStop,
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 				m.db.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(true, nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("read error"))
 			},
 			expectErr: "read error",
 		},
@@ -94,7 +94,7 @@ func Test_UpdateStatus_dispatch(t *testing.T) {
 			name:   "stop get error is returned",
 			status: campaign.StatusStop,
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("get error")).Times(2)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("get error")).Times(2)
 			},
 			expectErr: "get error",
 		},
@@ -139,31 +139,31 @@ func Test_campaignStopNow_errors(t *testing.T) {
 		{
 			name: "get error",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("get error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("get error"))
 			},
 			expectErr: "get error",
 		},
 		{
 			name: "already stopped campaign is returned without an update",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil)
 			},
 			expectRes: stopped,
 		},
 		{
 			name: "status update error",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(stderrors.New("update error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(false, stderrors.New("update error"))
 			},
 			expectErr: "update error",
 		},
 		{
 			name: "read back error",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				m.db.EXPECT().CampaignUpdateStatus(ctx, id, campaign.StatusStop).Return(nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("read error"))
 			},
 			expectErr: "read error",
 		},
@@ -206,21 +206,21 @@ func Test_isStoppable_branches(t *testing.T) {
 		{
 			name: "campaign lookup error is not stoppable",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("get error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("get error"))
 			},
 			expect: false,
 		},
 		{
 			name: "running execution is not stoppable and no calls are listed",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 			},
 			expect: false,
 		},
 		{
 			name: "call listing error is logged and the campaign stays stoppable",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(idle, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(idle, nil)
 				m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000")
 				m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, id, "2026-01-01 00:00:00.000000", uint64(1)).Return(nil, stderrors.New("list error"))
 			},
@@ -251,6 +251,8 @@ func Test_campaignRun_errors(t *testing.T) {
 	outplanID := uuid.FromStringOrNil("14000000-0000-4000-8000-000000000003")
 	stopped := &campaign.Campaign{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}, Status: campaign.StatusStop, Execute: campaign.ExecuteStop}
 	running := &campaign.Campaign{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}, Status: campaign.StatusRun, Execute: campaign.ExecuteRun}
+	stopping := &campaign.Campaign{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}, Status: campaign.StatusStopping, Execute: campaign.ExecuteRun}
+	startable := []campaign.Status{campaign.StatusStop, campaign.StatusStopping}
 
 	tests := []struct {
 		name      string
@@ -260,7 +262,7 @@ func Test_campaignRun_errors(t *testing.T) {
 		{
 			name: "get error",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("get error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("get error"))
 			},
 			expectErr: "get error",
 		},
@@ -268,7 +270,7 @@ func Test_campaignRun_errors(t *testing.T) {
 			name: "invalid resource is rejected before the status update",
 			setup: func(ctx context.Context, m *executeMocks) {
 				invalid := &campaign.Campaign{Identity: commonidentity.Identity{ID: id, CustomerID: customerID}, Status: campaign.StatusStop, OutplanID: outplanID}
-				m.db.EXPECT().CampaignGet(ctx, id).Return(invalid, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(invalid, nil)
 				m.outplan.EXPECT().Get(ctx, outplanID).Return(nil, stderrors.New("db error"))
 			},
 			expectErr: "the campaign resource is not valid",
@@ -276,32 +278,57 @@ func Test_campaignRun_errors(t *testing.T) {
 		{
 			name: "status update error",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-				m.db.EXPECT().CampaignUpdateStatusAndExecute(ctx, id, campaign.StatusRun, campaign.ExecuteRun).Return(stderrors.New("update error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil)
+				m.db.EXPECT().CampaignUpdateStart(ctx, id, startable).Return(false, stderrors.New("update error"))
 			},
 			expectErr: "update error",
 		},
 		{
-			name: "read back error",
+			name: "read back error releases the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-				m.db.EXPECT().CampaignUpdateStatusAndExecute(ctx, id, campaign.StatusRun, campaign.ExecuteRun).Return(nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil)
+				m.db.EXPECT().CampaignUpdateStart(ctx, id, startable).Return(true, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("read error"))
+				expectStopAbort(ctx, m, id)
 			},
 			expectErr: "read error",
 		},
 		{
 			name: "execution start failure is returned after the stop attempt",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-				m.db.EXPECT().CampaignUpdateStatusAndExecute(ctx, id, campaign.StatusRun, campaign.ExecuteRun).Return(nil)
-				m.db.EXPECT().CampaignGet(ctx, id).Return(running, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil)
+				m.db.EXPECT().CampaignUpdateStart(ctx, id, startable).Return(true, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil)
 				m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, campaign.EventTypeCampaignStatusRun, running)
 				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 1000).Return(stderrors.New("rpc error"))
-				// campaignStopNow ends at its first lookup
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("stop lookup error"))
+				expectStopAbort(ctx, m, id)
 			},
 			expectErr: "rpc error",
+		},
+		{
+			name: "a campaign that keeps changing is given up",
+			setup: func(ctx context.Context, m *executeMocks) {
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil).Times(maxRunAttempts)
+				m.db.EXPECT().CampaignUpdateStart(ctx, id, startable).Return(false, nil).Times(maxRunAttempts)
+			},
+			expectErr: "the campaign changed while it was being started. campaign_id: " + id.String(),
+		},
+		{
+			name: "resume error",
+			setup: func(ctx context.Context, m *executeMocks) {
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateResume(ctx, id).Return(false, stderrors.New("resume error"))
+			},
+			expectErr: "resume error",
+		},
+		{
+			name: "resume read back error",
+			setup: func(ctx context.Context, m *executeMocks) {
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateResume(ctx, id).Return(true, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, stderrors.New("read error"))
+			},
+			expectErr: "read error",
 		},
 	}
 

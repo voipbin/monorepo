@@ -48,7 +48,8 @@ type DBHandler interface {
 
 	// campaign
 	CampaignCreate(ctx context.Context, t *campaign.Campaign) error
-	CampaignDelete(ctx context.Context, id uuid.UUID) error
+	CampaignDelete(ctx context.Context, id uuid.UUID) (bool, error)
+	CampaignGetFromDB(ctx context.Context, id uuid.UUID) (*campaign.Campaign, error)
 	CampaignGet(ctx context.Context, id uuid.UUID) (*campaign.Campaign, error)
 	CampaignList(ctx context.Context, token string, size uint64, filters map[campaign.Field]any) ([]*campaign.Campaign, error)
 	CampaignListByCustomerID(ctx context.Context, customerID uuid.UUID, token string, limit uint64) ([]*campaign.Campaign, error)
@@ -65,9 +66,12 @@ type DBHandler interface {
 	) error
 	CampaignUpdateResourceInfo(ctx context.Context, id, outplanID, outdialID, queueID, nextCampaignID uuid.UUID) error
 	CampaignUpdateNextCampaignID(ctx context.Context, id, nextCampaignID uuid.UUID) error
-	CampaignUpdateStatus(ctx context.Context, id uuid.UUID, status campaign.Status) error
 	CampaignUpdateStatusStopping(ctx context.Context, id uuid.UUID) (bool, error)
-	CampaignUpdateStatusAndExecute(ctx context.Context, id uuid.UUID, status campaign.Status, execute campaign.Execute) error
+	CampaignUpdateStatusStop(ctx context.Context, id uuid.UUID, from []campaign.Status) (bool, error)
+	CampaignUpdateEnd(ctx context.Context, id uuid.UUID, outdialID uuid.UUID) (bool, error)
+	CampaignUpdateStart(ctx context.Context, id uuid.UUID, from []campaign.Status) (bool, error)
+	CampaignUpdateResume(ctx context.Context, id uuid.UUID) (bool, error)
+	CampaignUpdateExecuteStopIfNotRun(ctx context.Context, id uuid.UUID) (bool, error)
 	CampaignUpdateExecute(ctx context.Context, id uuid.UUID, execute campaign.Execute) error
 	CampaignUpdateServiceLevel(ctx context.Context, id uuid.UUID, serviceLevel int) error
 	CampaignUpdateEndHandle(ctx context.Context, id uuid.UUID, endHandle campaign.EndHandle) error
