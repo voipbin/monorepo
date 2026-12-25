@@ -59,6 +59,93 @@ class DecisionTest(unittest.TestCase):
         self.assertEqual(dropped, [("f", 5, 7, 2)])
         self.assertEqual(gc.statements(kept), (1, 2))
 
+    def test_changed_line_needs_every_block_on_it(self):
+        profile = {"f": {(1, 1, 2, 9): (1, True), (2, 10, 3, 1): (1, False), (4, 1, 4, 9): (0, False)}}
+        self.assertEqual(gc.changed_line_coverage(profile, {"f": {1, 2, 3, 4}, "g": {1}}),
+                         (1, 3, {"f": [2, 3]}, ["g"]))
+
+
+class FakeRunner:
+    """Returns (or raises) prepared results per (tree, module), in order."""
+
+    def __init__(self, **results):
+        self.results = results
+
+    def measure(self, tree, module):
+        result = self.results[tree].pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return {"f": {(n, 1, n, 9): (1, n not in result) for n in range(1, 101)}}
+
+
+class RepeatTest(unittest.TestCase):
+    """A 100-statement module; a result is the set of its unexecuted lines."""
+
+    def run_gate(self, head, base, changed=()):
+        gate = gc.Gate.__new__(gc.Gate)
+        gate.base, gate.head, gate.changes, gate.modules = "base", "head", [], ["m"]
+        gate.unreachable, gate.changed_code = [], {"f": set(changed)}
+        gate.head_profiles, gate.base_profiles, gate.base_first, gate.base_errors = {}, {}, {}, {}
+        gate.runner = FakeRunner(head=head, base=base)
+        original, gc.base_module = gc.base_module, lambda *_: "m"
+        try:
+            result = gate.run()
+        finally:
+            gc.base_module = original
+        self.assertEqual((head, base), ([], []), "a prepared measurement was not used")
+        return result["rows"][0][4], result["lines_ok"]
+
+    def test_module_only_failure_is_measured_again(self):
+        ten, eleven = set(range(1, 11)), set(range(1, 12))
+        self.assertEqual(self.run_gate([eleven, ten], [ten, ten]), ("pass", True))
+        self.assertEqual(self.run_gate([eleven, eleven], [ten, ten]), ("FAIL", True))
+
+    def test_base_counts_only_what_both_runs_executed(self):
+        ten, eleven = set(range(1, 11)), set(range(1, 12))
+        self.assertEqual(self.run_gate([eleven, eleven], [ten, eleven]), ("pass", True))
+
+    def test_failed_repeat_keeps_the_first_result(self):
+        for reason in ("timeout", "tests-failed"):
+            self.assertEqual(self.run_gate([{1}, gc.GateError(reason)], [], changed=[1]), ("pass", False))
+
+    def test_interruption_and_timeout_are_not_swallowed(self):
+        many = set(range(1, 50))
+        for reason, head, base in (("interrupted", [{1}, gc.GateError("interrupted")], []),
+                                   ("interrupted", [many], [gc.GateError("interrupted")]),
+                                   ("timeout", [many], [gc.GateError("timeout")])):
+            with self.assertRaises(gc.GateError) as caught:
+                self.run_gate(head, base, changed=[1])
+            self.assertEqual(caught.exception.reason, reason)
+
+
+class FakeTree:
+    module_of = gc.Tree.module_of
+
+    def __init__(self, *files):
+        self.files = set(files)
+        self.modules = {os.path.dirname(f) for f in files if f.endswith("go.mod")}
+
+
+class BaseModuleTest(unittest.TestCase):
+    def test_base_module(self):
+        base = FakeTree("a/go.mod", "a/x.go", "a/y.go")
+        moved = [("R", "a/x.go", "b/x.go")]
+        cases = (
+            ("more than half moved", FakeTree("b/go.mod", "b/x.go"), moved, "a"),
+            ("exactly half moved", FakeTree("b/go.mod", "b/x.go", "b/new.go"), moved, None),
+            ("the old module still exists", FakeTree("a/go.mod", "a/y.go", "b/go.mod", "b/x.go"), moved, None),
+        )
+        for name, head, changes, want in cases:
+            with self.subTest(name):
+                self.assertEqual(gc.base_module("b", changes, base, head), want)
+        self.assertEqual(gc.base_module("a", [], base, base), "a")
+
+    def test_touched_modules(self):
+        base = FakeTree("a/go.mod", "a/x.go", "b/go.mod")
+        head = FakeTree("a/go.mod", "a/x.go", "b/go.mod", "a/sub/go.mod")
+        for path, want in (("a/testdata/x.json", ["a", "a/sub"]), ("a/x.go", ["a", "a/sub"]), ("b/README.md", ["a/sub"])):
+            self.assertEqual(gc.touched_modules([("M", path, path)], base, head), want, path)
+
 
 class ParsingTest(unittest.TestCase):
     def test_is_counted_path(self):
@@ -81,6 +168,7 @@ class ParsingTest(unittest.TestCase):
                 ("package a\nfunc f() {\n\tg()\n}\n", True),
                 ("package a\nfunc f() { g() }\n", True),
                 ("package a\nfunc f(\n\ta int,\n) error {\n\treturn nil\n}\n", True),
+                ("package a\nfunc f(a int,\n\tb int) int {\n\treturn a\n}\n", True),
                 ("package a\nfunc f(\n\ta interface{},\n) {}\n", False)):
             self.assertEqual(gc.has_function_body(text), want, text)
 
@@ -93,6 +181,8 @@ class ParsingTest(unittest.TestCase):
                  "@@ -9,2 +10,0 @@\n-p\n-q\ndiff --git a/b.go b/b.go\ndeleted file mode 100644\n"
                  "--- a/b.go\n+++ /dev/null\n@@ -1 +0,0 @@\n-z\n")
         self.assertEqual(gc.parse_added_lines(patch), {"a.go": {1, 2}})
+        with self.assertRaises(gc.GateError):
+            gc.parse_added_lines('+++ "b/a\\"b.go"\n@@ -0,0 +1 @@\n+x\n')
 
 
 FUNC = "func {0}(a int) int {{\n\tif a > 0 {{\n\t\treturn 1\n\t}}\n\treturn 0\n}}\n"
@@ -148,7 +238,7 @@ class EndToEndTest(unittest.TestCase):
         self.git("commit", "-q", "-m", "x")
 
     def env(self):
-        return dict(os.environ, TMPDIR=self.work, SHOULD_NOT_LEAK="1")
+        return dict(os.environ, TMPDIR=self.work, SHOULD_NOT_LEAK="1", GOFLAGS="-coverpkg=./...")
 
     def gate(self, want, *args, commit=True):
         if commit:
@@ -222,6 +312,24 @@ class EndToEndTest(unittest.TestCase):
         self.write("full/p/gen.go", "// Code generated by x. DO NOT EDIT.\n\n" + source("Gamma"))
         self.write("full/p/mock_x.go", source("Delta"))
         self.assertIn("changed=0/0", self.gate(self.PASS))
+        self.write("full/p/b.go", "// Code generated by x. DO NOT EDIT.\n\n" + source("Epsilon"))
+        self.commit()
+        self.git("branch", "-f", "base")
+        self.write("full/p/a.go", "// Code generated by x. DO NOT EDIT.\n\n" + source("Alpha", "Beta"))
+        self.assertIn("no longer counted: full/p/a.go", self.gate(self.PASS))
+
+    def test_linked_source_is_never_a_pass(self):
+        self.write("shared/c.txt", source("Gamma"))
+        os.symlink("../../shared/c.txt", os.path.join(self.repo, "full/p/c.go"))
+        self.assertIn("reason: incomplete-profile", self.gate(self.ERROR))
+
+    def test_flaky_test_is_run_again(self):
+        marker = os.path.join(self.tmp, "ran")
+        self.write("full/p/f_test.go", (
+            "package p\n\nimport (\n\t\"os\"\n\t\"testing\"\n)\n\nfunc TestF(t *testing.T) {\n"
+            "\tif _, err := os.Stat(\"%s\"); err != nil {\n\t\t_ = os.WriteFile(\"%s\", nil, 0o600)\n"
+            "\t\tt.Fatal(\"first run\")\n\t}\n}\n") % (marker, marker))
+        self.gate(self.PASS)
 
     def test_broken_tests_are_never_a_pass(self):
         for name, body in (
@@ -253,6 +361,18 @@ class EndToEndTest(unittest.TestCase):
         output = self.gate(self.PASS, "--unreachable", "full/p/c.go:3-8")
         self.assertIn("left out as unreachable: full/p/c.go:3-4 (1 statements)", output)
         self.assertRegex(output, r"unreachable=3$")
+
+    def test_comment_does_not_make_old_code_unreachable(self):
+        self.write("half/p/b.go", source("Beta").replace("\t\treturn 1\n", "\t\t// note\n\t\treturn 1\n"))
+        output = self.gate(self.PASS, "--unreachable", "half/p/b.go:1-99")
+        self.assertRegex(output, r"changed=0/0 unreachable=0$")
+        self.assertNotIn("no longer counted", output)
+
+    def test_a_package_counts_only_its_own_tests(self):
+        self.write("full/q/q.go", source("Gamma").replace("package p", "package q"))
+        self.write("full/p/q_test.go", "package p\n\nimport (\n\t\"testing\"\n\n\t\"example/full/q\"\n)\n\n"
+                                       "func TestQ(t *testing.T) {\n\tif q.Gamma(1)+q.Gamma(0) != 1 {\n\t\tt.Fatal()\n\t}\n}\n")
+        self.assertIn("changed=0/5", self.gate(self.FAIL))
 
     def test_base_with_failing_tests(self):
         self.write("half/p/x_test.go", TEST_HEAD + "func TestX(t *testing.T) {\n\tt.Fatal(\"x\")\n}\n")

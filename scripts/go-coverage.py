@@ -26,10 +26,11 @@ TOTAL_SECONDS = 30 * 60
 
 # Tests see only these variables. A product variable exported in the caller's
 # shell would otherwise change results. Names are listed one by one because a
-# "GO" prefix would also let GOOGLE_* credentials through.
+# "GO" prefix would also let GOOGLE_* credentials through. GOFLAGS is left out
+# because it can change what is counted (-coverpkg).
 ENV_ALLOWED = (
     "PATH", "HOME", "LANG", "GOPATH", "GOMODCACHE", "GOCACHE",
-    "GOPROXY", "GOSUMDB", "GONOSUMDB", "GOPRIVATE", "GOTOOLCHAIN", "GOFLAGS",
+    "GOPROXY", "GOSUMDB", "GONOSUMDB", "GOPRIVATE", "GOTOOLCHAIN",
 )
 
 BLOCK_RE = re.compile(r"^(.+):(\d+)\.(\d+),(\d+)\.(\d+) (\d+) (\d+)$")
@@ -80,9 +81,9 @@ def has_function_body(text):
             if "{" in line and not line.rstrip().endswith("("):
                 return True
             in_signature = True
-        elif in_signature and line.startswith(")"):
-            if line.rstrip().endswith("{"):
-                return True
+        elif in_signature and line.rstrip().endswith("{"):
+            return True
+        elif in_signature and line.startswith((")", "}")):
             in_signature = False
     return False
 
@@ -139,10 +140,12 @@ class Tree:
     def __init__(self, sha, workdir, name):
         self.sha = sha
         self.root = os.path.join(workdir, name)
-        self.files = set()
+        self.files, self.links = set(), set()
         for entry in git("ls-tree", "-r", "-z", sha).split("\0"):
-            if entry.startswith("100"):  # regular files only
+            if entry.startswith("100"):
                 self.files.add(entry.split("\t", 1)[1])
+            elif entry.startswith("120"):
+                self.links.add(entry.split("\t", 1)[1])
         self.modules = {os.path.dirname(f) for f in self.files if os.path.basename(f) == "go.mod"}
         self._text = {}
 
@@ -207,6 +210,8 @@ def parse_added_lines(patch):
             number = int(hunk.group(2))
         elif line.startswith("+++ "):
             name = line[4:].rstrip("\t")
+            if name.startswith('"'):
+                raise GateError("git", "unsupported file name: %s" % name)
             path = name[2:] if name.startswith("b/") else None
     return result
 
@@ -219,8 +224,8 @@ def added_lines(base, head):
 
 
 def touched_modules(changes, base, head):
-    """Modules of head whose Go files or testdata the change touches."""
-    found = set()
+    """Modules of head that are new or whose Go files or testdata the change touches."""
+    found = head.modules - base.modules
     for _, old, new in changes:
         for tree, path in ((base, old), (head, new)):
             if path and (path.endswith(".go") or "testdata" in path.split("/")[:-1]):
@@ -279,8 +284,8 @@ def statements(profile):
     return sum(n for n, executed in blocks if executed), sum(n for n, _ in blocks)
 
 
-def drop_unreachable(profile, ranges, added):
-    """Removes unexecuted blocks that a declared range and a changed line both touch."""
+def drop_unreachable(profile, ranges, changed_code):
+    """Removes unexecuted blocks that a declared range and a changed code line both touch."""
     kept, dropped = {}, []
     for path, blocks in profile.items():
         kept[path] = {}
@@ -288,24 +293,21 @@ def drop_unreachable(profile, ranges, added):
             start, end = position[0], position[2]
             declared = any(p == path and s <= end and start <= e for p, s, e in ranges)
             if (declared and count and not executed
-                    and any(start <= n <= end for n in added.get(path, ()))):
+                    and any(start <= n <= end for n in changed_code.get(path, ()))):
                 dropped.append((path, start, end, count))
             else:
                 kept[path][position] = (count, executed)
     return kept, sorted(dropped)
 
 
-def changed_line_coverage(profile, added, tree):
+def changed_line_coverage(profile, changed_code):
     """(executed lines, coverable lines, {path: unexecuted lines}, files missing from the profile)"""
     covered, coverable, missed, absent = 0, 0, {}, []
-    for path in sorted(added):
-        if not tree.is_counted(path):
-            continue
+    for path in sorted(changed_code):
         if path not in profile:
             absent.append(path)
             continue
-        code = code_lines(tree.text(path))
-        for number in sorted(added[path] & code):
+        for number in sorted(changed_code[path]):
             hits = [executed for (start, _, end, _), (count, executed) in profile[path].items()
                     if count and start <= number <= end]
             if not hits:
@@ -393,9 +395,10 @@ class Runner:
         blocks = parse_profile(text, name.group(1), module)
         # A file can be missing although every test passed: a build constraint,
         # or a TestMain that never calls m.Run. Its code would silently not count.
-        missing = [f for f in sorted(tree.files)
-                   if f not in blocks and is_counted_path(f) and tree.module_of(f) == module
-                   and tree.is_counted(f) and has_function_body(tree.text(f))]
+        missing = [f for f in sorted(tree.links) if is_counted_path(f) and tree.module_of(f) == module]
+        missing += [f for f in sorted(tree.files)
+                    if f not in blocks and is_counted_path(f) and tree.module_of(f) == module
+                    and tree.is_counted(f) and has_function_body(tree.text(f))]
         if missing:
             raise GateError("incomplete-profile", "not in the coverage profile:\n  " + "\n  ".join(missing))
         return {path: b for path, b in blocks.items() if tree.is_counted(path)}
@@ -432,7 +435,8 @@ class Gate:
         self.base, self.head, self.runner, self.unreachable = base, head, runner, unreachable
         self.changes = changed_files(base.sha, head.sha)
         self.modules = touched_modules(self.changes, base, head)
-        self.added = added_lines(base.sha, head.sha)
+        self.changed_code = {path: lines & code_lines(head.text(path))
+                             for path, lines in added_lines(base.sha, head.sha).items() if head.is_counted(path)}
         self.head_profiles, self.base_profiles, self.base_first, self.base_errors = {}, {}, {}, {}
 
     def measure_base(self, module):
@@ -444,14 +448,14 @@ class Gate:
             self.base_profiles[module] = self.runner.measure(self.base, source)
             self.base_first[module] = statements(self.base_profiles[module])
         except GateError as error:
-            if error.reason == "timeout":
+            if error.reason in ("timeout", "interrupted"):
                 raise
             self.base_errors[module] = error
 
     def evaluate(self):
         merged, rows, dropped, failed = {}, [], [], []
         for module in self.modules:
-            profile, removed = drop_unreachable(self.head_profiles[module], self.unreachable, self.added)
+            profile, removed = drop_unreachable(self.head_profiles[module], self.unreachable, self.changed_code)
             merged.update(profile)
             dropped += removed
             head = statements(profile)
@@ -467,7 +471,7 @@ class Gate:
                 verdict = "FAIL"
                 failed.append(module)
             rows.append((module, base, head, sum(r[3] for r in removed), verdict))
-        lines = changed_line_coverage(merged, self.added, self.head)
+        lines = changed_line_coverage(merged, self.changed_code)
         return dict(rows=rows, dropped=dropped, failed=failed, lines=lines,
                     lines_ok=meets_target(*lines[:2]))
 
@@ -490,6 +494,8 @@ class Gate:
                     self.base_profiles[module] = merge(self.base_profiles[module], again, both=True)
             return self.evaluate()
         except GateError as error:
+            if error.reason == "interrupted":
+                raise
             print("note: the repeated measurement failed (%s), using the first one" % error.reason)
             return result
 
@@ -506,6 +512,9 @@ class Gate:
             print("  not executed: %s:%s" % (path, line_ranges(numbers)))
         for path in absent:
             print("  no statements: %s" % path)
+        for _, old, new in self.changes:
+            if old and new and self.base.is_counted(old) and not self.head.is_counted(new):
+                print("  no longer counted: %s" % new)
         for path, start, end, count in result["dropped"]:
             print("  left out as unreachable: %s:%d-%d (%d statements)" % (path, start, end, count))
         if result["failed"] or not result["lines_ok"]:
@@ -533,7 +542,7 @@ def main(argv):
     module_mode = False
     workdir = runner = None
     try:
-        for number in (signal.SIGTERM, signal.SIGINT):
+        for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(number, interrupted)
         parser = Parser(description="Checks the coverage rule in docs/conventions/testing.md.")
         parser.add_argument("--base", default="origin/main")
@@ -570,10 +579,10 @@ def main(argv):
             print("no Go module changed")
             state = "PASS"
     except Exception as error:  # an uncaught exception would exit 1, which means "not met"
-        print("%s\nreason: %s" % (error, getattr(error, "reason", "internal")))
+        print("%s\nreason: %s" % (error, error.reason if isinstance(error, GateError) else "internal"))
         state = "ERROR"
     finally:
-        for number in (signal.SIGTERM, signal.SIGINT):
+        for number in (signal.SIGTERM, signal.SIGINT, signal.SIGHUP):
             signal.signal(number, signal.SIG_IGN)
         if runner:
             runner.kill()
