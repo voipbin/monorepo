@@ -21,6 +21,7 @@ const (
 	// A destination slot exists only if its target is a non-empty string. A SQL
 	// NULL column, a JSON null document, a missing key and an empty target are
 	// all the same "no destination", as in the campaign's destination selection.
+	// The targets of a deleted or missing outdial are not available.
 	// The outer select returns the model columns only, in the model's order.
 	outdialTargetSelectAvailable = `
 	select
@@ -95,6 +96,11 @@ const (
 		where
 			outdial_id = ?
 			and tm_delete is null
+			and exists (
+				select 1 from outdial_outdials
+				where outdial_outdials.id = outdial_outdialtargets.outdial_id
+					and outdial_outdials.tm_delete is null
+			)
 	) as t
 	where
 		status = 'idle'

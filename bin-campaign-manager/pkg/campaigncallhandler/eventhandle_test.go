@@ -447,8 +447,8 @@ func Test_EventHandleReferenceCallHungup_alreadyDone(t *testing.T) {
 					Status: campaigncall.StatusDone,
 					Result: tt.expectResult,
 				}
-				switch {
-				case tt.storedStatus == campaigncall.StatusDone:
+				switch tt.storedStatus {
+				case campaigncall.StatusDone:
 					// a late success: the claim is refused and the done row is corrected
 					mockDB.EXPECT().CampaigncallClaimResult(ctx, campaigncallID, tt.expectResult).Return(false, nil)
 					mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, campaigncallID, false).Return(false, nil)

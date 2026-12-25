@@ -39,6 +39,8 @@ func testAddress(target string) *commonaddress.Address {
 func createTarget(t *testing.T, h DBHandler, outdialID uuid.UUID, name string, destinations ...*commonaddress.Address) uuid.UUID {
 	t.Helper()
 
+	ensureOutdial(t, outdialID)
+
 	d := make([]*commonaddress.Address, 5)
 	copy(d, destinations)
 	now := time.Now().UTC()
@@ -61,6 +63,54 @@ func createTarget(t *testing.T, h DBHandler, outdialID uuid.UUID, name string, d
 	}
 
 	return id
+}
+
+// ensureOutdial inserts the live parent outdial of the targets, unless it exists.
+func ensureOutdial(t *testing.T, id uuid.UUID) {
+	t.Helper()
+
+	if _, err := dbTest.Exec("insert or ignore into outdial_outdials(id) values(?)", id.Bytes()); err != nil {
+		t.Fatalf("could not create the outdial: %v", err)
+	}
+}
+
+// A deleted outdial, or a missing one, has no candidates. The target rows are not changed.
+func Test_OutdialTargetGetAvailable_parentOutdial(t *testing.T) {
+	h := newDBHandlerNoCache(t)
+
+	tests := []struct {
+		name   string
+		query  string
+		expect []string
+	}{
+		{"live", "", []string{"target"}},
+		{"deleted", "update outdial_outdials set tm_delete = '2026-01-01 00:00:00.000000' where id = ?", []string{}},
+		{"missing", "delete from outdial_outdials where id = ?", []string{}},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			outdialID := uuid.Must(uuid.NewV4())
+			id := createTarget(t, h, outdialID, "target", testAddress("tel-a"))
+			if tt.query != "" {
+				if _, err := dbTest.Exec(tt.query, outdialID.Bytes()); err != nil {
+					t.Fatalf("could not change the outdial: %v", err)
+				}
+			}
+
+			if names := availableNames(t, h, outdialID, 1, 10); !reflect.DeepEqual(names, tt.expect) {
+				t.Errorf("wrong candidates. expect: %v, got: %v", tt.expect, names)
+			}
+
+			target, err := h.OutdialTargetGet(context.Background(), id)
+			if err != nil {
+				t.Fatalf("could not get the target: %v", err)
+			}
+			if target.Status != outdialtarget.StatusIdle || target.TMDelete != nil {
+				t.Errorf("the target must not change. got: %+v", target)
+			}
+		})
+	}
 }
 
 func setColumn(t *testing.T, id uuid.UUID, column string, value any) {
