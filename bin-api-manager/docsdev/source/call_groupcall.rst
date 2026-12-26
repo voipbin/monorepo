@@ -85,9 +85,9 @@ For example, let's say you have a groupcall with the following list of destinati
 
 When you initiate the main groupcall, VoIPBin will begin calling Destination A and Destination B simultaneously according to the ring method you've specified (either ringall or linear). When it reaches Destination C, the nested groupcall is initiated and VoIPBin will begin calling Destination X and Destination Y according to the ring method specified in the nested groupcall.
 
-Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered the call, level by level up to the top groupcall. Every groupcall on that path records the answer in ``answer_groupcall_id`` and ``answer_call_id`` and publishes the ``groupcall_progressing`` event. All other calls and nested groupcalls are hung up, and no remaining destination of the main groupcall list is called.
+Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered the call, level by level up to the top groupcall. Every groupcall on that path records the answer in ``answer_groupcall_id`` and ``answer_call_id`` and publishes the ``groupcall_progressing`` event, and no remaining destination of the main groupcall list is called.
 
-Only one answer wins. A destination that answers after another one already answered, or after the groupcall started to hang up, is hung up.
+With the answer method ``hangup_others``, all other calls and nested groupcalls are hung up. Only one answer wins: a destination that answers after another one already answered, or after the groupcall started to hang up, is hung up. Without an answer method, a groupcall does not hang up its other calls on an answer.
 
 A groupcall ends, and publishes ``groupcall_hangup``, when all of its calls and nested groupcalls have ended, or when there is nothing left that can be dialed.
 

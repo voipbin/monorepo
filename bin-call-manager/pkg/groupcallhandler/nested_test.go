@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	commonaddress "monorepo/bin-common-handler/models/address"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
 	"github.com/gofrs/uuid"
@@ -184,4 +185,48 @@ func Test_Hangup_second(t *testing.T) {
 	if res, err := h.Hangup(ctx, covID); err != nil || res != gc {
 		t.Errorf("unexpected: %v, %v", res, err)
 	}
+}
+
+// The next call step of a linear groupcall counts from the call counter, not the groupcall counter.
+func Test_dialNextDestinationCall_callCount(t *testing.T) {
+	ctx := context.Background()
+	h, m := newCovHandler(t)
+	gc := nestedGroupcall()
+	gc.Destinations = []commonaddress.Address{covTel, covTel}
+	gc.CallCount = 2
+	gc.GroupcallCount = 5
+
+	m.util.EXPECT().UUIDCreate().Return(covNewID)
+	m.db.EXPECT().GroupcallSetCallIDsAndCallCountAndDialIndex(ctx, covID, []uuid.UUID{covNewID}, 3, 1).Return(errCov)
+
+	if _, err := h.dialNextDestinationCall(ctx, gc, &gc.Destinations[1]); err == nil {
+		t.Errorf("Wrong match. expect: error")
+	}
+}
+
+// A late chained groupcall of a master without an answer method is told to hang up its own other calls.
+func Test_AnswerGroupcall_refused_releasesChainedGroupcall(t *testing.T) {
+	ctx := context.Background()
+	h, m := newCovHandler(t)
+	gc := nestedGroupcall()
+	gc.AnswerMethod = groupcall.AnswerMethodNone
+	gc.AnswerGroupcallID = nestedOther
+
+	m.db.EXPECT().GroupcallGet(ctx, nestedChild).Return(&groupcall.Groupcall{
+		Identity:     commonidentity.Identity{ID: nestedChild},
+		AnswerCallID: nestedCall,
+		AnswerMethod: groupcall.AnswerMethodHangupOthers,
+	}, nil)
+	m.db.EXPECT().GroupcallSetAnswerGroupcallID(ctx, covID, nestedChild, nestedCall).Return(dbhandler.ErrGroupcallNotUpdated)
+	m.db.EXPECT().GroupcallGet(ctx, covID).Return(gc, nil)
+	done := make(chan struct{})
+	m.req.EXPECT().CallV1GroupcallHangupOthers(ctx, nestedChild).DoAndReturn(func(context.Context, uuid.UUID) error {
+		close(done)
+		return nil
+	})
+
+	if _, err := h.AnswerGroupcall(ctx, covID, nestedChild); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+	waitNested(t, done)
 }
