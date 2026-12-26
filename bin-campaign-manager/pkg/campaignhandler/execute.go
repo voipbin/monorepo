@@ -52,8 +52,8 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 
 	promCampaignExecuteTotal.Inc()
 
-	// get campaign
-	c, err := h.Get(ctx, id)
+	// get campaign. a stale cache would leave a restarted campaign without dialing
+	c, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get campaign. Stopping the campaign execution. campaign_id: %s, err: %v", id, err)
 		if err := h.updateExecuteStop(ctx, id); err != nil {
@@ -65,9 +65,7 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 	// check the campaign's status
 	if c.Status != campaign.StatusRun {
 		log.WithField("campaign", c).Infof("The campaign status is not run. Stopping the campaign execution. campaign_id: %s, status: %s", c.ID, c.Status)
-		if err := h.updateExecuteStop(ctx, id); err != nil {
-			log.Errorf("Could not stop the campaign execute. err: %v", err)
-		}
+		h.leaveExecution(ctx, id)
 		return
 	}
 
@@ -94,17 +92,9 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 
 	if target == nil {
 		// no more target left.
-		if c.EndHandle == campaign.EndHandleStop && c.Type == campaign.TypeCall {
-			// a target on a call is not available, but it may become retryable.
-			h.executeWaitOrStop(ctx, c, p)
-			return
-		}
-
 		if c.EndHandle == campaign.EndHandleStop {
-			log.Infof("The campaign has no outdial target left and end handle is stop. Stopping the campaign execution. campaign_id: %s", id)
-			if err := h.updateExecuteStop(ctx, id); err != nil {
-				log.Errorf("Could not stop the campaign execute. err: %v", err)
-			}
+			// a target in use is not available, but it may become retryable.
+			h.executeWaitOrStop(ctx, c, p)
 			return
 		}
 
@@ -219,8 +209,8 @@ func (h *campaignHandler) getTarget(ctx context.Context, c *campaign.Campaign, p
 	return &res, nil
 }
 
-// executeWaitOrStop decides what to do when a call campaign with the stop end handle has no available target.
-// It keeps the execution alive while a campaigncall is ongoing, and stops it only when nothing is left.
+// executeWaitOrStop decides what to do when a campaign with the stop end handle has no available target.
+// It keeps the execution alive while a campaigncall is ongoing, and ends the campaign only when nothing is left.
 func (h *campaignHandler) executeWaitOrStop(ctx context.Context, c *campaign.Campaign, p *outplan.Outplan) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "executeWaitOrStop",
@@ -238,11 +228,16 @@ func (h *campaignHandler) executeWaitOrStop(ctx context.Context, c *campaign.Cam
 		// a call may have finished after the target lookup. its target is updated before the campaigncall
 		// is marked done, so look up once more before stopping.
 		target, errTarget := h.getTarget(ctx, c, p)
-		if errTarget != nil || target == nil {
-			log.Infof("The campaign has no outdial target left and end handle is stop. Stopping the campaign execution. err: %v", errTarget)
+		if errTarget != nil {
+			log.Infof("Could not look up the outdial target. Stopping the campaign execution. err: %v", errTarget)
 			if errStop := h.updateExecuteStop(ctx, c.ID); errStop != nil {
 				log.Errorf("Could not stop the campaign execute. err: %v", errStop)
 			}
+			return
+		}
+		if target == nil {
+			log.Info("The campaign has no outdial target left and end handle is stop. Ending the campaign.")
+			h.executeEnd(ctx, c)
 			return
 		}
 		delay = 500
@@ -335,6 +330,14 @@ func (h *campaignHandler) executeCall(
 		return nil, fmt.Errorf("%w. type: %s", errDestinationTypeNotSupported, destination.Type)
 	}
 
+	// an outplan stored before the range validation can hold an unusable value. Dial with the default
+	// for it instead of failing the call, so the campaign keeps running.
+	dialTimeout := p.DialTimeout
+	if !cmcall.IsValidDialTimeout(dialTimeout) {
+		log.Warnf("The outplan has an out of range dial timeout. Using the default. outplan_id: %s, dial_timeout: %d", p.ID, dialTimeout)
+		dialTimeout = 0
+	}
+
 	// create a call
 	newCall, err := h.reqHandler.CallV1CallCreateWithID(
 		ctx,
@@ -351,6 +354,7 @@ func (h *campaignHandler) executeCall(
 		"",
 		nil,
 		nil,
+		dialTimeout,
 	)
 	if err != nil {
 		// update camapaign call to fail

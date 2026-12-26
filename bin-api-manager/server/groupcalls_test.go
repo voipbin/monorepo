@@ -107,7 +107,7 @@ func Test_groupcallsPOST(t *testing.T) {
 
 			req, _ := http.NewRequest("POST", tt.reqQuery, bytes.NewBuffer(tt.reqBody))
 			req.Header.Set("Content-Type", "application/json")
-			mockSvc.EXPECT().GroupcallCreate(req.Context(), tt.agent, tt.expectSource, tt.expectDestinations, tt.expectFlowID, tt.expectActions, tt.expectRingMethod, tt.expectAnswerMethod).Return(tt.responseGroupcall, nil)
+			mockSvc.EXPECT().GroupcallCreate(req.Context(), tt.agent, tt.expectSource, tt.expectDestinations, tt.expectFlowID, tt.expectActions, tt.expectRingMethod, tt.expectAnswerMethod, 0).Return(tt.responseGroupcall, nil)
 
 			r.ServeHTTP(w, req)
 			if w.Code != http.StatusOK {

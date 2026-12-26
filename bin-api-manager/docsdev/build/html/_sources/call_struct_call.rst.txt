@@ -214,8 +214,8 @@ failed      The call attempt did not reach the phone network. Network or routing
 busy        The destination is on another call.
 cancel      The call was cancelled by the originator before the destination answered.
 timeout     The call exceeded the maximum allowed duration after being answered.
-noanswer    The destination did not answer before the destination's ring timeout expired.
-dialout     The call exceeded VoIPBin's dialing timeout before being answered. This is VoIPBin's own timeout for outgoing calls.
+noanswer    The destination did not answer before the ring timeout expired (the ``dial_timeout`` or the destination's own).
+dialout     The outgoing call ended while dialing or ringing without a specific cause from the network.
 amd         The Answering Machine Detection (AMD) action detected a voicemail and hung up the call according to your AMD settings.
 =========== ============
 

@@ -90,7 +90,7 @@ func Test_db_twoStep_cov(t *testing.T) {
 				m.EXPECT().GroupcallCreate(ctx, gomock.Any()).Return(err)
 			},
 			call: func(h *groupcallHandler) error {
-				_, err := h.Create(ctx, covID, covCustomer, commonidentity.OwnerTypeNone, uuid.Nil, uuid.Nil, nil, nil, nil, nil, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "")
+				_, err := h.Create(ctx, covID, covCustomer, commonidentity.OwnerTypeNone, uuid.Nil, uuid.Nil, nil, nil, nil, nil, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", 0)
 				return err
 			},
 			notify: true,

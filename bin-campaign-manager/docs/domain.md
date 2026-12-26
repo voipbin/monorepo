@@ -22,7 +22,7 @@ Statuses: `dialing`, `progressing`, `done`.
 
 Dialing configuration shared across one or more campaigns. Defines the dial timing and retry policy.
 
-Key fields: `customer_id`, `name`, `source` (caller ID to use), `dial_timeout` (seconds to wait for answer), `try_interval` (seconds between retries), `max_try_count_0` through `max_try_count_4` (max retries per destination slot), `dials` (list of phone numbers or patterns to dial).
+Key fields: `customer_id`, `name`, `source` (caller ID to use), `dial_timeout` (milliseconds to wait for answer, used by `call` campaigns: 0 is the default of 60000, otherwise 5000 to 120000; a stored value outside of this range is dialed with the default), `try_interval` (milliseconds between retries), `max_try_count_0` through `max_try_count_4` (max retries per destination slot), `dials` (list of phone numbers or patterns to dial).
 
 ### ReconcileResult (VOIP-1444)
 
@@ -66,7 +66,11 @@ Key fields: `checked` (open campaigncalls examined), `finished` (finished by thi
 
 4. **Call outcomes drive retry logic**: This service subscribes to call-manager and flow-manager events. When a call ends with a non-answer result (busy, no answer, error), the campaigncall's retry counter is incremented and another attempt may be scheduled per outplan policy.
 
-5. **Next campaign chaining**: The `next_campaign_id` field enables sequential campaign execution. When a campaign finishes (all campaigncalls done), the next campaign in the chain is automatically started.
+5. **Normal end**: A campaign ends by itself (`run` -> `stop`) when `end_handle` is `stop`, no campaigncall is ongoing, a second target lookup succeeds and returns nothing, and its outdial is set, can be read and is not deleted. Exhausted attempts and an empty outdial count. This applies to `call` and `flow` campaigns, so a `flow` campaign stays in `run` until its last activeflow ends. A user stop, an error, a missing or deleted outdial and `end_handle=continue` are not a normal end.
+
+   **Next campaign chaining**: After a normal end, `next_campaign_id` is started once, if it exists, belongs to the same customer, is not deleted, is `stop` with a stopped execution, passes the resource validation of a manual start, and the chain does not loop. Otherwise it is skipped and logged; there is no retry. Saving a `next_campaign_id` (create, `resource_info`, `next_campaign_id`) requires an existing campaign of the same customer and refuses a loop, including the campaign itself, with `CAMPAIGN_CHAIN_LOOP`.
+
+   **State writes**: `execute` marks a live execution loop. Starting, resuming, ending, stopping and deleting are conditional updates on `status` and `execute` (`campaignUpdateIf`), and they decide from the database, not from the cache.
 
 6. **Events published on campaign state changes**: Campaign created, deleted, updated, and status change (run/stop/stopping) events are published to `bin-manager.campaign-manager.event` for downstream consumers. See [Published Events](#published-events) below.
 

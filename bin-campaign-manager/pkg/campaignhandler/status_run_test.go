@@ -86,7 +86,7 @@ func Test_campaignRun(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.responseCampaign, nil)
 
 			// validate resource
 			if tt.responseCampaign.OutplanID != uuid.Nil {
@@ -99,8 +99,8 @@ func Test_campaignRun(t *testing.T) {
 				mockReq.EXPECT().QueueV1QueueGet(ctx, tt.responseCampaign.QueueID).Return(tt.responseQueue, nil)
 			}
 
-			mockDB.EXPECT().CampaignUpdateStatusAndExecute(ctx, tt.id, campaign.StatusRun, campaign.ExecuteRun).Return(nil)
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
+			mockDB.EXPECT().CampaignUpdateStart(ctx, tt.id, []campaign.Status{campaign.StatusStop, campaign.StatusStopping}).Return(true, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.responseCampaign, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCampaign.CustomerID, campaign.EventTypeCampaignStatusRun, tt.responseCampaign)
 			mockReq.EXPECT().CampaignV1CampaignExecute(ctx, tt.id, 1000).Return(nil)
 

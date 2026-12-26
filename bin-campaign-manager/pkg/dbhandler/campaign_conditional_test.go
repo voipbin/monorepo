@@ -53,7 +53,7 @@ func Test_campaignConditionalUpdates(t *testing.T) {
 	changed, err := h.CampaignUpdateStatusStop(ctx, id, stopFrom)
 	check("stop while the execution runs", changed, err, false, campaign.StatusRun, campaign.ExecuteRun)
 
-	changed, err = h.CampaignUpdateExecuteStopIfStopping(ctx, id)
+	changed, err = h.CampaignUpdateExecuteStopIfNotRun(ctx, id)
 	check("execute stop of a running campaign", changed, err, false, campaign.StatusRun, campaign.ExecuteRun)
 
 	changed, err = h.CampaignUpdateStatusStopping(ctx, id)
@@ -62,7 +62,7 @@ func Test_campaignConditionalUpdates(t *testing.T) {
 	changed, err = h.CampaignUpdateStatusStopping(ctx, id)
 	check("stopping again", changed, err, false, campaign.StatusStopping, campaign.ExecuteRun)
 
-	changed, err = h.CampaignUpdateExecuteStopIfStopping(ctx, id)
+	changed, err = h.CampaignUpdateExecuteStopIfNotRun(ctx, id)
 	check("execute stop", changed, err, true, campaign.StatusStopping, campaign.ExecuteStop)
 
 	changed, err = h.CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusRun})

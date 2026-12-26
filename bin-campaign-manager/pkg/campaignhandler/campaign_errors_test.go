@@ -472,6 +472,9 @@ func Test_campaign_update_functions_errors(t *testing.T) {
 		{
 			name: "next campaign id update error",
 			setup: func(ctx context.Context, m *executeMocks) {
+				m.db.EXPECT().CampaignGet(ctx, id).Return(cp, nil)
+				m.db.EXPECT().CampaignGet(ctx, nextID).Return(&campaign.Campaign{Identity: cp.Identity}, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, nextID).Return(&campaign.Campaign{Identity: cp.Identity}, nil)
 				m.db.EXPECT().CampaignUpdateNextCampaignID(ctx, id, nextID).Return(stderrors.New("update error"))
 			},
 			call: func(ctx context.Context, h *campaignHandler) (*campaign.Campaign, error) {
@@ -482,6 +485,9 @@ func Test_campaign_update_functions_errors(t *testing.T) {
 		{
 			name: "next campaign id read back error",
 			setup: func(ctx context.Context, m *executeMocks) {
+				m.db.EXPECT().CampaignGet(ctx, id).Return(cp, nil)
+				m.db.EXPECT().CampaignGet(ctx, nextID).Return(&campaign.Campaign{Identity: cp.Identity}, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, nextID).Return(&campaign.Campaign{Identity: cp.Identity}, nil)
 				m.db.EXPECT().CampaignUpdateNextCampaignID(ctx, id, nextID).Return(nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("get error"))
 			},
@@ -860,7 +866,7 @@ func Test_Delete_errors(t *testing.T) {
 			name: "delete error",
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-				m.db.EXPECT().CampaignDelete(ctx, id).Return(stderrors.New("delete error"))
+				m.db.EXPECT().CampaignDelete(ctx, id).Return(false, stderrors.New("delete error"))
 			},
 			expectErr: "delete error",
 		},
@@ -868,7 +874,7 @@ func Test_Delete_errors(t *testing.T) {
 			name: "read back error after the delete",
 			setup: func(ctx context.Context, m *executeMocks) {
 				m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-				m.db.EXPECT().CampaignDelete(ctx, id).Return(nil)
+				m.db.EXPECT().CampaignDelete(ctx, id).Return(true, nil)
 				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, stderrors.New("read error"))
 			},
 			expectErr: "read error",
@@ -920,7 +926,7 @@ func Test_Delete_flow_delete_reason_label(t *testing.T) {
 			ctx := context.Background()
 
 			m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
-			m.db.EXPECT().CampaignDelete(ctx, id).Return(nil)
+			m.db.EXPECT().CampaignDelete(ctx, id).Return(true, nil)
 			m.db.EXPECT().CampaignGet(ctx, id).Return(stopped, nil)
 			m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, campaign.EventTypeCampaignDeleted, stopped)
 			m.req.EXPECT().FlowV1FlowDelete(ctx, flowID).Return(nil, tt.flowErr)

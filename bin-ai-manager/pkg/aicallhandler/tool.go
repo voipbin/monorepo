@@ -612,7 +612,7 @@ func (h *aicallHandler) toolHandleCreateCall(ctx context.Context, c *aicall.AIca
 		src = *args.Source
 	}
 	calls, groupcalls, err := h.reqHandler.CallV1CallsCreate(
-		ctx, c.CustomerID, targetFlowID, uuid.Nil, &src, args.Destinations, false, false, args.Anonymous, nil, variables)
+		ctx, c.CustomerID, targetFlowID, uuid.Nil, &src, args.Destinations, false, false, args.Anonymous, nil, variables, 0)
 	// CONTRACT: CreateCallsOutgoing returns an error ONLY when ALL destinations fail (nil,nil,err).
 	// Partial/full success returns (calls,groupcalls,nil). There is no (err + non-empty slices) case,
 	// so a single err!=nil check is correct and total.

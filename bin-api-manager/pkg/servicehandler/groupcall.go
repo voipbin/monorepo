@@ -126,7 +126,7 @@ func (h *serviceHandler) GroupcallGet(ctx context.Context, a *auth.AuthIdentity,
 // GroupcallCreate sends a request to call-manager
 // to creating a groupcall.
 // it returns created groupcall info if it succeed.
-func (h *serviceHandler) GroupcallCreate(ctx context.Context, a *auth.AuthIdentity, source commonaddress.Address, destinations []commonaddress.Address, flowID uuid.UUID, actions []fmaction.Action, ringMethod cmgroupcall.RingMethod, answerMethod cmgroupcall.AnswerMethod) (*cmgroupcall.WebhookMessage, error) {
+func (h *serviceHandler) GroupcallCreate(ctx context.Context, a *auth.AuthIdentity, source commonaddress.Address, destinations []commonaddress.Address, flowID uuid.UUID, actions []fmaction.Action, ringMethod cmgroupcall.RingMethod, answerMethod cmgroupcall.AnswerMethod, dialTimeout int) (*cmgroupcall.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "GroupcallCreate",
 		"customer_id":   a.CustomerID,
@@ -149,6 +149,11 @@ func (h *serviceHandler) GroupcallCreate(ctx context.Context, a *auth.AuthIdenti
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
+	// reject before the temporary flow is created.
+	if errTimeout := validateDialTimeout(dialTimeout); errTimeout != nil {
+		return nil, errTimeout
+	}
+
 	targetFlowID := flowID
 	if targetFlowID == uuid.Nil {
 		log.Debugf("The flowID is null. Creating a new temp flow for call dialing.")
@@ -164,7 +169,7 @@ func (h *serviceHandler) GroupcallCreate(ctx context.Context, a *auth.AuthIdenti
 
 	// TODO: anonymous caller ID is not yet supported for groupcall API — always uses default (auto).
 	// To add support, parse the anonymous field from the request body and pass it here.
-	tmp, err := h.reqHandler.CallV1GroupcallCreate(ctx, uuid.Nil, a.CustomerID, targetFlowID, source, destinations, uuid.Nil, uuid.Nil, ringMethod, answerMethod, "", nil)
+	tmp, err := h.reqHandler.CallV1GroupcallCreate(ctx, uuid.Nil, a.CustomerID, targetFlowID, source, destinations, uuid.Nil, uuid.Nil, ringMethod, answerMethod, "", nil, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create a call. err: %v", err)
 		return nil, err

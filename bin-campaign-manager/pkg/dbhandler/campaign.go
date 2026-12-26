@@ -138,38 +138,22 @@ func (h *handler) campaignGetFromDB(ctx context.Context, id uuid.UUID) (*campaig
 	return res, nil
 }
 
-// CampaignDelete deletes the given campaign
-func (h *handler) CampaignDelete(ctx context.Context, id uuid.UUID) error {
+// CampaignDelete deletes a stopped campaign. It returns false when the campaign was not stopped, so a
+// campaign that was started in the meantime is kept.
+func (h *handler) CampaignDelete(ctx context.Context, id uuid.UUID) (bool, error) {
 	ts := h.util.TimeNow()
-
 	fields := map[campaign.Field]any{
 		campaign.FieldTMUpdate: ts,
 		campaign.FieldTMDelete: ts,
 	}
 
-	tmpFields, err := commondatabasehandler.PrepareFields(fields)
-	if err != nil {
-		return fmt.Errorf("CampaignDelete: prepare fields failed: %w", err)
-	}
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.Eq{string(campaign.FieldStatus): campaign.StatusStop})
+}
 
-	sb := squirrel.Update(campaignsTable).
-		SetMap(tmpFields).
-		Where(squirrel.Eq{string(campaign.FieldID): id.Bytes()}).
-		PlaceholderFormat(squirrel.Question)
-
-	sqlStr, args, err := sb.ToSql()
-	if err != nil {
-		return fmt.Errorf("CampaignDelete: build SQL failed: %w", err)
-	}
-
-	if _, err := h.db.ExecContext(ctx, sqlStr, args...); err != nil {
-		return fmt.Errorf("CampaignDelete: exec failed: %w", err)
-	}
-
-	// update cache
-	_ = h.campaignUpdateToCache(ctx, id)
-
-	return nil
+// CampaignGetFromDB returns the campaign as stored in the database, without the cache. Decisions that
+// start or stop a campaign use it: a cached row can be stale.
+func (h *handler) CampaignGetFromDB(ctx context.Context, id uuid.UUID) (*campaign.Campaign, error) {
+	return h.campaignGetFromDB(ctx, id)
 }
 
 // CampaignGet returns campaign.
@@ -419,19 +403,70 @@ func (h *handler) CampaignUpdateStatusStop(ctx context.Context, id uuid.UUID, fr
 	})
 }
 
-// CampaignUpdateExecuteStopIfStopping stops the execution of a campaign that is still stopping.
-func (h *handler) CampaignUpdateExecuteStopIfStopping(ctx context.Context, id uuid.UUID) (bool, error) {
+// CampaignUpdateEnd records the normal end of a running campaign: status and execute become stop in one
+// write. outdialID is the contact list that was found to be used up. It returns false when the campaign is
+// no longer running with that list and the stop end handle.
+func (h *handler) CampaignUpdateEnd(ctx context.Context, id uuid.UUID, outdialID uuid.UUID) (bool, error) {
+	fields := map[campaign.Field]any{
+		campaign.FieldStatus:  campaign.StatusStop,
+		campaign.FieldExecute: campaign.ExecuteStop,
+	}
+
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.Eq{
+		string(campaign.FieldStatus):    campaign.StatusRun,
+		string(campaign.FieldExecute):   campaign.ExecuteRun,
+		string(campaign.FieldEndHandle): campaign.EndHandleStop,
+		string(campaign.FieldOutdialID): outdialID.Bytes(),
+	})
+}
+
+// CampaignUpdateStart takes the execution of a campaign that is in one of the from statuses: status and
+// execute become run. Only the caller that gets true may start the execution loop.
+func (h *handler) CampaignUpdateStart(ctx context.Context, id uuid.UUID, from []campaign.Status) (bool, error) {
+	fields := map[campaign.Field]any{
+		campaign.FieldStatus:  campaign.StatusRun,
+		campaign.FieldExecute: campaign.ExecuteRun,
+	}
+
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.And{
+		squirrel.Eq{string(campaign.FieldStatus): from},
+		squirrel.Or{
+			squirrel.NotEq{string(campaign.FieldExecute): campaign.ExecuteRun},
+			squirrel.Eq{string(campaign.FieldExecute): nil},
+		},
+		squirrel.Eq{string(campaign.FieldTMDelete): nil},
+	})
+}
+
+// CampaignUpdateResume sets a campaign whose execution loop is still running back to run.
+func (h *handler) CampaignUpdateResume(ctx context.Context, id uuid.UUID) (bool, error) {
+	fields := map[campaign.Field]any{
+		campaign.FieldStatus: campaign.StatusRun,
+	}
+
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.And{
+		squirrel.Eq{string(campaign.FieldExecute): campaign.ExecuteRun},
+		squirrel.NotEq{string(campaign.FieldStatus): campaign.StatusRun},
+		squirrel.Eq{string(campaign.FieldTMDelete): nil},
+	})
+}
+
+// CampaignUpdateExecuteStopIfNotRun releases the execution of a campaign that is not to run. It returns
+// false when the campaign is running, so a restart written in the meantime keeps its execution.
+func (h *handler) CampaignUpdateExecuteStopIfNotRun(ctx context.Context, id uuid.UUID) (bool, error) {
 	fields := map[campaign.Field]any{
 		campaign.FieldExecute: campaign.ExecuteStop,
 	}
 
-	return h.campaignUpdateIf(ctx, id, fields, squirrel.Eq{string(campaign.FieldStatus): campaign.StatusStopping})
+	return h.campaignUpdateIf(ctx, id, fields, squirrel.NotEq{string(campaign.FieldStatus): campaign.StatusRun})
 }
 
 // campaignUpdateIf updates the campaign only when it matches the condition, and reports whether it did.
 // The cache is refreshed in both cases, so a refused caller reads the current row.
 func (h *handler) campaignUpdateIf(ctx context.Context, id uuid.UUID, fields map[campaign.Field]any, condition squirrel.Sqlizer) (bool, error) {
-	fields[campaign.FieldTMUpdate] = h.util.TimeNow()
+	if _, ok := fields[campaign.FieldTMUpdate]; !ok {
+		fields[campaign.FieldTMUpdate] = h.util.TimeNow()
+	}
 
 	tmpFields, err := commondatabasehandler.PrepareFields(fields)
 	if err != nil {
@@ -461,16 +496,6 @@ func (h *handler) campaignUpdateIf(ctx context.Context, id uuid.UUID, fields map
 	_ = h.campaignUpdateToCache(ctx, id)
 
 	return rows > 0, nil
-}
-
-// CampaignUpdateStatusAndExecute updates campaign's status and execute.
-func (h *handler) CampaignUpdateStatusAndExecute(ctx context.Context, id uuid.UUID, status campaign.Status, execute campaign.Execute) error {
-	fields := map[campaign.Field]any{
-		campaign.FieldStatus:  status,
-		campaign.FieldExecute: execute,
-	}
-
-	return h.CampaignUpdate(ctx, id, fields)
 }
 
 // CampaignUpdateExecute updates campaign's execute.

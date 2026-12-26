@@ -103,6 +103,7 @@ func (h *providerCallHandler) Create(
 		anonymous,
 		metadata,
 		nil,
+		0, // dial_timeout: default
 	)
 	if err != nil {
 		log.Errorf("Could not create calls for providercall. err: %v", err)

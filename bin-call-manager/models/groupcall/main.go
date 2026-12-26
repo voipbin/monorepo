@@ -26,6 +26,8 @@ type Groupcall struct {
 	RingMethod   RingMethod   `json:"ring_method,omitempty" db:"ring_method"`
 	AnswerMethod AnswerMethod `json:"answer_method,omitempty" db:"answer_method"`
 	Anonymous    string       `json:"anonymous,omitempty" db:"anonymous"` // Tri-state: "yes", "no", "auto". Persisted to propagate across linear ring retries.
+	// dial timeout override of each dial in milliseconds, 0 for the default. Persisted to propagate to the next linear destination.
+	DialTimeout int `json:"dial_timeout,omitempty" db:"dial_timeout"`
 
 	AnswerCallID uuid.UUID   `json:"answer_call_id,omitempty" db:"answer_call_id,uuid"` // represents answered call id.
 	CallIDs      []uuid.UUID `json:"call_ids,omitempty" db:"call_ids,json"`

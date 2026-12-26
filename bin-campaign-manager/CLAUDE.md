@@ -13,7 +13,7 @@
 - **Outplan**: Dialing configuration — `source` (caller ID), `dial_timeout`, `try_interval`, `max_try_count_0..4`; shared across campaigns
 - **Service level**: Percentage throttle (0-100) based on available agents in the linked queue; 0 means no dialing
 - **Actions**: Flow actions executed on call connect (play message, transfer to queue, etc.)
-- **Next campaign chaining**: `next_campaign_id` enables sequential campaign execution after current campaign completes
+- **Next campaign chaining**: `next_campaign_id` is started once after the current campaign ends normally (all contacts done, `end_handle=stop`); not after a user stop or an error. Loops are refused. See `docs/domain.md`
 
 ## Common Commands
 
@@ -60,6 +60,10 @@ Campaign execution (`POST /v1/campaigns/{id}/execute`) is not called by any exte
 ### Service Level Requires Queue
 
 The `service_level` throttle only applies when `queue_id` is set. Without a queue, all available slots are dialed immediately. Ensure campaigns intended to be throttled have a valid `queue_id`.
+
+### Campaign State Writes Are Conditional
+
+`execute=run` means an execution loop is alive; exactly one may exist per campaign. Take it only with `CampaignUpdateStart`, and change `status`/`execute` for start, resume, end, stop and delete only with the conditional `dbhandler` methods. Decide those from `CampaignGetFromDB`, not from the cached `CampaignGet`.
 
 ### Stopping State Requires Cleanup
 

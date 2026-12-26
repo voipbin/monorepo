@@ -79,9 +79,9 @@ func Test_processV1Calls_typedRefusal(t *testing.T) {
 			h := &listenHandler{sockHandler: mockSock, callHandler: mockCall}
 
 			if tt.direct {
-				mockCall.EXPECT().CreateCallOutgoing(gomock.Any(), uuid.FromStringOrNil("47a468d4-ed66-11ea-be25-97f0d867d634"), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, tt.err)
+				mockCall.EXPECT().CreateCallOutgoing(gomock.Any(), uuid.FromStringOrNil("47a468d4-ed66-11ea-be25-97f0d867d634"), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), 0).Return(nil, tt.err)
 			} else {
-				mockCall.EXPECT().CreateCallsOutgoing(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil, tt.err)
+				mockCall.EXPECT().CreateCallsOutgoing(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), 0).Return(nil, nil, tt.err)
 			}
 
 			res, err := h.processRequest(tt.request)

@@ -1361,9 +1361,9 @@ func (mr *MockServiceHandlerMockRecorder) BillingList(ctx, a, size, token any) *
 }
 
 // CallCreate mocks base method.
-func (m *MockServiceHandler) CallCreate(ctx context.Context, a *auth.AuthIdentity, flowID uuid.UUID, actions []action.Action, source *address.Address, destinations []address.Address, anonymous string, variables map[string]string) ([]*call.WebhookMessage, []*groupcall.WebhookMessage, error) {
+func (m *MockServiceHandler) CallCreate(ctx context.Context, a *auth.AuthIdentity, flowID uuid.UUID, actions []action.Action, source *address.Address, destinations []address.Address, anonymous string, variables map[string]string, dialTimeout int) ([]*call.WebhookMessage, []*groupcall.WebhookMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CallCreate", ctx, a, flowID, actions, source, destinations, anonymous, variables)
+	ret := m.ctrl.Call(m, "CallCreate", ctx, a, flowID, actions, source, destinations, anonymous, variables, dialTimeout)
 	ret0, _ := ret[0].([]*call.WebhookMessage)
 	ret1, _ := ret[1].([]*groupcall.WebhookMessage)
 	ret2, _ := ret[2].(error)
@@ -1371,9 +1371,9 @@ func (m *MockServiceHandler) CallCreate(ctx context.Context, a *auth.AuthIdentit
 }
 
 // CallCreate indicates an expected call of CallCreate.
-func (mr *MockServiceHandlerMockRecorder) CallCreate(ctx, a, flowID, actions, source, destinations, anonymous, variables any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) CallCreate(ctx, a, flowID, actions, source, destinations, anonymous, variables, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallCreate", reflect.TypeOf((*MockServiceHandler)(nil).CallCreate), ctx, a, flowID, actions, source, destinations, anonymous, variables)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallCreate", reflect.TypeOf((*MockServiceHandler)(nil).CallCreate), ctx, a, flowID, actions, source, destinations, anonymous, variables, dialTimeout)
 }
 
 // CallDelete mocks base method.
@@ -3211,18 +3211,18 @@ func (mr *MockServiceHandlerMockRecorder) FlowUpdate(ctx, a, id, name, detail, a
 }
 
 // GroupcallCreate mocks base method.
-func (m *MockServiceHandler) GroupcallCreate(ctx context.Context, a *auth.AuthIdentity, source address.Address, destinations []address.Address, flowID uuid.UUID, actions []action.Action, ringMethod groupcall.RingMethod, answerMethod groupcall.AnswerMethod) (*groupcall.WebhookMessage, error) {
+func (m *MockServiceHandler) GroupcallCreate(ctx context.Context, a *auth.AuthIdentity, source address.Address, destinations []address.Address, flowID uuid.UUID, actions []action.Action, ringMethod groupcall.RingMethod, answerMethod groupcall.AnswerMethod, dialTimeout int) (*groupcall.WebhookMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GroupcallCreate", ctx, a, source, destinations, flowID, actions, ringMethod, answerMethod)
+	ret := m.ctrl.Call(m, "GroupcallCreate", ctx, a, source, destinations, flowID, actions, ringMethod, answerMethod, dialTimeout)
 	ret0, _ := ret[0].(*groupcall.WebhookMessage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // GroupcallCreate indicates an expected call of GroupcallCreate.
-func (mr *MockServiceHandlerMockRecorder) GroupcallCreate(ctx, a, source, destinations, flowID, actions, ringMethod, answerMethod any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) GroupcallCreate(ctx, a, source, destinations, flowID, actions, ringMethod, answerMethod, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupcallCreate", reflect.TypeOf((*MockServiceHandler)(nil).GroupcallCreate), ctx, a, source, destinations, flowID, actions, ringMethod, answerMethod)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupcallCreate", reflect.TypeOf((*MockServiceHandler)(nil).GroupcallCreate), ctx, a, source, destinations, flowID, actions, ringMethod, answerMethod, dialTimeout)
 }
 
 // GroupcallDelete mocks base method.

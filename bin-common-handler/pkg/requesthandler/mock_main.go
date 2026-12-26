@@ -2235,18 +2235,18 @@ func (mr *MockRequestHandlerMockRecorder) CallV1CallAddParticipant(ctx, callID, 
 }
 
 // CallV1CallCreateWithID mocks base method.
-func (m *MockRequestHandler) CallV1CallCreateWithID(ctx context.Context, id, customerID, flowID, activeflowID, masterCallID uuid.UUID, source, destination *address.Address, groupcallID uuid.UUID, ealryExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string) (*call.Call, error) {
+func (m *MockRequestHandler) CallV1CallCreateWithID(ctx context.Context, id, customerID, flowID, activeflowID, masterCallID uuid.UUID, source, destination *address.Address, groupcallID uuid.UUID, ealryExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string, dialTimeout int) (*call.Call, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CallV1CallCreateWithID", ctx, id, customerID, flowID, activeflowID, masterCallID, source, destination, groupcallID, ealryExecution, connect, anonymous, metadata, variables)
+	ret := m.ctrl.Call(m, "CallV1CallCreateWithID", ctx, id, customerID, flowID, activeflowID, masterCallID, source, destination, groupcallID, ealryExecution, connect, anonymous, metadata, variables, dialTimeout)
 	ret0, _ := ret[0].(*call.Call)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CallV1CallCreateWithID indicates an expected call of CallV1CallCreateWithID.
-func (mr *MockRequestHandlerMockRecorder) CallV1CallCreateWithID(ctx, id, customerID, flowID, activeflowID, masterCallID, source, destination, groupcallID, ealryExecution, connect, anonymous, metadata, variables any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) CallV1CallCreateWithID(ctx, id, customerID, flowID, activeflowID, masterCallID, source, destination, groupcallID, ealryExecution, connect, anonymous, metadata, variables, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallCreateWithID", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallCreateWithID), ctx, id, customerID, flowID, activeflowID, masterCallID, source, destination, groupcallID, ealryExecution, connect, anonymous, metadata, variables)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallCreateWithID", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallCreateWithID), ctx, id, customerID, flowID, activeflowID, masterCallID, source, destination, groupcallID, ealryExecution, connect, anonymous, metadata, variables, dialTimeout)
 }
 
 // CallV1CallDelete mocks base method.
@@ -2655,9 +2655,9 @@ func (mr *MockRequestHandlerMockRecorder) CallV1CallVolumeSet(ctx, callID, rxGai
 }
 
 // CallV1CallsCreate mocks base method.
-func (m *MockRequestHandler) CallV1CallsCreate(ctx context.Context, customerID, flowID, masterCallID uuid.UUID, source *address.Address, destinations []address.Address, ealryExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string) ([]*call.Call, []*groupcall.Groupcall, error) {
+func (m *MockRequestHandler) CallV1CallsCreate(ctx context.Context, customerID, flowID, masterCallID uuid.UUID, source *address.Address, destinations []address.Address, ealryExecution, connect bool, anonymous string, metadata map[string]any, variables map[string]string, dialTimeout int) ([]*call.Call, []*groupcall.Groupcall, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CallV1CallsCreate", ctx, customerID, flowID, masterCallID, source, destinations, ealryExecution, connect, anonymous, metadata, variables)
+	ret := m.ctrl.Call(m, "CallV1CallsCreate", ctx, customerID, flowID, masterCallID, source, destinations, ealryExecution, connect, anonymous, metadata, variables, dialTimeout)
 	ret0, _ := ret[0].([]*call.Call)
 	ret1, _ := ret[1].([]*groupcall.Groupcall)
 	ret2, _ := ret[2].(error)
@@ -2665,9 +2665,9 @@ func (m *MockRequestHandler) CallV1CallsCreate(ctx context.Context, customerID, 
 }
 
 // CallV1CallsCreate indicates an expected call of CallV1CallsCreate.
-func (mr *MockRequestHandlerMockRecorder) CallV1CallsCreate(ctx, customerID, flowID, masterCallID, source, destinations, ealryExecution, connect, anonymous, metadata, variables any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) CallV1CallsCreate(ctx, customerID, flowID, masterCallID, source, destinations, ealryExecution, connect, anonymous, metadata, variables, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallsCreate", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallsCreate), ctx, customerID, flowID, masterCallID, source, destinations, ealryExecution, connect, anonymous, metadata, variables)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallsCreate", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallsCreate), ctx, customerID, flowID, masterCallID, source, destinations, ealryExecution, connect, anonymous, metadata, variables, dialTimeout)
 }
 
 // CallV1ChannelGet mocks base method.
@@ -2981,18 +2981,18 @@ func (mr *MockRequestHandlerMockRecorder) CallV1ExternalMediaStop(ctx, externalM
 }
 
 // CallV1GroupcallCreate mocks base method.
-func (m *MockRequestHandler) CallV1GroupcallCreate(ctx context.Context, id, customerID, flowID uuid.UUID, source address.Address, destinations []address.Address, masterCallID, masterGroupcallID uuid.UUID, ringMethod groupcall.RingMethod, answerMethod groupcall.AnswerMethod, anonymous string, variables map[string]string) (*groupcall.Groupcall, error) {
+func (m *MockRequestHandler) CallV1GroupcallCreate(ctx context.Context, id, customerID, flowID uuid.UUID, source address.Address, destinations []address.Address, masterCallID, masterGroupcallID uuid.UUID, ringMethod groupcall.RingMethod, answerMethod groupcall.AnswerMethod, anonymous string, variables map[string]string, dialTimeout int) (*groupcall.Groupcall, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CallV1GroupcallCreate", ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, variables)
+	ret := m.ctrl.Call(m, "CallV1GroupcallCreate", ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, variables, dialTimeout)
 	ret0, _ := ret[0].(*groupcall.Groupcall)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CallV1GroupcallCreate indicates an expected call of CallV1GroupcallCreate.
-func (mr *MockRequestHandlerMockRecorder) CallV1GroupcallCreate(ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, variables any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) CallV1GroupcallCreate(ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, variables, dialTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1GroupcallCreate", reflect.TypeOf((*MockRequestHandler)(nil).CallV1GroupcallCreate), ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, variables)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1GroupcallCreate", reflect.TypeOf((*MockRequestHandler)(nil).CallV1GroupcallCreate), ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, variables, dialTimeout)
 }
 
 // CallV1GroupcallDelete mocks base method.

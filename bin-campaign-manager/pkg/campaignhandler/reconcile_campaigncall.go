@@ -180,7 +180,7 @@ func (h *campaignHandler) reconcileStoppingCampaign(ctx context.Context, c *camp
 		if c.TMUpdate == nil || !c.TMUpdate.Before(cutoff) {
 			return
 		}
-		stopped, errUpdate := h.db.CampaignUpdateExecuteStopIfStopping(ctx, c.ID)
+		stopped, errUpdate := h.db.CampaignUpdateExecuteStopIfNotRun(ctx, c.ID)
 		if errUpdate != nil {
 			log.Errorf("Could not stop the campaign execute. err: %v", errUpdate)
 			res.Failed++

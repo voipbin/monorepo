@@ -61,9 +61,9 @@ func Test_UpdateStatusStopping(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.responseCampaign, nil)
 			mockDB.EXPECT().CampaignUpdateStatusStopping(ctx, tt.id).Return(true, nil)
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.responseCampaign, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCampaign.CustomerID, campaign.EventTypeCampaignStatusStopping, tt.responseCampaign)
 
 			res, err := h.campaignStopping(ctx, tt.id)
@@ -118,9 +118,9 @@ func Test_updateStatusStop(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 			mockDB.EXPECT().CampaignUpdateStatusStop(ctx, tt.id, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaign.EventTypeCampaignStatusStop, tt.response)
 
 			res, err := h.campaignStopNow(ctx, tt.id)
@@ -243,7 +243,7 @@ func Test_isStoppable(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.response, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.response, nil)
 
 			if tt.response.Execute == campaign.ExecuteStop {
 				mockUtil.EXPECT().TimeGetCurTime().Return(utilhandler.TimeGetCurTime())
@@ -274,9 +274,9 @@ func Test_campaignStopping_stoppedMeanwhile(t *testing.T) {
 	stopped := &campaign.Campaign{Identity: commonidentity.Identity{ID: id}, Status: campaign.StatusStop}
 
 	gomock.InOrder(
-		mockDB.EXPECT().CampaignGet(ctx, id).Return(running, nil),
+		mockDB.EXPECT().CampaignGetFromDB(ctx, id).Return(running, nil),
 		mockDB.EXPECT().CampaignUpdateStatusStopping(ctx, id).Return(false, nil),
-		mockDB.EXPECT().CampaignGet(ctx, id).Return(stopped, nil),
+		mockDB.EXPECT().CampaignGetFromDB(ctx, id).Return(stopped, nil),
 	)
 
 	res, err := h.campaignStopping(ctx, id)

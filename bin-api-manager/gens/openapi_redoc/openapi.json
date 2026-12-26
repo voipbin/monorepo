@@ -8115,6 +8115,11 @@
                       "campaign_id": "summer-2026",
                       "customer_name": "Jane Doe"
                     }
+                  },
+                  "dial_timeout": {
+                    "type": "integer",
+                    "description": "Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. It applies to every destination of the request.",
+                    "example": 30000
                   }
                 }
               }
@@ -8453,8 +8458,8 @@
     },
     "/campaigns/{id}/next_campaign_id": {
       "put": {
-        "summary": "Update campaign's service level",
-        "description": "Updates the sevice level of a specific campaign and return the updated campaign info.",
+        "summary": "Update campaign's next campaign",
+        "description": "Updates the next campaign of a specific campaign and returns the updated campaign info.\nThe next campaign is started once, after this campaign ends by itself because no target of its outdial is left (`end_handle` is `stop`). It is not started after a user stop or an error.\nAn empty value or `00000000-0000-0000-0000-000000000000` removes it. The next campaign must be an existing campaign of the same customer. A chain that loops, including the campaign itself, is refused with the reason `CAMPAIGN_CHAIN_LOOP`.\n",
         "tags": [
           "Campaign"
         ],
@@ -8478,7 +8483,7 @@
                 "properties": {
                   "next_campaign_id": {
                     "type": "string",
-                    "description": "The next campaign's id."
+                    "description": "The id of the campaign to start after this one ends by itself."
                   }
                 },
                 "required": [
@@ -8555,7 +8560,7 @@
                   },
                   "next_campaign_id": {
                     "type": "string",
-                    "description": "next campaign's id."
+                    "description": "ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop."
                   }
                 },
                 "required": [
@@ -9003,7 +9008,7 @@
                   },
                   "next_campaign_id": {
                     "type": "string",
-                    "description": "ID of the next campaign"
+                    "description": "ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop."
                   }
                 },
                 "required": [
@@ -14430,6 +14435,11 @@
                   },
                   "answer_method": {
                     "$ref": "#/components/schemas/CallManagerGroupcallAnswerMethod"
+                  },
+                  "dial_timeout": {
+                    "type": "integer",
+                    "description": "Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. With the linear ring method it applies to each destination in turn.",
+                    "example": 30000
                   }
                 },
                 "required": [
@@ -16446,7 +16456,7 @@
                   },
                   "dial_timeout": {
                     "type": "integer",
-                    "description": "The new dial timeout in seconds. Omit to leave unchanged."
+                    "description": "The new ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000. Omit to leave unchanged."
                   },
                   "try_interval": {
                     "type": "integer",
@@ -16743,7 +16753,7 @@
                   },
                   "dial_timeout": {
                     "type": "integer",
-                    "description": "The dial timeout in seconds."
+                    "description": "Ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000."
                   },
                   "try_interval": {
                     "type": "integer",
@@ -30286,7 +30296,7 @@
             "type": "string",
             "format": "uuid",
             "x-go-type": "string",
-            "description": "The unique identifier of the next campaign to execute after this one completes. Returned from the `POST /campaigns` or `GET /campaigns` response.",
+            "description": "The unique identifier of the campaign which is started after this one ends by itself because no target is left. Returned from the `POST /campaigns` or `GET /campaigns` response.",
             "example": "c3d4e5f6-a7b8-9012-3456-7890abcdef01"
           },
           "tm_create": {
@@ -30519,7 +30529,7 @@
           },
           "dial_timeout": {
             "type": "integer",
-            "description": "Dial timeout in milliseconds.",
+            "description": "Ring timeout of each call of a call type campaign, in milliseconds. 0 uses the default of 60000.",
             "example": 30000
           },
           "try_interval": {

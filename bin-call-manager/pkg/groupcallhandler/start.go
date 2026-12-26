@@ -5,12 +5,15 @@ import (
 	"fmt"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
+	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/groupcall"
 )
 
@@ -28,6 +31,7 @@ func (h *groupcallHandler) Start(
 	answerMethod groupcall.AnswerMethod,
 	anonymous string,
 	variables map[string]string,
+	dialTimeout int,
 ) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                "Start",
@@ -41,8 +45,14 @@ func (h *groupcallHandler) Start(
 		"ring_method":         ringMethod,
 		"answer_method":       answerMethod,
 		"anonymous":           anonymous,
+		"dial_timeout":        dialTimeout,
 	})
 	log.Debugf("Starting the groupcall service.")
+
+	if !call.IsValidDialTimeout(dialTimeout) {
+		log.Infof("Rejecting the groupcall. Invalid dial timeout. dial_timeout: %d", dialTimeout)
+		return nil, cerrors.InvalidArgument(commonoutline.ServiceNameCallManager, call.ReasonInvalidDialTimeout, call.MessageInvalidDialTimeout)
+	}
 
 	if len(destinations) == 0 {
 		log.Errorf("Groupcall request has no valid destination. No destination. destination_len: %d", len(destinations))
@@ -61,10 +71,10 @@ func (h *groupcallHandler) Start(
 
 	switch ringMethod {
 	case groupcall.RingMethodRingAll:
-		return h.startRingall(ctx, id, customerID, source, destinations, flowID, masterCallID, masterGroupcallID, answerMethod, anonymous, variables)
+		return h.startRingall(ctx, id, customerID, source, destinations, flowID, masterCallID, masterGroupcallID, answerMethod, anonymous, variables, dialTimeout)
 
 	case groupcall.RingMethodLinear:
-		return h.startLinear(ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, answerMethod, anonymous, variables)
+		return h.startLinear(ctx, id, customerID, flowID, source, destinations, masterCallID, masterGroupcallID, answerMethod, anonymous, variables, dialTimeout)
 
 	default:
 		log.Errorf("Unsupported ring method. ring_method: %s", ringMethod)
@@ -85,6 +95,7 @@ func (h *groupcallHandler) startRingall(
 	answerMethod groupcall.AnswerMethod,
 	anonymous string,
 	variables map[string]string,
+	dialTimeout int,
 ) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                "startRingall",
@@ -101,7 +112,7 @@ func (h *groupcallHandler) startRingall(
 
 	if len(destinations) == 1 {
 		// single destination
-		res, err := h.startWithDestination(ctx, id, customerID, flowID, source, &destinations[0], masterCallID, masterGroupcallID, groupcall.RingMethodRingAll, answerMethod, anonymous, variables)
+		res, err := h.startWithDestination(ctx, id, customerID, flowID, source, &destinations[0], masterCallID, masterGroupcallID, groupcall.RingMethodRingAll, answerMethod, anonymous, variables, dialTimeout)
 		if err != nil {
 			log.Errorf("Could not start the groupcall with destination. err: %v", err)
 			return nil, errors.Wrap(err, "could not start the groupcall with destination")
@@ -126,7 +137,7 @@ func (h *groupcallHandler) startRingall(
 	// if that is happen, we will loose the groupcall control.
 	callIDs := getKeys(mapCalls)
 	groupcallIDs := getKeys(mapGroupcalls)
-	res, err := h.Create(ctx, id, customerID, commonidentity.OwnerTypeNone, uuid.Nil, flowID, source, destinations, callIDs, groupcallIDs, masterCallID, masterGroupcallID, groupcall.RingMethodRingAll, answerMethod, anonymous)
+	res, err := h.Create(ctx, id, customerID, commonidentity.OwnerTypeNone, uuid.Nil, flowID, source, destinations, callIDs, groupcallIDs, masterCallID, masterGroupcallID, groupcall.RingMethodRingAll, answerMethod, anonymous, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)
 		return nil, errors.Wrap(err, "Could not create groupcall.")
@@ -136,7 +147,7 @@ func (h *groupcallHandler) startRingall(
 	for chainedGroupcallID, destination := range mapGroupcalls {
 		go func(groupcallID uuid.UUID, destination *commonaddress.Address) {
 			// create subgroupcalls
-			tmp, err := h.startWithDestination(ctx, groupcallID, customerID, flowID, source, destination, masterCallID, id, groupcall.RingMethodRingAll, answerMethod, anonymous, variables)
+			tmp, err := h.startWithDestination(ctx, groupcallID, customerID, flowID, source, destination, masterCallID, id, groupcall.RingMethodRingAll, answerMethod, anonymous, variables, dialTimeout)
 			if err != nil {
 				log.WithField("dial_destination", destination).Errorf("Could not create the chained groupcall info. err: %v", err)
 				_, _ = h.HangupGroupcall(ctx, id)
@@ -150,7 +161,7 @@ func (h *groupcallHandler) startRingall(
 	for chainedCallID, destination := range mapCalls {
 		go func(callID uuid.UUID, destination *commonaddress.Address) {
 			// we don't allow to add the connect option for groupcall
-			tmp, err := h.reqHandler.CallV1CallCreateWithID(ctx, callID, customerID, flowID, uuid.Nil, masterCallID, source, destination, id, false, false, anonymous, nil, variables)
+			tmp, err := h.reqHandler.CallV1CallCreateWithID(ctx, callID, customerID, flowID, uuid.Nil, masterCallID, source, destination, id, false, false, anonymous, nil, variables, dialTimeout)
 			if err != nil {
 				log.WithField("dial_destination", destination).Errorf("Could not create a chained call. err: %v", err)
 				_, _ = h.HangupGroupcall(ctx, id)
@@ -176,6 +187,7 @@ func (h *groupcallHandler) startLinear(
 	answerMethod groupcall.AnswerMethod,
 	anonymous string,
 	variables map[string]string,
+	dialTimeout int,
 ) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                "startLinear",
@@ -207,7 +219,7 @@ func (h *groupcallHandler) startLinear(
 	// create groupcall
 	// we need to create groupcall earlier than the call. because if we create a call first, it is possible to hangup/answer the call before the create a groupcall
 	// if that is happen, we will loose the groupcall control.
-	res, err := h.Create(ctx, id, customerID, commonidentity.OwnerTypeNone, uuid.Nil, flowID, source, destinations, callIDs, groupcallIDs, masterCallID, masterGroupcallID, groupcall.RingMethodLinear, answerMethod, anonymous)
+	res, err := h.Create(ctx, id, customerID, commonidentity.OwnerTypeNone, uuid.Nil, flowID, source, destinations, callIDs, groupcallIDs, masterCallID, masterGroupcallID, groupcall.RingMethodLinear, answerMethod, anonymous, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)
 		return nil, errors.Wrap(err, "Could not create groupcall.")
@@ -216,7 +228,7 @@ func (h *groupcallHandler) startLinear(
 	go func() {
 		// create chained groupcall/call
 		if h.IsGroupcallTypeAddress(&destination) {
-			tmp, err := h.startWithDestination(ctx, tmpID, customerID, flowID, source, &destination, masterCallID, masterGroupcallID, groupcall.RingMethodLinear, groupcall.AnswerMethodHangupOthers, anonymous, variables)
+			tmp, err := h.startWithDestination(ctx, tmpID, customerID, flowID, source, &destination, masterCallID, masterGroupcallID, groupcall.RingMethodLinear, groupcall.AnswerMethodHangupOthers, anonymous, variables, dialTimeout)
 
 			// tmp, err := h.dialChainedGroupcall(ctx, tmpID, customerID, flowID, source, &dialDestination, masterCallID, id)
 			if err != nil {
@@ -227,7 +239,7 @@ func (h *groupcallHandler) startLinear(
 			log.WithField("chained_groupcall", tmp).Debugf("Created chained groupcall info. chained_groupcall_id: %s", tmp.ID)
 		} else {
 			// we don't allow to add the connect option for groupcall
-			tmp, err := h.reqHandler.CallV1CallCreateWithID(ctx, tmpID, customerID, flowID, uuid.Nil, masterCallID, source, &destination, res.ID, false, false, anonymous, nil, variables)
+			tmp, err := h.reqHandler.CallV1CallCreateWithID(ctx, tmpID, customerID, flowID, uuid.Nil, masterCallID, source, &destination, res.ID, false, false, anonymous, nil, variables, dialTimeout)
 			if err != nil {
 				log.Errorf("Could not create the chained call info. err: %v", err)
 				_, _ = h.HangupGroupcall(ctx, id)
@@ -264,6 +276,7 @@ func (h *groupcallHandler) startWithDestination(
 	answerMethod groupcall.AnswerMethod,
 	anonymous string,
 	variables map[string]string,
+	dialTimeout int,
 ) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                "startWithDestination",
@@ -313,7 +326,7 @@ func (h *groupcallHandler) startWithDestination(
 	// create groupcall
 	callIDs := getKeys(mapCalls)
 	groupcallIDs := getKeys(mapGroupcalls)
-	res, err := h.Create(ctx, id, customerID, ownerType, ownerID, flowID, source, []commonaddress.Address{*destination}, callIDs, groupcallIDs, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous)
+	res, err := h.Create(ctx, id, customerID, ownerType, ownerID, flowID, source, []commonaddress.Address{*destination}, callIDs, groupcallIDs, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)
 		return nil, errors.Wrap(err, "Could not create groupcall.")
@@ -332,7 +345,7 @@ func (h *groupcallHandler) startWithDestination(
 				*targetDestination,
 			}
 
-			tmp, err := h.reqHandler.CallV1GroupcallCreate(ctx, targetGroupcallID, customerID, flowID, *source, dests, masterCallID, id, dialRingMethod, groupcall.AnswerMethodHangupOthers, anonymous, variables)
+			tmp, err := h.reqHandler.CallV1GroupcallCreate(ctx, targetGroupcallID, customerID, flowID, *source, dests, masterCallID, id, dialRingMethod, groupcall.AnswerMethodHangupOthers, anonymous, variables, dialTimeout)
 			if err != nil {
 				log.Errorf("Could not create chained groupcall info. err: %v", err)
 				return
@@ -352,7 +365,7 @@ func (h *groupcallHandler) startWithDestination(
 			log.Debugf("Creating chained call. chained_groupcall_id: %v", targetCallID)
 
 			// we don't allow to add the connect option for groupcall
-			tmp, err := h.reqHandler.CallV1CallCreateWithID(ctx, targetCallID, customerID, flowID, uuid.Nil, masterCallID, source, targetDestination, id, false, false, anonymous, nil, variables)
+			tmp, err := h.reqHandler.CallV1CallCreateWithID(ctx, targetCallID, customerID, flowID, uuid.Nil, masterCallID, source, targetDestination, id, false, false, anonymous, nil, variables, dialTimeout)
 			if err != nil {
 				log.WithField("dial_destination", targetDestination).Errorf("Could not create a chained call. err: %v", err)
 				_, _ = h.HangupCall(ctx, id)

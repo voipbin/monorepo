@@ -889,7 +889,7 @@
 <td><p>The destination phone rang but nobody picked up.</p></td>
 </tr>
 <tr class="row-even"><td><p>dialout</p></td>
-<td><p>VoIPBin’s dialing timeout expired before the destination answered. Different from noanswer - this is our timeout.</p></td>
+<td><p>The call ended while dialing or ringing without a specific cause from the network. An expired <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> is reported as <code class="docutils literal notranslate"><span class="pre">noanswer</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p>amd</p></td>
 <td><p>The Answering Machine Detection (AMD) action detected a voicemail and hung up according to your settings.</p></td>
@@ -1235,7 +1235,7 @@
 </tr>
 <tr class="row-odd"><td><p>dialout</p></td>
 <td><p>Yes</p></td>
-<td><p>VoIPBin’s own dialing timeout expired before an answer - another route might succeed</p></td>
+<td><p>The attempt ended without a specific cause - another route might succeed</p></td>
 </tr>
 <tr class="row-even"><td><p>busy</p></td>
 <td><p>No</p></td>
@@ -1521,7 +1521,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <td><p>Call ends with hangup_reason: “noanswer” after ring timeout</p></td>
 </tr>
 <tr class="row-odd"><td><p>Dial timeout</p></td>
-<td><p>Call ends with hangup_reason: “dialout” - our timeout expired</p></td>
+<td><p>Call ends with hangup_reason: “noanswer” after <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> - no retry</p></td>
 </tr>
 <tr class="row-even"><td><p>Call rejected</p></td>
 <td><p>Call ends with hangup_reason: “noanswer” - destination refused</p></td>

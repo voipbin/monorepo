@@ -68,7 +68,7 @@ A new internal pass, `POST /v1/campaigncalls/reconcile`, looks at open campaignc
 
 A hangup reason that is not in the result table counts as `fail`, both in the event path and in the pass.
 
-After the rows, the pass looks at every `stopping` campaign with no open campaigncall. A failed lookup of the open calls does not count as "none". With `execute=stop` it is stopped at once. With `execute=run` the execute chain normally sets `stop` within seconds; if the campaign has not changed for 10 minutes the chain is lost, and the pass sets `execute=stop` (only while the status is still `stopping`) and stops it. Both stops go through `campaignStopNow`.
+After the rows, the pass looks at every `stopping` campaign with no open campaigncall. A failed lookup of the open calls does not count as "none". With `execute=stop` it is stopped at once. With `execute=run` the execute chain normally sets `stop` within seconds; if the campaign has not changed for 10 minutes the chain is lost, and the pass sets `execute=stop` (the same conditional release the execution loop uses, only while the campaign is not `run`) and stops it. Both stops go through `campaignStopNow`.
 
 Bounds of one pass: at most 500 campaigncalls and 500 campaigns, its own timeouts of 60 seconds for the rows and 30 for the campaigns (the schedule timeout is 120 seconds). Rows are read oldest first. When a pass reaches a bound, the next pass of the same process continues after the last row it looked at, and starts over at the end, so calls that are still in progress cannot hide the rows behind them.
 
@@ -88,6 +88,10 @@ The available query requires a parent outdial that is not deleted. A target with
 ### 2.5 OpenAPI (R5)
 
 `destination_0..4` become `type: object`, `nullable: true`, `allOf: [CommonAddress]` (in OpenAPI 3.0 `nullable` needs a `type` in the same schema object). The generated Go types do not change (verified with oapi-codegen: only field comments differ), and openapi-typescript yields `CommonAddress | null`. Response bodies do not change. A validator that applies `allOf` strictly still refuses `null` here; the only 3.0 form it accepts (`anyOf` with a null enum) would turn the generated Go types into unions, so it was not chosen.
+
+### 2.6 Next campaign (VOIP-1846)
+
+Only the normal end of the execution loop starts the next campaign. A campaign whose last target is refused reaches that end like any other. The stops in this document (account errors, the `stopping` sweep of the pass) go through `campaignStopNow` and start nothing. The pass never ends a `run` campaign: it finishes the campaigncall and the execution loop ends the campaign, so the next campaign is started once.
 
 ## 3. Schema and schedule changes (impact analysis)
 
@@ -109,7 +113,6 @@ Two migrations.
 - `end_handle=continue` with a deleted list: no more dialing, the campaign stays `run`.
 - `isStoppable` returns true when the lookup of open calls fails.
 - A lost execute message of a `run` campaign; an outdial target left `progressing` without a campaigncall.
-- A run request that reads `execute=run` just before the chain ends can leave a `run` campaign without a chain (existing behaviour).
 - Subscribing to the activeflow ended event (VOIP-1845).
 
 ## 5. Remaining limits

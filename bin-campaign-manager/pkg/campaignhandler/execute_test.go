@@ -122,7 +122,7 @@ func Test_ExecuteWithTypeFlow(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().CampaignGet(ctx, tt.id).Return(tt.responseCampaign, nil)
+			mockDB.EXPECT().CampaignGetFromDB(ctx, tt.id).Return(tt.responseCampaign, nil)
 			mockOutplan.EXPECT().Get(ctx, tt.responseCampaign.OutplanID).Return(tt.responseOutplan, nil)
 
 			// get destination

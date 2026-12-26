@@ -67,6 +67,13 @@ post:
               $ref: '#/components/schemas/CallManagerGroupcallRingMethod'
             answer_method:
               $ref: '#/components/schemas/CallManagerGroupcallAnswerMethod'
+            dial_timeout:
+              type: integer
+              description: >-
+                Ring timeout of each dial in milliseconds. 0 or omitted uses the
+                default of 60000. Otherwise 5000 to 120000; a value that is not a
+                whole second is rounded up to the next second. With the linear ring method it applies to each destination in turn.
+              example: 30000
           required:
             - source
             - destinations

@@ -6144,7 +6144,7 @@ type CampaignManagerCampaign struct {
 	// Name Display name of the campaign.
 	Name *string `json:"name,omitempty"`
 
-	// NextCampaignId The unique identifier of the next campaign to execute after this one completes. Returned from the `POST /campaigns` or `GET /campaigns` response.
+	// NextCampaignId The unique identifier of the campaign which is started after this one ends by itself because no target is left. Returned from the `POST /campaigns` or `GET /campaigns` response.
 	NextCampaignId *string `json:"next_campaign_id,omitempty"`
 
 	// OutdialId The unique identifier of the outdial. Returned from the `POST /outdials` or `GET /outdials` response.
@@ -6267,7 +6267,7 @@ type CampaignManagerOutplan struct {
 	// Detail Detailed information about the outplan.
 	Detail *string `json:"detail,omitempty"`
 
-	// DialTimeout Dial timeout in milliseconds.
+	// DialTimeout Ring timeout of each call of a call type campaign, in milliseconds. 0 uses the default of 60000.
 	DialTimeout *int `json:"dial_timeout,omitempty"`
 
 	// Id The unique identifier of the outplan.
@@ -10370,6 +10370,9 @@ type PostCallsJSONBody struct {
 	Anonymous    *PostCallsJSONBodyAnonymous `json:"anonymous,omitempty"`
 	Destinations *[]CommonAddress            `json:"destinations,omitempty"`
 
+	// DialTimeout Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. It applies to every destination of the request.
+	DialTimeout *int `json:"dial_timeout,omitempty"`
+
 	// FlowId The flow to execute for this call. The flow ID returned from the POST /flows or GET /flows response. Provide either flow_id or actions. If both are supplied, flow_id takes precedence and actions is ignored.
 	FlowId *string `json:"flow_id,omitempty"`
 
@@ -10481,7 +10484,7 @@ type PostCampaignsJSONBody struct {
 	// Name Name of the campaign
 	Name string `json:"name"`
 
-	// NextCampaignId ID of the next campaign
+	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
 	// OutdialId Outdial ID for the campaign
@@ -10534,13 +10537,13 @@ type GetCampaignsIdCampaigncallsParams struct {
 
 // PutCampaignsIdNextCampaignIdJSONBody defines parameters for PutCampaignsIdNextCampaignId.
 type PutCampaignsIdNextCampaignIdJSONBody struct {
-	// NextCampaignId The next campaign's id.
+	// NextCampaignId The id of the campaign to start after this one ends by itself.
 	NextCampaignId string `json:"next_campaign_id"`
 }
 
 // PutCampaignsIdResourceInfoJSONBody defines parameters for PutCampaignsIdResourceInfo.
 type PutCampaignsIdResourceInfoJSONBody struct {
-	// NextCampaignId next campaign's id.
+	// NextCampaignId ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
 	NextCampaignId string `json:"next_campaign_id"`
 
 	// OutdialId outplan's id.
@@ -11243,6 +11246,9 @@ type PostGroupcallsJSONBody struct {
 	AnswerMethod CallManagerGroupcallAnswerMethod `json:"answer_method"`
 	Destinations []CommonAddress                  `json:"destinations"`
 
+	// DialTimeout Ring timeout of each dial in milliseconds. 0 or omitted uses the default of 60000. Otherwise 5000 to 120000; a value that is not a whole second is rounded up to the next second. With the linear ring method it applies to each destination in turn.
+	DialTimeout *int `json:"dial_timeout,omitempty"`
+
 	// FlowId The flow to execute for the groupcall. Provide either flow_id or actions; if both are set, flow_id takes precedence and actions is ignored. The flow ID returned from the POST /flows or GET /flows response.
 	FlowId *string `json:"flow_id,omitempty"`
 
@@ -11580,7 +11586,7 @@ type PostOutplansJSONBody struct {
 	// Detail Additional details about the outplan.
 	Detail string `json:"detail"`
 
-	// DialTimeout The dial timeout in seconds.
+	// DialTimeout Ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000.
 	DialTimeout int `json:"dial_timeout"`
 
 	// MaxTryCount0 Maximum retry count for destination 0.
@@ -11619,7 +11625,7 @@ type PutOutplansIdJSONBody struct {
 
 // PutOutplansIdDialInfoJSONBody defines parameters for PutOutplansIdDialInfo.
 type PutOutplansIdDialInfoJSONBody struct {
-	// DialTimeout The new dial timeout in seconds. Omit to leave unchanged.
+	// DialTimeout The new ring timeout of each call in milliseconds. 0 uses the default of 60000. Otherwise 5000 to 120000. Omit to leave unchanged.
 	DialTimeout *int `json:"dial_timeout,omitempty"`
 
 	// MaxTryCount0 The new maximum retry count for destination 0. Omit to leave unchanged.
@@ -13996,7 +14002,7 @@ type ServerInterface interface {
 	// Update campaign's actions
 	// (GET /campaigns/{id}/campaigncalls)
 	GetCampaignsIdCampaigncalls(c *gin.Context, id string, params GetCampaignsIdCampaigncallsParams)
-	// Update campaign's service level
+	// Update campaign's next campaign
 	// (PUT /campaigns/{id}/next_campaign_id)
 	PutCampaignsIdNextCampaignId(c *gin.Context, id string)
 	// Update campaign's resource info
@@ -69531,7 +69537,7 @@ type StrictServerInterface interface {
 	// Update campaign's actions
 	// (GET /campaigns/{id}/campaigncalls)
 	GetCampaignsIdCampaigncalls(ctx context.Context, request GetCampaignsIdCampaigncallsRequestObject) (GetCampaignsIdCampaigncallsResponseObject, error)
-	// Update campaign's service level
+	// Update campaign's next campaign
 	// (PUT /campaigns/{id}/next_campaign_id)
 	PutCampaignsIdNextCampaignId(ctx context.Context, request PutCampaignsIdNextCampaignIdRequestObject) (PutCampaignsIdNextCampaignIdResponseObject, error)
 	// Update campaign's resource info

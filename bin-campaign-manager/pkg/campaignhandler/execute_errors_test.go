@@ -62,23 +62,6 @@ func expectStopAbort(ctx context.Context, m *executeMocks, id uuid.UUID) {
 	m.db.EXPECT().CampaignUpdateExecute(ctx, id, campaign.ExecuteStop).Return(errors.New("abort"))
 }
 
-// expectStopFull expects the whole stop chain of the campaign execution that
-// ends with the status stop.
-func expectStopFull(ctx context.Context, m *executeMocks, stopped *campaign.Campaign) {
-	m.db.EXPECT().CampaignUpdateExecute(ctx, stopped.ID, campaign.ExecuteStop).Return(nil)
-
-	// isStoppable
-	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000")
-	m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, stopped.ID, "2026-01-01 00:00:00.000000", uint64(1)).Return([]*campaigncall.Campaigncall{}, nil)
-
-	// campaignStopNow
-	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.db.EXPECT().CampaignUpdateStatusStop(ctx, stopped.ID, []campaign.Status{campaign.StatusRun, campaign.StatusStopping}).Return(true, nil)
-	m.db.EXPECT().CampaignGet(ctx, stopped.ID).Return(stopped, nil)
-	m.notify.EXPECT().PublishWebhookEvent(ctx, stopped.CustomerID, campaign.EventTypeCampaignStatusStop, stopped)
-}
-
 func Test_Execute_branches(t *testing.T) {
 	id := uuid.FromStringOrNil("a1000000-0000-4000-8000-000000000001")
 	customerID := uuid.FromStringOrNil("a1000000-0000-4000-8000-000000000002")
@@ -125,7 +108,7 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "campaign get error stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(nil, errors.New("db error"))
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(nil, errors.New("db error"))
 				expectStopAbort(ctx, m, id)
 			},
 		},
@@ -136,14 +119,19 @@ func Test_Execute_branches(t *testing.T) {
 					c.Status = campaign.StatusStopping
 					c.Execute = campaign.ExecuteStop
 				})
-				m.db.EXPECT().CampaignGet(ctx, id).Return(stopping, nil)
-				expectStopFull(ctx, m, stopping)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(ctx, id).Return(true, nil)
+				expectStoppableChain(ctx, m, stopping)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.db.EXPECT().CampaignUpdateStatusStop(ctx, id, []campaign.Status{campaign.StatusStopping}).Return(true, nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(stopping, nil)
+				m.notify.EXPECT().PublishWebhookEvent(ctx, stopping.CustomerID, campaign.EventTypeCampaignStatusStop, stopping)
 			},
 		},
 		{
 			name: "outplan get error stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				m.outplan.EXPECT().Get(ctx, outplanID).Return(nil, errors.New("outplan error"))
 				expectStopAbort(ctx, m, id)
 			},
@@ -151,7 +139,7 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "outdial target lookup error stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, nil, errors.New("outdial error"))
 				expectStopAbort(ctx, m, id)
 			},
@@ -159,15 +147,19 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "no target and end handle stop stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, []omoutdialtarget.OutdialTarget{}, nil)
+				m.util.EXPECT().TimeGetCurTime().Return("2026-01-01 00:00:00.000000")
+				m.campaigncall.EXPECT().ListOngoingByCampaignID(ctx, id, gomock.Any(), uint64(1)).Return(nil, nil)
+				m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), 1).Return(nil, nil)
+				m.req.EXPECT().OutdialV1OutdialGet(ctx, gomock.Any()).Return(nil, errors.New("rpc error")).AnyTimes()
 				expectStopAbort(ctx, m, id)
 			},
 		},
 		{
 			name: "no target and end handle continue reschedules with 5 seconds",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(func(c *campaign.Campaign) { c.EndHandle = campaign.EndHandleContinue }), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(func(c *campaign.Campaign) { c.EndHandle = campaign.EndHandleContinue }), nil)
 				expectPlanAndTarget(ctx, m, []omoutdialtarget.OutdialTarget{}, nil)
 				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 5000).Return(nil)
 			},
@@ -175,7 +167,7 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "not dialable by capacity reschedules with 5 seconds",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(func(c *campaign.Campaign) {
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(func(c *campaign.Campaign) {
 					c.QueueID = queueID
 					c.ServiceLevel = 100
 				}), nil)
@@ -188,7 +180,7 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "not dialable and reschedule failure stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(func(c *campaign.Campaign) {
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(func(c *campaign.Campaign) {
 					c.QueueID = queueID
 					c.ServiceLevel = 100
 				}), nil)
@@ -205,7 +197,7 @@ func Test_Execute_branches(t *testing.T) {
 				created := time.Now().Add(-2 * time.Hour)
 				updated := time.Now().Add(-1 * time.Minute)
 				retried := omoutdialtarget.OutdialTarget{ID: targetID, Destination0: dest, TryCount0: 1, TMCreate: &created, TMUpdate: &updated}
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, []omoutdialtarget.OutdialTarget{retried}, nil)
 				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 5000).Return(nil)
 			},
@@ -213,7 +205,7 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "target without usable destination stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, []omoutdialtarget.OutdialTarget{{ID: targetID}}, nil)
 				expectStopAbort(ctx, m, id)
 			},
@@ -221,7 +213,7 @@ func Test_Execute_branches(t *testing.T) {
 		{
 			name: "flow type with campaigncall create error stops the execution",
 			setup: func(ctx context.Context, m *executeMocks) {
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, available, nil)
 				m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000a1"))
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
@@ -236,7 +228,7 @@ func Test_Execute_branches(t *testing.T) {
 				ccID := uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000e1")
 				afID := uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000e2")
 				created := &campaigncall.Campaigncall{Identity: commonidentity.Identity{ID: ccID}}
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, available, nil)
 				m.util.EXPECT().UUIDCreate().Return(afID)
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
@@ -256,7 +248,7 @@ func Test_Execute_branches(t *testing.T) {
 					ActiveflowID: uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000b2"),
 					FlowID:       flowID,
 				}
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, available, nil)
 				m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000a1"))
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
@@ -279,7 +271,7 @@ func Test_Execute_branches(t *testing.T) {
 					ActiveflowID: afID,
 					FlowID:       flowID,
 				}
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, available, nil)
 				m.util.EXPECT().UUIDCreate().Return(afID)
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
@@ -298,7 +290,7 @@ func Test_Execute_branches(t *testing.T) {
 				ccID := uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000d1")
 				afID := uuid.FromStringOrNil("a1000000-0000-4000-8000-0000000000d2")
 				cc := &campaigncall.Campaigncall{Identity: commonidentity.Identity{ID: ccID, CustomerID: customerID}, ActiveflowID: afID, FlowID: flowID}
-				m.db.EXPECT().CampaignGet(ctx, id).Return(newCampaign(nil), nil)
+				m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(newCampaign(nil), nil)
 				expectPlanAndTarget(ctx, m, available, nil)
 				m.util.EXPECT().UUIDCreate().Return(afID)
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
@@ -373,7 +365,7 @@ func Test_Execute_call_type(t *testing.T) {
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
 					activeflowID, flowID, campaigncall.ReferenceTypeCall, callID, plan.Source, dest, 1, 2).Return(cc, nil)
 				m.req.EXPECT().CallV1CallCreateWithID(ctx, callID, customerID, flowID, activeflowID, uuid.Nil, plan.Source, dest,
-					uuid.Nil, false, false, "", nil, nil).Return(&cmcall.Call{Identity: commonidentity.Identity{ID: callID}}, nil)
+					uuid.Nil, false, false, "", nil, nil, 0).Return(&cmcall.Call{Identity: commonidentity.Identity{ID: callID}}, nil)
 				m.req.EXPECT().CampaignV1CampaignExecute(ctx, id, 500).Return(nil)
 			},
 		},
@@ -391,7 +383,7 @@ func Test_Execute_call_type(t *testing.T) {
 				m.campaigncall.EXPECT().Create(ctx, customerID, id, outplanID, outdialID, targetID, uuid.Nil,
 					activeflowID, flowID, campaigncall.ReferenceTypeCall, callID, plan.Source, dest, 1, 2).Return(cc, nil)
 				m.req.EXPECT().CallV1CallCreateWithID(ctx, callID, customerID, flowID, activeflowID, uuid.Nil, plan.Source, dest,
-					uuid.Nil, false, false, "", nil, nil).Return(nil, errors.New("call error"))
+					uuid.Nil, false, false, "", nil, nil, 0).Return(nil, errors.New("call error"))
 				m.campaigncall.EXPECT().Done(ctx, ccID, campaigncall.ResultFail).Return(nil, nil)
 				expectStopAbort(ctx, m, id)
 			},
@@ -406,7 +398,7 @@ func Test_Execute_call_type(t *testing.T) {
 			h, m := newExecuteTestHandler(mc)
 			ctx := context.Background()
 
-			m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+			m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(c, nil)
 			m.outplan.EXPECT().Get(ctx, outplanID).Return(plan, nil)
 			m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, outdialID, 0, 3, 0, 0, 0, 1).Return([]omoutdialtarget.OutdialTarget{target}, nil)
 

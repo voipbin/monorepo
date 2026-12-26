@@ -105,17 +105,17 @@ func Test_ReconcileCampaigncalls_stoppingCampaigns(t *testing.T) {
 	expectStop := func(m *executeMocks, c *campaign.Campaign, changed bool) {
 		stopped := *c
 		stopped.Status = campaign.StatusStop
-		m.db.EXPECT().CampaignGet(gomock.Any(), id).Return(c, nil)
+		m.db.EXPECT().CampaignGetFromDB(gomock.Any(), id).Return(c, nil)
 		m.db.EXPECT().CampaignUpdateStatusStop(gomock.Any(), id, []campaign.Status{campaign.StatusStopping}).Return(changed, nil)
 		if changed {
-			m.db.EXPECT().CampaignGet(gomock.Any(), id).Return(&stopped, nil)
+			m.db.EXPECT().CampaignGetFromDB(gomock.Any(), id).Return(&stopped, nil)
 			m.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), campaign.EventTypeCampaignStatusStop, &stopped)
 			return
 		}
 		// a run request came first: no webhook
 		running := *c
 		running.Status = campaign.StatusRun
-		m.db.EXPECT().CampaignGet(gomock.Any(), id).Return(&running, nil)
+		m.db.EXPECT().CampaignGetFromDB(gomock.Any(), id).Return(&running, nil)
 	}
 
 	tests := []struct {
@@ -157,7 +157,7 @@ func Test_ReconcileCampaigncalls_stoppingCampaigns(t *testing.T) {
 			name:     "the execution was lost",
 			campaign: stopping(campaign.ExecuteRun, &old),
 			setup: func(m *executeMocks, c *campaign.Campaign) {
-				m.db.EXPECT().CampaignUpdateExecuteStopIfStopping(gomock.Any(), id).Return(true, nil)
+				m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(gomock.Any(), id).Return(true, nil)
 				expectStop(m, c, true)
 			},
 			expect: campaigncall.ReconcileResult{Stopped: 1},
@@ -166,7 +166,7 @@ func Test_ReconcileCampaigncalls_stoppingCampaigns(t *testing.T) {
 			name:     "the execution was lost and a run request wins",
 			campaign: stopping(campaign.ExecuteRun, &old),
 			setup: func(m *executeMocks, _ *campaign.Campaign) {
-				m.db.EXPECT().CampaignUpdateExecuteStopIfStopping(gomock.Any(), id).Return(false, nil)
+				m.db.EXPECT().CampaignUpdateExecuteStopIfNotRun(gomock.Any(), id).Return(false, nil)
 			},
 		},
 	}

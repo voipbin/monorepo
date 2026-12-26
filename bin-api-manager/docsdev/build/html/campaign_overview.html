@@ -775,6 +775,22 @@
 </table>
 </div>
 <p>A campaign stays in <code class="docutils literal notranslate"><span class="pre">stopping</span></code> until every ongoing campaigncall is <code class="docutils literal notranslate"><span class="pre">done</span></code>. In a campaign of type <code class="docutils literal notranslate"><span class="pre">call</span></code>, a campaigncall is done when its call hangs up. In a campaign of type <code class="docutils literal notranslate"><span class="pre">flow</span></code>, a campaigncall is done when the activeflow which the campaigncall started ends, or when it could not be started.</p>
+<section id="when-a-campaign-finishes">
+<span id="campaign-overview-finish"></span><h3>When a Campaign Finishes<a class="headerlink" href="#when-a-campaign-finishes" title="Link to this heading">¶</a></h3>
+<p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">stop</span></code> finishes by itself, and goes from <code class="docutils literal notranslate"><span class="pre">run</span></code> to <code class="docutils literal notranslate"><span class="pre">stop</span></code>, when no target of its outdial is left to dial and no campaigncall is ongoing. A target is done when it was reached or its attempts are used up. An empty outdial also finishes the campaign. A <code class="docutils literal notranslate"><span class="pre">flow</span></code> campaign stays in <code class="docutils literal notranslate"><span class="pre">run</span></code> until the activeflow of its last campaigncall ends, and targets added to the outdial while it runs are dialed too.</p>
+<p>A campaign with <code class="docutils literal notranslate"><span class="pre">end_handle</span></code> set to <code class="docutils literal notranslate"><span class="pre">continue</span></code> does not finish by itself.</p>
+<p><strong>Starting the next campaign</strong></p>
+<p>If <code class="docutils literal notranslate"><span class="pre">next_campaign_id</span></code> is set, VoIPBIN starts that campaign once, right after this campaign finished by itself. The next campaign starts dialing without any request from you, and its calls are charged as usual.</p>
+<p>The next campaign is <strong>not</strong> started when:</p>
+<ul class="simple">
+<li><p>the campaign was stopped by a request, or because of an error,</p></li>
+<li><p>the campaign has no outdial, or its outdial was deleted or could not be read,</p></li>
+<li><p>the next campaign was deleted, is not in <code class="docutils literal notranslate"><span class="pre">stop</span></code> status, or one of its resources is not valid,</p></li>
+<li><p>the chain of next campaigns loops.</p></li>
+</ul>
+<p>The start is not retried. Start the next campaign with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> if it did not start.</p>
+<p>When you set <code class="docutils literal notranslate"><span class="pre">next_campaign_id</span></code>, it must be a campaign of your own account. A chain which leads back to a campaign of the same chain, including the campaign itself, is refused with the reason <code class="docutils literal notranslate"><span class="pre">CAMPAIGN_CHAIN_LOOP</span></code>. An empty value or <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> removes the next campaign.</p>
+</section>
 </section>
 <section id="dialing-process">
 <h2>Dialing Process<a class="headerlink" href="#dialing-process" title="Link to this heading">¶</a></h2>
@@ -1196,7 +1212,10 @@ interval settings</p></td>
             <ul>
 <li><a class="reference internal" href="#">Overview</a><ul>
 <li><a class="reference internal" href="#how-campaigns-work">How Campaigns Work</a></li>
-<li><a class="reference internal" href="#campaign-lifecycle">Campaign Lifecycle</a></li>
+<li><a class="reference internal" href="#campaign-lifecycle">Campaign Lifecycle</a><ul>
+<li><a class="reference internal" href="#when-a-campaign-finishes">When a Campaign Finishes</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#dialing-process">Dialing Process</a></li>
 <li><a class="reference internal" href="#refused-dials">Refused Dials</a></li>
 <li><a class="reference internal" href="#calls-whose-end-was-not-received">Calls Whose End Was Not Received</a></li>

@@ -84,6 +84,7 @@ type CallHandler interface {
 		anonymous string,
 		metadata map[string]interface{},
 		variables map[string]string,
+		dialTimeout int,
 	) ([]*call.Call, []*groupcall.Groupcall, error)
 	CreateCallOutgoing(
 		ctx context.Context,
@@ -100,6 +101,7 @@ type CallHandler interface {
 		anonymous string,
 		metadata map[string]interface{},
 		variables map[string]string,
+		dialTimeout int,
 	) (*call.Call, error)
 	AddParticipant(ctx context.Context, id uuid.UUID, destination commonaddress.Address) (*groupcall.Groupcall, error)
 	Start(ctx context.Context, cn *channel.Channel) error

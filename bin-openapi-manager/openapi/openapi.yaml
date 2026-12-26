@@ -1792,7 +1792,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The unique identifier of the next campaign to execute after this one completes. Returned from the `POST /campaigns` or `GET /campaigns` response."
+          description: "The unique identifier of the campaign which is started after this one ends by itself because no target is left. Returned from the `POST /campaigns` or `GET /campaigns` response."
           example: "c3d4e5f6-a7b8-9012-3456-7890abcdef01"
         tm_create:
           type: string
@@ -1985,7 +1985,9 @@ components:
           description: Source address for outbound calls.
         dial_timeout:
           type: integer
-          description: Dial timeout in milliseconds.
+          description: >-
+            Ring timeout of each call of a call type campaign, in milliseconds. 0
+            uses the default of 60000.
           example: 30000
         try_interval:
           type: integer

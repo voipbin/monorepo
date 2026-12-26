@@ -143,7 +143,7 @@ func Test_Create(t *testing.T) {
 			mockDB.EXPECT().GroupcallGet(ctx, tt.expectGroupcall.ID).Return(tt.expectGroupcall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.expectGroupcall.CustomerID, groupcall.EventTypeGroupcallCreated, tt.expectGroupcall)
 
-			res, err := h.Create(ctx, tt.id, tt.customerID, tt.ownerType, tt.ownerID, tt.flowID, tt.source, tt.destinations, tt.callIDs, tt.groupcallIDs, tt.masterCallID, tt.masterGroupcallID, tt.ringMethod, tt.answerMethod, tt.anonymous)
+			res, err := h.Create(ctx, tt.id, tt.customerID, tt.ownerType, tt.ownerID, tt.flowID, tt.source, tt.destinations, tt.callIDs, tt.groupcallIDs, tt.masterCallID, tt.masterGroupcallID, tt.ringMethod, tt.answerMethod, tt.anonymous, 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -857,7 +857,7 @@ func Test_Create_NormalizesAddress(t *testing.T) {
 			mockDB.EXPECT().GroupcallGet(ctx, tt.responseGroupcall.ID).Return(tt.responseGroupcall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseGroupcall.CustomerID, groupcall.EventTypeGroupcallCreated, tt.responseGroupcall)
 
-			_, err := h.Create(ctx, tt.id, tt.customerID, commonidentity.OwnerTypeAgent, uuid.Nil, uuid.Nil, tt.source, tt.destinations, []uuid.UUID{}, []uuid.UUID{}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "")
+			_, err := h.Create(ctx, tt.id, tt.customerID, commonidentity.OwnerTypeAgent, uuid.Nil, uuid.Nil, tt.source, tt.destinations, []uuid.UUID{}, []uuid.UUID{}, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", 0)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

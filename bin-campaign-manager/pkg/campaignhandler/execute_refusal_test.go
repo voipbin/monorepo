@@ -88,7 +88,7 @@ func Test_Execute_refusedContact_continues(t *testing.T) {
 			fails := 0
 			scheduled, stopped := 0, false
 
-			m.db.EXPECT().CampaignGet(ctx, id).DoAndReturn(func(context.Context, uuid.UUID) (*campaign.Campaign, error) {
+			m.db.EXPECT().CampaignGetFromDB(ctx, id).DoAndReturn(func(context.Context, uuid.UUID) (*campaign.Campaign, error) {
 				res := c
 				return &res, nil
 			}).AnyTimes()
@@ -133,8 +133,8 @@ func Test_Execute_refusedContact_continues(t *testing.T) {
 					return nil, nil
 				}).AnyTimes()
 			m.req.EXPECT().CallV1CallCreateWithID(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-				func(_ context.Context, _, _, _, _, _ uuid.UUID, _, destination *commonaddress.Address, _ uuid.UUID, _, _ bool, _ string, _ map[string]any, _ map[string]string) (*cmcall.Call, error) {
+				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+				func(_ context.Context, _, _, _, _, _ uuid.UUID, _, destination *commonaddress.Address, _ uuid.UUID, _, _ bool, _ string, _ map[string]any, _ map[string]string, _ int) (*cmcall.Call, error) {
 					calls = append(calls, destination.Target)
 					if destination.Target == "number-b" {
 						// B answers and hangs up
@@ -206,14 +206,14 @@ func Test_Execute_otherDialError_stops(t *testing.T) {
 			h, m := newExecuteTestHandler(mc)
 			ctx := context.Background()
 
-			m.db.EXPECT().CampaignGet(ctx, id).Return(c, nil)
+			m.db.EXPECT().CampaignGetFromDB(ctx, id).Return(c, nil)
 			m.outplan.EXPECT().Get(ctx, gomock.Any()).Return(&outplan.Outplan{Source: &commonaddress.Address{}, MaxTryCount0: 2}, nil)
 			m.req.EXPECT().OutdialV1OutdialtargetGetsAvailable(ctx, gomock.Any(), 2, 0, 0, 0, 0, 1).Return([]omoutdialtarget.OutdialTarget{target}, nil)
 			m.util.EXPECT().UUIDCreate().Return(uuid.Nil).Times(2)
 			m.campaigncall.EXPECT().Create(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
 				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(cc, nil)
 			m.req.EXPECT().CallV1CallCreateWithID(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
-				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, tt.err)
+				gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, tt.err)
 			m.campaigncall.EXPECT().Done(ctx, cc.ID, campaigncall.ResultFail).Return(nil, nil)
 			// no CampaignV1CampaignExecute is expected
 			expectStopAbort(ctx, m, id)

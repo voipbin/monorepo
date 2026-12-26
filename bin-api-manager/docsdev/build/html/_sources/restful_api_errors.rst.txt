@@ -575,6 +575,9 @@ Reasons fired by campaign, campaign-call, and outplan endpoints (``/campaigns``,
    * - ``CAMPAIGN_NOT_FOUND``
      - 404
      - Campaign ID does not exist or belongs to another customer. Fired by ``GET /campaigns/{id}``, ``PUT /campaigns/{id}``, ``DELETE /campaigns/{id}``, ``PUT /campaigns/{id}/status``, ``PUT /campaigns/{id}/service_level``, ``PUT /campaigns/{id}/actions``, ``PUT /campaigns/{id}/resource_info``, ``PUT /campaigns/{id}/next_campaign_id``, and ``GET /campaigns/{id}/campaigncalls``. **Fix:** Verify the ID was obtained from a recent ``GET /campaigns`` list call.
+   * - ``CAMPAIGN_CHAIN_LOOP``
+     - 400
+     - The ``next_campaign_id`` leads back to a campaign of the same chain, or to the campaign itself. Fired by ``POST /campaigns``, ``PUT /campaigns/{id}/resource_info``, and ``PUT /campaigns/{id}/next_campaign_id``. **Fix:** Choose a next campaign whose chain of next campaigns does not come back, or set it to empty.
    * - ``CAMPAIGNCALL_NOT_FOUND``
      - 404
      - Campaign-call ID does not exist or belongs to another customer. Fired by ``GET /campaigncalls/{id}`` and ``DELETE /campaigncalls/{id}``. **Fix:** Verify the ID was obtained from a recent ``GET /campaigncalls`` list call or from the response of ``GET /campaigns/{id}/campaigncalls``.

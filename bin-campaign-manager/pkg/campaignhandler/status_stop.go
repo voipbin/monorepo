@@ -38,6 +38,10 @@ func (h *campaignHandler) campaignStop(ctx context.Context, id uuid.UUID) (*camp
 	if h.isStoppable(ctx, id) {
 		log.Debugf("The campaign is stoppable. Stop now. campaign_id: %s", id)
 		res, err = h.campaignStopNow(ctx, id)
+		if err == nil && res.Status == campaign.StatusRun {
+			// the execution was started again since the check. the request still stands.
+			res, err = h.campaignStopping(ctx, id)
+		}
 	} else {
 		res, err = h.campaignStopping(ctx, id)
 	}
@@ -59,7 +63,7 @@ func (h *campaignHandler) campaignStopping(ctx context.Context, id uuid.UUID) (*
 	log.Debug("Updating the campaign status to stopping.")
 
 	// get campaign
-	c, err := h.Get(ctx, id)
+	c, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get campaign. err: %v", err)
 		return nil, err
@@ -80,7 +84,7 @@ func (h *campaignHandler) campaignStopping(ctx context.Context, id uuid.UUID) (*
 	}
 
 	// get updated campaign
-	res, err := h.db.CampaignGet(ctx, id)
+	res, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get updated campaign info. err: %v", err)
 		return nil, err
@@ -104,7 +108,7 @@ func (h *campaignHandler) campaignStopNow(ctx context.Context, id uuid.UUID, fro
 	log.Debug("Updating the campaign status to stop now.")
 
 	// get campaign
-	c, err := h.Get(ctx, id)
+	c, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get campaign. err: %v", err)
 		return nil, err
@@ -126,7 +130,7 @@ func (h *campaignHandler) campaignStopNow(ctx context.Context, id uuid.UUID, fro
 	}
 
 	// get updated campaign
-	res, err := h.db.CampaignGet(ctx, id)
+	res, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get updated campaign info. err: %v", err)
 		return nil, err
@@ -148,7 +152,7 @@ func (h *campaignHandler) isStoppable(ctx context.Context, id uuid.UUID) bool {
 	})
 
 	// get campaign
-	c, err := h.Get(ctx, id)
+	c, err := h.getFromDB(ctx, id)
 	if err != nil {
 		// could not get campaign info.
 		log.Errorf("Could not get campaign. err: %v", err)

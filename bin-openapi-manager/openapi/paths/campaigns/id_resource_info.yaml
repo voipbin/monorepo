@@ -28,7 +28,7 @@ put:
               description: queue's id.
             next_campaign_id:
               type: string
-              description: next campaign's id.
+              description: ID of the campaign to start after this one ends by itself. Must be a campaign of the same customer, and the chain must not loop.
           required:
             - outplan_id
             - outdial_id

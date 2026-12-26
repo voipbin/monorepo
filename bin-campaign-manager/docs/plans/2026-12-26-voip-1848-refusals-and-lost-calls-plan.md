@@ -13,7 +13,7 @@ Design: `2026-12-26-voip-1848-refusals-and-lost-calls-design.md`.
 | `CampaigncallCorrectResult(id, done)` | `result='fail'`, `status='done'` or `status<>'done'` | `result=success`, `tm_update` |
 | `CampaigncallReclaim(id, before)` | `status<>'done'`, `result<>''`, `tm_update<before` | `tm_update` |
 | `CampaignUpdateStatusFrom(id, status, from, executeStopOnly)` | `status IN from`, optionally `execute='stop'` | `status`, `tm_update` |
-| `CampaignUpdateExecuteStopIfStopping(id)` | `status='stopping'` | `execute=stop`, `tm_update` |
+| `CampaignUpdateExecuteStopIfNotRun(id)` (shared with the execution loop) | `status!='run'` | `execute=stop`, `tm_update` |
 
 Reads:
 

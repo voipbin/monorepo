@@ -58,6 +58,7 @@ func (h *callHandler) CreateCallsOutgoing(
 	anonymous string,
 	metadata map[string]interface{},
 	variables map[string]string,
+	dialTimeout int,
 ) ([]*call.Call, []*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "CreateCallsOutgoing",
@@ -70,7 +71,14 @@ func (h *callHandler) CreateCallsOutgoing(
 		"connect":         connect,
 		"anonymous":       anonymous,
 		"metadata":        metadata,
+		"dial_timeout":    dialTimeout,
 	})
+
+	// reject before anything is created for any destination.
+	if !call.IsValidDialTimeout(dialTimeout) {
+		log.Infof("Rejecting the outgoing calls. Invalid dial timeout. dial_timeout: %d", dialTimeout)
+		return nil, nil, errInvalidDialTimeout()
+	}
 
 	resCalls := []*call.Call{}
 	resGroupcalls := []*groupcall.Groupcall{}
@@ -78,7 +86,7 @@ func (h *callHandler) CreateCallsOutgoing(
 	for _, destination := range destinations {
 		switch {
 		case destination.Type == commonaddress.TypeSIP || destination.Type == commonaddress.TypeTel:
-			c, err := h.CreateCallOutgoing(ctx, uuid.Nil, customerID, flowID, uuid.Nil, masterCallID, uuid.Nil, source, destination, earlyExecution, connect, anonymous, metadata, variables)
+			c, err := h.CreateCallOutgoing(ctx, uuid.Nil, customerID, flowID, uuid.Nil, masterCallID, uuid.Nil, source, destination, earlyExecution, connect, anonymous, metadata, variables, dialTimeout)
 			if err != nil {
 				log.WithField("destination", destination).Errorf("Could not create an outgoing call. destination_type: %s, err: %v", destination.Type, err)
 
@@ -94,7 +102,7 @@ func (h *callHandler) CreateCallsOutgoing(
 			resCalls = append(resCalls, c)
 
 		case h.groupcallHandler.IsGroupcallTypeAddress(&destination):
-			gc, err := h.createCallsOutgoingGroupcall(ctx, customerID, flowID, masterCallID, &source, &destination, anonymous, variables)
+			gc, err := h.createCallsOutgoingGroupcall(ctx, customerID, flowID, masterCallID, &source, &destination, anonymous, variables, dialTimeout)
 			if err != nil {
 				log.Errorf("Could not create outgoing groupcall. err: %v", err)
 
@@ -143,6 +151,7 @@ func (h *callHandler) CreateCallOutgoing(
 	anonymous string,
 	metadata map[string]interface{},
 	variables map[string]string,
+	dialTimeout int,
 ) (*call.Call, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"funcs":                         "CreateCallOutgoing",
@@ -158,8 +167,14 @@ func (h *callHandler) CreateCallOutgoing(
 		"execute_next_master_on_hangup": executeNextMasterOnHangup,
 		"anonymous":                     anonymous,
 		"metadata":                      metadata,
+		"dial_timeout":                  dialTimeout,
 	})
 	log.Debug("Creating a call for outgoing.")
+
+	if !call.IsValidDialTimeout(dialTimeout) {
+		log.Infof("Rejecting the outgoing call. Invalid dial timeout. dial_timeout: %d", dialTimeout)
+		return nil, errInvalidDialTimeout()
+	}
 
 	if id == uuid.Nil {
 		id = h.utilHandler.UUIDCreate()
@@ -320,6 +335,9 @@ func (h *callHandler) CreateCallOutgoing(
 		call.DataTypeEarlyExecution:            strconv.FormatBool(earlyExecution),
 		call.DataTypeExecuteNextMasterOnHangup: strconv.FormatBool(executeNextMasterOnHangup),
 		call.DataTypeAnonymous:                 strconv.FormatBool(resolvedAnonymous),
+	}
+	if dialTimeout != 0 {
+		data[call.DataTypeDialTimeout] = strconv.Itoa(dialTimeout)
 	}
 
 	// get address owner info
@@ -553,6 +571,7 @@ func (h *callHandler) createCallsOutgoingGroupcall(
 	destination *commonaddress.Address,
 	anonymous string,
 	variables map[string]string,
+	dialTimeout int,
 ) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":           "createCallsOutgoingGroupcall",
@@ -565,7 +584,7 @@ func (h *callHandler) createCallsOutgoingGroupcall(
 	})
 
 	// start groupcall
-	res, err := h.groupcallHandler.Start(ctx, uuid.Nil, customerID, flowID, source, []commonaddress.Address{*destination}, masterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, anonymous, variables)
+	res, err := h.groupcallHandler.Start(ctx, uuid.Nil, customerID, flowID, source, []commonaddress.Address{*destination}, masterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, anonymous, variables, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not start the groupcall. err: %v", err)
 		return nil, errors.Wrap(err, "Could not start the groupcall.")
@@ -712,6 +731,9 @@ func (h *callHandler) createChannelOutgoing(ctx context.Context, c *call.Call) e
 		channel.StasisDataTypeTransport, transport,
 		channel.StasisDataTypeDirection, channel.DirectionOutgoing,
 	)
+	if v := c.Data[call.DataTypeDialTimeout]; v != "" {
+		appArgs += fmt.Sprintf(",%s=%s", channel.StasisDataTypeDialTimeout, v)
+	}
 
 	// create a channel
 	tmp, err := h.channelHandler.StartChannel(ctx, requesthandler.AsteriskIDCall, c.ChannelID, appArgs, target.URI, "", "", "", channelVariables)
