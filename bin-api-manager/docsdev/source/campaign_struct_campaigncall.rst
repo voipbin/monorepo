@@ -148,6 +148,11 @@ fail        The campaigncall ended unsuccessfully. The outdialtarget's status is
 
 For a ``flow`` campaigncall, ``success`` means that the activeflow ended. It does not mean that every action succeeded: a flow which finished and a flow which stopped because of an action error both give ``success``, and the outdialtarget is not tried again. The result is ``fail`` when the activeflow could not be created or its execution could not be requested. If the flow ran although the request reported an error, the result is corrected to ``success`` when the flow ends, and ``campaigncall_updated`` is sent again.
 
+A campaigncall can also get a result without the end of a call or activeflow:
+
+- The dial was refused: ``fail``. See :ref:`Campaign Overview <campaign-overview>` for which refusals stop the campaign.
+- The referenced call or activeflow does not exist: ``fail``.
+
 The call hangup reason - result mapping table.
 
 ================== ============

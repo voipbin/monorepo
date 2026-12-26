@@ -2,12 +2,14 @@ package campaignhandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
 	cmcall "monorepo/bin-call-manager/models/call"
-
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 
 	"monorepo/bin-flow-manager/models/activeflow"
 
@@ -22,6 +24,24 @@ import (
 	"monorepo/bin-campaign-manager/models/campaigncall"
 	"monorepo/bin-campaign-manager/models/outplan"
 )
+
+// errDestinationTypeNotSupported is returned for a destination of a call campaign that can not be called.
+var errDestinationTypeNotSupported = errors.New("the destination type can not be called")
+
+// isTargetRefusal reports whether a dial error concerns only the dialed target. Every other error can
+// concern all targets of the campaign and stops its execution.
+func isTargetRefusal(err error) bool {
+	if errors.Is(err, errDestinationTypeNotSupported) {
+		return true
+	}
+
+	var ve *cerrors.VoipbinError
+	if !errors.As(err, &ve) || ve.Domain != string(commonoutline.ServiceNameCallManager) {
+		return false
+	}
+
+	return ve.Reason == cmcall.ReasonDestinationNotWhitelisted || ve.Reason == cmcall.ReasonNoRouteAvailable
+}
 
 // Execute executes the campaign.
 func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
@@ -131,14 +151,21 @@ func (h *campaignHandler) Execute(ctx context.Context, id uuid.UUID) {
 	default:
 		err = fmt.Errorf("unsupported campaign type. type: %s", c.Type)
 	}
-	if err != nil {
+	switch {
+	case err == nil:
+		log.WithField("camapaigncall", cc).Debugf("Created a new campaigncall. campaigncall_id: %s", cc.ID)
+
+	case isTargetRefusal(err):
+		// only this target is refused. its attempt is recorded as failed, so go on with the next one.
+		log.Infof("The dial was refused for this target. Continuing the campaign execution. outdialtarget_id: %s, err: %v", target.ID, err)
+
+	default:
 		log.Infof("Could not execute the campaign correctly. Stopping campaign execution. err: %v", err)
 		if err := h.updateExecuteStop(ctx, id); err != nil {
 			log.Errorf("Could not stop the campaign execute. err: %v", err)
 		}
 		return
 	}
-	log.WithField("camapaigncall", cc).Debugf("Created a new campaigncall. campaigncall_id: %s", cc.ID)
 
 	// send a campaignexecute request with 500ms delay
 	if errExecute := h.reqHandler.CampaignV1CampaignExecute(ctx, id, 500); errExecute != nil {
@@ -295,6 +322,13 @@ func (h *campaignHandler) executeCall(
 		return nil, err
 	}
 	log.WithField("campaigncall", cc).Debugf("Created a new campaign call. campaigncall_id: %s", cc.ID)
+
+	// call-manager refuses other address types with an untyped error, so they are refused here.
+	// the campaigncall exists already, so the attempt counts like every other.
+	if destination.Type != commonaddress.TypeSIP && destination.Type != commonaddress.TypeTel {
+		_, _ = h.campaigncallHandler.Done(ctx, cc.ID, campaigncall.ResultFail)
+		return nil, fmt.Errorf("%w. type: %s", errDestinationTypeNotSupported, destination.Type)
+	}
 
 	// an outplan stored before the range validation can hold an unusable value. Dial with the default
 	// for it instead of failing the call, so the campaign keeps running.

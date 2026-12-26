@@ -367,6 +367,21 @@ func (mr *MockDBHandlerMockRecorder) CampaignUpdateType(ctx, id, campaignType an
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaignUpdateType", reflect.TypeOf((*MockDBHandler)(nil).CampaignUpdateType), ctx, id, campaignType)
 }
 
+// CampaigncallClaimResult mocks base method.
+func (m *MockDBHandler) CampaigncallClaimResult(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaigncallClaimResult", ctx, id, result)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaigncallClaimResult indicates an expected call of CampaigncallClaimResult.
+func (mr *MockDBHandlerMockRecorder) CampaigncallClaimResult(ctx, id, result any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallClaimResult", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallClaimResult), ctx, id, result)
+}
+
 // CampaigncallCreate mocks base method.
 func (m *MockDBHandler) CampaigncallCreate(ctx context.Context, t *campaigncall.Campaigncall) error {
 	m.ctrl.T.Helper()
@@ -393,6 +408,21 @@ func (m *MockDBHandler) CampaigncallDelete(ctx context.Context, id uuid.UUID) er
 func (mr *MockDBHandlerMockRecorder) CampaigncallDelete(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallDelete", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallDelete), ctx, id)
+}
+
+// CampaigncallExistsNewer mocks base method.
+func (m *MockDBHandler) CampaigncallExistsNewer(ctx context.Context, outdialTargetID uuid.UUID, tmCreate time.Time) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaigncallExistsNewer", ctx, outdialTargetID, tmCreate)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaigncallExistsNewer indicates an expected call of CampaigncallExistsNewer.
+func (mr *MockDBHandlerMockRecorder) CampaigncallExistsNewer(ctx, outdialTargetID, tmCreate any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallExistsNewer", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallExistsNewer), ctx, outdialTargetID, tmCreate)
 }
 
 // CampaigncallGet mocks base method.
@@ -515,6 +545,36 @@ func (mr *MockDBHandlerMockRecorder) CampaigncallListOngoingByCampaignID(ctx, ca
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallListOngoingByCampaignID", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallListOngoingByCampaignID), ctx, campaignID, token, limit)
 }
 
+// CampaigncallListOpen mocks base method.
+func (m *MockDBHandler) CampaigncallListOpen(ctx context.Context, afterCreate *time.Time, afterID uuid.UUID, createdBefore time.Time, limit uint64) ([]*campaigncall.Campaigncall, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaigncallListOpen", ctx, afterCreate, afterID, createdBefore, limit)
+	ret0, _ := ret[0].([]*campaigncall.Campaigncall)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaigncallListOpen indicates an expected call of CampaigncallListOpen.
+func (mr *MockDBHandlerMockRecorder) CampaigncallListOpen(ctx, afterCreate, afterID, createdBefore, limit any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallListOpen", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallListOpen), ctx, afterCreate, afterID, createdBefore, limit)
+}
+
+// CampaigncallReclaim mocks base method.
+func (m *MockDBHandler) CampaigncallReclaim(ctx context.Context, id uuid.UUID, before time.Time) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CampaigncallReclaim", ctx, id, before)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CampaigncallReclaim indicates an expected call of CampaigncallReclaim.
+func (mr *MockDBHandlerMockRecorder) CampaigncallReclaim(ctx, id, before any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallReclaim", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallReclaim), ctx, id, before)
+}
+
 // CampaigncallUpdate mocks base method.
 func (m *MockDBHandler) CampaigncallUpdate(ctx context.Context, id uuid.UUID, fields map[campaigncall.Field]any) error {
 	m.ctrl.T.Helper()
@@ -530,18 +590,18 @@ func (mr *MockDBHandlerMockRecorder) CampaigncallUpdate(ctx, id, fields any) *go
 }
 
 // CampaigncallUpdateResultSuccess mocks base method.
-func (m *MockDBHandler) CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID) (bool, error) {
+func (m *MockDBHandler) CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID, done bool) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CampaigncallUpdateResultSuccess", ctx, id)
+	ret := m.ctrl.Call(m, "CampaigncallUpdateResultSuccess", ctx, id, done)
 	ret0, _ := ret[0].(bool)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // CampaigncallUpdateResultSuccess indicates an expected call of CampaigncallUpdateResultSuccess.
-func (mr *MockDBHandlerMockRecorder) CampaigncallUpdateResultSuccess(ctx, id any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) CampaigncallUpdateResultSuccess(ctx, id, done any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallUpdateResultSuccess", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallUpdateResultSuccess), ctx, id)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallUpdateResultSuccess", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallUpdateResultSuccess), ctx, id, done)
 }
 
 // CampaigncallUpdateStatus mocks base method.
@@ -556,20 +616,6 @@ func (m *MockDBHandler) CampaigncallUpdateStatus(ctx context.Context, id uuid.UU
 func (mr *MockDBHandlerMockRecorder) CampaigncallUpdateStatus(ctx, id, status any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallUpdateStatus", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallUpdateStatus), ctx, id, status)
-}
-
-// CampaigncallUpdateStatusAndResult mocks base method.
-func (m *MockDBHandler) CampaigncallUpdateStatusAndResult(ctx context.Context, id uuid.UUID, status campaigncall.Status, result campaigncall.Result) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CampaigncallUpdateStatusAndResult", ctx, id, status, result)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// CampaigncallUpdateStatusAndResult indicates an expected call of CampaigncallUpdateStatusAndResult.
-func (mr *MockDBHandlerMockRecorder) CampaigncallUpdateStatusAndResult(ctx, id, status, result any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CampaigncallUpdateStatusAndResult", reflect.TypeOf((*MockDBHandler)(nil).CampaigncallUpdateStatusAndResult), ctx, id, status, result)
 }
 
 // CampaigncallUpdateStatusDone mocks base method.

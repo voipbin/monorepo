@@ -59,6 +59,8 @@ var (
 	regV1CampaignsFlowsReconcile = regexp.MustCompile("/v1/campaigns/flows/reconcile$")
 
 	// campaigncalls
+	regV1CampaigncallsReconcile = regexp.MustCompile("/v1/campaigncalls/reconcile$")
+
 	regV1CampaigncallsGet = regexp.MustCompile(`/v1/campaigncalls\?`)
 	regV1CampaigncallsID  = regexp.MustCompile("/v1/campaigncalls/" + regUUID + "$")
 
@@ -223,6 +225,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		response, err = h.v1CampaignsFlowsReconcilePost(ctx, m)
 
 	// campaigncalls
+	// /v1/campaigncalls/reconcile
+	case regV1CampaigncallsReconcile.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/v1/campaigncalls/reconcile"
+		response, err = h.v1CampaigncallsReconcilePost(ctx, m)
+
 	// /v1/campaigncalls
 	case regV1CampaigncallsGet.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
 		requestType = "/v1/campaigncalls"

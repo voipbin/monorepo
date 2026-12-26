@@ -62,6 +62,9 @@ type chainEnv struct {
 	onOutdialGet func(id uuid.UUID) error
 	onTargets    func(id uuid.UUID) error
 	onExecute    func(id uuid.UUID) error
+
+	// contacts left to dial per contact list
+	targets map[uuid.UUID][]omoutdialtarget.OutdialTarget
 }
 
 func newChainEnv(t *testing.T) *chainEnv {
@@ -100,6 +103,7 @@ func newChainEnv(t *testing.T) *chainEnv {
 		cache:      map[uuid.UUID]campaign.Campaign{},
 		fail:       map[string]error{},
 		onDB:       map[string]func(){},
+		targets:    map[uuid.UUID][]omoutdialtarget.OutdialTarget{},
 	}
 	cache.EXPECT().CampaignGet(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, id uuid.UUID) (*campaign.Campaign, error) {
@@ -149,7 +153,9 @@ func newChainEnv(t *testing.T) *chainEnv {
 					return nil, err
 				}
 			}
-			return []omoutdialtarget.OutdialTarget{}, nil
+			e.mu.Lock()
+			defer e.mu.Unlock()
+			return append([]omoutdialtarget.OutdialTarget{}, e.targets[id]...), nil
 		}).AnyTimes()
 	req.EXPECT().OutdialV1OutdialGet(gomock.Any(), gomock.Any()).DoAndReturn(
 		func(_ context.Context, id uuid.UUID) (*omoutdial.Outdial, error) {

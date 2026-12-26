@@ -258,30 +258,6 @@ func (h *campaigncallHandler) updateStatus(ctx context.Context, id uuid.UUID, st
 	return res, nil
 }
 
-// updateStatusDone updates the status
-func (h *campaigncallHandler) updateStatusDone(ctx context.Context, id uuid.UUID, result campaigncall.Result) (*campaigncall.Campaigncall, error) {
-	log := logrus.WithFields(
-		logrus.Fields{
-			"func": "updateStatusDone",
-			"id":   id,
-		})
-	log.Debug("Getting campaigncalls.")
-
-	if err := h.db.CampaigncallUpdateStatusAndResult(ctx, id, campaigncall.StatusDone, result); err != nil {
-		log.Errorf("Could not get UpdateStatus. err: %v", err)
-		return nil, err
-	}
-
-	res, err := h.Get(ctx, id)
-	if err != nil {
-		log.Errorf("Could not get updated campaigncall. err: %v", err)
-		return nil, err
-	}
-	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, campaigncall.EventTypeCampaigncallUpdated, res)
-
-	return res, nil
-}
-
 // Delete deletes the campaigncall
 func (h *campaigncallHandler) Delete(ctx context.Context, id uuid.UUID) (*campaigncall.Campaigncall, error) {
 	log := logrus.WithFields(logrus.Fields{

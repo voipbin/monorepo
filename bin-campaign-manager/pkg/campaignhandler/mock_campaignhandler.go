@@ -12,6 +12,7 @@ package campaignhandler
 import (
 	context "context"
 	campaign "monorepo/bin-campaign-manager/models/campaign"
+	campaigncall "monorepo/bin-campaign-manager/models/campaigncall"
 	action "monorepo/bin-flow-manager/models/action"
 	reflect "reflect"
 
@@ -156,6 +157,21 @@ func (m *MockCampaignHandler) ListByCustomerID(ctx context.Context, customerID u
 func (mr *MockCampaignHandlerMockRecorder) ListByCustomerID(ctx, customerID, token, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ListByCustomerID", reflect.TypeOf((*MockCampaignHandler)(nil).ListByCustomerID), ctx, customerID, token, limit)
+}
+
+// ReconcileCampaigncalls mocks base method.
+func (m *MockCampaignHandler) ReconcileCampaigncalls(ctx context.Context) (campaigncall.ReconcileResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ReconcileCampaigncalls", ctx)
+	ret0, _ := ret[0].(campaigncall.ReconcileResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ReconcileCampaigncalls indicates an expected call of ReconcileCampaigncalls.
+func (mr *MockCampaignHandlerMockRecorder) ReconcileCampaigncalls(ctx any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReconcileCampaigncalls", reflect.TypeOf((*MockCampaignHandler)(nil).ReconcileCampaigncalls), ctx)
 }
 
 // ReconcileOrphanedFlows mocks base method.

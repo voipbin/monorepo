@@ -62,7 +62,7 @@ A single call attempt record linked to an OutdialTarget.
    - `done` — all attempts exhausted or target manually completed
 
 3. **Available query**: `GET /v1/outdials/{id}/available?try_count_0=N&...&limit=N` returns targets whose per-destination try counts are below the given thresholds. Used exclusively by `bin-campaign-manager` to claim work.
-   A candidate is an `idle`, not deleted target with at least one destination slot that has a non-empty `target` and tries left. Slots without a `target` do not exist; new targets store them as SQL NULL. The parameters are read from the URL query.
+   A candidate is an `idle`, not deleted target with at least one destination slot that has a non-empty `target` and tries left. The parent outdial must exist and not be deleted; deleting an outdial leaves its target rows unchanged. Slots without a `target` do not exist; new targets store them as SQL NULL. The parameters are read from the URL query.
 
 4. **Soft deletes**: `tm_delete` is NULL for active records. List and available-target queries filter on it.
 

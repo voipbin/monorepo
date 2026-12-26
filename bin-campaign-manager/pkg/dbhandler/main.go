@@ -91,9 +91,12 @@ type DBHandler interface {
 	CampaigncallListOngoingByCampaignID(ctx context.Context, campaignID uuid.UUID, token string, limit uint64) ([]*campaigncall.Campaigncall, error)
 	CampaigncallUpdate(ctx context.Context, id uuid.UUID, fields map[campaigncall.Field]any) error
 	CampaigncallUpdateStatus(ctx context.Context, id uuid.UUID, status campaigncall.Status) error
-	CampaigncallUpdateStatusAndResult(ctx context.Context, id uuid.UUID, status campaigncall.Status, result campaigncall.Result) error
+	CampaigncallClaimResult(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error)
 	CampaigncallUpdateStatusDone(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error)
-	CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID) (bool, error)
+	CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID, done bool) (bool, error)
+	CampaigncallReclaim(ctx context.Context, id uuid.UUID, before time.Time) (bool, error)
+	CampaigncallListOpen(ctx context.Context, afterCreate *time.Time, afterID uuid.UUID, createdBefore time.Time, limit uint64) ([]*campaigncall.Campaigncall, error)
+	CampaigncallExistsNewer(ctx context.Context, outdialTargetID uuid.UUID, tmCreate time.Time) (bool, error)
 }
 
 // handler database handler

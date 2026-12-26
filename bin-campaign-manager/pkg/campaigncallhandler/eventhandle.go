@@ -2,6 +2,7 @@ package campaigncallhandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	cmcall "monorepo/bin-call-manager/models/call"
@@ -26,17 +27,9 @@ func (h *campaigncallHandler) EventHandleActiveflowEnded(ctx context.Context, cc
 		return err
 	}
 
-	// the campaigncall is done already. a failure can have been recorded although the flow ran: the execute
-	// request errored, but flow-manager handled it. correct it, like the late success of a call.
-	corrected, err := h.db.CampaigncallUpdateResultSuccess(ctx, cc.ID)
-	if err != nil {
-		return fmt.Errorf("could not correct the campaigncall result. campaigncall_id: %s, err: %w", cc.ID, err)
-	}
-	if !corrected {
-		return nil
-	}
-
-	return h.finished(ctx, cc, campaigncall.ResultSuccess)
+	// somebody else finished or is finishing it. a failure can have been recorded although the flow ran: the
+	// execute request errored, but flow-manager handled it. correct it, like the late success of a call.
+	return h.correctToSuccess(ctx, cc)
 }
 
 // EventhandleReferenceCallHungup handles reference call's hangup.
@@ -46,48 +39,44 @@ func (h *campaigncallHandler) EventHandleReferenceCallHungup(ctx context.Context
 		"campaigncall_id": cc.ID,
 	})
 
-	// get result
-	result, err := calcCampaigncallResultByCallHangupReason(c.HangupReason)
-	if err != nil {
-		log.Errorf("Could not calculate call result. err: %v", err)
-		return nil, err
-	}
+	result := calcCampaigncallResultByCallHangupReason(c.HangupReason)
 
 	// the campaigncall is already done. a second Done would repeat the webhook, the metric and the outdial target update.
-	// the only legitimate second Done is a late success after a recorded failure (the create request errored although the
-	// call was created and answered): it corrects the result and the outdial target.
+	// the only legitimate second write is a late success after a recorded failure (the create request errored although
+	// the call was created and answered): it corrects the result and the outdial target.
 	if cc.Status == campaigncall.StatusDone && (cc.Result != campaigncall.ResultFail || result != campaigncall.ResultSuccess) {
 		log.Infof("The campaigncall is already done. Skipping. campaigncall_id: %s, stored_result: %s, new_result: %s", cc.ID, cc.Result, result)
 		return cc, nil
 	}
 
-	// update campaigncall to done.
-	res, err := h.Done(ctx, cc.ID, result)
-	if err != nil {
+	_, errDone := h.DoneIfOpen(ctx, cc, result)
+
+	// the given campaigncall may be stale, so a success always tries the correction. it changes nothing
+	// unless a failure is recorded.
+	var errCorrect error
+	if result == campaigncall.ResultSuccess {
+		errCorrect = h.correctToSuccess(ctx, cc)
+	}
+
+	if err := errors.Join(errDone, errCorrect); err != nil {
 		log.Errorf("Could not done the campaigncall. err: %v", err)
 		return nil, err
+	}
+
+	res, err := h.Get(ctx, cc.ID)
+	if err != nil {
+		return nil, fmt.Errorf("could not get the campaigncall. campaigncall_id: %s, err: %w", cc.ID, err)
 	}
 
 	return res, nil
 }
 
-func calcCampaigncallResultByCallHangupReason(reason cmcall.HangupReason) (campaigncall.Result, error) {
-
-	mapResult := map[cmcall.HangupReason]campaigncall.Result{
-		cmcall.HangupReasonNormal:   campaigncall.ResultSuccess,
-		cmcall.HangupReasonFailed:   campaigncall.ResultFail,
-		cmcall.HangupReasonBusy:     campaigncall.ResultFail,
-		cmcall.HangupReasonCanceled: campaigncall.ResultFail,
-		cmcall.HangupReasonTimeout:  campaigncall.ResultFail,
-		cmcall.HangupReasonNoanswer: campaigncall.ResultFail,
-		cmcall.HangupReasonDialout:  campaigncall.ResultFail,
-		cmcall.HangupReasonAMD:      campaigncall.ResultFail,
+// calcCampaigncallResultByCallHangupReason returns the result of an ended call. A reason that is not known
+// here is a failure: the campaigncall must not stay open.
+func calcCampaigncallResultByCallHangupReason(reason cmcall.HangupReason) campaigncall.Result {
+	if reason == cmcall.HangupReasonNormal {
+		return campaigncall.ResultSuccess
 	}
 
-	res, ok := mapResult[reason]
-	if !ok {
-		return campaigncall.ResultNone, fmt.Errorf("result code not found. reason: %s", reason)
-	}
-
-	return res, nil
+	return campaigncall.ResultFail
 }

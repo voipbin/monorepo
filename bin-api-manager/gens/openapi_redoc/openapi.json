@@ -37212,24 +37212,54 @@
             "example": "idle"
           },
           "destination_0": {
-            "$ref": "#/components/schemas/CommonAddress",
-            "description": "The destination address 0."
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonAddress"
+              }
+            ],
+            "description": "The destination address 0. `null` when the target has no destination in this slot."
           },
           "destination_1": {
-            "$ref": "#/components/schemas/CommonAddress",
-            "description": "The destination address 1."
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonAddress"
+              }
+            ],
+            "description": "The destination address 1. `null` when the target has no destination in this slot."
           },
           "destination_2": {
-            "$ref": "#/components/schemas/CommonAddress",
-            "description": "The destination address 2."
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonAddress"
+              }
+            ],
+            "description": "The destination address 2. `null` when the target has no destination in this slot."
           },
           "destination_3": {
-            "$ref": "#/components/schemas/CommonAddress",
-            "description": "The destination address 3."
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonAddress"
+              }
+            ],
+            "description": "The destination address 3. `null` when the target has no destination in this slot."
           },
           "destination_4": {
-            "$ref": "#/components/schemas/CommonAddress",
-            "description": "The destination address 4."
+            "type": "object",
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CommonAddress"
+              }
+            ],
+            "description": "The destination address 4. `null` when the target has no destination in this slot."
           },
           "try_count_0": {
             "type": "integer",

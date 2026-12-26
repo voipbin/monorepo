@@ -23,7 +23,7 @@ func Test_CampaigncallConditionalUpdates(t *testing.T) {
 		}
 	}
 	correct := func(h *handler, id uuid.UUID) (bool, error) {
-		return h.CampaigncallUpdateResultSuccess(context.Background(), id)
+		return h.CampaigncallUpdateResultSuccess(context.Background(), id, true)
 	}
 
 	tests := []struct {
@@ -36,8 +36,9 @@ func Test_CampaigncallConditionalUpdates(t *testing.T) {
 		expectStatus  campaigncall.Status
 		expectResult  campaigncall.Result
 	}{
-		{"done finishes a progressing campaigncall", campaigncall.StatusProgressing, "", finish(campaigncall.ResultSuccess), true, campaigncall.StatusDone, campaigncall.ResultSuccess},
-		{"done finishes a dialing campaigncall", campaigncall.StatusDialing, "", finish(campaigncall.ResultFail), true, campaigncall.StatusDone, campaigncall.ResultFail},
+		{"done finishes a progressing campaigncall", campaigncall.StatusProgressing, campaigncall.ResultSuccess, finish(campaigncall.ResultSuccess), true, campaigncall.StatusDone, campaigncall.ResultSuccess},
+		{"done finishes a dialing campaigncall", campaigncall.StatusDialing, campaigncall.ResultFail, finish(campaigncall.ResultFail), true, campaigncall.StatusDone, campaigncall.ResultFail},
+		{"done needs the claimed result", campaigncall.StatusProgressing, "", finish(campaigncall.ResultFail), false, campaigncall.StatusProgressing, ""},
 		{"done keeps the result of a done campaigncall", campaigncall.StatusDone, campaigncall.ResultSuccess, finish(campaigncall.ResultFail), false, campaigncall.StatusDone, campaigncall.ResultSuccess},
 		{"correction turns a failure into success", campaigncall.StatusDone, campaigncall.ResultFail, correct, true, campaigncall.StatusDone, campaigncall.ResultSuccess},
 		{"correction keeps a success", campaigncall.StatusDone, campaigncall.ResultSuccess, correct, false, campaigncall.StatusDone, campaigncall.ResultSuccess},

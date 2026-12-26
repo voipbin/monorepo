@@ -90,10 +90,12 @@ func Test_Done(t *testing.T) {
 			// the outdial target is updated before the campaigncall is marked done.
 			gomock.InOrder(
 				mockDB.EXPECT().CampaigncallGet(ctx, tt.id).Return(tt.responseCampaigncall, nil),
+				mockDB.EXPECT().CampaigncallClaimResult(ctx, tt.id, tt.result).Return(true, nil),
 				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, tt.responseCampaigncall.OutdialTargetID, tt.expectStatus).Return(&omoutdialtarget.OutdialTarget{}, nil),
-				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, tt.id, campaigncall.StatusDone, tt.result).Return(nil),
+				mockDB.EXPECT().CampaigncallUpdateStatusDone(ctx, tt.id, tt.result).Return(true, nil),
 				mockDB.EXPECT().CampaigncallGet(ctx, tt.id).Return(tt.responseCampaigncall, nil),
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCampaigncall.CustomerID, campaigncall.EventTypeCampaigncallUpdated, tt.responseCampaigncall),
+				mockDB.EXPECT().CampaigncallGet(ctx, tt.id).Return(tt.responseCampaigncall, nil),
 			)
 
 			res, err := h.Done(ctx, tt.id, tt.result)

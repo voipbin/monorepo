@@ -150,6 +150,11 @@ Create outdials and add targets via the API.
     $ curl -X GET 'https://api.voipbin.net/v1.0/outdials/<outdial-id>/targets?token=<token>'
 
 
+Deleting an Outdial
+-------------------
+Deleting an outdial stops further dialing of its targets, also for campaigns that are running. Calls that are already in progress are not hung up. See :ref:`Campaign Overview <campaign-overview>` for what the campaign does afterwards.
+
+
 Retry Mechanism
 ---------------
 Outdial targets track retry attempts per destination automatically. Each target has up to 5 destination addresses (``destination_0`` through ``destination_4``), each with its own try count (``try_count_0`` through ``try_count_4``). The maximum retries per destination are controlled by the :ref:`Outplan <outplan-overview>` (``max_try_count_0`` through ``max_try_count_4``).

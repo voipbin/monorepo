@@ -41,11 +41,14 @@ func Test_activeflowEvents(t *testing.T) {
 		req    *requesthandler.MockRequestHandler
 		notify *notifyhandler.MockNotifyHandler
 	}
-	// the winner updates the target before it reads the campaigncall again.
-	sideEffects := func(m mocks, targetErr error, readErr error) []any {
+	// the winner updates the target, marks the campaigncall done and then reads it again.
+	sideEffects := func(m mocks, targetErr error, readErr error, mark bool) []any {
 		calls := []any{
 			m.req.EXPECT().OutdialV1OutdialtargetUpdateStatus(gomock.Any(), cc.OutdialTargetID, omoutdialtarget.StatusDone).
 				Return(&omoutdialtarget.OutdialTarget{}, targetErr),
+		}
+		if mark {
+			calls = append(calls, m.db.EXPECT().CampaigncallUpdateStatusDone(gomock.Any(), cc.ID, campaigncall.ResultSuccess).Return(true, nil))
 		}
 		if readErr != nil {
 			return append(calls, m.db.EXPECT().CampaigncallGet(gomock.Any(), cc.ID).Return(nil, readErr))
@@ -55,15 +58,16 @@ func Test_activeflowEvents(t *testing.T) {
 			m.notify.EXPECT().PublishWebhookEvent(gomock.Any(), cc.CustomerID, campaigncall.EventTypeCampaigncallUpdated, cc),
 		)
 	}
-	finish := func(m mocks, changed bool, err error) *gomock.Call {
-		return m.db.EXPECT().CampaigncallUpdateStatusDone(gomock.Any(), cc.ID, campaigncall.ResultSuccess).Return(changed, err)
+	claim := func(m mocks, changed bool, err error) *gomock.Call {
+		return m.db.EXPECT().CampaigncallClaimResult(gomock.Any(), cc.ID, campaigncall.ResultSuccess).Return(changed, err)
 	}
-	correct := func(m mocks, changed bool, err error) *gomock.Call {
-		return m.db.EXPECT().CampaigncallUpdateResultSuccess(gomock.Any(), cc.ID).Return(changed, err)
+	// correct expects the correction of a row which is still being finished (done false) or done (done true).
+	correct := func(m mocks, done, changed bool, err error) *gomock.Call {
+		return m.db.EXPECT().CampaigncallUpdateResultSuccess(gomock.Any(), cc.ID, done).Return(changed, err)
 	}
 	won := func(targetErr, readErr error) func(m mocks) {
 		return func(m mocks) {
-			gomock.InOrder(append([]any{finish(m, true, nil)}, sideEffects(m, targetErr, readErr)...)...)
+			gomock.InOrder(append([]any{claim(m, true, nil)}, sideEffects(m, targetErr, readErr, true)...)...)
 		}
 	}
 	deleted := func(h *campaigncallHandler) error { return h.EventHandleActiveflowDeleted(context.Background(), cc) }
@@ -81,26 +85,40 @@ func Test_activeflowEvents(t *testing.T) {
 		expectErrs []error
 	}{
 		{name: "deleted finishes an open campaigncall", setup: won(nil, nil), call: deleted},
-		{name: "deleted does nothing to a done campaigncall and never corrects", setup: func(m mocks) { finish(m, false, nil) }, call: deleted},
+		{name: "deleted does nothing to a done campaigncall and never corrects", setup: func(m mocks) { claim(m, false, nil) }, call: deleted},
 		{name: "ended finishes an open campaigncall", setup: won(nil, nil), call: ended(true)},
 		{name: "ended finishes an open campaigncall of a flow which ran no action", setup: won(nil, nil), call: ended(false)},
 		{
 			name: "ended corrects a recorded failure",
 			setup: func(m mocks) {
-				gomock.InOrder(append([]any{finish(m, false, nil), correct(m, true, nil)}, sideEffects(m, nil, nil)...)...)
+				gomock.InOrder(append([]any{claim(m, false, nil), correct(m, false, false, nil), correct(m, true, true, nil)}, sideEffects(m, nil, nil, false)...)...)
 			},
 			call: ended(true),
 		},
 		{
-			name:  "ended for a done campaigncall with nothing to correct",
-			setup: func(m mocks) { gomock.InOrder(finish(m, false, nil), correct(m, false, nil)) },
-			call:  ended(true),
+			name: "ended corrects a failure which is still being finished",
+			setup: func(m mocks) {
+				gomock.InOrder(
+					claim(m, false, nil),
+					correct(m, false, true, nil),
+					m.req.EXPECT().OutdialV1OutdialtargetUpdateStatus(gomock.Any(), cc.OutdialTargetID, omoutdialtarget.StatusDone).
+						Return(&omoutdialtarget.OutdialTarget{}, nil),
+				)
+			},
+			call: ended(true),
 		},
-		{name: "ended keeps the failure of a flow which never ran", setup: func(m mocks) { finish(m, false, nil) }, call: ended(false)},
-		{name: "finish error has no side effect and no correction", setup: func(m mocks) { finish(m, false, errDB) }, call: ended(true), expectErrs: []error{errDB}},
+		{
+			name: "ended for a done campaigncall with nothing to correct",
+			setup: func(m mocks) {
+				gomock.InOrder(claim(m, false, nil), correct(m, false, false, nil), correct(m, true, false, nil))
+			},
+			call: ended(true),
+		},
+		{name: "ended keeps the failure of a flow which never ran", setup: func(m mocks) { claim(m, false, nil) }, call: ended(false)},
+		{name: "claim error has no side effect and no correction", setup: func(m mocks) { claim(m, false, errDB) }, call: ended(true), expectErrs: []error{errDB}},
 		{
 			name:       "correction error has no side effect",
-			setup:      func(m mocks) { gomock.InOrder(finish(m, false, nil), correct(m, false, errDB)) },
+			setup:      func(m mocks) { gomock.InOrder(claim(m, false, nil), correct(m, false, false, errDB)) },
 			call:       ended(true),
 			expectErrs: []error{errDB},
 		},
@@ -347,8 +365,14 @@ func Test_EventHandleReferenceCallHungup(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, tt.campaigncall.ID, campaigncall.StatusDone, tt.expectResult).Return(nil)
+			mockDB.EXPECT().CampaigncallClaimResult(ctx, tt.campaigncall.ID, tt.expectResult).Return(true, nil)
+			mockDB.EXPECT().CampaigncallUpdateStatusDone(ctx, tt.campaigncall.ID, tt.expectResult).Return(true, nil)
 			mockDB.EXPECT().CampaigncallGet(ctx, tt.campaigncall.ID).Return(tt.response, nil).Times(2)
+			if tt.expectResult == campaigncall.ResultSuccess {
+				// nothing to correct
+				mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, tt.campaigncall.ID, false).Return(false, nil)
+				mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, tt.campaigncall.ID, true).Return(false, nil)
+			}
 			mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, tt.response.OutdialTargetID, tt.expectStatus).Return(&omoutdialtarget.OutdialTarget{}, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.response.CustomerID, campaigncall.EventTypeCampaigncallUpdated, tt.response)
 
@@ -445,18 +469,18 @@ func Test_EventHandleReferenceCallHungup_alreadyDone(t *testing.T) {
 			hangupReason: cmcall.HangupReasonFailed,
 		},
 		{
-			name:         "done with success, unknown hangup reason still returns the mapping error",
+			name:         "done with success, unknown hangup reason is skipped",
 			storedStatus: campaigncall.StatusDone,
 			storedResult: campaigncall.ResultSuccess,
 			hangupReason: cmcall.HangupReason("unknown"),
-			expectErr:    true,
 		},
 		{
-			name:         "done with fail, unknown hangup reason still returns the mapping error",
-			storedStatus: campaigncall.StatusDone,
-			storedResult: campaigncall.ResultFail,
-			hangupReason: cmcall.HangupReason("unknown"),
-			expectErr:    true,
+			name:               "stored dialing, unknown hangup reason fails the campaigncall",
+			storedStatus:       campaigncall.StatusDialing,
+			hangupReason:       cmcall.HangupReason("unknown"),
+			expectDone:         true,
+			expectResult:       campaigncall.ResultFail,
+			expectTargetStatus: omoutdialtarget.StatusIdle,
 		},
 	}
 
@@ -500,7 +524,21 @@ func Test_EventHandleReferenceCallHungup_alreadyDone(t *testing.T) {
 					Status: campaigncall.StatusDone,
 					Result: tt.expectResult,
 				}
-				mockDB.EXPECT().CampaigncallUpdateStatusAndResult(ctx, campaigncallID, campaigncall.StatusDone, tt.expectResult).Return(nil)
+				switch tt.storedStatus {
+				case campaigncall.StatusDone:
+					// a late success: the claim is refused and the done row is corrected
+					mockDB.EXPECT().CampaigncallClaimResult(ctx, campaigncallID, tt.expectResult).Return(false, nil)
+					mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, campaigncallID, false).Return(false, nil)
+					mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, campaigncallID, true).Return(true, nil)
+
+				default:
+					mockDB.EXPECT().CampaigncallClaimResult(ctx, campaigncallID, tt.expectResult).Return(true, nil)
+					mockDB.EXPECT().CampaigncallUpdateStatusDone(ctx, campaigncallID, tt.expectResult).Return(true, nil)
+					if tt.expectResult == campaigncall.ResultSuccess {
+						mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, campaigncallID, false).Return(false, nil)
+						mockDB.EXPECT().CampaigncallUpdateResultSuccess(ctx, campaigncallID, true).Return(false, nil)
+					}
+				}
 				mockDB.EXPECT().CampaigncallGet(ctx, campaigncallID).Return(expectRes, nil).Times(2)
 				mockReq.EXPECT().OutdialV1OutdialtargetUpdateStatus(ctx, expectRes.OutdialTargetID, tt.expectTargetStatus).Return(&omoutdialtarget.OutdialTarget{}, nil)
 				mockNotify.EXPECT().PublishWebhookEvent(ctx, expectRes.CustomerID, campaigncall.EventTypeCampaigncallUpdated, expectRes)

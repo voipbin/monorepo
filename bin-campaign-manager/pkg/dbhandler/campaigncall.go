@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/Masterminds/squirrel"
 	"github.com/gofrs/uuid"
@@ -389,74 +390,173 @@ func (h *handler) CampaigncallUpdateStatus(ctx context.Context, id uuid.UUID, st
 	return h.CampaigncallUpdate(ctx, id, fields)
 }
 
-// CampaigncallUpdateStatusAndResult updates campaigncall's status and result.
-func (h *handler) CampaigncallUpdateStatusAndResult(ctx context.Context, id uuid.UUID, status campaigncall.Status, result campaigncall.Result) error {
+// CampaigncallClaimResult records the result on an open campaigncall that has none yet.
+// The caller that gets true finishes the campaigncall.
+func (h *handler) CampaigncallClaimResult(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error) {
 	fields := map[campaigncall.Field]any{
-		campaigncall.FieldStatus: status,
 		campaigncall.FieldResult: result,
 	}
 
-	return h.CampaigncallUpdate(ctx, id, fields)
+	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.And{
+		squirrel.NotEq{string(campaigncall.FieldStatus): campaigncall.StatusDone},
+		squirrel.Eq{string(campaigncall.FieldResult): campaigncall.ResultNone},
+	})
 }
 
-// CampaigncallUpdateStatusDone marks an open campaigncall done with the given result.
-// It returns false when the campaigncall was already done. Only one concurrent caller gets true.
+// CampaigncallUpdateStatusDone marks an open campaigncall done, only if it still has the given result.
 func (h *handler) CampaigncallUpdateStatusDone(ctx context.Context, id uuid.UUID, result campaigncall.Result) (bool, error) {
 	fields := map[campaigncall.Field]any{
 		campaigncall.FieldStatus: campaigncall.StatusDone,
-		campaigncall.FieldResult: result,
 	}
 
-	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.NotEq{string(campaigncall.FieldStatus): campaigncall.StatusDone})
+	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.And{
+		squirrel.NotEq{string(campaigncall.FieldStatus): campaigncall.StatusDone},
+		squirrel.Eq{string(campaigncall.FieldResult): result},
+	})
 }
 
-// CampaigncallUpdateResultSuccess corrects a done campaigncall's failed result to success.
-// It returns false when the campaigncall is not done with the fail result.
-func (h *handler) CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID) (bool, error) {
+// CampaigncallUpdateResultSuccess corrects a failed result to success. done selects the rows that are
+// marked done already, or the ones that are still being finished.
+func (h *handler) CampaigncallUpdateResultSuccess(ctx context.Context, id uuid.UUID, done bool) (bool, error) {
 	fields := map[campaigncall.Field]any{
 		campaigncall.FieldResult: campaigncall.ResultSuccess,
 	}
 
-	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.Eq{
-		string(campaigncall.FieldStatus): campaigncall.StatusDone,
-		string(campaigncall.FieldResult): campaigncall.ResultFail,
+	var status squirrel.Sqlizer = squirrel.NotEq{string(campaigncall.FieldStatus): campaigncall.StatusDone}
+	if done {
+		status = squirrel.Eq{string(campaigncall.FieldStatus): campaigncall.StatusDone}
+	}
+
+	return h.campaigncallUpdateIf(ctx, id, fields, squirrel.And{
+		status,
+		squirrel.Eq{string(campaigncall.FieldResult): campaigncall.ResultFail},
+	})
+}
+
+// CampaigncallReclaim takes over an open campaigncall whose result was recorded before the given time and
+// that was never marked done. Only one concurrent caller gets true.
+func (h *handler) CampaigncallReclaim(ctx context.Context, id uuid.UUID, before time.Time) (bool, error) {
+	return h.campaigncallUpdateIf(ctx, id, map[campaigncall.Field]any{}, squirrel.And{
+		squirrel.NotEq{string(campaigncall.FieldStatus): campaigncall.StatusDone},
+		squirrel.NotEq{string(campaigncall.FieldResult): campaigncall.ResultNone},
+		squirrel.Lt{string(campaigncall.FieldTMUpdate): before},
 	})
 }
 
 // campaigncallUpdateIf updates the campaigncall only when it matches the condition, and reports whether it did.
+// It always bumps tm_update, so a matched row is a changed row.
 func (h *handler) campaigncallUpdateIf(ctx context.Context, id uuid.UUID, fields map[campaigncall.Field]any, condition squirrel.Sqlizer) (bool, error) {
 	fields[campaigncall.FieldTMUpdate] = h.util.TimeNow()
 
 	tmpFields, err := commondatabasehandler.PrepareFields(fields)
 	if err != nil {
-		return false, fmt.Errorf("campaigncallUpdateIf: prepare fields failed: %w", err)
+		return false, fmt.Errorf("could not prepare fields. campaigncallUpdateIf. err: %w", err)
 	}
 
-	sqlStr, args, err := squirrel.Update(campaigncallsTable).
+	query, args, err := squirrel.Update(campaigncallsTable).
 		SetMap(tmpFields).
 		Where(squirrel.Eq{string(campaigncall.FieldID): id.Bytes()}).
 		Where(condition).
 		PlaceholderFormat(squirrel.Question).
 		ToSql()
 	if err != nil {
-		return false, fmt.Errorf("campaigncallUpdateIf: build SQL failed: %w", err)
+		return false, fmt.Errorf("could not build query. campaigncallUpdateIf. err: %w", err)
 	}
 
-	result, err := h.db.ExecContext(ctx, sqlStr, args...)
+	res, err := h.db.ExecContext(ctx, query, args...)
 	if err != nil {
-		return false, fmt.Errorf("campaigncallUpdateIf: exec failed: %w", err)
+		return false, fmt.Errorf("could not execute query. campaigncallUpdateIf. err: %w", err)
 	}
 
-	rows, err := result.RowsAffected()
+	rows, err := res.RowsAffected()
 	if err != nil {
-		return false, fmt.Errorf("campaigncallUpdateIf: rows affected failed: %w", err)
-	}
-	if rows == 0 {
-		return false, nil
+		return false, fmt.Errorf("could not get affected rows. campaigncallUpdateIf. err: %w", err)
 	}
 
 	_ = h.campaigncallUpdateToCache(ctx, id)
-	return true, nil
+
+	return rows > 0, nil
+}
+
+// CampaigncallListOpen returns the dialing and progressing campaigncalls created before createdBefore,
+// oldest first, after the (afterCreate, afterID) cursor. A nil afterCreate starts from the oldest.
+func (h *handler) CampaigncallListOpen(ctx context.Context, afterCreate *time.Time, afterID uuid.UUID, createdBefore time.Time, limit uint64) ([]*campaigncall.Campaigncall, error) {
+	fields := commondatabasehandler.GetDBFields(&campaigncall.Campaigncall{})
+	sb := squirrel.
+		Select(fields...).
+		From(campaigncallsTable).
+		Where(squirrel.Eq{string(campaigncall.FieldStatus): []campaigncall.Status{campaigncall.StatusDialing, campaigncall.StatusProgressing}}).
+		Where(squirrel.Lt{string(campaigncall.FieldTMCreate): createdBefore}).
+		OrderBy(string(campaigncall.FieldTMCreate)+" ASC", string(campaigncall.FieldID)+" ASC").
+		Limit(limit).
+		PlaceholderFormat(squirrel.Question)
+
+	if afterCreate != nil {
+		sb = sb.Where(squirrel.Or{
+			squirrel.Gt{string(campaigncall.FieldTMCreate): *afterCreate},
+			squirrel.And{
+				squirrel.Eq{string(campaigncall.FieldTMCreate): *afterCreate},
+				squirrel.Gt{string(campaigncall.FieldID): afterID.Bytes()},
+			},
+		})
+	}
+
+	query, args, err := sb.ToSql()
+	if err != nil {
+		return nil, fmt.Errorf("could not build query. CampaigncallListOpen. err: %w", err)
+	}
+
+	rows, err := h.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("could not query. CampaigncallListOpen. err: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	res := []*campaigncall.Campaigncall{}
+	for rows.Next() {
+		u, err := h.campaigncallGetFromRow(rows)
+		if err != nil {
+			return nil, fmt.Errorf("could not get data. CampaigncallListOpen. err: %w", err)
+		}
+		res = append(res, u)
+	}
+	if err = rows.Err(); err != nil {
+		return nil, fmt.Errorf("rows iteration error. CampaigncallListOpen. err: %w", err)
+	}
+
+	return res, nil
+}
+
+// CampaigncallExistsNewer reports whether the outdial target has a campaigncall created after tmCreate.
+func (h *handler) CampaigncallExistsNewer(ctx context.Context, outdialTargetID uuid.UUID, tmCreate time.Time) (bool, error) {
+	query, args, err := squirrel.
+		Select(string(campaigncall.FieldID)).
+		From(campaigncallsTable).
+		Where(squirrel.Eq{string(campaigncall.FieldOutdialTargetID): outdialTargetID.Bytes()}).
+		Where(squirrel.Gt{string(campaigncall.FieldTMCreate): tmCreate}).
+		Limit(1).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("could not build query. CampaigncallExistsNewer. err: %w", err)
+	}
+
+	rows, err := h.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return false, fmt.Errorf("could not query. CampaigncallExistsNewer. err: %w", err)
+	}
+	defer func() {
+		_ = rows.Close()
+	}()
+
+	res := rows.Next()
+	if err := rows.Err(); err != nil {
+		return false, fmt.Errorf("rows iteration error. CampaigncallExistsNewer. err: %w", err)
+	}
+
+	return res, nil
 }
 
 // CampaigncallDelete deletes the given campaigncall

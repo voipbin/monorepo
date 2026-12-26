@@ -13,68 +13,124 @@ import (
 	"monorepo/bin-campaign-manager/models/campaigncall"
 )
 
-// Done updates the campaigncall status to done and update the outdialtarget's status depends on the result.
+// Done finishes the campaigncall with the given result and returns it. A campaigncall that is finished
+// already, or being finished, is returned as it is.
 func (h *campaigncallHandler) Done(ctx context.Context, id uuid.UUID, result campaigncall.Result) (*campaigncall.Campaigncall, error) {
-	log := logrus.WithFields(logrus.Fields{
-		"func":            "Done",
-		"campaigncall_id": id,
-		"result":          result,
-	})
-	log.Debugf("Updating campaigncall status done. campagincall_id: %s, result: %s", id, result)
-
 	// get the campaigncall for the outdial target id
-	tmp, err := h.Get(ctx, id)
+	cc, err := h.Get(ctx, id)
 	if err != nil {
-		log.Errorf("Could not get the campaigncall. err: %v", err)
-		return nil, err
+		return nil, fmt.Errorf("could not get the campaigncall. campaigncall_id: %s, err: %w", id, err)
 	}
 
-	// update the outdial target before the campaigncall is marked done. The campaign execution relies on this
-	// order: once it sees no ongoing campaigncall, every finished target is already updated.
-	errTarget := h.updateDialtargetStatus(ctx, tmp.OutdialTargetID, result)
+	if _, errDone := h.DoneIfOpen(ctx, cc, result); errDone != nil {
+		return nil, errDone
+	}
 
-	// update campaigncall to done. this runs even if the target update failed.
-	cc, err := h.updateStatusDone(ctx, id, result)
+	res, err := h.Get(ctx, id)
 	if err != nil {
-		log.Errorf("Could not update the campaigncall status to done. err: %v", err)
-		return nil, err
-	}
-	promCampaigncallDoneTotal.WithLabelValues(string(result)).Inc()
-
-	if errTarget != nil {
-		return nil, errTarget
+		return nil, fmt.Errorf("could not get the finished campaigncall. campaigncall_id: %s, err: %w", id, err)
 	}
 
-	return cc, nil
+	return res, nil
 }
 
-// DoneIfOpen marks the campaigncall done unless it is done already, so concurrent callers finish it once.
-// changed is true for the caller that finished it, even when a later step of that caller failed.
+// DoneIfOpen finishes the campaigncall unless somebody else did or does, so concurrent callers update the
+// outdial target, publish the webhook and count the metric once. changed is true for the caller that
+// claimed it, even when a later step of that caller failed.
 func (h *campaigncallHandler) DoneIfOpen(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) (bool, error) {
-	changed, err := h.db.CampaigncallUpdateStatusDone(ctx, cc.ID, result)
+	claimed, err := h.db.CampaigncallClaimResult(ctx, cc.ID, result)
 	if err != nil {
-		return false, fmt.Errorf("could not finish the campaigncall. campaigncall_id: %s, err: %w", cc.ID, err)
+		return false, fmt.Errorf("could not claim the campaigncall. campaigncall_id: %s, err: %w", cc.ID, err)
 	}
-	if !changed {
+	if !claimed {
 		return false, nil
 	}
 
-	return true, h.finished(ctx, cc, result)
+	return true, h.finish(ctx, cc, result, false)
 }
 
-// finished runs the side effects of a finish or a correction. Only the caller whose update changed the
-// campaigncall may call it. The outdial target comes first: it must not depend on reading the campaigncall again.
-func (h *campaigncallHandler) finished(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result) error {
-	errTarget := h.updateDialtargetStatus(ctx, cc.OutdialTargetID, result)
+// finish completes a claimed campaigncall. The outdial target is updated before the campaigncall is marked
+// done. The campaign execution relies on this order: once it sees no ongoing campaigncall, every finished
+// target is already updated.
+//
+// With checkNewer the target is left alone when it has a newer campaigncall: it was released and dialed
+// again, and this update would release it during the new call.
+func (h *campaigncallHandler) finish(ctx context.Context, cc *campaigncall.Campaigncall, result campaigncall.Result, checkNewer bool) error {
+	updateTarget := true
+	if checkNewer && cc.TMCreate != nil {
+		newer, err := h.db.CampaigncallExistsNewer(ctx, cc.OutdialTargetID, *cc.TMCreate)
+		if err != nil {
+			return fmt.Errorf("could not check newer campaigncalls. campaigncall_id: %s, err: %w", cc.ID, err)
+		}
+		updateTarget = !newer
+	}
+
+	var errTarget error
+	if updateTarget {
+		errTarget = h.updateDialtargetStatus(ctx, cc.OutdialTargetID, result)
+	}
+
+	// mark done. this runs even if the target update failed.
+	done, err := h.db.CampaigncallUpdateStatusDone(ctx, cc.ID, result)
+	if err != nil {
+		return fmt.Errorf("could not mark the campaigncall done. campaigncall_id: %s, err: %w", cc.ID, err)
+	}
+	if !done && result != campaigncall.ResultSuccess {
+		// a late success can have corrected the result meanwhile
+		result = campaigncall.ResultSuccess
+		done, err = h.db.CampaigncallUpdateStatusDone(ctx, cc.ID, result)
+		if err != nil {
+			return fmt.Errorf("could not mark the corrected campaigncall done. campaigncall_id: %s, err: %w", cc.ID, err)
+		}
+		if done && updateTarget {
+			// the target update above must not be the last write
+			errTarget = h.updateDialtargetStatus(ctx, cc.OutdialTargetID, result)
+		}
+	}
+	if !done {
+		return errTarget
+	}
+
+	return errors.Join(errTarget, h.publishDone(ctx, cc.ID, result))
+}
+
+// publishDone counts and publishes a finished campaigncall.
+func (h *campaigncallHandler) publishDone(ctx context.Context, id uuid.UUID, result campaigncall.Result) error {
 	promCampaigncallDoneTotal.WithLabelValues(string(result)).Inc()
 
-	res, err := h.Get(ctx, cc.ID)
+	res, err := h.Get(ctx, id)
 	if err != nil {
-		return errors.Join(errTarget, err)
+		return fmt.Errorf("could not get the done campaigncall. campaigncall_id: %s, err: %w", id, err)
 	}
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, campaigncall.EventTypeCampaigncallUpdated, res)
 
-	return errTarget
+	return nil
+}
+
+// correctToSuccess records a success that arrives after a failure was recorded, although the dial worked.
+// The row still being finished is tried first: a campaigncall only moves from open to done, so this order
+// misses no row. It does nothing for any other campaigncall.
+func (h *campaigncallHandler) correctToSuccess(ctx context.Context, cc *campaigncall.Campaigncall) error {
+	open, err := h.db.CampaigncallUpdateResultSuccess(ctx, cc.ID, false)
+	if err != nil {
+		return fmt.Errorf("could not correct the campaigncall result. campaigncall_id: %s, err: %w", cc.ID, err)
+	}
+	if open {
+		// whoever finishes the campaigncall publishes it
+		return h.updateDialtargetStatus(ctx, cc.OutdialTargetID, campaigncall.ResultSuccess)
+	}
+
+	done, err := h.db.CampaigncallUpdateResultSuccess(ctx, cc.ID, true)
+	if err != nil {
+		return fmt.Errorf("could not correct the done campaigncall result. campaigncall_id: %s, err: %w", cc.ID, err)
+	}
+	if !done {
+		return nil
+	}
+
+	errTarget := h.updateDialtargetStatus(ctx, cc.OutdialTargetID, campaigncall.ResultSuccess)
+
+	return errors.Join(errTarget, h.publishDone(ctx, cc.ID, campaigncall.ResultSuccess))
 }
 
 // updateDialtargetStatus updates the outdialtarget's status depends on the campaigncall result.
