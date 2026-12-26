@@ -431,6 +431,7 @@ class EndToEndTest(unittest.TestCase):
         self.assertIn("reason: usage", self.gate(self.ERROR, "--unreachable", "x", commit=False))
         self.assertIn("reason: git", self.gate(self.ERROR, "--head", "nope", commit=False))
         self.git("checkout", "-q", "--orphan", "unrelated")
+        self.write("unrelated.txt", "x\n")  # an identical commit would get the same SHA as base
         self.assertIn("no common ancestor with base", self.gate(self.ERROR))
 
     def test_signal_stops_the_tests_and_cleans_up(self):
