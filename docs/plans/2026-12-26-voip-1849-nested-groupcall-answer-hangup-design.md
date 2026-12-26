@@ -48,6 +48,8 @@ When a child is answered it tells its parent. The parent reads the child's row a
 
 The late branch is only hung up when `answer_method` is `hangup_others`. The state condition is part of the same conditional write as the answer. A groupcall without a parent records a direct call answer as before, whatever its status.
 
+A child groupcall does not cancel its own legs on an answer; it waits for its master's `hangup_others`. A master whose `answer_method` is not `hangup_others` cancels nothing of its own, but it still sends `hangup_others` to the answered child (also to a late one), so that the child's other legs stop.
+
 If a child cannot notify its parent, it still cancels its own other legs.
 
 ### 3.2 Cancel (down)
@@ -104,6 +106,8 @@ call-manager instances of both versions run at the same time for a short while. 
 - A create request that times out but succeeds later is counted down twice. The groupcall can end early, and a linear groupcall can dial the next destination while the late leg rings.
 - If two branches answer at almost the same moment, the agent of the late branch was already set busy and is hung up without returning to available.
 - If a child cannot notify its parent of an answer (the request fails), the parent stays unanswered. A linear parent can then dial the next destination after that call ends.
+- The answer travels up with nested synchronous requests, so each level holds a request worker while it waits for its master. Under load, or with deep nesting, a level can time out and cancel its own other legs although the master records the answer.
+- A child of a `ring_all` groupcall, and of a linear step after the first, inherits the parent's `answer_method`; with `none` that child's own legs keep ringing until their dial timeout, as configured.
 - The agent `ring_method=linear` is still ignored on the first dial.
 
 ## 6. Verification

@@ -86,11 +86,15 @@ func (h *groupcallHandler) AnswerGroupcall(ctx context.Context, id uuid.UUID, an
 	// update answer groupcall id
 	gc, err := h.UpdateAnswerGroupcallID(ctx, id, answerGroupcallID, chained.AnswerCallID)
 	if errors.Is(err, dbhandler.ErrGroupcallNotUpdated) {
-		return h.answerGroupcallRefused(ctx, id, answerGroupcallID)
+		return h.answerGroupcallRefused(ctx, id, chained)
 	} else if err != nil {
 		log.Errorf("Could not update the answer groupcall id. err: %v", err)
 		return nil, errors.Wrap(err, "Could not update the answer groupcall id.")
 	}
+
+	// a master which hangs up nothing on answer never sends its hangup others request by itself, while the
+	// chained groupcall waits for it before it hangs up its own remaining calls.
+	h.releaseChainedGroupcall(ctx, gc, chained)
 
 	if gc.MasterGroupcallID == uuid.Nil && gc.AnswerMethod != groupcall.AnswerMethodHangupOthers {
 		// nothing to hang up. an error here would make the chained groupcall treat its delivered notice as lost.
@@ -108,7 +112,8 @@ func (h *groupcallHandler) AnswerGroupcall(ctx context.Context, id uuid.UUID, an
 
 // answerGroupcallRefused handles an answered chained groupcall which the master did not take, because another
 // call or chained groupcall answered first or the master is ending. The late branch is hung up.
-func (h *groupcallHandler) answerGroupcallRefused(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID) (*groupcall.Groupcall, error) {
+func (h *groupcallHandler) answerGroupcallRefused(ctx context.Context, id uuid.UUID, chained *groupcall.Groupcall) (*groupcall.Groupcall, error) {
+	answerGroupcallID := chained.ID
 	log := logrus.WithFields(logrus.Fields{
 		"func":                "answerGroupcallRefused",
 		"groupcall_id":        id,
@@ -121,7 +126,12 @@ func (h *groupcallHandler) answerGroupcallRefused(ctx context.Context, id uuid.U
 		return nil, errors.Wrap(err, "could not get the groupcall")
 	}
 
-	if gc.AnswerGroupcallID == answerGroupcallID || gc.AnswerMethod != groupcall.AnswerMethodHangupOthers {
+	if gc.AnswerGroupcallID == answerGroupcallID {
+		return gc, nil
+	}
+
+	if gc.AnswerMethod != groupcall.AnswerMethodHangupOthers {
+		h.releaseChainedGroupcall(ctx, gc, chained)
 		return gc, nil
 	}
 
@@ -134,6 +144,25 @@ func (h *groupcallHandler) answerGroupcallRefused(ctx context.Context, id uuid.U
 	}()
 
 	return gc, nil
+}
+
+// releaseChainedGroupcall tells the answered chained groupcall to hang up what did not answer in it, when its
+// master does not hang up anything on answer.
+func (h *groupcallHandler) releaseChainedGroupcall(ctx context.Context, gc *groupcall.Groupcall, chained *groupcall.Groupcall) {
+	if gc.AnswerMethod == groupcall.AnswerMethodHangupOthers || chained.AnswerMethod != groupcall.AnswerMethodHangupOthers {
+		return
+	}
+
+	// the chained groupcall waits for this reply, so do not wait for its hang up here.
+	go func() {
+		if errHangup := h.reqHandler.CallV1GroupcallHangupOthers(ctx, chained.ID); errHangup != nil {
+			logrus.WithFields(logrus.Fields{
+				"func":                 "releaseChainedGroupcall",
+				"groupcall_id":         gc.ID,
+				"chained_groupcall_id": chained.ID,
+			}).Errorf("Could not send the groupcall hangup others. err: %v", errHangup)
+		}
+	}()
 }
 
 // answerCommon handles common process for groupcall answered by groupcall/call.

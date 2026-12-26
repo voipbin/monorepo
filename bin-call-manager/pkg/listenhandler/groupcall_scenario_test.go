@@ -288,7 +288,11 @@ func scenarioExtension(name string) commonaddress.Address {
 }
 
 func (w *scenarioWorld) start(ringMethod groupcall.RingMethod, destinations ...commonaddress.Address) uuid.UUID {
-	res, err := w.gc.Start(w.ctx, uuid.Nil, w.customerID, uuid.Must(uuid.NewV4()), &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550000000"}, destinations, uuid.Nil, uuid.Nil, ringMethod, groupcall.AnswerMethodHangupOthers, "", nil, 0)
+	return w.startWithAnswerMethod(ringMethod, groupcall.AnswerMethodHangupOthers, destinations...)
+}
+
+func (w *scenarioWorld) startWithAnswerMethod(ringMethod groupcall.RingMethod, answerMethod groupcall.AnswerMethod, destinations ...commonaddress.Address) uuid.UUID {
+	res, err := w.gc.Start(w.ctx, uuid.Nil, w.customerID, uuid.Must(uuid.NewV4()), &commonaddress.Address{Type: commonaddress.TypeTel, Target: "+15550000000"}, destinations, uuid.Nil, uuid.Nil, ringMethod, answerMethod, "", nil, 0)
 	if err != nil {
 		w.t.Fatalf("could not start the groupcall. err: %v", err)
 	}
@@ -503,12 +507,44 @@ func Test_scenarioLinear_answeredNoRedial(t *testing.T) {
 	w.expectHungup(id)
 }
 
+// a groupcall without an answer method hangs up nothing of its own, but the chained groupcall of one
+// destination still stops ringing the destination's other addresses.
+func Test_scenarioNoAnswerMethod_chainedGroupcallStopsItsOtherLegs(t *testing.T) {
+	// the agent's groupcall is created with hangup_others as the first linear step, and inherits the answer method
+	// of a ring_all groupcall. The extension's groupcall under it always has hangup_others.
+	tests := []struct {
+		ringMethod       groupcall.RingMethod
+		expectAgentOther call.Status
+	}{
+		{ringMethod: groupcall.RingMethodLinear, expectAgentOther: call.StatusHangup},
+		{ringMethod: groupcall.RingMethodRingAll, expectAgentOther: call.StatusRinging},
+	}
+
+	for _, tt := range tests {
+		t.Run(string(tt.ringMethod), func(t *testing.T) {
+			w, _ := newScenario(t)
+			w.contacts["2004"] = []string{"sip:x1", "sip:x2"}
+			id := w.startWithAnswerMethod(tt.ringMethod, groupcall.AnswerMethodNone, w.agent(scenarioExtension("2004"), scenarioSIP("sip:a1")), scenarioTel("+15550000002"))
+
+			callID := w.answer("sip:x1")
+
+			w.expectLeg("sip:x1", call.StatusProgressing)
+			w.expectLeg("sip:x2", call.StatusHangup)
+			w.expectLeg("sip:a1", tt.expectAgentOther)
+			w.expectAnswer(id, callID)
+		})
+	}
+}
+
 func Test_scenarioLinear_unresolvableDestinationIsSkipped(t *testing.T) {
 	w, _ := newScenario(t)
 	id := w.start(groupcall.RingMethodLinear, scenarioTel("+15550000001"), scenarioExtension("2002"), scenarioTel("+15550000002"))
 
 	w.end("+15550000001")
 	w.expectLeg("+15550000002", call.StatusRinging)
+	if got := w.get(id).CallCount; got != 1 {
+		t.Errorf("Wrong match. call_count expect: 1, got: %d", got)
+	}
 
 	w.end("+15550000002")
 	w.expectHungup(id)

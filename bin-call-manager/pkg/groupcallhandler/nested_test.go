@@ -3,6 +3,7 @@ package groupcallhandler
 import (
 	"context"
 	"testing"
+	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 
@@ -25,6 +26,16 @@ func nestedGroupcall() *groupcall.Groupcall {
 		Identity:     commonidentity.Identity{ID: covID, CustomerID: covCustomer},
 		Status:       groupcall.StatusProgressing,
 		AnswerMethod: groupcall.AnswerMethodHangupOthers,
+	}
+}
+
+// waitNested fails the test instead of hanging when the expected request is never sent.
+func waitNested(t *testing.T, done <-chan struct{}) {
+	t.Helper()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("timed out waiting for the request")
 	}
 }
 
@@ -80,7 +91,7 @@ func Test_AnswerGroupcall_refused(t *testing.T) {
 			gc := nestedGroupcall()
 			gc.AnswerGroupcallID = tt.recorded
 
-			m.db.EXPECT().GroupcallGet(ctx, nestedChild).Return(&groupcall.Groupcall{AnswerCallID: nestedCall}, nil)
+			m.db.EXPECT().GroupcallGet(ctx, nestedChild).Return(&groupcall.Groupcall{Identity: commonidentity.Identity{ID: nestedChild}, AnswerCallID: nestedCall}, nil)
 			m.db.EXPECT().GroupcallSetAnswerGroupcallID(ctx, covID, nestedChild, nestedCall).Return(dbhandler.ErrGroupcallNotUpdated)
 			m.db.EXPECT().GroupcallGet(ctx, covID).Return(gc, nil)
 			done := make(chan struct{})
@@ -96,7 +107,7 @@ func Test_AnswerGroupcall_refused(t *testing.T) {
 				t.Errorf("Wrong match. expect: the groupcall, got: %v, %v", res, err)
 			}
 			if tt.expectHangup {
-				<-done
+				waitNested(t, done)
 			}
 		})
 	}
@@ -120,7 +131,7 @@ func Test_answerCommon_masterNoticeFails(t *testing.T) {
 	if _, err := h.answerCommon(ctx, gc); err == nil {
 		t.Errorf("Wrong match. expect: error")
 	}
-	<-done
+	waitNested(t, done)
 }
 
 func Test_HangupOthers(t *testing.T) {
