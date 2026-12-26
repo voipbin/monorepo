@@ -57,6 +57,8 @@ go tool cover -func=cp.out
 go test -v ./pkg/servicehandler/...
 ```
 
+The coverage total printed here includes generated code. For the coverage rule and its check, see [testing.md](../conventions/testing.md#coverage).
+
 ## Testing with SQLite Test Databases
 
 **Pattern used across ALL services in the monorepo:**
