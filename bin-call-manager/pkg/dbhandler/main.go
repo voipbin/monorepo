@@ -140,7 +140,7 @@ type DBHandler interface {
 	GroupcallDecreaseCallCount(ctx context.Context, id uuid.UUID) error
 	GroupcallDecreaseGroupcallCount(ctx context.Context, id uuid.UUID) error
 	GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, answerCallID uuid.UUID) error
-	GroupcallSetAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID) error
+	GroupcallSetAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID, answerCallID uuid.UUID) error
 	GroupcallSetStatus(ctx context.Context, id uuid.UUID, status groupcall.Status) error
 	GroupcallSetCallIDsAndCallCountAndDialIndex(ctx context.Context, id uuid.UUID, callIDs []uuid.UUID, callCount int, dialIndex int) error
 	GroupcallSetGroupcallIDsAndGroupcallCountAndDialIndex(ctx context.Context, id uuid.UUID, groupcallIDs []uuid.UUID, groupcallCount int, dialIndex int) error
@@ -175,6 +175,8 @@ type handler struct {
 // handler errors
 var (
 	ErrNotFound = errors.New("record not found")
+	// ErrGroupcallNotUpdated is returned by a conditional groupcall update which changed no row.
+	ErrGroupcallNotUpdated = errors.New("groupcall was not updated")
 )
 
 // NewHandler creates DBHandler

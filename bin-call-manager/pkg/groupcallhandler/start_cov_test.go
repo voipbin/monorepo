@@ -87,11 +87,15 @@ func Test_startRingall_cov(t *testing.T) {
 				wg.Done()
 				return nil, errCov
 			})
-		// both failing goroutines call HangupGroupcall => DecreaseGroupcallCount (set of 2 calls, order independent)
+		// the failed call counts down the calls, the failed chained groupcall counts down the groupcalls.
+		m.db.EXPECT().GroupcallDecreaseCallCount(ctx, covID).DoAndReturn(func(context.Context, uuid.UUID) error {
+			wg.Done()
+			return errCov
+		})
 		m.db.EXPECT().GroupcallDecreaseGroupcallCount(ctx, covID).DoAndReturn(func(context.Context, uuid.UUID) error {
 			wg.Done()
 			return errCov
-		}).Times(2)
+		})
 		wg.Add(1)
 
 		res, err := h.startRingall(ctx, covID, covCustomer, &covTel, []commonaddress.Address{covTel, covExt}, uuid.Nil, uuid.Nil, uuid.Nil, groupcall.AnswerMethodHangupOthers, "", nil, 0)
@@ -127,7 +131,7 @@ func Test_startLinear_cov(t *testing.T) {
 				wg.Done()
 				return nil, errCov
 			})
-		m.db.EXPECT().GroupcallDecreaseGroupcallCount(ctx, covID).DoAndReturn(func(context.Context, uuid.UUID) error {
+		m.db.EXPECT().GroupcallDecreaseCallCount(ctx, covID).DoAndReturn(func(context.Context, uuid.UUID) error {
 			wg.Done()
 			return errCov
 		})
@@ -223,7 +227,11 @@ func Test_startWithDestination_cov(t *testing.T) {
 		expectCreateOK(m, ctx)
 
 		var wg sync.WaitGroup
-		wg.Add(1)
+		wg.Add(2)
+		m.db.EXPECT().GroupcallDecreaseGroupcallCount(ctx, covID).DoAndReturn(func(context.Context, uuid.UUID) error {
+			wg.Done()
+			return errCov
+		})
 		m.req.EXPECT().CallV1GroupcallCreate(ctx, covNewID, covCustomer, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), covID, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, gomock.Any(), gomock.Any(), 0).DoAndReturn(
 			func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, commonaddress.Address, []commonaddress.Address, uuid.UUID, uuid.UUID, groupcall.RingMethod, groupcall.AnswerMethod, string, map[string]string, int) (*groupcall.Groupcall, error) {
 				wg.Done()

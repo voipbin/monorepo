@@ -233,6 +233,42 @@ func (h *listenHandler) processV1GroupcallsIDHangupPost(ctx context.Context, m *
 	return res, nil
 }
 
+// processV1GroupcallsIDHangupOthersPost handles POST /v1/groupcalls/<groupcall-id>/hangup_others request
+// It hangs up everything of the groupcall which did not answer.
+func (h *listenHandler) processV1GroupcallsIDHangupOthersPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":    "processV1GroupcallsIDHangupOthersPost",
+		"request": m,
+	})
+
+	uriItems := strings.Split(m.URI, "/")
+	if len(uriItems) < 4 {
+		return simpleResponse(400), nil
+	}
+
+	id := uuid.FromStringOrNil(uriItems[3])
+
+	tmp, err := h.groupcallHandler.HangupOthers(ctx, id)
+	if err != nil {
+		log.Errorf("Could not hang up the other calls of the groupcall. err: %v", err)
+		return errorResponse(err), nil
+	}
+
+	data, err := json.Marshal(tmp)
+	if err != nil {
+		log.Errorf("Could not marshal the response message. message: %v, err: %v", tmp, err)
+		return simpleResponse(500), nil
+	}
+
+	res := &sock.Response{
+		StatusCode: 200,
+		DataType:   "application/json",
+		Data:       data,
+	}
+
+	return res, nil
+}
+
 // processV1GroupcallsIDAnswerGroupcallIDPost handles POST /v1/groupcalls/<groupcall-id>/answer_groupcall_id request
 // It hangup the groupcall.
 func (h *listenHandler) processV1GroupcallsIDAnswerGroupcallIDPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {

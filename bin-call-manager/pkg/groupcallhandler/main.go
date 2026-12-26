@@ -47,6 +47,7 @@ type GroupcallHandler interface {
 	AnswerCall(ctx context.Context, groupcallID uuid.UUID, answerCallID uuid.UUID) error
 	AnswerGroupcall(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID) (*groupcall.Groupcall, error)
 	Hangingup(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error)
+	HangupOthers(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error)
 
 	HangupCall(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error)
 	HangupGroupcall(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error)

@@ -1369,17 +1369,17 @@ func (mr *MockDBHandlerMockRecorder) GroupcallSetAnswerCallID(ctx, id, answerCal
 }
 
 // GroupcallSetAnswerGroupcallID mocks base method.
-func (m *MockDBHandler) GroupcallSetAnswerGroupcallID(ctx context.Context, id, answerGroupcallID uuid.UUID) error {
+func (m *MockDBHandler) GroupcallSetAnswerGroupcallID(ctx context.Context, id, answerGroupcallID, answerCallID uuid.UUID) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "GroupcallSetAnswerGroupcallID", ctx, id, answerGroupcallID)
+	ret := m.ctrl.Call(m, "GroupcallSetAnswerGroupcallID", ctx, id, answerGroupcallID, answerCallID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // GroupcallSetAnswerGroupcallID indicates an expected call of GroupcallSetAnswerGroupcallID.
-func (mr *MockDBHandlerMockRecorder) GroupcallSetAnswerGroupcallID(ctx, id, answerGroupcallID any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) GroupcallSetAnswerGroupcallID(ctx, id, answerGroupcallID, answerCallID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupcallSetAnswerGroupcallID", reflect.TypeOf((*MockDBHandler)(nil).GroupcallSetAnswerGroupcallID), ctx, id, answerGroupcallID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupcallSetAnswerGroupcallID", reflect.TypeOf((*MockDBHandler)(nil).GroupcallSetAnswerGroupcallID), ctx, id, answerGroupcallID, answerCallID)
 }
 
 // GroupcallSetCallIDsAndCallCountAndDialIndex mocks base method.

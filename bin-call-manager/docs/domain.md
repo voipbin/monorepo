@@ -54,7 +54,17 @@ Ring methods: `ring_all` (dial all at once), `linear` (dial one at a time throug
 
 Answer methods: `hangup_others` (when one answers, hang up the rest), `none` (do nothing).
 
-Statuses: `progressing`, `hangingup`, `hangup`.
+Statuses: `progressing`, `hangingup`, `hangup`. `hangup` is final.
+
+Nested groupcalls (agent and extension destinations among several) talk to each other with three RPCs:
+
+| Message | Direction | Effect |
+|---|---|---|
+| `answer_groupcall_id` | child to master | The master writes `answer_groupcall_id` and the child's `answer_call_id` in one conditional write, so every level holds the call that really answered. The first answer wins; a late call or branch is hung up. |
+| `hangup_others` | master to the answered child | Hang up everything which did not answer. Children which did not answer get a full `hangup`. |
+| `hangup_groupcall` | child to master | Counts the master's `groupcall_count` down. |
+
+The answer and the next linear dialing are conditional writes (`dbhandler.ErrGroupcallNotUpdated` when refused), and a groupcall get always reads the database, not the cache.
 
 ### Dial timeout override
 `POST /v1/calls`, `POST /v1/calls/<id>` and `POST /v1/groupcalls` accept `dial_timeout` in milliseconds: `0` or absent is the default (60 s), otherwise 5000 to 120000 (rounded up to whole seconds), anything else is refused with `INVALID_DIAL_TIMEOUT` before anything is created. A call keeps it in `Data` and passes it to the channel as a stasis argument, so a route failover uses the same value. A groupcall stores it (`call_groupcalls.dial_timeout`) and passes it to every leg, nested groupcall and linear destination. It is a request only field: it is in no API response or webhook. Flow actions, transfers, queues, AI tools and participant adds use the default. The join and recovery dials are not affected.

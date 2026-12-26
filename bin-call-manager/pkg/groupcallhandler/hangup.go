@@ -10,7 +10,46 @@ import (
 
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/groupcall"
+	"monorepo/bin-call-manager/pkg/dbhandler"
 )
+
+// maxMasterDepth bounds the walk over the master groupcalls of a chained groupcall.
+const maxMasterDepth = 10
+
+// HangupOthers handles the master's request to hang up everything which did not answer the groupcall.
+// A groupcall without an answer is hung up as a whole, so that it does not dial anything more.
+func (h *groupcallHandler) HangupOthers(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "HangupOthers",
+		"groupcall_id": id,
+	})
+
+	gc, err := h.Get(ctx, id)
+	if err != nil {
+		log.Errorf("Could not get the groupcall. err: %v", err)
+		return nil, errors.Wrap(err, "could not get the groupcall")
+	}
+
+	if gc.Status == groupcall.StatusHangup {
+		return gc, nil
+	}
+
+	if !isAnswered(gc) {
+		return h.Hangingup(ctx, id)
+	}
+
+	if errHangup := h.HangingupOthers(ctx, gc); errHangup != nil {
+		log.Errorf("Could not hang up the other calls. err: %v", errHangup)
+		return nil, errors.Wrap(errHangup, "could not hang up the other calls")
+	}
+
+	return gc, nil
+}
+
+// isAnswered returns true if the groupcall was answered by a call or by a chained groupcall.
+func isAnswered(gc *groupcall.Groupcall) bool {
+	return gc.AnswerCallID != uuid.Nil || gc.AnswerGroupcallID != uuid.Nil
+}
 
 // HangingupOthers hangs up the call except answered call.
 func (h *groupcallHandler) HangingupOthers(ctx context.Context, gc *groupcall.Groupcall) error {
@@ -19,11 +58,22 @@ func (h *groupcallHandler) HangingupOthers(ctx context.Context, gc *groupcall.Gr
 		"groupcall": gc,
 	})
 
-	// check the chained groupcalls
+	// check the chained groupcalls. only the one which answered keeps its answered call. every other one is
+	// hung up as a whole, so a late chained groupcall cannot keep a call it thinks has won.
 	for _, groupcallID := range gc.GroupcallIDs {
 		go func(id uuid.UUID) {
-			log.Debugf("Sending groupcall hangup others. groupcall_id: %s", id)
-			_ = h.reqHandler.CallV1GroupcallHangupOthers(ctx, id)
+			if id == gc.AnswerGroupcallID {
+				log.Debugf("Sending groupcall hangup others. groupcall_id: %s", id)
+				if errHangup := h.reqHandler.CallV1GroupcallHangupOthers(ctx, id); errHangup != nil {
+					log.Errorf("Could not send the groupcall hangup others. groupcall_id: %s, err: %v", id, errHangup)
+				}
+				return
+			}
+
+			log.Debugf("Hanging up the unanswered groupcall. groupcall_id: %s", id)
+			if _, errHangup := h.reqHandler.CallV1GroupcallHangup(ctx, id); errHangup != nil {
+				log.Errorf("Could not hang up the groupcall. groupcall_id: %s, err: %v", id, errHangup)
+			}
 		}(groupcallID)
 	}
 
@@ -50,6 +100,10 @@ func (h *groupcallHandler) Hangingup(ctx context.Context, id uuid.UUID) (*groupc
 	})
 
 	res, err := h.UpdateStatus(ctx, id, groupcall.StatusHangingup)
+	if errors.Is(err, dbhandler.ErrGroupcallNotUpdated) {
+		// hung up already. keep the status, and still hang up whatever is left.
+		res, err = h.Get(ctx, id)
+	}
 	if err != nil {
 		log.Errorf("Could not update the groupcall status to hangingup. err: %v", err)
 		return nil, errors.Wrap(err, "could not update the groupcall status to hangingup.")
@@ -82,6 +136,10 @@ func (h *groupcallHandler) Hangup(ctx context.Context, id uuid.UUID) (*groupcall
 	})
 
 	res, err := h.UpdateStatus(ctx, id, groupcall.StatusHangup)
+	if errors.Is(err, dbhandler.ErrGroupcallNotUpdated) {
+		// somebody else hung it up, and published the event and told the master.
+		return h.Get(ctx, id)
+	}
 	if err != nil {
 		log.Errorf("Could not update the groupcall status. err: %v", err)
 		return nil, errors.Wrap(err, "could not hangup the groupcall")
@@ -146,7 +204,7 @@ func (h *groupcallHandler) hangupCommon(ctx context.Context, gc *groupcall.Group
 		return gc, nil
 	}
 
-	if gc.AnswerCallID != uuid.Nil {
+	if isAnswered(gc) {
 		// already answered call. nothing to do here
 		return h.Hangup(ctx, gc.ID)
 	}
@@ -194,8 +252,8 @@ func (h *groupcallHandler) hangupRingMethodLinear(ctx context.Context, gc *group
 	if gc.MasterCallID != uuid.Nil {
 		c, err := h.reqHandler.CallV1CallGet(ctx, gc.MasterCallID)
 		if err != nil {
-			log.Errorf("Could not get master call info. err: %v", err)
-			return nil, errors.Wrap(err, "could not get master call info.")
+			log.Errorf("Could not get master call info. Hangup the groupcall. err: %v", err)
+			return h.Hangup(ctx, gc.ID)
 		}
 		log = log.WithField("master_call", c)
 		log.Debugf("Found master call info. master_call_id: %s", c.ID)
@@ -206,34 +264,57 @@ func (h *groupcallHandler) hangupRingMethodLinear(ctx context.Context, gc *group
 		}
 	}
 
-	// get  master groupcall info and check the status
-	if gc.MasterGroupcallID != uuid.Nil {
-		tmp, err := h.Get(ctx, gc.MasterGroupcallID)
-		if err != nil {
-			log.Errorf("Could not get master groupcall info. err:%v", err)
-			return nil, errors.Wrap(err, "could not get master groupcall info")
-		}
-		log = log.WithField("master_groupcall", tmp)
-		log.Debugf("Found master groupcall info. master_groupcall_id: %s", tmp.ID)
-
-		if tmp.Status == groupcall.StatusHangingup || tmp.Status == groupcall.StatusHangup {
-			log.Infof("The master groupcall status is hangup or being hangingup. No need to make a next dialing. Hangup the groupcall. master_groupcall_id: %s, master_groupcall_status: %s", tmp.ID, tmp.Status)
-			return h.Hangup(ctx, gc.ID)
-		}
-	}
-
-	// check the dial index
-	if gc.DialIndex >= len(gc.Destinations)-1 {
-		log.Infof("Already dialed to the all of destinations. No more dialable destination left. dial_index: %d", gc.DialIndex)
+	if h.isMasterGroupcallDone(ctx, gc) {
 		return h.Hangup(ctx, gc.ID)
 	}
 
-	// dial to the next destination
-	res, err := h.dialNextDestination(ctx, gc)
-	if err != nil {
-		log.Errorf("Could not dial to the next destination. err: %v", err)
-		return nil, errors.Wrap(err, "could not dial to the next destination")
+	// dial the next destination. a destination which can not be resolved is skipped.
+	cur := *gc
+	for {
+		if cur.DialIndex >= len(cur.Destinations)-1 {
+			log.Infof("Already dialed to the all of destinations. No more dialable destination left. dial_index: %d", cur.DialIndex)
+			return h.Hangup(ctx, cur.ID)
+		}
+
+		res, err := h.dialNextDestination(ctx, &cur)
+		switch {
+		case err == nil:
+			return res, nil
+
+		case errors.Is(err, errDestinationUnresolved):
+			log.Infof("Could not resolve the next destination. Skipping. dial_index: %d, err: %v", cur.DialIndex+1, err)
+			cur.DialIndex++
+
+		default:
+			// the dialing was refused because the groupcall is answered or ending, or it could not be recorded.
+			// nothing will drive the groupcall anymore.
+			log.Errorf("Could not dial to the next destination. Hangup the groupcall. err: %v", err)
+			return h.Hangup(ctx, cur.ID)
+		}
+	}
+}
+
+// isMasterGroupcallDone returns true if any master of the groupcall is answered or ending, or can not be read.
+func (h *groupcallHandler) isMasterGroupcallDone(ctx context.Context, gc *groupcall.Groupcall) bool {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "isMasterGroupcallDone",
+		"groupcall_id": gc.ID,
+	})
+
+	masterID := gc.MasterGroupcallID
+	for depth := 0; depth < maxMasterDepth && masterID != uuid.Nil; depth++ {
+		tmp, err := h.Get(ctx, masterID)
+		if err != nil {
+			log.Errorf("Could not get master groupcall info. master_groupcall_id: %s, err: %v", masterID, err)
+			return true
+		}
+
+		if tmp.Status == groupcall.StatusHangingup || tmp.Status == groupcall.StatusHangup || isAnswered(tmp) {
+			log.Infof("The master groupcall is answered or ending. No need to make a next dialing. master_groupcall_id: %s, master_groupcall_status: %s", tmp.ID, tmp.Status)
+			return true
+		}
+		masterID = tmp.MasterGroupcallID
 	}
 
-	return res, nil
+	return false
 }

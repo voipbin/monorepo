@@ -377,11 +377,11 @@ func Test_UpdateAnswerGroupcallID(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().GroupcallSetAnswerGroupcallID(ctx, tt.id, tt.groupcallID).Return(nil)
+			mockDB.EXPECT().GroupcallSetAnswerGroupcallID(ctx, tt.id, tt.groupcallID, uuid.Nil).Return(nil)
 			mockDB.EXPECT().GroupcallGet(ctx, tt.id).Return(tt.responseGroupcall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseGroupcall.CustomerID, groupcall.EventTypeGroupcallProgressing, tt.responseGroupcall)
 
-			res, err := h.UpdateAnswerGroupcallID(ctx, tt.id, tt.groupcallID)
+			res, err := h.UpdateAnswerGroupcallID(ctx, tt.id, tt.groupcallID, uuid.Nil)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

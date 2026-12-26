@@ -13,6 +13,7 @@ import (
 
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/groupcall"
+	"monorepo/bin-call-manager/pkg/dbhandler"
 )
 
 // expectHangupOK expects a successful h.Hangup of the covID groupcall (no master groupcall).
@@ -222,6 +223,7 @@ func Test_hangupCommon_cov(t *testing.T) {
 		gc.RingMethod = groupcall.RingMethodLinear
 		gc.MasterCallID = covMasterCL
 		m.req.EXPECT().CallV1CallGet(ctx, covMasterCL).Return(nil, errCov)
+		m.db.EXPECT().GroupcallSetStatus(ctx, covID, groupcall.StatusHangup).Return(errCov)
 		if _, err := h.hangupCommon(ctx, gc); err == nil {
 			t.Errorf("expect error")
 		}
@@ -238,13 +240,14 @@ func Test_hangupRingMethodLinear_cov(t *testing.T) {
 		}
 	}
 
-	t.Run("master call get error", func(t *testing.T) {
+	t.Run("master call get error hangs up", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		gc := base()
 		gc.MasterCallID = covMasterCL
 		m.req.EXPECT().CallV1CallGet(ctx, covMasterCL).Return(nil, errCov)
-		if _, err := h.hangupRingMethodLinear(ctx, gc); err == nil {
-			t.Errorf("expect error")
+		expectHangupOK(m, ctx, gc)
+		if res, err := h.hangupRingMethodLinear(ctx, gc); err != nil || res != gc {
+			t.Errorf("unexpected: %v, %v", res, err)
 		}
 	})
 
@@ -261,13 +264,28 @@ func Test_hangupRingMethodLinear_cov(t *testing.T) {
 		})
 	}
 
-	t.Run("master groupcall get error", func(t *testing.T) {
+	t.Run("master groupcall get error hangs up", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		gc := base()
 		gc.MasterGroupcallID = covMasterGC
 		m.db.EXPECT().GroupcallGet(ctx, covMasterGC).Return(nil, errCov)
-		if _, err := h.hangupRingMethodLinear(ctx, gc); err == nil {
-			t.Errorf("expect error")
+		resp := base()
+		expectHangupOK(m, ctx, resp)
+		if res, err := h.hangupRingMethodLinear(ctx, gc); err != nil || res != resp {
+			t.Errorf("unexpected: %v, %v", res, err)
+		}
+	})
+
+	t.Run("answered master of the master hangs up", func(t *testing.T) {
+		h, m := newCovHandler(t)
+		gc := base()
+		gc.MasterGroupcallID = covMasterGC
+		m.db.EXPECT().GroupcallGet(ctx, covMasterGC).Return(&groupcall.Groupcall{Identity: commonidentity.Identity{ID: covMasterGC}, Status: groupcall.StatusProgressing, MasterGroupcallID: covNewID}, nil)
+		m.db.EXPECT().GroupcallGet(ctx, covNewID).Return(&groupcall.Groupcall{Identity: commonidentity.Identity{ID: covNewID}, Status: groupcall.StatusProgressing, AnswerCallID: covMasterCL}, nil)
+		resp := base()
+		expectHangupOK(m, ctx, resp)
+		if res, err := h.hangupRingMethodLinear(ctx, gc); err != nil || res != resp {
+			t.Errorf("unexpected: %v, %v", res, err)
 		}
 	})
 
@@ -296,13 +314,30 @@ func Test_hangupRingMethodLinear_cov(t *testing.T) {
 		}
 	})
 
-	t.Run("dial next destination error", func(t *testing.T) {
+	for name, errRecord := range map[string]error{"record error": errCov, "record refused": dbhandler.ErrGroupcallNotUpdated} {
+		t.Run("next dialing "+name+" hangs up without dialing", func(t *testing.T) {
+			h, m := newCovHandler(t)
+			gc := base()
+			m.util.EXPECT().UUIDCreate().Return(covNewID)
+			m.db.EXPECT().GroupcallSetCallIDsAndCallCountAndDialIndex(ctx, covID, gomock.Any(), 1, 1).Return(errRecord)
+			expectHangupOK(m, ctx, gc)
+			if res, err := h.hangupRingMethodLinear(ctx, gc); err != nil || res != gc {
+				t.Errorf("unexpected: %v, %v", res, err)
+			}
+		})
+	}
+
+	t.Run("every unresolvable destination is skipped", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		gc := base()
-		m.util.EXPECT().UUIDCreate().Return(covNewID)
-		m.db.EXPECT().GroupcallSetCallIDsAndCallCountAndDialIndex(ctx, covID, gomock.Any(), gomock.Any(), 1).Return(errCov)
-		if _, err := h.hangupRingMethodLinear(ctx, gc); err == nil {
-			t.Errorf("expect error")
+		gc.Destinations = []commonaddress.Address{covTel, covExt, {Type: commonaddress.TypeAgent}}
+		m.req.EXPECT().RegistrarV1ContactList(ctx, gomock.Any()).Return(nil, errCov)
+		expectHangupOK(m, ctx, gc)
+		if res, err := h.hangupRingMethodLinear(ctx, gc); err != nil || res != gc {
+			t.Errorf("unexpected: %v, %v", res, err)
+		}
+		if gc.DialIndex != 0 {
+			t.Errorf("Wrong match. the given groupcall must not change. dial_index: %d", gc.DialIndex)
 		}
 	})
 }
@@ -327,12 +362,12 @@ func Test_HangingupOthers_cov(t *testing.T) {
 	gotCalls := map[uuid.UUID]bool{}
 	var wg sync.WaitGroup
 	wg.Add(3)
-	m.req.EXPECT().CallV1GroupcallHangupOthers(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) error {
+	m.req.EXPECT().CallV1GroupcallHangup(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*groupcall.Groupcall, error) {
 		mu.Lock()
 		gotGroupcalls[id] = true
 		mu.Unlock()
 		wg.Done()
-		return nil
+		return nil, nil
 	}).Times(1)
 	m.req.EXPECT().CallV1CallHangup(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, id uuid.UUID) (*call.Call, error) {
 		mu.Lock()

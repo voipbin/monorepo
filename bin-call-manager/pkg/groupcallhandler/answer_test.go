@@ -143,16 +143,22 @@ func Test_AnswerGroupcall(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().GroupcallSetAnswerGroupcallID(ctx, tt.groupcallID, tt.answerGroupcallID).Return(nil)
+			answerCallID := uuid.FromStringOrNil("5b8e2c1a-9d0f-4c6a-8f7e-1a2b3c4d5e6f")
+			mockDB.EXPECT().GroupcallGet(ctx, tt.answerGroupcallID).Return(&groupcall.Groupcall{AnswerCallID: answerCallID}, nil)
+			mockDB.EXPECT().GroupcallSetAnswerGroupcallID(ctx, tt.groupcallID, tt.answerGroupcallID, answerCallID).Return(nil)
 			mockDB.EXPECT().GroupcallGet(ctx, tt.groupcallID).Return(tt.responseGroupcall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseGroupcall.CustomerID, groupcall.EventTypeGroupcallProgressing, tt.responseGroupcall)
 
 			if tt.responseGroupcall.MasterGroupcallID != uuid.Nil {
-				mockReq.EXPECT().CallV1GroupcallUpdateAnswerGroupcallID(ctx, tt.responseGroupcall.MasterCallID, tt.responseGroupcall.ID).Return(&groupcall.Groupcall{}, nil)
+				mockReq.EXPECT().CallV1GroupcallUpdateAnswerGroupcallID(ctx, tt.responseGroupcall.MasterGroupcallID, tt.responseGroupcall.ID).Return(&groupcall.Groupcall{}, nil)
 			} else {
 				// hangup others
 				for _, groupcallID := range tt.responseGroupcall.GroupcallIDs {
-					mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, groupcallID).Return(nil)
+					if groupcallID == tt.responseGroupcall.AnswerGroupcallID {
+						mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, groupcallID).Return(nil)
+						continue
+					}
+					mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(&groupcall.Groupcall{}, nil)
 				}
 
 				for _, callID := range tt.responseGroupcall.CallIDs {
@@ -242,11 +248,15 @@ func Test_answerCommon(t *testing.T) {
 			ctx := context.Background()
 
 			if tt.groupcall.MasterGroupcallID != uuid.Nil {
-				mockReq.EXPECT().CallV1GroupcallUpdateAnswerGroupcallID(ctx, tt.groupcall.MasterCallID, tt.groupcall.ID).Return(&groupcall.Groupcall{}, nil)
+				mockReq.EXPECT().CallV1GroupcallUpdateAnswerGroupcallID(ctx, tt.groupcall.MasterGroupcallID, tt.groupcall.ID).Return(&groupcall.Groupcall{}, nil)
 			} else {
 				// hangup others
 				for _, groupcallID := range tt.groupcall.GroupcallIDs {
-					mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, groupcallID).Return(nil)
+					if groupcallID == tt.groupcall.AnswerGroupcallID {
+						mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, groupcallID).Return(nil)
+						continue
+					}
+					mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(&groupcall.Groupcall{}, nil)
 				}
 
 				for _, callID := range tt.groupcall.CallIDs {
