@@ -79,8 +79,13 @@ func Test_HangingupOthers(t *testing.T) {
 			}
 			ctx := context.Background()
 
+			// only the chained groupcall which answered keeps its answered call.
 			for _, groupcallID := range tt.groupcall.GroupcallIDs {
-				mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, groupcallID).Return(nil)
+				if groupcallID == tt.groupcall.AnswerGroupcallID {
+					mockReq.EXPECT().CallV1GroupcallHangupOthers(ctx, groupcallID).Return(nil)
+					continue
+				}
+				mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(&groupcall.Groupcall{}, nil)
 			}
 
 			for _, callID := range tt.groupcall.CallIDs {

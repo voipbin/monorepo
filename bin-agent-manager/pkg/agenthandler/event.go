@@ -25,7 +25,7 @@ func (h *agentHandler) EventGroupcallProgressing(ctx context.Context, c *cmgroup
 		"groupcall": c,
 	})
 
-	for _, destination := range c.Destinations {
+	for _, destination := range answeredDestinations(c) {
 		if destination.Type != commonaddress.TypeAgent {
 			// nothing to do
 			continue
@@ -55,6 +55,28 @@ func (h *agentHandler) EventGroupcallProgressing(ctx context.Context, c *cmgroup
 	}
 
 	return nil
+}
+
+// answeredDestinations returns the destinations of the progressing groupcall which may have answered it.
+//
+// A groupcall with one destination has only that one. In a ring_all groupcall with several destinations every
+// agent has its own chained groupcall, which publishes its own event. In a linear groupcall only the current
+// destination can have answered, and only through a chained groupcall if it is an agent: the chained groupcall
+// of a later step holds the agent's raw addresses, so only the master knows the agent.
+func answeredDestinations(c *cmgroupcall.Groupcall) []commonaddress.Address {
+	if len(c.Destinations) <= 1 {
+		return c.Destinations
+	}
+
+	if c.RingMethod != cmgroupcall.RingMethodLinear || c.AnswerGroupcallID == uuid.Nil {
+		return nil
+	}
+
+	if c.DialIndex < 0 || c.DialIndex >= len(c.Destinations) {
+		return nil
+	}
+
+	return c.Destinations[c.DialIndex : c.DialIndex+1]
 }
 
 // EventCustomerDeleted handles the customer-manager's customer_deleted event

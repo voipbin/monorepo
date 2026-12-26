@@ -95,13 +95,11 @@ func (h *handler) GroupcallCreate(ctx context.Context, c *groupcall.Groupcall) e
 }
 
 // GroupcallGet returns groupcall.
+//
+// It always reads the database. The cache is filled by "read the row, then write the cache", so concurrent
+// writers can leave an old value in it, and the groupcall's answer and ending decisions must not use one.
 func (h *handler) GroupcallGet(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error) {
-	res, err := h.groupcallGetFromCache(ctx, id)
-	if err == nil {
-		return res, nil
-	}
-
-	res, err = h.groupcallGetFromDB(ctx, id)
+	res, err := h.groupcallGetFromDB(ctx, id)
 	if err != nil {
 		return nil, err
 	}
@@ -191,27 +189,87 @@ func (h *handler) GroupcallUpdate(ctx context.Context, id uuid.UUID, fields map[
 	return nil
 }
 
-// GroupcallSetAnswerCallID updates the answer call id.
-func (h *handler) GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, answerCallID uuid.UUID) error {
-	return h.GroupcallUpdate(ctx, id, map[groupcall.Field]any{
-		groupcall.FieldAnswerCallID: answerCallID,
-	})
-}
+// groupcallUpdateIf updates the groupcall only when its row matches the given condition. It returns
+// ErrGroupcallNotUpdated when no row was changed. tm_update is always written, so a matched row is always
+// a changed row. The cache is refreshed in both cases.
+func (h *handler) groupcallUpdateIf(ctx context.Context, id uuid.UUID, fields map[groupcall.Field]any, condition squirrel.Sqlizer) error {
+	fields[groupcall.FieldTMUpdate] = h.utilHandler.TimeNow()
 
-// GroupcallSetAnswerGroupcallID updates the answer groupcall id.
-func (h *handler) GroupcallSetAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID) error {
-	return h.GroupcallUpdate(ctx, id, map[groupcall.Field]any{
-		groupcall.FieldAnswerGroupcallID: answerGroupcallID,
-	})
-}
-
-// groupcallGetFromCache returns groupcall from the cache.
-func (h *handler) groupcallGetFromCache(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error) {
-	res, err := h.cache.GroupcallGet(ctx, id)
+	tmpFields, err := commondatabasehandler.PrepareFields(fields)
 	if err != nil {
-		return nil, err
+		return fmt.Errorf("groupcallUpdateIf: prepare fields failed: %w", err)
 	}
-	return res, nil
+
+	query, args, err := squirrel.Update(groupcallTable).
+		SetMap(tmpFields).
+		Where(squirrel.Eq{string(groupcall.FieldID): id.Bytes()}).
+		Where(condition).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return fmt.Errorf("groupcallUpdateIf: build SQL failed: %w", err)
+	}
+
+	res, err := execContext(ctx, h.db, query, args...)
+	if err != nil {
+		return fmt.Errorf("groupcallUpdateIf: exec failed: %w", err)
+	}
+
+	count, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("groupcallUpdateIf: could not get the affected rows: %w", err)
+	}
+
+	_ = h.groupcallUpdateToCache(ctx, id)
+
+	if count == 0 {
+		return ErrGroupcallNotUpdated
+	}
+
+	return nil
+}
+
+// groupcallEmptyID matches a uuid column which holds no id.
+func groupcallEmptyID(field groupcall.Field) squirrel.Sqlizer {
+	return squirrel.Or{
+		squirrel.Eq{string(field): nil},
+		squirrel.Expr(string(field)+" = ?", uuid.Nil.Bytes()),
+	}
+}
+
+// groupcallUnanswered matches a groupcall which is progressing and has no answer.
+func groupcallUnanswered() squirrel.Sqlizer {
+	return squirrel.And{
+		squirrel.Eq{string(groupcall.FieldStatus): groupcall.StatusProgressing},
+		groupcallEmptyID(groupcall.FieldAnswerCallID),
+		groupcallEmptyID(groupcall.FieldAnswerGroupcallID),
+	}
+}
+
+// GroupcallSetAnswerCallID updates the answer call id.
+//
+// The first answer wins: it is refused when a chained groupcall answered already. A chained groupcall also
+// refuses a second answer and an answer which arrives after its hangup started, because the caller has to
+// hang that call up. A groupcall without a master keeps the last answered call.
+func (h *handler) GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, answerCallID uuid.UUID) error {
+	return h.groupcallUpdateIf(ctx, id, map[groupcall.Field]any{
+		groupcall.FieldAnswerCallID: answerCallID,
+	}, squirrel.And{
+		groupcallEmptyID(groupcall.FieldAnswerGroupcallID),
+		squirrel.Or{
+			groupcallEmptyID(groupcall.FieldMasterGroupcallID),
+			groupcallUnanswered(),
+		},
+	})
+}
+
+// GroupcallSetAnswerGroupcallID updates the answer groupcall id and the call which answered in it.
+// It is refused when the groupcall is answered already or is not progressing.
+func (h *handler) GroupcallSetAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID, answerCallID uuid.UUID) error {
+	return h.groupcallUpdateIf(ctx, id, map[groupcall.Field]any{
+		groupcall.FieldAnswerGroupcallID: answerGroupcallID,
+		groupcall.FieldAnswerCallID:      answerCallID,
+	}, groupcallUnanswered())
 }
 
 // groupcallGetFromDB returns groupcall from the DB.
@@ -328,35 +386,37 @@ func (h *handler) GroupcallDecreaseGroupcallCount(ctx context.Context, id uuid.U
 	return h.groupcallDecreaseCount(ctx, string(groupcall.FieldGroupcallCount), id, "GroupcallDecreaseGroupcallCount")
 }
 
-// GroupcallSetStatus updates the status
+// GroupcallSetStatus updates the status. A hangup status is final: it is never written again.
 func (h *handler) GroupcallSetStatus(ctx context.Context, id uuid.UUID, status groupcall.Status) error {
-	return h.GroupcallUpdate(ctx, id, map[groupcall.Field]any{
+	return h.groupcallUpdateIf(ctx, id, map[groupcall.Field]any{
 		groupcall.FieldStatus: status,
-	})
+	}, squirrel.NotEq{string(groupcall.FieldStatus): groupcall.StatusHangup})
 }
 
-// GroupcallSetCallIDsAndCallCountAndDialIndex updates the call_ids and call_count and dial_index
+// GroupcallSetCallIDsAndCallCountAndDialIndex updates the call_ids and call_count and dial_index.
+// It records the next dialing, so it is refused when the groupcall is answered or is not progressing.
 func (h *handler) GroupcallSetCallIDsAndCallCountAndDialIndex(ctx context.Context, id uuid.UUID, callIDs []uuid.UUID, callCount int, dialIndex int) error {
 	// normalizeSlice preserves this site's pre-migration behavior: a nil callIDs
 	// slice must be stored as the JSON literal "[]", not "null". See the R-A
 	// write table in normalization.go ("groupcall.CallIDs |
 	// GroupcallSetCallIDsAndCallCountAndDialIndex | YES nil->[]").
-	return h.GroupcallUpdate(ctx, id, map[groupcall.Field]any{
+	return h.groupcallUpdateIf(ctx, id, map[groupcall.Field]any{
 		groupcall.FieldCallIDs:   normalizeSlice(callIDs),
 		groupcall.FieldCallCount: callCount,
 		groupcall.FieldDialIndex: dialIndex,
-	})
+	}, groupcallUnanswered())
 }
 
-// GroupcallSetGroupcallIDsAndGroupcallCountAndDialIndex updates the groupcall_ids and groupcall_count and dial_index
+// GroupcallSetGroupcallIDsAndGroupcallCountAndDialIndex updates the groupcall_ids and groupcall_count and dial_index.
+// It records the next dialing, so it is refused when the groupcall is answered or is not progressing.
 func (h *handler) GroupcallSetGroupcallIDsAndGroupcallCountAndDialIndex(ctx context.Context, id uuid.UUID, groupcallIDs []uuid.UUID, groupcallCount int, dialIndex int) error {
 	// normalizeSlice preserves this site's pre-migration behavior: a nil
 	// groupcallIDs slice must be stored as the JSON literal "[]", not "null".
 	// See the R-A write table in normalization.go ("groupcall.GroupcallIDs |
 	// GroupcallSetGroupcallIDsAndGroupcallCountAndDialIndex | YES nil->[]").
-	return h.GroupcallUpdate(ctx, id, map[groupcall.Field]any{
+	return h.groupcallUpdateIf(ctx, id, map[groupcall.Field]any{
 		groupcall.FieldGroupcallIDs:   normalizeSlice(groupcallIDs),
 		groupcall.FieldGroupcallCount: groupcallCount,
 		groupcall.FieldDialIndex:      dialIndex,
-	})
+	}, groupcallUnanswered())
 }

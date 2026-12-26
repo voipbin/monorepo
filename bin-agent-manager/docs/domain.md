@@ -23,7 +23,7 @@ Permissions are stored as integer bitmasks and checked bitwise.
 
 ## Key Business Rules
 
-1. **Status transitions are event-driven**: Agent status changes from `available` → `busy` when a routed call is answered (driven by call-manager `groupcall_progressing`), and back to `available` when the call ends. This service subscribes to call-manager events to drive these transitions automatically. During dial (before answer) the agent is excluded from re-selection by the method B reservation fields (`reserve_reference_id`), not by a status change.
+1. **Status transitions are event-driven**: Agent status changes from `available` → `busy` when a routed call is answered (driven by call-manager `groupcall_progressing`), and back to `available` when the call ends. This service subscribes to call-manager events to drive these transitions automatically. Only the agent who may have answered becomes busy: the destination of a single destination groupcall, or the current destination of a `linear` groupcall answered through a nested groupcall. In a `ring_all` groupcall with several destinations each agent has a nested groupcall, whose own event marks that agent. During dial (before answer) the agent is excluded from re-selection by the method B reservation fields (`reserve_reference_id`), not by a status change.
 
 2. **Password reset requires a configured base URL**: The `password_reset_base_url` config flag must be set for the password-forgot flow to function. If unset, password reset emails will not contain a valid link.
 

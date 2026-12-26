@@ -93,6 +93,7 @@ func Test_normalization_GroupcallSetCallIDs_nilStoresEmptyArray(t *testing.T) {
 	mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 	if err := h.GroupcallCreate(ctx, &groupcall.Groupcall{
 		Identity: commonidentity.Identity{ID: id},
+		Status:   groupcall.StatusProgressing,
 	}); err != nil {
 		t.Fatalf("could not create groupcall. err: %v", err)
 	}
@@ -127,6 +128,7 @@ func Test_normalization_GroupcallSetGroupcallIDs_nilStoresEmptyArray(t *testing.
 	mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 	if err := h.GroupcallCreate(ctx, &groupcall.Groupcall{
 		Identity: commonidentity.Identity{ID: id},
+		Status:   groupcall.StatusProgressing,
 	}); err != nil {
 		t.Fatalf("could not create groupcall. err: %v", err)
 	}

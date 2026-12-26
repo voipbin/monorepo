@@ -110,6 +110,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/groupcalls\?` | GET | List group calls |
 | `/v1/groupcalls/{{UUID}}$` | GET/DELETE | Get or delete a group call |
 | `/v1/groupcalls/{{UUID}}/hangup$` | POST | Hang up calls in a group |
+| `/v1/groupcalls/{{UUID}}/hangup_others$` | POST | Hang up everything in the group which did not answer |
 | `/v1/groupcalls/{{UUID}}/hangup_groupcall$` | POST | Hang up the group call entity |
 | `/v1/groupcalls/{{UUID}}/hangup_call$` | POST | Hang up a specific call in the group |
 | `/v1/groupcalls/{{UUID}}/answer_groupcall_id$` | POST | Set which call answered the group call |

@@ -2,7 +2,6 @@ package dbhandler
 
 import (
 	"context"
-	"fmt"
 	"monorepo/bin-call-manager/pkg/testhelper"
 	"reflect"
 	"testing"
@@ -154,7 +153,6 @@ func Test_GroupcallCreate(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", errCreate)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.data.ID).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.data.ID)
 			if err != nil {
@@ -188,6 +186,7 @@ func Test_GroupcallSetAnswerCallID(t *testing.T) {
 					ID:         uuid.FromStringOrNil("feaf81a6-bd77-11ed-bd82-cba4c20d3477"),
 					CustomerID: uuid.FromStringOrNil("a8eaeb80-bd76-11ed-94db-7fe899d03ca7"),
 				},
+				Status: groupcall.StatusProgressing,
 
 				Source: &commonaddress.Address{
 					Type:   commonaddress.TypeTel,
@@ -221,6 +220,7 @@ func Test_GroupcallSetAnswerCallID(t *testing.T) {
 					ID:         uuid.FromStringOrNil("feaf81a6-bd77-11ed-bd82-cba4c20d3477"),
 					CustomerID: uuid.FromStringOrNil("a8eaeb80-bd76-11ed-94db-7fe899d03ca7"),
 				},
+				Status: groupcall.StatusProgressing,
 
 				Source: &commonaddress.Address{
 					Type:   commonaddress.TypeTel,
@@ -279,7 +279,6 @@ func Test_GroupcallSetAnswerCallID(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", errSet)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.data.ID).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.data.ID)
 			if err != nil {
@@ -312,6 +311,7 @@ func Test_GroupcallSetAnswerGroupcallID(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("864ce138-e2b9-11ed-b321-333da5e2b527"),
 				},
+				Status:       groupcall.StatusProgressing,
 				Source:       &commonaddress.Address{},
 				Destinations: []commonaddress.Address{},
 
@@ -331,6 +331,7 @@ func Test_GroupcallSetAnswerGroupcallID(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("864ce138-e2b9-11ed-b321-333da5e2b527"),
 				},
+				Status:       groupcall.StatusProgressing,
 				Source:       &commonaddress.Address{},
 				Destinations: []commonaddress.Address{},
 
@@ -371,11 +372,10 @@ func Test_GroupcallSetAnswerGroupcallID(t *testing.T) {
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
-			if errSet := h.GroupcallSetAnswerGroupcallID(ctx, tt.id, tt.answerGroupcallID); errSet != nil {
+			if errSet := h.GroupcallSetAnswerGroupcallID(ctx, tt.id, tt.answerGroupcallID, uuid.Nil); errSet != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", errSet)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.data.ID).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.data.ID)
 			if err != nil {
@@ -462,7 +462,6 @@ func Test_GroupcallDecreaseCallCount(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", errSet)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.id).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.id)
 			if err != nil {
@@ -549,7 +548,6 @@ func Test_GroupcallDecreaseGroupcallCount(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", errSet)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.id).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.id)
 			if err != nil {
@@ -633,7 +631,6 @@ func Test_GroupcallSetStatus(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", errSet)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.id).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.id)
 			if err != nil {
@@ -669,6 +666,7 @@ func Test_GroupcallSetCallIDsAndCallCountAndDialIndex(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("e8c41e5a-e127-11ed-836a-4777b4880b93"),
 				},
+				Status: groupcall.StatusProgressing,
 			},
 
 			id: uuid.FromStringOrNil("e8c41e5a-e127-11ed-836a-4777b4880b93"),
@@ -684,6 +682,7 @@ func Test_GroupcallSetCallIDsAndCallCountAndDialIndex(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("e8c41e5a-e127-11ed-836a-4777b4880b93"),
 				},
+				Status: groupcall.StatusProgressing,
 
 				Source:       &commonaddress.Address{},
 				Destinations: []commonaddress.Address{},
@@ -729,7 +728,6 @@ func Test_GroupcallSetCallIDsAndCallCountAndDialIndex(t *testing.T) {
 				t.Errorf("Wrong match. expect: ok, got: %v", errSet)
 			}
 
-			mockCache.EXPECT().GroupcallGet(ctx, tt.id).Return(nil, fmt.Errorf(""))
 			mockCache.EXPECT().GroupcallSet(ctx, gomock.Any())
 			res, err := h.GroupcallGet(ctx, tt.id)
 			if err != nil {

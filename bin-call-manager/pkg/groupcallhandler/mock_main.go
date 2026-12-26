@@ -162,6 +162,21 @@ func (mr *MockGroupcallHandlerMockRecorder) HangupGroupcall(ctx, id any) *gomock
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HangupGroupcall", reflect.TypeOf((*MockGroupcallHandler)(nil).HangupGroupcall), ctx, id)
 }
 
+// HangupOthers mocks base method.
+func (m *MockGroupcallHandler) HangupOthers(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HangupOthers", ctx, id)
+	ret0, _ := ret[0].(*groupcall.Groupcall)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// HangupOthers indicates an expected call of HangupOthers.
+func (mr *MockGroupcallHandlerMockRecorder) HangupOthers(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HangupOthers", reflect.TypeOf((*MockGroupcallHandler)(nil).HangupOthers), ctx, id)
+}
+
 // IsGroupcallTypeAddress mocks base method.
 func (m *MockGroupcallHandler) IsGroupcallTypeAddress(destination *address.Address) bool {
 	m.ctrl.T.Helper()

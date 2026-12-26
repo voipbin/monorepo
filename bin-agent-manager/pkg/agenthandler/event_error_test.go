@@ -19,15 +19,11 @@ import (
 )
 
 func Test_EventGroupcallProgressing_skips_failures(t *testing.T) {
-	goodID := uuid.FromStringOrNil("a1a1a1a1-6666-6666-6666-666666666666")
 	badID := uuid.FromStringOrNil("a2a2a2a2-6666-6666-6666-666666666666")
-	customerID := uuid.FromStringOrNil("c1c1c1c1-6666-6666-6666-666666666666")
 	errBoom := fmt.Errorf("boom")
 
-	goodAgent := &agent.Agent{Identity: commonidentity.Identity{ID: goodID, CustomerID: customerID}}
-
-	// first registers the mock calls of the failing first destination and returns it; the second
-	// destination is a healthy agent and must still be processed. Cases without a lookup ignore m and ctx.
+	// first registers the mock calls of the failing destination and returns it. A groupcall marks at most one
+	// destination, so a failure has nothing else to continue with. Cases without a lookup ignore m and ctx.
 	tests := []struct {
 		name string
 
@@ -72,16 +68,8 @@ func Test_EventGroupcallProgressing_skips_failures(t *testing.T) {
 
 			first := tt.first(ctx, m)
 
-			// the second destination is a healthy agent: lookup, status update, re-read, webhook.
-			m.db.EXPECT().AgentGet(ctx, goodID).Return(goodAgent, nil).Times(2)
-			m.db.EXPECT().AgentSetStatus(ctx, goodID, agent.StatusBusy).Return(nil)
-			m.notify.EXPECT().PublishWebhookEvent(ctx, customerID, agent.EventTypeAgentStatusUpdated, goodAgent)
-
 			gc := &cmgroupcall.Groupcall{
-				Destinations: []commonaddress.Address{
-					first,
-					{Type: commonaddress.TypeAgent, Target: goodID.String()},
-				},
+				Destinations: []commonaddress.Address{first},
 			}
 
 			if err := h.EventGroupcallProgressing(ctx, gc); err != nil {

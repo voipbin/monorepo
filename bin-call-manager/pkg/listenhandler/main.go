@@ -122,6 +122,7 @@ var (
 	regV1GroupcallsIDHangup            = regexp.MustCompile("/v1/groupcalls/" + regUUID + "/hangup$")
 	regV1GroupcallsIDHangupGroupcall   = regexp.MustCompile("/v1/groupcalls/" + regUUID + "/hangup_groupcall$")
 	regV1GroupcallsIDHangupCall        = regexp.MustCompile("/v1/groupcalls/" + regUUID + "/hangup_call$")
+	regV1GroupcallsIDHangupOthers      = regexp.MustCompile("/v1/groupcalls/" + regUUID + "/hangup_others$")
 	regV1GroupcallsIDAnswerGroupcallID = regexp.MustCompile("/v1/groupcalls/" + regUUID + "/answer_groupcall_id$")
 
 	// outbound_configs
@@ -576,6 +577,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1GroupcallsIDHangupCall.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		response, err = h.processV1GroupcallsIDHangupCallPost(ctx, m)
 		requestType = "/v1/groupcalls/<groupcall-id>/hangup_call"
+
+	// POST /groupcalls/<groupcall-id>/hangup_others
+	case regV1GroupcallsIDHangupOthers.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		response, err = h.processV1GroupcallsIDHangupOthersPost(ctx, m)
+		requestType = "/v1/groupcalls/<groupcall-id>/hangup_others"
 
 	// POST /groupcalls/<groupcall-id>/answer_groupcall_id
 	case regV1GroupcallsIDAnswerGroupcallID.MatchString(m.URI) && m.Method == sock.RequestMethodPost:

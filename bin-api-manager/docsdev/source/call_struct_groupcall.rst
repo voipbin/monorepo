@@ -60,13 +60,13 @@ Groupcall
 * ``master_groupcall_id`` (UUID): The ID of the parent groupcall if this is a nested groupcall. Obtained from ``GET /groupcalls``. Set to ``00000000-0000-0000-0000-000000000000`` if this is a top-level groupcall.
 * ``ring_method`` (enum string): How destinations are rung. See :ref:`Ring method <call-struct-groupcall-ring_method>`.
 * ``answer_method`` (enum string): What happens when a destination answers. See :ref:`Answer method <call-struct-groupcall-answer_method>`.
-* ``answer_call_id`` (UUID): The call ID of the destination that answered. Set to ``00000000-0000-0000-0000-000000000000`` until a destination answers. Obtained from ``GET /calls``.
+* ``answer_call_id`` (UUID): The call ID of the destination that answered. When a nested groupcall answered, it is the call that answered inside it, at any depth of nesting. Set to ``00000000-0000-0000-0000-000000000000`` until a destination answers. Obtained from ``GET /calls``.
 * ``call_ids`` (Array of UUID): List of call IDs created for each destination. Each ID can be used with ``GET /calls/{id}`` to check individual call status.
-* ``answer_groupcall_id`` (UUID): The ID of the nested groupcall that answered, if applicable. Set to ``00000000-0000-0000-0000-000000000000`` until a nested groupcall answers. Obtained from ``GET /groupcalls``.
+* ``answer_groupcall_id`` (UUID): The ID of the direct nested groupcall that answered, if applicable. It is set together with ``answer_call_id``. Set to ``00000000-0000-0000-0000-000000000000`` until a nested groupcall answers. Obtained from ``GET /groupcalls``.
 * ``groupcall_ids`` (Array of UUID): List of nested groupcall IDs created for this groupcall. Each ID can be used with ``GET /groupcalls/{id}`` to check status.
 * ``call_count`` (Integer): The number of remaining calls for the current dial attempt.
 * ``groupcall_count`` (Integer): The number of remaining nested groupcalls for the current dial attempt.
-* ``dial_index`` (Integer): The current dial index. Only meaningful when ``ring_method`` is ``ring_all``.
+* ``dial_index`` (Integer): The index in ``destinations`` of the destination currently being dialed. Only meaningful when ``ring_method`` is ``linear``.
 * ``tm_create`` (string, ISO 8601): Timestamp when the groupcall was created.
 * ``tm_update`` (string, ISO 8601): Timestamp of the last update to any groupcall property.
 * ``tm_delete`` (string, ISO 8601): Timestamp when the groupcall was deleted.

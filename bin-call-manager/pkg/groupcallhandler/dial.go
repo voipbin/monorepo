@@ -2,6 +2,7 @@ package groupcallhandler
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -18,6 +19,9 @@ import (
 
 	"monorepo/bin-call-manager/models/groupcall"
 )
+
+// errDestinationUnresolved marks a next destination which gives nothing to dial.
+var errDestinationUnresolved = stderrors.New("could not resolve the destination")
 
 // ReasonExtensionNotRegistered is the error reason returned when the destination extension has no registered contact.
 const ReasonExtensionNotRegistered = groupcall.ReasonExtensionNotRegistered
@@ -63,7 +67,7 @@ func (h *groupcallHandler) dialNextDestinationGroupcall(ctx context.Context, gc 
 		dialDestinations, ringMethod, err = h.getDialDestinationsAddressAndRingMethodTypeAgent(ctx, gc.CustomerID, destination)
 		if err != nil {
 			log.Errorf("Could not get dial destination. err: %v", err)
-			return nil, errors.Wrap(err, "could not get dial destination")
+			return nil, fmt.Errorf("%w: %w", errDestinationUnresolved, err)
 		}
 
 	case commonaddress.TypeExtension:
@@ -71,12 +75,12 @@ func (h *groupcallHandler) dialNextDestinationGroupcall(ctx context.Context, gc 
 		dialDestinations, err = h.getDialDestinationsAddressTypeExtension(ctx, gc.CustomerID, destination)
 		if err != nil {
 			log.Errorf("Could not get dial destinations. err: %v", err)
-			return nil, errors.Wrap(err, "could not get dial destination")
+			return nil, fmt.Errorf("%w: %w", errDestinationUnresolved, err)
 		}
 
 	default:
 		log.Errorf("Unsupported address type. address_type: %s", destination.Type)
-		return nil, fmt.Errorf("unsupported address type")
+		return nil, fmt.Errorf("%w: unsupported address type", errDestinationUnresolved)
 	}
 
 	// update chained groupcall info
@@ -116,7 +120,7 @@ func (h *groupcallHandler) dialNextDestinationCall(ctx context.Context, gc *grou
 	// update chained groupcall info
 	id := h.utilHandler.UUIDCreate()
 	callIDs := append(slices.Clone(gc.CallIDs), id)
-	res, err := h.UpdateCallIDsAndCallCountAndDialIndex(ctx, gc.ID, callIDs, gc.GroupcallCount+1, gc.DialIndex+1)
+	res, err := h.UpdateCallIDsAndCallCountAndDialIndex(ctx, gc.ID, callIDs, gc.CallCount+1, gc.DialIndex+1)
 	if err != nil {
 		log.Errorf("Could not update the groupcall info. err: %v", err)
 		return nil, errors.Wrap(err, "could not update the groupcall info")

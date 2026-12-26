@@ -109,10 +109,10 @@ func Test_db_twoStep_cov(t *testing.T) {
 		{
 			name: "UpdateAnswerGroupcallID",
 			first: func(m *dbhandler.MockDBHandler, err error) {
-				m.EXPECT().GroupcallSetAnswerGroupcallID(ctx, covID, covOther).Return(err)
+				m.EXPECT().GroupcallSetAnswerGroupcallID(ctx, covID, covOther, covOther).Return(err)
 			},
 			call: func(h *groupcallHandler) error {
-				_, err := h.UpdateAnswerGroupcallID(ctx, covID, covOther)
+				_, err := h.UpdateAnswerGroupcallID(ctx, covID, covOther, covOther)
 				return err
 			},
 			notify: true,

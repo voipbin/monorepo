@@ -30,11 +30,8 @@ func Test_Groupcall_cov2_singleGetFailures(t *testing.T) {
 		})
 	})
 
-	t.Run("GroupcallGet_db_error_after_cache_miss", func(t *testing.T) {
-		prep := func(e cov2Env) {
-			e.cache.EXPECT().GroupcallGet(gomock.Any(), id).Return(nil, errCov2Cache).Times(1)
-		}
-		runCov2SingleGet(t, groupcallTable, cols, prep, func(h *handler) error {
+	t.Run("GroupcallGet_db_error", func(t *testing.T) {
+		runCov2SingleGet(t, groupcallTable, cols, nil, func(h *handler) error {
 			res, err := h.GroupcallGet(ctx, id)
 			if err != nil && res != nil {
 				t.Errorf("expected no groupcall together with an error, got: %v", res)
@@ -44,25 +41,23 @@ func Test_Groupcall_cov2_singleGetFailures(t *testing.T) {
 	})
 }
 
-func Test_Groupcall_cov2_GroupcallGet_cacheHit(t *testing.T) {
+// The cache can hold an old row (read, then write, by concurrent writers), so a get never uses it.
+func Test_Groupcall_cov2_GroupcallGet_readsDatabaseOnly(t *testing.T) {
 	resetTestDB(t)
 
 	id := uuid.FromStringOrNil("c2d00002-1b2d-11f1-8a5e-0b3f6c1d2e01")
-	want := &groupcall.Groupcall{}
-	want.ID = id
+	cols := commondatabasehandler.GetDBFields(&groupcall.Groupcall{})
 
+	// no GroupcallGet expectation on the cache: reading it fails the test.
 	e := newCov2Env(t)
-	e.cache.EXPECT().GroupcallGet(gomock.Any(), id).Return(want, nil).Times(1)
+	e.mock.ExpectQuery(cov2SelectRe(groupcallTable)).WillReturnRows(cov2NullRows(cols))
+	e.cache.EXPECT().GroupcallSet(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 
-	got, err := e.h.GroupcallGet(context.Background(), id)
-	if err != nil {
+	if _, err := e.h.GroupcallGet(context.Background(), id); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Errorf("Wrong match.\nexpect: %v\ngot: %v", want, got)
-	}
 	if err := e.mock.ExpectationsWereMet(); err != nil {
-		t.Errorf("the DB must not be touched on a cache hit. err: %v", err)
+		t.Errorf("unmet expectations: %v", err)
 	}
 }
 
@@ -73,7 +68,6 @@ func Test_Groupcall_cov2_GroupcallGet_dbHitNormalizesNull(t *testing.T) {
 	cols := commondatabasehandler.GetDBFields(&groupcall.Groupcall{})
 
 	e := newCov2Env(t)
-	e.cache.EXPECT().GroupcallGet(gomock.Any(), id).Return(nil, errCov2Cache).Times(1)
 	e.mock.ExpectQuery(cov2SelectRe(groupcallTable)).WillReturnRows(cov2NullRows(cols))
 	e.cache.EXPECT().GroupcallSet(gomock.Any(), gomock.Any()).Return(nil).Times(1)
 

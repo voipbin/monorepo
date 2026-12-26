@@ -176,15 +176,15 @@ func (h *groupcallHandler) UpdateAnswerCallID(ctx context.Context, id uuid.UUID,
 	return res, nil
 }
 
-// UpdateAnswerGroupcallID updates the answer groupcall id.
-func (h *groupcallHandler) UpdateAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID) (*groupcall.Groupcall, error) {
+// UpdateAnswerGroupcallID updates the answer groupcall id and the call which answered in that groupcall.
+func (h *groupcallHandler) UpdateAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID, answerCallID uuid.UUID) (*groupcall.Groupcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                "UpdateAnswerGroupcallID",
 		"groupcall_id":        id,
 		"answer_groupcall_id": answerGroupcallID,
 	})
 
-	if errSet := h.db.GroupcallSetAnswerGroupcallID(ctx, id, answerGroupcallID); errSet != nil {
+	if errSet := h.db.GroupcallSetAnswerGroupcallID(ctx, id, answerGroupcallID, answerCallID); errSet != nil {
 		log.Errorf("Could not set the answer groupcall id. err: %v", errSet)
 		return nil, errors.Wrap(errSet, "Could not set answer groupcall id.")
 	}

@@ -51,7 +51,7 @@ Linear
 The linear ring method is a way to call a list of destinations one by one, in a specific order.
 
 When you initiate a groupcall using the linear method, VoIPBin will call the first destination on your list. If that destination does not answer, VoIPBin will move on to the next destination on the list and call it instead.
-This process will continue until one of the destinations answers the call, at which point the call flow specified for the groupcall will be executed. If all of the destinations on the list have been called and none of them have answered, the call will end without any further action.
+This process will continue until one of the destinations answers the call, at which point the call flow specified for the groupcall will be executed. After an answer, no further destination is called, also when the answered call ends. A destination that cannot be reached (for example, an extension without a registered phone) is skipped. If all of the destinations on the list have been called and none of them have answered, the call will end without any further action.
 
 The linear method is useful when you want to call a list of destinations in a specific order and don't want to simultaneously ring all destinations at once.
 
@@ -85,7 +85,11 @@ For example, let's say you have a groupcall with the following list of destinati
 
 When you initiate the main groupcall, VoIPBin will begin calling Destination A and Destination B simultaneously according to the ring method you've specified (either ringall or linear). When it reaches Destination C, the nested groupcall is initiated and VoIPBin will begin calling Destination X and Destination Y according to the ring method specified in the nested groupcall.
 
-Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered call. The master groupcall then hangs up any remaining calls that have not yet been answered in the child groupcall, and stops calling the remaining destinations in the main groupcall list.
+Once a destination in the nested groupcall has answered the call, the flow specified for that groupcall is executed. The child groupcall informs the master groupcall that it has answered the call, level by level up to the top groupcall. Every groupcall on that path records the answer in ``answer_groupcall_id`` and ``answer_call_id`` and publishes the ``groupcall_progressing`` event. All other calls and nested groupcalls are hung up, and no remaining destination of the main groupcall list is called.
+
+Only one answer wins. A destination that answers after another one already answered, or after the groupcall started to hang up, is hung up.
+
+A groupcall ends, and publishes ``groupcall_hangup``, when all of its calls and nested groupcalls have ended, or when there is nothing left that can be dialed.
 
 In VoIPBin, the main groupcall is considered the "master" groupcall and the nested groupcall is considered a "chained" groupcall. Each chained groupcall is assigned a unique ID, and the IDs of all chained groupcalls are stored in a list within the master groupcall. This allows VoIPBin to keep track of all nested groupcalls and their current status within the main call.
 
@@ -113,4 +117,4 @@ The ability to include nested groupcalls within a main groupcall is a powerful f
 
 .. note:: **AI Implementation Hint**
 
-   Nested groupcalls multiply the number of outbound calls created. A master groupcall with 3 destinations, where one destination is a nested groupcall with 3 more destinations, can create up to 5 simultaneous calls (with ``ring_all``). Each call is individually chargeable. When the nested groupcall answers, the master cancels all remaining unanswered calls across all levels.
+   Nested groupcalls multiply the number of outbound calls created. A master groupcall with 3 destinations, where one destination is a nested groupcall with 3 more destinations, can create up to 5 simultaneous calls (with ``ring_all``). Each call is individually chargeable. An agent or extension destination inside a groupcall with multiple destinations is also a nested groupcall. When the nested groupcall answers, the master cancels all remaining unanswered calls across all levels.
