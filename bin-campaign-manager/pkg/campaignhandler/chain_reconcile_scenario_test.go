@@ -190,3 +190,28 @@ func Test_scenario_overlapAtEndStartsNextOnce(t *testing.T) {
 	e.assertEvent(campaign.EventTypeCampaignStatusStop, first, 1)
 	e.assertEvent(campaign.EventTypeCampaignStatusRun, next, 1)
 }
+
+// A call event that stops a stopping campaign while the pass is about to stop it publishes the stop once and
+// starts nothing.
+func Test_scenario_eventOverlapsReconcileStop(t *testing.T) {
+	e := newChainEnv(t)
+	next := e.campaign(nil)
+	first := e.campaign(func(c *campaign.Campaign) {
+		c.Status = campaign.StatusStopping
+		c.NextCampaignID = next
+	})
+	e.onDB["stop"] = func() {
+		if err := e.h.EventHandleReferenceCallHungup(e.ctx, first); err != nil {
+			t.Errorf("could not handle the event. err: %v", err)
+		}
+	}
+
+	res := e.reconcile()
+
+	e.assertState(first, campaign.StatusStop, campaign.ExecuteStop)
+	e.assertEvent(campaign.EventTypeCampaignStatusStop, first, 1)
+	e.assertStarted(next, 0)
+	if res.Failed != 0 {
+		t.Errorf("wrong result. got: %+v", res)
+	}
+}
