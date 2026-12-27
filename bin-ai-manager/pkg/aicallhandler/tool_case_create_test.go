@@ -175,7 +175,7 @@ func Test_deriveCaseEndpointsForAIcall(t *testing.T) {
 				mockReq.EXPECT().ConversationV1ConversationGet(ctx, tt.aicall.ReferenceID).Return(tt.responseConversation, tt.responseErr)
 			}
 
-			peer, self, referenceType, supported, err := h.deriveCaseEndpointsForAIcall(ctx, tt.aicall)
+			peer, self, referenceType, _, supported, err := h.deriveCaseEndpointsForAIcall(ctx, tt.aicall)
 			if supported != tt.expectSupported {
 				t.Fatalf("supported = %v, want %v", supported, tt.expectSupported)
 			}

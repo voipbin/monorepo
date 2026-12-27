@@ -823,7 +823,18 @@ Creates a new CRM case for the current contact/interaction.
 
 .. note:: **AI Implementation Hint**
 
-   A case may already be open for this contact/channel — creating another fails silently (the existing open case is not returned; the call simply does not create a duplicate). Do not retry on failure.
+   A case may already be open for this contact/channel — creating another fails silently (the existing open case is not returned; the call simply does not create a duplicate). Do not retry when a case already exists.
+
+**Email address in web chat:**
+
+In a web chat conversation the visitor is identified only by the chat session, so this tool creates a case only when the visitor has typed an email address in a message of that conversation. Addresses written by the AI or by an agent do not count. Phone calls, SMS and messaging apps (LINE, WhatsApp, KakaoTalk) do not need an email address. The ``case_create`` flow action has no such condition.
+
+* When the visitor has typed no email address, no case is created and the tool returns ``"result": "failed"`` with a message that starts with ``No case was created``. It returns the same way when the messages of the conversation could not be read.
+* The address is stored in the case ``detail``. If ``detail`` holds no address the visitor typed, the line ``Email: <address>`` with the address the visitor typed last is put in front of it.
+
+.. note:: **AI Implementation Hint**
+
+   In a web chat, ask the visitor for their email address before calling ``case_create``. The newest 100 messages of the visitor are searched.
 
 **Parameters:**
 
