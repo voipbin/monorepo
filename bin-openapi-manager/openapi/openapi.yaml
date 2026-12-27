@@ -6780,6 +6780,8 @@ components:
         conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none. A
         temporary error of the platform (`verify.issue_reason` `internal`) is not a failure of the visitor. In a
         conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`.
+        While the visitor is not verified, a visitor message with an email address, a phone number or four or more digits
+        is emptied from `voipbin.conversation_message.text` before the run ends or goes to `failure_target_id`.
         The result is written to the variables `verify.email_state`, `verify.email_expire_at`, `verify.email` (the
         verified address), `verify.issue_result`, `verify.issue_reason`, `verify.result` and
         `verify.remaining_attempts`. The code is never a variable or part of the stored action. The email is sent from the

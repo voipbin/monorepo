@@ -862,7 +862,7 @@ Parameters
 
 * ``prompts`` (Object, optional): The texts that are sent to the visitor, each at most 300 characters. ``ask_email`` is sent for a text without an ``@``, ``invalid_email`` for a text with an ``@`` that is not one email address. A key that is left out is the default English text; an empty string sends nothing.
 
-The whole message must be one plain address, such as ``name@example.com``. A display name, angle brackets, a comment, a list, non ASCII characters and the characters ``$``, ``{`` and ``}`` are not accepted. The action runs in webchat conversations only; in any other flow it sends nothing and ends the run.
+When the address is taken, the text of the visitor message (``voipbin.conversation_message.text``) is emptied. The whole message must be one plain address, such as ``name@example.com``. A display name, angle brackets, a comment, a list, non ASCII characters and the characters ``$``, ``{`` and ``}`` are not accepted. The action runs in webchat conversations only; in any other flow it sends nothing and ends the run.
 
 Variables
 +++++++++
@@ -883,6 +883,8 @@ Every message of the visitor starts a new run of the flow, and the action handle
 * The code expired: a new code is sent when the message is an address and a send is left. Without an address ``retry`` is answered. When no send is left the verification fails.
 
 The address that a new code goes to is decided by the option ``email``. Only when it is exactly ``${voipbin.collect.email}`` can the visitor correct the address by sending another one. In every other case (a fixed address, another variable) the code goes only to the address that the flow decided, whatever the visitor types.
+
+While the visitor is not verified, the action empties ``voipbin.conversation_message.text`` before it ends the run or goes to ``failure_target_id`` when that text holds an email address, a phone number, or four or more digits, so that a code does not stay in the variables. The actions of the failure flow do not receive such a text (for example a question with an order number); a text without them stays.
 
 A failure is the final result of the email verification of the conversation: the action goes to ``failure_target_id`` or sends the ``failed`` text, and every later run fails at once, for up to 24 hours. A temporary error of the platform (``verify.issue_reason`` ``internal``) is not a failure of the visitor: nothing is recorded and the next message can try again. The counters of the sends are not given back, so the next try needs a send that is left; when none is left (for example after one error with ``max_retries`` ``0``) the verification fails with ``retries_exhausted``. In a flow that is not triggered by a webchat conversation the action writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
 

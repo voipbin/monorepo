@@ -154,3 +154,28 @@ func Test_emailActions_addressRegistered(t *testing.T) {
 		})
 	}
 }
+
+// The address does not stay in the text of the visitor after email_collect.
+func Test_emailCollect_emptiesText(t *testing.T) {
+	e := newEmailVerEnv(t)
+	res := e.run(testAddress, testAddress, e.layout(emailVerOptions{}), 1)
+	e.expectVars(res, map[string]string{verificationVariableText: "", verificationVariableCollectEmail: testAddress})
+}
+
+// The failure exit stops the activeflow when the text can not be removed or the target can not be reached.
+func Test_emailVerification_failureExitErrors(t *testing.T) {
+	for _, target := range []map[string]any{{}, {"failure_target_id": smsVerTargetID.String()}} {
+		e := newEmailVerEnv(t)
+		e.emailErr = cerrors.FailedPrecondition(commonoutline.ServiceNameEmailManager, "X", "x")
+		e.db.failVariableUpdate.Store(true)
+
+		option := map[string]any{"email": testAddress}
+		for k, v := range target {
+			option[k] = v
+		}
+		res := e.run("room 1234", "x", e.layout(emailVerOptions{email: option}), 2)
+		if res.err == nil {
+			t.Errorf("Wrong match. target: %v, expect: error, got: %s", target, res.outcome)
+		}
+	}
+}
