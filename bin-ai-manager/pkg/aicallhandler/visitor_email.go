@@ -74,8 +74,10 @@ func isPartOfLongerAddress(before string, after string) bool {
 	return isNonASCIILatin(r) || isCombiningMark(r)
 }
 
+// isCombiningMark excludes the variation selectors: they follow an emoji or a
+// symbol and are not part of a letter.
 func isCombiningMark(r rune) bool {
-	return unicode.Is(unicode.Mn, r)
+	return unicode.Is(unicode.Mn, r) && !unicode.Is(unicode.Variation_Selector, r)
 }
 
 func isNonASCIILatin(r rune) bool {

@@ -34,7 +34,7 @@ One request for the newest 100 incoming messages, no paging. If none of them hol
 
 ### D4. Finding an address in text
 
-The candidate pattern is ASCII only: `[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+`. Leading `.` and `'` and trailing `-` are removed. A candidate that is only part of a longer address is dropped: one that directly follows a non-ASCII Latin letter, or is directly followed (after an optional `.` or `-`) by a non-ASCII Latin letter or by `_` and an ASCII letter or digit. Each candidate must pass `normalizeDraftEmailAddress` (the address rule already used for email drafts), which also lower-cases it.
+The candidate pattern is ASCII only: `[A-Za-z0-9._%+'-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+`. Leading `.` and `'` and trailing `-` are removed. A candidate that is only part of a longer address is dropped: one that directly follows a non-ASCII Latin letter, or is directly followed (after an optional `.` or `-`) by a non-ASCII Latin letter or by `_` and an ASCII letter or digit. The same holds for a decomposed letter (a Latin letter with combining marks); variation selectors, which follow emoji, do not count. Each candidate must pass `normalizeDraftEmailAddress` (the address rule already used for email drafts), which also lower-cases it.
 
 The pattern stops at punctuation, `=`, angle brackets and Hangul, so `mail=kim@example.com` and an address followed by a Korean particle give `kim@example.com`. The `EmailPattern` of flow-manager is not reused: it is meant to hide text that looks like an address and keeps `mail=` and the particle in the match. The code has one user, so it stays in bin-ai-manager.
 

@@ -53,6 +53,7 @@ func Test_findEmailAddresses(t *testing.T) {
 		{"tail of a decomposed local part", "jose\u0301a@example.com", []string{}},
 		{"head of a decomposed domain", "kim@mail.cafe\u0301.com", []string{}},
 		{"after an emoji with a variation selector", "\u2709\ufe0fkim@example.com", []string{"kim@example.com"}},
+		{"variation selector after", "kim@example.com\ufe0f", []string{"kim@example.com"}},
 		{"head of a domain with an underscore", "kim@a.my_corp.com", []string{}},
 		{"no top level domain", "kim@example", []string{}},
 		{"numeric top level domain", "kim@10.0.0.1", []string{}},

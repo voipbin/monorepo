@@ -750,7 +750,7 @@ WHEN NOT TO USE:
 - A case may already be open for this contact/channel -- creating another will fail silently (existing open case is not returned; this call will simply not create a duplicate). Do not retry when a case already exists.
 
 EMAIL ADDRESS:
-- Web chat (a text chat on a website) only: a case is created only when the visitor has typed their email address in a chat message. Ask for it before calling, and begin detail with "Email: " followed by that address. Never invent one.
+- Web chat (a text chat on a website) only: a case is created only when the visitor has typed their email address in a chat message. Ask for it before calling, and begin detail with "Email: " followed by that address. Never invent one. Keep run_llm true, so that you can answer the visitor when the tool refuses.
 - Phone calls, SMS and messaging apps: an email address is not needed; do not ask for one because of this tool. If you cannot tell which channel you are on, call the tool: the result says when an address is missing.
 - If the result says the visitor has not typed an email address, no case exists. Ask for the address, and call again only after the visitor has typed it.
 
