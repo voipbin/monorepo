@@ -59,6 +59,7 @@ func (h *serviceHandler) CampaigncallList(ctx context.Context, a *auth.AuthIdent
 	// get campaigncalls
 	filters := map[cacampaigncall.Field]any{
 		cacampaigncall.FieldCustomerID: a.CustomerID,
+		cacampaigncall.FieldDeleted:    false,
 	}
 	tmps, err := h.reqHandler.CampaignV1CampaigncallList(ctx, token, size, filters)
 	if err != nil {
@@ -110,6 +111,7 @@ func (h *serviceHandler) CampaigncallGetsByCampaignID(ctx context.Context, a *au
 	// get campaigncalls
 	filters := map[cacampaigncall.Field]any{
 		cacampaigncall.FieldCampaignID: campaignID,
+		cacampaigncall.FieldDeleted:    false,
 	}
 	ccs, err := h.reqHandler.CampaignV1CampaigncallList(ctx, token, size, filters)
 	if err != nil {

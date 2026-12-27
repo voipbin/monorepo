@@ -112,6 +112,7 @@ func (h *serviceHandler) TagList(ctx context.Context, a *auth.AuthIdentity, size
 
 	filters := map[tmtag.Field]any{
 		tmtag.FieldCustomerID: a.CustomerID,
+		tmtag.FieldDeleted:    false,
 	}
 	tmp, err := h.reqHandler.TagV1TagList(ctx, token, size, filters)
 	if err != nil {

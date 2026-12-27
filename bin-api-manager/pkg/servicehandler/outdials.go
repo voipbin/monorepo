@@ -89,6 +89,7 @@ func (h *serviceHandler) OutdialGetsByCustomerID(ctx context.Context, a *auth.Au
 	// get outdials
 	filters := map[omoutdial.Field]any{
 		omoutdial.FieldCustomerID: a.CustomerID,
+		omoutdial.FieldDeleted:    false,
 	}
 	outdials, err := h.reqHandler.OutdialV1OutdialList(ctx, token, size, filters)
 	if err != nil {

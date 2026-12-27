@@ -455,7 +455,7 @@ func Test_OutdialCreate_Matrix(t *testing.T) {
 }
 
 func Test_OutdialGetsByCustomerID_Matrix(t *testing.T) {
-	filters := map[omoutdial.Field]any{omoutdial.FieldCustomerID: h1UUID(h1CustomerID)}
+	filters := map[omoutdial.Field]any{omoutdial.FieldCustomerID: h1UUID(h1CustomerID), omoutdial.FieldDeleted: false}
 	h1Run(t, []h1Case{
 		{
 			name: "direct access",
