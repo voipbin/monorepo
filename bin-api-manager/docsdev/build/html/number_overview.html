@@ -1021,7 +1021,7 @@ Result:
    GET https://api.voipbin.net/v1.0/available_numbers?type=virtual&amp;page_size=5
 
 2. Provision the virtual number
-   POST /numbers { &quot;number&quot;: &quot;+899100000001&quot; }
+   POST /numbers { &quot;number&quot;: &quot;+899100000001&quot;, &quot;type&quot;: &quot;virtual&quot; }
 
 3. Assign a call flow for testing
    PUT /numbers/{id}/flow_ids { &quot;call_flow_id&quot;: &quot;...&quot;, &quot;message_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot; }

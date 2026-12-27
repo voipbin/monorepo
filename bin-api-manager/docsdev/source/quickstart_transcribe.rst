@@ -113,7 +113,8 @@ Create a virtual number (free, ``+899`` prefix) and assign the transcription flo
     $ curl --request POST 'https://api.voipbin.net/v1.0/numbers?token=<your-token>' \
         --header 'Content-Type: application/json' \
         --data-raw '{
-            "number": "+899100000001"
+            "number": "+899100000001",
+            "type": "virtual"
         }'
 
 .. code::

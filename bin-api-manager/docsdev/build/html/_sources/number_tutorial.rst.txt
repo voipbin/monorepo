@@ -72,7 +72,7 @@ Example
 Create virtual number
 ---------------------
 
-Virtual numbers use the +899 prefix and do not require a provider purchase.
+Virtual numbers use the +899 prefix and do not require a provider purchase. Set ``type`` to ``virtual``: without it the request is for a normal number and is refused.
 
 Example
 
@@ -81,7 +81,8 @@ Example
     $ curl -k --location --request POST 'https://api.voipbin.net/v1.0/numbers?token=<YOUR_AUTH_TOKEN>' \
     --header 'Content-Type: application/json' \
     --data-raw '{
-        "number": "+899100000001"
+        "number": "+899100000001",
+        "type": "virtual"
     }'
 
     {

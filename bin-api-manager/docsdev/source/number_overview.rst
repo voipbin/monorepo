@@ -375,7 +375,7 @@ Create a virtual number for development and testing without purchasing from a pr
        GET https://api.voipbin.net/v1.0/available_numbers?type=virtual&page_size=5
 
     2. Provision the virtual number
-       POST /numbers { "number": "+899100000001" }
+       POST /numbers { "number": "+899100000001", "type": "virtual" }
 
     3. Assign a call flow for testing
        PUT /numbers/{id}/flow_ids { "call_flow_id": "...", "message_flow_id": "00000000-0000-0000-0000-000000000000" }

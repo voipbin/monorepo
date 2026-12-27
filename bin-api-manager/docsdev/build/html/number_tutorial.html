@@ -728,12 +728,13 @@
 </section>
 <section id="create-virtual-number">
 <h3>Create virtual number<a class="headerlink" href="#create-virtual-number" title="Link to this heading">¶</a></h3>
-<p>Virtual numbers use the +899 prefix and do not require a provider purchase.</p>
+<p>Virtual numbers use the +899 prefix and do not require a provider purchase. Set <code class="docutils literal notranslate"><span class="pre">type</span></code> to <code class="docutils literal notranslate"><span class="pre">virtual</span></code>: without it the request is for a normal number and is refused.</p>
 <p>Example</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -k --location --request POST &#39;https://api.voipbin.net/v1.0/numbers?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
 --header &#39;Content-Type: application/json&#39; \
 --data-raw &#39;{
-    &quot;number&quot;: &quot;+899100000001&quot;
+    &quot;number&quot;: &quot;+899100000001&quot;,
+    &quot;type&quot;: &quot;virtual&quot;
 }&#39;
 
 {
