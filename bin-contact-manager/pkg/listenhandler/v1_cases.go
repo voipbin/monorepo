@@ -95,7 +95,7 @@ func (h *listenHandler) processV1CasesGet(ctx context.Context, req *sock.Request
 // casehandler.Create.
 func (h *listenHandler) processV1CasesPost(ctx context.Context, req *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{"func": "processV1CasesPost"})
-	log.WithField("request", req).Debug("Received request.")
+	log.WithField("request", requestForLog(req)).Debug("Received request.")
 
 	var body request.V1DataCasesPost
 	if err := json.Unmarshal(req.Data, &body); err != nil {
@@ -317,7 +317,7 @@ func (h *listenHandler) processV1CasesIDNotesGet(ctx context.Context, req *sock.
 // processV1CasesIDNotesPost handles POST /v1/cases/{id}/notes request.
 func (h *listenHandler) processV1CasesIDNotesPost(ctx context.Context, req *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{"func": "processV1CasesIDNotesPost"})
-	log.WithField("request", req).Debug("Received request.")
+	log.WithField("request", requestForLog(req)).Debug("Received request.")
 
 	id := caseIDFromURI(req.URI)
 	if id == uuid.Nil {

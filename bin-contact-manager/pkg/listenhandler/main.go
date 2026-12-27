@@ -172,7 +172,7 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	ctx := context.Background()
 	log := logrus.WithFields(
 		logrus.Fields{
-			"request": m,
+			"request": requestForLog(m),
 		})
 	log.Debugf("Received request. method: %s, uri: %s", m.Method, m.URI)
 
@@ -429,7 +429,7 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	} else {
 		log.WithFields(
 			logrus.Fields{
-				"response": response,
+				"response": responseForLog(m, response),
 			},
 		).Debugf("Sending response. method: %s, uri: %s", m.Method, m.URI)
 	}

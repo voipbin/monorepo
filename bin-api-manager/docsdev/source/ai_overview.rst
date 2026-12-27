@@ -589,7 +589,7 @@ Tool                      Conversation   Notes
 ------------------------- -------------- -----------------------------------------
 ``describe_action``       Supported      Read-only schema lookup, channel-agnostic
 ------------------------- -------------- -----------------------------------------
-``case_create``           Supported      Channel-agnostic
+``case_create``           Supported      Web chat: needs the visitor's email
 ------------------------- -------------- -----------------------------------------
 ``connect_call``          Avoid          Requires a live phone call
 ------------------------- -------------- -----------------------------------------
