@@ -116,7 +116,7 @@ Provision numbers through a two-step process: search, then provision.
 
 .. note:: **AI Implementation Hint**
 
-   Normal number provisioning requires a real provider purchase and costs money. It is not possible on voipbin Cloud at the moment. For development and testing, use virtual numbers (``type=virtual``) which are free and instantly available. Search with ``GET https://api.voipbin.net/v1.0/available_numbers?type=virtual`` and provision with ``POST https://api.voipbin.net/v1.0/numbers`` using a ``+899`` prefixed number.
+   Normal number provisioning requires a real provider purchase and costs money. It is not possible on voipbin Cloud at the moment. For development and testing, use virtual numbers (``type=virtual``) which are free and instantly available. Search with ``GET https://api.voipbin.net/v1.0/available_numbers?type=virtual`` and provision with ``POST https://api.voipbin.net/v1.0/numbers`` using a ``+899`` prefixed number and ``"type": "virtual"`` in the body.
 
 **Step 1: Search Available Numbers**
 
