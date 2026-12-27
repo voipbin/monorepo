@@ -349,14 +349,14 @@ func Test_ARIChannelStateChange_outgoing_statusUp(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().ChannelSetStateAnswer(ctx, tt.event.Channel.ID, tt.event.Channel.State).Return(nil)
-			mockDB.EXPECT().ChannelGet(ctx, tt.event.Channel.ID).Return(tt.responseChannel, nil)
+			mockDB.EXPECT().ChannelGetFromDB(ctx, tt.event.Channel.ID).Return(tt.responseChannel, nil)
 
 			// set sip_call_id
 			mockRequest.EXPECT().AstChannelVariableGet(ctx, tt.responseChannel.AsteriskID, tt.responseChannel.ID, `CHANNEL(pjsip,call-id)`).Return(tt.responseValCallID, nil)
 			mockCache.EXPECT().KamailioMetadataGet(ctx, tt.responseValCallID).Return(map[string]string{}, nil)
 			mockDB.EXPECT().ChannelSetSIPCallID(ctx, tt.responseChannel.ID, tt.responseValCallID).Return(nil)
 
-			mockDB.EXPECT().ChannelGet(ctx, tt.responseChannel.ID).Return(tt.responseChannel, nil)
+			mockDB.EXPECT().ChannelGetFromDB(ctx, tt.responseChannel.ID).Return(tt.responseChannel, nil)
 
 			res, err := h.ARIChannelStateChange(ctx, tt.event)
 			if err != nil {

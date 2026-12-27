@@ -8,6 +8,7 @@ import (
 
 	"github.com/Masterminds/squirrel"
 	"github.com/pkg/errors"
+	"github.com/sirupsen/logrus"
 
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
@@ -18,6 +19,9 @@ import (
 var (
 	channelTable = "call_channels"
 )
+
+// cacheSettleReads is the most DB reads of one cache settle.
+const cacheSettleReads = 3
 
 // channelGetFromRow gets the channel from the row.
 func (h *handler) channelGetFromRow(row *sql.Rows) (*channel.Channel, error) {
@@ -219,15 +223,47 @@ func (h *handler) ChannelSetStateAnswer(ctx context.Context, id string, state ar
 	})
 }
 
-// ChannelSetStateRinging sets the given channel's state and tm_ringing
+// ChannelSetStateRinging sets the given channel's state and tm_ringing. A channel which is Up does not go back: the
+// ringing and answer events of a channel are processed concurrently, and the late one writes nothing (VOIP-1860).
 func (h *handler) ChannelSetStateRinging(ctx context.Context, id string, state ari.ChannelState) error {
 	// one clock read drives both tm_update and tm_ringing, as before
 	ts := h.utilHandler.TimeNow()
-	return h.channelUpdate(ctx, id, map[channel.Field]any{
+	fields, err := commondatabasehandler.PrepareFields(map[channel.Field]any{
 		channel.FieldState:     state,
 		channel.FieldTMUpdate:  ts,
 		channel.FieldTMRinging: ts,
 	})
+	if err != nil {
+		return fmt.Errorf("ChannelSetStateRinging: prepare fields failed: %w", err)
+	}
+
+	q, args, err := squirrel.
+		Update(channelTable).
+		SetMap(fields).
+		Where(squirrel.Eq{string(channel.FieldID): id}).
+		Where(squirrel.NotEq{string(channel.FieldState): ari.ChannelStateUp}).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return fmt.Errorf("ChannelSetStateRinging: build SQL failed: %w", err)
+	}
+
+	result, err := execContext(ctx, h.db, q, args...)
+	if err != nil {
+		return fmt.Errorf("ChannelSetStateRinging: exec failed: %w", err)
+	}
+
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("ChannelSetStateRinging: rows affected failed: %w", err)
+	}
+	if affected == 0 {
+		return nil
+	}
+
+	// an answer can be written while this writer fills the cache.
+	h.channelSettleCache(ctx, id)
+	return nil
 }
 
 // ChannelSetBridgeID sets the bridge_id
@@ -364,6 +400,32 @@ func (h *handler) channelUpdateToCache(ctx context.Context, id string) error {
 	}
 
 	return nil
+}
+
+// channelSettleCache fills the cache from the DB until the cached state is the state in the DB. See CallSettleCache.
+func (h *handler) channelSettleCache(ctx context.Context, id string) {
+	var cached ari.ChannelState
+	for i := 0; i < cacheSettleReads; i++ {
+		res, err := h.channelGetFromDB(ctx, id)
+		if err != nil {
+			logrus.WithField("func", "channelSettleCache").Warnf("Could not get the channel. channel_id: %s, err: %v", id, err)
+			return
+		}
+		if i > 0 && res.State == cached {
+			return
+		}
+		if errSet := h.channelSetToCache(ctx, res); errSet != nil {
+			logrus.WithField("func", "channelSettleCache").Warnf("Could not set the channel to the cache. channel_id: %s, err: %v", id, errSet)
+			return
+		}
+		cached = res.State
+	}
+}
+
+// ChannelGetFromDB returns the channel read from the DB, bypassing the cache.
+// Use it where a decision depends on the latest committed state.
+func (h *handler) ChannelGetFromDB(ctx context.Context, id string) (*channel.Channel, error) {
+	return h.channelGetFromDB(ctx, id)
 }
 
 // channelSetToCache sets the given channel to the cache

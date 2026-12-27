@@ -386,8 +386,9 @@ Flow Actions Not Executing
     Problem:
     Actions execute before call answers.
 
-    With early_execution: true, actions start on INVITE
-    (before 200 OK). The call may not be ready for audio.
+    With early_execution: true, actions start when the call
+    starts ringing (before 200 OK). The call may not be ready
+    for audio.
 
     Fix:
     Set early_execution: false (default).

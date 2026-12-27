@@ -402,9 +402,9 @@ func Test_UpdateState_cov(t *testing.T) {
 			}
 			if tt.setErr == nil && tt.state != ari.ChannelStateDown {
 				if tt.getErr != nil {
-					m.db.EXPECT().ChannelGet(ctx, id).Return(nil, tt.getErr)
+					m.db.EXPECT().ChannelGetFromDB(ctx, id).Return(nil, tt.getErr)
 				} else {
-					m.db.EXPECT().ChannelGet(ctx, id).Return(&channel.Channel{ID: id, State: tt.state}, nil)
+					m.db.EXPECT().ChannelGetFromDB(ctx, id).Return(&channel.Channel{ID: id, State: tt.state}, nil)
 				}
 			}
 
@@ -555,9 +555,9 @@ func Test_UpdateSIPInfoByChannelVariable_cov(t *testing.T) {
 				m.db.EXPECT().ChannelSetSIPCallID(ctx, cn.ID, tt.variable).Return(tt.callIDErr)
 				if tt.callIDErr == nil {
 					if tt.getErr != nil {
-						m.db.EXPECT().ChannelGet(ctx, cn.ID).Return(nil, tt.getErr)
+						m.db.EXPECT().ChannelGetFromDB(ctx, cn.ID).Return(nil, tt.getErr)
 					} else {
-						m.db.EXPECT().ChannelGet(ctx, cn.ID).Return(&channel.Channel{ID: cn.ID}, nil)
+						m.db.EXPECT().ChannelGetFromDB(ctx, cn.ID).Return(&channel.Channel{ID: cn.ID}, nil)
 					}
 				}
 			}

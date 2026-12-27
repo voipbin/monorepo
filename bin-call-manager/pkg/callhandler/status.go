@@ -20,20 +20,36 @@ func (h *callHandler) updateStatusRinging(ctx context.Context, cn *channel.Chann
 		"new_status": call.StatusRinging,
 	})
 
-	// check status is updatable
+	// check status is updatable.
+	// a late or repeated ringing is not an error: the call has moved on already.
 	if !call.IsUpdatableStatus(c.Status, call.StatusRinging) {
 		log.Infof("The status is not updatable.")
-		return fmt.Errorf("status change is not possible. call: %s, old_status: %s, new_status: %s", c.ID, c.Status, call.StatusRinging)
+		return nil
 	}
 
-	cc, err := h.UpdateStatus(ctx, c.ID, call.StatusRinging)
+	// the status can have changed since it was read. the write is conditional.
+	updated, err := h.db.CallSetStatusRingingIfDialing(ctx, c.ID)
 	if err != nil {
 		log.Errorf("Could not update the call status. err: %v", err)
 		return err
 	}
+	if !updated {
+		log.Infof("The call has left the dialing status. Nothing to do.")
+		return nil
+	}
+
+	cc, err := h.db.CallGetFromDB(ctx, c.ID)
+	if err != nil {
+		log.Errorf("Could not get the updated call. err: %v", err)
+		return err
+	}
+	// the event is the transition made here, even if an answer has followed it already.
+	h.notifyHandler.PublishWebhookEvent(ctx, cc.CustomerID, call.EventTypeCallRinging, cc)
 
 	if cc.Data[call.DataTypeEarlyExecution] == "true" {
 		log.Debugf("The call has early execution. Executing the flow. early_execution: %s", cc.Data[call.DataTypeEarlyExecution])
+		// the flow start writes the call and refreshes the cache, which can overlap the answer.
+		defer h.db.CallSettleCache(ctx, cc.ID)
 		return h.ActionNext(ctx, cc)
 	}
 
@@ -55,11 +71,24 @@ func (h *callHandler) updateStatusProgressing(ctx context.Context, cn *channel.C
 		return fmt.Errorf("status change is not possible. call: %s, old_status: %s, new_status: %s", c.ID, c.Status, call.StatusProgressing)
 	}
 
-	res, err := h.UpdateStatus(ctx, c.ID, call.StatusProgressing)
+	// the status can have changed since it was read. the write is conditional, so of several deliveries of one answer
+	// only one does the actions below.
+	updated, err := h.db.CallSetStatusProgressingIfUnanswered(ctx, c.ID)
 	if err != nil {
 		log.Errorf("Could not update the call status. err: %v", err)
 		return err
 	}
+	if !updated {
+		log.Infof("The status is not updatable.")
+		return fmt.Errorf("status change is not possible. call: %s, old_status: %s, new_status: %s", c.ID, c.Status, call.StatusProgressing)
+	}
+
+	res, err := h.db.CallGetFromDB(ctx, c.ID)
+	if err != nil {
+		log.Errorf("Could not get the updated call. err: %v", err)
+		return err
+	}
+	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, call.EventTypeCallProgressing, res)
 
 	if res.Direction == call.DirectionIncoming {
 		// nothing to do with incoming call at here.
@@ -89,7 +118,9 @@ func (h *callHandler) updateStatusProgressing(ctx context.Context, cn *channel.C
 		}
 	}
 
-	if c.Data[call.DataTypeEarlyExecution] == "true" {
+	// a ringing transition cannot follow the progressing one, so tm_ringing tells whether the ringing processing has
+	// started the flow of an early execution call. Without it (the answer came first, or without ringing) start it here.
+	if c.Data[call.DataTypeEarlyExecution] == "true" && res.TMRinging != nil {
 		log.Debugf("The call has early execution. Consider the flow execution is already on going. early_execution: %s", c.Data[call.DataTypeEarlyExecution])
 		return nil
 	}

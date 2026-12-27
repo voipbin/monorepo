@@ -387,7 +387,7 @@ Parameters
 * ``flow_id`` (UUID): Flow ID to attach to the new call. Obtained from ``GET /flows``. If not set, the ``actions`` array is used instead.
 * ``actions`` (Array of Object): Inline array of actions for the new call's flow. Used only if ``flow_id`` is not set.
 * ``chained`` (Boolean): If ``true``, the new call will be hung up when the master call hangs up. Default: ``false``.
-* ``early_execution`` (Boolean): If ``true``, VoIPBin will execute the flow when the call starts ringing (before answer). Default: ``false``.
+* ``early_execution`` (Boolean): If ``true``, VoIPBin will execute the flow when the call starts ringing (before answer). If the call is answered without ringing first, the flow is executed at answer. Default: ``false``.
 * ``anonymous`` (String, Optional): Controls anonymous caller ID for the outbound PSTN call. One of: ``"yes"`` (always hide caller ID), ``"no"`` (always show), ``"auto"`` (inherit from incoming call's Privacy header). Default: ``"auto"``. Only affects PSTN destinations (``type: "tel"``).
 * ``interpret_origin_language`` (String, BCP47, Optional): Real-time voice interpretation. Language spoken on the call that runs this connect. If both ``interpret_origin_language`` and ``interpret_peer_language`` are empty, no interpretation is started. A wrong value never fails the connect: the call is connected without the interpretation. See :ref:`Interpret <interpret-overview>`.
 * ``interpret_peer_language`` (String, BCP47, Optional): Language spoken on the connected call. It must differ from ``interpret_origin_language``. One interpretation is created, on the call that runs this connect (see ``interpret_speakers``).

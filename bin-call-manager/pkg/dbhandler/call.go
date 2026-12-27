@@ -276,6 +276,67 @@ func (h *handler) CallSetStatusProgressing(ctx context.Context, id uuid.UUID) er
 	})
 }
 
+// CallSetStatusRingingIfDialing sets the call status to ringing only while the call is dialing. It returns false,
+// without touching the row, when the call has already left the dialing status (VOIP-1860). CallSetStatusRinging stays
+// unconditional, because the operator CLI forces states through it.
+func (h *handler) CallSetStatusRingingIfDialing(ctx context.Context, id uuid.UUID) (bool, error) {
+	ts := h.utilHandler.TimeNow()
+	fields := map[call.Field]any{
+		call.FieldStatus:    call.StatusRinging,
+		call.FieldTMRinging: ts,
+		call.FieldTMUpdate:  ts,
+	}
+
+	res, err := h.callUpdateWhere(ctx, id, fields, squirrel.Eq{
+		string(call.FieldStatus): call.StatusDialing,
+	})
+	if err != nil || !res {
+		return res, err
+	}
+
+	// an answer can be written while this writer fills the cache.
+	h.CallSettleCache(ctx, id)
+	return true, nil
+}
+
+// CallSetStatusProgressingIfUnanswered sets the call status to progressing only while the call is dialing or ringing.
+// Of several writers of one answer only one gets true (VOIP-1860).
+func (h *handler) CallSetStatusProgressingIfUnanswered(ctx context.Context, id uuid.UUID) (bool, error) {
+	ts := h.utilHandler.TimeNow()
+	fields := map[call.Field]any{
+		call.FieldStatus:        call.StatusProgressing,
+		call.FieldTMProgressing: ts,
+		call.FieldTMUpdate:      ts,
+	}
+
+	return h.callUpdateWhere(ctx, id, fields, squirrel.Eq{
+		string(call.FieldStatus): []call.Status{call.StatusDialing, call.StatusRinging},
+	})
+}
+
+// CallSettleCache fills the cache from the DB until the cached status is the status in the DB. The cache refresh of a
+// write is a DB read followed by a cache write, so a writer which read before an answer can write the cache after it.
+// The processing of a ringing event calls this once it has written the call. A failure ends it and is only logged:
+// the DB is already written and the caller goes on.
+func (h *handler) CallSettleCache(ctx context.Context, id uuid.UUID) {
+	var cached call.Status
+	for i := 0; i < cacheSettleReads; i++ {
+		res, err := h.callGetFromDB(ctx, id)
+		if err != nil {
+			logrus.WithField("func", "CallSettleCache").Warnf("Could not get the call. call_id: %s, err: %v", id, err)
+			return
+		}
+		if i > 0 && res.Status == cached {
+			return
+		}
+		if errSet := h.callSetToCache(ctx, res); errSet != nil {
+			logrus.WithField("func", "CallSettleCache").Warnf("Could not set the call to the cache. call_id: %s, err: %v", id, errSet)
+			return
+		}
+		cached = res.Status
+	}
+}
+
 // CallSetStatus sets the call status without update the timestamp for status
 func (h *handler) CallSetStatus(ctx context.Context, id uuid.UUID, status call.Status) error {
 	return h.CallUpdate(ctx, id, map[call.Field]any{

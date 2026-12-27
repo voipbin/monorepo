@@ -147,8 +147,8 @@ func Test_ARIChannelStateChangeStatusProgressing(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CallGetByChannelID(gomock.Any(), tt.channel.ID).Return(tt.call, nil)
-			mockDB.EXPECT().CallSetStatusProgressing(gomock.Any(), tt.call.ID)
-			mockDB.EXPECT().CallGet(gomock.Any(), tt.call.ID).Return(tt.responseCall, nil)
+			mockDB.EXPECT().CallSetStatusProgressingIfUnanswered(gomock.Any(), tt.call.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(gomock.Any(), tt.call.ID).Return(tt.responseCall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.responseCall.CustomerID, call.EventTypeCallProgressing, tt.responseCall)
 			if tt.call.Direction != call.DirectionIncoming {
 				// rtp_debug is now read from call metadata; no CustomerV1CustomerGet expected.
@@ -428,8 +428,8 @@ func Test_ARIChannelStateChangeStatusRinging(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().CallGetByChannelID(ctx, tt.channel.ID).Return(tt.responseCall1, nil)
-			mockDB.EXPECT().CallSetStatusRinging(ctx, tt.responseCall1.ID)
-			mockDB.EXPECT().CallGet(ctx, tt.responseCall1.ID).Return(tt.responseCall2, nil)
+			mockDB.EXPECT().CallSetStatusRingingIfDialing(ctx, tt.responseCall1.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(ctx, tt.responseCall1.ID).Return(tt.responseCall2, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.responseCall2.CustomerID, call.EventTypeCallRinging, tt.responseCall2)
 
 			if err := h.ARIChannelStateChange(ctx, tt.channel); err != nil {

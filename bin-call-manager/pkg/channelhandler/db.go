@@ -297,7 +297,8 @@ func (h *channelHandler) UpdateState(ctx context.Context, id string, state ari.C
 		return nil, err
 	}
 
-	res, err := h.db.ChannelGet(ctx, id)
+	// read from the DB: the cache can hold the row of a concurrently processed event.
+	res, err := h.db.ChannelGetFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get updated channel info. channel_id: %s, err: %v", id, err)
 		return nil, err
@@ -549,7 +550,7 @@ func (h *channelHandler) UpdateSIPInfoByChannelVariable(ctx context.Context, cn 
 		return nil, errors.Wrap(errSet, "could not set channel's sip_call_id")
 	}
 
-	res, err := h.db.ChannelGet(ctx, cn.ID)
+	res, err := h.db.ChannelGetFromDB(ctx, cn.ID)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not get channel info after setting sip_call_id. channel_id: %s", cn.ID)
 	}
