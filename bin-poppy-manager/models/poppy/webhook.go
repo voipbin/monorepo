@@ -28,7 +28,9 @@ type WebhookMessage struct {
 
 	BlockedClientIDs []string `json:"blocked_client_ids"`
 
-	SignInEnabled        bool    `json:"sign_in_enabled"`
+	SignInEnabled        bool    `json:"sign_in_enabled"` // true when a sign-in method is on
+	SignInPhoneEnabled   bool    `json:"sign_in_phone_enabled"`
+	SignInEmailEnabled   bool    `json:"sign_in_email_enabled"`
 	SignInSourceNumber   string  `json:"sign_in_source_number"`
 	SignInScopes         []Scope `json:"sign_in_scopes"`
 	SignInDailySendLimit int     `json:"sign_in_daily_send_limit"`
@@ -68,7 +70,9 @@ func (h *Poppy) ConvertWebhookMessage() *WebhookMessage {
 
 		BlockedClientIDs: blocked,
 
-		SignInEnabled:        h.SignInEnabled,
+		SignInEnabled:        h.SignInOn(),
+		SignInPhoneEnabled:   h.SignInEnabled,
+		SignInEmailEnabled:   h.SignInEmailEnabled,
 		SignInSourceNumber:   h.SignInSourceNumber,
 		SignInScopes:         scopes,
 		SignInDailySendLimit: h.SignInDailySendLimit,

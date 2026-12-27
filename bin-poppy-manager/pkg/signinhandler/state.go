@@ -39,16 +39,41 @@ func checkClient(p *poppy.Poppy, clientID string) error {
 	return nil
 }
 
-// checkNewSignIn is the rule of a new sign-in: the client is allowed and sign-in is on.
+// checkNewSignIn is the rule of a new sign-in: the client is allowed and a sign-in method is on.
 func checkNewSignIn(p *poppy.Poppy, clientID string) error {
 	if err := checkClient(p, clientID); err != nil {
 		return err
 	}
-	if !p.SignInEnabled {
+	if !p.SignInOn() {
 		return errPrecondition(reasonSignInDisabled, "Sign-in is off.")
 	}
 
 	return nil
+}
+
+// checkAccountMethod refuses an account whose method is off. An account that is not exactly one of a
+// phone number and an email address has no method and is refused too.
+func checkAccountMethod(p *poppy.Poppy, phoneNumber string, email string) error {
+	method, ok := poppy.MethodOfAccount(phoneNumber, email)
+	if !ok || !p.MethodEnabled(method) {
+		return errPrecondition(reasonSignInDisabled, "Sign-in is off.")
+	}
+
+	return nil
+}
+
+// isAccount tells whether the values are one proven account: a phone number or an email address in its
+// canonical form, and not both.
+func isAccount(phoneNumber string, email string) bool {
+	method, ok := poppy.MethodOfAccount(phoneNumber, email)
+	switch {
+	case !ok:
+		return false
+	case method == poppy.SignInMethodEmail:
+		return poppy.IsSignInEmail(email)
+	default:
+		return poppy.IsPhoneNumber(phoneNumber)
+	}
 }
 
 // signer returns the signer of the configuration. It is checked before anything is consumed, so a

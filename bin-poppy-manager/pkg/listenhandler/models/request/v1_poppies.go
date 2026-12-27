@@ -19,6 +19,11 @@ type V1DataPoppiesPost struct {
 
 	SessionFlowID uuid.UUID `json:"session_flow_id,omitempty"`
 	MessageFlowID uuid.UUID `json:"message_flow_id,omitempty"`
+
+	SignInEnabled      *bool   `json:"sign_in_enabled,omitempty"`
+	SignInPhoneEnabled *bool   `json:"sign_in_phone_enabled,omitempty"`
+	SignInEmailEnabled *bool   `json:"sign_in_email_enabled,omitempty"`
+	SignInSourceNumber *string `json:"sign_in_source_number,omitempty"`
 }
 
 // V1DataPoppiesIDGet is
@@ -51,6 +56,8 @@ type V1DataPoppiesIDPut struct {
 
 	// sign-in settings: nil keeps the stored value; an empty string or list clears.
 	SignInEnabled        *bool          `json:"sign_in_enabled,omitempty"`
+	SignInPhoneEnabled   *bool          `json:"sign_in_phone_enabled,omitempty"`
+	SignInEmailEnabled   *bool          `json:"sign_in_email_enabled,omitempty"`
 	SignInSourceNumber   *string        `json:"sign_in_source_number,omitempty"`
 	SignInScopes         *[]poppy.Scope `json:"sign_in_scopes,omitempty"`
 	SignInDailySendLimit *int           `json:"sign_in_daily_send_limit,omitempty"`

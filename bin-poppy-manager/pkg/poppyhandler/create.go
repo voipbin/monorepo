@@ -21,6 +21,7 @@ func (h *poppyHandler) Create(
 	domains []string,
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
+	signIn poppy.SignInChange,
 ) (*poppy.Poppy, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "Create",
@@ -49,7 +50,29 @@ func (h *poppyHandler) Create(
 		return nil, invalidArgument(reasonDomainsInvalid, "Each domain must be a host name without scheme, port or path, and at most 10 domains are allowed.")
 	}
 
+	// only the switches and the source number are taken at creation
+	phone, email, err := poppy.ResolveSignIn(false, false, signIn, true)
+	if err != nil {
+		return nil, invalidArgument(reasonSignInMethodConflict, "The sign-in settings contradict each other.")
+	}
+	number := ""
+	if signIn.SourceNumber != nil {
+		number = *signIn.SourceNumber
+	}
+	if number != "" && !poppy.IsPhoneNumber(number) {
+		return nil, invalidArgument(reasonSignInSourceInvalid, "The sign-in source number must be an E.164 phone number.")
+	}
+	if phone && number == "" {
+		return nil, invalidArgument(reasonSignInSourceRequired, "Sign-in needs a source number.")
+	}
+
 	id := h.utilHandler.UUIDCreate()
+	// the key is prepared first, so a refused request leaves no configuration behind
+	if phone || email {
+		if errKey := h.ensureSigningKey(ctx, id); errKey != nil {
+			return nil, errKey
+		}
+	}
 	p := &poppy.Poppy{
 		Identity: commonidentity.Identity{
 			ID:         id,
@@ -71,6 +94,9 @@ func (h *poppyHandler) Create(
 
 		BlockedClientIDs: []string{},
 
+		SignInEnabled:        phone,
+		SignInEmailEnabled:   email,
+		SignInSourceNumber:   number,
 		SignInScopes:         []poppy.Scope{},
 		SignInDailySendLimit: poppy.DefaultSignInDailyLimit,
 	}

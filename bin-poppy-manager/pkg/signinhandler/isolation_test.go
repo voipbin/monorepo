@@ -43,9 +43,9 @@ func Test_isolation(t *testing.T) {
 	}
 	_, err = b.signin.DeviceCodeLookup(ctx, b.poppy.ID, d.UserCode)
 	checkReason(t, err, "POPPY_USER_CODE_NOT_FOUND")
-	_, err = b.signin.DeviceCodeApprove(ctx, b.poppy.ID, d.UserCode, testPhone, []string{"orders.read"})
+	_, err = b.signin.DeviceCodeApprove(ctx, b.poppy.ID, d.UserCode, testPhone, "", []string{"orders.read"})
 	checkReason(t, err, "POPPY_USER_CODE_NOT_FOUND")
-	if _, err := a.signin.DeviceCodeApprove(ctx, a.poppy.ID, d.UserCode, testPhone, []string{"orders.read"}); err != nil {
+	if _, err := a.signin.DeviceCodeApprove(ctx, a.poppy.ID, d.UserCode, testPhone, "", []string{"orders.read"}); err != nil {
 		t.Fatalf("could not approve. err: %v", err)
 	}
 	_, err = b.signin.DeviceCodePoll(ctx, b.poppy.ID, d.DeviceCode, testClient)
@@ -66,7 +66,7 @@ func Test_approveRefused(t *testing.T) {
 		t.Fatalf("could not create. err: %v", err)
 	}
 	approve := func() error {
-		_, err := f.signin.DeviceCodeApprove(ctx, f.poppy.ID, d.UserCode, testPhone, []string{"orders.read"})
+		_, err := f.signin.DeviceCodeApprove(ctx, f.poppy.ID, d.UserCode, testPhone, "", []string{"orders.read"})
 		return err
 	}
 

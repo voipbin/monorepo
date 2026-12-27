@@ -24,6 +24,7 @@ create table poppy_poppies(
   sign_in_source_number    varchar(32),
   sign_in_scopes           json,
   sign_in_daily_send_limit int,
+  sign_in_email_enabled    tinyint(1) not null default 0,
 
   tm_create             datetime(6),
   tm_update             datetime(6),

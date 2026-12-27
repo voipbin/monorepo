@@ -16,6 +16,7 @@ create table poppy_grants(
   poppy_id binary(16),
   client_id varchar(512),
   phone_number varchar(32),
+  email varchar(255) not null default '',
   scopes json,
   tm_create datetime(6),
   tm_update datetime(6),

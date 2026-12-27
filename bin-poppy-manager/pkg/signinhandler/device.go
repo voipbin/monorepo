@@ -114,9 +114,9 @@ func (h *signinHandler) DeviceCodeLookup(ctx context.Context, poppyID uuid.UUID,
 }
 
 // DeviceCodeApprove approves the request of the user code.
-func (h *signinHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, scopes []string) (*signin.DeviceRequest, error) {
-	if !poppy.IsPhoneNumber(phoneNumber) {
-		return nil, errInvalidRequest("The phone number is invalid.")
+func (h *signinHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, email string, scopes []string) (*signin.DeviceRequest, error) {
+	if !isAccount(phoneNumber, email) {
+		return nil, errInvalidRequest("The account is invalid.")
 	}
 
 	dc, p, err := h.userRequest(ctx, poppyID, userCode)
@@ -127,6 +127,9 @@ func (h *signinHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID
 		return nil, errUserCodeNotFound()
 	}
 	if err := checkNewSignIn(p, dc.ClientID); err != nil {
+		return nil, err
+	}
+	if err := checkAccountMethod(p, phoneNumber, email); err != nil {
 		return nil, err
 	}
 	granted, ok := subset(scopes, effectiveScopes(p, dc.Scopes))
@@ -143,6 +146,7 @@ func (h *signinHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID
 		PoppyID:     p.ID,
 		ClientID:    dc.ClientID,
 		PhoneNumber: phoneNumber,
+		Email:       email,
 		Scopes:      granted,
 		TMExpire:    dc.TMExpire,
 	})
@@ -232,6 +236,9 @@ func (h *signinHandler) DeviceCodePoll(ctx context.Context, poppyID uuid.UUID, d
 		return nil, err
 	}
 	if err := checkNewSignIn(p, clientID); err != nil {
+		return nil, err
+	}
+	if err := checkAccountMethod(p, g.PhoneNumber, g.Email); err != nil {
 		return nil, err
 	}
 	scopes := effectiveScopes(p, g.Scopes)

@@ -65,6 +65,12 @@ func (h *listenHandler) processV1PoppiesPost(ctx context.Context, m *sock.Reques
 		req.Domains,
 		req.SessionFlowID,
 		req.MessageFlowID,
+		poppy.SignInChange{
+			Enabled:      req.SignInEnabled,
+			PhoneEnabled: req.SignInPhoneEnabled,
+			EmailEnabled: req.SignInEmailEnabled,
+			SourceNumber: req.SignInSourceNumber,
+		},
 	)
 	if err != nil {
 		log.Errorf("Could not create the poppy. err: %v", err)
@@ -195,6 +201,8 @@ func (h *listenHandler) processV1PoppiesIDPut(ctx context.Context, m *sock.Reque
 		req.BlockedClientIDs,
 		poppy.SignInChange{
 			Enabled:        req.SignInEnabled,
+			PhoneEnabled:   req.SignInPhoneEnabled,
+			EmailEnabled:   req.SignInEmailEnabled,
 			SourceNumber:   req.SignInSourceNumber,
 			Scopes:         req.SignInScopes,
 			DailySendLimit: req.SignInDailySendLimit,

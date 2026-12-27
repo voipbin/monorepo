@@ -44,18 +44,18 @@ func (m *MockPoppyHandler) EXPECT() *MockPoppyHandlerMockRecorder {
 }
 
 // Create mocks base method.
-func (m *MockPoppyHandler) Create(ctx context.Context, customerID uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID) (*poppy.Poppy, error) {
+func (m *MockPoppyHandler) Create(ctx context.Context, customerID uuid.UUID, name, organizationName, agentDescription string, domains []string, sessionFlowID, messageFlowID uuid.UUID, signIn poppy.SignInChange) (*poppy.Poppy, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Create", ctx, customerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	ret := m.ctrl.Call(m, "Create", ctx, customerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, signIn)
 	ret0, _ := ret[0].(*poppy.Poppy)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Create indicates an expected call of Create.
-func (mr *MockPoppyHandlerMockRecorder) Create(ctx, customerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID any) *gomock.Call {
+func (mr *MockPoppyHandlerMockRecorder) Create(ctx, customerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, signIn any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockPoppyHandler)(nil).Create), ctx, customerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockPoppyHandler)(nil).Create), ctx, customerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, signIn)
 }
 
 // Delete mocks base method.

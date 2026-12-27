@@ -80,7 +80,8 @@ type Grant struct {
 
 	PoppyID     uuid.UUID  `json:"poppy_id" db:"poppy_id,uuid"`
 	ClientID    string     `json:"client_id" db:"client_id"`
-	PhoneNumber string     `json:"phone_number" db:"phone_number"`
+	PhoneNumber string     `json:"phone_number" db:"phone_number"` // empty for an email sign-in
+	Email       string     `json:"email" db:"email"`               // empty for a phone sign-in
 	Scopes      []string   `json:"scopes" db:"scopes,json"`
 	TMCreate    *time.Time `json:"tm_create,omitempty" db:"tm_create"`
 	TMUpdate    *time.Time `json:"tm_update,omitempty" db:"tm_update"`

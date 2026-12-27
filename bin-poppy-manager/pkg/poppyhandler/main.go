@@ -26,7 +26,8 @@ const (
 
 // PoppyHandler interface
 type PoppyHandler interface {
-	// Create creates a new poppy configuration. It starts active, with an unverified domain status.
+	// Create creates a new poppy configuration. It starts active, with an unverified domain status. Of
+	// signIn only the switches and the source number are taken.
 	Create(
 		ctx context.Context,
 		customerID uuid.UUID,
@@ -36,6 +37,7 @@ type PoppyHandler interface {
 		domains []string,
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
+		signIn poppy.SignInChange,
 	) (*poppy.Poppy, error)
 
 	// Get returns the poppy of the customer. A poppy of another customer or a deleted one is not found.
