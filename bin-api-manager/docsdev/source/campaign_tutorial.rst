@@ -122,7 +122,7 @@ Example
             {
                 "type": "talk",
                 "option": {
-                    "text": "Hello. This is outbound campaign's test calling. Please wait until the agent answer the call. Thank you.",
+                    "text": "Hello. This is a test call from an outbound campaign. Please wait until the agent answers the call. Thank you.",
                     "language": "en-US"
                 }
             }
@@ -146,7 +146,7 @@ Example
             {
                 "type": "talk",
                 "option": {
-                    "text": "Hello. This is outbound campaign's test calling. Please wait until the agent answer the call. Thank you.",
+                    "text": "Hello. This is a test call from an outbound campaign. Please wait until the agent answers the call. Thank you.",
                     "language": "en-US"
                 }
             }
