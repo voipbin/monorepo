@@ -51,3 +51,23 @@ func (h *handler) VerificationFail(ctx context.Context, conversationID uuid.UUID
 func (h *handler) VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
 	return h.cache.VerificationFailureGet(ctx, conversationID)
 }
+
+// VerificationEmailAttempt checks the input of the visitor for email_verification.
+func (h *handler) VerificationEmailAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.EmailVerified, error) {
+	return h.cache.VerificationEmailAttempt(ctx, conversationID, code, limit, now)
+}
+
+// VerificationEmailProgressGet returns the stored state of the email verification of the conversation.
+func (h *handler) VerificationEmailProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.EmailProgress, error) {
+	return h.cache.VerificationEmailProgressGet(ctx, conversationID, now)
+}
+
+// VerificationEmailFail records the failure of email_verification.
+func (h *handler) VerificationEmailFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	return h.cache.VerificationEmailFail(ctx, conversationID, reason, dropState)
+}
+
+// VerificationEmailFailureGet returns the reason of the failure of the email verification, or an empty string.
+func (h *handler) VerificationEmailFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
+	return h.cache.VerificationEmailFailureGet(ctx, conversationID)
+}

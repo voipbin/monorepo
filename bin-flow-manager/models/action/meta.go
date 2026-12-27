@@ -101,7 +101,9 @@ var MetaByType = map[Type]Meta{
 	TypeDigitsReceive:             {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeDigitsSend:                {Exposure: ExposureCore, Flow: FlowKindContinue},
 	TypeEcho:                      {Exposure: ExposureInternal, Flow: FlowKindContinue},  // internal/test use
+	TypeEmailCollect:              {Exposure: ExposureCore, Flow: FlowKindContinue},      // no cost, no external effect; only reads the visitor message and sends a chat prompt
 	TypeEmailSend:                 {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // structurally excluded (nested []Attachment); Meta value still declared
+	TypeEmailVerification:         {Exposure: ExposureSensitive, Flow: FlowKindContinue}, // sends an email (cost, external effect)
 	TypeExternalMediaStart:        {Exposure: ExposureInternal, Flow: FlowKindContinue},
 	TypeExternalMediaStop:         {Exposure: ExposureInternal, Flow: FlowKindContinue},
 	TypeFetch:                     {Exposure: ExposureInternal, Flow: FlowKindContinue}, // fetches actions from an arbitrary URL with a plain http.Client (pkg/actionhandler ActionFetchGet): no SSRF guard, so the builder does not place it (VOIP-1573 OQ8). Revisit when the executor validates the URL

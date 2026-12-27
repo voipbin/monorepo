@@ -321,6 +321,66 @@ func (mr *MockDBHandlerMockRecorder) VerificationCancel(ctx, p, refund any) *gom
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationCancel", reflect.TypeOf((*MockDBHandler)(nil).VerificationCancel), ctx, p, refund)
 }
 
+// VerificationEmailAttempt mocks base method.
+func (m *MockDBHandler) VerificationEmailAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.EmailVerified, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationEmailAttempt", ctx, conversationID, code, limit, now)
+	ret0, _ := ret[0].(*verification.EmailVerified)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationEmailAttempt indicates an expected call of VerificationEmailAttempt.
+func (mr *MockDBHandlerMockRecorder) VerificationEmailAttempt(ctx, conversationID, code, limit, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationEmailAttempt", reflect.TypeOf((*MockDBHandler)(nil).VerificationEmailAttempt), ctx, conversationID, code, limit, now)
+}
+
+// VerificationEmailFail mocks base method.
+func (m *MockDBHandler) VerificationEmailFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationEmailFail", ctx, conversationID, reason, dropState)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationEmailFail indicates an expected call of VerificationEmailFail.
+func (mr *MockDBHandlerMockRecorder) VerificationEmailFail(ctx, conversationID, reason, dropState any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationEmailFail", reflect.TypeOf((*MockDBHandler)(nil).VerificationEmailFail), ctx, conversationID, reason, dropState)
+}
+
+// VerificationEmailFailureGet mocks base method.
+func (m *MockDBHandler) VerificationEmailFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationEmailFailureGet", ctx, conversationID)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationEmailFailureGet indicates an expected call of VerificationEmailFailureGet.
+func (mr *MockDBHandlerMockRecorder) VerificationEmailFailureGet(ctx, conversationID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationEmailFailureGet", reflect.TypeOf((*MockDBHandler)(nil).VerificationEmailFailureGet), ctx, conversationID)
+}
+
+// VerificationEmailProgressGet mocks base method.
+func (m *MockDBHandler) VerificationEmailProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.EmailProgress, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationEmailProgressGet", ctx, conversationID, now)
+	ret0, _ := ret[0].(*verification.EmailProgress)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationEmailProgressGet indicates an expected call of VerificationEmailProgressGet.
+func (mr *MockDBHandlerMockRecorder) VerificationEmailProgressGet(ctx, conversationID, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationEmailProgressGet", reflect.TypeOf((*MockDBHandler)(nil).VerificationEmailProgressGet), ctx, conversationID, now)
+}
+
 // VerificationFail mocks base method.
 func (m *MockDBHandler) VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
 	m.ctrl.T.Helper()

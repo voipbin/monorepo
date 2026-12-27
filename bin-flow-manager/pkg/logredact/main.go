@@ -21,6 +21,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/sirupsen/logrus"
+
+	"monorepo/bin-flow-manager/models/verification"
 )
 
 // Redacted is the text that replaces a value.
@@ -32,19 +34,25 @@ const (
 	keyCollectPhone      = "voipbin.collect.phone_number"
 	keyPoppyPhoneNumber  = "voipbin.poppy.phone_number"
 	keyPoppyHistory      = "voipbin.poppy.history"
+	keyVerifyEmail       = "verify.email"
+	keyCollectEmail      = "voipbin.collect.email"
 
 	typeSMSCodeIssue    = "sms_code_issue"
 	typeSMSCodeVerify   = "sms_code_verify"
 	typeSMSVerification = "sms_verification"
+	typeEmailVerify     = "email_verification"
 
 	optionPhoneNumber = "phone_number"
 	optionCode        = "code"
 	optionMessage     = "message"
+	optionEmail       = "email"
+	optionSubject     = "subject"
 
 	registryTTL     = 2 * time.Hour
 	registryMaxSize = 4096
 	minLiteralLen   = 4  // the shortest code (4 digits). It is also the length of the prefix that the scan looks up
 	maxLiteralLen   = 64 // a value longer than a phone number or a code is not one of them
+	maxEmailLen     = verification.EmailAddressMaxLength
 
 	maxLongLiteralLen = 16 << 10 // the limit of the history in RegisterSensitive, above the size of a Poppy history
 )
@@ -56,6 +64,7 @@ var (
 	regexPhoneShape = regexp.MustCompile(`^\s*\+?[\d\s\-().]{7,24}\s*$`)
 	regexCodeShape  = regexp.MustCompile(`^\s*\d{4,8}\s*$`)
 	regexDigit      = regexp.MustCompile(`\d`)
+	regexEmail      = regexp.MustCompile(verification.EmailPattern)
 )
 
 // markers are the texts that a value must have to be changed by the structural rules.
@@ -68,6 +77,9 @@ var markers = [][]byte{
 	[]byte(typeSMSCodeIssue),
 	[]byte(typeSMSCodeVerify),
 	[]byte(typeSMSVerification),
+	[]byte(keyVerifyEmail),
+	[]byte(keyCollectEmail),
+	[]byte(typeEmailVerify),
 }
 
 var (
@@ -93,6 +105,16 @@ func Register(values ...string) {
 	register(maxLiteralLen, values)
 }
 
+// RegisterEmail is Register for email addresses, which can be longer than a phone number or a code. A value that
+// does not look like it holds an address is ignored.
+func RegisterEmail(values ...string) {
+	for _, v := range values {
+		if strings.Contains(v, "@") {
+			register(maxEmailLen, []string{v})
+		}
+	}
+}
+
 // RegisterSensitive is Register for the value of the variable with the key. It registers the values
 // of the Poppy sign-in, which are written and substituted as variables, and ignores any other key.
 func RegisterSensitive(key, value string) {
@@ -101,6 +123,8 @@ func RegisterSensitive(key, value string) {
 		register(maxLiteralLen, []string{value})
 	case keyPoppyHistory:
 		register(maxLongLiteralLen, []string{value})
+	case keyVerifyEmail, keyCollectEmail:
+		RegisterEmail(value)
 	}
 }
 
@@ -364,11 +388,18 @@ func walk(node any, snap *snapshot) (any, bool) {
 		}
 
 		isSMSCodeAction := false
-		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify || typ == typeSMSVerification) {
+		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify || typ == typeSMSVerification || typ == typeEmailVerify) {
 			isSMSCodeAction = true
 		}
 
 		for k, elem := range t {
+			// an address inside the text of the visitor is removed wherever it is, also next to other text.
+			if s, ok := elem.(string); ok && k == keyMessageText && regexEmail.MatchString(s) {
+				t[k] = regexEmail.ReplaceAllString(s, Redacted)
+				changed = true
+				continue
+			}
+
 			if s, ok := elem.(string); ok && shouldMaskKey(k, s) {
 				t[k] = Redacted
 				changed = true
@@ -406,7 +437,8 @@ func maskOption(elem any) bool {
 
 	changed := false
 	for key, val := range opt {
-		if key == optionMessage {
+		// the subject of email_verification is a text of the customer like the message.
+		if key == optionMessage || key == optionSubject {
 			if v, ok := val.(string); ok && v != "" && v != Redacted {
 				opt[key] = Redacted
 				changed = true
@@ -414,7 +446,7 @@ func maskOption(elem any) bool {
 			continue
 		}
 
-		if key != optionPhoneNumber && key != optionCode {
+		if key != optionPhoneNumber && key != optionCode && key != optionEmail {
 			continue
 		}
 
@@ -444,7 +476,7 @@ func shouldMaskKey(key, val string) bool {
 	}
 
 	switch key {
-	case keyVerifyPhoneNumber, keyCollectPhone:
+	case keyVerifyPhoneNumber, keyCollectPhone, keyVerifyEmail, keyCollectEmail:
 		return true
 	case keyMessageText:
 		if regexCodeShape.MatchString(val) {

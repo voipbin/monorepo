@@ -8,6 +8,7 @@ import (
 	"monorepo/bin-common-handler/pkg/sockhandler"
 	ememail "monorepo/bin-email-manager/models/email"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/gofrs/uuid"
@@ -310,5 +311,43 @@ func Test_EmailV1EmailDelete(t *testing.T) {
 				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectRes, res)
 			}
 		})
+	}
+}
+
+func Test_EmailV1EmailSendRedacted(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	h := requestHandler{sock: mockSock}
+	customerID := uuid.FromStringOrNil("11111111-0000-11f0-8000-000000000001")
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.email-manager.request", gomock.Any()).DoAndReturn(
+		func(_ context.Context, _ string, req *sock.Request) (*sock.Response, error) {
+			if req.URI != "/v1/emails/redacted" || req.Method != sock.RequestMethodPost || !strings.Contains(string(req.Data), `"content":"body"`) {
+				t.Errorf("Wrong match. got: %s %s %s", req.Method, req.URI, req.Data)
+			}
+			return &sock.Response{StatusCode: 200, DataType: "application/json", Data: []byte(`{"subject":"[redacted]"}`)}, nil
+		})
+
+	res, err := h.EmailV1EmailSendRedacted(context.Background(), customerID, uuid.Nil, []address.Address{{Type: address.TypeEmail, Target: "a@example.com"}}, "subject", "body")
+	if err != nil || res.Subject != ememail.SubjectRedacted {
+		t.Errorf("Wrong match. got: %+v, %v", res, err)
+	}
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), gomock.Any(), gomock.Any()).Return(&sock.Response{StatusCode: 404}, nil)
+	if _, err := h.EmailV1EmailSendRedacted(context.Background(), customerID, uuid.Nil, nil, "s", "c"); err == nil {
+		t.Errorf("Wrong match. expect: error")
+	}
+}
+
+func Test_EmailV1EmailSendRedacted_publishError(t *testing.T) {
+	mc := gomock.NewController(t)
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	h := requestHandler{sock: mockSock}
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, context.DeadlineExceeded)
+	if _, err := h.EmailV1EmailSendRedacted(context.Background(), uuid.Nil, uuid.Nil, nil, "s", "c"); err == nil {
+		t.Errorf("Wrong match. expect: error")
 	}
 }

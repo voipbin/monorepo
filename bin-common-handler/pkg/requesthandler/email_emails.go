@@ -77,6 +77,46 @@ func (r *requestHandler) EmailV1EmailSend(
 	return &res, nil
 }
 
+// EmailV1EmailSendRedacted sends an email like EmailV1EmailSend, but email-manager stores, publishes and returns a
+// placeholder instead of the subject and the content. It uses its own route, so an email-manager that does not know
+// it answers 404 and never stores the text. The caller must not send the same text again through EmailV1EmailSend
+// when the call fails.
+func (r *requestHandler) EmailV1EmailSendRedacted(
+	ctx context.Context,
+	customerID uuid.UUID,
+	activeflowID uuid.UUID,
+	destinations []address.Address,
+	subject string,
+	content string,
+) (*ememail.Email, error) {
+	uri := "/v1/emails/redacted"
+
+	reqData := emrequest.V1DataEmailsPost{
+		CustomerID:   customerID,
+		ActiveflowID: activeflowID,
+		Destinations: destinations,
+		Subject:      subject,
+		Content:      content,
+	}
+
+	m, err := json.Marshal(reqData)
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestEmail(ctx, uri, sock.RequestMethodPost, "email/emails/redacted", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res ememail.Email
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
 // EmailV1EmailGet sends a request to email-manager
 // to getting a detail email info.
 // it returns detail email info if it succeed.

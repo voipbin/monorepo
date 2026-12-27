@@ -123,7 +123,7 @@ func (h *engineSendgrid) Send(ctx context.Context, m *email.Email) (string, erro
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		log.WithFields(logrus.Fields{
 			"status_code":   resp.StatusCode,
-			"response_body": resp.Body,
+			"response_body": scrubContent(scrubAddresses(resp.Body, m), m),
 		}).Errorf("Unexpected response status code.")
 		return "", errors.Errorf("unexpected response status code: %d", resp.StatusCode)
 	}
@@ -131,7 +131,7 @@ func (h *engineSendgrid) Send(ctx context.Context, m *email.Email) (string, erro
 	if resp.Headers == nil {
 		log.WithFields(logrus.Fields{
 			"status_code":   resp.StatusCode,
-			"response_body": resp.Body,
+			"response_body": scrubContent(scrubAddresses(resp.Body, m), m),
 		}).Errorf("Response headers are nil, could not get message id from response headers.")
 		return "", errors.Errorf("response headers are nil, could not get message id from response headers")
 	}
@@ -139,9 +139,8 @@ func (h *engineSendgrid) Send(ctx context.Context, m *email.Email) (string, erro
 	messageIDs := resp.Headers["X-Message-Id"]
 	if len(messageIDs) == 0 {
 		log.WithFields(logrus.Fields{
-			"response_headers": resp.Headers,
-			"status_code":      resp.StatusCode,
-			"response_body":    resp.Body,
+			"status_code":   resp.StatusCode,
+			"response_body": scrubContent(scrubAddresses(resp.Body, m), m),
 		}).Errorf("Could not get message id from response headers.")
 		return "", errors.Errorf("could not get message id from response headers")
 	}

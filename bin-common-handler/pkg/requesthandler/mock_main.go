@@ -5295,6 +5295,21 @@ func (mr *MockRequestHandlerMockRecorder) EmailV1EmailSend(ctx, customerID, acti
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EmailV1EmailSend", reflect.TypeOf((*MockRequestHandler)(nil).EmailV1EmailSend), ctx, customerID, activeflowID, destinations, subject, content, attachments)
 }
 
+// EmailV1EmailSendRedacted mocks base method.
+func (m *MockRequestHandler) EmailV1EmailSendRedacted(ctx context.Context, customerID, activeflowID uuid.UUID, destinations []address.Address, subject, content string) (*email.Email, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "EmailV1EmailSendRedacted", ctx, customerID, activeflowID, destinations, subject, content)
+	ret0, _ := ret[0].(*email.Email)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// EmailV1EmailSendRedacted indicates an expected call of EmailV1EmailSendRedacted.
+func (mr *MockRequestHandlerMockRecorder) EmailV1EmailSendRedacted(ctx, customerID, activeflowID, destinations, subject, content any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EmailV1EmailSendRedacted", reflect.TypeOf((*MockRequestHandler)(nil).EmailV1EmailSendRedacted), ctx, customerID, activeflowID, destinations, subject, content)
+}
+
 // EmailV1Hooks mocks base method.
 func (m *MockRequestHandler) EmailV1Hooks(ctx context.Context, hm *hook.Hook) error {
 	m.ctrl.T.Helper()

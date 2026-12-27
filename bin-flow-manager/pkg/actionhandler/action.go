@@ -68,6 +68,22 @@ func (h *actionHandler) ValidateActions(actions []action.Action) error {
 					fmt.Sprintf("invalid option for verification_check action: %v", err),
 				)
 			}
+		case action.TypeEmailCollect:
+			if err := action.ValidateEmailCollect(a.Option); err != nil {
+				return cerrors.InvalidArgument(
+					commonoutline.ServiceNameFlowManager,
+					"INVALID_EMAIL_COLLECT_OPTION",
+					fmt.Sprintf("invalid option for email_collect action: %v", err),
+				)
+			}
+		case action.TypeEmailVerification:
+			if err := action.ValidateEmailVerification(a.Option, a.ID, true); err != nil {
+				return cerrors.InvalidArgument(
+					commonoutline.ServiceNameFlowManager,
+					"INVALID_EMAIL_VERIFICATION_OPTION",
+					fmt.Sprintf("invalid option for email_verification action: %v", err),
+				)
+			}
 		case action.TypePhoneNumberCollect:
 			if err := action.ValidatePhoneNumberCollect(a.Option); err != nil {
 				return cerrors.InvalidArgument(

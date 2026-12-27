@@ -20,8 +20,9 @@ import (
 // v1EmailsGet handles /v1/emails GET request
 func (h *listenHandler) v1EmailsGet(ctx context.Context, m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":    "v1EmailsGet",
-		"request": m,
+		"func":   "v1EmailsGet",
+		"method": m.Method,
+		"uri":    m.URI,
 	})
 
 	u, err := url.Parse(m.URI)
@@ -75,6 +76,33 @@ func (h *listenHandler) v1EmailsPost(ctx context.Context, m *sock.Request) (*soc
 	}
 
 	tmp, err := h.emailHandler.Create(ctx, req.CustomerID, req.ActiveflowID, req.Destinations, req.Subject, req.Content, req.Attachments)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not create email")
+	}
+
+	data, err := json.Marshal(tmp)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not marshal the res")
+	}
+
+	res := &sock.Response{
+		StatusCode: 200,
+		DataType:   "application/json",
+		Data:       data,
+	}
+
+	return res, nil
+}
+
+// v1EmailsRedactedPost handles /v1/emails/redacted POST request. The body carries the text that must not be kept or
+// logged, so neither the request nor the data is put into a log entry.
+func (h *listenHandler) v1EmailsRedactedPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	var req request.V1DataEmailsPost
+	if err := json.Unmarshal(m.Data, &req); err != nil || len(req.Attachments) > 0 {
+		return simpleResponse(400), nil //nolint:nilerr // a body that can not be read is a bad request; it is not returned as an error so that it is not logged
+	}
+
+	tmp, err := h.emailHandler.CreateRedacted(ctx, req.CustomerID, req.ActiveflowID, req.Destinations, req.Subject, req.Content)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not create email")
 	}

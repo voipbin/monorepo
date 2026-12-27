@@ -8,6 +8,12 @@ import (
 )
 
 func (h *emailHandler) Send(ctx context.Context, e *email.Email) {
+	h.send(ctx, e, false)
+}
+
+// send sends the email through the providers. redacted is true when the subject and the content of e must not reach
+// a log.
+func (h *emailHandler) send(ctx context.Context, e *email.Email, redacted bool) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":     "Send",
 		"email_id": e.ID,
@@ -28,7 +34,12 @@ func (h *emailHandler) Send(ctx context.Context, e *email.Email) {
 
 		providerReferenceID, err := p.handler(ctx, e)
 		if err != nil {
-			log.Errorf("Could not send email. Trying with next provider. err: %v", err)
+			// a provider answer can repeat what was sent to it.
+			text := scrubAddresses(err.Error(), e)
+			if redacted {
+				text = scrubContent(text, e)
+			}
+			log.Errorf("Could not send email. Trying with next provider. err: %s", text)
 			continue
 		}
 		log.Infof("Email successfully sent via provider. provider_name: %s, provider_reference_id: %s", p.name, providerReferenceID)

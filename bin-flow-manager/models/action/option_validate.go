@@ -142,9 +142,74 @@ func ValidatePhoneNumberCollect(option map[string]any) error {
 	return validatePrompts(option["prompts"], verification.PhoneNumberCollectPromptKeys)
 }
 
+// ValidateEmailCollect checks the option of email_collect.
+func ValidateEmailCollect(option map[string]any) error {
+	return validatePrompts(option["prompts"], verification.EmailCollectPromptKeys)
+}
+
+// ValidateEmailVerification checks the option of email_verification. requireEmail is true when the action is saved:
+// email is required then. It is false when a stored action is checked before it runs, because a run that checks a
+// code can have no address (the variable that the template reads is empty in a new run of the flow).
+func ValidateEmailVerification(option map[string]any, ownID uuid.UUID, requireEmail bool) error {
+	if requireEmail {
+		if err := validateEmailVerificationEmail(option["email"]); err != nil {
+			return err
+		}
+	}
+
+	if err := ValidateSMSCodeLength(option); err != nil {
+		return err
+	}
+
+	// the counts have the same ranges as the ones of sms_verification.
+	if err := validateSMSVerificationCounts(option); err != nil {
+		return err
+	}
+
+	for _, key := range []string{"email", "subject", "message"} {
+		if v, ok := option[key]; ok && v != nil {
+			if _, isString := v.(string); !isString {
+				return fmt.Errorf("%s is not a string", key)
+			}
+		}
+	}
+
+	if err := validatePrompts(option["prompts"], verification.EmailVerificationPromptKeys); err != nil {
+		return err
+	}
+
+	return validateSMSVerificationFailureTarget(option["failure_target_id"], ownID)
+}
+
+// validateEmailVerificationEmail checks email of a saved action. A template is checked when it runs, a literal must
+// be one plain address.
+func validateEmailVerificationEmail(v any) error {
+	str, isString := v.(string)
+	if !isString || strings.TrimSpace(str) == "" {
+		return fmt.Errorf("email is required")
+	}
+	if utf16Length(str) > verification.EmailOptionMaxLength {
+		return fmt.Errorf("email is too long")
+	}
+	if !strings.Contains(str, "${") {
+		if _, ok := verification.NormalizeEmail(str); !ok {
+			return fmt.Errorf("email is not one email address")
+		}
+	}
+
+	return nil
+}
+
 // ValidateVerificationCheck checks the option of verification_check. Both targets are required. ownID is the id of
 // the action (uuid.Nil when it has none yet).
 func ValidateVerificationCheck(option map[string]any, ownID uuid.UUID) error {
+	if v, ok := option["method"]; ok && v != nil {
+		method, isString := v.(string)
+		if !isString || (method != "" && verification.Method(method) != verification.MethodSMS && verification.Method(method) != verification.MethodEmail) {
+			return fmt.Errorf("method is not sms or email")
+		}
+	}
+
 	for _, name := range []string{"pending_target_id", "none_target_id"} {
 		if err := validateRequiredTarget(name, option[name], ownID); err != nil {
 			return err

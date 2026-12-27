@@ -47,6 +47,11 @@ var (
 	regV1Emails    = regexp.MustCompile("/v1/emails$")
 	regV1EmailsID  = regexp.MustCompile("/v1/emails/" + regUUID + "$")
 
+	regV1EmailsRedacted = regexp.MustCompile("/v1/emails/redacted$")
+
+	// regexAddress finds the email addresses that are removed from a logged error.
+	regexAddress = regexp.MustCompile(`[^\s<>()\[\],;:"'\\]+@[^\s<>()\[\],;:"'\\]+`)
+
 	// hooks
 	regV1Hooks = regexp.MustCompile(`/v1/hooks$`)
 )
@@ -124,9 +129,11 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 }
 
 func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) {
+	// only the method and the uri are logged: the body carries addresses and the text of the email.
 	log := logrus.WithFields(logrus.Fields{
-		"func":    "processRequest",
-		"request": m,
+		"func":   "processRequest",
+		"method": m.Method,
+		"uri":    m.URI,
 	})
 
 	ctx := context.Background()
@@ -153,6 +160,10 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		requestType = "/emails"
 		response, err = h.v1EmailsPost(ctx, m)
 
+	case regV1EmailsRedacted.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/emails/redacted"
+		response, err = h.v1EmailsRedactedPost(ctx, m)
+
 	// emails/<email-id>
 	case regV1EmailsID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
 		requestType = "/emails/<email-id>"
@@ -168,7 +179,7 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		requestType = "/v1/hooks"
 
 	default:
-		log.Errorf("Could not find corresponded request handler. data: %s", m.Data)
+		log.Errorf("Could not find corresponded request handler. data_size: %d", len(m.Data))
 		response = simpleResponse(404)
 		err = nil
 		requestType = "notfound"
@@ -177,7 +188,7 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	// default error handler — typed errors and ErrNotFound flow through
 	// errorResponse; other errors keep legacy 400.
 	if err != nil {
-		log.Errorf("Could not process the request correctly. err: %v", err)
+		log.Errorf("Could not process the request correctly. err: %s", regexAddress.ReplaceAllString(err.Error(), "[redacted]"))
 		var ve *cerrors.VoipbinError
 		switch {
 		case stderrors.As(err, &ve):

@@ -8,7 +8,7 @@
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Variable - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -776,7 +776,15 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.sender_note</span></code> (String): A note on how the sender number is shown at the destination.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">voipbin.collect.phone_number</span></code> (String): The phone number that <code class="docutils literal notranslate"><span class="pre">phone_number_collect</span></code> found in the message of the visitor, in E.164 format. It is set only in the run of that message and is an empty string in the next run. It is not written to the logs of the platform.</p></li>
 </ul>
-<p><code class="docutils literal notranslate"><span class="pre">verify.code</span></code> is not a variable. It is a placeholder that is used only inside the <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.</p>
+<p>These variables are about the email verification (<code class="docutils literal notranslate"><span class="pre">email_verification</span></code>, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-email-verification"><span class="std std-ref">Email verification</span></a>). They are separate from the variables above: <code class="docutils literal notranslate"><span class="pre">verify.state</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> are about the SMS verification only.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">pending</span></code> or <code class="docutils literal notranslate"><span class="pre">verified</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.email</span></code> (String): The verified email address. Only when <code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code> is <code class="docutils literal notranslate"><span class="pre">verified</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.email_expire_at</span></code> (String): When the code or the verified state expires, RFC 3339 in UTC.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.collect.email</span></code> (String): The address that <code class="docutils literal notranslate"><span class="pre">email_collect</span></code> found in the message of the visitor. It is set only in the run of that message.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">verify.result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> are also written by <code class="docutils literal notranslate"><span class="pre">email_verification</span></code>; <code class="docutils literal notranslate"><span class="pre">invalid_email</span></code> is a reason of it.</p>
+<p><code class="docutils literal notranslate"><span class="pre">verify.code</span></code> is not a variable. It is a placeholder that is used only inside the <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string. The <code class="docutils literal notranslate"><span class="pre">subject</span></code> and <code class="docutils literal notranslate"><span class="pre">message</span></code> of <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> use the same placeholder.</p>
 </section>
 <section id="poppy-sign-in">
 <span id="variable-poppy"></span><h2>Poppy sign-in<a class="headerlink" href="#poppy-sign-in" title="Link to this heading">¶</a></h2>

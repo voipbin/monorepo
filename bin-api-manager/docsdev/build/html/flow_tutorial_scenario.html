@@ -8,7 +8,7 @@
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Tutorial scenario - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -1376,6 +1376,98 @@ visitor: when do you open?         --&gt; main flow (the visitor is verified)
 </div>
 </section>
 </section>
+<section id="webchat-email-verification">
+<span id="flow-tutorial-scenario-webchat-email-verification"></span><h2>Webchat email verification<a class="headerlink" href="#webchat-email-verification" title="Link to this heading">¶</a></h2>
+<p>Learn that the visitor of a webchat can read an email address. The flow uses <a class="reference internal" href="flow_struct_action.html#flow-struct-action-verification-check"><span class="std std-ref">verification_check</span></a> with <code class="docutils literal notranslate"><span class="pre">method</span></code> <code class="docutils literal notranslate"><span class="pre">email</span></code>, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-email-collect"><span class="std std-ref">email_collect</span></a> and <a class="reference internal" href="flow_struct_action.html#flow-struct-action-email-verification"><span class="std std-ref">email_verification</span></a>. Attach it to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>verification_check   (method = email, next_id = main flow)
+    verified ------------------------------------------&gt; main flow
+    code waiting or failed (pending_target_id) --------&gt; email_verification
+    otherwise  (none_target_id) -----------------------&gt; email_collect
+email_collect
+    an address -&gt; voipbin.collect.email ---------------&gt; email_verification
+email_verification   (email = ${voipbin.collect.email}, next_id = main flow)
+main flow
+stop
+failure flow         (failure_target_id)
+</pre></div>
+</div>
+<p>Notes:</p>
+<ul class="simple">
+<li><p>Set <code class="docutils literal notranslate"><span class="pre">method</span></code> of <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> to <code class="docutils literal notranslate"><span class="pre">email</span></code>. Without it the check reads the SMS verification.</p></li>
+<li><p>A visitor who did not get the email sends the address again. By default the code can be sent one more time (<code class="docutils literal notranslate"><span class="pre">max_retries</span></code>).</p></li>
+<li><p>Keep the <code class="docutils literal notranslate"><span class="pre">stop</span></code> action after the main flow, so that a verified visitor does not run into the failure flow.</p></li>
+<li><p>Every sent code is a billed email. The subject and content of it are not stored in the email history.</p></li>
+</ul>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Webchat email verification (three actions)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Verifies the email address of a webchat visitor with three actions. verification_check with method email branches by the stored state, email_collect asks for and checks the address, and email_verification sends the code and checks it. Every visitor message runs the flow from the first action, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0001&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;verification_check&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0004&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;email&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;pending_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0003&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;none_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0002&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0002&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;email_collect&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;ask_email&quot;</span><span class="p">:</span> <span class="s2">&quot;Please enter your email address, for example name@example.com.&quot;</span>
+                <span class="p">}</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0003&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;email_verification&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0004&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;email&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.collect.email}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;subject&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop verification code&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 10 minutes.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span>
+                <span class="s2">&quot;max_attempts&quot;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span>
+                <span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+                <span class="s2">&quot;code_timeout&quot;</span><span class="p">:</span> <span class="mi">600</span><span class="p">,</span>
+                <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+                    <span class="s2">&quot;verified&quot;</span><span class="p">:</span> <span class="s2">&quot;Thank you. Your email address is verified.&quot;</span>
+                <span class="p">},</span>
+                <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0006&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0004&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Your email address $</span><span class="si">{verify.email}</span><span class="s2"> is verified in this chat. Your request can continue here.&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0005&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0006&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We could not verify your email address in this chat. Please contact our support team.&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0007&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+</section>
 </section>
 
         </article>
@@ -1445,6 +1537,7 @@ visitor: when do you open?         --&gt; main flow (the visitor is verified)
 <li><a class="reference internal" href="#webchat-phone-number-verification-by-three-actions">Webchat phone number verification by three actions</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#webchat-email-verification">Webchat email verification</a></li>
 </ul>
 </li>
 </ul>

@@ -92,7 +92,16 @@ These variables are for the flows that run in a conversation. See ``sms_code_iss
 
 * ``voipbin.collect.phone_number`` (String): The phone number that ``phone_number_collect`` found in the message of the visitor, in E.164 format. It is set only in the run of that message and is an empty string in the next run. It is not written to the logs of the platform.
 
-``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string.
+These variables are about the email verification (``email_verification``, :ref:`Email verification <flow-struct-action-email_verification>`). They are separate from the variables above: ``verify.state`` and ``verify.phone_number`` are about the SMS verification only.
+
+* ``verify.email_state`` (enum string): ``none``, ``pending`` or ``verified``.
+* ``verify.email`` (String): The verified email address. Only when ``verify.email_state`` is ``verified``.
+* ``verify.email_expire_at`` (String): When the code or the verified state expires, RFC 3339 in UTC.
+* ``voipbin.collect.email`` (String): The address that ``email_collect`` found in the message of the visitor. It is set only in the run of that message.
+
+``verify.result``, ``verify.remaining_attempts``, ``verify.issue_result`` and ``verify.issue_reason`` are also written by ``email_verification``; ``invalid_email`` is a reason of it.
+
+``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string. The ``subject`` and ``message`` of ``email_verification`` use the same placeholder.
 
 .. _variable-poppy:
 

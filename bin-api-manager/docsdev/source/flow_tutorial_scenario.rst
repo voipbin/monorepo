@@ -736,3 +736,99 @@ Notes:
             }
         ]
     }
+
+.. _flow-tutorial-scenario-webchat_email_verification:
+
+Webchat email verification
+++++++++++++++++++++++++++
+Learn that the visitor of a webchat can read an email address. The flow uses :ref:`verification_check <flow-struct-action-verification_check>` with ``method`` ``email``, :ref:`email_collect <flow-struct-action-email_collect>` and :ref:`email_verification <flow-struct-action-email_verification>`. Attach it to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order:
+
+.. code::
+
+    verification_check   (method = email, next_id = main flow)
+        verified ------------------------------------------> main flow
+        code waiting or failed (pending_target_id) --------> email_verification
+        otherwise  (none_target_id) -----------------------> email_collect
+    email_collect
+        an address -> voipbin.collect.email ---------------> email_verification
+    email_verification   (email = ${voipbin.collect.email}, next_id = main flow)
+    main flow
+    stop
+    failure flow         (failure_target_id)
+
+Notes:
+
+* Set ``method`` of ``verification_check`` to ``email``. Without it the check reads the SMS verification.
+* A visitor who did not get the email sends the address again. By default the code can be sent one more time (``max_retries``).
+* Keep the ``stop`` action after the main flow, so that a verified visitor does not run into the failure flow.
+* Every sent code is a billed email. The subject and content of it are not stored in the email history.
+
+.. code::
+
+    {
+        "name": "Webchat email verification (three actions)",
+        "detail": "Verifies the email address of a webchat visitor with three actions. verification_check with method email branches by the stored state, email_collect asks for and checks the address, and email_verification sends the code and checks it. Every visitor message runs the flow from the first action, so the layout matters: the verified visitors go to the main flow, the stop action after it keeps them out of the failure flow, and the failure flow follows it. Place the three actions first.",
+        "actions": [
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0001",
+                "type": "verification_check",
+                "next_id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0004",
+                "option": {
+                    "method": "email",
+                    "pending_target_id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0003",
+                    "none_target_id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0002"
+                }
+            },
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0002",
+                "type": "email_collect",
+                "option": {
+                    "prompts": {
+                        "ask_email": "Please enter your email address, for example name@example.com."
+                    }
+                }
+            },
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0003",
+                "type": "email_verification",
+                "next_id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0004",
+                "option": {
+                    "email": "${voipbin.collect.email}",
+                    "subject": "Example Shop verification code",
+                    "message": "Example Shop: your verification code is ${verify.code}. It expires in 10 minutes.",
+                    "code_length": 6,
+                    "max_attempts": 3,
+                    "max_retries": 1,
+                    "code_timeout": 600,
+                    "prompts": {
+                        "verified": "Thank you. Your email address is verified."
+                    },
+                    "failure_target_id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0006"
+                }
+            },
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0004",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Your email address ${verify.email} is verified in this chat. Your request can continue here."
+                }
+            },
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0005",
+                "type": "stop"
+            },
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0006",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "We could not verify your email address in this chat. Please contact our support team."
+                }
+            },
+            {
+                "id": "3f6c2a10-8e1d-4b7a-9c3e-0d5b7a1f0007",
+                "type": "stop"
+            }
+        ]
+    }

@@ -171,6 +171,22 @@ const (
 	// required media: none
 	TypeEmpty Type = "empty"
 
+	// TypeEmailCollect decides whether the message of the webchat visitor is one email address. A valid address is
+	// written to the variable voipbin.collect.email and the flow goes on; otherwise the visitor gets the prompt of the
+	// case and the run ends. It is for webchat conversations; in any other reference the run ends without a message,
+	// it is never skipped.
+	// conversation-manager
+	// required media: none
+	TypeEmailCollect Type = "email_collect"
+
+	// TypeEmailVerification sends a verification code by email for a webchat conversation and checks the code that the
+	// visitor enters in the next messages. It handles one step per visitor message. The result is written to the
+	// verify.* variables. In a reference that is not a webchat conversation it is closed with the reason
+	// not_supported, it is never skipped.
+	// email-manager
+	// required media: none
+	TypeEmailVerification Type = "email_verification"
+
 	// TypeExternalMediaStart starts the external media.
 	// call-manager
 	// required media: call
@@ -352,7 +368,9 @@ var TypeListAll []Type = []Type{
 	TypeDigitsReceive,
 	TypeDigitsSend,
 	TypeEcho,
+	TypeEmailCollect,
 	TypeEmailSend,
+	TypeEmailVerification,
 	TypeExternalMediaStart,
 	TypeExternalMediaStop,
 	TypeFetch,
@@ -415,7 +433,9 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeDigitsReceive:             {MediaTypeRealTimeCommunication},
 	TypeDigitsSend:                {MediaTypeRealTimeCommunication},
 	TypeEcho:                      {MediaTypeRealTimeCommunication},
+	TypeEmailCollect:              {MediaTypeNone}, // the handler closes it in another reference; it is never skipped
 	TypeEmailSend:                 {MediaTypeNone},
+	TypeEmailVerification:         {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler closes it
 	TypeEmpty:                     {MediaTypeNone},
 	TypeExternalMediaStart:        {MediaTypeRealTimeCommunication},
 	TypeExternalMediaStop:         {MediaTypeRealTimeCommunication},
