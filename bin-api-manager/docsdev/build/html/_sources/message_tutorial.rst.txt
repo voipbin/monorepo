@@ -9,8 +9,10 @@ Prerequisites
 Before sending messages, you need:
 
 * An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
-* Optionally, a source phone number in E.164 format (e.g., ``+15551234567``). When given, it must be a number you own; obtain your numbers via ``GET /numbers``. When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config); if the account has none, the request fails with ``SOURCE_REQUIRED``.
+* Optionally, a source phone number in E.164 format (e.g., ``+15551234567``). When given, it must be a normal number you own; list your numbers via ``GET /numbers``. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config); if the account has none, the request fails with ``SOURCE_REQUIRED``.
 * A destination phone number in E.164 format (e.g., ``+15559876543``). The country of every destination must be in the ``destination_whitelist`` of the outbound config (``PUT /outbound_config``); otherwise the request fails with ``DESTINATION_NOT_WHITELISTED`` (HTTP 403) and nothing is sent.
+* A verified customer identity. Unverified accounts cannot send messages.
+* Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 .. note:: **AI Implementation Hint**
 

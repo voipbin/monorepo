@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
-<li><p><strong>Cost:</strong> Chargeable (per message and recipient; a text longer than one segment is an MMS)</p></li>
+<li><p><strong>Cost:</strong> Chargeable (per message and recipient; a text longer than one segment is an MMS). voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/messages</span></code> returns immediately with target status <code class="docutils literal notranslate"><span class="pre">queued</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/messages/{id}</span></code> or use webhooks to track delivery status changes.</p></li>
 </ul>
 </div>

@@ -1055,7 +1055,7 @@ checkBalanceAndCall(10, &#39;vn&#39;);
 </section>
 <section id="common-use-cases">
 <h3>Common Use Cases<a class="headerlink" href="#common-use-cases" title="Link to this heading">¶</a></h3>
-<p><strong>1. Pre-Campaign Cost Estimation:</strong></p>
+<p><strong>Pre-Campaign Cost Estimation:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">estimate_campaign_cost</span><span class="p">(</span><span class="n">pstn_calls</span><span class="p">,</span> <span class="n">pstn_avg_minutes</span><span class="p">,</span> <span class="n">sms_count</span><span class="p">):</span>
 <span class="w">    </span><span class="sd">&quot;&quot;&quot;Estimate campaign credit cost in micros (1 USD = 1,000,000 micros).&quot;&quot;&quot;</span>
     <span class="kn">import</span> <span class="nn">math</span>
@@ -1083,37 +1083,6 @@ checkBalanceAndCall(10, &#39;vn&#39;);
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;PSTN credit: </span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;pstn_credit_micros&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;pstn_credit_micros&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SMS credit: </span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;sms_credit_micros&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;sms_credit_micros&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
 <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total credit needed: </span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;total_credit_micros&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;total_credit_micros&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-<p><strong>2. Plan Tier Comparison:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">recommend_plan</span><span class="p">(</span><span class="n">monthly_vn_minutes</span><span class="p">,</span> <span class="n">monthly_tts_minutes</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Recommend the plan tier with the least overflow credit cost.&quot;&quot;&quot;</span>
-    <span class="n">plans</span> <span class="o">=</span> <span class="p">{</span>
-        <span class="s1">&#39;free&#39;</span><span class="p">:</span>         <span class="p">{</span><span class="s1">&#39;tokens&#39;</span><span class="p">:</span> <span class="mi">100</span><span class="p">},</span>
-        <span class="s1">&#39;basic&#39;</span><span class="p">:</span>        <span class="p">{</span><span class="s1">&#39;tokens&#39;</span><span class="p">:</span> <span class="mi">1000</span><span class="p">},</span>
-        <span class="s1">&#39;professional&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;tokens&#39;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">},</span>
-    <span class="p">}</span>
-
-    <span class="k">for</span> <span class="n">plan_name</span><span class="p">,</span> <span class="n">plan</span> <span class="ow">in</span> <span class="n">plans</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-        <span class="n">vn_tokens</span> <span class="o">=</span> <span class="n">monthly_vn_minutes</span> <span class="o">*</span> <span class="mi">1</span>    <span class="c1"># 1 token per minute</span>
-        <span class="n">tts_tokens</span> <span class="o">=</span> <span class="n">monthly_tts_minutes</span> <span class="o">*</span> <span class="mi">3</span>  <span class="c1"># 3 tokens per minute</span>
-        <span class="n">total_tokens</span> <span class="o">=</span> <span class="n">vn_tokens</span> <span class="o">+</span> <span class="n">tts_tokens</span>
-
-        <span class="k">if</span> <span class="n">total_tokens</span> <span class="o">&lt;=</span> <span class="n">plan</span><span class="p">[</span><span class="s1">&#39;tokens&#39;</span><span class="p">]:</span>
-            <span class="n">overflow_micros</span> <span class="o">=</span> <span class="mi">0</span>
-        <span class="k">else</span><span class="p">:</span>
-            <span class="c1"># When tokens run out, remaining usage overflows to credit.</span>
-            <span class="n">overflow_tokens</span> <span class="o">=</span> <span class="n">total_tokens</span> <span class="o">-</span> <span class="n">plan</span><span class="p">[</span><span class="s1">&#39;tokens&#39;</span><span class="p">]</span>
-            <span class="n">vn_ratio</span> <span class="o">=</span> <span class="n">vn_tokens</span> <span class="o">/</span> <span class="n">total_tokens</span> <span class="k">if</span> <span class="n">total_tokens</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">0</span>
-            <span class="n">overflow_vn_micros</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">overflow_tokens</span> <span class="o">*</span> <span class="n">vn_ratio</span><span class="p">)</span> <span class="o">*</span> <span class="mi">1000</span>
-            <span class="n">overflow_tts_micros</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">overflow_tokens</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">vn_ratio</span><span class="p">)</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="mi">30000</span>
-            <span class="n">overflow_micros</span> <span class="o">=</span> <span class="n">overflow_vn_micros</span> <span class="o">+</span> <span class="n">overflow_tts_micros</span>
-
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">plan_name</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">plan</span><span class="p">[</span><span class="s1">&#39;tokens&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> tokens, &quot;</span>
-              <span class="sa">f</span><span class="s2">&quot;need </span><span class="si">{</span><span class="n">total_tokens</span><span class="si">}</span><span class="s2">, overflow: </span><span class="si">{</span><span class="n">overflow_micros</span><span class="si">}</span><span class="s2"> micros &quot;</span>
-              <span class="sa">f</span><span class="s2">&quot;($</span><span class="si">{</span><span class="n">overflow_micros</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-
-<span class="n">recommend_plan</span><span class="p">(</span><span class="n">monthly_vn_minutes</span><span class="o">=</span><span class="mi">500</span><span class="p">,</span> <span class="n">monthly_tts_minutes</span><span class="o">=</span><span class="mi">100</span><span class="p">)</span>
 </pre></div>
 </div>
 </section>
@@ -1180,6 +1149,7 @@ checkBalanceAndCall(10, &#39;vn&#39;);
 <ul class="simple">
 <li><p>Check credit balance: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/billing_account</span></code></p></li>
 <li><p>PSTN calls and number purchases require credit balance</p></li>
+<li><p>voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></li>
 </ul>
 <p><strong>Unexpected credit charges:</strong></p>
 <ul class="simple">
@@ -1188,7 +1158,7 @@ checkBalanceAndCall(10, &#39;vn&#39;);
 </ul>
 <p><strong>Permission denied when adding balance:</strong></p>
 <ul class="simple">
-<li><p>Ensure user has admin permissions</p></li>
+<li><p>Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 <li><p>Verify authentication token is valid</p></li>
 <li><p>Check user role in account settings</p></li>
 </ul>

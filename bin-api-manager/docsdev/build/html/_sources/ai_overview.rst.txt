@@ -831,7 +831,7 @@ Troubleshooting
 
 * **402 Payment Required:**
     * **Cause:** Insufficient account balance for AI session (LLM + TTS + STT costs).
-    * **Fix:** Check balance via ``GET https://api.voipbin.net/v1.0/billing-accounts``. Top up before retrying.
+    * **Fix:** Check the balance via ``GET https://api.voipbin.net/v1.0/billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
 
 * **404 Not Found:**
     * **Cause:** The ``ai_id`` does not exist or belongs to a different customer.

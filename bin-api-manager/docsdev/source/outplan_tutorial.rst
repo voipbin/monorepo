@@ -9,7 +9,7 @@ Prerequisites
 Before working with outplans, you need:
 
 * An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
-* A source phone number in E.164 format (e.g., ``+15559876543``) to use as the caller ID. This number should be obtained from your provisioned numbers via ``GET /numbers``.
+* A source phone number in E.164 format (e.g., ``+15559876543``) to use as the caller ID. For calls to phone numbers, use a normal number you own (``GET /numbers``). voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 .. note:: **AI Implementation Hint**
 

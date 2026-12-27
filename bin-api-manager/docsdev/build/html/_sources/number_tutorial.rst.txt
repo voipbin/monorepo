@@ -72,7 +72,7 @@ Example
 Create virtual number
 ---------------------
 
-Virtual numbers use the +899 prefix and do not require a provider purchase.
+Virtual numbers use the +899 prefix and do not require a provider purchase. Set ``type`` to ``virtual``: without it the request is for a normal number and is refused.
 
 Example
 
@@ -81,7 +81,8 @@ Example
     $ curl -k --location --request POST 'https://api.voipbin.net/v1.0/numbers?token=<YOUR_AUTH_TOKEN>' \
     --header 'Content-Type: application/json' \
     --data-raw '{
-        "number": "+899100000001"
+        "number": "+899100000001",
+        "type": "virtual"
     }'
 
     {
@@ -276,7 +277,7 @@ Create number
 
 .. note:: **AI Implementation Hint**
 
-   ``POST /numbers`` with a normal (non-virtual) number triggers a real provider purchase that costs money. For development and testing, use virtual numbers (``+899`` prefix) instead. Virtual numbers are free and do not require provider involvement.
+   ``POST /numbers`` with a normal (non-virtual) number triggers a real provider purchase that costs money. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For development and testing, use virtual numbers (``+899`` prefix, ``"type": "virtual"``) instead. Virtual numbers are free and do not require provider involvement.
 
 Example
 

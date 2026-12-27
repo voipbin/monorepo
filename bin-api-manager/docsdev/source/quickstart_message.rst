@@ -10,8 +10,10 @@ Prerequisites
 +++++++++++++
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
-* A source phone number in E.164 format (e.g., ``+15551234567``). Must be a number owned by your VoIPBin account. Obtain available numbers via ``GET /numbers``.
+* A source phone number in E.164 format (e.g., ``+15551234567``). Must be a normal number owned by your VoIPBin account. List your numbers via ``GET /numbers``. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format (e.g., ``+15559876543``).
+* A verified customer identity. Unverified accounts cannot send messages.
+* Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 .. note:: **AI Implementation Hint**
 

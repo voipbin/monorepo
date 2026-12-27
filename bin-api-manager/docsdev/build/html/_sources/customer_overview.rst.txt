@@ -417,8 +417,9 @@ Initial configuration of a new customer account.
     2. Create additional agents
        POST /agents { "username": "admin@..." }
 
-    3. Provision numbers
-       POST /numbers { "number": "+1555..." }
+    3. Create numbers (virtual numbers are free; voipbin Cloud
+       does not sell normal numbers at the moment)
+       POST /numbers { "number": "+899...", "type": "virtual" }
 
     4. Create flows
        POST /flows { "name": "Main IVR" }

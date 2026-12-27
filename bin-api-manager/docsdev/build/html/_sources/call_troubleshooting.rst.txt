@@ -98,9 +98,14 @@ Call Never Connects
     - status: "active"
 
     Fix:
-    Purchase a number via POST /numbers or use a normal,
-    active number you already own. Virtual numbers cannot be
-    used as the source for outgoing PSTN calls.
+    Use a normal, active number you already own. Virtual numbers
+    cannot be used as the source for outgoing PSTN calls.
+    voipbin Cloud does not sell normal numbers at the moment. On a
+    self-hosted installation, register a number you have at your
+    carrier:
+    docker exec voipbin-number-mgr /app/bin/number-control number register \
+      --customer-id <customer-id> --number <number in E.164>
+    or buy one via POST /numbers when a number provider is configured.
 
     If the source fails validation, VoIPBin falls back to the
     OutboundConfig's ``default_outgoing_source_number_id``. If
@@ -119,11 +124,16 @@ Call Never Connects
     Account balance too low for call.
 
     Diagnostic:
-    GET /billing-accounts
-    Check that balance > 0 and status = "active".
+    GET /billing_account
+    Check balance_credit (PSTN calls) and balance_token (virtual
+    number calls).
 
     Fix:
-    Add funds to your account.
+    Tokens are refilled every month (tm_next_topup). voipbin Cloud
+    does not sell credit at the moment. On a self-hosted
+    installation, the operator can add balance or change the plan.
+
+See :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without credit.
 
 **Cause 4: Carrier Rejection**
 
@@ -204,8 +214,10 @@ Source Number / Caller ID Issues
     Verify the source number appears with status: "active".
 
     Fix:
-    Purchase the number via POST /numbers or use one
-    you already own.
+    Use a number you already own. voipbin Cloud does not sell
+    normal numbers at the moment. On a self-hosted installation,
+    register the number of your carrier (see Cause 2 of the
+    previous section).
 
 **Cause 4: Default Number Fallback**
 

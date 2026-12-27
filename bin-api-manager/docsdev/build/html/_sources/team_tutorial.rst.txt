@@ -415,7 +415,7 @@ Troubleshooting
 
 * **402 Payment Required:**
     * **Cause:** Insufficient account balance. Team conversations consume credits for each active member's LLM, TTS, and STT usage.
-    * **Fix:** Check balance via ``GET /billing-accounts``. Top up before retrying.
+    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
 
 * **404 Not Found:**
     * **Cause:** The team UUID does not exist or belongs to a different customer.

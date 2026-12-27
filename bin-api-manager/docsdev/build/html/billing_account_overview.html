@@ -681,11 +681,38 @@
 <ul class="simple">
 <li><p>Check current credit balance and token balance</p></li>
 <li><p>View billing history as a ledger of transactions</p></li>
-<li><p>Add funds to your account (admin only)</p></li>
+<li><p>Add balance to an account (platform admin only)</p></li>
 <li><p>View rate information for different service types</p></li>
 <li><p>Monitor usage and charges</p></li>
 <li><p>Track all transactions via the immutable billing ledger</p></li>
 </ul>
+<section id="availability-on-voipbin-cloud">
+<span id="billing-account-cloud-availability"></span><h2>Availability on voipbin Cloud<a class="headerlink" href="#availability-on-voipbin-cloud" title="Link to this heading">¶</a></h2>
+<p>voipbin Cloud is the hosted service at <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code>. At the moment it does not sell credit or normal (real) phone numbers, and it takes no new requests for the Unlimited plan or any other paid plan. To use real phone calls, SMS, MMS or email now, run VoIPBin on your own server with your own carrier and providers (see <a class="reference internal" href="self_hosting.html#self-hosting-main"><span class="std std-ref">Installation</span></a>). The API is the same. For questions about an existing Cloud account, write to <a class="reference external" href="mailto:support&#37;&#52;&#48;voipbin&#46;net">support<span>&#64;</span>voipbin<span>&#46;</span>net</a>.</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Account</p></th>
+<th class="head"><p>What works</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>New account on voipbin Cloud</p></td>
+<td><p>The Free plan: 100 tokens every month for virtual number calls, TTS and recording, and up to 5 free virtual numbers (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix). Calls to extensions and SIP addresses are free, but the account needs tokens or credit left to start one. PSTN calls, SMS, MMS, email and normal numbers need credit or the Unlimited plan, so a new account cannot use them.</p></td>
+</tr>
+<tr class="row-odd"><td><p>voipbin Cloud account that already has credit</p></td>
+<td><p>Outgoing PSTN calls, SMS, MMS and email keep working until the credit is used up, when the identity of the customer is verified. Calls, SMS and MMS also need a normal number you already own. The rates on this page apply, also to incoming PSTN calls. A normal number is renewed from the credit; when the credit is too low at the renewal, the number is released.</p></td>
+</tr>
+<tr class="row-even"><td><p>voipbin Cloud account that is already on the Unlimited plan</p></td>
+<td><p>The same services keep working without credit, when the identity of the customer is verified. Normal numbers you already own are not released for low credit.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Self-hosted installation</p></td>
+<td><p>The installer puts the customer it creates on the Unlimited plan, so there is no credit to buy. A customer you create later starts on the Free plan and its identity is not verified. The operator can change its plan on the server: <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">voipbin-billing-mgr</span> <span class="pre">/app/bin/billing-control</span> <span class="pre">account</span> <span class="pre">update-plan-type</span> <span class="pre">--id</span> <span class="pre">&lt;billing-account-id&gt;</span> <span class="pre">--plan-type</span> <span class="pre">unlimited</span></code>. For PSTN calls, SMS, MMS and email, the identity must be verified too: <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">voipbin-customer-mgr</span> <span class="pre">/app/bin/customer-control</span> <span class="pre">customer</span> <span class="pre">set-identity-verification</span> <span class="pre">--id</span> <span class="pre">&lt;customer-id&gt;</span> <span class="pre">--status</span> <span class="pre">verified</span></code>.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</section>
 <section id="how-billing-works">
 <h2>How Billing Works<a class="headerlink" href="#how-billing-works" title="Link to this heading">¶</a></h2>
 <p>VoIPBin uses a hybrid billing model with two cost mechanisms: <strong>token balance</strong> and <strong>credit balance</strong>.</p>
@@ -747,7 +774,7 @@ v                   v     v                   v
 </section>
 <section id="plan-tiers">
 <h2>Plan Tiers<a class="headerlink" href="#plan-tiers" title="Link to this heading">¶</a></h2>
-<p>Each billing account is assigned a plan tier that determines both resource creation limits and monthly token allocations. New accounts default to the <strong>free</strong> tier.</p>
+<p>Each billing account is assigned a plan tier that determines both resource creation limits and monthly token allocations. New accounts default to the <strong>free</strong> tier. voipbin Cloud takes no requests for another plan at the moment (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p>
 <p><strong>Monthly Token Allocations</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -900,7 +927,7 @@ v                   v     v                   v
 <tr class="row-even"><td><p>Number Purchase</p></td>
 <td><p>$5.00</p></td>
 <td><p>5,000,000</p></td>
-<td><p>Per number</p></td>
+<td><p>Per number (not sold on voipbin Cloud at the moment)</p></td>
 </tr>
 <tr class="row-odd"><td><p>Number Renewal</p></td>
 <td><p>$5.00</p></td>
@@ -1188,12 +1215,12 @@ v                   v     v                   v
 <p><strong>1. Token Monitoring</strong></p>
 <ul class="simple">
 <li><p>Check <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on the account regularly</p></li>
-<li><p>Plan upgrades to higher tiers if tokens are consistently exhausted before the next top-up</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> for the next refill if tokens are exhausted early</p></li>
 <li><p>Review billing ledger entries to understand consumption patterns</p></li>
 </ul>
 <p><strong>2. Balance Monitoring</strong></p>
 <ul class="simple">
-<li><p>Maintain credit balance for PSTN calls, number purchases, and token overflow</p></li>
+<li><p>PSTN calls, SMS, MMS, email, number purchases and renewals, and token overflow use the credit balance. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 <li><p>Set up low balance alerts</p></li>
 <li><p>Plan for buffer above minimum needed</p></li>
 </ul>
@@ -1210,12 +1237,6 @@ v                   v     v                   v
 <li><p>Monitor for unusual usage patterns via the billing ledger</p></li>
 <li><p>Review billing history regularly for anomalies</p></li>
 </ul>
-<p><strong>5. Plan Selection</strong></p>
-<ul class="simple">
-<li><p>Choose plan tier based on expected VN call, TTS, and recording volume</p></li>
-<li><p>Compare token allocation cost vs. credit-only cost at each tier</p></li>
-<li><p>Consider upgrading if monthly overflow charges are significant</p></li>
-</ul>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
@@ -1229,10 +1250,10 @@ v                   v     v                   v
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Services being denied</p></td>
-<td><p>Check <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> and <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on the account; add funds or upgrade plan if needed</p></td>
+<td><p>Check <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> and <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on the account. When only the tokens are used up, token-eligible services work again after the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Cannot add balance</p></td>
-<td><p>Verify admin permissions; check API token validity</p></td>
+<td><p>Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
 </tr>
 <tr class="row-even"><td><p>Balance not updating</p></td>
 <td><p>Allow time for transaction processing; check billing ledger for recent entries</p></td>
@@ -1250,7 +1271,7 @@ v                   v     v                   v
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Tokens exhausted early</p></td>
-<td><p>Review billing ledger for usage patterns; consider upgrading plan tier for more tokens</p></td>
+<td><p>Review billing ledger for usage patterns; tokens are refilled at <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Unexpected overflow</p></td>
 <td><p>Check <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on account; VN calls, TTS, and recording consume tokens first</p></td>
@@ -1350,6 +1371,7 @@ v                   v     v                   v
           <div class="toc-tree">
             <ul>
 <li><a class="reference internal" href="#">Overview</a><ul>
+<li><a class="reference internal" href="#availability-on-voipbin-cloud">Availability on voipbin Cloud</a></li>
 <li><a class="reference internal" href="#how-billing-works">How Billing Works</a></li>
 <li><a class="reference internal" href="#plan-tiers">Plan Tiers</a></li>
 <li><a class="reference internal" href="#rate-structure">Rate Structure</a></li>

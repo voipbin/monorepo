@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low-Medium</p></li>
-<li><p><strong>Cost:</strong> Chargeable for normal numbers (provider purchase fee). Virtual numbers (+899 prefix) are free but subject to tier-based limits.</p></li>
+<li><p><strong>Cost:</strong> Chargeable for normal numbers (provider purchase fee). Virtual numbers (+899 prefix) are free but subject to tier-based limits. voipbin Cloud does not sell normal numbers at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 <li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">active</span></code> for both virtual and normal numbers.</p></li>
 </ul>
 </div>
@@ -681,7 +681,6 @@
 <ul class="simple">
 <li><p>Search and provision phone numbers from available inventory</p></li>
 <li><p>Configure call and message handling flows</p></li>
-<li><p>Port existing numbers from other providers</p></li>
 <li><p>Manage number settings and metadata</p></li>
 <li><p>Release numbers when no longer needed</p></li>
 </ul>
@@ -780,7 +779,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Normal number provisioning requires a real provider purchase and costs money. For development and testing, use virtual numbers (<code class="docutils literal notranslate"><span class="pre">type=virtual</span></code>) which are free and instantly available. Search with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/available_numbers?type=virtual</span></code> and provision with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> using a <code class="docutils literal notranslate"><span class="pre">+899</span></code> prefixed number.</p>
+<p>Normal number provisioning requires a real provider purchase and costs money. It is not possible on voipbin Cloud at the moment. For development and testing, use virtual numbers (<code class="docutils literal notranslate"><span class="pre">type=virtual</span></code>) which are free and instantly available. Search with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/available_numbers?type=virtual</span></code> and provision with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> using a <code class="docutils literal notranslate"><span class="pre">+899</span></code> prefixed number and <code class="docutils literal notranslate"><span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;virtual&quot;</span></code> in the body.</p>
 </div>
 <p><strong>Step 1: Search Available Numbers</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/available_numbers?token=&lt;token&gt;&amp;country_code=US&#39;
@@ -970,6 +969,7 @@
 </section>
 <section id="common-scenarios">
 <h2>Common Scenarios<a class="headerlink" href="#common-scenarios" title="Link to this heading">¶</a></h2>
+<p>Scenarios 1, 2 and 4 need a normal number. voipbin Cloud does not sell normal numbers at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p>
 <p><strong>Scenario 1: Customer Service Hotline</strong></p>
 <p>Set up a number for inbound customer calls.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>1. Search for an available number
@@ -1021,7 +1021,7 @@ Result:
    GET https://api.voipbin.net/v1.0/available_numbers?type=virtual&amp;page_size=5
 
 2. Provision the virtual number
-   POST /numbers { &quot;number&quot;: &quot;+899100000001&quot; }
+   POST /numbers { &quot;number&quot;: &quot;+899100000001&quot;, &quot;type&quot;: &quot;virtual&quot; }
 
 3. Assign a call flow for testing
    PUT /numbers/{id}/flow_ids { &quot;call_flow_id&quot;: &quot;...&quot;, &quot;message_flow_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot; }
@@ -1089,7 +1089,7 @@ Result:
 <td><p>Try different region or type; number may have been provisioned by another customer</p></td>
 </tr>
 <tr class="row-odd"><td><p>Provisioning failed</p></td>
-<td><p>Check account balance; verify number format; contact support if issue persists</p></td>
+<td><p>A normal number needs a verified identity, and credit or the Unlimited plan. voipbin Cloud does not sell normal numbers at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>). For a virtual number, check the plan limit and the number format</p></td>
 </tr>
 </tbody>
 </table>

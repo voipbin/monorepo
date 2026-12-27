@@ -679,7 +679,7 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">number</span></code> (string, E.164): The phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+12025551234</span></code>). This is the number available for purchase.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">number</span></code> (string, E.164): The phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+12025551234</span></code>). This is the number to send to <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">country</span></code> (string): The two-letter ISO 3166-1 alpha-2 country code (e.g., <code class="docutils literal notranslate"><span class="pre">US</span></code>, <code class="docutils literal notranslate"><span class="pre">GB</span></code>, <code class="docutils literal notranslate"><span class="pre">KR</span></code>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">region</span></code> (string): The region or state within the country (e.g., <code class="docutils literal notranslate"><span class="pre">CA</span></code> for California).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">postal_code</span></code> (string): The postal/zip code associated with this number.</p></li>
@@ -688,7 +688,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Available numbers are returned by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/available_numbers</span></code>. To purchase a number, use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> with the <code class="docutils literal notranslate"><span class="pre">number</span></code> value from this response. Not all numbers support all features — check the <code class="docutils literal notranslate"><span class="pre">features</span></code> array before purchasing if specific capabilities (e.g., SMS, MMS) are required.</p>
+<p>Available numbers are returned by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/available_numbers</span></code>. To get a number, use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> with the <code class="docutils literal notranslate"><span class="pre">number</span></code> value from this response. voipbin Cloud does not sell normal numbers at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>). Virtual numbers are free; send <code class="docutils literal notranslate"><span class="pre">&quot;type&quot;:</span> <span class="pre">&quot;virtual&quot;</span></code> with the number. Not all numbers support all features — check the <code class="docutils literal notranslate"><span class="pre">features</span></code> array first if specific capabilities (e.g., SMS, MMS) are required.</p>
 </div>
 </section>
 <section id="features">

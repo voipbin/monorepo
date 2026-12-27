@@ -672,8 +672,8 @@
 <p>Before using AI features, you need:</p>
 <ul class="simple">
 <li><p>A valid authentication token (String). Obtain via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> or use an accesskey from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code>.</p></li>
-<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Obtain one owned by your account via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></li>
-<li><p>A destination phone number in E.164 format or an internal extension.</p></li>
+<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Use one owned by your account (<code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>). For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. voipbin Cloud does not sell normal numbers at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
+<li><p>A destination phone number in E.164 format or an internal extension (<code class="docutils literal notranslate"><span class="pre">{&quot;type&quot;:</span> <span class="pre">&quot;extension&quot;,</span> <span class="pre">&quot;target_name&quot;:</span> <span class="pre">&quot;&lt;extension&gt;&quot;}</span></code>).</p></li>
 <li><p>An LLM provider API key (String). Obtain from your provider’s dashboard (e.g., OpenAI, Google Gemini, xAI). Models whose <code class="docutils literal notranslate"><span class="pre">key_mode</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ai_models</span></code> is <code class="docutils literal notranslate"><span class="pre">platform</span></code> need no provider key. Custom OpenRouter models need your OpenRouter key.</p></li>
 <li><p>(Optional) A pre-created AI configuration (UUID). Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or use inline action settings.</p></li>
 <li><p>(Optional) A flow ID (UUID). Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code> or obtain from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></li>
@@ -681,7 +681,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>AI features use three external services: an LLM (e.g., OpenAI), a TTS provider (e.g., ElevenLabs), and an STT provider (e.g., Deepgram). Each incurs costs on both VoIPBin credits and the external provider’s billing. Verify your VoIPBin balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing-accounts</span></code> and your provider API key validity before creating AI calls.</p>
+<p>AI features use three external services: an LLM (e.g., OpenAI), a TTS provider (e.g., ElevenLabs), and an STT provider (e.g., Deepgram). Each incurs costs on both VoIPBin credits and the external provider’s billing. Verify your VoIPBin balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code> and your provider API key validity before creating AI calls.</p>
 </div>
 <section id="simple-ai-voice-assistant">
 <h3>Simple AI Voice Assistant<a class="headerlink" href="#simple-ai-voice-assistant" title="Link to this heading">¶</a></h3>
@@ -1085,7 +1085,7 @@ $ curl -k --location --request POST &#39;https://api.voipbin.net/v1.0/ais/b1c2d3
 <li><dl class="simple">
 <dt><strong>402 Payment Required:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> Insufficient VoIPBin account balance.</p></li>
-<li><p><strong>Fix:</strong> Check balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing-accounts</span></code>. Top up before retrying.</p></li>
+<li><p><strong>Fix:</strong> Check the balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>. voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></li>
 </ul>
 </dd>
 </dl>

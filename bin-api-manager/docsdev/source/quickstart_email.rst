@@ -11,6 +11,7 @@ Prerequisites
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
 * A verified customer identity. Sending is gated on your customer account's identity verification status, not on a sender domain; unverified accounts cannot send.
+* Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination email address.
 
 .. note:: **AI Implementation Hint**

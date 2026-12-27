@@ -84,7 +84,7 @@ In both cases, VoIPBin internally creates an activeflow and executes it. The dif
     Direct hash access:
     Caller -> sip:direct.<hash>@sip.voipbin.net -> resource
 
-Standard access requires purchasing an inbound number, creating a flow with the appropriate action, and routing the number to that flow. Direct hash eliminates all of this — VoIPBin automatically creates the appropriate activeflow internally.
+Standard access requires getting an inbound number, creating a flow with the appropriate action, and routing the number to that flow. Direct hash eliminates all of this — VoIPBin automatically creates the appropriate activeflow internally.
 
 
 Supported Resources

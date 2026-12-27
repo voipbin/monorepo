@@ -1067,8 +1067,9 @@
 <span class="mf">2.</span> <span class="n">Create</span> <span class="n">additional</span> <span class="n">agents</span>
    <span class="n">POST</span> <span class="o">/</span><span class="n">agents</span> <span class="p">{</span> <span class="s2">&quot;username&quot;</span><span class="p">:</span> <span class="s2">&quot;admin@...&quot;</span> <span class="p">}</span>
 
-<span class="mf">3.</span> <span class="n">Provision</span> <span class="n">numbers</span>
-   <span class="n">POST</span> <span class="o">/</span><span class="n">numbers</span> <span class="p">{</span> <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+1555...&quot;</span> <span class="p">}</span>
+<span class="mf">3.</span> <span class="n">Create</span> <span class="n">numbers</span> <span class="p">(</span><span class="n">virtual</span> <span class="n">numbers</span> <span class="n">are</span> <span class="n">free</span><span class="p">;</span> <span class="n">voipbin</span> <span class="n">Cloud</span>
+   <span class="n">does</span> <span class="ow">not</span> <span class="n">sell</span> <span class="n">normal</span> <span class="n">numbers</span> <span class="n">at</span> <span class="n">the</span> <span class="n">moment</span><span class="p">)</span>
+   <span class="n">POST</span> <span class="o">/</span><span class="n">numbers</span> <span class="p">{</span> <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+899...&quot;</span><span class="p">,</span> <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;virtual&quot;</span> <span class="p">}</span>
 
 <span class="mf">4.</span> <span class="n">Create</span> <span class="n">flows</span>
    <span class="n">POST</span> <span class="o">/</span><span class="n">flows</span> <span class="p">{</span> <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Main IVR&quot;</span> <span class="p">}</span>

@@ -9,15 +9,15 @@ Prerequisites
 Before using AI features, you need:
 
 * A valid authentication token (String). Obtain via ``POST /auth/login`` or use an accesskey from ``GET /accesskeys``.
-* A source phone number in E.164 format (e.g., ``+15551234567``). Obtain one owned by your account via ``GET /numbers``.
-* A destination phone number in E.164 format or an internal extension.
+* A source phone number in E.164 format (e.g., ``+15551234567``). Use one owned by your account (``GET /numbers``). For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A destination phone number in E.164 format or an internal extension (``{"type": "extension", "target_name": "<extension>"}``).
 * An LLM provider API key (String). Obtain from your provider's dashboard (e.g., OpenAI, Google Gemini, xAI). Models whose ``key_mode`` in ``GET /ai_models`` is ``platform`` need no provider key. Custom OpenRouter models need your OpenRouter key.
 * (Optional) A pre-created AI configuration (UUID). Create one via ``POST /ais`` or use inline action settings.
 * (Optional) A flow ID (UUID). Create one via ``POST /flows`` or obtain from ``GET /flows``.
 
 .. note:: **AI Implementation Hint**
 
-   AI features use three external services: an LLM (e.g., OpenAI), a TTS provider (e.g., ElevenLabs), and an STT provider (e.g., Deepgram). Each incurs costs on both VoIPBin credits and the external provider's billing. Verify your VoIPBin balance via ``GET /billing-accounts`` and your provider API key validity before creating AI calls.
+   AI features use three external services: an LLM (e.g., OpenAI), a TTS provider (e.g., ElevenLabs), and an STT provider (e.g., Deepgram). Each incurs costs on both VoIPBin credits and the external provider's billing. Verify your VoIPBin balance via ``GET /billing_account`` and your provider API key validity before creating AI calls.
 
 Simple AI Voice Assistant
 -------------------------
@@ -439,7 +439,7 @@ Troubleshooting
 
 * **402 Payment Required:**
     * **Cause:** Insufficient VoIPBin account balance.
-    * **Fix:** Check balance via ``GET /billing-accounts``. Top up before retrying.
+    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
 
 * **AI not responding during call:**
     * **Cause:** LLM provider API key is invalid or rate-limited.

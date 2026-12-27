@@ -76,7 +76,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The target resource is in a state that does not allow the requested operation. Check the current state via the resource's ``GET`` endpoint and retry only when the state matches the operation's prerequisite. Returned when the upstream condition does not carry a more specific resource-prefixed state reason.
    * - ``INSUFFICIENT_BALANCE``
      - 402
-     - Customer balance is below the minimum required for a chargeable operation (e.g., ``POST /calls``, ``POST /numbers``, ``POST /numbers/renew``, ``POST /messages``, ``POST /emails``). **Fix:** Top up the customer balance via ``POST /billing-accounts/{id}/balance-add`` (admin) or have the customer add credit, then retry.
+     - Customer balance is below the minimum required for a chargeable operation (e.g., ``POST /calls``, ``POST /numbers``, ``POST /numbers/renew``, ``POST /messages``, ``POST /emails``). **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
    * - ``REQUEST_TIMEOUT``
      - 503
      - Upstream manager did not respond within the deadline. Retry with the same idempotency key after a short delay.
@@ -249,7 +249,7 @@ Reasons fired by number endpoints (``/numbers``, ``/numbers/{id}``, ``/numbers/r
      - The number provider has no credential, so the number search is not available. Fired by ``GET /available_numbers``. **Fix:** Configure the credential of the number provider.
    * - ``IDENTITY_VERIFICATION_REQUIRED``
      - 403
-     - Customer identity verification is required for this operation. Fired by ``POST /numbers`` for non-virtual purchases when the customer's ``identity_verification_status`` is not ``verified``. **Fix:** Complete the customer identity verification flow (see Customer overview), then retry the purchase. Virtual numbers do not require verification.
+     - Customer identity verification is required for this operation. Fired by ``POST /numbers`` for non-virtual purchases when the customer's ``identity_verification_status`` is not ``verified``. **Fix:** Complete the customer identity verification flow (see Customer overview), then retry. Virtual numbers do not require verification. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 Trunk / Provider Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^

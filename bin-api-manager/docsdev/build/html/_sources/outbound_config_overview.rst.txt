@@ -51,7 +51,7 @@ Troubleshooting
 
 * **402 Payment Required**, reason ``INSUFFICIENT_BALANCE``:
     * **Cause:** The balance of the customer is not enough for the call.
-    * **Fix:** Add balance, or use an account with the unlimited plan.
+    * **Fix:** voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
 
 * **409 Conflict**, reason ``NO_ROUTE_AVAILABLE``:
     * **Cause:** No provider route exists for the destination country, neither for the customer nor as a system default.
