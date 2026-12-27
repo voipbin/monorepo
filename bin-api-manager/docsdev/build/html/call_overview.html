@@ -1324,6 +1324,7 @@ To utilize the outgoing call feature, users need to provide the necessary call p
 <li><p>Check your verification status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code> and inspect the <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> field.</p></li>
 <li><p>Possible values: <code class="docutils literal notranslate"><span class="pre">none</span></code> (not started), <code class="docutils literal notranslate"><span class="pre">pending</span></code> (in progress), <code class="docutils literal notranslate"><span class="pre">verified</span></code> (approved), <code class="docutils literal notranslate"><span class="pre">rejected</span></code> (failed).</p></li>
 <li><p>Contact support to initiate or complete identity verification.</p></li>
+<li><p>Verification alone is not enough on voipbin Cloud: a PSTN call also needs a normal source number, and credit or the Unlimited plan. voipbin Cloud does not sell numbers or credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Outgoing Call Permission Check
 ──────────────────────────────
@@ -1370,7 +1371,7 @@ Does the customer have a default outgoing source number configured?
     │
     ├── YES → Use the default outgoing source number as caller ID ✓
     │
-    └── NO → Set caller ID to &quot;Anonymous&quot; ✓
+    └── NO → Reject: SOURCE_NOT_OWNED or SOURCE_REQUIRED
 </pre></div>
 </div>
 <p><strong>Key rules:</strong></p>
@@ -1378,14 +1379,14 @@ Does the customer have a default outgoing source number configured?
 <li><p>The source number must be in E.164 format (starting with <code class="docutils literal notranslate"><span class="pre">+</span></code>, e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>).</p></li>
 <li><p>The source number must be a <strong>normal</strong> number (not virtual) with <strong>active</strong> status, owned by the customer. Obtain your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code>.</p></li>
 <li><p>Virtual numbers cannot be used as the source for outgoing PSTN calls.</p></li>
-<li><p>If the source number fails validation, the system falls back to the customer’s <strong>default outgoing source number</strong> (configured on the customer profile via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>).</p></li>
-<li><p>If no default outgoing source number is configured, the caller ID is set to <strong>Anonymous</strong>.</p></li>
+<li><p>If the source number fails validation, the system falls back to the customer’s <strong>default outgoing source number</strong> (<code class="docutils literal notranslate"><span class="pre">default_outgoing_source_number_id</span></code>, set via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code>).</p></li>
+<li><p>If no default outgoing source number is configured, the call is rejected with <code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> (a source was given) or <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code> (no source was given).</p></li>
 <li><p>Non-PSTN destinations (SIP endpoints, extensions) skip source number validation entirely.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When creating an outgoing PSTN call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>, always use a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> that has <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;normal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;active&quot;</span></code> as the <code class="docutils literal notranslate"><span class="pre">source.target</span></code>. Virtual numbers (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;virtual&quot;</span></code>) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call proceeds with anonymous caller ID – the destination may reject anonymous calls depending on their carrier settings.</p>
+<p>When creating an outgoing PSTN call via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code>, always use a number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> that has <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;normal&quot;</span></code> and <code class="docutils literal notranslate"><span class="pre">status:</span> <span class="pre">&quot;active&quot;</span></code> as the <code class="docutils literal notranslate"><span class="pre">source.target</span></code>. Virtual numbers (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;virtual&quot;</span></code>) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call is rejected (<code class="docutils literal notranslate"><span class="pre">SOURCE_NOT_OWNED</span></code> or <code class="docutils literal notranslate"><span class="pre">SOURCE_REQUIRED</span></code>).</p>
 </div>
 </section>
 <section id="anonymous-caller-id-outgoing-pstn-calls">

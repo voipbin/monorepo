@@ -770,7 +770,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Inbound calls are routed by looking up the dialed number’s associated flow ID. To handle inbound calls, first purchase a number via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code>, then create a flow via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/flows</span></code>, and finally assign the flow to the number. The flow-manager then executes actions (answer, play, gather, ai_talk, etc.) when calls arrive.</p>
+<p>Inbound calls are routed by looking up the dialed number’s associated flow ID. To handle inbound calls, first create a number via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/numbers</span></code> (a free virtual number receives calls from non-PSTN callers only, such as SIP and WebRTC; calls from the phone network need a normal number), then create a flow via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/flows</span></code>, and finally assign the flow to the number. The flow-manager then executes actions (answer, play, gather, ai_talk, etc.) when calls arrive.</p>
 </div>
 </section>
 <section id="outbound-campaign-flow">

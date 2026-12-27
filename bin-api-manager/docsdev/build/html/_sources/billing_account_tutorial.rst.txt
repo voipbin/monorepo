@@ -430,7 +430,7 @@ Set up webhooks to receive notifications when billing account state changes. You
 Common Use Cases
 ----------------
 
-**1. Pre-Campaign Cost Estimation:**
+**Pre-Campaign Cost Estimation:**
 
 .. code::
 
@@ -461,39 +461,6 @@ Common Use Cases
     print(f"PSTN credit: {costs['pstn_credit_micros']} micros (${costs['pstn_credit_micros'] / 1_000_000:.2f})")
     print(f"SMS credit: {costs['sms_credit_micros']} micros (${costs['sms_credit_micros'] / 1_000_000:.2f})")
     print(f"Total credit needed: {costs['total_credit_micros']} micros (${costs['total_credit_micros'] / 1_000_000:.2f})")
-
-**2. Plan Tier Comparison:**
-
-.. code::
-
-    def recommend_plan(monthly_vn_minutes, monthly_tts_minutes):
-        """Recommend the plan tier with the least overflow credit cost."""
-        plans = {
-            'free':         {'tokens': 100},
-            'basic':        {'tokens': 1000},
-            'professional': {'tokens': 10000},
-        }
-
-        for plan_name, plan in plans.items():
-            vn_tokens = monthly_vn_minutes * 1    # 1 token per minute
-            tts_tokens = monthly_tts_minutes * 3  # 3 tokens per minute
-            total_tokens = vn_tokens + tts_tokens
-
-            if total_tokens <= plan['tokens']:
-                overflow_micros = 0
-            else:
-                # When tokens run out, remaining usage overflows to credit.
-                overflow_tokens = total_tokens - plan['tokens']
-                vn_ratio = vn_tokens / total_tokens if total_tokens > 0 else 0
-                overflow_vn_micros = int(overflow_tokens * vn_ratio) * 1000
-                overflow_tts_micros = int(overflow_tokens * (1 - vn_ratio) / 3) * 30000
-                overflow_micros = overflow_vn_micros + overflow_tts_micros
-
-            print(f"{plan_name}: {plan['tokens']} tokens, "
-                  f"need {total_tokens}, overflow: {overflow_micros} micros "
-                  f"(${overflow_micros / 1_000_000:.2f})")
-
-    recommend_plan(monthly_vn_minutes=500, monthly_tts_minutes=100)
 
 Best Practices
 --------------
@@ -568,6 +535,7 @@ Troubleshooting
 
 - Check credit balance: ``GET /v1.0/billing_account``
 - PSTN calls and number purchases require credit balance
+- voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
 
 **Unexpected credit charges:**
 
@@ -576,7 +544,7 @@ Troubleshooting
 
 **Permission denied when adding balance:**
 
-- Ensure user has admin permissions
+- Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 - Verify authentication token is valid
 - Check user role in account settings
 

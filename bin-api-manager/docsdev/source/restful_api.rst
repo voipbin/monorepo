@@ -84,7 +84,7 @@ Common HTTP Status Codes
     * **Fix:** Generate a new token via ``POST /auth/login`` or use a valid accesskey.
 * **402 Payment Required**: Insufficient account balance for the requested operation.
     * **Cause:** Operations like calls, messages, and AI sessions deduct credits.
-    * **Fix:** Check balance via ``GET /billing-accounts``. Top up the account before retrying.
+    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
 * **403 Forbidden**: Insufficient permissions for the requested resource.
     * **Cause:** The resource belongs to a different customer account, or the agent lacks the required permission level.
     * **Fix:** Verify the resource belongs to your account. Check agent permission level (admin vs. manager).

@@ -15,10 +15,31 @@ With the Billing Account API you can:
 
 - Check current credit balance and token balance
 - View billing history as a ledger of transactions
-- Add funds to your account (admin only)
+- Add balance to an account (platform admin only)
 - View rate information for different service types
 - Monitor usage and charges
 - Track all transactions via the immutable billing ledger
+
+
+.. _billing-account-cloud-availability:
+
+Availability on voipbin Cloud
+-----------------------------
+voipbin Cloud is the hosted service at ``api.voipbin.net``. At the moment it does not sell credit or normal (real) phone numbers, and it takes no new requests for the Unlimited plan or any other paid plan. To use real phone calls, SMS, MMS or email now, run VoIPBin on your own server with your own carrier and providers (see :ref:`Installation <self-hosting-main>`). The API is the same. For questions about an existing Cloud account, write to support@voipbin.net.
+
+.. list-table::
+   :header-rows: 1
+
+   * - Account
+     - What works
+   * - New account on voipbin Cloud
+     - The Free plan: 100 tokens every month for virtual number calls, TTS and recording, and up to 5 free virtual numbers (``+899`` prefix). Calls to extensions and SIP addresses are free, but the account needs tokens or credit left to start one. PSTN calls, SMS, MMS, email and normal numbers need credit or the Unlimited plan, so a new account cannot use them.
+   * - voipbin Cloud account that already has credit
+     - Outgoing PSTN calls, SMS, MMS and email keep working until the credit is used up, when the identity of the customer is verified. Calls, SMS and MMS also need a normal number you already own. The rates on this page apply, also to incoming PSTN calls. A normal number is renewed from the credit; when the credit is too low at the renewal, the number is released.
+   * - voipbin Cloud account that is already on the Unlimited plan
+     - The same services keep working without credit, when the identity of the customer is verified. Normal numbers you already own are not released for low credit.
+   * - Self-hosted installation
+     - The installer puts the customer it creates on the Unlimited plan, so there is no credit to buy. A customer you create later starts on the Free plan and its identity is not verified. The operator can change its plan on the server: ``docker exec voipbin-billing-mgr /app/bin/billing-control account update-plan-type --id <billing-account-id> --plan-type unlimited``. For PSTN calls, SMS, MMS and email, the identity must be verified too: ``docker exec voipbin-customer-mgr /app/bin/customer-control customer set-identity-verification --id <customer-id> --status verified``.
 
 
 How Billing Works
@@ -88,7 +109,7 @@ The ``tm_next_topup`` field on the account indicates when the next top-up is sch
 
 Plan Tiers
 ----------
-Each billing account is assigned a plan tier that determines both resource creation limits and monthly token allocations. New accounts default to the **free** tier.
+Each billing account is assigned a plan tier that determines both resource creation limits and monthly token allocations. New accounts default to the **free** tier. voipbin Cloud takes no requests for another plan at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 **Monthly Token Allocations**
 
@@ -219,7 +240,7 @@ All credit rates are stored internally as int64 micros.
    * - Number Purchase
      - $5.00
      - 5,000,000
-     - Per number
+     - Per number (not sold on voipbin Cloud at the moment)
    * - Number Renewal
      - $5.00
      - 5,000,000
@@ -531,12 +552,12 @@ Best Practices
 **1. Token Monitoring**
 
 - Check ``balance_token`` on the account regularly
-- Plan upgrades to higher tiers if tokens are consistently exhausted before the next top-up
+- Check ``tm_next_topup`` for the next refill if tokens are exhausted early
 - Review billing ledger entries to understand consumption patterns
 
 **2. Balance Monitoring**
 
-- Maintain credit balance for PSTN calls, number purchases, and token overflow
+- PSTN calls, SMS, MMS, email, number purchases and renewals, and token overflow use the credit balance. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 - Set up low balance alerts
 - Plan for buffer above minimum needed
 
@@ -553,12 +574,6 @@ Best Practices
 - Monitor for unusual usage patterns via the billing ledger
 - Review billing history regularly for anomalies
 
-**5. Plan Selection**
-
-- Choose plan tier based on expected VN call, TTS, and recording volume
-- Compare token allocation cost vs. credit-only cost at each tier
-- Consider upgrading if monthly overflow charges are significant
-
 
 Troubleshooting
 ---------------
@@ -571,9 +586,9 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Services being denied
-     - Check ``balance_credit`` and ``balance_token`` on the account; add funds or upgrade plan if needed
+     - Check ``balance_credit`` and ``balance_token`` on the account. When only the tokens are used up, token-eligible services work again after the monthly refill (``tm_next_topup``). voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
    * - Cannot add balance
-     - Verify admin permissions; check API token validity
+     - Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * - Balance not updating
      - Allow time for transaction processing; check billing ledger for recent entries
 
@@ -586,7 +601,7 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Tokens exhausted early
-     - Review billing ledger for usage patterns; consider upgrading plan tier for more tokens
+     - Review billing ledger for usage patterns; tokens are refilled at ``tm_next_topup``
    * - Unexpected overflow
      - Check ``balance_token`` on account; VN calls, TTS, and recording consume tokens first
    * - Tokens not replenishing

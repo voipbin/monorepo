@@ -663,6 +663,7 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), the customer must ha
 - Check your verification status via ``GET https://api.voipbin.net/v1.0/customer`` and inspect the ``identity_verification_status`` field.
 - Possible values: ``none`` (not started), ``pending`` (in progress), ``verified`` (approved), ``rejected`` (failed).
 - Contact support to initiate or complete identity verification.
+- Verification alone is not enough on voipbin Cloud: a PSTN call also needs a normal source number, and credit or the Unlimited plan. voipbin Cloud does not sell numbers or credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 ::
 
@@ -711,20 +712,20 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), VoIPBin validates th
         │
         ├── YES → Use the default outgoing source number as caller ID ✓
         │
-        └── NO → Set caller ID to "Anonymous" ✓
+        └── NO → Reject: SOURCE_NOT_OWNED or SOURCE_REQUIRED
 
 **Key rules:**
 
 - The source number must be in E.164 format (starting with ``+``, e.g., ``+15551234567``).
 - The source number must be a **normal** number (not virtual) with **active** status, owned by the customer. Obtain your numbers via ``GET https://api.voipbin.net/v1.0/numbers``.
 - Virtual numbers cannot be used as the source for outgoing PSTN calls.
-- If the source number fails validation, the system falls back to the customer's **default outgoing source number** (configured on the customer profile via ``PUT https://api.voipbin.net/v1.0/customer``).
-- If no default outgoing source number is configured, the caller ID is set to **Anonymous**.
+- If the source number fails validation, the system falls back to the customer's **default outgoing source number** (``default_outgoing_source_number_id``, set via ``PUT https://api.voipbin.net/v1.0/outbound_config``).
+- If no default outgoing source number is configured, the call is rejected with ``SOURCE_NOT_OWNED`` (a source was given) or ``SOURCE_REQUIRED`` (no source was given).
 - Non-PSTN destinations (SIP endpoints, extensions) skip source number validation entirely.
 
 .. note:: **AI Implementation Hint**
 
-   When creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, always use a number from ``GET https://api.voipbin.net/v1.0/numbers`` that has ``type: "normal"`` and ``status: "active"`` as the ``source.target``. Virtual numbers (``type: "virtual"``) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call proceeds with anonymous caller ID -- the destination may reject anonymous calls depending on their carrier settings.
+   When creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, always use a number from ``GET https://api.voipbin.net/v1.0/numbers`` that has ``type: "normal"`` and ``status: "active"`` as the ``source.target``. Virtual numbers (``type: "virtual"``) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call is rejected (``SOURCE_NOT_OWNED`` or ``SOURCE_REQUIRED``).
 
 Anonymous Caller ID (Outgoing PSTN Calls)
 +++++++++++++++++++++++++++++++++++++++++

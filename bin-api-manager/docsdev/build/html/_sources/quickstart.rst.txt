@@ -330,7 +330,7 @@ Prerequisites
 
 Create an extension
 ^^^^^^^^^^^^^^^^^^^^
-Create a SIP extension that your softphone will register to. The ``name`` (String, Required) identifies the extension for dialing. The ``detail`` (String, Required) is a description. The ``extension`` (String, Required) and ``password`` (String, Required) are used for SIP authentication.
+Create a SIP extension that your softphone will register to. The ``name`` (String, Required) is a display label. The ``detail`` (String, Required) is a description. The ``extension`` (String, Required) is the value to dial, and with the ``password`` (String, Required) it is also used for SIP authentication.
 
 .. code::
 
@@ -362,11 +362,11 @@ Response:
         "tm_delete": ""
     }
 
-The ``id`` (UUID) is the extension's unique identifier — use it for ``GET /extensions/{id}``, ``PUT /extensions/{id}``, or ``DELETE /extensions/{id}`` operations. For dialing, use the ``name`` field instead. Save the ``name`` (String) — you will use it as the call destination in the :ref:`Real-Time Voice Interaction <quickstart-realtime>` scenario.
+The ``id`` (UUID) is the extension's unique identifier — use it for ``GET /extensions/{id}``, ``PUT /extensions/{id}``, or ``DELETE /extensions/{id}`` operations. For dialing, use the ``extension`` field instead. Save the ``extension`` (String) — you will use it as the call destination in the :ref:`Real-Time Voice Interaction <quickstart-realtime>` scenario.
 
 .. note:: **AI Implementation Hint**
 
-   The ``extension`` and ``password`` are SIP credentials, not VoIPBin login credentials. The ``name`` field is the extension identifier used when dialing (e.g., ``"target_name": "quickstart-phone"`` in the call request). The response includes both ``extension`` and ``username`` fields — they contain the same value (``username`` is a Kamailio-internal mirror of ``extension``). Choose a memorable ``extension`` value and a strong ``password``.
+   The ``extension`` and ``password`` are SIP credentials, not VoIPBin login credentials. The ``extension`` field is also the value used when dialing (e.g., ``"target_name": "quickstart1"`` in the call request); the ``name`` field is only a label. The response includes both ``extension`` and ``username`` fields — they contain the same value (``username`` is a Kamailio-internal mirror of ``extension``). Choose a memorable ``extension`` value and a strong ``password``.
 
 Register Linphone
 ^^^^^^^^^^^^^^^^^^
@@ -584,12 +584,12 @@ Prerequisites
 ~~~~~~~~~~~~~
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
-* A source phone number in E.164 format (e.g., ``+15551234567``). Must be a number owned by your VoIPBin account. Obtain available numbers via ``GET /numbers``.
+* A source phone number in E.164 format (e.g., ``+15551234567``). Any number of your account works because the destination is an extension, so a free virtual number (``+899`` prefix) is enough. List your numbers via ``GET /numbers``, or create a virtual number (see :ref:`Number tutorial <number-tutorial>`).
 * A registered SIP extension and softphone. See :ref:`Extension & Softphone Setup <quickstart-extension>`.
 
 .. note:: **AI Implementation Hint**
 
-   Phone numbers must be in E.164 format: ``+`` followed by country code and number, no dashes or spaces (e.g., ``+15551234567``, ``+821012345678``). The ``source`` number must be a VoIPBin-owned number — using an unowned number will result in a ``400 Bad Request``. The destination ``type`` is ``extension`` (not ``tel``), and ``target_name`` (String) is the extension's ``name`` field from the :ref:`Extension & Softphone Setup <quickstart-extension>`.
+   Phone numbers must be in E.164 format: ``+`` followed by country code and number, no dashes or spaces (e.g., ``+15551234567``, ``+821012345678``). The ``source`` can be any number of your account, also a virtual number. The destination ``type`` is ``extension`` (not ``tel``), and ``target_name`` (String) is the extension's ``extension`` field (not its ``name``) from the :ref:`Extension & Softphone Setup <quickstart-extension>`.
 
 Make your first call
 ^^^^^^^^^^^^^^^^^^^^
@@ -607,7 +607,7 @@ This example calls your registered extension and plays a text-to-speech greeting
             "destinations": [
                 {
                     "type": "extension",
-                    "target_name": "quickstart-phone"
+                    "target_name": "quickstart1"
                 }
             ],
             "actions": [
@@ -639,7 +639,7 @@ When calling an extension, the response contains a ``groupcalls`` entry (the sys
                 "destinations": [
                     {
                         "type": "extension",
-                        "target_name": "quickstart-phone"
+                        "target_name": "quickstart1"
                     }
                 ],
                 "ring_method": "ring_all",
@@ -662,17 +662,13 @@ Linphone rings — **answer the call** to hear the TTS greeting.
 Troubleshooting
 ~~~~~~~~~~~~~~~
 
-* **400 Bad Request:**
-    * **Cause:** The ``source`` number is not owned by your VoIPBin account, or the phone number is not in E.164 format.
-    * **Fix:** Verify your numbers via ``GET /numbers``. Ensure all phone numbers start with ``+`` followed by digits only (e.g., ``+15551234567``).
+* **409 Conflict**, reason ``EXTENSION_NOT_REGISTERED``:
+    * **Cause:** No softphone is registered for the destination extension. No call is created.
+    * **Fix:** Verify the ``target_name`` in the request is the ``extension`` value of the extension (e.g., ``quickstart1``), not its ``name``. Verify Linphone shows "Registered" status, then send the request again.
 
 * **Call created but Linphone does not ring:**
-    * **Cause:** Linphone is not registered, or the ``target_name`` does not match the extension ``name``.
-    * **Fix:** Verify Linphone shows "Registered" status. Verify the ``target_name`` in the call request matches the extension ``name`` from :ref:`Extension & Softphone Setup <quickstart-extension>` exactly (case-sensitive).
-
-* **Call status immediately shows "hangup":**
-    * **Cause:** The destination extension has no registered devices, or the source number has no telephony provider attached.
-    * **Fix:** Verify Linphone is registered. Check extension status via ``GET /extensions``.
+    * **Cause:** Linphone went offline after it registered, or the account has no tokens and no credit left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
+    * **Fix:** Verify Linphone shows "Registered" status (see :ref:`Extension & Softphone Setup <quickstart-extension>`). If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email.
 
 .. _quickstart-realtime:
 
@@ -689,7 +685,7 @@ Prerequisites
 ~~~~~~~~~~~~~
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
-* A source phone number in E.164 format (e.g., ``+15551234567``). Must be a number owned by your VoIPBin account. Obtain available numbers via ``GET /numbers``.
+* A source phone number in E.164 format (e.g., ``+15551234567``). Any number of your account works because the destination is an extension, so a free virtual number (``+899`` prefix) is enough. List your numbers via ``GET /numbers``, or create a virtual number (see :ref:`Number tutorial <number-tutorial>`).
 * Your customer ID (UUID). Obtained from ``GET https://api.voipbin.net/v1.0/customer`` or from your admin console profile.
 * A registered SIP extension and softphone. See :ref:`Extension & Softphone Setup <quickstart-extension>`.
 * Event subscription set up (WebSocket or customer webhook). See :ref:`Receiving Events <quickstart-events>`.
@@ -714,7 +710,7 @@ With event subscription configured and Linphone registered, make an outbound cal
             "destinations": [
                 {
                     "type": "extension",
-                    "target_name": "quickstart-phone"
+                    "target_name": "quickstart1"
                 }
             ],
             "actions": [
@@ -745,27 +741,30 @@ Response:
 .. code::
 
     {
-        "calls": [
+        "calls": [],
+        "groupcalls": [
             {
-                "id": "e2a65df2-4e50-4e37-8628-df07b3cec579",
+                "id": "8dfb3692-9403-49d5-b2b2-031ef7f52d9d",
                 "source": {
                     "type": "tel",
-                    "target": "<your-source-number>",
-                    "target_name": ""
+                    "target": "<your-source-number>"
                 },
-                "destination": {
-                    "type": "extension",
-                    "target_name": "quickstart-phone"
-                },
-                "status": "dialing",
-                "direction": "outgoing",
+                "destinations": [
+                    {
+                        "type": "extension",
+                        "target_name": "quickstart1"
+                    }
+                ],
+                "call_ids": [
+                    "e2a65df2-4e50-4e37-8628-df07b3cec579"
+                ],
+                "call_count": 1,
                 ...
             }
-        ],
-        "groupcalls": []
+        ]
     }
 
-Save the call ``id`` (UUID) from ``calls[0].id`` in the response — you will need it when creating a speaking stream.
+Save the call ID (UUID) from ``groupcalls[0].call_ids[0]`` in the response — you will need it when creating a speaking stream.
 
 **Call status lifecycle** (enum string):
 
@@ -785,7 +784,7 @@ Save the call ``id`` (UUID) from ``calls[0].id`` in the response — you will ne
 
 .. note:: **AI Implementation Hint**
 
-   The ``source`` number must be a VoIPBin-owned number (from ``GET /numbers``). The destination ``type`` is ``extension`` (not ``tel``), and ``target_name`` (String) is the extension's ``name`` field from the :ref:`Extension & Softphone Setup <quickstart-extension>`. The ``sleep`` ``duration`` (Integer, milliseconds) keeps the call alive — ``600000`` = 10 minutes. The ``transcribe_start`` action uses BCP47 language codes (e.g., ``en-US``, ``ko-KR``, ``ja-JP``).
+   The ``source`` can be any number of your account (from ``GET /numbers``), also a virtual number. The destination ``type`` is ``extension`` (not ``tel``), and ``target_name`` (String) is the extension's ``extension`` field (not its ``name``) from the :ref:`Extension & Softphone Setup <quickstart-extension>`. The ``sleep`` ``duration`` (Integer, milliseconds) keeps the call alive — ``600000`` = 10 minutes. The ``transcribe_start`` action uses BCP47 language codes (e.g., ``en-US``, ``ko-KR``, ``ja-JP``).
 
 Observe real-time transcription
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -933,8 +932,8 @@ Troubleshooting
 ~~~~~~~~~~~~~~~
 
 * **Call created but Linphone does not ring:**
-    * **Cause:** Linphone is not registered, or the ``target_name`` does not match the extension ``name``.
-    * **Fix:** Verify Linphone shows "Registered" status. Verify the ``target_name`` in the call request matches the extension ``name`` from the :ref:`Extension & Softphone Setup <quickstart-extension>` exactly (case-sensitive). See :ref:`Extension troubleshooting <quickstart-extension>` for registration issues.
+    * **Cause:** Linphone went offline after it registered, or the account has no tokens and no credit left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
+    * **Fix:** Verify Linphone shows "Registered" status. If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email. See :ref:`Extension troubleshooting <quickstart-extension>` for registration issues.
 
 * **No transcription events received:**
     * **Cause:** Event subscription is not set up, or configuration is incorrect.

@@ -1004,7 +1004,7 @@
 </div>
 <section id="create-an-extension">
 <h5>Create an extension<a class="headerlink" href="#create-an-extension" title="Link to this heading">¶</a></h5>
-<p>Create a SIP extension that your softphone will register to. The <code class="docutils literal notranslate"><span class="pre">name</span></code> (String, Required) identifies the extension for dialing. The <code class="docutils literal notranslate"><span class="pre">detail</span></code> (String, Required) is a description. The <code class="docutils literal notranslate"><span class="pre">extension</span></code> (String, Required) and <code class="docutils literal notranslate"><span class="pre">password</span></code> (String, Required) are used for SIP authentication.</p>
+<p>Create a SIP extension that your softphone will register to. The <code class="docutils literal notranslate"><span class="pre">name</span></code> (String, Required) is a display label. The <code class="docutils literal notranslate"><span class="pre">detail</span></code> (String, Required) is a description. The <code class="docutils literal notranslate"><span class="pre">extension</span></code> (String, Required) is the value to dial, and with the <code class="docutils literal notranslate"><span class="pre">password</span></code> (String, Required) it is also used for SIP authentication.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/extensions?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
@@ -1032,11 +1032,11 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) is the extension’s unique identifier — use it for <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/extensions/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/extensions/{id}</span></code>, or <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/extensions/{id}</span></code> operations. For dialing, use the <code class="docutils literal notranslate"><span class="pre">name</span></code> field instead. Save the <code class="docutils literal notranslate"><span class="pre">name</span></code> (String) — you will use it as the call destination in the <a class="reference internal" href="#quickstart-realtime"><span class="std std-ref">Real-Time Voice Interaction</span></a> scenario.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) is the extension’s unique identifier — use it for <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/extensions/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/extensions/{id}</span></code>, or <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/extensions/{id}</span></code> operations. For dialing, use the <code class="docutils literal notranslate"><span class="pre">extension</span></code> field instead. Save the <code class="docutils literal notranslate"><span class="pre">extension</span></code> (String) — you will use it as the call destination in the <a class="reference internal" href="#quickstart-realtime"><span class="std std-ref">Real-Time Voice Interaction</span></a> scenario.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">extension</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code> are SIP credentials, not VoIPBin login credentials. The <code class="docutils literal notranslate"><span class="pre">name</span></code> field is the extension identifier used when dialing (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;target_name&quot;:</span> <span class="pre">&quot;quickstart-phone&quot;</span></code> in the call request). The response includes both <code class="docutils literal notranslate"><span class="pre">extension</span></code> and <code class="docutils literal notranslate"><span class="pre">username</span></code> fields — they contain the same value (<code class="docutils literal notranslate"><span class="pre">username</span></code> is a Kamailio-internal mirror of <code class="docutils literal notranslate"><span class="pre">extension</span></code>). Choose a memorable <code class="docutils literal notranslate"><span class="pre">extension</span></code> value and a strong <code class="docutils literal notranslate"><span class="pre">password</span></code>.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">extension</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code> are SIP credentials, not VoIPBin login credentials. The <code class="docutils literal notranslate"><span class="pre">extension</span></code> field is also the value used when dialing (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;target_name&quot;:</span> <span class="pre">&quot;quickstart1&quot;</span></code> in the call request); the <code class="docutils literal notranslate"><span class="pre">name</span></code> field is only a label. The response includes both <code class="docutils literal notranslate"><span class="pre">extension</span></code> and <code class="docutils literal notranslate"><span class="pre">username</span></code> fields — they contain the same value (<code class="docutils literal notranslate"><span class="pre">username</span></code> is a Kamailio-internal mirror of <code class="docutils literal notranslate"><span class="pre">extension</span></code>). Choose a memorable <code class="docutils literal notranslate"><span class="pre">extension</span></code> value and a strong <code class="docutils literal notranslate"><span class="pre">password</span></code>.</p>
 </div>
 </section>
 <section id="register-linphone">
@@ -1293,13 +1293,13 @@
 <h4>Prerequisites<a class="headerlink" href="#id6" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>A valid authentication token (String) or accesskey (String). See <a class="reference internal" href="#quickstart-authentication"><span class="std std-ref">Authentication</span></a>.</p></li>
-<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Must be a number owned by your VoIPBin account. Obtain available numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></li>
+<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Any number of your account works because the destination is an extension, so a free virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix) is enough. List your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>, or create a virtual number (see <a class="reference internal" href="number_tutorial.html#number-tutorial"><span class="std std-ref">Number tutorial</span></a>).</p></li>
 <li><p>A registered SIP extension and softphone. See <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Phone numbers must be in E.164 format: <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by country code and number, no dashes or spaces (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>, <code class="docutils literal notranslate"><span class="pre">+821012345678</span></code>). The <code class="docutils literal notranslate"><span class="pre">source</span></code> number must be a VoIPBin-owned number — using an unowned number will result in a <code class="docutils literal notranslate"><span class="pre">400</span> <span class="pre">Bad</span> <span class="pre">Request</span></code>. The destination <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">extension</span></code> (not <code class="docutils literal notranslate"><span class="pre">tel</span></code>), and <code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String) is the extension’s <code class="docutils literal notranslate"><span class="pre">name</span></code> field from the <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>.</p>
+<p>Phone numbers must be in E.164 format: <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by country code and number, no dashes or spaces (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>, <code class="docutils literal notranslate"><span class="pre">+821012345678</span></code>). The <code class="docutils literal notranslate"><span class="pre">source</span></code> can be any number of your account, also a virtual number. The destination <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">extension</span></code> (not <code class="docutils literal notranslate"><span class="pre">tel</span></code>), and <code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String) is the extension’s <code class="docutils literal notranslate"><span class="pre">extension</span></code> field (not its <code class="docutils literal notranslate"><span class="pre">name</span></code>) from the <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>.</p>
 </div>
 <section id="make-your-first-call">
 <h5>Make your first call<a class="headerlink" href="#make-your-first-call" title="Link to this heading">¶</a></h5>
@@ -1314,7 +1314,7 @@
         &quot;destinations&quot;: [
             {
                 &quot;type&quot;: &quot;extension&quot;,
-                &quot;target_name&quot;: &quot;quickstart-phone&quot;
+                &quot;target_name&quot;: &quot;quickstart1&quot;
             }
         ],
         &quot;actions&quot;: [
@@ -1344,7 +1344,7 @@
             <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
                 <span class="p">{</span>
                     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;extension&quot;</span><span class="p">,</span>
-                    <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart-phone&quot;</span>
+                    <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart1&quot;</span>
                 <span class="p">}</span>
             <span class="p">],</span>
             <span class="s2">&quot;ring_method&quot;</span><span class="p">:</span> <span class="s2">&quot;ring_all&quot;</span><span class="p">,</span>
@@ -1371,25 +1371,17 @@
 <h4>Troubleshooting<a class="headerlink" href="#id7" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><dl class="simple">
-<dt><strong>400 Bad Request:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">source</span></code> number is not owned by your VoIPBin account, or the phone number is not in E.164 format.</p></li>
-<li><p><strong>Fix:</strong> Verify your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Ensure all phone numbers start with <code class="docutils literal notranslate"><span class="pre">+</span></code> followed by digits only (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>).</p></li>
+<dt><strong>409 Conflict</strong>, reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> No softphone is registered for the destination extension. No call is created.</p></li>
+<li><p><strong>Fix:</strong> Verify the <code class="docutils literal notranslate"><span class="pre">target_name</span></code> in the request is the <code class="docutils literal notranslate"><span class="pre">extension</span></code> value of the extension (e.g., <code class="docutils literal notranslate"><span class="pre">quickstart1</span></code>), not its <code class="docutils literal notranslate"><span class="pre">name</span></code>. Verify Linphone shows “Registered” status, then send the request again.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>Call created but Linphone does not ring:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Linphone is not registered, or the <code class="docutils literal notranslate"><span class="pre">target_name</span></code> does not match the extension <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
-<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status. Verify the <code class="docutils literal notranslate"><span class="pre">target_name</span></code> in the call request matches the extension <code class="docutils literal notranslate"><span class="pre">name</span></code> from <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a> exactly (case-sensitive).</p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><strong>Call status immediately shows “hangup”:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The destination extension has no registered devices, or the source number has no telephony provider attached.</p></li>
-<li><p><strong>Fix:</strong> Verify Linphone is registered. Check extension status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/extensions</span></code>.</p></li>
+<li><p><strong>Cause:</strong> Linphone went offline after it registered, or the account has no tokens and no credit left (check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>), or the email address of the account is not verified yet (<code class="docutils literal notranslate"><span class="pre">status</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code>). When no softphone is registered at all, the request is refused with <code class="docutils literal notranslate"><span class="pre">409</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status (see <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>). If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, click the link in the verification email.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1409,7 +1401,7 @@
 <h4>Prerequisites<a class="headerlink" href="#id8" title="Link to this heading">¶</a></h4>
 <ul class="simple">
 <li><p>A valid authentication token (String) or accesskey (String). See <a class="reference internal" href="#quickstart-authentication"><span class="std std-ref">Authentication</span></a>.</p></li>
-<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Must be a number owned by your VoIPBin account. Obtain available numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></li>
+<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Any number of your account works because the destination is an extension, so a free virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix) is enough. List your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>, or create a virtual number (see <a class="reference internal" href="number_tutorial.html#number-tutorial"><span class="std std-ref">Number tutorial</span></a>).</p></li>
 <li><p>Your customer ID (UUID). Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code> or from your admin console profile.</p></li>
 <li><p>A registered SIP extension and softphone. See <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>.</p></li>
 <li><p>Event subscription set up (WebSocket or customer webhook). See <a class="reference internal" href="#quickstart-events"><span class="std std-ref">Receiving Events</span></a>.</p></li>
@@ -1432,7 +1424,7 @@
         &quot;destinations&quot;: [
             {
                 &quot;type&quot;: &quot;extension&quot;,
-                &quot;target_name&quot;: &quot;quickstart-phone&quot;
+                &quot;target_name&quot;: &quot;quickstart1&quot;
             }
         ],
         &quot;actions&quot;: [
@@ -1461,28 +1453,31 @@
 </div>
 <p>Response:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">&quot;groupcalls&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;e2a65df2-4e50-4e37-8628-df07b3cec579&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;8dfb3692-9403-49d5-b2b2-031ef7f52d9d&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;your-source-number&gt;&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+                <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;your-source-number&gt;&quot;</span>
             <span class="p">},</span>
-            <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;extension&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart-phone&quot;</span>
-            <span class="p">},</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;dialing&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;outgoing&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;extension&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart1&quot;</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+            <span class="s2">&quot;call_ids&quot;</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;e2a65df2-4e50-4e37-8628-df07b3cec579&quot;</span>
+            <span class="p">],</span>
+            <span class="s2">&quot;call_count&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
             <span class="o">...</span>
         <span class="p">}</span>
-    <span class="p">],</span>
-    <span class="s2">&quot;groupcalls&quot;</span><span class="p">:</span> <span class="p">[]</span>
+    <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Save the call <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) from <code class="docutils literal notranslate"><span class="pre">calls[0].id</span></code> in the response — you will need it when creating a speaking stream.</p>
+<p>Save the call ID (UUID) from <code class="docutils literal notranslate"><span class="pre">groupcalls[0].call_ids[0]</span></code> in the response — you will need it when creating a speaking stream.</p>
 <p><strong>Call status lifecycle</strong> (enum string):</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">dialing</span></code>: The system is currently dialing the destination extension.</p></li>
@@ -1502,7 +1497,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">source</span></code> number must be a VoIPBin-owned number (from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>). The destination <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">extension</span></code> (not <code class="docutils literal notranslate"><span class="pre">tel</span></code>), and <code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String) is the extension’s <code class="docutils literal notranslate"><span class="pre">name</span></code> field from the <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>. The <code class="docutils literal notranslate"><span class="pre">sleep</span></code> <code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer, milliseconds) keeps the call alive — <code class="docutils literal notranslate"><span class="pre">600000</span></code> = 10 minutes. The <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action uses BCP47 language codes (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">ja-JP</span></code>).</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">source</span></code> can be any number of your account (from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>), also a virtual number. The destination <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">extension</span></code> (not <code class="docutils literal notranslate"><span class="pre">tel</span></code>), and <code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String) is the extension’s <code class="docutils literal notranslate"><span class="pre">extension</span></code> field (not its <code class="docutils literal notranslate"><span class="pre">name</span></code>) from the <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>. The <code class="docutils literal notranslate"><span class="pre">sleep</span></code> <code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer, milliseconds) keeps the call alive — <code class="docutils literal notranslate"><span class="pre">600000</span></code> = 10 minutes. The <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action uses BCP47 language codes (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>, <code class="docutils literal notranslate"><span class="pre">ja-JP</span></code>).</p>
 </div>
 </section>
 <section id="observe-real-time-transcription">
@@ -1641,8 +1636,8 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>Call created but Linphone does not ring:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Linphone is not registered, or the <code class="docutils literal notranslate"><span class="pre">target_name</span></code> does not match the extension <code class="docutils literal notranslate"><span class="pre">name</span></code>.</p></li>
-<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status. Verify the <code class="docutils literal notranslate"><span class="pre">target_name</span></code> in the call request matches the extension <code class="docutils literal notranslate"><span class="pre">name</span></code> from the <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a> exactly (case-sensitive). See <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension troubleshooting</span></a> for registration issues.</p></li>
+<li><p><strong>Cause:</strong> Linphone went offline after it registered, or the account has no tokens and no credit left (check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>), or the email address of the account is not verified yet (<code class="docutils literal notranslate"><span class="pre">status</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code>). When no softphone is registered at all, the request is refused with <code class="docutils literal notranslate"><span class="pre">409</span></code> and the reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Verify Linphone shows “Registered” status. If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, click the link in the verification email. See <a class="reference internal" href="#quickstart-extension"><span class="std std-ref">Extension troubleshooting</span></a> for registration issues.</p></li>
 </ul>
 </dd>
 </dl>

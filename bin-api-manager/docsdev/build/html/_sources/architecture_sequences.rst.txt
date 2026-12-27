@@ -110,7 +110,7 @@ When an external caller dials a VoIPBin number, the following sequence occurs:
 
 .. note:: **AI Implementation Hint**
 
-   Inbound calls are routed by looking up the dialed number's associated flow ID. To handle inbound calls, first purchase a number via ``POST https://api.voipbin.net/v1.0/numbers``, then create a flow via ``POST https://api.voipbin.net/v1.0/flows``, and finally assign the flow to the number. The flow-manager then executes actions (answer, play, gather, ai_talk, etc.) when calls arrive.
+   Inbound calls are routed by looking up the dialed number's associated flow ID. To handle inbound calls, first create a number via ``POST https://api.voipbin.net/v1.0/numbers`` (a free virtual number receives calls from non-PSTN callers only, such as SIP and WebRTC; calls from the phone network need a normal number), then create a flow via ``POST https://api.voipbin.net/v1.0/flows``, and finally assign the flow to the number. The flow-manager then executes actions (answer, play, gather, ai_talk, etc.) when calls arrive.
 
 Outbound Campaign Flow
 ----------------------

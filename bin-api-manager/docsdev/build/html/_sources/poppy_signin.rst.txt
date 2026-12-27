@@ -15,7 +15,7 @@ Turn sign-in on
 ---------------
 Set these on the Poppy with ``PUT /poppies/{id}``:
 
-* ``sign_in_source_number``: a number of yours that sends the codes, obtained from ``GET /numbers``.
+* ``sign_in_source_number``: a normal number of yours that sends the codes, obtained from ``GET /numbers``. Each code is an SMS and needs credit or the Unlimited plan. voipbin Cloud does not sell normal numbers or credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * ``sign_in_scopes``: your own permissions. The ``description`` is what your user reads, and ``scope_hints`` adds the labels "Can't be undone", "Makes changes" and "Personal data". Every Poppy with sign-in also offers the platform permission ``voipbin:history`` ("Read your previous conversations with this company.") after yours.
 * ``sign_in_enabled``: ``true``.
 
