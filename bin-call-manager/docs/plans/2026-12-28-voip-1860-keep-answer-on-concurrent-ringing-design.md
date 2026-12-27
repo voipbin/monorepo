@@ -67,7 +67,7 @@ The loser of the conditional `progressing` write returns the same "status change
 - The instance dies after the call was written and before the actions run: the actions are lost, as today. The same holds when the DB read after a transition fails: for `ringing` of an early execution call the flow is then not started, because the answer sees `tm_ringing`.
 - Publish order is not guaranteed. When Up overtakes a successful Ringing, `call_ringing` can be published after `call_progressing`, and its body (the DB row) can already show `progressing`.
 - Cache refreshes of other field writes (not made by the Ringing processing) are not ordered, as today. A refresh that read the row before the `progressing` commit and writes it last leaves an older status in the cache until the next write of that row. Hang up, confbridge join, recording and media start read the status from the cache and would act on it. The same applies if the instance handling Ringing dies before its last cache check.
-- Hangup and cancel overlapping with Ringing or Up are unchanged.
+- Hangup and cancel overlapping with Ringing or Up are not handled by this change. One effect differs: when `canceling` or `terminating` is committed between the status check and the write, the event path now leaves it instead of writing `ringing` or `progressing` over it.
 - During a rolling update, the old instances still write without conditions, so the old behavior can occur while both versions consume events. An old Ringing processing that overlaps a new Up processing of an early execution call can start the flow twice.
 
 ## 6. Documentation

@@ -346,14 +346,14 @@ func Test_ARIChannelStateChange_outgoing_statusUp(t *testing.T) {
 					CreationTime: "2020-04-25T19:17:13.585Z",
 					State:        ari.ChannelStateUp,
 					Caller: ari.CallerID{
-						Number: "586737682",
+						Number: "1000",
 					},
 					Dialplan: ari.DialplanCEP{
 						Context:  "in-voipbin",
-						Exten:    "46842002310",
+						Exten:    "1001",
 						Priority: 2,
 						AppName:  "Stasis",
-						AppData:  "voipbin,CONTEXT=in-voipbin,SIP_CALLID=1491366011-850848062-1281392838,SIP_PAI=,SIP_PRIVACY=,DOMAIN=sip-service.voipbin.net,SOURCE=45.151.255.178",
+						AppData:  "voipbin,CONTEXT=in-voipbin,SIP_CALLID=1491366011-850848062-1281392838,SIP_PAI=,SIP_PRIVACY=,DOMAIN=sip-service.voipbin.net,SOURCE=203.0.113.1",
 					},
 				},
 			},
@@ -369,7 +369,7 @@ func Test_ARIChannelStateChange_outgoing_statusUp(t *testing.T) {
 				TMDelete: nil,
 			},
 			responseValCallID:  "286c4e9c-5b95-4bf8-a435-345883c99d27",
-			responseValPai:     "tel:+31616818985",
+			responseValPai:     "tel:+15550000000",
 			responseValPrivacy: "id",
 
 			expectTransport: channel.SIPTransportNone,
