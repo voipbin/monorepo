@@ -119,7 +119,7 @@ Before making the call, connect to the VoIPBin WebSocket and subscribe to transc
         ]
     }
 
-A topic matches every event topic that starts with it, so this one receives the transcript events of all calls under your account. Do not add ``*``: it is not a wildcard, and a topic that ends with it receives nothing. The transcribed text is published under ``transcript``. The ``transcribe`` resource carries only the events of the transcription session, such as ``transcribe_created``.
+A topic matches every event topic that starts with it, so this one receives the transcript events of all calls under your account. Do not add ``*``: it is not a wildcard, and a topic that ends with it receives nothing. The transcribed text is published under ``transcript``. The ``transcribe`` resource carries the events of the transcription session and of speech detection, such as ``transcribe_created`` and ``transcribe_speech_started``.
 
 **Python example:**
 
