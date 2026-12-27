@@ -844,6 +844,7 @@ with a value outside of this range is dialed with the default.</p>
     --data &#39;{
         &quot;name&quot;: &quot;Sales Standard&quot;,
         &quot;detail&quot;: &quot;Standard sales campaign strategy&quot;,
+        &quot;source&quot;: {&quot;type&quot;: &quot;tel&quot;, &quot;target&quot;: &quot;&lt;your-number&gt;&quot;},
         &quot;dial_timeout&quot;: 30000,
         &quot;try_interval&quot;: 7200000,
         &quot;max_try_count_0&quot;: 3,
@@ -863,25 +864,28 @@ with a value outside of this range is dialed with the default.</p>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>dial_timeout</p></td>
+<tr class="row-even"><td><p>source</p></td>
+<td><p>Caller ID of the calls, as an address. To call phone numbers (<code class="docutils literal notranslate"><span class="pre">tel</span></code>), use an active normal number of your account in E.164 format, not a virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code>)</p></td>
+</tr>
+<tr class="row-odd"><td><p>dial_timeout</p></td>
 <td><p>Ring timeout in milliseconds (30000 = 30 seconds)</p></td>
 </tr>
-<tr class="row-odd"><td><p>try_interval</p></td>
+<tr class="row-even"><td><p>try_interval</p></td>
 <td><p>Wait between retries in milliseconds (7200000 = 2 hours)</p></td>
 </tr>
-<tr class="row-even"><td><p>max_try_count_0</p></td>
+<tr class="row-odd"><td><p>max_try_count_0</p></td>
 <td><p>Max retries for destination_0 on the outdialtarget</p></td>
 </tr>
-<tr class="row-odd"><td><p>max_try_count_1</p></td>
+<tr class="row-even"><td><p>max_try_count_1</p></td>
 <td><p>Max retries for destination_1 on the outdialtarget</p></td>
 </tr>
-<tr class="row-even"><td><p>max_try_count_2</p></td>
+<tr class="row-odd"><td><p>max_try_count_2</p></td>
 <td><p>Max retries for destination_2 on the outdialtarget</p></td>
 </tr>
-<tr class="row-odd"><td><p>max_try_count_3</p></td>
+<tr class="row-even"><td><p>max_try_count_3</p></td>
 <td><p>Max retries for destination_3 on the outdialtarget</p></td>
 </tr>
-<tr class="row-even"><td><p>max_try_count_4</p></td>
+<tr class="row-odd"><td><p>max_try_count_4</p></td>
 <td><p>Max retries for destination_4 on the outdialtarget</p></td>
 </tr>
 </tbody>

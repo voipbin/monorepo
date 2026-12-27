@@ -671,7 +671,7 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> High – Campaigns coordinate multiple resources (outdials, outplans, queues, flows). Set up all dependencies before creating a campaign.</p></li>
+<li><p><strong>Complexity:</strong> High – Campaigns coordinate multiple resources (outdials, outplans, queues) and run your <code class="docutils literal notranslate"><span class="pre">actions</span></code>. Set up the outdial and the outplan, and a queue if agents take the calls, before you start a campaign.</p></li>
 <li><p><strong>Cost:</strong> Chargeable. Running a campaign makes outbound calls/messages, each of which incurs per-minute or per-message charges.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> creates the campaign in <code class="docutils literal notranslate"><span class="pre">stop</span></code> status. Set <code class="docutils literal notranslate"><span class="pre">status</span></code> to <code class="docutils literal notranslate"><span class="pre">run</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> to start dialing. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/campaigns/{id}</span></code> to monitor campaign state and progress.</p></li>
 </ul>
@@ -721,12 +721,15 @@
 <li><p><strong>Outdial</strong>: Contains the list of target destinations (phone numbers, emails)</p></li>
 <li><p><strong>Outplan</strong>: Defines the dialing strategy (timing, retries, intervals)</p></li>
 <li><p><strong>Queue</strong>: Groups agents who handle answered calls</p></li>
-<li><p><strong>Flow</strong>: Specifies actions to take when calls connect</p></li>
+<li><p><strong>Flow</strong>: Specifies what happens for each reached target. VoIPBin builds it from the campaign’s <code class="docutils literal notranslate"><span class="pre">actions</span></code>, so you do not create a flow first</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A campaign requires all four dependencies (outdial, outplan, queue, flow) to be created <strong>before</strong> the campaign itself. The <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code>, <code class="docutils literal notranslate"><span class="pre">outplan_id</span></code>, <code class="docutils literal notranslate"><span class="pre">queue_id</span></code>, and <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> must reference existing resources. Creating a campaign with missing or invalid dependency IDs will result in failures when the campaign starts dialing.</p>
+<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> takes <code class="docutils literal notranslate"><span class="pre">actions</span></code>, not a <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>. VoIPBin builds the campaign’s flow from <code class="docutils literal notranslate"><span class="pre">actions</span></code>. A <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> in the request body is ignored without an error, and that flow does not run. To run a flow you already have, add a <a class="reference internal" href="flow_struct_action.html#flow-struct-action-fetch-flow"><span class="std std-ref">fetch_flow</span></a> action to <code class="docutils literal notranslate"><span class="pre">actions</span></code>.</p>
+<p>If <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> is set, a <code class="docutils literal notranslate"><span class="pre">call</span></code> campaign sends the answered call to that queue after the last action. Do not add a <code class="docutils literal notranslate"><span class="pre">queue_join</span></code> action for it. A call that an action ends, for example <code class="docutils literal notranslate"><span class="pre">hangup</span></code>, does not reach the queue.</p>
+<p>A campaign needs an <code class="docutils literal notranslate"><span class="pre">outplan_id</span></code> and an <code class="docutils literal notranslate"><span class="pre">outdial_id</span></code> to dial. <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> and <code class="docutils literal notranslate"><span class="pre">next_campaign_id</span></code> are optional: send <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code> for none. Without a <code class="docutils literal notranslate"><span class="pre">queue_id</span></code>, the campaign dials without waiting for available agents. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> refuses any of these four IDs if it does not exist, was deleted or belongs to another account. It also refuses an outdial that is already used by another campaign. Deleting that campaign does not release the outdial: release it with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outdials/{id}/campaign_id</span></code> and a <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code> of <code class="docutils literal notranslate"><span class="pre">00000000-0000-0000-0000-000000000000</span></code>.</p>
+<p>A campaign has no <code class="docutils literal notranslate"><span class="pre">source</span></code> field. The caller ID comes from the <code class="docutils literal notranslate"><span class="pre">source</span></code> of the outplan.</p>
 </div>
 </section>
 <section id="campaign-lifecycle">
@@ -921,15 +924,42 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
         &quot;name&quot;: &quot;Customer Survey Q1&quot;,
         &quot;detail&quot;: &quot;Quarterly satisfaction survey&quot;,
         &quot;type&quot;: &quot;call&quot;,
-        &quot;service_level&quot;: 80,
+        &quot;service_level&quot;: 100,
         &quot;end_handle&quot;: &quot;stop&quot;,
-        &quot;outdial_id&quot;: &quot;&lt;outdial-id&gt;&quot;,
+        &quot;actions&quot;: [
+            {
+                &quot;type&quot;: &quot;talk&quot;,
+                &quot;option&quot;: {
+                    &quot;text&quot;: &quot;Hello. This is a short customer survey. Please wait while we connect you to an agent.&quot;,
+                    &quot;language&quot;: &quot;en-US&quot;
+                }
+            }
+        ],
         &quot;outplan_id&quot;: &quot;&lt;outplan-id&gt;&quot;,
+        &quot;outdial_id&quot;: &quot;&lt;outdial-id&gt;&quot;,
         &quot;queue_id&quot;: &quot;&lt;queue-id&gt;&quot;,
-        &quot;flow_id&quot;: &quot;&lt;flow-id&gt;&quot;,
-        &quot;source&quot;: &quot;+15551234567&quot;
+        &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
     }&#39;
 </pre></div>
+</div>
+<p>When a target answers, this campaign plays the message and then sends the call to the queue.</p>
+<p><strong>Run an Existing Flow</strong></p>
+<p>To run a flow you already have, send this as the <code class="docutils literal notranslate"><span class="pre">actions</span></code> of the campaign. Only the actions of the flow run, not its <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code>. They are read when the action runs, so later changes to the flow apply too. Deleting the flow does not stop the campaign from running it.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="p">{</span>
+        <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;flow-id&gt;&quot;</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+<span class="p">]</span>
+</pre></div>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> does not check the <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> inside <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code>. If that flow does not exist or belongs to another account, every answered call is hung up at that action, can still be charged, and counts as <code class="docutils literal notranslate"><span class="pre">success</span></code>, so it is not retried. Check the ID with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows/{id}</span></code> first.</p>
+<p>If the flow already sends the call to a queue or an agent, the call can enter the campaign’s queue afterwards. To prevent that, add a <code class="docutils literal notranslate"><span class="pre">hangup</span></code> action after <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code> in the campaign’s <code class="docutils literal notranslate"><span class="pre">actions</span></code> and keep the campaign’s <code class="docutils literal notranslate"><span class="pre">queue_id</span></code>. The <code class="docutils literal notranslate"><span class="pre">hangup</span></code> runs when the flow has ended, also for a call that no agent answered. The campaign waits for available agents of its own <code class="docutils literal notranslate"><span class="pre">queue_id</span></code>, so if the flow uses a queue, set the same one. Do not clear <code class="docutils literal notranslate"><span class="pre">queue_id</span></code> for this: the campaign then dials without waiting for available agents, and each call is chargeable.</p>
 </div>
 <p><strong>Start Campaign</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X PUT &#39;https://api.voipbin.net/v1.0/campaigns/&lt;campaign-id&gt;/status?token=&lt;token&gt;&#39; \
@@ -990,7 +1020,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <span class="mf">1.</span> <span class="n">Outdial</span><span class="p">:</span> <span class="mi">10</span><span class="p">,</span><span class="mi">000</span> <span class="n">customer</span> <span class="n">phone</span> <span class="n">numbers</span>
 <span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="n">Business</span> <span class="n">hours</span><span class="p">,</span> <span class="nb">max</span> <span class="mi">3</span> <span class="n">retries</span>
 <span class="mf">3.</span> <span class="n">Queue</span><span class="p">:</span> <span class="n">Sales</span> <span class="n">team</span> <span class="p">(</span><span class="mi">20</span> <span class="n">agents</span><span class="p">)</span>
-<span class="mf">4.</span> <span class="n">Flow</span><span class="p">:</span> <span class="n">Play</span> <span class="n">intro</span> <span class="o">-&gt;</span> <span class="n">Connect</span> <span class="n">to</span> <span class="n">agent</span>
+<span class="mf">4.</span> <span class="n">Actions</span><span class="p">:</span> <span class="n">Play</span> <span class="n">intro</span><span class="p">,</span> <span class="n">end</span> <span class="n">the</span> <span class="n">call</span> <span class="n">unless</span> <span class="mi">1</span> <span class="ow">is</span> <span class="n">pressed</span>
 
 <span class="n">Execution</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
@@ -1007,7 +1037,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Setup</span><span class="p">:</span>
 <span class="mf">1.</span> <span class="n">Outdial</span><span class="p">:</span> <span class="n">Tomorrow</span><span class="s1">&#39;s appointments</span>
 <span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="n">Call</span> <span class="mi">24</span> <span class="n">hours</span> <span class="n">before</span><span class="p">,</span> <span class="n">retry</span> <span class="n">once</span>
-<span class="mf">3.</span> <span class="n">Flow</span><span class="p">:</span> <span class="n">AI</span> <span class="n">confirms</span> <span class="n">appointment</span> <span class="n">details</span>
+<span class="mf">3.</span> <span class="n">Actions</span><span class="p">:</span> <span class="n">AI</span> <span class="n">confirms</span> <span class="n">appointment</span> <span class="n">details</span>
 
 <span class="n">Execution</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
@@ -1024,7 +1054,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Setup</span><span class="p">:</span>
 <span class="mf">1.</span> <span class="n">Outdial</span><span class="p">:</span> <span class="n">All</span> <span class="n">affected</span> <span class="n">customers</span>
 <span class="mf">2.</span> <span class="n">Outplan</span><span class="p">:</span> <span class="n">Immediate</span><span class="p">,</span> <span class="n">aggressive</span> <span class="n">retry</span> <span class="p">(</span><span class="mi">5</span><span class="n">x</span><span class="p">)</span>
-<span class="mf">3.</span> <span class="n">Flow</span><span class="p">:</span> <span class="n">Play</span> <span class="n">recorded</span> <span class="n">message</span>
+<span class="mf">3.</span> <span class="n">Actions</span><span class="p">:</span> <span class="n">Play</span> <span class="n">recorded</span> <span class="n">message</span>
 
 <span class="n">Execution</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
