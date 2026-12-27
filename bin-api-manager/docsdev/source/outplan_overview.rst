@@ -183,6 +183,7 @@ Create outplans via the API.
         --data '{
             "name": "Sales Standard",
             "detail": "Standard sales campaign strategy",
+            "source": {"type": "tel", "target": "<your-number>"},
             "dial_timeout": 30000,
             "try_interval": 7200000,
             "max_try_count_0": 3,
@@ -199,6 +200,8 @@ Create outplans via the API.
 
    * - Field
      - Description
+   * - source
+     - Caller ID of the calls, as an address. To call phone numbers (``tel``), use an active normal number of your account in E.164 format, not a virtual number (``+899``)
    * - dial_timeout
      - Ring timeout in milliseconds (30000 = 30 seconds)
    * - try_interval
