@@ -837,7 +837,7 @@ While the call is active, you can inject real-time text-to-speech audio using th
 ``POST /speakings`` with:
 
 - ``reference_type`` (String, Required): ``"call"``
-- ``reference_id`` (UUID, Required): The call ``id`` from the call response above
+- ``reference_id`` (UUID, Required): The call ID you saved from ``groupcalls[0].call_ids[0]`` in the call response above
 - ``language`` (String, Optional): BCP47 language code (e.g., ``"en-US"``)
 - ``provider`` (String, Optional): TTS provider. Use ``"elevenlabs"`` for high-quality streaming TTS
 - ``direction`` (enum String, Optional): Controls which side of the call hears the TTS audio. One of: ``"out"`` (the call's destination hears the TTS), ``"in"`` (the call's source hears the TTS), ``"both"`` (both sides hear). In this scenario, use ``"out"`` so the Linphone user (destination) hears the TTS.
