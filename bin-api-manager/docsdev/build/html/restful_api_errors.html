@@ -947,7 +947,7 @@
 </section>
 <section id="billing-reasons">
 <h3>Billing Reasons<a class="headerlink" href="#billing-reasons" title="Link to this heading">¶</a></h3>
-<p>Reasons fired by billing endpoints (<code class="docutils literal notranslate"><span class="pre">/billings/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">/billing-accounts/{id}*</span></code>). The cross-cutting <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> (402) reason is documented in the Generic / Cross-cutting Reasons table above.</p>
+<p>Reasons fired by billing endpoints (<code class="docutils literal notranslate"><span class="pre">/billings/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">/billing_accounts/{id}*</span></code>). The cross-cutting <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> (402) reason is documented in the Generic / Cross-cutting Reasons table above.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -968,7 +968,7 @@
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">BILLING_ACCOUNT_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
-<td><p>Billing account ID does not exist or belongs to another customer. Fired by the <code class="docutils literal notranslate"><span class="pre">/billing-accounts/{id}*</span></code> admin endpoints. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing-accounts</span></code> list call.</p></td>
+<td><p>Billing account ID does not exist or belongs to another customer. Fired by the <code class="docutils literal notranslate"><span class="pre">/billing_accounts/{id}*</span></code> admin endpoints. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_accounts</span></code> list call.</p></td>
 </tr>
 </tbody>
 </table>

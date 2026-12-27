@@ -699,10 +699,14 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Connect:
 wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;
 
-Subscribe to all call events:
+Subscribe to all call, recording and transcribe events:
 {
     &quot;type&quot;: &quot;subscribe&quot;,
-    &quot;topics&quot;: [&quot;customer_id:&lt;your-id&gt;:call:*&quot;]
+    &quot;topics&quot;: [
+        &quot;customer_id:&lt;your-id&gt;:call&quot;,
+        &quot;customer_id:&lt;your-id&gt;:recording&quot;,
+        &quot;customer_id:&lt;your-id&gt;:transcribe&quot;
+    ]
 }
 
 Events you&#39;ll receive:

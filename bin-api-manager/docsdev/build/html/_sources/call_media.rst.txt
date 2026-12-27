@@ -490,7 +490,7 @@ Real-time transcription of audio:
 
 .. note:: **AI Implementation Hint**
 
-   Transcription events are delivered via WebSocket subscription, not via webhooks. Subscribe to ``customer_id:<your-id>:transcript:*`` to receive real-time transcript events. Each event contains the ``direction`` (``in`` or ``out``) so you can distinguish which party is speaking. The ``language`` parameter must use the exact locale code (e.g., ``en-US``, not ``en``).
+   Transcription events are delivered via WebSocket subscription, not via webhooks. Subscribe to ``customer_id:<your-id>:transcript`` to receive real-time transcript events. Each event contains the ``direction`` (``in`` or ``out``) so you can distinguish which party is speaking. The ``language`` parameter must use the exact locale code (e.g., ``en-US``, not ``en``).
 
 Bandwidth Requirements
 ----------------------

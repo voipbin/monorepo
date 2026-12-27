@@ -667,31 +667,30 @@
         <article role="main" id="furo-main-content">
           <section id="transcribe">
 <span id="quickstart-transcribe"></span><h1>Transcribe<a class="headerlink" href="#transcribe" title="Link to this heading">¶</a></h1>
-<p>Set up real-time speech-to-text transcription on a voice call using the VoIPBin API. This walkthrough creates a flow that answers a call, starts transcription, speaks a greeting, and pauses — then shows how to receive transcription events via WebSocket and webhook.</p>
+<p>Set up real-time speech-to-text transcription on a voice call using the VoIPBin API. This walkthrough creates a flow that starts transcription, speaks a greeting and pauses, then calls your softphone with that flow. It also shows how to receive transcription events via WebSocket and webhook.</p>
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>A valid authentication token (String) or accesskey (String). See <a class="reference internal" href="quickstart.html#quickstart-authentication"><span class="std std-ref">Authentication</span></a>.</p></li>
-<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Must be a number owned by your VoIPBin account. Obtain available numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>.</p></li>
+<li><p>A valid authentication token (String) or accesskey (String). See <a class="reference internal" href="quickstart.html#quickstart-authentication"><span class="std std-ref">Authentication</span></a>. If you use an accesskey, replace <code class="docutils literal notranslate"><span class="pre">token=</span></code> with <code class="docutils literal notranslate"><span class="pre">accesskey=</span></code> in every URL.</p></li>
+<li><p>An active account: the email address is verified, and the account has tokens or credit left. A call to an extension is free, but the account needs a balance to start one. Check it via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>.</p></li>
+<li><p>A registered SIP extension and softphone. See <a class="reference internal" href="quickstart.html#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>. The examples call the extension <code class="docutils literal notranslate"><span class="pre">quickstart1</span></code>.</p></li>
+<li><p>A source phone number in E.164 format (e.g., <code class="docutils literal notranslate"><span class="pre">+15551234567</span></code>). Any number of your account works because the destination is an extension, so a free virtual number (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix) is enough. List your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>, or create a virtual number (see <a class="reference internal" href="number_tutorial.html#number-tutorial"><span class="std std-ref">Number tutorial</span></a>).</p></li>
 <li><p>Your customer ID (UUID). Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code> or from your admin console profile.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>This guide uses virtual numbers (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix) which are free and do not require a provider purchase. The TTS <code class="docutils literal notranslate"><span class="pre">talk</span></code> action produces audio that is transcribed as <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code> (VoIPBin to caller). If you speak into the call, your speech appears as <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;in&quot;</span></code> (caller to VoIPBin). The <code class="docutils literal notranslate"><span class="pre">sleep</span></code> action keeps the call alive for 30 seconds so you can observe transcription events in real time.</p>
+<p>A person must answer the call on the softphone and speak. The TTS <code class="docutils literal notranslate"><span class="pre">talk</span></code> action produces audio that is transcribed as <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code> (VoIPBin to the softphone). What the person says into the softphone appears as <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;in&quot;</span></code> (softphone to VoIPBin). The <code class="docutils literal notranslate"><span class="pre">sleep</span></code> action keeps the call alive for 30 seconds after the greeting, so there is time to speak.</p>
 </div>
 <section id="step-1-create-a-transcription-flow">
 <h3>Step 1: Create a transcription flow<a class="headerlink" href="#step-1-create-a-transcription-flow" title="Link to this heading">¶</a></h3>
-<p>Create a flow that answers the call, starts transcription, speaks a greeting, and then pauses for 30 seconds. The <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action begins real-time speech-to-text; all subsequent audio (both TTS output and caller speech) is transcribed.</p>
+<p>Create a flow that starts transcription, speaks a greeting, and then pauses for 30 seconds. The <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action begins real-time speech-to-text; all subsequent audio (both the TTS output and the speech of the person on the softphone) is transcribed.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/flows?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
         &quot;name&quot;: &quot;quickstart transcribe flow&quot;,
-        &quot;detail&quot;: &quot;Answer, start transcription, speak greeting, pause 30s&quot;,
+        &quot;detail&quot;: &quot;Start transcription, speak greeting, pause 30s&quot;,
         &quot;actions&quot;: [
-            {
-                &quot;type&quot;: &quot;answer&quot;
-            },
             {
                 &quot;type&quot;: &quot;transcribe_start&quot;,
                 &quot;option&quot;: {
@@ -715,25 +714,21 @@
     }&#39;
 </pre></div>
 </div>
-<p>The response includes the created flow with a server-generated <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID). Save this — you will need it in the next step:</p>
+<p>The response includes the created flow with a server-generated <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID). Save it for the call in Step 3:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;b3f7a1d2-9c4e-4f8a-b6d1-2e5f8a3c7d90&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart transcribe flow&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Answer, start transcription, speak greeting, pause 30s&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Start transcription, speak greeting, pause 30s&quot;</span><span class="p">,</span>
     <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
             <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-0001-0000-0000-000000000001&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;answer&quot;</span>
-        <span class="p">},</span>
-        <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-0001-0000-0000-000000000002&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_start&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;language&quot;</span><span class="p">:</span> <span class="s2">&quot;en-US&quot;</span>
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-0001-0000-0000-000000000003&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-0001-0000-0000-000000000002&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello. This is a VoIPBin transcription test. Everything you say will be transcribed in real time. Please speak now.&quot;</span><span class="p">,</span>
@@ -741,89 +736,30 @@
             <span class="p">}</span>
         <span class="p">},</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-0001-0000-0000-000000000004&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-0001-0000-0000-000000000003&quot;</span><span class="p">,</span>
             <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sleep&quot;</span><span class="p">,</span>
             <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;duration&quot;</span><span class="p">:</span> <span class="mi">30000</span>
             <span class="p">}</span>
         <span class="p">}</span>
     <span class="p">],</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18 10:00:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18T10:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
+    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 <p>Key actions:</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">answer</span></code>: Answers the incoming call. Required before any media actions on inbound calls.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code>: Starts real-time speech-to-text. The <code class="docutils literal notranslate"><span class="pre">language</span></code> field (String, BCP47 format) must match the speaker’s language (e.g., <code class="docutils literal notranslate"><span class="pre">en-US</span></code>, <code class="docutils literal notranslate"><span class="pre">ko-KR</span></code>). See <a class="reference internal" href="transcribe_overview.html#transcribe-overview-supported-languages"><span class="std std-ref">Supported Languages</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">talk</span></code>: Generates TTS audio from the <code class="docutils literal notranslate"><span class="pre">text</span></code> field and plays it. This audio is transcribed as <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sleep</span></code>: Pauses flow execution for <code class="docutils literal notranslate"><span class="pre">duration</span></code> milliseconds (Integer). <code class="docutils literal notranslate"><span class="pre">30000</span></code> = 30 seconds. Keeps the call alive so you can speak and observe transcription.</p></li>
 </ul>
+<p>The flow has no <code class="docutils literal notranslate"><span class="pre">answer</span></code> action because VoIPBin makes the call here: the flow starts when the softphone answers. To use the same flow for incoming calls, add <code class="docutils literal notranslate"><span class="pre">answer</span></code> as the first action.</p>
 </section>
-<section id="step-2-create-a-virtual-number-and-assign-the-flow">
-<h3>Step 2: Create a virtual number and assign the flow<a class="headerlink" href="#step-2-create-a-virtual-number-and-assign-the-flow" title="Link to this heading">¶</a></h3>
-<p>Create a virtual number (free, <code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix) and assign the transcription flow to handle inbound calls.</p>
-<p><strong>Create the virtual number:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/numbers?token=&lt;your-token&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data-raw &#39;{
-        &quot;number&quot;: &quot;+899100000001&quot;,
-        &quot;type&quot;: &quot;virtual&quot;
-    }&#39;
-</pre></div>
-</div>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+899100000001&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;virtual&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;call_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;message_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;t38_enabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
-    <span class="s2">&quot;emergency_enabled&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18 10:01:00.000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-<p>Save the number’s <code class="docutils literal notranslate"><span class="pre">id</span></code> (UUID) from the response.</p>
-<p><strong>Assign the flow to the number:</strong></p>
-<p>Update the number’s <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> to point to the flow you created in Step 1. Replace <code class="docutils literal notranslate"><span class="pre">&lt;number-id&gt;</span></code> with the <code class="docutils literal notranslate"><span class="pre">id</span></code> from the response above, and <code class="docutils literal notranslate"><span class="pre">&lt;flow-id&gt;</span></code> with the flow <code class="docutils literal notranslate"><span class="pre">id</span></code> from Step 1:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request PUT &#39;https://api.voipbin.net/v1.0/numbers/&lt;number-id&gt;?token=&lt;your-token&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data-raw &#39;{
-        &quot;call_flow_id&quot;: &quot;&lt;flow-id&gt;&quot;
-    }&#39;
-</pre></div>
-</div>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0d1e-2f3a-4b5c6d7e8f90&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;number&quot;</span><span class="p">:</span> <span class="s2">&quot;+899100000001&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;virtual&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;call_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b3f7a1d2-9c4e-4f8a-b6d1-2e5f8a3c7d90&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;message_flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;00000000-0000-0000-0000-000000000000&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-    <span class="o">...</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-<p>Now, any inbound call to <code class="docutils literal notranslate"><span class="pre">+899100000001</span></code> will execute your transcription flow.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>Virtual numbers (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix) are free and routed internally within VoIPBin. They do not require a provider purchase. If <code class="docutils literal notranslate"><span class="pre">+899100000001</span></code> is already taken, try <code class="docutils literal notranslate"><span class="pre">+899100000002</span></code> or search for available virtual numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/available_numbers?type=virtual</span></code>.</p>
-</div>
-</section>
-<section id="step-3-subscribe-to-transcribe-events-via-websocket">
-<h3>Step 3: Subscribe to transcribe events via WebSocket<a class="headerlink" href="#step-3-subscribe-to-transcribe-events-via-websocket" title="Link to this heading">¶</a></h3>
-<p>Before making the call, connect to the VoIPBin WebSocket and subscribe to transcription events. This way you receive transcripts as they are generated during the call.</p>
+<section id="step-2-subscribe-to-transcript-events-via-websocket">
+<h3>Step 2: Subscribe to transcript events via WebSocket<a class="headerlink" href="#step-2-subscribe-to-transcript-events-via-websocket" title="Link to this heading">¶</a></h3>
+<p>Before making the call, connect to the VoIPBin WebSocket and subscribe to transcript events. This way you receive transcripts as they are generated during the call.</p>
 <p><strong>Connect to WebSocket:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>wss://api.voipbin.net/v1.0/ws?token=&lt;your-token&gt;
 </pre></div>
@@ -832,13 +768,14 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcribe:*&quot;</span>
+        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcript&quot;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code> subscribes to events from all transcriptions under your account.</p>
+<p>A topic matches every event topic that starts with it, so this one receives the transcript events of all calls under your account. Do not add <code class="docutils literal notranslate"><span class="pre">*</span></code>: it is not a wildcard, and a topic that ends with it receives nothing. The transcribed text is published under <code class="docutils literal notranslate"><span class="pre">transcript</span></code>. The <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> resource carries only the events of the transcription session, such as <code class="docutils literal notranslate"><span class="pre">transcribe_created</span></code>.</p>
 <p><strong>Python example:</strong></p>
+<p>Install the library with <code class="docutils literal notranslate"><span class="pre">pip</span> <span class="pre">install</span> <span class="pre">websocket-client</span></code>. Keep the script running and use another terminal for Step 3.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">websocket</span>
 <span class="kn">import</span> <span class="nn">json</span>
 
@@ -848,7 +785,7 @@
 <span class="k">def</span> <span class="nf">on_message</span><span class="p">(</span><span class="n">ws</span><span class="p">,</span> <span class="n">message</span><span class="p">):</span>
     <span class="n">data</span> <span class="o">=</span> <span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">message</span><span class="p">)</span>
     <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;event_type&quot;</span><span class="p">)</span> <span class="o">==</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">:</span>
-        <span class="n">direction</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;direction&quot;</span><span class="p">]</span>  <span class="c1"># &quot;in&quot; = caller, &quot;out&quot; = VoIPBin TTS</span>
+        <span class="n">direction</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;direction&quot;</span><span class="p">]</span>  <span class="c1"># &quot;in&quot; = softphone, &quot;out&quot; = VoIPBin TTS</span>
         <span class="n">text</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s2">&quot;message&quot;</span><span class="p">]</span>
         <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;[</span><span class="si">{</span><span class="n">direction</span><span class="si">}</span><span class="s2">] </span><span class="si">{</span><span class="n">text</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
 
@@ -856,11 +793,11 @@
     <span class="n">subscription</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
         <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-            <span class="sa">f</span><span class="s2">&quot;customer_id:</span><span class="si">{</span><span class="n">customer_id</span><span class="si">}</span><span class="s2">:transcribe:*&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;customer_id:</span><span class="si">{</span><span class="n">customer_id</span><span class="si">}</span><span class="s2">:transcript&quot;</span>
         <span class="p">]</span>
     <span class="p">}</span>
     <span class="n">ws</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">subscription</span><span class="p">))</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Subscribed to transcribe events. Waiting for transcripts...&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Subscribed to transcript events. Waiting for transcripts...&quot;</span><span class="p">)</span>
 
 <span class="n">ws</span> <span class="o">=</span> <span class="n">websocket</span><span class="o">.</span><span class="n">WebSocketApp</span><span class="p">(</span>
     <span class="sa">f</span><span class="s2">&quot;wss://api.voipbin.net/v1.0/ws?token=</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
@@ -871,57 +808,63 @@
 </pre></div>
 </div>
 </section>
-<section id="step-4-make-a-call-to-the-virtual-number">
-<h3>Step 4: Make a call to the virtual number<a class="headerlink" href="#step-4-make-a-call-to-the-virtual-number" title="Link to this heading">¶</a></h3>
-<p>With the WebSocket connected, make an outbound call to the virtual number. The call’s destination is the virtual number you created; the source is any number owned by your account. In this quickstart scenario, the TTS greeting will generate <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code> transcripts. To also see <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;in&quot;</span></code> transcripts (caller speech), you would need a SIP or WebRTC client connected to the call.</p>
+<section id="step-3-call-your-softphone-with-the-flow">
+<h3>Step 3: Call your softphone with the flow<a class="headerlink" href="#step-3-call-your-softphone-with-the-flow" title="Link to this heading">¶</a></h3>
+<p>With the WebSocket connected and the softphone registered, call the extension. Replace <code class="docutils literal notranslate"><span class="pre">&lt;flow-id&gt;</span></code> with the flow <code class="docutils literal notranslate"><span class="pre">id</span></code> from Step 1:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/calls?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
+        &quot;flow_id&quot;: &quot;&lt;flow-id&gt;&quot;,
         &quot;source&quot;: {
             &quot;type&quot;: &quot;tel&quot;,
             &quot;target&quot;: &quot;&lt;your-source-number&gt;&quot;
         },
         &quot;destinations&quot;: [
             {
-                &quot;type&quot;: &quot;tel&quot;,
-                &quot;target&quot;: &quot;+899100000001&quot;
+                &quot;type&quot;: &quot;extension&quot;,
+                &quot;target_name&quot;: &quot;quickstart1&quot;
             }
         ]
     }&#39;
 </pre></div>
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[</span>
+    <span class="s2">&quot;calls&quot;</span><span class="p">:</span> <span class="p">[],</span>
+    <span class="s2">&quot;groupcalls&quot;</span><span class="p">:</span> <span class="p">[</span>
         <span class="p">{</span>
-            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;c7d8e9f0-a1b2-3c4d-5e6f-7a8b9c0d1e2f&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;8dfb3692-9403-49d5-b2b2-031ef7f52d9d&quot;</span><span class="p">,</span>
             <span class="s2">&quot;flow_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b3f7a1d2-9c4e-4f8a-b6d1-2e5f8a3c7d90&quot;</span><span class="p">,</span>
             <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
                 <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
                 <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;your-source-number&gt;&quot;</span>
             <span class="p">},</span>
-            <span class="s2">&quot;destination&quot;</span><span class="p">:</span> <span class="p">{</span>
-                <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;tel&quot;</span><span class="p">,</span>
-                <span class="s2">&quot;target&quot;</span><span class="p">:</span> <span class="s2">&quot;+899100000001&quot;</span>
-            <span class="p">},</span>
-            <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;dialing&quot;</span><span class="p">,</span>
-            <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;outgoing&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;destinations&quot;</span><span class="p">:</span> <span class="p">[</span>
+                <span class="p">{</span>
+                    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;extension&quot;</span><span class="p">,</span>
+                    <span class="s2">&quot;target_name&quot;</span><span class="p">:</span> <span class="s2">&quot;quickstart1&quot;</span>
+                <span class="p">}</span>
+            <span class="p">],</span>
+            <span class="s2">&quot;call_ids&quot;</span><span class="p">:</span> <span class="p">[</span>
+                <span class="s2">&quot;c7d8e9f0-a1b2-3c4d-5e6f-7a8b9c0d1e2f&quot;</span>
+            <span class="p">],</span>
+            <span class="s2">&quot;call_count&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
             <span class="o">...</span>
         <span class="p">}</span>
-    <span class="p">],</span>
-    <span class="s2">&quot;groupcalls&quot;</span><span class="p">:</span> <span class="p">[]</span>
+    <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The call dials the virtual number, which triggers the transcription flow: answer, start transcription, speak the greeting, and pause for 30 seconds.</p>
+<p>Save the call ID (UUID) from <code class="docutils literal notranslate"><span class="pre">groupcalls[0].call_ids[0]</span></code>. You can use it in Step 5 to find the transcription.</p>
+<p>The softphone rings. <strong>Answer the call</strong>, listen to the greeting, and then speak. The call ends about 30 seconds after the greeting.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">source</span></code> number must be a VoIPBin-owned number (obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>). The <code class="docutils literal notranslate"><span class="pre">destinations</span></code> target is the virtual number you created. Since the virtual number has a <code class="docutils literal notranslate"><span class="pre">call_flow_id</span></code> assigned, VoIPBin executes the flow when the call is answered. No <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> or <code class="docutils literal notranslate"><span class="pre">actions</span></code> field is needed in the call request — the number’s assigned flow handles everything.</p>
+<p>The destination <code class="docutils literal notranslate"><span class="pre">type</span></code> is <code class="docutils literal notranslate"><span class="pre">extension</span></code> (not <code class="docutils literal notranslate"><span class="pre">tel</span></code>), and <code class="docutils literal notranslate"><span class="pre">target_name</span></code> (String) is the extension’s <code class="docutils literal notranslate"><span class="pre">extension</span></code> field (not its <code class="docutils literal notranslate"><span class="pre">name</span></code>). Do not call a virtual number with a <code class="docutils literal notranslate"><span class="pre">tel</span></code> destination: that is handled as a call to a real phone number and is refused. If both <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> and <code class="docutils literal notranslate"><span class="pre">actions</span></code> are given, <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> is used.</p>
 </div>
 </section>
-<section id="step-5-receive-real-time-transcription-events">
-<h3>Step 5: Receive real-time transcription events<a class="headerlink" href="#step-5-receive-real-time-transcription-events" title="Link to this heading">¶</a></h3>
-<p>Within seconds of the call being answered, the WebSocket begins delivering <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events. The TTS greeting appears first (<code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code>), followed by any speech from the caller (<code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;in&quot;</span></code>).</p>
+<section id="step-4-receive-real-time-transcription-events">
+<h3>Step 4: Receive real-time transcription events<a class="headerlink" href="#step-4-receive-real-time-transcription-events" title="Link to this heading">¶</a></h3>
+<p>Within seconds of the call being answered, the WebSocket begins delivering <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events: <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;out&quot;</span></code> for the TTS greeting and <code class="docutils literal notranslate"><span class="pre">direction:</span> <span class="pre">&quot;in&quot;</span></code> for what you say into the softphone.</p>
 <p><strong>Example WebSocket event:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
@@ -930,7 +873,7 @@
     <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;out&quot;</span><span class="p">,</span>
     <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Hello. This is a VoIPBin transcription test. Everything you say will be transcribed in real time. Please speak now.&quot;</span><span class="p">,</span>
     <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">8991</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18 10:02:05.233415&quot;</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18T10:02:05.233415Z&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
@@ -938,11 +881,11 @@
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">event_type</span></code> (String): Always <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> for new transcript segments.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> (UUID): The transcription session ID. Use this to query all transcripts for this session via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcripts?transcribe_id=&lt;transcribe_id&gt;</span></code>.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> = audio from VoIPBin to the caller (TTS output). <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> = audio from the caller to VoIPBin (caller speech).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (enum string): <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> = audio from VoIPBin to the softphone (TTS output). <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> = audio from the softphone to VoIPBin (your speech).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">message</span></code> (String): The transcribed text.</p></li>
 </ul>
-<p>If you run the Python WebSocket example from Step 3, you will see output like:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Subscribed</span> <span class="n">to</span> <span class="n">transcribe</span> <span class="n">events</span><span class="o">.</span> <span class="n">Waiting</span> <span class="k">for</span> <span class="n">transcripts</span><span class="o">...</span>
+<p>If you run the Python WebSocket example from Step 2, you will see output like:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Subscribed</span> <span class="n">to</span> <span class="n">transcript</span> <span class="n">events</span><span class="o">.</span> <span class="n">Waiting</span> <span class="k">for</span> <span class="n">transcripts</span><span class="o">...</span>
 <span class="p">[</span><span class="n">out</span><span class="p">]</span> <span class="n">Hello</span><span class="o">.</span> <span class="n">This</span> <span class="ow">is</span> <span class="n">a</span> <span class="n">VoIPBin</span> <span class="n">transcription</span> <span class="n">test</span><span class="o">.</span> <span class="n">Everything</span> <span class="n">you</span> <span class="n">say</span> <span class="n">will</span> <span class="n">be</span> <span class="n">transcribed</span> <span class="ow">in</span> <span class="n">real</span> <span class="n">time</span><span class="o">.</span> <span class="n">Please</span> <span class="n">speak</span> <span class="n">now</span><span class="o">.</span>
 <span class="p">[</span><span class="ow">in</span><span class="p">]</span> <span class="n">Hi</span><span class="p">,</span> <span class="n">this</span> <span class="ow">is</span> <span class="n">a</span> <span class="n">test</span> <span class="n">of</span> <span class="n">the</span> <span class="n">transcription</span> <span class="n">feature</span><span class="o">.</span>
 </pre></div>
@@ -959,21 +902,19 @@
     }&#39;
 </pre></div>
 </div>
-<p>Once configured, transcription events (along with all other account events) are delivered to your <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> as HTTP POST requests. There is no per-event-type filtering — your endpoint receives all events and must filter by <code class="docutils literal notranslate"><span class="pre">event_type</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>).</p>
-<p>VoIPBin sends a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to your endpoint each time a transcript segment is generated:</p>
+<p>Once configured, transcription events (along with all other account events) are delivered to your <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> as HTTP POST requests. There is no per-event-type filtering: your endpoint receives all events and must filter by the <code class="docutils literal notranslate"><span class="pre">type</span></code> field (e.g., <code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>).</p>
+<p>VoIPBin sends a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to your endpoint each time a transcript segment is generated. The webhook body has two fields, <code class="docutils literal notranslate"><span class="pre">type</span></code> (the event type) and <code class="docutils literal notranslate"><span class="pre">data</span></code> (the resource). This differs from the WebSocket event above:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">your</span><span class="o">-</span><span class="n">server</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">webhook</span>
 
 <span class="p">{</span>
-    <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18T10:02:05.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;topic&quot;</span><span class="p">:</span> <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcribe:8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcript_created&quot;</span><span class="p">,</span>
     <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
         <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;9d59e7f0-7bdc-4c52-bb8c-bab718952050&quot;</span><span class="p">,</span>
         <span class="s2">&quot;transcribe_id&quot;</span><span class="p">:</span> <span class="s2">&quot;8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce&quot;</span><span class="p">,</span>
         <span class="s2">&quot;direction&quot;</span><span class="p">:</span> <span class="s2">&quot;in&quot;</span><span class="p">,</span>
         <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Hi, this is a test of the transcription feature.&quot;</span><span class="p">,</span>
         <span class="s2">&quot;offset_ms&quot;</span><span class="p">:</span> <span class="mi">15500</span><span class="p">,</span>
-        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18 10:02:10.100000&quot;</span>
+        <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-02-18T10:02:10.1Z&quot;</span>
     <span class="p">}</span>
 <span class="p">}</span>
 </pre></div>
@@ -981,12 +922,16 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Webhook delivery requires your <code class="docutils literal notranslate"><span class="pre">uri</span></code> endpoint to be publicly accessible and to return HTTP <code class="docutils literal notranslate"><span class="pre">200</span></code> within 5 seconds. For local development, use a tunneling tool (e.g., ngrok) to expose your local server. WebSocket is simpler for development and testing since it requires no public endpoint.</p>
+<p>Webhook delivery requires your <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> endpoint to be publicly accessible and to return HTTP <code class="docutils literal notranslate"><span class="pre">200</span></code> within 5 seconds. For local development, use a tunneling tool (e.g., ngrok) to expose your local server. WebSocket is simpler for development and testing since it requires no public endpoint.</p>
 </div>
 </section>
-<section id="step-6-verify-transcription-results">
-<h3>Step 6: Verify transcription results<a class="headerlink" href="#step-6-verify-transcription-results" title="Link to this heading">¶</a></h3>
-<p>After the call ends, you can retrieve the full transcript via the API. Use the <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> (UUID) from the WebSocket or webhook events. In this flow-based scenario, no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> call is made directly — the <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> is generated internally when the <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action executes and is surfaced only via events. If you did not capture it from an event, you can also find it via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/transcribes?resource_id=&lt;call-id&gt;</span></code>.</p>
+<section id="step-5-verify-transcription-results">
+<h3>Step 5: Verify transcription results<a class="headerlink" href="#step-5-verify-transcription-results" title="Link to this heading">¶</a></h3>
+<p>After the call ends, you can retrieve the full transcript via the API. Use the <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> (UUID) from the WebSocket or webhook events. In this flow-based scenario, no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transcribes</span></code> call is made directly: the <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code> is generated internally when the <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> action executes. If you did not capture it from an event, find it with the call ID from Step 3. Send both <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code>: a request with only one of them is refused with <code class="docutils literal notranslate"><span class="pre">400</span></code>. The response has a <code class="docutils literal notranslate"><span class="pre">result</span></code> list. The <code class="docutils literal notranslate"><span class="pre">id</span></code> of the item in it is the <code class="docutils literal notranslate"><span class="pre">transcribe_id</span></code>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/v1.0/transcribes?token=&lt;your-token&gt;&amp;reference_type=call&amp;reference_id=&lt;call-id&gt;&#39;
+</pre></div>
+</div>
+<p><strong>Get the transcripts:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request GET &#39;https://api.voipbin.net/v1.0/transcripts?token=&lt;your-token&gt;&amp;transcribe_id=&lt;transcribe-id&gt;&#39;
 </pre></div>
 </div>
@@ -1013,7 +958,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field distinguishes speakers: <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> is the TTS greeting played by VoIPBin, <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> is the caller’s speech.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field distinguishes speakers: <code class="docutils literal notranslate"><span class="pre">&quot;out&quot;</span></code> is the TTS greeting played by VoIPBin, <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> is what you said into the softphone.</p>
 </section>
 </section>
 <section id="troubleshooting">
@@ -1021,32 +966,32 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>No transcription events received:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> WebSocket subscription topic does not match your customer ID, or subscription was sent before the connection opened.</p></li>
-<li><p><strong>Fix:</strong> Verify the customer ID in the topic matches your account (from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>). Send the subscribe message only after the <code class="docutils literal notranslate"><span class="pre">on_open</span></code> callback fires.</p></li>
+<li><p><strong>Cause:</strong> The WebSocket topic does not match your customer ID, it ends with <code class="docutils literal notranslate"><span class="pre">*</span></code>, it names <code class="docutils literal notranslate"><span class="pre">transcribe</span></code> instead of <code class="docutils literal notranslate"><span class="pre">transcript</span></code>, or the subscription was sent before the connection opened.</p></li>
+<li><p><strong>Fix:</strong> Use <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-customer-id&gt;:transcript</span></code> with the customer ID of your account (from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>). Send the subscribe message only after the <code class="docutils literal notranslate"><span class="pre">on_open</span></code> callback fires.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
-<dt><strong>400 Bad Request on call creation:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">source</span></code> number is not owned by your account, or the number format is not E.164.</p></li>
-<li><p><strong>Fix:</strong> Check your numbers via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Ensure the source starts with <code class="docutils literal notranslate"><span class="pre">+</span></code> and contains only digits after it.</p></li>
+<dt><strong>409 Conflict on call creation:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> No softphone is registered for the extension (reason <code class="docutils literal notranslate"><span class="pre">EXTENSION_NOT_REGISTERED</span></code>).</p></li>
+<li><p><strong>Fix:</strong> Verify that the softphone shows “Registered” and that <code class="docutils literal notranslate"><span class="pre">target_name</span></code> is the extension’s <code class="docutils literal notranslate"><span class="pre">extension</span></code> field. See <a class="reference internal" href="quickstart.html#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>.</p></li>
+</ul>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>Call created but the softphone does not ring:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> The softphone went offline after it registered, or the account has no tokens and no credit left (check <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>), or the email address of the account is not verified yet (<code class="docutils literal notranslate"><span class="pre">status</span></code> in <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> is not <code class="docutils literal notranslate"><span class="pre">active</span></code>).</p></li>
+<li><p><strong>Fix:</strong> Verify that the softphone shows “Registered”. If the tokens are used up, wait for the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). If the account is not active, click the link in the verification email.</p></li>
 </ul>
 </dd>
 </dl>
 </li>
 <li><dl class="simple">
 <dt><strong>Transcripts show only “out” direction, no “in”:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The call is outbound to a virtual number with no real caller speaking.</p></li>
-<li><p><strong>Fix:</strong> This is expected for the TTS-only portion. If you are connected to the call (e.g., via WebRTC or SIP phone), speak during the 30-second <code class="docutils literal notranslate"><span class="pre">sleep</span></code> period to generate <code class="docutils literal notranslate"><span class="pre">&quot;in&quot;</span></code> transcripts.</p></li>
-</ul>
-</dd>
-</dl>
-</li>
-<li><dl class="simple">
-<dt><strong>404 Not Found on number update:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The number ID does not exist or belongs to a different customer.</p></li>
-<li><p><strong>Fix:</strong> Verify the number ID from the <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> response. Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code> to list your numbers.</p></li>
+<li><p><strong>Cause:</strong> Nobody spoke into the softphone, or its audio does not reach VoIPBin.</p></li>
+<li><p><strong>Fix:</strong> Speak during the 30-second <code class="docutils literal notranslate"><span class="pre">sleep</span></code> period after the greeting. If you did, check the microphone and the network settings of the softphone (see <a class="reference internal" href="quickstart.html#quickstart-extension"><span class="std std-ref">Extension &amp; Softphone Setup</span></a>).</p></li>
 </ul>
 </dd>
 </dl>
@@ -1099,12 +1044,11 @@
 <li><a class="reference internal" href="#">Transcribe</a><ul>
 <li><a class="reference internal" href="#prerequisites">Prerequisites</a><ul>
 <li><a class="reference internal" href="#step-1-create-a-transcription-flow">Step 1: Create a transcription flow</a></li>
-<li><a class="reference internal" href="#step-2-create-a-virtual-number-and-assign-the-flow">Step 2: Create a virtual number and assign the flow</a></li>
-<li><a class="reference internal" href="#step-3-subscribe-to-transcribe-events-via-websocket">Step 3: Subscribe to transcribe events via WebSocket</a></li>
-<li><a class="reference internal" href="#step-4-make-a-call-to-the-virtual-number">Step 4: Make a call to the virtual number</a></li>
-<li><a class="reference internal" href="#step-5-receive-real-time-transcription-events">Step 5: Receive real-time transcription events</a></li>
+<li><a class="reference internal" href="#step-2-subscribe-to-transcript-events-via-websocket">Step 2: Subscribe to transcript events via WebSocket</a></li>
+<li><a class="reference internal" href="#step-3-call-your-softphone-with-the-flow">Step 3: Call your softphone with the flow</a></li>
+<li><a class="reference internal" href="#step-4-receive-real-time-transcription-events">Step 4: Receive real-time transcription events</a></li>
 <li><a class="reference internal" href="#receive-events-via-webhook-alternative">Receive events via webhook (alternative)</a></li>
-<li><a class="reference internal" href="#step-6-verify-transcription-results">Step 6: Verify transcription results</a></li>
+<li><a class="reference internal" href="#step-5-verify-transcription-results">Step 5: Verify transcription results</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>

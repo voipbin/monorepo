@@ -37,7 +37,7 @@ Billing
 
 * ``id`` (UUID): The billing record's unique identifier. Returned when listing via ``GET /billings``.
 * ``customer_id`` (UUID): The customer who owns this billing record. Obtained from the ``id`` field of ``GET /customers``.
-* ``account_id`` (UUID): The billing account charged for this transaction. Obtained from the ``id`` field of ``GET /billing-accounts``.
+* ``account_id`` (UUID): The billing account charged for this transaction. Obtained from the ``id`` field of ``GET /billing_account``.
 * ``transaction_type`` (enum string): The type of billing transaction. See :ref:`Transaction Type <billing-struct-billing-transaction-type>`.
 * ``status`` (enum string): The billing record's current status. See :ref:`Status <billing-struct-billing-status>`.
 * ``reference_type`` (enum string): The type of resource that triggered this billing event. See :ref:`Reference Type <billing-struct-billing-reference-type>`.

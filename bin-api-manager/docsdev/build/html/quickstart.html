@@ -1159,13 +1159,13 @@
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:call:*&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcribe:*&quot;</span>
+        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:call&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcript&quot;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The wildcard <code class="docutils literal notranslate"><span class="pre">*</span></code> subscribes to events from all resources of that type under your account.</p>
+<p>A topic matches every event topic that starts with it, so these two receive the events of all calls and all transcripts under your account. Do not add <code class="docutils literal notranslate"><span class="pre">*</span></code>: it is not a wildcard, and a topic that ends with it receives nothing.</p>
 <p><strong>Python example:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">websocket</span>
 <span class="kn">import</span> <span class="nn">json</span>
@@ -1188,12 +1188,12 @@
     <span class="n">subscription</span> <span class="o">=</span> <span class="p">{</span>
         <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
         <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-            <span class="sa">f</span><span class="s2">&quot;customer_id:</span><span class="si">{</span><span class="n">customer_id</span><span class="si">}</span><span class="s2">:call:*&quot;</span><span class="p">,</span>
-            <span class="sa">f</span><span class="s2">&quot;customer_id:</span><span class="si">{</span><span class="n">customer_id</span><span class="si">}</span><span class="s2">:transcribe:*&quot;</span>
+            <span class="sa">f</span><span class="s2">&quot;customer_id:</span><span class="si">{</span><span class="n">customer_id</span><span class="si">}</span><span class="s2">:call&quot;</span><span class="p">,</span>
+            <span class="sa">f</span><span class="s2">&quot;customer_id:</span><span class="si">{</span><span class="n">customer_id</span><span class="si">}</span><span class="s2">:transcript&quot;</span>
         <span class="p">]</span>
     <span class="p">}</span>
     <span class="n">ws</span><span class="o">.</span><span class="n">send</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">subscription</span><span class="p">))</span>
-    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Subscribed to call and transcribe events. Waiting...&quot;</span><span class="p">)</span>
+    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Subscribed to call and transcript events. Waiting...&quot;</span><span class="p">)</span>
 
 <span class="n">ws</span> <span class="o">=</span> <span class="n">websocket</span><span class="o">.</span><span class="n">WebSocketApp</span><span class="p">(</span>
     <span class="sa">f</span><span class="s2">&quot;wss://api.voipbin.net/v1.0/ws?token=</span><span class="si">{</span><span class="n">token</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">,</span>
@@ -1206,7 +1206,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The topic format is <code class="docutils literal notranslate"><span class="pre">&lt;scope&gt;:&lt;scope_id&gt;:&lt;resource&gt;:&lt;resource_id&gt;</span></code>. Use <code class="docutils literal notranslate"><span class="pre">*</span></code> as the <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> to subscribe to all resources of a type (e.g., <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;id&gt;:call:*</span></code> for all call events, <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;id&gt;:transcribe:*</span></code> for all transcription events). If the WebSocket connection drops, all subscriptions are lost — implement automatic reconnection and re-subscribe after reconnecting.</p>
+<p>The topic format is <code class="docutils literal notranslate"><span class="pre">&lt;scope&gt;:&lt;scope_id&gt;:&lt;resource&gt;:&lt;resource_id&gt;</span></code>. Omit the <code class="docutils literal notranslate"><span class="pre">resource_id</span></code> to subscribe to all resources of a type (e.g., <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;id&gt;:call</span></code> for all call events, <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;id&gt;:transcript</span></code> for the transcribed text). Topics are matched by prefix and <code class="docutils literal notranslate"><span class="pre">*</span></code> is not a wildcard. If the WebSocket connection drops, all subscriptions are lost. Implement automatic reconnection and re-subscribe after reconnecting.</p>
 </div>
 <p>For the full WebSocket guide, see <a class="reference internal" href="websocket.html#websocket-main"><span class="std std-ref">WebSocket documentation</span></a>.</p>
 </section>
@@ -1247,8 +1247,8 @@
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>No events received via WebSocket:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Subscription topic does not match your customer ID, or subscription was sent before the connection opened.</p></li>
-<li><p><strong>Fix:</strong> Verify the customer ID in the topic matches your account (from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>). Send the subscribe message only after the <code class="docutils literal notranslate"><span class="pre">on_open</span></code> callback fires.</p></li>
+<li><p><strong>Cause:</strong> Subscription topic does not match your customer ID, the topic ends with <code class="docutils literal notranslate"><span class="pre">*</span></code>, or subscription was sent before the connection opened.</p></li>
+<li><p><strong>Fix:</strong> Verify the customer ID in the topic matches your account (from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code>). Remove <code class="docutils literal notranslate"><span class="pre">*</span></code> from the topic. Send the subscribe message only after the <code class="docutils literal notranslate"><span class="pre">on_open</span></code> callback fires.</p></li>
 </ul>
 </dd>
 </dl>
@@ -1531,7 +1531,7 @@
 </pre></div>
 </div>
 <p>If you run the Python WebSocket example from <a class="reference internal" href="#quickstart-events"><span class="std std-ref">Receiving Events</span></a>, you will see output like:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Subscribed</span> <span class="n">to</span> <span class="n">call</span> <span class="ow">and</span> <span class="n">transcribe</span> <span class="n">events</span><span class="o">.</span> <span class="n">Waiting</span><span class="o">...</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Subscribed</span> <span class="n">to</span> <span class="n">call</span> <span class="ow">and</span> <span class="n">transcript</span> <span class="n">events</span><span class="o">.</span> <span class="n">Waiting</span><span class="o">...</span>
 <span class="p">[</span><span class="n">EVENT</span><span class="p">]</span> <span class="n">call_progressing</span>
 <span class="p">[</span><span class="n">TRANSCRIBE</span> <span class="n">out</span><span class="p">]</span> <span class="n">Hello</span><span class="o">.</span> <span class="n">This</span> <span class="ow">is</span> <span class="n">the</span> <span class="n">VoIPBin</span> <span class="n">real</span><span class="o">-</span><span class="n">time</span> <span class="n">voice</span> <span class="n">interaction</span> <span class="n">test</span><span class="o">...</span>
 <span class="p">[</span><span class="n">TRANSCRIBE</span> <span class="ow">in</span><span class="p">]</span> <span class="n">Hi</span><span class="p">,</span> <span class="n">this</span> <span class="ow">is</span> <span class="n">a</span> <span class="n">test</span> <span class="n">of</span> <span class="n">the</span> <span class="n">transcription</span> <span class="n">feature</span><span class="o">.</span>

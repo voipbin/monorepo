@@ -939,12 +939,13 @@
 </div>
 <p><strong>WebSocket Delivery</strong></p>
 <p>WebSocket maintains a persistent connection for instant event delivery. Connect to <code class="docutils literal notranslate"><span class="pre">wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;</span></code> using the same JWT or access key token used for REST API calls. After connecting, send a subscribe message to start receiving events.</p>
-<p>Subscribe to transcription and call events for your customer:</p>
+<p>Subscribe to transcription and call events for your customer. The transcribed text (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code>) is published under <code class="docutils literal notranslate"><span class="pre">transcript</span></code>, and the <code class="docutils literal notranslate"><span class="pre">transcribe_speech_*</span></code> events under <code class="docutils literal notranslate"><span class="pre">transcribe</span></code>:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
     <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span>
-        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcription:*&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:call:*&quot;</span>
+        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcript&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:transcribe&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;customer_id:&lt;your-customer-id&gt;:call&quot;</span>
     <span class="p">]</span>
 <span class="p">}</span>
 </pre></div>

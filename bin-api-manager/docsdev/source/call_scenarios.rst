@@ -719,7 +719,7 @@ Transcribe call in real-time for live captioning or analysis:
     WebSocket subscription for real-time transcripts:
     {
         "type": "subscribe",
-        "topics": ["customer_id:<your-id>:transcript:*"]
+        "topics": ["customer_id:<your-id>:transcript"]
     }
 
     Received events:
@@ -733,4 +733,4 @@ Transcribe call in real-time for live captioning or analysis:
 
 .. note:: **AI Implementation Hint**
 
-   Real-time transcription events are delivered via WebSocket, not webhooks. You must establish a WebSocket connection to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` and subscribe to the ``customer_id:<your-id>:transcript:*`` topic before the call starts to receive all events. The ``direction`` field in transcript events indicates which party is speaking: ``in`` for the caller, ``out`` for the agent/system. Place ``transcribe_start`` before ``connect`` in the action list to capture transcription from the beginning of the conversation.
+   Real-time transcription events are delivered via WebSocket, not webhooks. You must establish a WebSocket connection to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` and subscribe to the ``customer_id:<your-id>:transcript`` topic before the call starts to receive all events. The ``direction`` field in transcript events indicates which party is speaking: ``in`` for the caller, ``out`` for the agent/system. Place ``transcribe_start`` before ``connect`` in the action list to capture transcription from the beginning of the conversation.

@@ -1357,7 +1357,7 @@ VoIPBin             Destination              Voicemail
 <span class="n">WebSocket</span> <span class="n">subscription</span> <span class="k">for</span> <span class="n">real</span><span class="o">-</span><span class="n">time</span> <span class="n">transcripts</span><span class="p">:</span>
 <span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;subscribe&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;customer_id:&lt;your-id&gt;:transcript:*&quot;</span><span class="p">]</span>
+    <span class="s2">&quot;topics&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;customer_id:&lt;your-id&gt;:transcript&quot;</span><span class="p">]</span>
 <span class="p">}</span>
 
 <span class="n">Received</span> <span class="n">events</span><span class="p">:</span>
@@ -1373,7 +1373,7 @@ VoIPBin             Destination              Voicemail
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Real-time transcription events are delivered via WebSocket, not webhooks. You must establish a WebSocket connection to <code class="docutils literal notranslate"><span class="pre">wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;</span></code> and subscribe to the <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-id&gt;:transcript:*</span></code> topic before the call starts to receive all events. The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field in transcript events indicates which party is speaking: <code class="docutils literal notranslate"><span class="pre">in</span></code> for the caller, <code class="docutils literal notranslate"><span class="pre">out</span></code> for the agent/system. Place <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> before <code class="docutils literal notranslate"><span class="pre">connect</span></code> in the action list to capture transcription from the beginning of the conversation.</p>
+<p>Real-time transcription events are delivered via WebSocket, not webhooks. You must establish a WebSocket connection to <code class="docutils literal notranslate"><span class="pre">wss://api.voipbin.net/v1.0/ws?token=&lt;token&gt;</span></code> and subscribe to the <code class="docutils literal notranslate"><span class="pre">customer_id:&lt;your-id&gt;:transcript</span></code> topic before the call starts to receive all events. The <code class="docutils literal notranslate"><span class="pre">direction</span></code> field in transcript events indicates which party is speaking: <code class="docutils literal notranslate"><span class="pre">in</span></code> for the caller, <code class="docutils literal notranslate"><span class="pre">out</span></code> for the agent/system. Place <code class="docutils literal notranslate"><span class="pre">transcribe_start</span></code> before <code class="docutils literal notranslate"><span class="pre">connect</span></code> in the action list to capture transcription from the beginning of the conversation.</p>
 </div>
 </section>
 </section>
