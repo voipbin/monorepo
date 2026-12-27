@@ -330,6 +330,50 @@ func Test_ARIChannelStateChange_outgoing_statusUp(t *testing.T) {
 
 			expectTransport: channel.SIPTransportNone,
 		},
+		{
+			name: "the row is not Up when it is read back",
+			event: &ari.ChannelStateChange{
+				Event: ari.Event{
+					Type:        ari.EventTypeChannelStateChange,
+					Application: "voipbin",
+					Timestamp:   "2020-04-25T19:17:13.786Z",
+					AsteriskID:  "42:01:0a:a4:00:05",
+				},
+				Channel: ari.Channel{
+					ID:           "1587842233.10219",
+					Name:         "PJSIP/in-voipbin-000026ef",
+					Language:     "en",
+					CreationTime: "2020-04-25T19:17:13.585Z",
+					State:        ari.ChannelStateUp,
+					Caller: ari.CallerID{
+						Number: "586737682",
+					},
+					Dialplan: ari.DialplanCEP{
+						Context:  "in-voipbin",
+						Exten:    "46842002310",
+						Priority: 2,
+						AppName:  "Stasis",
+						AppData:  "voipbin,CONTEXT=in-voipbin,SIP_CALLID=1491366011-850848062-1281392838,SIP_PAI=,SIP_PRIVACY=,DOMAIN=sip-service.voipbin.net,SOURCE=45.151.255.178",
+					},
+				},
+			},
+
+			responseChannel: &channel.Channel{
+				ID:         "1587842233.10219",
+				AsteriskID: "42:01:0a:a4:00:03",
+
+				Direction: channel.DirectionOutgoing,
+				// a writer without the condition (an old version during a rolling update) has put it back.
+				State: ari.ChannelStateRinging,
+
+				TMDelete: nil,
+			},
+			responseValCallID:  "286c4e9c-5b95-4bf8-a435-345883c99d27",
+			responseValPai:     "tel:+31616818985",
+			responseValPrivacy: "id",
+
+			expectTransport: channel.SIPTransportNone,
+		},
 	}
 
 	for _, tt := range tests {
