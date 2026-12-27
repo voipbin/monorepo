@@ -291,7 +291,7 @@ func (h *activeflowHandler) emailVerificationPrompt(ctx context.Context, run *em
 
 // emailVerificationCloseRound removes a code or an address from the text of the visitor and ends the run.
 func (h *activeflowHandler) emailVerificationCloseRound(ctx context.Context, run *emailVerificationRun) error {
-	if errScrub := h.emailVerificationScrubText(ctx, run.log, run.af, run.text); errScrub != nil {
+	if errScrub := h.emailVerificationScrubOpen(ctx, run.log, run.af, run.text); errScrub != nil {
 		return errScrub
 	}
 
@@ -455,14 +455,14 @@ func (h *activeflowHandler) emailVerificationTerminate(ctx context.Context, run 
 	h.smsVerificationSetVars(ctx, run.vars(), emailVerificationFailureVars(reason, pg))
 
 	moved, errMove := h.verificationGoToTarget(ctx, run.log, run.af, run.opt.FailureTargetID, func() error {
-		return h.emailVerificationScrubText(ctx, run.log, run.af, run.text)
+		return h.emailVerificationScrubOpen(ctx, run.log, run.af, run.text)
 	})
 	if errMove != nil || moved {
 		return errMove
 	}
 
 	if run.trusted {
-		if errScrub := h.emailVerificationScrubText(ctx, run.log, run.af, run.text); errScrub != nil {
+		if errScrub := h.emailVerificationScrubOpen(ctx, run.log, run.af, run.text); errScrub != nil {
 			return errScrub
 		}
 		h.emailVerificationPrompt(ctx, run, run.prompts().Failed, verification.PromptKeyFailed)

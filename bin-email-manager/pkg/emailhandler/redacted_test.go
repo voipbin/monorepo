@@ -184,3 +184,44 @@ func Test_scrub(t *testing.T) {
 		t.Errorf("Wrong match. got: %s", got)
 	}
 }
+
+func Test_Hook_sendgridEventIsNotLogged(t *testing.T) {
+	logs := &lockedBuffer{}
+	logrus.SetOutput(logs)
+	logrus.SetLevel(logrus.DebugLevel)
+	t.Cleanup(func() {
+		logrus.SetOutput(os.Stderr)
+		logrus.SetLevel(logrus.InfoLevel)
+	})
+
+	h := &emailHandler{}
+	_ = h.hookSendgrid(context.Background(), []byte(`[{"email":"visitor@example.com","event":"delivered","voipbin_message_id":"x"}]`))
+	_ = h.hookSendgrid(context.Background(), []byte(`{"email":"visitor@example.com"`))
+	if strings.Contains(logs.String(), "visitor@example.com") {
+		t.Errorf("Wrong match. got: %s", logs.String())
+	}
+}
+
+func Test_CreateRedacted_recordError(t *testing.T) {
+	mc := gomock.NewController(t)
+	mockDB := dbhandler.NewMockDBHandler(mc)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	mockUtil := utilhandler.NewMockUtilHandler(mc)
+	h := &emailHandler{db: mockDB, reqHandler: mockReq, utilHandler: mockUtil}
+
+	mockReq.EXPECT().CustomerV1CustomerGet(gomock.Any(), gomock.Any()).Return(&cucustomer.Customer{IdentityVerificationStatus: cucustomer.IdentityVerificationStatusVerified}, nil)
+	mockReq.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(gomock.Any(), gomock.Any(), gomock.Any(), "", 1).Return(true, nil)
+	mockUtil.EXPECT().UUIDCreate().Return(uuid.Nil)
+	mockDB.EXPECT().EmailCreate(gomock.Any(), gomock.Any()).Return(errors.New("down"))
+
+	_, err := h.CreateRedacted(context.Background(), uuid.FromStringOrNil("11111111-0000-11f0-8000-000000000001"), uuid.Nil, redactedTestDestinations(), "s", "c")
+	var ve *cerrors.VoipbinError
+	if !errors.As(err, &ve) || ve.Status != cerrors.StatusInternal {
+		t.Errorf("Wrong match. got: %v", err)
+	}
+
+	refused := &sendRefusal{cause: errors.New("cause")}
+	if refused.Error() != "cause" {
+		t.Errorf("Wrong match. got: %s", refused.Error())
+	}
+}

@@ -195,7 +195,7 @@ SMS 인증의 구조는 `VOIP-1811-three-actions-design.md`, `VOIP-1812-verified
 - `verification_check`: `method=email` 이면 이메일 저장소를 읽는다. 저장 검사와 같은 옵션 검사가 다른 값을 실행 때 닫는다.
 - `substituteActionOption`: 새 두 타입은 `substituteVerificationOption` 으로 간다. 거기서 `subject` 도 `message` 처럼 자리표시자를 보존해 치환하되 SMS 타입의 동작은 그대로이며, `email_verification` 은 치환 전 템플릿으로 `email_from_collect`(bool)를 덮어쓰고(옵션 map 이 nil 이면 아무것도 하지 않는다), 치환한 `email` 값을 로그 가림에 등록한다(치환 직후의 Debug 로그보다 먼저). 이 내부 키는 activeflow 의 현재 액션 옵션에도 보이는 bool 이며 값 정보는 없다.
 - `applyVerificationVariables`: `st.Email` 이 있으면 `verify.email_state` 와 만료, verified 면 `verify.email`.
-- 비우기: 이메일 핸들러는 코드, 전화번호, 주소(`EmailInText`) 중 하나가 든 글을 비우는 `emailVerificationScrubText` 를 쓴다. 통과, 재발송, 실패 이동, 실패 문구의 모든 출구에서 이것을 쓰며 SMS 의 비우기 함수는 고치지 않는다. 종료와 이동 흐름은 SMS 의 것을 재사용하지 않고 이 함수를 부르는 이메일용을 둔다.
+- 비우기: 이메일 핸들러는 코드, 전화번호, 주소(`EmailInText`) 중 하나가 든 글을 비우는 `emailVerificationScrubText` 를 쓴다. 인증되지 않은 채 끝나는 출구(대기, 실패)에서는 4자리 이상 숫자열이 든 글도 비운다. 통과, 재발송, 실패 이동, 실패 문구의 모든 출구에서 이것을 쓰며 SMS 의 비우기 함수는 고치지 않는다. 종료와 이동 흐름은 SMS 의 것을 재사용하지 않고 이 함수를 부르는 이메일용을 둔다.
 - 주소 등록 지점: 원문에서 파싱한 주소, 치환한 옵션 `email`, 저장 상태 읽기(대기 주소, 인증 주소), attempt 성공, `applyVerificationVariables`. `logredact.RegisterSensitive` 에 `verify.email`, `voipbin.collect.email` 을 254바이트 상한으로 더해, 치환으로 다른 키에 옮겨진 값도 가린다.
 - listenhandler: 알 수 없는 경로와 처리 실패의 로그가 요청 본문을 메시지 문자열에 넣고 있어 구조 규칙이 적용되지 않는다. 두 로그를 `method`, `uri`, `data_size`, `err` 로 바꾸고 공통 로그의 `request` 필드도 `method`, `uri` 로 바꾼다.
 - execute.go 분기, dispatch metric 의 대상 서비스, `promEmailVerificationTotal`, `promEmailCollectTotal`.

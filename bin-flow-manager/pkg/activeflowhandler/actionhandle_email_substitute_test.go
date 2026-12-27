@@ -34,6 +34,8 @@ func Test_substituteEmailVerificationOption(t *testing.T) {
 	}{
 		{"collected", map[string]any{"email": "${voipbin.collect.email}", "email_from_collect": false}, "typed@example.com", true},
 		{"literal", map[string]any{"email": "a@example.com", "email_from_collect": true}, "a@example.com", false},
+		{"collected inside another text", map[string]any{"email": "x.${voipbin.collect.email}"}, "x.typed@example.com", false},
+		{"collected with a space", map[string]any{"email": "${voipbin.collect.email} "}, "typed@example.com ", false},
 		{"other variable", map[string]any{"email": "${crm}", "email_from_collect": true}, "crm@example.com", false},
 		{"visitor text", map[string]any{"email": "${voipbin.conversation_message.text}"}, "", false},
 		{"nothing", map[string]any{"email_from_collect": true}, "", false},

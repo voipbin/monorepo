@@ -2,6 +2,7 @@ package listenhandler
 
 import (
 	"bytes"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -31,6 +32,7 @@ func Test_processRequest_emailsRedactedPost(t *testing.T) {
 	}{
 		{"sent", "/v1/emails/redacted", body, nil, 1, 200},
 		{"refused", "/v1/emails/redacted", body, cerrors.FailedPrecondition(commonoutline.ServiceNameEmailManager, "X", "x"), 1, 409},
+		{"error with an address", "/v1/emails/redacted", body, errors.New("refused visitor@example.com"), 1, 400},
 		{"broken body", "/v1/emails/redacted", []byte(`{"content":"482913"`), nil, 0, 400},
 		{"attachments", "/v1/emails/redacted", []byte(`{"content":"482913","attachments":[{}]}`), nil, 0, 400},
 		{"unknown route", "/v1/unknown", body, nil, 0, 404},

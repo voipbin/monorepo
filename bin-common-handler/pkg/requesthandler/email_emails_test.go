@@ -340,3 +340,14 @@ func Test_EmailV1EmailSendRedacted(t *testing.T) {
 		t.Errorf("Wrong match. expect: error")
 	}
 }
+
+func Test_EmailV1EmailSendRedacted_publishError(t *testing.T) {
+	mc := gomock.NewController(t)
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	h := requestHandler{sock: mockSock}
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, context.DeadlineExceeded)
+	if _, err := h.EmailV1EmailSendRedacted(context.Background(), uuid.Nil, uuid.Nil, nil, "s", "c"); err == nil {
+		t.Errorf("Wrong match. expect: error")
+	}
+}

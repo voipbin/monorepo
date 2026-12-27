@@ -2,6 +2,7 @@ package activeflowhandler
 
 import (
 	"context"
+	"regexp"
 	"strings"
 
 	"github.com/gofrs/uuid"
@@ -109,6 +110,24 @@ func (h *activeflowHandler) emailVisitorText(ctx context.Context, af *activeflow
 func (h *activeflowHandler) emailVerificationScrubText(ctx context.Context, log *logrus.Entry, af *activeflow.Activeflow, text string) error {
 	if !verificationSensitive(text) && !verification.EmailInText(text) {
 		return nil
+	}
+
+	if errSet := h.variableHandler.SetVariable(ctx, af.ID, map[string]string{verificationVariableText: ""}); errSet != nil {
+		log.Errorf("Could not remove the text of the visitor. err: %v", errSet)
+		return errors.Wrap(errSet, "could not remove the text of the visitor")
+	}
+
+	return nil
+}
+
+// emailRegexDigitRun matches a text that holds four or more digits, which can be a code written inside a sentence.
+var emailRegexDigitRun = regexp.MustCompile(`[0-9](?:[ \-]?[0-9]){3,}`)
+
+// emailVerificationScrubOpen empties the text of the visitor at an exit where the visitor is not verified. Besides
+// the texts of emailVerificationScrubText it removes a text that holds a code inside other words.
+func (h *activeflowHandler) emailVerificationScrubOpen(ctx context.Context, log *logrus.Entry, af *activeflow.Activeflow, text string) error {
+	if !emailRegexDigitRun.MatchString(text) {
+		return h.emailVerificationScrubText(ctx, log, af, text)
 	}
 
 	if errSet := h.variableHandler.SetVariable(ctx, af.ID, map[string]string{verificationVariableText: ""}); errSet != nil {
