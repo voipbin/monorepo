@@ -40,7 +40,15 @@ A conversation of type `poppy` is a thread between a person that a Personal Agen
 
 Every write is one transaction (`dbhandler.PoppyWrite`). A message of the user triggers the flow; the flow answer goes through `messagehandler.Send` and is stored as a `message` event of role `company`. A handoff request keeps `handoff` pending and `responder` agent until a person joins, the request is canceled, the conversation is closed or 5 minutes pass (then `handoff` none with an explanation message; `tm_handoff` holds the time of the request).
 
-A request can be signed in (bin-api-manager verifies the access token and passes the phone number and the scopes). The first signed in request binds the phone number to the conversation and its Direct conversations (`account_phone_number`, `account_scope`). From then on a signed out request is refused with `POPPY_SIGN_IN_REQUIRED` and another account with not found; every write of a request is conditional on the account it was checked against. Each message that runs a flow sets the `voipbin.poppy.*` variables of the activeflow through the reserved write path; with the scope `voipbin:history` they include the newest messages of the other conversations of the same Poppy and account.
+A request can be signed in (bin-api-manager verifies the access token and passes the phone number or the email address, and the scopes). An account is a kind and a value: a phone account and an email account are never linked, and two addresses that differ (a `+` part included) are two accounts.
+
+| account | `account_phone_number` | `account_email` (`varbinary`, compared byte by byte) |
+|---|---|---|
+| none | empty | empty |
+| phone | the number | empty |
+| email | `email` (fixed marker, never a number) | the address in lower case |
+
+The marker keeps an email conversation closed to a reader that knows only the phone column; a marker without an address is open to nobody. The first signed in request binds its account to the conversation and its Direct conversations (`account_phone_number`, `account_email`, `account_scope`). From then on a signed out request is refused with `POPPY_SIGN_IN_REQUIRED` and another account with not found; every write of a request is conditional on the account it was checked against. Each message that runs a flow sets the `voipbin.poppy.*` variables of the activeflow through the reserved write path: `signed_in`, `sign_in_method` (`phone`, `email` or empty), `phone_number`, `email`, `scope` and `history`; every one is always set. With the scope `voipbin:history`, `history` holds the newest messages of the other conversations of the same Poppy and account.
 
 A person joins by the owner of the conversation: setting an agent as the owner makes `responder` human, removing it makes `responder` agent. The owner, the state and the state event are one transaction. An agent of the customer who sends a message while a request is pending becomes the owner (the send permission of api-manager limits this to admins and managers, because a pending conversation has no owner). While `responder` is human, messages of the user do not run a flow. A message of the company is from a `human` when an agent of the customer sends it, and from an `agent` otherwise.
 

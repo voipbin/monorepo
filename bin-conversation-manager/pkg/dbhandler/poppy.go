@@ -45,7 +45,7 @@ const poppyHistoryPage = 100
 // not skipped over.
 const poppyHistoryMaxPages = 10
 
-const poppyStateColumns = "conversation_id, customer_id, poppy_id, client_id, user_id, parent_conversation_id, open_direct_id, handoff, responder, closed, pending_requests, tm_pending, event_seq, tm_create, tm_update, account_phone_number, account_scope"
+const poppyStateColumns = "conversation_id, customer_id, poppy_id, client_id, user_id, parent_conversation_id, open_direct_id, handoff, responder, closed, pending_requests, tm_pending, event_seq, tm_create, tm_update, account_phone_number, account_scope, account_email"
 
 func uuidFromBytes(b []byte) uuid.UUID {
 	res, err := uuid.FromBytes(b)
@@ -113,7 +113,7 @@ func poppyStateGet(ctx context.Context, q queryer, conversationID uuid.UUID) (*p
 	if err := q.QueryRowContext(ctx, query, conversationID.Bytes()).Scan(
 		&convID, &custID, &poppyID, &res.ClientID, &res.UserID, &parentID, &openID,
 		&handoff, &responder, &closed, &pending, &tmPending, &res.EventSeq, &tmCreate, &tmUpdate,
-		&res.AccountPhoneNumber, &accountScope,
+		&res.AccountPhoneNumber, &accountScope, &res.AccountEmail,
 	); err != nil {
 		if stderrors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -333,11 +333,11 @@ func (h *handler) poppyWriteTx(ctx context.Context, w *poppy.Write) error {
 	if w.NewState != nil {
 		s := w.NewState
 		if _, errState := tx.ExecContext(ctx,
-			"INSERT INTO "+poppyStatesTable+" ("+poppyStateColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+			"INSERT INTO "+poppyStatesTable+" ("+poppyStateColumns+") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
 			s.ConversationID.Bytes(), s.CustomerID.Bytes(), s.PoppyID.Bytes(), s.ClientID, s.UserID,
 			s.ParentConversationID.Bytes(), s.OpenDirectID.Bytes(), string(s.Handoff), string(s.Responder), boolToInt(s.Closed),
 			s.PendingRequests, s.TMPending, s.EventSeq, now, nil,
-			s.AccountPhoneNumber, s.AccountScope,
+			s.AccountPhoneNumber, s.AccountScope, s.AccountEmail,
 		); errState != nil {
 			return fmt.Errorf("could not insert the state. PoppyWrite. err: %w", errState)
 		}
@@ -506,7 +506,7 @@ func (h *handler) poppyApplyChange(ctx context.Context, tx *sql.Tx, c *poppy.Sta
 	}
 
 	if c.ExpectAccount != nil {
-		sb = sb.Where(squirrel.Eq{"account_phone_number": *c.ExpectAccount})
+		sb = sb.Where(squirrel.Eq{"account_phone_number": c.ExpectAccount.PhoneNumber, "account_email": c.ExpectAccount.Email})
 	}
 
 	if c.ExpectHandoffBefore != nil {
@@ -567,16 +567,16 @@ func (h *handler) poppyApplyChange(ctx context.Context, tx *sql.Tx, c *poppy.Sta
 // conversations take the account of the root, so a family never uses two accounts: a caller that lost
 // the race reads the state again and sees the account of the winner.
 // A deadlock or a lock wait timeout is retried once.
-func (h *handler) PoppyAccountBind(ctx context.Context, rootID uuid.UUID, phoneNumber string, scope string) error {
-	err := h.poppyAccountBindTx(ctx, rootID, phoneNumber, scope)
+func (h *handler) PoppyAccountBind(ctx context.Context, rootID uuid.UUID, account poppy.Account, scope string) error {
+	err := h.poppyAccountBindTx(ctx, rootID, account, scope)
 	if isMySQLError(err, mysqlDeadlock, mysqlLockWait) {
 		logrus.WithField("func", "PoppyAccountBind").Infof("Retrying the write. err: %v", err)
-		err = h.poppyAccountBindTx(ctx, rootID, phoneNumber, scope)
+		err = h.poppyAccountBindTx(ctx, rootID, account, scope)
 	}
 	return err
 }
 
-func (h *handler) poppyAccountBindTx(ctx context.Context, rootID uuid.UUID, phoneNumber string, scope string) error {
+func (h *handler) poppyAccountBindTx(ctx context.Context, rootID uuid.UUID, account poppy.Account, scope string) error {
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("could not begin the transaction. PoppyAccountBind. err: %w", err)
@@ -596,8 +596,8 @@ func (h *handler) poppyAccountBindTx(ctx context.Context, rootID uuid.UUID, phon
 	// the root is locked first: the same order of the locks as PoppyWrite, the parent then the Direct
 	// conversation.
 	if _, err := tx.ExecContext(ctx,
-		"UPDATE "+poppyStatesTable+" SET account_phone_number = ?, account_scope = ?, tm_update = ? WHERE conversation_id = ? AND account_phone_number = ''",
-		phoneNumber, scope, now, rootID.Bytes(),
+		"UPDATE "+poppyStatesTable+" SET account_phone_number = ?, account_email = ?, account_scope = ?, tm_update = ? WHERE conversation_id = ? AND account_phone_number = '' AND account_email = ''",
+		account.PhoneNumber, account.Email, scope, now, rootID.Bytes(),
 	); err != nil {
 		return fmt.Errorf("could not bind the account. PoppyAccountBind. err: %w", err)
 	}
@@ -608,8 +608,8 @@ func (h *handler) poppyAccountBindTx(ctx context.Context, rootID uuid.UUID, phon
 	}
 
 	if _, err := tx.ExecContext(ctx,
-		"UPDATE "+poppyStatesTable+" SET account_phone_number = ?, account_scope = ?, tm_update = ? WHERE parent_conversation_id = ? AND account_phone_number = ''",
-		root.AccountPhoneNumber, root.AccountScope, now, rootID.Bytes(),
+		"UPDATE "+poppyStatesTable+" SET account_phone_number = ?, account_email = ?, account_scope = ?, tm_update = ? WHERE parent_conversation_id = ? AND account_phone_number = '' AND account_email = ''",
+		root.AccountPhoneNumber, root.AccountEmail, root.AccountScope, now, rootID.Bytes(),
 	); err != nil {
 		return fmt.Errorf("could not bind the account of the Direct conversations. PoppyAccountBind. err: %w", err)
 	}
@@ -624,22 +624,23 @@ func (h *handler) poppyAccountBindTx(ctx context.Context, rootID uuid.UUID, phon
 
 // PoppyHistoryList returns the newest messages with a text of the conversations of the configuration that
 // use the account, newest first. The excluded conversation and deleted conversations are left out.
-func (h *handler) PoppyHistoryList(ctx context.Context, customerID, poppyID uuid.UUID, phoneNumber string, excludeConversationID uuid.UUID, limit int) ([]*poppy.HistoryMessage, error) {
-	if phoneNumber == "" {
+func (h *handler) PoppyHistoryList(ctx context.Context, customerID, poppyID uuid.UUID, account poppy.Account, excludeConversationID uuid.UUID, limit int) ([]*poppy.HistoryMessage, error) {
+	// the marker without an address is the account of nobody
+	if account.IsNone() || (account.PhoneNumber == poppy.AccountEmailMarker && account.Email == "") {
 		return []*poppy.HistoryMessage{}, nil
 	}
 
 	query := "SELECT e.body FROM " + poppyStatesTable + " s" +
 		" JOIN " + poppyEventsTable + " e ON e.conversation_id = s.conversation_id" +
 		" JOIN " + conversationsTable + " c ON c.id = s.conversation_id" +
-		" WHERE s.poppy_id = ? AND s.account_phone_number = ? AND s.customer_id = ? AND s.conversation_id <> ?" +
+		" WHERE s.poppy_id = ? AND s.account_phone_number = ? AND s.account_email = ? AND s.customer_id = ? AND s.conversation_id <> ?" +
 		" AND c.tm_delete IS NULL AND e.type = ?" +
 		" ORDER BY e.tm_create DESC, e.conversation_id ASC, e.seq DESC LIMIT ? OFFSET ?"
 
 	// a message can have no text, so more than one page can be needed to fill the history.
 	res := []*poppy.HistoryMessage{}
 	for offset := 0; len(res) < limit && offset < poppyHistoryPage*poppyHistoryMaxPages; offset += poppyHistoryPage {
-		events, err := h.poppyEvents(ctx, query, poppyID.Bytes(), phoneNumber, customerID.Bytes(), excludeConversationID.Bytes(), string(poppy.EventTypeMessage), poppyHistoryPage, offset)
+		events, err := h.poppyEvents(ctx, query, poppyID.Bytes(), account.PhoneNumber, account.Email, customerID.Bytes(), excludeConversationID.Bytes(), string(poppy.EventTypeMessage), poppyHistoryPage, offset)
 		if err != nil {
 			return nil, fmt.Errorf("could not get the history. PoppyHistoryList. err: %w", err)
 		}

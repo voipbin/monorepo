@@ -14,6 +14,8 @@ import (
 
 	"github.com/gofrs/uuid"
 
+	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
+
 	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/message"
 )
@@ -118,8 +120,25 @@ const (
 // SignIn is the verified sign-in of a request. It is set only by the service that verified the access token
 // of the request.
 type SignIn struct {
+	// exactly one of PhoneNumber and Email is set. Email is the canonical (lower case) address.
 	PhoneNumber string   `json:"phone_number"`
+	Email       string   `json:"email,omitempty"`
 	Scopes      []string `json:"scopes"`
+}
+
+// AccountEmailMarker is the stored phone number of an email account. A version that does not know email
+// accounts reads such a conversation as one of an account that matches nobody: it is not E.164.
+const AccountEmailMarker = "email"
+
+// Account is the stored form of the account of a conversation. The zero value is "no account".
+type Account struct {
+	PhoneNumber string // the number of a phone account, AccountEmailMarker of an email account
+	Email       string // the address of an email account
+}
+
+// IsNone tells whether there is no account.
+func (a Account) IsNone() bool {
+	return a == Account{}
 }
 
 // HistoryMessage is a message of a previous conversation of an account.
@@ -150,6 +169,8 @@ type State struct {
 	// AccountPhoneNumber is the account the conversation uses, empty when it uses none. A conversation and
 	// its Direct conversations always use the same account.
 	AccountPhoneNumber string
+	// AccountEmail is the address of an email account. AccountPhoneNumber is then AccountEmailMarker.
+	AccountEmail string
 	// AccountScope holds the scopes of the sign-in that bound the account, space separated.
 	AccountScope string
 
@@ -179,13 +200,37 @@ type Owner struct {
 	SignIn     *SignIn   `json:"sign_in,omitempty"` // nil for a signed out request
 }
 
-// AccountPhoneNumber returns the phone number of the account of the request, or an empty string for a
-// signed out request.
-func (o *Owner) AccountPhoneNumber() string {
+// Account returns the account of the request in its stored form. A signed out request has none.
+func (o *Owner) Account() Account {
+	switch {
+	case o.SignIn == nil:
+		return Account{}
+	case o.SignIn.Email != "":
+		return Account{PhoneNumber: AccountEmailMarker, Email: o.SignIn.Email}
+	default:
+		return Account{PhoneNumber: o.SignIn.PhoneNumber}
+	}
+}
+
+// PhoneNumber returns the phone number of a phone sign-in, else an empty string.
+func (o *Owner) PhoneNumber() string {
 	if o.SignIn == nil {
 		return ""
 	}
 	return o.SignIn.PhoneNumber
+}
+
+// Email returns the address of an email sign-in, else an empty string.
+func (o *Owner) Email() string {
+	if o.SignIn == nil {
+		return ""
+	}
+	return o.SignIn.Email
+}
+
+// Account returns the account of the conversation in its stored form.
+func (s *State) Account() Account {
+	return Account{PhoneNumber: s.AccountPhoneNumber, Email: s.AccountEmail}
 }
 
 // Validate validates the owner.
@@ -199,7 +244,22 @@ func (o *Owner) Validate() error {
 	if o.UserID == "" || len(o.UserID) > UserIDMaxBytes {
 		return fmt.Errorf("user_id must be 1 to %d bytes", UserIDMaxBytes)
 	}
-	if o.SignIn != nil && (o.SignIn.PhoneNumber == "" || len(o.SignIn.PhoneNumber) > PhoneNumberMaxBytes) {
+	if o.SignIn != nil {
+		return o.SignIn.validateAccount()
+	}
+	return nil
+}
+
+// validateAccount requires exactly one account: a phone number or a canonical email address.
+func (s *SignIn) validateAccount() error {
+	switch {
+	case (s.PhoneNumber == "") == (s.Email == ""):
+		return fmt.Errorf("a sign-in needs a phone number or an email address, and not both")
+	case s.Email != "":
+		if !pmpoppy.IsSignInEmail(s.Email) {
+			return fmt.Errorf("the email address of a sign-in is not valid")
+		}
+	case len(s.PhoneNumber) > PhoneNumberMaxBytes || s.PhoneNumber == AccountEmailMarker:
 		return fmt.Errorf("the phone number of a sign-in must be 1 to %d bytes", PhoneNumberMaxBytes)
 	}
 	return nil
@@ -367,8 +427,8 @@ type StateChange struct {
 	ExpectOpenDirectID *uuid.UUID
 	ExpectHandoff      *Handoff
 	ExpectResponder    *Responder
-	// ExpectAccount matches the account of the conversation. An empty string matches no account.
-	ExpectAccount *string
+	// ExpectAccount matches the account of the conversation. The zero value matches no account.
+	ExpectAccount *Account
 	// ExpectHandoffBefore matches a handoff request made at or before the time.
 	ExpectHandoffBefore *time.Time
 

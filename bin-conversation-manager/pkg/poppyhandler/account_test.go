@@ -108,7 +108,7 @@ func Test_accountRules_sameAccountContinues(t *testing.T) {
 	if _, err := e.h.Handoff(context.Background(), signedOwner(testPhoneA), testConvID, "r1", "h"); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
-	if w.Self.ExpectAccount == nil || *w.Self.ExpectAccount != testPhoneA {
+	if w.Self.ExpectAccount == nil || *w.Self.ExpectAccount != (poppy.Account{PhoneNumber: testPhoneA}) {
 		t.Errorf("Wrong condition. got: %+v", w.Self)
 	}
 }
@@ -132,7 +132,7 @@ func Test_getOwned_binds(t *testing.T) {
 			e.db.EXPECT().ConversationGet(gomock.Any(), tt.id).Return(testConversation(tt.id), nil)
 			gomock.InOrder(
 				e.db.EXPECT().PoppyStateGet(gomock.Any(), tt.id).Return(unbound, nil),
-				e.db.EXPECT().PoppyAccountBind(gomock.Any(), tt.root, testPhoneA, "a:x b:y").Return(nil),
+				e.db.EXPECT().PoppyAccountBind(gomock.Any(), tt.root, poppy.Account{PhoneNumber: testPhoneA}, "a:x b:y").Return(nil),
 				e.db.EXPECT().PoppyStateGet(gomock.Any(), tt.id).Return(bound, nil),
 			)
 
@@ -150,7 +150,7 @@ func Test_getOwned_bindLost(t *testing.T) {
 	e.db.EXPECT().ConversationGet(gomock.Any(), testConvID).Return(testConversation(testConvID), nil)
 	gomock.InOrder(
 		e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(testState(testConvID), nil),
-		e.db.EXPECT().PoppyAccountBind(gomock.Any(), testConvID, testPhoneB, "").Return(nil),
+		e.db.EXPECT().PoppyAccountBind(gomock.Any(), testConvID, poppy.Account{PhoneNumber: testPhoneB}, "").Return(nil),
 		e.db.EXPECT().PoppyStateGet(gomock.Any(), testConvID).Return(boundState(testConvID, testPhoneA), nil),
 	)
 
@@ -246,10 +246,12 @@ func Test_Create_account(t *testing.T) {
 		var w *poppy.Write
 		expectCreate(e, &w)
 		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, map[string]string{
-			"voipbin.poppy.signed_in":    "true",
-			"voipbin.poppy.scope":        "a:x b:y",
-			"voipbin.poppy.phone_number": testPhoneA,
-			"voipbin.poppy.history":      "",
+			"voipbin.poppy.signed_in":      "true",
+			"voipbin.poppy.scope":          "a:x b:y",
+			"voipbin.poppy.email":          "",
+			"voipbin.poppy.sign_in_method": "phone",
+			"voipbin.poppy.phone_number":   testPhoneA,
+			"voipbin.poppy.history":        "",
 		}).Return(nil)
 
 		if _, err := e.h.Create(context.Background(), signedOwner(testPhoneA, "b:y", "a:x"), "r1", "h", testFlowID, uuid.Nil, "", &poppy.Message{Text: "x"}); err != nil {
@@ -265,10 +267,12 @@ func Test_Create_account(t *testing.T) {
 		var w *poppy.Write
 		expectCreate(e, &w)
 		e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, map[string]string{
-			"voipbin.poppy.signed_in":    "false",
-			"voipbin.poppy.scope":        "",
-			"voipbin.poppy.phone_number": "",
-			"voipbin.poppy.history":      "",
+			"voipbin.poppy.signed_in":      "false",
+			"voipbin.poppy.scope":          "",
+			"voipbin.poppy.email":          "",
+			"voipbin.poppy.sign_in_method": "",
+			"voipbin.poppy.phone_number":   "",
+			"voipbin.poppy.history":        "",
 		}).Return(nil)
 
 		if _, err := e.h.Create(context.Background(), testOwner(), "r1", "h", testFlowID, uuid.Nil, "", &poppy.Message{Text: "x"}); err != nil {
@@ -292,7 +296,7 @@ func Test_Create_account(t *testing.T) {
 		if w.NewState.AccountPhoneNumber != testPhoneA || w.NewState.AccountScope != "orders:read" {
 			t.Errorf("Wrong state. got: %+v", w.NewState)
 		}
-		if w.Parent.ExpectAccount == nil || *w.Parent.ExpectAccount != testPhoneA {
+		if w.Parent.ExpectAccount == nil || *w.Parent.ExpectAccount != (poppy.Account{PhoneNumber: testPhoneA}) {
 			t.Errorf("Wrong parent condition. got: %+v", w.Parent)
 		}
 	})
@@ -303,7 +307,7 @@ func Test_signInVariables_history(t *testing.T) {
 
 	t.Run("oldest first", func(t *testing.T) {
 		e := newTestEnv(t)
-		e.db.EXPECT().PoppyHistoryList(gomock.Any(), testCustomerID, testPoppyID, testPhoneA, testConvID, poppy.HistoryMax).Return([]*poppy.HistoryMessage{
+		e.db.EXPECT().PoppyHistoryList(gomock.Any(), testCustomerID, testPoppyID, poppy.Account{PhoneNumber: testPhoneA}, testConvID, poppy.HistoryMax).Return([]*poppy.HistoryMessage{
 			{Role: "company", Text: "<second>", CreatedAt: "t2"},
 			{Role: "user", Text: "first", CreatedAt: "t1"},
 		}, nil)
@@ -456,7 +460,7 @@ func Test_writes_requireAccount(t *testing.T) {
 			if err := op.call(e.h, testOwner()); err != nil {
 				t.Fatalf("Wrong match. expect: ok, got: %v", err)
 			}
-			if w.Self == nil || w.Self.ExpectAccount == nil || *w.Self.ExpectAccount != "" {
+			if w.Self == nil || w.Self.ExpectAccount == nil || *w.Self.ExpectAccount != (poppy.Account{}) {
 				t.Errorf("Wrong condition. got: %+v", w.Self)
 			}
 		})

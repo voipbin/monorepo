@@ -46,7 +46,7 @@ func (h *poppyHandler) AuthorizationRequest(ctx context.Context, customerID, con
 	if err != nil {
 		return errors.Wrapf(err, "could not get the poppy configuration")
 	}
-	if !config.SignInEnabled {
+	if !config.SignInOn() {
 		return poppy.ErrInvalidRequest("sign-in is not enabled")
 	}
 

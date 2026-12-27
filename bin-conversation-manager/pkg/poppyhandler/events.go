@@ -59,7 +59,7 @@ func (h *poppyHandler) EventList(ctx context.Context, owner poppy.Owner, convers
 
 	// a request of another account can bind the conversation while the events are read: the account
 	// rules apply to the events that are returned.
-	if st.AccountPhoneNumber == "" {
+	if st.Account().IsNone() {
 		current, errState := h.db.PoppyStateGet(ctx, conversationID)
 		if errState != nil {
 			return nil, errors.Wrapf(errState, "could not get the poppy state")
