@@ -34,7 +34,7 @@ No new structure (no per channel serialization, no schema or shared library chan
 2. **A channel that is `Up` does not go back.** The Ringing write of the channel is conditional on `state <> 'Up'`. A refused write is not an error and writes nothing, including `tm_ringing`.
 3. **Call transitions are single conditional statements** used by the ARI event path only: `ringing` from `dialing`, `progressing` from `dialing` or `ringing`. Only the writer that changed the row publishes the event and runs the actions. A Ringing that does not change the row, whether refused by the existing status check or by the conditional write, returns no error: it publishes nothing, starts no flow and logs below ERROR. This also covers the normal Ring of an incoming call that was already created as `ringing`. The unconditional writes behind `UpdateStatus` stay as they are, because the operator CLI forces states through it.
 4. **Read from the DB after a write** that a decision depends on. The event type is the transition that was performed.
-5. **The Ringing processing re-checks the DB after it filled the cache.** This holds for the channel and for the call. The cache is refreshed, the DB is read again, and the cache is rewritten until the state it holds is the state in the DB (bounded). Whatever Up commits after the last read refreshes the cache after this writer, and whatever committed before it is picked up. The channel does this inside its Ringing write. The call does it in the conditional `ringing` write and once more after the early execution flow start, because the action writes of that flow refresh the call cache too and could leave the row read before the `progressing` commit. A stale `ringing` in the call cache would matter: hang up and the confbridge join read the call status from the cache.
+5. **The Ringing processing re-checks the DB after it filled the cache.** This holds for the channel and for the call. The cache is refreshed, the DB is read again, and the cache is rewritten until the row it holds is the row in the DB (bounded). The whole row is compared, so these extra cache writes also take in a field which another writer wrote meanwhile. Whatever Up commits after the last read refreshes the cache after this writer, and whatever committed before it is picked up. The channel does this inside its Ringing write. The call does it in the conditional `ringing` write and once more after the early execution flow start, because the action writes of that flow refresh the call cache too and could leave the row read before the `progressing` commit. A stale `ringing` in the call cache would matter: hang up and the confbridge join read the call status from the cache.
 
 Post answer confbridge join: with early media off, a `connect` call joins the confbridge after the answer. The Up processing then sees no `confbridge_id`, and `joinedTypeConnect` answers the confbridge. It reads the call status from the cache, which is correct because the `confbridge_id` write refreshes the cache of that call from the DB before the statuses are read. The design keeps this order, and a test covers it.
 
@@ -64,7 +64,7 @@ The loser of the conditional `progressing` write returns the same "status change
 
 ## 5. Residual risks
 
-- The instance dies after the call was written and before the actions run: the actions are lost, as today.
+- The instance dies after the call was written and before the actions run: the actions are lost, as today. The same holds when the DB read after a transition fails: for `ringing` of an early execution call the flow is then not started, because the answer sees `tm_ringing`.
 - Publish order is not guaranteed. When Up overtakes a successful Ringing, `call_ringing` can be published after `call_progressing`, and its body (the DB row) can already show `progressing`.
 - Cache refreshes of other field writes (not made by the Ringing processing) are not ordered, as today. A refresh that read the row before the `progressing` commit and writes it last leaves an older status in the cache until the next write of that row. Hang up, confbridge join, recording and media start read the status from the cache and would act on it. The same applies if the instance handling Ringing dies before its last cache check.
 - Hangup and cancel overlapping with Ringing or Up are unchanged.
@@ -88,7 +88,7 @@ All paths are under `bin-call-manager`.
 | `CallSetStatusProgressingIfUnanswered` (new) `(bool, error)` | Same columns as `CallSetStatusProgressing`, `WHERE id = ? AND status IN ('dialing','ringing')` through `callUpdateWhere`. |
 | `CallSettleCache` (new) | Rule 5 for a call. |
 
-`channelSettleCache` and `CallSettleCache`: read the row from the DB and write it to the cache, then read again; stop when the state (status) equals the cached one, otherwise write and repeat. At most 3 reads. Errors end the loop and are not returned: the DB write already happened, and the caller must go on.
+`channelSettleCache` and `CallSettleCache`: read the row from the DB and write it to the cache, then read again; stop when the row equals the cached one, otherwise write and repeat. At most 3 reads. Errors end the loop and are not returned: the DB write already happened, and the caller must go on.
 
 `tm_update` changes on every write, so MariaDB and MySQL report a matched row as changed.
 

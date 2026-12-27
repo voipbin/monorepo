@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/Masterminds/squirrel"
@@ -402,23 +403,23 @@ func (h *handler) channelUpdateToCache(ctx context.Context, id string) error {
 	return nil
 }
 
-// channelSettleCache fills the cache from the DB until the cached state is the state in the DB. See CallSettleCache.
+// channelSettleCache fills the cache from the DB until the cached row is the row in the DB. See CallSettleCache.
 func (h *handler) channelSettleCache(ctx context.Context, id string) {
-	var cached ari.ChannelState
+	var cached *channel.Channel
 	for i := 0; i < cacheSettleReads; i++ {
 		res, err := h.channelGetFromDB(ctx, id)
 		if err != nil {
 			logrus.WithField("func", "channelSettleCache").Warnf("Could not get the channel. channel_id: %s, err: %v", id, err)
 			return
 		}
-		if i > 0 && res.State == cached {
+		if reflect.DeepEqual(res, cached) {
 			return
 		}
 		if errSet := h.channelSetToCache(ctx, res); errSet != nil {
 			logrus.WithField("func", "channelSettleCache").Warnf("Could not set the channel to the cache. channel_id: %s, err: %v", id, errSet)
 			return
 		}
-		cached = res.State
+		cached = res
 	}
 }
 

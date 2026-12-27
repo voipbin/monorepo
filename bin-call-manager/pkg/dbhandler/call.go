@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"reflect"
 	"time"
 
 	"github.com/Masterminds/squirrel"
@@ -314,26 +315,27 @@ func (h *handler) CallSetStatusProgressingIfUnanswered(ctx context.Context, id u
 	})
 }
 
-// CallSettleCache fills the cache from the DB until the cached status is the status in the DB. The cache refresh of a
+// CallSettleCache fills the cache from the DB until the cached row is the row in the DB. The cache refresh of a
 // write is a DB read followed by a cache write, so a writer which read before an answer can write the cache after it.
+// The whole row is compared: the writes made here must not leave another writer's field (e.g. confbridge_id) behind.
 // The processing of a ringing event calls this once it has written the call. A failure ends it and is only logged:
 // the DB is already written and the caller goes on.
 func (h *handler) CallSettleCache(ctx context.Context, id uuid.UUID) {
-	var cached call.Status
+	var cached *call.Call
 	for i := 0; i < cacheSettleReads; i++ {
 		res, err := h.callGetFromDB(ctx, id)
 		if err != nil {
 			logrus.WithField("func", "CallSettleCache").Warnf("Could not get the call. call_id: %s, err: %v", id, err)
 			return
 		}
-		if i > 0 && res.Status == cached {
+		if reflect.DeepEqual(res, cached) {
 			return
 		}
 		if errSet := h.callSetToCache(ctx, res); errSet != nil {
 			logrus.WithField("func", "CallSettleCache").Warnf("Could not set the call to the cache. call_id: %s, err: %v", id, errSet)
 			return
 		}
-		cached = res.Status
+		cached = res
 	}
 }
 

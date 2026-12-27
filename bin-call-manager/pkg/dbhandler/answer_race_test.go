@@ -126,6 +126,36 @@ func Test_CallSettleCache(t *testing.T) {
 		}
 	})
 
+	t.Run("another field changes while the cache is filled", func(t *testing.T) {
+		h, mockCache := newAnswerRaceHandler(t)
+		ctx := context.Background()
+		id := uuid.Must(uuid.NewV4())
+		confbridgeID := uuid.Must(uuid.NewV4())
+
+		mockCache.EXPECT().CallSet(ctx, gomock.Any())
+		if err := h.CallCreate(ctx, &call.Call{Identity: commonidentity.Identity{ID: id}, Status: call.StatusRinging}); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+
+		cached := []uuid.UUID{}
+		mockCache.EXPECT().CallSet(ctx, gomock.Any()).Times(2).DoAndReturn(func(_ context.Context, c *call.Call) error {
+			cached = append(cached, c.ConfbridgeID)
+			if len(cached) == 1 {
+				// a confbridge join is written between the read and the cache write. the status does not change.
+				if _, err := dbTest.Exec("update call_calls set confbridge_id = ? where id = ?", confbridgeID.Bytes(), id.Bytes()); err != nil {
+					t.Fatalf("Wrong match. expect: ok, got: %v", err)
+				}
+			}
+			return nil
+		})
+
+		h.CallSettleCache(ctx, id)
+
+		if len(cached) != 2 || cached[1] != confbridgeID {
+			t.Errorf("Wrong match. expect: nil, %v, got: %v", confbridgeID, cached)
+		}
+	})
+
 	t.Run("no call", func(t *testing.T) {
 		h, _ := newAnswerRaceHandler(t)
 		h.CallSettleCache(context.Background(), uuid.Must(uuid.NewV4()))
@@ -198,6 +228,37 @@ func Test_channelSettleCache(t *testing.T) {
 
 		if len(cached) != 2 || cached[1] != ari.ChannelStateUp {
 			t.Errorf("Wrong match. expect: Ringing, Up, got: %v", cached)
+		}
+	})
+
+	t.Run("another field changes while the cache is filled", func(t *testing.T) {
+		h, mockCache := newAnswerRaceHandler(t)
+		ctx := context.Background()
+		id := "f3b2c1de-6e6d-11ed-9544-937fb1cf3a60"
+
+		mockCache.EXPECT().ChannelSet(ctx, gomock.Any())
+		if err := h.ChannelCreate(ctx, &channel.Channel{ID: id, State: ari.ChannelStateDown}); err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+
+		cached := []string{}
+		mockCache.EXPECT().ChannelSet(ctx, gomock.Any()).Times(2).DoAndReturn(func(_ context.Context, c *channel.Channel) error {
+			cached = append(cached, c.BridgeID)
+			if len(cached) == 1 {
+				// a bridge id is written between the read and the cache write. the state does not change.
+				if _, err := dbTest.Exec("update call_channels set bridge_id = ? where id = ?", "bridge-id", id); err != nil {
+					t.Fatalf("Wrong match. expect: ok, got: %v", err)
+				}
+			}
+			return nil
+		})
+
+		if err := h.ChannelSetStateRinging(ctx, id, ari.ChannelStateRinging); err != nil {
+			t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+
+		if len(cached) != 2 || cached[1] != "bridge-id" {
+			t.Errorf("Wrong match. expect: empty, bridge-id, got: %v", cached)
 		}
 	})
 
