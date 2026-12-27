@@ -708,6 +708,9 @@ Reasons fired by the agent-scoped talk surface (chats, channels, messages, parti
    * - ``TALK_MESSAGE_NOT_FOUND``
      - 404
      - Talk message ID does not exist or belongs to another customer. Fired by ``GET /service_agents/talk_messages/{id}``, ``DELETE /service_agents/talk_messages/{id}``, and ``POST /service_agents/talk_messages/{id}/reactions``. **Fix:** Verify the ID was obtained from a recent ``GET /service_agents/talk_messages?chat_id={chat_id}`` list call. Distinct from ``MESSAGE_NOT_FOUND`` (SMS messages).
+   * - ``MESSAGE_DELETED``
+     - 409
+     - The talk message was deleted and takes no reaction. Fired by ``POST /service_agents/talk_messages/{id}/reactions``. **Fix:** Refresh the message list and do not offer reactions on a message that has a ``tm_delete`` value.
    * - ``PARTICIPANT_NOT_FOUND``
      - 404
      - Participant ID is not currently associated with the supplied chat. Fired by ``DELETE /service_agents/talk_chats/{id}/participants/{participant_id}``. **Fix:** Verify the participant ID was obtained from a recent ``GET /service_agents/talk_chats/{id}/participants`` response against the same chat.

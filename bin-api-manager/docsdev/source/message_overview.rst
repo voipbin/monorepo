@@ -147,6 +147,10 @@ A request that is rejected with one of the reasons below creates no message, cha
 
 
 
+Deleted Messages
+----------------
+``GET /messages`` does not return deleted messages.
+
 Message Lifecycle
 -----------------
 Every message moves through a predictable set of states from sending to delivery.

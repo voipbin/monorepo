@@ -95,8 +95,9 @@ func (h *messageHandler) MessageCreate(ctx context.Context, req MessageCreateReq
 		}
 
 		// INTENTIONALLY ALLOWED: Parent can be soft-deleted
-		// Reason: Preserve thread structure even when parent messages are deleted
-		// UI should display deleted parent as placeholder (e.g., "Message deleted")
+		// Reason: Preserve thread structure even when parent messages are deleted.
+		// A list with exclude_deleted_without_reply keeps the deleted parent while it has a
+		// reply that is not deleted, and the public API returns it without its content.
 		if parent.TMDelete != nil {
 			log.WithFields(logrus.Fields{
 				"parent_id": parent.ID,

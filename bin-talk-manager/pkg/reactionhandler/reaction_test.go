@@ -511,6 +511,9 @@ func Test_ReactionRemove(t *testing.T) {
 
 			ctx := context.Background()
 
+			// Mock the read that refuses a deleted message
+			mockDB.EXPECT().MessageGet(ctx, tt.messageID).Return(tt.responseUpdatedMessage, nil)
+
 			// Mock atomic remove
 			mockDB.EXPECT().MessageRemoveReactionAtomic(ctx, tt.messageID, tt.emoji, tt.ownerType, tt.ownerID).Return(nil)
 
@@ -652,6 +655,9 @@ func Test_ReactionRemove_error(t *testing.T) {
 				tt.emoji != "" &&
 				tt.ownerType != "" &&
 				tt.ownerID != uuid.Nil {
+
+				// Mock the read that refuses a deleted message
+				mockDB.EXPECT().MessageGet(ctx, tt.messageID).Return(&message.Message{}, nil)
 
 				// Mock atomic remove
 				mockDB.EXPECT().MessageRemoveReactionAtomic(ctx, tt.messageID, tt.emoji, tt.ownerType, tt.ownerID).Return(tt.atomicRemoveError)

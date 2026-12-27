@@ -374,6 +374,8 @@ Add emoji reactions to messages for quick feedback.
             "emoji": "thumbsup"
         }'
 
+A deleted message takes no reaction. The request is refused with ``MESSAGE_DELETED`` (HTTP 409).
+
 **Reaction Display**
 
 ::
@@ -604,8 +606,8 @@ Troubleshooting
 | Message not delivered     | Check agent is participant in talk; verify     |
 |                           | WebSocket connection                           |
 +---------------------------+------------------------------------------------+
-| Thread not showing        | Verify parent_id is correct; check message     |
-|                           | exists                                         |
+| Thread not showing        | Verify parent_id is correct; a deleted message |
+|                           | is listed only while a reply to it remains     |
 +---------------------------+------------------------------------------------+
 | Media not loading         | Check URL accessibility; verify file format    |
 +---------------------------+------------------------------------------------+

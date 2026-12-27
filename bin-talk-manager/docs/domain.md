@@ -100,6 +100,12 @@ When creating a reply message (`parent_id` set):
 2. Parent message must belong to the same `chat_id` — prevents cross-chat threading attacks.
 3. Soft-deleted parents are intentionally allowed to preserve thread structure. UI should render deleted parents as placeholders (e.g., "Message deleted").
 
+### Deleted Messages
+
+- `GET /v1/messages` with the filter `exclude_deleted_without_reply: true` lists a deleted message only while a direct reply to it in the same chat is not deleted. Without the filter every message is listed (`talk-control message list` relies on this).
+- The RPC responses keep the stored content. bin-api-manager empties `text`, `medias` and `metadata.reactions` of a deleted message (`WebhookMessage.ClearDeletedContent`) in its talk list and get responses. The delete response and the delete event are not cleared.
+- Adding or removing a reaction on a deleted message is refused with `MESSAGE_DELETED` (failed precondition, HTTP 409) and publishes no event.
+
 ### Atomic Reaction Operations
 
 Reactions live in `talk_messages.metadata` as a JSON array. To prevent lost updates under concurrent reaction writes, the service uses atomic MySQL JSON operations:

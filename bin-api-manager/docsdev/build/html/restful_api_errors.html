@@ -1687,7 +1687,11 @@
 <td><p>404</p></td>
 <td><p>Talk message ID does not exist or belongs to another customer. Fired by <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_messages/{id}</span></code>, <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/service_agents/talk_messages/{id}</span></code>, and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/talk_messages/{id}/reactions</span></code>. <strong>Fix:</strong> Verify the ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_messages?chat_id={chat_id}</span></code> list call. Distinct from <code class="docutils literal notranslate"><span class="pre">MESSAGE_NOT_FOUND</span></code> (SMS messages).</p></td>
 </tr>
-<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">PARTICIPANT_NOT_FOUND</span></code></p></td>
+<tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">MESSAGE_DELETED</span></code></p></td>
+<td><p>409</p></td>
+<td><p>The talk message was deleted and takes no reaction. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/talk_messages/{id}/reactions</span></code>. <strong>Fix:</strong> Refresh the message list and do not offer reactions on a message that has a <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value.</p></td>
+</tr>
+<tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">PARTICIPANT_NOT_FOUND</span></code></p></td>
 <td><p>404</p></td>
 <td><p>Participant ID is not currently associated with the supplied chat. Fired by <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/service_agents/talk_chats/{id}/participants/{participant_id}</span></code>. <strong>Fix:</strong> Verify the participant ID was obtained from a recent <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_chats/{id}/participants</span></code> response against the same chat.</p></td>
 </tr>

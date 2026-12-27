@@ -1,6 +1,6 @@
 post:
   summary: Add a reaction to a talk message
-  description: Adds an emoji reaction to a specific talk message.
+  description: Adds an emoji reaction to a specific talk message. A deleted message takes no reaction.
   tags:
     - Service Agent
   parameters:
@@ -36,5 +36,7 @@ post:
       $ref: '#/components/responses/PermissionDenied'
     '404':
       $ref: '#/components/responses/NotFound'
+    '409':
+      $ref: '#/components/responses/Conflict'
     '500':
       $ref: '#/components/responses/InternalError'

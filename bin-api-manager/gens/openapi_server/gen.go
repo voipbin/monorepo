@@ -63376,6 +63376,20 @@ func (response PostServiceAgentsTalkMessagesIdReactions404JSONResponse) VisitPos
 	return err
 }
 
+type PostServiceAgentsTalkMessagesIdReactions409JSONResponse struct{ ConflictJSONResponse }
+
+func (response PostServiceAgentsTalkMessagesIdReactions409JSONResponse) VisitPostServiceAgentsTalkMessagesIdReactionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type PostServiceAgentsTalkMessagesIdReactions500JSONResponse struct{ InternalErrorJSONResponse }
 
 func (response PostServiceAgentsTalkMessagesIdReactions500JSONResponse) VisitPostServiceAgentsTalkMessagesIdReactionsResponse(w http.ResponseWriter) error {

@@ -391,3 +391,44 @@ func Test_Message_ConvertWebhookMessage_WithParentID(t *testing.T) {
 		t.Errorf("TMDelete mismatch. expect: %v, got: %v", message.TMDelete, result.TMDelete)
 	}
 }
+
+func Test_WebhookMessage_ClearDeletedContent(t *testing.T) {
+	now := time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)
+	content := func(tmDelete *time.Time) *WebhookMessage {
+		return &WebhookMessage{
+			Text:     "hello",
+			Medias:   []Media{{Type: MediaTypeLink, LinkURL: "https://example.com/a"}},
+			Metadata: Metadata{Reactions: []Reaction{{Emoji: "a"}}},
+			TMCreate: &now,
+			TMDelete: tmDelete,
+		}
+	}
+
+	tests := []struct {
+		name string
+
+		message *WebhookMessage
+
+		expectRes *WebhookMessage
+	}{
+		{
+			name:      "deleted message",
+			message:   content(&now),
+			expectRes: &WebhookMessage{Medias: []Media{}, Metadata: Metadata{Reactions: []Reaction{}}, TMCreate: &now, TMDelete: &now},
+		},
+		{
+			name:      "live message",
+			message:   content(nil),
+			expectRes: content(nil),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.message.ClearDeletedContent()
+			if !reflect.DeepEqual(tt.message, tt.expectRes) {
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, tt.message)
+			}
+		})
+	}
+}

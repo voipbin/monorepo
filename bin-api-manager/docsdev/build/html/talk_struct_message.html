@@ -718,11 +718,22 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (string, ISO 8601): Timestamp when the message was last updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (string, ISO 8601, nullable): Timestamp when the message was deleted (soft delete).</p></li>
 </ul>
+<section id="deleted-messages">
+<h3>Deleted Messages<a class="headerlink" href="#deleted-messages" title="Link to this heading">¶</a></h3>
+<p>A message with a <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value is deleted. The content of a deleted message is not returned by the list, the get and the reaction requests.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_messages</span></code> returns a deleted message only while at least one direct reply to it is not deleted, so the thread can still be opened. All other deleted messages are not in the list.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/service_agents/talk_messages/{id}</span></code> returns a deleted message.</p></li>
+<li><p>In both responses a deleted message has an empty <code class="docutils literal notranslate"><span class="pre">text</span></code>, an empty <code class="docutils literal notranslate"><span class="pre">medias</span></code> array and an empty <code class="docutils literal notranslate"><span class="pre">metadata.reactions</span></code> array. <code class="docutils literal notranslate"><span class="pre">id</span></code>, <code class="docutils literal notranslate"><span class="pre">chat_id</span></code>, <code class="docutils literal notranslate"><span class="pre">parent_id</span></code>, <code class="docutils literal notranslate"><span class="pre">owner_type</span></code>, <code class="docutils literal notranslate"><span class="pre">owner_id</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_create</span></code> are unchanged.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/talk_messages/{id}/reactions</span></code> on a deleted message is refused with <code class="docutils literal notranslate"><span class="pre">MESSAGE_DELETED</span></code> (HTTP 409), and no event is sent.</p></li>
+<li><p>The response of <code class="docutils literal notranslate"><span class="pre">DELETE</span> <span class="pre">/service_agents/talk_messages/{id}</span></code> and the <code class="docutils literal notranslate"><span class="pre">chatmessage_deleted</span></code> event keep the fields of the message.</p></li>
+</ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
 <p>A <code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> value of <code class="docutils literal notranslate"><span class="pre">null</span></code> means the message has not been deleted. To create a threaded reply, set <code class="docutils literal notranslate"><span class="pre">parent_id</span></code> to the <code class="docutils literal notranslate"><span class="pre">id</span></code> of the message you want to reply to. The parent message must exist in the same talk.</p>
 </div>
+</section>
 <section id="example">
 <h3>Example<a class="headerlink" href="#example" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
@@ -782,7 +793,7 @@ when participants join or leave the talk.</p></td>
 <p><strong>Threading Rules:</strong></p>
 <ul class="simple">
 <li><p>Parent message must exist in the same talk.</p></li>
-<li><p>Parent message can be deleted (soft delete) - the thread structure is preserved.</p></li>
+<li><p>Parent message can be deleted (soft delete). It stays in the message list, without its content, while it has a reply that is not deleted. A reply to a deleted message can still be created.</p></li>
 <li><p>Replies can have their own replies, creating multi-level threads.</p></li>
 </ul>
 </section>
@@ -912,6 +923,7 @@ when participants join or leave the talk.</p></td>
             <ul>
 <li><a class="reference internal" href="#">Message</a><ul>
 <li><a class="reference internal" href="#talk-struct-message-message">Message</a><ul>
+<li><a class="reference internal" href="#deleted-messages">Deleted Messages</a></li>
 <li><a class="reference internal" href="#example">Example</a></li>
 </ul>
 </li>

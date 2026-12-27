@@ -291,6 +291,7 @@ func (h *serviceHandler) ServiceAgentTalkMessageGet(ctx context.Context, a *auth
 	if err != nil {
 		return nil, errors.Wrapf(err, "Could not convert message.")
 	}
+	res.ClearDeletedContent()
 
 	return res, nil
 }
@@ -325,6 +326,7 @@ func (h *serviceHandler) ServiceAgentTalkMessageList(ctx context.Context, a *aut
 		if err != nil {
 			continue
 		}
+		wm.ClearDeletedContent()
 		res = append(res, wm)
 	}
 
@@ -496,6 +498,8 @@ func (h *serviceHandler) talkMessageListByChatIDs(ctx context.Context, chatIDs [
 	// TODO: Enhance to support multiple chat IDs when backend supports it
 	filters := map[string]any{
 		"chat_id": chatIDs[0].String(),
+		// a deleted message is listed only while it has a reply that is not deleted
+		string(tkmessage.FieldExcludeDeletedWithoutReply): true,
 	}
 
 	return h.reqHandler.TalkV1MessageListWithFilters(ctx, filters, token, size)

@@ -20,6 +20,10 @@ const (
 	FieldTMUpdate   Field = "tm_update"
 	FieldTMDelete   Field = "tm_delete"
 	FieldDeleted    Field = "deleted" // Filter-only field
+
+	// FieldExcludeDeletedWithoutReply is a filter-only field. When true, a deleted message is
+	// listed only while a reply to it in the same chat is not deleted.
+	FieldExcludeDeletedWithoutReply Field = "exclude_deleted_without_reply"
 )
 
 // FieldStruct defines filterable fields with their types
@@ -31,6 +35,8 @@ type FieldStruct struct {
 	OwnerType  string     `filter:"owner_type"`
 	OwnerID    uuid.UUID  `filter:"owner_id"`
 	Deleted    bool       `filter:"deleted"`
+
+	ExcludeDeletedWithoutReply bool `filter:"exclude_deleted_without_reply"`
 }
 
 // GetDBFields returns list of database fields for SELECT queries

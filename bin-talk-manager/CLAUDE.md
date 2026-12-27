@@ -51,7 +51,7 @@ The schema of `talk_chats`, `talk_messages`, `talk_participants`, `talk_pins` an
 
 ## Critical Implementation Notes
 
-**Threading validation**: When `parent_id` is set, the parent must exist and belong to the same `chat_id`. Soft-deleted parents are intentionally allowed — preserves thread structure; UI renders them as placeholders.
+**Threading validation**: When `parent_id` is set, the parent must exist and belong to the same `chat_id`. Soft-deleted parents are intentionally allowed — preserves thread structure; UI renders them as placeholders. A deleted message takes no reaction (`MESSAGE_DELETED`); the public API returns it without its content (see [docs/domain.md](docs/domain.md)).
 
 **Atomic reactions**: Use `JSON_ARRAY_APPEND` / `JSON_REMOVE` in single `UPDATE` statements. Never read-modify-write reactions at application level.
 

@@ -76,7 +76,11 @@ func Test_MessageList(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockReq.EXPECT().MessageV1MessageList(ctx, tt.pageToken, tt.pageSize, gomock.Any()).Return(tt.response, nil)
+			filters := map[mmmessage.Field]any{
+				mmmessage.FieldCustomerID: tt.agent.CustomerID,
+				mmmessage.FieldDeleted:    false,
+			}
+			mockReq.EXPECT().MessageV1MessageList(ctx, tt.pageToken, tt.pageSize, filters).Return(tt.response, nil)
 
 			res, err := h.MessageList(ctx, tt.agent, tt.pageSize, tt.pageToken)
 			if err != nil {
