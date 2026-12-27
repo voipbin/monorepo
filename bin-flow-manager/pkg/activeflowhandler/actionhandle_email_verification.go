@@ -122,7 +122,7 @@ func (h *activeflowHandler) actionHandleEmailVerification(ctx context.Context, a
 				// what the visitor typed is not known: nothing is done with it.
 				log.Errorf("Could not get the visitor message. err: %v", errRaw)
 				promEmailVerificationTotal.WithLabelValues(verificationOutcomeError).Inc()
-				return h.verificationCloseRound(ctx, log, af)
+				return h.emailVerificationCloseRound(ctx, run)
 			}
 			logredact.RegisterEmail(raw)
 			if address, ok := verification.NormalizeEmail(raw); ok {

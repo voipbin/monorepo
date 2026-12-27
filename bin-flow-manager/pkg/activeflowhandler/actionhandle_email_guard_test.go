@@ -2,6 +2,7 @@ package activeflowhandler
 
 import (
 	"context"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
@@ -158,7 +159,12 @@ func Test_emailActions_addressRegistered(t *testing.T) {
 // The address does not stay in the text of the visitor after email_collect.
 func Test_emailCollect_emptiesText(t *testing.T) {
 	e := newEmailVerEnv(t)
-	res := e.run(testAddress, testAddress, e.layout(emailVerOptions{}), 1)
+	// the next action reads nothing of the visitor, so what is left is what email_collect left.
+	actions := e.layout(emailVerOptions{})
+	actions[2] = action.Action{ID: smsVerActionID, Type: action.TypeEmailVerification, Option: map[string]any{}}
+	actions[1].NextID = smsVerStopID
+	res := e.run(testAddress, testAddress, actions, 1)
+	expectPath(t, res.path, action.TypeEmailCollect)
 	e.expectVars(res, map[string]string{verificationVariableText: "", verificationVariableCollectEmail: testAddress})
 }
 
@@ -178,4 +184,14 @@ func Test_emailVerification_failureExitErrors(t *testing.T) {
 			t.Errorf("Wrong match. target: %v, expect: error, got: %s", target, res.outcome)
 		}
 	}
+}
+
+// The text is removed also when the visitor message can not be read while a code is waiting.
+func Test_emailVerification_messageReadFailsWhilePending(t *testing.T) {
+	e := newEmailVerEnv(t)
+	e.say(testAddress, emailVerOptions{}, smsVerClosed)
+	e.listErr = fmt.Errorf("down")
+
+	res := e.say(smsVerCode+" "+testAddress, emailVerOptions{}, smsVerClosed)
+	e.expectVars(res, map[string]string{verificationVariableText: ""})
 }
