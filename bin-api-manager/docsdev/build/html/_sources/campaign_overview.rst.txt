@@ -5,7 +5,7 @@ Overview
 
 .. note:: **AI Context**
 
-   * **Complexity:** High -- Campaigns coordinate multiple resources (outdials, outplans, queues, flows). Set up all dependencies before creating a campaign.
+   * **Complexity:** High -- Campaigns coordinate multiple resources (outdials, outplans, queues) and run your ``actions``. Set up the outdial and the outplan, and a queue if agents take the calls, before you start a campaign.
    * **Cost:** Chargeable. Running a campaign makes outbound calls/messages, each of which incurs per-minute or per-message charges.
    * **Async:** Yes. ``POST /campaigns`` creates the campaign in ``stop`` status. Set ``status`` to ``run`` via ``PUT /campaigns/{id}/status`` to start dialing. Poll ``GET /campaigns/{id}`` to monitor campaign state and progress.
 
@@ -59,11 +59,17 @@ A campaign coordinates multiple resources to execute outbound communications eff
 - **Outdial**: Contains the list of target destinations (phone numbers, emails)
 - **Outplan**: Defines the dialing strategy (timing, retries, intervals)
 - **Queue**: Groups agents who handle answered calls
-- **Flow**: Specifies actions to take when calls connect
+- **Flow**: Specifies what happens for each reached target. VoIPBin builds it from the campaign's ``actions``, so you do not create a flow first
 
 .. note:: **AI Implementation Hint**
 
-   A campaign requires all four dependencies (outdial, outplan, queue, flow) to be created **before** the campaign itself. The ``outdial_id``, ``outplan_id``, ``queue_id``, and ``flow_id`` must reference existing resources. Creating a campaign with missing or invalid dependency IDs will result in failures when the campaign starts dialing.
+   ``POST /campaigns`` takes ``actions``, not a ``flow_id``. VoIPBin builds the campaign's flow from ``actions``. A ``flow_id`` in the request body is ignored without an error, and that flow does not run. To run a flow you already have, add a :ref:`fetch_flow <flow-struct-action-fetch_flow>` action to ``actions``.
+
+   If ``queue_id`` is set, a ``call`` campaign sends the answered call to that queue after the last action. Do not add a ``queue_join`` action for it. A call that an action ends, for example ``hangup``, does not reach the queue.
+
+   A campaign needs an ``outplan_id`` and an ``outdial_id`` to dial. ``queue_id`` and ``next_campaign_id`` are optional: send ``00000000-0000-0000-0000-000000000000`` for none. Without a ``queue_id``, the campaign dials without waiting for available agents. ``POST /campaigns`` refuses any of these four IDs if it does not exist, was deleted or belongs to another account. It also refuses an outdial that is already used by another campaign. Deleting that campaign does not release the outdial: release it with ``PUT /outdials/{id}/campaign_id`` and a ``campaign_id`` of ``00000000-0000-0000-0000-000000000000``.
+
+   A campaign has no ``source`` field. The caller ID comes from the ``source`` of the outplan.
 
 
 Campaign Lifecycle
@@ -258,14 +264,45 @@ Create a campaign by defining its components.
             "name": "Customer Survey Q1",
             "detail": "Quarterly satisfaction survey",
             "type": "call",
-            "service_level": 80,
+            "service_level": 100,
             "end_handle": "stop",
-            "outdial_id": "<outdial-id>",
+            "actions": [
+                {
+                    "type": "talk",
+                    "option": {
+                        "text": "Hello. This is a short customer survey. Please wait while we connect you to an agent.",
+                        "language": "en-US"
+                    }
+                }
+            ],
             "outplan_id": "<outplan-id>",
+            "outdial_id": "<outdial-id>",
             "queue_id": "<queue-id>",
-            "flow_id": "<flow-id>",
-            "source": "+15551234567"
+            "next_campaign_id": "00000000-0000-0000-0000-000000000000"
         }'
+
+When a target answers, this campaign plays the message and then sends the call to the queue.
+
+**Run an Existing Flow**
+
+To run a flow you already have, send this as the ``actions`` of the campaign. Only the actions of the flow run, not its ``on_complete_flow_id``. They are read when the action runs, so later changes to the flow apply too. Deleting the flow does not stop the campaign from running it.
+
+.. code::
+
+    "actions": [
+        {
+            "type": "fetch_flow",
+            "option": {
+                "flow_id": "<flow-id>"
+            }
+        }
+    ]
+
+.. note:: **AI Implementation Hint**
+
+   ``POST /campaigns`` does not check the ``flow_id`` inside ``fetch_flow``. If that flow does not exist or belongs to another account, every answered call is hung up at that action, can still be charged, and counts as ``success``, so it is not retried. Check the ID with ``GET /flows/{id}`` first.
+
+   If the flow already sends the call to a queue or an agent, the call can enter the campaign's queue afterwards. To prevent that, add a ``hangup`` action after ``fetch_flow`` in the campaign's ``actions`` and keep the campaign's ``queue_id``. The ``hangup`` runs when the flow has ended, also for a call that no agent answered. The campaign waits for available agents of its own ``queue_id``, so if the flow uses a queue, set the same one. Do not clear ``queue_id`` for this: the campaign then dials without waiting for available agents, and each call is chargeable.
 
 **Start Campaign**
 
@@ -327,7 +364,7 @@ Outbound sales calls with agent connection.
     1. Outdial: 10,000 customer phone numbers
     2. Outplan: Business hours, max 3 retries
     3. Queue: Sales team (20 agents)
-    4. Flow: Play intro -> Connect to agent
+    4. Actions: Play intro, end the call unless 1 is pressed
 
     Execution:
     +--------------------------------------------+
@@ -347,7 +384,7 @@ Automated reminder calls with AI.
     Setup:
     1. Outdial: Tomorrow's appointments
     2. Outplan: Call 24 hours before, retry once
-    3. Flow: AI confirms appointment details
+    3. Actions: AI confirms appointment details
 
     Execution:
     +--------------------------------------------+
@@ -367,7 +404,7 @@ High-priority mass notifications.
     Setup:
     1. Outdial: All affected customers
     2. Outplan: Immediate, aggressive retry (5x)
-    3. Flow: Play recorded message
+    3. Actions: Play recorded message
 
     Execution:
     +--------------------------------------------+

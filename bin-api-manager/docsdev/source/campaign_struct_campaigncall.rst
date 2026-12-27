@@ -44,7 +44,7 @@ Campaigncall
 * ``outdial_id`` (UUID): The outdial containing the target. Obtained from the ``id`` field of ``GET /outdials``.
 * ``outdial_target_id`` (UUID): The specific outdialtarget being dialed. Obtained from the ``id`` field of ``GET /outdials/{id}/targets``.
 * ``queue_id`` (UUID): The queue for routing the answered call. Obtained from the ``id`` field of ``GET /queues``.
-* ``flow_id`` (UUID): The flow ID associated with this campaign call. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if not assigned.
+* ``flow_id`` (UUID): The flow VoIPBin built from the ``actions`` of the campaign. It is not a flow you created, and ``GET /flows`` does not list it.
 * ``activeflow_id`` (UUID): The activeflow executing the call actions. Obtained from the ``id`` field of ``GET /activeflows``.
 * ``reference_type`` (enum string): The type of resource this campaigncall is linked to. See :ref:`Reference Type <campaign-struct-campaigncall-reference_type>`.
 * ``reference_id`` (UUID): The ID of the referenced resource (e.g., the call ID when ``reference_type`` is ``call``). Not populated (``00000000-0000-0000-0000-000000000000``) when ``reference_type`` is ``flow`` or ``none``.
@@ -71,7 +71,7 @@ Example
         "outdial_id": "40bea034-1d17-474d-a5de-da00d0861c69",
         "outdial_target_id": "f50b169d-ce02-4bc9-a6e7-bb632c71e450",
         "queue_id": "99bf739a-932f-433c-b1bf-103d33d7e9bb",
-        "flow_id": "00000000-0000-0000-0000-000000000000",
+        "flow_id": "9f1c7a52-3b0e-4d6a-8e21-5c7d90ab34ef",
         "activeflow_id": "02aad54d-270e-43c7-82c5-bf42502c8bc6",
         "reference_type": "call",
         "reference_id": "a69189aa-7295-4c3a-b51f-df1dbbded5f6",

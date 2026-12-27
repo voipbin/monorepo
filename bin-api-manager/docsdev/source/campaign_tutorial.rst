@@ -12,7 +12,7 @@ Before working with campaigns, you need:
 * An outdial ID (UUID) with at least one target. Create an outdial via ``POST /outdials`` and add targets via ``POST /outdials/{id}/targets``.
 * An outplan ID (UUID) defining the dialing strategy. Create one via ``POST /outplans``.
 * A queue ID (UUID) with agents assigned (for call-type campaigns that connect to agents). Create one via ``POST /queues``.
-* (Optional) A flow ID (UUID) defining call actions. Create one via ``POST /flows``, or define inline ``actions`` in the campaign creation request.
+* The ``actions`` to run for each target, sent in the campaign creation request. A campaign does not take a ``flow_id``. To run a flow you already have, add a ``fetch_flow`` action with the flow's ID (UUID) from ``GET /flows``.
 
 .. note:: **AI Implementation Hint**
 
@@ -129,7 +129,8 @@ Example
         ],
         "outplan_id": "d5fb7357-7ddb-4f2d-87b5-8ccbfd6c039e",
         "outdial_id": "40bea034-1d17-474d-a5de-da00d0861c69",
-        "queue_id": "99bf739a-932f-433c-b1bf-103d33d7e9bb"
+        "queue_id": "99bf739a-932f-433c-b1bf-103d33d7e9bb",
+        "next_campaign_id": "00000000-0000-0000-0000-000000000000"
     }'
 
     {

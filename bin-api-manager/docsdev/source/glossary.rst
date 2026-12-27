@@ -53,7 +53,7 @@ In VoIPBin's architecture, a traditional A-to-B call consists of two separate ca
 
 Campaign
 --------
-An outbound calling or messaging operation that targets multiple destinations systematically. Campaigns can be associated with flows and track metrics like service levels and completion rates.
+An outbound calling or messaging operation that targets multiple destinations systematically. Campaigns run a list of actions for each target and track metrics like service levels and completion rates.
 
 .. _glossary-conference:
 
@@ -89,7 +89,7 @@ International standard for phone number formatting. All phone numbers in VoIPBin
 
 Flow
 ----
-A template that defines a sequence of actions for handling calls, messages, or other communication events. Flows are reusable and can be attached to numbers, campaigns, or triggered via API.
+A template that defines a sequence of actions for handling calls, messages, or other communication events. Flows are reusable and can be attached to numbers, run from a campaign with the ``fetch_flow`` action, or triggered via API.
 
 .. _glossary-flow-fork:
 

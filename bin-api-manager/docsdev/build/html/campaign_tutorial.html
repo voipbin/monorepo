@@ -675,7 +675,7 @@
 <li><p>An outdial ID (UUID) with at least one target. Create an outdial via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials</span></code> and add targets via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outdials/{id}/targets</span></code>.</p></li>
 <li><p>An outplan ID (UUID) defining the dialing strategy. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/outplans</span></code>.</p></li>
 <li><p>A queue ID (UUID) with agents assigned (for call-type campaigns that connect to agents). Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>.</p></li>
-<li><p>(Optional) A flow ID (UUID) defining call actions. Create one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>, or define inline <code class="docutils literal notranslate"><span class="pre">actions</span></code> in the campaign creation request.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">actions</span></code> to run for each target, sent in the campaign creation request. A campaign does not take a <code class="docutils literal notranslate"><span class="pre">flow_id</span></code>. To run a flow you already have, add a <code class="docutils literal notranslate"><span class="pre">fetch_flow</span></code> action with the flow’s ID (UUID) from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -788,7 +788,8 @@
     ],
     &quot;outplan_id&quot;: &quot;d5fb7357-7ddb-4f2d-87b5-8ccbfd6c039e&quot;,
     &quot;outdial_id&quot;: &quot;40bea034-1d17-474d-a5de-da00d0861c69&quot;,
-    &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;
+    &quot;queue_id&quot;: &quot;99bf739a-932f-433c-b1bf-103d33d7e9bb&quot;,
+    &quot;next_campaign_id&quot;: &quot;00000000-0000-0000-0000-000000000000&quot;
 }&#39;
 
 {
