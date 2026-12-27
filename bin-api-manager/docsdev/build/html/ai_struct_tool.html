@@ -1460,7 +1460,18 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>A case may already be open for this contact/channel — creating another fails silently (the existing open case is not returned; the call simply does not create a duplicate). Do not retry on failure.</p>
+<p>A case may already be open for this contact/channel — creating another fails silently (the existing open case is not returned; the call simply does not create a duplicate). Do not retry when a case already exists.</p>
+</div>
+<p><strong>Email address in web chat:</strong></p>
+<p>In a web chat conversation the visitor is identified only by the chat session, so this tool creates a case only when the visitor has typed an email address in a message of that conversation. Addresses written by the AI or by an agent do not count. Only addresses written in ASCII characters are recognized. Phone calls, SMS and messaging apps (LINE, WhatsApp, KakaoTalk) do not need an email address. The <code class="docutils literal notranslate"><span class="pre">case_create</span></code> flow action has no such condition.</p>
+<ul class="simple">
+<li><p>When the visitor has typed no email address, no case is created and the tool returns <code class="docutils literal notranslate"><span class="pre">&quot;result&quot;:</span> <span class="pre">&quot;failed&quot;</span></code> with a message that starts with <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">case</span> <span class="pre">was</span> <span class="pre">created</span></code>. It returns the same way when the messages of the conversation could not be read.</p></li>
+<li><p>The address is stored in the case <code class="docutils literal notranslate"><span class="pre">detail</span></code>. If <code class="docutils literal notranslate"><span class="pre">detail</span></code> holds no address the visitor typed, the line <code class="docutils literal notranslate"><span class="pre">Email:</span> <span class="pre">&lt;address&gt;</span></code> with the address the visitor typed last is put in front of it.</p></li>
+</ul>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>AI Implementation Hint</strong></p>
+<p>In a web chat, ask the visitor for their email address before calling <code class="docutils literal notranslate"><span class="pre">case_create</span></code>. The newest 100 messages of the visitor are searched.</p>
 </div>
 <p><strong>Parameters:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>

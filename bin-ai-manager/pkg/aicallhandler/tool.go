@@ -13,6 +13,7 @@ import (
 	"monorepo/bin-ai-manager/models/message"
 	"monorepo/bin-ai-manager/pkg/messagehandler"
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cvconversation "monorepo/bin-conversation-manager/models/conversation"
 	fmaction "monorepo/bin-flow-manager/models/action"
 	fmflow "monorepo/bin-flow-manager/models/flow"
 	fmvariable "monorepo/bin-flow-manager/models/variable"
@@ -790,25 +791,25 @@ func deriveEndpointsForCase(direction string, source, dest commonaddress.Address
 // ConversationV1ConversationGet erroring) and MUST be reported via
 // fillFailed per design §6.3/§8 -- these two outcomes are NOT the same
 // and must not be collapsed into a single bool (round-review fix).
-func (h *aicallHandler) deriveCaseEndpointsForAIcall(ctx context.Context, c *aicall.AIcall) (peer commonaddress.Address, self commonaddress.Address, referenceType string, supported bool, err error) {
+func (h *aicallHandler) deriveCaseEndpointsForAIcall(ctx context.Context, c *aicall.AIcall) (peer commonaddress.Address, self commonaddress.Address, referenceType string, conversationType cvconversation.Type, supported bool, err error) {
 	switch c.ReferenceType {
 	case aicall.ReferenceTypeCall:
 		cl, errGet := h.reqHandler.CallV1CallGet(ctx, c.ReferenceID)
 		if errGet != nil {
-			return commonaddress.Address{}, commonaddress.Address{}, "", true, errGet
+			return commonaddress.Address{}, commonaddress.Address{}, "", "", true, errGet
 		}
 		peer, self = deriveEndpointsForCase(string(cl.Direction), cl.Source, cl.Destination)
-		return peer, self, "call", true, nil
+		return peer, self, "call", "", true, nil
 
 	case aicall.ReferenceTypeConversation:
 		cv, errGet := h.reqHandler.ConversationV1ConversationGet(ctx, c.ReferenceID)
 		if errGet != nil {
-			return commonaddress.Address{}, commonaddress.Address{}, "", true, errGet
+			return commonaddress.Address{}, commonaddress.Address{}, "", "", true, errGet
 		}
-		return cv.Peer, cv.Self, "conversation_message", true, nil
+		return cv.Peer, cv.Self, "conversation_message", cv.Type, true, nil
 
 	default:
-		return commonaddress.Address{}, commonaddress.Address{}, "", false, nil
+		return commonaddress.Address{}, commonaddress.Address{}, "", "", false, nil
 	}
 }
 
@@ -835,7 +836,7 @@ func (h *aicallHandler) toolHandleCaseCreate(ctx context.Context, c *aicall.AIca
 		return res
 	}
 
-	peer, self, referenceType, supported, errDerive := h.deriveCaseEndpointsForAIcall(ctx, c)
+	peer, self, referenceType, conversationType, supported, errDerive := h.deriveCaseEndpointsForAIcall(ctx, c)
 	if errDerive != nil {
 		fillFailed(res, errDerive)
 		return res
@@ -859,6 +860,23 @@ func (h *aicallHandler) toolHandleCaseCreate(ctx context.Context, c *aicall.AIca
 		}
 	}
 
+	// A web chat visitor can be reached again only through an address they
+	// typed, so no case is created without one.
+	detail := tmpOpt.Detail
+	if conversationType == cvconversation.TypeWebchat {
+		typed, latest, errEmails := h.getVisitorEmails(ctx, c)
+		if errEmails != nil {
+			log.Errorf("could not check the visitor's email address. err: %v", errEmails)
+			fillFailed(res, errors.New(msgCaseCreateMessagesUnreadable))
+			return res
+		}
+		if latest == "" {
+			fillFailed(res, errors.New(msgCaseCreateNoVisitorEmail))
+			return res
+		}
+		detail = caseDetailWithEmail(detail, typed, latest)
+	}
+
 	peerTarget, errNormalize := commonaddress.NormalizeTarget(peer.Type, peer.Target)
 	if errNormalize != nil {
 		log.WithError(errNormalize).Warnf("could not normalize peer target; using raw value. peer_type: %s", peer.Type)
@@ -878,7 +896,7 @@ func (h *aicallHandler) toolHandleCaseCreate(ctx context.Context, c *aicall.AIca
 		referenceID = c.ReferenceID.String()
 	}
 
-	created, errCreate := h.reqHandler.ContactV1CaseCreate(ctx, c.CustomerID, self, peerAddr, referenceType, tmpOpt.Name, tmpOpt.Detail, referenceID)
+	created, errCreate := h.reqHandler.ContactV1CaseCreate(ctx, c.CustomerID, self, peerAddr, referenceType, tmpOpt.Name, detail, referenceID)
 	if errCreate != nil {
 		fillFailed(res, errCreate)
 		return res
