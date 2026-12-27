@@ -122,7 +122,7 @@ func Test_verificationCheck_emailFailure(t *testing.T) {
 	expectPath(t, res.path, action.TypeVerificationCheck, action.TypeEmailVerification)
 
 	// the sms check of the same conversation is not sent to its verification.
-	other := e.smsVerEnv.msg("hello", smsVerOptions{})
+	other := e.msg("hello", smsVerOptions{})
 	expectPath(t, other.path, action.TypeVerificationCheck, action.TypePhoneNumberCollect)
 }
 
