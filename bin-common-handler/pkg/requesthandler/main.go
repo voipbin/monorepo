@@ -1766,6 +1766,7 @@ type RequestHandler interface {
 		domains []string,
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
+		signIn pmpoppy.SignInChange,
 	) (*pmpoppy.Poppy, error)
 	PoppyV1PoppyGet(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error)
 	PoppyV1PoppyGetFresh(ctx context.Context, customerID uuid.UUID, id uuid.UUID) (*pmpoppy.Poppy, error)
@@ -1795,11 +1796,11 @@ type RequestHandler interface {
 	// poppy-manager sign-in
 	PoppyV1PoppyKeyList(ctx context.Context, poppyID uuid.UUID) ([]*pmsignin.PublicKey, error)
 	PoppyV1PoppyTokenSign(ctx context.Context, poppyID uuid.UUID, claims map[string]any) (*pmsignin.SignedToken, error)
-	PoppyV1PoppyAuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, scopes []string, redirectURI string, codeChallenge string) (*pmsignin.IssuedCode, error)
+	PoppyV1PoppyAuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, email string, scopes []string, redirectURI string, codeChallenge string) (*pmsignin.IssuedCode, error)
 	PoppyV1PoppyAuthorizationCodeRedeem(ctx context.Context, poppyID uuid.UUID, code string, clientID string, redirectURI string, codeVerifier string) (*pmsignin.TokenGrant, error)
 	PoppyV1PoppyDeviceCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, scopes []string) (*pmsignin.DeviceAuthorization, error)
 	PoppyV1PoppyDeviceCodeLookup(ctx context.Context, poppyID uuid.UUID, userCode string) (*pmsignin.DeviceRequest, error)
-	PoppyV1PoppyDeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, scopes []string) (*pmsignin.DeviceRequest, error)
+	PoppyV1PoppyDeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, email string, scopes []string) (*pmsignin.DeviceRequest, error)
 	PoppyV1PoppyDeviceCodeDeny(ctx context.Context, poppyID uuid.UUID, userCode string) (*pmsignin.DeviceRequest, error)
 	PoppyV1PoppyDeviceCodePoll(ctx context.Context, poppyID uuid.UUID, deviceCode string, clientID string) (*pmsignin.TokenGrant, error)
 	PoppyV1PoppyRefreshTokenRotate(ctx context.Context, poppyID uuid.UUID, refreshToken string, clientID string, scopes []string) (*pmsignin.TokenGrant, error)

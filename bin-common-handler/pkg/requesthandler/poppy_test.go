@@ -40,7 +40,7 @@ func Test_PoppyV1PoppyWrappers(t *testing.T) {
 			expectData:     `{"customer_id":"7c9e1a3b-5d4f-4d86-a028-4a6c8e0a2d30","name":"Acme","organization_name":"Acme Inc","agent_description":"Support agent","domains":["example.com"],"session_flow_id":"b1d3f5a7-9c6e-4f08-9a4a-6c8e0a2c4e52","message_flow_id":"00000000-0000-0000-0000-000000000000"}`,
 			responseData:   poppyResponse,
 			call: func(h *requestHandler) (any, error) {
-				return h.PoppyV1PoppyCreate(context.Background(), customerID, "Acme", "Acme Inc", "Support agent", []string{"example.com"}, sessionFlowID, uuid.Nil)
+				return h.PoppyV1PoppyCreate(context.Background(), customerID, "Acme", "Acme Inc", "Support agent", []string{"example.com"}, sessionFlowID, uuid.Nil, pmpoppy.SignInChange{})
 			},
 			expectRes: poppyWant,
 		},

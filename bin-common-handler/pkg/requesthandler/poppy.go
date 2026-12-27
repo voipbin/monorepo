@@ -13,7 +13,8 @@ import (
 	"github.com/gofrs/uuid"
 )
 
-// PoppyV1PoppyCreate sends a request to poppy-manager to create a poppy.
+// PoppyV1PoppyCreate sends a request to poppy-manager to create a poppy. Of signIn only the switches and
+// the source number are sent.
 func (r *requestHandler) PoppyV1PoppyCreate(
 	ctx context.Context,
 	customerID uuid.UUID,
@@ -23,6 +24,7 @@ func (r *requestHandler) PoppyV1PoppyCreate(
 	domains []string,
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
+	signIn pmpoppy.SignInChange,
 ) (*pmpoppy.Poppy, error) {
 	uri := "/v1/poppies"
 
@@ -34,6 +36,11 @@ func (r *requestHandler) PoppyV1PoppyCreate(
 		Domains:          domains,
 		SessionFlowID:    sessionFlowID,
 		MessageFlowID:    messageFlowID,
+
+		SignInEnabled:      signIn.Enabled,
+		SignInPhoneEnabled: signIn.PhoneEnabled,
+		SignInEmailEnabled: signIn.EmailEnabled,
+		SignInSourceNumber: signIn.SourceNumber,
 	}
 
 	m, err := json.Marshal(data)
@@ -139,6 +146,8 @@ func (r *requestHandler) PoppyV1PoppyUpdate(
 		BlockedClientIDs: blockedClientIDs,
 
 		SignInEnabled:        signIn.Enabled,
+		SignInPhoneEnabled:   signIn.PhoneEnabled,
+		SignInEmailEnabled:   signIn.EmailEnabled,
 		SignInSourceNumber:   signIn.SourceNumber,
 		SignInScopes:         signIn.Scopes,
 		SignInDailySendLimit: signIn.DailySendLimit,
