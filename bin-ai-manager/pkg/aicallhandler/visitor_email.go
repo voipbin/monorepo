@@ -57,6 +57,12 @@ func isPartOfLongerAddress(before string, after string) bool {
 	if r, _ := utf8.DecodeLastRuneInString(before); isNonASCIILatin(r) {
 		return true
 	}
+	// a decomposed letter: the base letter followed by its combining marks
+	if base := strings.TrimRightFunc(before, isCombiningMark); base != before {
+		if r, _ := utf8.DecodeLastRuneInString(base); unicode.Is(unicode.Latin, r) {
+			return true
+		}
+	}
 
 	after = strings.TrimLeft(after, ".-")
 	if rest, ok := strings.CutPrefix(after, "_"); ok {
@@ -65,7 +71,11 @@ func isPartOfLongerAddress(before string, after string) bool {
 	}
 
 	r, _ := utf8.DecodeRuneInString(after)
-	return isNonASCIILatin(r)
+	return isNonASCIILatin(r) || isCombiningMark(r)
+}
+
+func isCombiningMark(r rune) bool {
+	return unicode.Is(unicode.Mn, r)
 }
 
 func isNonASCIILatin(r rune) bool {
