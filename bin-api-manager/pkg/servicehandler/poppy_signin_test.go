@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -576,6 +577,109 @@ func Test_PoppySignIn_doubleSend(t *testing.T) {
 	}
 }
 
+// whileWaiting submits the form of a Direct flow while another request works on that flow. It
+// returns when the second request has read the flow a second time, which is its poll while it waits.
+// The callers check the answer, so a second read for another reason does not pass.
+func (f *siFixture) whileWaiting(c *faultyCache, page *poppy.Page, action string) <-chan *poppy.Page {
+	f.t.Helper()
+
+	var reads atomic.Int32
+	waiting := make(chan struct{})
+	// the first read loads the flow of the form, the second one is the poll
+	c.flowRead = func() {
+		if reads.Add(1) == 2 {
+			close(waiting)
+		}
+	}
+
+	res := make(chan *poppy.Page, 1)
+	go func() {
+		got, err := f.h.PoppyAuthorizeStep(context.Background(), siPoppyPathID, f.caller, f.input(page, action, ""))
+		if err != nil {
+			f.t.Errorf("Wrong match. expect: ok, got: %v", err)
+		}
+		res <- got
+	}()
+
+	select {
+	case <-waiting:
+	case <-time.After(5 * time.Second):
+		f.t.Fatalf("Wrong match. the second request does not wait")
+	}
+
+	return res
+}
+
+func (f *siFixture) result(res <-chan *poppy.Page) *poppy.Page {
+	f.t.Helper()
+
+	select {
+	case page := <-res:
+		if page == nil {
+			f.t.Fatalf("Wrong match. the second request has no page")
+		}
+		return page
+	case <-time.After(5 * time.Second):
+		f.t.Fatalf("Wrong match. the second request did not answer")
+		return nil
+	}
+}
+
+func Test_PoppySignIn_sendOvertaken(t *testing.T) {
+	f := newSIFixture(t)
+	page := f.start()
+	c := f.faulty()
+	refused := limitDelta(t, "resend")
+
+	// the second request runs to its end before the first one takes the send lease
+	var second *poppy.Page
+	c.swapErr = func() error {
+		c.swapErr = nil
+		second = f.step(page, poppy.ActionSend, siPhone)
+		return nil
+	}
+	first := f.step(page, poppy.ActionSend, siPhone)
+
+	if second == nil {
+		t.Fatalf("Wrong match. the second request did not run")
+	}
+	f.screen(second, poppy.ScreenCode)
+	f.screen(first, poppy.ScreenCode)
+	if f.sent() != 1 {
+		t.Errorf("Wrong match. sent: %d", f.sent())
+	}
+	// the request that lost the lease does not go on to the send limits
+	expect(t, "resend", refused, 0)
+}
+
+func Test_PoppySignIn_resendWhileSending(t *testing.T) {
+	f := newSIFixture(t)
+	page := f.toCode()
+	f.advance(31 * time.Second)
+	c := f.faulty()
+
+	// the second request arrives when the message of the first one is sent and the lease is held
+	var second <-chan *poppy.Page
+	c.swapErr = func() error {
+		if f.sent() == 2 {
+			c.swapErr = nil
+			second = f.whileWaiting(c, page, poppy.ActionResend)
+		}
+		return nil
+	}
+	first := f.step(page, poppy.ActionResend, "")
+	f.screen(first, poppy.ScreenCode)
+
+	if second == nil {
+		t.Fatalf("Wrong match. the second request did not run")
+	}
+	res := f.result(second)
+	f.screen(res, poppy.ScreenCode)
+	if res.Note != poppy.PageNoteResent || f.sent() != 2 {
+		t.Errorf("Wrong match. note: %q, sent: %d", res.Note, f.sent())
+	}
+}
+
 func Test_PoppySignIn_numberAndCodeStayTogether(t *testing.T) {
 	f := newSIFixture(t)
 	page := f.toCode()
@@ -864,6 +968,60 @@ func Test_PoppySignIn_parallelApprove(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func Test_PoppySignIn_approveOvertaken(t *testing.T) {
+	f := newSIFixture(t)
+	page := f.toCode()
+	page = f.step(page, poppy.ActionVerify, f.lastCode())
+
+	f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		Return(&pmsignin.IssuedCode{Code: "c"}, nil).Times(1)
+
+	// the second request runs to its end before the first one starts its approval
+	c := f.faulty()
+	var second *poppy.Page
+	c.swapErr = func() error {
+		c.swapErr = nil
+		second = f.step(page, poppy.ActionApprove, "")
+		return nil
+	}
+	first := f.step(page, poppy.ActionApprove, "")
+
+	if second == nil {
+		t.Fatalf("Wrong match. the second request did not run")
+	}
+	f.screen(second, poppy.ScreenDone)
+	f.screen(first, poppy.ScreenDone)
+	if first.ReturnURL != second.ReturnURL {
+		t.Errorf("Wrong match. return: %s, %s", first.ReturnURL, second.ReturnURL)
+	}
+}
+
+func Test_PoppySignIn_approveWhileApproving(t *testing.T) {
+	f := newSIFixture(t)
+	page := f.toCode()
+	page = f.step(page, poppy.ActionVerify, f.lastCode())
+	c := f.faulty()
+
+	// the second request arrives while the first one creates the code
+	var second <-chan *poppy.Page
+	f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).
+		DoAndReturn(func(context.Context, uuid.UUID, string, string, []string, string, string) (*pmsignin.IssuedCode, error) {
+			second = f.whileWaiting(c, page, poppy.ActionApprove)
+			return &pmsignin.IssuedCode{Code: "c"}, nil
+		}).Times(1)
+	first := f.step(page, poppy.ActionApprove, "")
+	f.screen(first, poppy.ScreenDone)
+
+	if second == nil {
+		t.Fatalf("Wrong match. the second request did not run")
+	}
+	res := f.result(second)
+	f.screen(res, poppy.ScreenDone)
+	if first.ReturnURL != res.ReturnURL {
+		t.Errorf("Wrong match. return: %s, %s", first.ReturnURL, res.ReturnURL)
+	}
 }
 
 func Test_PoppySignIn_doubleVerifyOnTheLastTry(t *testing.T) {

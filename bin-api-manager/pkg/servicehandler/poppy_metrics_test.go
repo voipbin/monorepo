@@ -21,6 +21,16 @@ type faultyCache struct {
 	refused    int
 	reserveErr error
 	swapErr    func() error
+	flowRead   func()
+}
+
+func (c *faultyCache) PoppyFlowGet(ctx context.Context, key string) (*poppy.Flow, error) {
+	res, err := c.CacheHandler.PoppyFlowGet(ctx, key)
+	if c.flowRead != nil {
+		c.flowRead()
+	}
+
+	return res, err
 }
 
 func (c *faultyCache) PoppyLimitReserve(ctx context.Context, limits []poppy.Limit) (int, time.Duration, error) {
