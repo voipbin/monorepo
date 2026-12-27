@@ -459,12 +459,12 @@ Connect to VoIPBin's WebSocket endpoint and subscribe to topics to receive event
     {
         "type": "subscribe",
         "topics": [
-            "customer_id:<your-customer-id>:call:*",
-            "customer_id:<your-customer-id>:transcribe:*"
+            "customer_id:<your-customer-id>:call",
+            "customer_id:<your-customer-id>:transcript"
         ]
     }
 
-The wildcard ``*`` subscribes to events from all resources of that type under your account.
+A topic matches every event topic that starts with it, so these two receive the events of all calls and all transcripts under your account. Do not add ``*``: it is not a wildcard, and a topic that ends with it receives nothing.
 
 **Python example:**
 
@@ -491,12 +491,12 @@ The wildcard ``*`` subscribes to events from all resources of that type under yo
         subscription = {
             "type": "subscribe",
             "topics": [
-                f"customer_id:{customer_id}:call:*",
-                f"customer_id:{customer_id}:transcribe:*"
+                f"customer_id:{customer_id}:call",
+                f"customer_id:{customer_id}:transcript"
             ]
         }
         ws.send(json.dumps(subscription))
-        print("Subscribed to call and transcribe events. Waiting...")
+        print("Subscribed to call and transcript events. Waiting...")
 
     ws = websocket.WebSocketApp(
         f"wss://api.voipbin.net/v1.0/ws?token={token}",
@@ -507,7 +507,7 @@ The wildcard ``*`` subscribes to events from all resources of that type under yo
 
 .. note:: **AI Implementation Hint**
 
-   The topic format is ``<scope>:<scope_id>:<resource>:<resource_id>``. Use ``*`` as the ``resource_id`` to subscribe to all resources of a type (e.g., ``customer_id:<id>:call:*`` for all call events, ``customer_id:<id>:transcribe:*`` for all transcription events). If the WebSocket connection drops, all subscriptions are lost — implement automatic reconnection and re-subscribe after reconnecting.
+   The topic format is ``<scope>:<scope_id>:<resource>:<resource_id>``. Omit the ``resource_id`` to subscribe to all resources of a type (e.g., ``customer_id:<id>:call`` for all call events, ``customer_id:<id>:transcript`` for the transcribed text). Topics are matched by prefix and ``*`` is not a wildcard. If the WebSocket connection drops, all subscriptions are lost. Implement automatic reconnection and re-subscribe after reconnecting.
 
 For the full WebSocket guide, see :ref:`WebSocket documentation <websocket-main>`.
 
@@ -552,8 +552,8 @@ Troubleshooting
 ^^^^^^^^^^^^^^^
 
 * **No events received via WebSocket:**
-    * **Cause:** Subscription topic does not match your customer ID, or subscription was sent before the connection opened.
-    * **Fix:** Verify the customer ID in the topic matches your account (from ``GET https://api.voipbin.net/v1.0/customer``). Send the subscribe message only after the ``on_open`` callback fires.
+    * **Cause:** Subscription topic does not match your customer ID, the topic ends with ``*``, or subscription was sent before the connection opened.
+    * **Fix:** Verify the customer ID in the topic matches your account (from ``GET https://api.voipbin.net/v1.0/customer``). Remove ``*`` from the topic. Send the subscribe message only after the ``on_open`` callback fires.
 
 * **No events received via customer webhook:**
     * **Cause:** The ``webhook_uri`` is not publicly accessible, or the endpoint does not return HTTP ``200`` within 5 seconds.
@@ -825,7 +825,7 @@ If you run the Python WebSocket example from :ref:`Receiving Events <quickstart-
 
 .. code::
 
-    Subscribed to call and transcribe events. Waiting...
+    Subscribed to call and transcript events. Waiting...
     [EVENT] call_progressing
     [TRANSCRIBE out] Hello. This is the VoIPBin real-time voice interaction test...
     [TRANSCRIBE in] Hi, this is a test of the transcription feature.

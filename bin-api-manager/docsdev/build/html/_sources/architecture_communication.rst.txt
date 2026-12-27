@@ -386,7 +386,7 @@ subscription matches.
     +----------+-----------+
                |
                +----------------------->> WebSocket connection A
-               |                          (topics: customer_id:123:*)
+               |                          (topics: customer_id:123)
                |
                +----------------------->> WebSocket connection B
                |                          (topics: customer_id:456:call)
@@ -460,7 +460,7 @@ Clients subscribe to specific event topics:
     customer_id:<id>:<resource>:<resource_id>
 
     Examples:
-    o customer_id:123:call:*
+    o customer_id:123:call
       -> All calls for customer 123
 
     o customer_id:123:call:call-789
@@ -469,8 +469,8 @@ Clients subscribe to specific event topics:
     o customer_id:123:agent:agent-456
       -> Specific agent updates
 
-    o customer_id:123:queue:*
-      -> All queues for customer
+    o customer_id:123:queue
+      -> All queues for customer (and queuecalls, by prefix)
 
     o customer_id:123:conference:conf-999
       -> Specific conference updates

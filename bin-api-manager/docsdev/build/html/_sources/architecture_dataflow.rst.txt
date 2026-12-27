@@ -231,7 +231,7 @@ WebSocket connections provide real-time updates to clients:
        |                  |                    |                      |
        | 3. Subscribe     |                    |                      |
        | {"type":"subscribe",                  |                      |
-       |  "topics":["customer_id:123:call:*"]} |                      |
+       |  "topics":["customer_id:123:call"]}   |                      |
        +----------------->|                    |                      |
        |                  | 4. Register        |                      |
        |                  |    Subscription    |                      |
@@ -258,20 +258,19 @@ WebSocket connections provide real-time updates to clients:
 
     Subscription Topic Matching:
 
-    Subscribed Topic:
-    customer_id:123:call:*
+    Subscribed Topic (matched by prefix):
+    customer_id:123:call
 
     Matches:
     +------------------------------------------+
     | customer_id:123:call:abc-456  [match]    |
     | customer_id:123:call:xyz-789  [match]    |
-    | customer_id:123:call:*        [match]    |
     +------------------------------------------+
 
     Does Not Match:
     +------------------------------------------+
     | customer_id:456:call:abc-123  [no match] |
-    | customer_id:123:conference:*  [no match] |
+    | customer_id:123:conference:1  [no match] |
     +------------------------------------------+
 
 Media Stream Data Flow

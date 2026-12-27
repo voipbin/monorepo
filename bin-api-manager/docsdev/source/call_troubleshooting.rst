@@ -41,10 +41,14 @@ Before troubleshooting, understand the tools available:
     Connect:
     wss://api.voipbin.net/v1.0/ws?token=<token>
 
-    Subscribe to all call events:
+    Subscribe to all call, recording and transcribe events:
     {
         "type": "subscribe",
-        "topics": ["customer_id:<your-id>:call:*"]
+        "topics": [
+            "customer_id:<your-id>:call",
+            "customer_id:<your-id>:recording",
+            "customer_id:<your-id>:transcribe"
+        ]
     }
 
     Events you'll receive:

@@ -1017,7 +1017,7 @@ subscription matches.</p>
 <span class="o">+----------+-----------+</span>
            <span class="o">|</span>
            <span class="o">+-----------------------&gt;&gt;</span> <span class="n">WebSocket</span> <span class="n">connection</span> <span class="n">A</span>
-           <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="o">*</span><span class="p">)</span>
+           <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">)</span>
            <span class="o">|</span>
            <span class="o">+-----------------------&gt;&gt;</span> <span class="n">WebSocket</span> <span class="n">connection</span> <span class="n">B</span>
            <span class="o">|</span>                          <span class="p">(</span><span class="n">topics</span><span class="p">:</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">456</span><span class="p">:</span><span class="n">call</span><span class="p">)</span>
@@ -1086,7 +1086,7 @@ RabbitMQ instead)</p></li>
 <span class="n">customer_id</span><span class="p">:</span><span class="o">&lt;</span><span class="nb">id</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">resource</span><span class="o">&gt;</span><span class="p">:</span><span class="o">&lt;</span><span class="n">resource_id</span><span class="o">&gt;</span>
 
 <span class="n">Examples</span><span class="p">:</span>
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="o">*</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">call</span>
   <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">calls</span> <span class="k">for</span> <span class="n">customer</span> <span class="mi">123</span>
 
 <span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">call</span><span class="p">:</span><span class="n">call</span><span class="o">-</span><span class="mi">789</span>
@@ -1095,8 +1095,8 @@ RabbitMQ instead)</p></li>
 <span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">agent</span><span class="p">:</span><span class="n">agent</span><span class="o">-</span><span class="mi">456</span>
   <span class="o">-&gt;</span> <span class="n">Specific</span> <span class="n">agent</span> <span class="n">updates</span>
 
-<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">queue</span><span class="p">:</span><span class="o">*</span>
-  <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">queues</span> <span class="k">for</span> <span class="n">customer</span>
+<span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">queue</span>
+  <span class="o">-&gt;</span> <span class="n">All</span> <span class="n">queues</span> <span class="k">for</span> <span class="n">customer</span> <span class="p">(</span><span class="ow">and</span> <span class="n">queuecalls</span><span class="p">,</span> <span class="n">by</span> <span class="n">prefix</span><span class="p">)</span>
 
 <span class="n">o</span> <span class="n">customer_id</span><span class="p">:</span><span class="mi">123</span><span class="p">:</span><span class="n">conference</span><span class="p">:</span><span class="n">conf</span><span class="o">-</span><span class="mi">999</span>
   <span class="o">-&gt;</span> <span class="n">Specific</span> <span class="n">conference</span> <span class="n">updates</span>

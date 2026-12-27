@@ -210,7 +210,7 @@ Reasons fired by flow and activeflow endpoints (``/flows``, ``/flows/{id}``, ``/
 Billing Reasons
 ^^^^^^^^^^^^^^^
 
-Reasons fired by billing endpoints (``/billings/{id}``, ``/billing-accounts/{id}*``). The cross-cutting ``INSUFFICIENT_BALANCE`` (402) reason is documented in the Generic / Cross-cutting Reasons table above.
+Reasons fired by billing endpoints (``/billings/{id}``, ``/billing_accounts/{id}*``). The cross-cutting ``INSUFFICIENT_BALANCE`` (402) reason is documented in the Generic / Cross-cutting Reasons table above.
 
 .. list-table::
    :header-rows: 1
@@ -224,7 +224,7 @@ Reasons fired by billing endpoints (``/billings/{id}``, ``/billing-accounts/{id}
      - Billing record ID does not exist or belongs to another customer. Fired by ``GET /billings/{billing_id}``. **Fix:** Verify the ID was obtained from a recent ``GET /billings`` list call.
    * - ``BILLING_ACCOUNT_NOT_FOUND``
      - 404
-     - Billing account ID does not exist or belongs to another customer. Fired by the ``/billing-accounts/{id}*`` admin endpoints. **Fix:** Verify the ID was obtained from a recent ``GET /billing-accounts`` list call.
+     - Billing account ID does not exist or belongs to another customer. Fired by the ``/billing_accounts/{id}*`` admin endpoints. **Fix:** Verify the ID was obtained from a recent ``GET /billing_accounts`` list call.
 
 Number Reasons
 ^^^^^^^^^^^^^^

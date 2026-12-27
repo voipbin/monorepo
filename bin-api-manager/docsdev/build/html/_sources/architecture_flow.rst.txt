@@ -431,7 +431,7 @@ This flow shows how real-time events reach clients via WebSocket.
         |    "type": "subscribe",   |                       |
         |    "topics": [            |                       |
         |      "customer_id:123:    |                       |
-        |       call:*"             |                       |
+        |       call"               |                       |
         |    ]                      |                       |
         |  }                        |                       |
         +-------------------------->|                       |

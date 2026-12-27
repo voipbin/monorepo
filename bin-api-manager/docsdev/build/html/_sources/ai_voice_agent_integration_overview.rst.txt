@@ -232,15 +232,16 @@ Key event types for AI voice agent integration:
 
 WebSocket maintains a persistent connection for instant event delivery. Connect to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` using the same JWT or access key token used for REST API calls. After connecting, send a subscribe message to start receiving events.
 
-Subscribe to transcription and call events for your customer:
+Subscribe to transcription and call events for your customer. The transcribed text (``transcript_created``) is published under ``transcript``, and the ``transcribe_speech_*`` events under ``transcribe``:
 
 .. code::
 
     {
         "type": "subscribe",
         "topics": [
-            "customer_id:<your-customer-id>:transcription:*",
-            "customer_id:<your-customer-id>:call:*"
+            "customer_id:<your-customer-id>:transcript",
+            "customer_id:<your-customer-id>:transcribe",
+            "customer_id:<your-customer-id>:call"
         ]
     }
 
