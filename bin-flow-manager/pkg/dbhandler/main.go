@@ -53,6 +53,10 @@ type DBHandler interface {
 	VerificationAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error)
 	VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error)
 	VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error)
+	VerificationEmailAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.EmailVerified, error)
+	VerificationEmailProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.EmailProgress, error)
+	VerificationEmailFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error)
+	VerificationEmailFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error)
 }
 
 // handler database handler

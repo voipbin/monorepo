@@ -8,7 +8,7 @@
 
     <!-- Generated with Sphinx 9.1.0 and Furo 2025.12.19 -->
         <title>Action - VoIPBin Documentation</title>
-      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=8f2a1f02" />
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=a746c00c" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo.css?v=7bdb33bb" />
     <link rel="stylesheet" type="text/css" href="_static/styles/furo-extensions.css?v=8dab3a3b" />
     
@@ -763,8 +763,14 @@
 <tr class="row-odd"><td><p>echo</p></td>
 <td><p>Echo the call’s audio stream back to the caller. Useful for testing.</p></td>
 </tr>
-<tr class="row-even"><td><p>email_send</p></td>
+<tr class="row-even"><td><p>email_collect</p></td>
+<td><p>Check whether the message of the webchat visitor is an email address and write it to <code class="docutils literal notranslate"><span class="pre">voipbin.collect.email</span></code>.</p></td>
+</tr>
+<tr class="row-odd"><td><p>email_send</p></td>
 <td><p>Send an email to one or more destinations. Fire-and-forget or synchronous.</p></td>
+</tr>
+<tr class="row-even"><td><p>email_verification</p></td>
+<td><p>Send a numeric code by email and check the code that the webchat visitor sends back.</p></td>
 </tr>
 <tr class="row-odd"><td><p>external_media_start</p></td>
 <td><p>Start an external media stream (RTP) to/from an external host.</p></td>
@@ -851,7 +857,7 @@
 <td><p>Set a custom variable value for use in subsequent actions.</p></td>
 </tr>
 <tr class="row-odd"><td><p>verification_check</p></td>
-<td><p>Branch by the stored SMS verification state of the webchat conversation: verified, code waiting or not verified.</p></td>
+<td><p>Branch by the stored verification state (SMS or email) of the webchat conversation: verified, code waiting or not verified.</p></td>
 </tr>
 <tr class="row-even"><td><p>webhook_send</p></td>
 <td><p>Send an HTTP request to an external URL. With <code class="docutils literal notranslate"><span class="pre">sync</span></code>, waits until the request is queued. The response is never returned to the flow.</p></td>
@@ -1589,11 +1595,116 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </div>
 </section>
 </section>
+<section id="email-collect">
+<span id="flow-struct-action-email-collect"></span><h2>Email collect<a class="headerlink" href="#email-collect" title="Link to this heading">¶</a></h2>
+<p>Check whether the message of the webchat visitor is an email address. A valid address is written to the variable <code class="docutils literal notranslate"><span class="pre">voipbin.collect.email</span></code> and the flow goes on; any other text gets a prompt and the run ends until the visitor sends the address. It is the second of the three actions of the <a class="reference internal" href="flow_tutorial_scenario.html#flow-tutorial-scenario-webchat-email-verification"><span class="std std-ref">email verification</span></a>, and it can also be used alone to ask a webchat visitor for an email address.</p>
+<section id="id36">
+<h3>Parameters<a class="headerlink" href="#id36" title="Link to this heading">¶</a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;email_collect&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;ask_email&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;invalid_email&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">prompts</span></code> (Object, optional): The texts that are sent to the visitor, each at most 300 characters. <code class="docutils literal notranslate"><span class="pre">ask_email</span></code> is sent for a text without an <code class="docutils literal notranslate"><span class="pre">&#64;</span></code>, <code class="docutils literal notranslate"><span class="pre">invalid_email</span></code> for a text with an <code class="docutils literal notranslate"><span class="pre">&#64;</span></code> that is not one email address. A key that is left out is the default English text; an empty string sends nothing.</p></li>
+</ul>
+<p>The whole message must be one plain address, such as <code class="docutils literal notranslate"><span class="pre">name&#64;example.com</span></code>. A display name, angle brackets, a comment, a list, non ASCII characters and the characters <code class="docutils literal notranslate"><span class="pre">$</span></code>, <code class="docutils literal notranslate"><span class="pre">{</span></code> and <code class="docutils literal notranslate"><span class="pre">}</span></code> are not accepted. The action runs in webchat conversations only; in any other flow it sends nothing and ends the run.</p>
+</section>
+<section id="variables">
+<h3>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">voipbin.collect.email</span></code>: The email address that the visitor sent. It is set only in the run of that message. Do not write this variable from your own actions: <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> treats its value as the address that the visitor typed.</p></li>
+</ul>
+</section>
+</section>
+<section id="email-verification">
+<span id="flow-struct-action-email-verification"></span><h2>Email verification<a class="headerlink" href="#email-verification" title="Link to this heading">¶</a></h2>
+<p>Send a numeric code by email and check the code that the webchat visitor sends back. It is the third of the three actions of the <a class="reference internal" href="flow_tutorial_scenario.html#flow-tutorial-scenario-webchat-email-verification"><span class="std std-ref">email verification</span></a>: <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> with <code class="docutils literal notranslate"><span class="pre">method</span></code> <code class="docutils literal notranslate"><span class="pre">email</span></code> sends the visitor here when a code is waiting, and <code class="docutils literal notranslate"><span class="pre">email_collect</span></code> collects the address that this action sends the code to. Use one verification method, SMS or email, in a flow.</p>
+<p>Every message of the visitor starts a new run of the flow, and the action handles one step of it:</p>
+<ul class="simple">
+<li><p>No code is waiting: the code is sent to <code class="docutils literal notranslate"><span class="pre">email</span></code> and <code class="docutils literal notranslate"><span class="pre">code_sent</span></code> is answered. When <code class="docutils literal notranslate"><span class="pre">email</span></code> has no value in this run, <code class="docutils literal notranslate"><span class="pre">retry</span></code> is answered.</p></li>
+<li><p>A code is waiting and the message is 4 to 8 digits: it is checked as the code. Each check uses an attempt.</p></li>
+<li><p>A code is waiting and the message is an email address: a new code is sent when a send is left (<code class="docutils literal notranslate"><span class="pre">max_retries</span></code>), and the earlier code is void. Otherwise <code class="docutils literal notranslate"><span class="pre">no_resend</span></code> is answered and the earlier code stays valid. A send within 30 seconds of the earlier one is refused.</p></li>
+<li><p>A code is waiting and the message is anything else: <code class="docutils literal notranslate"><span class="pre">waiting</span></code> is answered and no attempt is used.</p></li>
+<li><p>The code expired: a new code is sent when the message is an address and a send is left. Without an address <code class="docutils literal notranslate"><span class="pre">retry</span></code> is answered. When no send is left the verification fails.</p></li>
+</ul>
+<p>The address that a new code goes to is decided by the option <code class="docutils literal notranslate"><span class="pre">email</span></code>. Only when it is exactly <code class="docutils literal notranslate"><span class="pre">${voipbin.collect.email}</span></code> can the visitor correct the address by sending another one. In every other case (a fixed address, another variable) the code goes only to the address that the flow decided, whatever the visitor types.</p>
+<p>A failure is the final result of the email verification of the conversation: the action goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or sends the <code class="docutils literal notranslate"><span class="pre">failed</span></code> text, and every later run fails at once, for up to 24 hours. A temporary error of the platform (<code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> <code class="docutils literal notranslate"><span class="pre">internal</span></code>) is not a failure of the visitor. In a flow that is not triggered by a webchat conversation the action writes <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code> and goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or ends the run.</p>
+<section id="id37">
+<h3>Parameters<a class="headerlink" href="#id37" title="Link to this heading">¶</a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;email_verification&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;email&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;subject&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;max_attempts&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;code_timeout&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">number</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;code_sent&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;wrong_code&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;waiting&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;no_resend&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;retry&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;verified&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;failed&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">email</span></code> (String, required): The address to send the code to, one plain address, at most 256 characters. Variables are substituted.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">subject</span></code> (String, optional): The subject of the email, <code class="docutils literal notranslate"><span class="pre">Your</span> <span class="pre">verification</span> <span class="pre">code</span></code> when left out. <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is replaced by the code. At most 200 characters after the substitution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">message</span></code> (String, optional): The plain text of the email, <code class="docutils literal notranslate"><span class="pre">Your</span> <span class="pre">verification</span> <span class="pre">code</span> <span class="pre">is</span> <span class="pre">${verify.code}.</span></code> when left out. Without the placeholder the code is added to the end. At most 5000 characters after the substitution.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">code_length</span></code> (Integer, optional): From 4 to 8, 6 when left out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_attempts</span></code> (Integer, optional): From 1 to 3, 3 when left out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, 1 when left out. With <code class="docutils literal notranslate"><span class="pre">0</span></code> also change the <code class="docutils literal notranslate"><span class="pre">code_sent</span></code> and <code class="docutils literal notranslate"><span class="pre">waiting</span></code> texts, because the default texts offer to send the code again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">code_timeout</span></code> (Integer, optional): How long the code can be used, in seconds, from 10 to 600, 600 when left out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">prompts</span></code> (Object, optional): The texts that are sent to the visitor, each at most 300 characters. A key that is left out is the default English text; an empty string sends nothing in that step.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification fails. The action cannot be its own target.</p></li>
+</ul>
+<p>The default texts of the prompts:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">code_sent</span></code>: We sent a verification code to your email. Please enter it here. It can take a few minutes, so check your spam folder too. To get a new code, send your email address again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">wrong_code</span></code>: That is not a valid code. Please enter the code from the latest email we sent.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">waiting</span></code>: Please enter the code from the email we sent. If it has not arrived, check your spam folder or send your email address again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">no_resend</span></code>: We cannot send another code now. Please check your spam folder and enter the code from the latest email.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">retry</span></code>: We could not complete this step. Please wait a moment, then send your email address again to get a new code.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verified</span></code>: Thank you. Your email address is verified.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failed</span></code>: We could not verify your email address. Please try again later.</p></li>
+</ul>
+</section>
+<section id="id38">
+<h3>Variables<a class="headerlink" href="#id38" title="Link to this heading">¶</a></h3>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code>: <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">pending</span></code> or <code class="docutils literal notranslate"><span class="pre">verified</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.email</span></code>: The verified email address. Only when <code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code> is <code class="docutils literal notranslate"><span class="pre">verified</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.email_expire_at</span></code>: When the code or the verified state expires, RFC 3339 in UTC.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code>: The result of the run, with the values of <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>. <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> has one more value, <code class="docutils literal notranslate"><span class="pre">invalid_email</span></code>.</p></li>
+</ul>
+<p><code class="docutils literal notranslate"><span class="pre">verify.state</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> are about the SMS verification only and are not changed by this action.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Cost, limits and the email history</strong></p>
+<p>Every sent code is an email that is billed like a message sent with <code class="docutils literal notranslate"><span class="pre">email_send</span></code>, also when the delivery fails later. The email is sent from the default address of the platform. Its subject and content are not stored: the email history, the webhooks and the conversation show <code class="docutils literal notranslate"><span class="pre">[redacted]</span></code>. The limits are one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day. A send that the platform accepts is not proof that the email arrived.</p>
+</div>
+</section>
+</section>
 <section id="email-send">
 <span id="flow-struct-action-email-send"></span><h2>Email send<a class="headerlink" href="#email-send" title="Link to this heading">¶</a></h2>
 <p>Send an email.</p>
-<section id="id36">
-<h3>Parameters<a class="headerlink" href="#id36" title="Link to this heading">¶</a></h3>
+<section id="id39">
+<h3>Parameters<a class="headerlink" href="#id39" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;email_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1626,8 +1737,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="external-media-start">
 <span id="flow-struct-action-external-media-start"></span><h2>External Media Start<a class="headerlink" href="#external-media-start" title="Link to this heading">¶</a></h2>
 <p>Start the external media.</p>
-<section id="id37">
-<h3>Parameters<a class="headerlink" href="#id37" title="Link to this heading">¶</a></h3>
+<section id="id40">
+<h3>Parameters<a class="headerlink" href="#id40" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1666,8 +1777,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="external-media-stop">
 <span id="flow-struct-action-external-media-stop"></span><h2>External Media Stop<a class="headerlink" href="#external-media-stop" title="Link to this heading">¶</a></h2>
 <p>Stop the external media.</p>
-<section id="id38">
-<h3>Parameters<a class="headerlink" href="#id38" title="Link to this heading">¶</a></h3>
+<section id="id41">
+<h3>Parameters<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;external_media_stop&quot;</span><span class="p">,</span>
 <span class="p">}</span>
@@ -1678,8 +1789,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="fetch">
 <span id="flow-struct-action-fetch"></span><h2>Fetch<a class="headerlink" href="#fetch" title="Link to this heading">¶</a></h2>
 <p>Fetch the next flow from the remote.</p>
-<section id="id39">
-<h3>Parameters<a class="headerlink" href="#id39" title="Link to this heading">¶</a></h3>
+<section id="id42">
+<h3>Parameters<a class="headerlink" href="#id42" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1694,8 +1805,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">event_method</span></code> (enum string): HTTP method to use for the fetch request. Values: <code class="docutils literal notranslate"><span class="pre">GET</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span></code>.</p></li>
 </ul>
 </section>
-<section id="id40">
-<h3>Example<a class="headerlink" href="#id40" title="Link to this heading">¶</a></h3>
+<section id="id43">
+<h3>Example<a class="headerlink" href="#id43" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1710,8 +1821,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="fetch-flow">
 <span id="flow-struct-action-fetch-flow"></span><h2>Fetch Flow<a class="headerlink" href="#fetch-flow" title="Link to this heading">¶</a></h2>
 <p>Fetch the next flow from the existing flow.</p>
-<section id="id41">
-<h3>Parameters<a class="headerlink" href="#id41" title="Link to this heading">¶</a></h3>
+<section id="id44">
+<h3>Parameters<a class="headerlink" href="#id44" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1724,8 +1835,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID): The ID of the flow to fetch actions from. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code> or the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/flows</span></code>.</p></li>
 </ul>
 </section>
-<section id="id42">
-<h3>Example<a class="headerlink" href="#id42" title="Link to this heading">¶</a></h3>
+<section id="id45">
+<h3>Example<a class="headerlink" href="#id45" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;fetch_flow&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1739,8 +1850,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="goto">
 <span id="flow-struct-action-goto"></span><h2>Goto<a class="headerlink" href="#goto" title="Link to this heading">¶</a></h2>
 <p>Move the action execution.</p>
-<section id="id43">
-<h3>Parameters<a class="headerlink" href="#id43" title="Link to this heading">¶</a></h3>
+<section id="id46">
+<h3>Parameters<a class="headerlink" href="#id46" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1755,8 +1866,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">loop_count</span></code> (Integer): Maximum number of times this goto will execute. After exceeding the count, the goto is skipped and execution continues to the next action. Always set this to prevent infinite loops.</p></li>
 </ul>
 </section>
-<section id="id44">
-<h3>Example<a class="headerlink" href="#id44" title="Link to this heading">¶</a></h3>
+<section id="id47">
+<h3>Example<a class="headerlink" href="#id47" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;goto&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1771,8 +1882,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="hangup">
 <span id="flow-struct-action-hangup"></span><h2>Hangup<a class="headerlink" href="#hangup" title="Link to this heading">¶</a></h2>
 <p>Hangup the call.</p>
-<section id="id45">
-<h3>Parameters<a class="headerlink" href="#id45" title="Link to this heading">¶</a></h3>
+<section id="id48">
+<h3>Parameters<a class="headerlink" href="#id48" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1787,8 +1898,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">reference_id</span></code> (UUID, optional): If set, hangs up the call with the same reason as this referenced call ID. This overwrites the <code class="docutils literal notranslate"><span class="pre">reason</span></code> option. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code> or a call-related variable (e.g., <code class="docutils literal notranslate"><span class="pre">${voipbin.call.id}</span></code>).</p></li>
 </ul>
 </section>
-<section id="id46">
-<h3>Example<a class="headerlink" href="#id46" title="Link to this heading">¶</a></h3>
+<section id="id49">
+<h3>Example<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;hangup&quot;</span>
 <span class="p">}</span>
@@ -1800,8 +1911,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <span id="flow-struct-action-interpret-start"></span><h2>Interpret start<a class="headerlink" href="#interpret-start" title="Link to this heading">¶</a></h2>
 <p>Start the real-time voice interpretation of the call of the activeflow. Only that call is controlled. <code class="docutils literal notranslate"><span class="pre">direction</span></code> is relative to that call: <code class="docutils literal notranslate"><span class="pre">out</span></code> (default) translates its speech into
 <code class="docutils literal notranslate"><span class="pre">peer_language</span></code> for the other party, <code class="docutils literal notranslate"><span class="pre">in</span></code> translates the speech of the other party into <code class="docutils literal notranslate"><span class="pre">language</span></code> for that call, and <code class="docutils literal notranslate"><span class="pre">both</span></code> does both (and uses two of the concurrent interpretation limit). The call of the activeflow must already be joined to a two party connect. A failure is logged and the flow continues. See <a class="reference internal" href="interpret_overview.html#interpret-overview"><span class="std std-ref">Interpret</span></a>.</p>
-<section id="id47">
-<h3>Parameters<a class="headerlink" href="#id47" title="Link to this heading">¶</a></h3>
+<section id="id50">
+<h3>Parameters<a class="headerlink" href="#id50" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1830,8 +1941,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">direction</span></code> (String, Optional): <code class="docutils literal notranslate"><span class="pre">out</span></code> (default), <code class="docutils literal notranslate"><span class="pre">in</span></code> or <code class="docutils literal notranslate"><span class="pre">both</span></code>, relative to the call of the activeflow. See <a class="reference internal" href="interpret_overview.html#interpret-overview-direction"><span class="std std-ref">Direction</span></a>.</p></li>
 </ul>
 </section>
-<section id="id48">
-<h3>Example<a class="headerlink" href="#id48" title="Link to this heading">¶</a></h3>
+<section id="id51">
+<h3>Example<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1846,8 +1957,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="interpret-stop">
 <span id="flow-struct-action-interpret-stop"></span><h2>Interpret stop<a class="headerlink" href="#interpret-stop" title="Link to this heading">¶</a></h2>
 <p>Stop the real-time voice interpretation of the call of the activeflow only. The interpretation of the other call is not stopped. Nothing happens when there is none.</p>
-<section id="id49">
-<h3>Parameters<a class="headerlink" href="#id49" title="Link to this heading">¶</a></h3>
+<section id="id52">
+<h3>Parameters<a class="headerlink" href="#id52" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;interpret_stop&quot;</span>
 <span class="p">}</span>
@@ -1858,8 +1969,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="media-stream-start">
 <span id="flow-struct-action-media-stream-start"></span><h2>Media Stream Start<a class="headerlink" href="#media-stream-start" title="Link to this heading">¶</a></h2>
 <p>Open a push media stream: VoIPBin connects to your <code class="docutils literal notranslate"><span class="pre">wss://</span></code> URL and exchanges the call audio with it. The action does not wait for the stream to end. Call only. See <a class="reference internal" href="mediastream_overview.html#mediastream-overview"><span class="std std-ref">Media Stream Overview</span></a> for the message format.</p>
-<section id="id50">
-<h3>Parameters<a class="headerlink" href="#id50" title="Link to this heading">¶</a></h3>
+<section id="id53">
+<h3>Parameters<a class="headerlink" href="#id53" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;media_stream_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1885,8 +1996,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="message-send">
 <span id="flow-struct-action-message-send"></span><h2>Message send<a class="headerlink" href="#message-send" title="Link to this heading">¶</a></h2>
 <p>Send a message.</p>
-<section id="id51">
-<h3>Parameters<a class="headerlink" href="#id51" title="Link to this heading">¶</a></h3>
+<section id="id54">
+<h3>Parameters<a class="headerlink" href="#id54" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;message_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1919,16 +2030,16 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="mute">
 <span id="flow-struct-action-mute"></span><h2>Mute<a class="headerlink" href="#mute" title="Link to this heading">¶</a></h2>
 <p>Mute the call.</p>
-<section id="id52">
-<h3>Parameters<a class="headerlink" href="#id52" title="Link to this heading">¶</a></h3>
+<section id="id55">
+<h3>Parameters<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;mute&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </section>
-<section id="id53">
-<h3>Example<a class="headerlink" href="#id53" title="Link to this heading">¶</a></h3>
+<section id="id56">
+<h3>Example<a class="headerlink" href="#id56" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;mute&quot;</span>
 <span class="p">}</span>
@@ -1939,8 +2050,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="play">
 <span id="flow-struct-action-play"></span><h2>Play<a class="headerlink" href="#play" title="Link to this heading">¶</a></h2>
 <p>Plays the linked file.</p>
-<section id="id54">
-<h3>Parameters<a class="headerlink" href="#id54" title="Link to this heading">¶</a></h3>
+<section id="id57">
+<h3>Parameters<a class="headerlink" href="#id57" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;play&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1956,8 +2067,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">stream_urls</span></code> (Array of String): Array of audio file URLs to play sequentially. Supported formats include WAV, MP3. URLs must be publicly accessible.</p></li>
 </ul>
 </section>
-<section id="id55">
-<h3>Example<a class="headerlink" href="#id55" title="Link to this heading">¶</a></h3>
+<section id="id58">
+<h3>Example<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;play&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1973,8 +2084,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="poppy-authorization-request">
 <span id="flow-struct-action-poppy-authorization-request"></span><h2>Poppy authorization request<a class="headerlink" href="#poppy-authorization-request" title="Link to this heading">¶</a></h2>
 <p>Ask the user of a <a class="reference internal" href="poppy_conversations.html#poppy-conversations"><span class="std std-ref">Poppy conversation</span></a> to sign in with scopes. The action records an <code class="docutils literal notranslate"><span class="pre">authorization</span></code> event in the conversation of the activeflow and the flow goes on. It does not wait for the sign-in: the next message of the signed in user starts a new activeflow. Send a message that asks the user to sign in as well, the event is not a reply.</p>
-<section id="id56">
-<h3>Parameters<a class="headerlink" href="#id56" title="Link to this heading">¶</a></h3>
+<section id="id59">
+<h3>Parameters<a class="headerlink" href="#id59" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;poppy_authorization_request&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -1989,8 +2100,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <p>Every run sets <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.authorization_granted</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code> when the message of the activeflow is signed in with every named scope (no event is recorded then), <code class="docutils literal notranslate"><span class="pre">false</span></code> otherwise. Branch on this variable; <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.scope</span></code> can only be compared as a whole.</p>
 <p>No event is recorded, and the flow goes on, when the activeflow does not belong to a conversation, the conversation is not a Poppy conversation or is closed, sign-in is off, <code class="docutils literal notranslate"><span class="pre">scope</span></code> is empty or names a scope the Poppy does not offer, or the request can not be delivered.</p>
 </section>
-<section id="id57">
-<h3>Example<a class="headerlink" href="#id57" title="Link to this heading">¶</a></h3>
+<section id="id60">
+<h3>Example<a class="headerlink" href="#id60" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;poppy_authorization_request&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2004,8 +2115,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="queue-join">
 <span id="flow-struct-action-queue-join"></span><h2>Queue Join<a class="headerlink" href="#queue-join" title="Link to this heading">¶</a></h2>
 <p>Join to the queue.</p>
-<section id="id58">
-<h3>Parameters<a class="headerlink" href="#id58" title="Link to this heading">¶</a></h3>
+<section id="id61">
+<h3>Parameters<a class="headerlink" href="#id61" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2018,8 +2129,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">queue_id</span></code> (UUID): Target queue ID to join. Obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues</span></code> or the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code>.</p></li>
 </ul>
 </section>
-<section id="id59">
-<h3>Example<a class="headerlink" href="#id59" title="Link to this heading">¶</a></h3>
+<section id="id62">
+<h3>Example<a class="headerlink" href="#id62" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;queue_join&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2033,8 +2144,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="recording-start">
 <span id="flow-struct-action-recording-start"></span><h2>Recording Start<a class="headerlink" href="#recording-start" title="Link to this heading">¶</a></h2>
 <p>Starts the call recording.</p>
-<section id="id60">
-<h3>Parameters<a class="headerlink" href="#id60" title="Link to this heading">¶</a></h3>
+<section id="id63">
+<h3>Parameters<a class="headerlink" href="#id63" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2057,8 +2168,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the recording ends.</p></li>
 </ul>
 </section>
-<section id="id61">
-<h3>Example<a class="headerlink" href="#id61" title="Link to this heading">¶</a></h3>
+<section id="id64">
+<h3>Example<a class="headerlink" href="#id64" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2072,16 +2183,16 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="recording-stop">
 <span id="flow-struct-action-recording-stop"></span><h2>Recording Stop<a class="headerlink" href="#recording-stop" title="Link to this heading">¶</a></h2>
 <p>Stops the call recording.</p>
-<section id="id62">
-<h3>Parameters<a class="headerlink" href="#id62" title="Link to this heading">¶</a></h3>
+<section id="id65">
+<h3>Parameters<a class="headerlink" href="#id65" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_stop&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </section>
-<section id="id63">
-<h3>Example<a class="headerlink" href="#id63" title="Link to this heading">¶</a></h3>
+<section id="id66">
+<h3>Example<a class="headerlink" href="#id66" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;recording_stop&quot;</span>
 <span class="p">}</span>
@@ -2092,8 +2203,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="sleep">
 <span id="flow-struct-action-sleep"></span><h2>Sleep<a class="headerlink" href="#sleep" title="Link to this heading">¶</a></h2>
 <p>Sleep the call.</p>
-<section id="id64">
-<h3>Parameters<a class="headerlink" href="#id64" title="Link to this heading">¶</a></h3>
+<section id="id67">
+<h3>Parameters<a class="headerlink" href="#id67" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sleep&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2111,8 +2222,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <span id="flow-struct-action-sms-code-issue"></span><h2>SMS code issue<a class="headerlink" href="#sms-code-issue" title="Link to this heading">¶</a></h2>
 <p>Send a numeric verification code (6 digits by default, 4 to 8 with <code class="docutils literal notranslate"><span class="pre">code_length</span></code>) by SMS to a phone number that a webchat visitor entered, and keep the code for the webchat conversation. Use it together with <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> to learn that the visitor of the chat owns the phone number.</p>
 <p>The action runs in flows that are triggered by a webchat conversation (the flow of a webchat widget). In any other flow it does nothing but write <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code>. It never stops the flow: a failure is a normal result that the flow branches on.</p>
-<section id="id65">
-<h3>Parameters<a class="headerlink" href="#id65" title="Link to this heading">¶</a></h3>
+<section id="id68">
+<h3>Parameters<a class="headerlink" href="#id68" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_issue&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2139,8 +2250,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <p>Do not put a variable that holds text of the visitor (for example <code class="docutils literal notranslate"><span class="pre">${voipbin.conversation_message.text}</span></code>) in the <code class="docutils literal notranslate"><span class="pre">message</span></code>. The visitor chooses the destination number, so the text would be sent, with your account as the sender, to a number that is not the visitor’s. An empty <code class="docutils literal notranslate"><span class="pre">message</span></code> sends the bare code, which the receiver may not trust. A text of more than 70 characters (Korean, or any character outside the GSM-7 set) is sent as several message segments, and every segment is billed.</p>
 </div>
 </section>
-<section id="variables">
-<h3>Variables<a class="headerlink" href="#variables" title="Link to this heading">¶</a></h3>
+<section id="id69">
+<h3>Variables<a class="headerlink" href="#id69" title="Link to this heading">¶</a></h3>
 <p>The result is written to these variables.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>: <code class="docutils literal notranslate"><span class="pre">sent</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>. <code class="docutils literal notranslate"><span class="pre">sent</span></code> means that the message service accepted the SMS. It does not mean that the phone received it: the delivery is reported later and the action does not wait for it. If the account has no message provider, the SMS is accepted and does not arrive. Tell the visitor to send the number again when the code does not arrive.</p></li>
@@ -2178,8 +2289,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="sms-code-verify">
 <span id="flow-struct-action-sms-code-verify"></span><h2>SMS code verify<a class="headerlink" href="#sms-code-verify" title="Link to this heading">¶</a></h2>
 <p>Check the verification code that the webchat visitor entered against the code issued to the same conversation by <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code>.</p>
-<section id="id66">
-<h3>Parameters<a class="headerlink" href="#id66" title="Link to this heading">¶</a></h3>
+<section id="id70">
+<h3>Parameters<a class="headerlink" href="#id70" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_code_verify&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2193,8 +2304,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </ul>
 <p>The text that the visitor entered stays in the conversation history, in the webhooks of the conversation messages and in the executed actions of the activeflow. A code can be used once and is void after 3 wrong tries or 5 minutes.</p>
 </section>
-<section id="id67">
-<h3>Variables<a class="headerlink" href="#id67" title="Link to this heading">¶</a></h3>
+<section id="id71">
+<h3>Variables<a class="headerlink" href="#id71" title="Link to this heading">¶</a></h3>
 <p>The result is written to these variables. The action reads the stored state each time it runs, not the variables of the activeflow.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.result</span></code>:</p>
@@ -2229,7 +2340,7 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </section>
 <section id="verification-check">
 <span id="flow-struct-action-verification-check"></span><h2>Verification check<a class="headerlink" href="#verification-check" title="Link to this heading">¶</a></h2>
-<p>Branch by the stored verification state of the webchat conversation. The action sends nothing and writes nothing. It is the first of the three actions that verify the phone number of a webchat visitor by SMS: <code class="docutils literal notranslate"><span class="pre">verification_check</span></code>, <a class="reference internal" href="#flow-struct-action-phone-number-collect"><span class="std std-ref">phone_number_collect</span></a> and <a class="reference internal" href="#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. See <a class="reference internal" href="flow_tutorial_scenario.html#flow-tutorial-scenario-webchat-sms-verification-three-actions"><span class="std std-ref">Webchat phone number verification by SMS with three actions</span></a> for the layout of the flow.</p>
+<p>Branch by the stored verification state of the webchat conversation. The action sends nothing and writes nothing. It reads the state of the SMS verification, or the state of the <a class="reference internal" href="#flow-struct-action-email-verification"><span class="std std-ref">email verification</span></a> when <code class="docutils literal notranslate"><span class="pre">method</span></code> is <code class="docutils literal notranslate"><span class="pre">email</span></code>. It is the first of the three actions that verify the phone number of a webchat visitor by SMS: <code class="docutils literal notranslate"><span class="pre">verification_check</span></code>, <a class="reference internal" href="#flow-struct-action-phone-number-collect"><span class="std std-ref">phone_number_collect</span></a> and <a class="reference internal" href="#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. See <a class="reference internal" href="flow_tutorial_scenario.html#flow-tutorial-scenario-webchat-sms-verification-three-actions"><span class="std std-ref">Webchat phone number verification by SMS with three actions</span></a> for the layout of the flow.</p>
 <p>Every message of a webchat visitor runs the flow of the widget again from its first action, so <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> is the first action of the flow. It decides where this message goes:</p>
 <ul class="simple">
 <li><p>The visitor is verified: the flow goes on with the next action of <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> (its <code class="docutils literal notranslate"><span class="pre">next_id</span></code>, or the following action of the list).</p></li>
@@ -2239,12 +2350,13 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p>The action also reads a conversation that is not a webchat conversation as not verified and goes to <code class="docutils literal notranslate"><span class="pre">none_target_id</span></code>.</p></li>
 <li><p>When the state or the failure of the conversation cannot be read, the visitor is not verified and the flow goes to <code class="docutils literal notranslate"><span class="pre">none_target_id</span></code>; nothing is sent, because <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> reads the failure again and a code is not sent to a conversation that has failed.</p></li>
 </ul>
-<section id="id68">
-<h3>Parameters<a class="headerlink" href="#id68" title="Link to this heading">¶</a></h3>
+<section id="id72">
+<h3>Parameters<a class="headerlink" href="#id72" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;verification_check&quot;</span><span class="p">,</span>
     <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;sms&quot;</span><span class="p">,</span>
         <span class="s2">&quot;pending_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span><span class="p">,</span>
         <span class="s2">&quot;none_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span>
     <span class="p">}</span>
@@ -2252,6 +2364,7 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </pre></div>
 </div>
 <ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> (String, optional): <code class="docutils literal notranslate"><span class="pre">sms</span></code> or <code class="docutils literal notranslate"><span class="pre">email</span></code>, <code class="docutils literal notranslate"><span class="pre">sms</span></code> when left out or empty. It selects the verification that is checked. The two verifications have separate states: a visitor who is verified by SMS is not verified by email, and the other way round. With <code class="docutils literal notranslate"><span class="pre">email</span></code> read <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> for <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>, <code class="docutils literal notranslate"><span class="pre">email_collect</span></code> for <code class="docutils literal notranslate"><span class="pre">phone_number_collect</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code> for <code class="docutils literal notranslate"><span class="pre">verify.state</span></code> in the text above. Set it in every flow that uses <code class="docutils literal notranslate"><span class="pre">email_verification</span></code>: a check without <code class="docutils literal notranslate"><span class="pre">method</span></code> reads the SMS state, so a conversation that completed an SMS verification within the last 24 hours (for example when the same widget used an SMS flow before) would pass without an email verification.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">pending_target_id</span></code> (UUID, required): The id of an action of the same flow (or of a parent stack) to go to when a code is waiting or the verification of the conversation failed. The action cannot be its own target.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">none_target_id</span></code> (UUID, required): The id of an action of the same flow (or of a parent stack) to go to when the visitor is not verified, no code is waiting and the verification did not fail. The action cannot be its own target.</p></li>
 </ul>
@@ -2283,8 +2396,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p>Any other text (a question, a code) is answered with the <code class="docutils literal notranslate"><span class="pre">ask_phone</span></code> text, and the run ends.</p></li>
 <li><p>In a conversation that is not a webchat conversation nothing is sent or written and the run ends.</p></li>
 </ul>
-<section id="id69">
-<h3>Parameters<a class="headerlink" href="#id69" title="Link to this heading">¶</a></h3>
+<section id="id73">
+<h3>Parameters<a class="headerlink" href="#id73" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;phone_number_collect&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2311,8 +2424,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </pre></div>
 </div>
 </section>
-<section id="id70">
-<h3>Variables<a class="headerlink" href="#id70" title="Link to this heading">¶</a></h3>
+<section id="id74">
+<h3>Variables<a class="headerlink" href="#id74" title="Link to this heading">¶</a></h3>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">voipbin.collect.phone_number</span></code>: The phone number of the visitor in E.164 format. It is set only in the run where the visitor sent the number: the next message of the visitor starts a new run in which the variable is empty. The number is not written to the logs of the platform, but it is a variable of the activeflow and, when you use it as an option of <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>, part of the executed action that the API and the webhooks return.</p></li>
 </ul>
@@ -2331,8 +2444,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p>The code is checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code> seconds: the verification fails (<code class="docutils literal notranslate"><span class="pre">code_expired</span></code>), whatever the number of sends that are left. There is no timer: the failure happens when the visitor sends the next message and the action runs.</p></li>
 </ol>
 <p>A verification that fails is the final result of the conversation. The failure is stored for the conversation (for 24 hours, the same time as the counter of sends) and not in a variable. The action goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or, without it, sends the <code class="docutils literal notranslate"><span class="pre">failed</span></code> text and ends the run, and every later run of the action in the conversation fails at once with the same reason, with nothing sent. <code class="docutils literal notranslate"><span class="pre">verification_check</span></code> reads the failure too and sends every message of the conversation to the <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> action (<code class="docutils literal notranslate"><span class="pre">pending_target_id</span></code>), so the failure flow or the <code class="docutils literal notranslate"><span class="pre">failed</span></code> text is the answer to every message of the conversation, also to a question, until a new session of the visitor. A phone number that could not be sent to (<code class="docutils literal notranslate"><span class="pre">invalid_number</span></code> and the like) is a failure too. The text of the visitor is removed from the variable <code class="docutils literal notranslate"><span class="pre">voipbin.conversation_message.text</span></code> when it looks like a phone number or a code. A temporary error of the platform (<code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> <code class="docutils literal notranslate"><span class="pre">internal</span></code>) is not a failure of the visitor: the action takes the failure exit in that run only and stores nothing, so the next message of the visitor can try again; the limits of the sends still apply, and the counters of the sends are not given back, so a new send after an error of the send needs a send that is left (<code class="docutils literal notranslate"><span class="pre">max_retries</span></code> of 1 or more). A configuration error that reads no option (<code class="docutils literal notranslate"><span class="pre">invalid_code_length</span></code>) and a conversation that is not a webchat conversation (<code class="docutils literal notranslate"><span class="pre">not_supported</span></code>) store no failure either. The action runs in a flow that is triggered by a webchat conversation. In any other flow it is not skipped: it writes <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code> and goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or ends the run, so a gate is never opened by mistake.</p>
-<section id="id71">
-<h3>Parameters<a class="headerlink" href="#id71" title="Link to this heading">¶</a></h3>
+<section id="id75">
+<h3>Parameters<a class="headerlink" href="#id75" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;sms_verification&quot;</span><span class="p">,</span>
     <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span><span class="p">,</span>
@@ -2386,8 +2499,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </pre></div>
 </div>
 </section>
-<section id="id72">
-<h3>Variables<a class="headerlink" href="#id72" title="Link to this heading">¶</a></h3>
+<section id="id76">
+<h3>Variables<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h3>
 <p>The action writes the variables of <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> and <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> (see the two actions for the values): <code class="docutils literal notranslate"><span class="pre">verify.state</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.expire_at</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> (the verified number, when the visitor is verified), <code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.sender_note</span></code>. <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> has two more values: <code class="docutils literal notranslate"><span class="pre">retries_exhausted</span></code> (the attempts of the code and the sends of the action are used up) and <code class="docutils literal notranslate"><span class="pre">code_expired</span></code> (the code was checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code>). <code class="docutils literal notranslate"><span class="pre">verify.result</span></code> also has <code class="docutils literal notranslate"><span class="pre">locked_final</span></code> for the end of the attempts when no send is left. The code is never a variable and is not in the stored action or the webhooks, and the text of the visitor is not an option of the action.</p>
 <p>These variable names do not follow the <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> prefix of the other variables of the platform, because <code class="docutils literal notranslate"><span class="pre">sms_code_issue</span></code> and <code class="docutils literal notranslate"><span class="pre">sms_code_verify</span></code> already use them.</p>
 <div class="admonition note">
@@ -2400,8 +2513,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="stream-echo">
 <span id="flow-struct-action-stream-echo"></span><h2>Stream Echo<a class="headerlink" href="#stream-echo" title="Link to this heading">¶</a></h2>
 <p>Echoing the RTP stream including the digits receive.</p>
-<section id="id73">
-<h3>Parameters<a class="headerlink" href="#id73" title="Link to this heading">¶</a></h3>
+<section id="id77">
+<h3>Parameters<a class="headerlink" href="#id77" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stream_echo&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2414,8 +2527,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">duration</span></code> (Integer): Echo duration in milliseconds.</p></li>
 </ul>
 </section>
-<section id="id74">
-<h3>Example<a class="headerlink" href="#id74" title="Link to this heading">¶</a></h3>
+<section id="id78">
+<h3>Example<a class="headerlink" href="#id78" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stream_echo&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2429,8 +2542,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="talk">
 <span id="flow-struct-action-talk"></span><h2>Talk<a class="headerlink" href="#talk" title="Link to this heading">¶</a></h2>
 <p>Text to speech. SSML(<a class="reference external" href="https://www.w3.org/TR/speech-synthesis/">https://www.w3.org/TR/speech-synthesis/</a>) supported.</p>
-<section id="id75">
-<h3>Parameters<a class="headerlink" href="#id75" title="Link to this heading">¶</a></h3>
+<section id="id79">
+<h3>Parameters<a class="headerlink" href="#id79" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2470,8 +2583,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </table>
 </div>
 </section>
-<section id="id76">
-<h3>Example<a class="headerlink" href="#id76" title="Link to this heading">¶</a></h3>
+<section id="id80">
+<h3>Example<a class="headerlink" href="#id80" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;talk&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2486,8 +2599,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="transcribe-recording">
 <span id="flow-struct-action-transcribe-recording"></span><h2>Transcribe recording<a class="headerlink" href="#transcribe-recording" title="Link to this heading">¶</a></h2>
 <p>Transcribe the call’s recordings.</p>
-<section id="id77">
-<h3>Parameters<a class="headerlink" href="#id77" title="Link to this heading">¶</a></h3>
+<section id="id81">
+<h3>Parameters<a class="headerlink" href="#id81" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_recording&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2506,8 +2619,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the transcription ends.</p></li>
 </ul>
 </section>
-<section id="id78">
-<h3>Example<a class="headerlink" href="#id78" title="Link to this heading">¶</a></h3>
+<section id="id82">
+<h3>Example<a class="headerlink" href="#id82" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_recording&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2523,8 +2636,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="transcribe-start">
 <span id="flow-struct-action-transribe-start"></span><h2>Transcribe start<a class="headerlink" href="#transcribe-start" title="Link to this heading">¶</a></h2>
 <p>Start the STT(Speech to text) transcribe in realtime.</p>
-<section id="id79">
-<h3>Parameters<a class="headerlink" href="#id79" title="Link to this heading">¶</a></h3>
+<section id="id83">
+<h3>Parameters<a class="headerlink" href="#id83" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2543,8 +2656,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">on_end_flow_id</span></code> (UUID, optional): Flow to execute when the transcription ends.</p></li>
 </ul>
 </section>
-<section id="id80">
-<h3>Example<a class="headerlink" href="#id80" title="Link to this heading">¶</a></h3>
+<section id="id84">
+<h3>Example<a class="headerlink" href="#id84" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_start&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2560,16 +2673,16 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="transcribe-stop">
 <span id="flow-struct-action-transcribe-stop"></span><h2>Transcribe stop<a class="headerlink" href="#transcribe-stop" title="Link to this heading">¶</a></h2>
 <p>Stop the transcribe talk in realtime.</p>
-<section id="id81">
-<h3>Parameters<a class="headerlink" href="#id81" title="Link to this heading">¶</a></h3>
+<section id="id85">
+<h3>Parameters<a class="headerlink" href="#id85" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
 <span class="p">}</span>
 </pre></div>
 </div>
 </section>
-<section id="id82">
-<h3>Example<a class="headerlink" href="#id82" title="Link to this heading">¶</a></h3>
+<section id="id86">
+<h3>Example<a class="headerlink" href="#id86" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;transcribe_stop&quot;</span>
 <span class="p">}</span>
@@ -2580,8 +2693,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="variable-set">
 <span id="flow-struct-action-variable-set"></span><h2>Variable Set<a class="headerlink" href="#variable-set" title="Link to this heading">¶</a></h2>
 <p>Set a variable value for use in the flow.</p>
-<section id="id83">
-<h3>Parameters<a class="headerlink" href="#id83" title="Link to this heading">¶</a></h3>
+<section id="id87">
+<h3>Parameters<a class="headerlink" href="#id87" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2596,8 +2709,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">value</span></code> (String): Variable value to set. Supports <code class="docutils literal notranslate"><span class="pre">${variable}</span></code> substitution from existing variables.</p></li>
 </ul>
 </section>
-<section id="id84">
-<h3>Example<a class="headerlink" href="#id84" title="Link to this heading">¶</a></h3>
+<section id="id88">
+<h3>Example<a class="headerlink" href="#id88" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;variable_set&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2612,8 +2725,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <section id="webhook-send">
 <span id="flow-struct-action-webhook-send"></span><h2>Webhook send<a class="headerlink" href="#webhook-send" title="Link to this heading">¶</a></h2>
 <p>Send a webhook.</p>
-<section id="id85">
-<h3>Parameters<a class="headerlink" href="#id85" title="Link to this heading">¶</a></h3>
+<section id="id89">
+<h3>Parameters<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2639,8 +2752,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <p><code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> does not set flow variables. The remote server’s response is never returned to the flow, with <code class="docutils literal notranslate"><span class="pre">sync</span></code> set to <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>. Use this action to notify external systems.</p>
 </div>
 </section>
-<section id="id86">
-<h3>Example<a class="headerlink" href="#id86" title="Link to this heading">¶</a></h3>
+<section id="id90">
+<h3>Example<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2815,148 +2928,158 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><a class="reference internal" href="#id35">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#email-send">Email send</a><ul>
+<li><a class="reference internal" href="#email-collect">Email collect</a><ul>
 <li><a class="reference internal" href="#id36">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#external-media-start">External Media Start</a><ul>
-<li><a class="reference internal" href="#id37">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#external-media-stop">External Media Stop</a><ul>
-<li><a class="reference internal" href="#id38">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#fetch">Fetch</a><ul>
-<li><a class="reference internal" href="#id39">Parameters</a></li>
-<li><a class="reference internal" href="#id40">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#fetch-flow">Fetch Flow</a><ul>
-<li><a class="reference internal" href="#id41">Parameters</a></li>
-<li><a class="reference internal" href="#id42">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#goto">Goto</a><ul>
-<li><a class="reference internal" href="#id43">Parameters</a></li>
-<li><a class="reference internal" href="#id44">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#hangup">Hangup</a><ul>
-<li><a class="reference internal" href="#id45">Parameters</a></li>
-<li><a class="reference internal" href="#id46">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#interpret-start">Interpret start</a><ul>
-<li><a class="reference internal" href="#id47">Parameters</a></li>
-<li><a class="reference internal" href="#id48">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#interpret-stop">Interpret stop</a><ul>
-<li><a class="reference internal" href="#id49">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#media-stream-start">Media Stream Start</a><ul>
-<li><a class="reference internal" href="#id50">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#message-send">Message send</a><ul>
-<li><a class="reference internal" href="#id51">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#mute">Mute</a><ul>
-<li><a class="reference internal" href="#id52">Parameters</a></li>
-<li><a class="reference internal" href="#id53">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#play">Play</a><ul>
-<li><a class="reference internal" href="#id54">Parameters</a></li>
-<li><a class="reference internal" href="#id55">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#poppy-authorization-request">Poppy authorization request</a><ul>
-<li><a class="reference internal" href="#id56">Parameters</a></li>
-<li><a class="reference internal" href="#id57">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#queue-join">Queue Join</a><ul>
-<li><a class="reference internal" href="#id58">Parameters</a></li>
-<li><a class="reference internal" href="#id59">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#recording-start">Recording Start</a><ul>
-<li><a class="reference internal" href="#id60">Parameters</a></li>
-<li><a class="reference internal" href="#id61">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#recording-stop">Recording Stop</a><ul>
-<li><a class="reference internal" href="#id62">Parameters</a></li>
-<li><a class="reference internal" href="#id63">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#sleep">Sleep</a><ul>
-<li><a class="reference internal" href="#id64">Parameters</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#sms-code-issue">SMS code issue</a><ul>
-<li><a class="reference internal" href="#id65">Parameters</a></li>
 <li><a class="reference internal" href="#variables">Variables</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#email-verification">Email verification</a><ul>
+<li><a class="reference internal" href="#id37">Parameters</a></li>
+<li><a class="reference internal" href="#id38">Variables</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#email-send">Email send</a><ul>
+<li><a class="reference internal" href="#id39">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#external-media-start">External Media Start</a><ul>
+<li><a class="reference internal" href="#id40">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#external-media-stop">External Media Stop</a><ul>
+<li><a class="reference internal" href="#id41">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#fetch">Fetch</a><ul>
+<li><a class="reference internal" href="#id42">Parameters</a></li>
+<li><a class="reference internal" href="#id43">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#fetch-flow">Fetch Flow</a><ul>
+<li><a class="reference internal" href="#id44">Parameters</a></li>
+<li><a class="reference internal" href="#id45">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#goto">Goto</a><ul>
+<li><a class="reference internal" href="#id46">Parameters</a></li>
+<li><a class="reference internal" href="#id47">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#hangup">Hangup</a><ul>
+<li><a class="reference internal" href="#id48">Parameters</a></li>
+<li><a class="reference internal" href="#id49">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#interpret-start">Interpret start</a><ul>
+<li><a class="reference internal" href="#id50">Parameters</a></li>
+<li><a class="reference internal" href="#id51">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#interpret-stop">Interpret stop</a><ul>
+<li><a class="reference internal" href="#id52">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#media-stream-start">Media Stream Start</a><ul>
+<li><a class="reference internal" href="#id53">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#message-send">Message send</a><ul>
+<li><a class="reference internal" href="#id54">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#mute">Mute</a><ul>
+<li><a class="reference internal" href="#id55">Parameters</a></li>
+<li><a class="reference internal" href="#id56">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#play">Play</a><ul>
+<li><a class="reference internal" href="#id57">Parameters</a></li>
+<li><a class="reference internal" href="#id58">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#poppy-authorization-request">Poppy authorization request</a><ul>
+<li><a class="reference internal" href="#id59">Parameters</a></li>
+<li><a class="reference internal" href="#id60">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#queue-join">Queue Join</a><ul>
+<li><a class="reference internal" href="#id61">Parameters</a></li>
+<li><a class="reference internal" href="#id62">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#recording-start">Recording Start</a><ul>
+<li><a class="reference internal" href="#id63">Parameters</a></li>
+<li><a class="reference internal" href="#id64">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#recording-stop">Recording Stop</a><ul>
+<li><a class="reference internal" href="#id65">Parameters</a></li>
+<li><a class="reference internal" href="#id66">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#sleep">Sleep</a><ul>
+<li><a class="reference internal" href="#id67">Parameters</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#sms-code-issue">SMS code issue</a><ul>
+<li><a class="reference internal" href="#id68">Parameters</a></li>
+<li><a class="reference internal" href="#id69">Variables</a></li>
+</ul>
+</li>
 <li><a class="reference internal" href="#sms-code-verify">SMS code verify</a><ul>
-<li><a class="reference internal" href="#id66">Parameters</a></li>
-<li><a class="reference internal" href="#id67">Variables</a></li>
+<li><a class="reference internal" href="#id70">Parameters</a></li>
+<li><a class="reference internal" href="#id71">Variables</a></li>
 <li><a class="reference internal" href="#verification-state-in-the-next-messages">Verification state in the next messages</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#verification-check">Verification check</a><ul>
-<li><a class="reference internal" href="#id68">Parameters</a></li>
+<li><a class="reference internal" href="#id72">Parameters</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#phone-number-collect">Phone number collect</a><ul>
-<li><a class="reference internal" href="#id69">Parameters</a></li>
-<li><a class="reference internal" href="#id70">Variables</a></li>
+<li><a class="reference internal" href="#id73">Parameters</a></li>
+<li><a class="reference internal" href="#id74">Variables</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#sms-verification">SMS verification</a><ul>
-<li><a class="reference internal" href="#id71">Parameters</a></li>
-<li><a class="reference internal" href="#id72">Variables</a></li>
+<li><a class="reference internal" href="#id75">Parameters</a></li>
+<li><a class="reference internal" href="#id76">Variables</a></li>
 </ul>
 </li>
 <li><a class="reference internal" href="#stream-echo">Stream Echo</a><ul>
-<li><a class="reference internal" href="#id73">Parameters</a></li>
-<li><a class="reference internal" href="#id74">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#talk">Talk</a><ul>
-<li><a class="reference internal" href="#id75">Parameters</a></li>
-<li><a class="reference internal" href="#digits-handle">Digits handle</a></li>
-<li><a class="reference internal" href="#id76">Example</a></li>
-</ul>
-</li>
-<li><a class="reference internal" href="#transcribe-recording">Transcribe recording</a><ul>
 <li><a class="reference internal" href="#id77">Parameters</a></li>
 <li><a class="reference internal" href="#id78">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#transcribe-start">Transcribe start</a><ul>
+<li><a class="reference internal" href="#talk">Talk</a><ul>
 <li><a class="reference internal" href="#id79">Parameters</a></li>
+<li><a class="reference internal" href="#digits-handle">Digits handle</a></li>
 <li><a class="reference internal" href="#id80">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#transcribe-stop">Transcribe stop</a><ul>
+<li><a class="reference internal" href="#transcribe-recording">Transcribe recording</a><ul>
 <li><a class="reference internal" href="#id81">Parameters</a></li>
 <li><a class="reference internal" href="#id82">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#variable-set">Variable Set</a><ul>
+<li><a class="reference internal" href="#transcribe-start">Transcribe start</a><ul>
 <li><a class="reference internal" href="#id83">Parameters</a></li>
 <li><a class="reference internal" href="#id84">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
+<li><a class="reference internal" href="#transcribe-stop">Transcribe stop</a><ul>
 <li><a class="reference internal" href="#id85">Parameters</a></li>
 <li><a class="reference internal" href="#id86">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#variable-set">Variable Set</a><ul>
+<li><a class="reference internal" href="#id87">Parameters</a></li>
+<li><a class="reference internal" href="#id88">Example</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
+<li><a class="reference internal" href="#id89">Parameters</a></li>
+<li><a class="reference internal" href="#id90">Example</a></li>
 </ul>
 </li>
 </ul>

@@ -162,3 +162,17 @@ Metrics: `flow_manager_verification_issue_total{result}`, `flow_manager_verifica
 Logs: the service logs at debug level, and the shared debug logs print the substituted action options and the variable maps. A logrus hook (`pkg/logredact`, registered in `initLog`) replaces the full phone number, the issued code and the code entered by the visitor with `[REDACTED]` in the log entries (message, fields, errors, nested option and variable maps). The log level and the other variables are not changed. Known limits: a visitor message that is only a phone number shape (7 digits or more) or a number of 4 to 8 digits (a possible code) is also redacted in its variable, and a registered code of 4 to 8 digits redacts the same standalone number in any log line for 2 hours, and the same input logged by other services or inside a free text sentence is not covered (see the design document, 3.11).
 
 If redis loses the keys, every conversation is `none` and the visitor asks for a new code. Deploying an older image makes the two action types skipped without an error, and `verify.*` variables are not set.
+## Webchat email verification (email_collect, email_verification, verification_check with method email)
+
+The keys are the ones of the SMS verification with the prefix `verifyemail:` (state, cooldown, conv, num10m, num24h, widget, widgetcap, failed), with the same lives and limits. The two methods share no key: not the state, not a failure and not a counter, so the widget cap is counted per method. The `num10m` and `num24h` keys hold a hash of the lower case address without the `+` part of the local part.
+
+Metrics: `flow_manager_email_verification_total{outcome}`, `flow_manager_email_collect_total{outcome}`. The widget cap is counted by `flow_manager_verification_widget_cap_total`.
+
+The code is sent through `POST /v1/emails/redacted` of email-manager, so the stored email, its events and the conversation message hold placeholders.
+
+Deploy and rollback:
+
+- Deploy email-manager before flow-manager, and the flow editor after them. Until email-manager has the route, a send answers 404 and no code is sent.
+- Create flows with the new actions only after all instances run the new version. An older flow-manager skips `email_collect` and `email_verification` and ignores `method`, so the gate of such a flow is open while versions are mixed.
+- A rollback of flow-manager opens the gate of the email verification flows in the same way. Prefer a forward fix. When a rollback is needed, roll flow-manager back before email-manager.
+

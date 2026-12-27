@@ -11,6 +11,7 @@ import (
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
 	"github.com/redis/go-redis/v9"
+	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-flow-manager/models/verification"
 )
@@ -28,7 +29,9 @@ import (
 // sms_verification; it is never written by the atomic actions, so for them the key is always absent).
 // ARGV: 1 issue_id, 2 phone, 3 code, 4 cooldown_ms, 5 conversation_max, 6 number10m_max,
 // 7 number24h_max, 8 widget_max, 9 widgetcap_ttl_s, 10 conv_ttl_s, 11 num10m_ttl_s,
-// 12 num24h_ttl_s, 13 widget_ttl_s, 14 attempts, 15 issued_ms, 16 expire_ms, 17 state_pexpire_ms.
+// 12 num24h_ttl_s, 13 widget_ttl_s, 14 attempts, 15 issued_ms, 16 expire_ms, 17 state_pexpire_ms,
+// 18 origin (email verification only: 'visitor' or 'flow').
+// The email verification uses the same scripts on its own keys; the field 'phone' holds the email address there.
 var reserveScript = redis.NewScript(`
 local failed = redis.call('GET', KEYS[8])
 if failed then return {'failed', failed} end
@@ -54,6 +57,7 @@ incr(KEYS[6], ARGV[13])
 redis.call('SET', KEYS[2], '1', 'PX', ARGV[4])
 redis.call('DEL', KEYS[1])
 redis.call('HSET', KEYS[1], 'state', 'pending', 'phone', ARGV[2], 'code', ARGV[3], 'attempts', ARGV[14], 'issue_id', ARGV[1], 'issued_ms', ARGV[15], 'expire_ms', ARGV[16])
+if ARGV[18] then redis.call('HSET', KEYS[1], 'origin', ARGV[18]) end
 redis.call('PEXPIRE', KEYS[1], ARGV[17])
 return {'ok'}
 `)
@@ -171,30 +175,57 @@ const (
 	secondsPerDay = int64(24 * 60 * 60)
 )
 
+// key prefixes. The two methods share nothing: not the state, not the failure and not a counter.
+const (
+	verifyPrefix      = "verify"
+	verifyEmailPrefix = "verifyemail"
+
+	originVisitor = "visitor"
+	originFlow    = "flow"
+)
+
+func verifyPrefixOf(method verification.Method) string {
+	if method == verification.MethodEmail {
+		return verifyEmailPrefix
+	}
+
+	return verifyPrefix
+}
+
+func verifyKey(prefix string, kind string, conversationID uuid.UUID) string {
+	return fmt.Sprintf("%s:%s:%s", prefix, kind, conversationID)
+}
+
 func verifyStateKey(conversationID uuid.UUID) string {
-	return fmt.Sprintf("verify:state:%s", conversationID)
+	return verifyKey(verifyPrefix, "state", conversationID)
 }
 
 func verifyFailedKey(conversationID uuid.UUID) string {
-	return fmt.Sprintf("verify:failed:%s", conversationID)
+	return verifyKey(verifyPrefix, "failed", conversationID)
 }
 
 // verifyReserveKeys returns the keys of the reserve and the cancel scripts in the script order.
 // The counter keys hold a fixed window bucket derived from p.Now, so cancel with the same p
 // touches the same keys even when the window has passed in between.
 func verifyReserveKeys(p *verification.ReserveParams) []string {
-	sum := sha256.Sum256([]byte(p.CustomerID.String() + "|" + p.Phone))
+	prefix := verifyPrefixOf(p.Method)
+
+	target := p.Phone
+	if p.Method == verification.MethodEmail {
+		target = verification.EmailLimitKey(p.Email)
+	}
+	sum := sha256.Sum256([]byte(p.CustomerID.String() + "|" + target))
 	hash := hex.EncodeToString(sum[:16])
 
 	sec := p.Now.Unix()
 	return []string{
-		verifyStateKey(p.ConversationID),
-		fmt.Sprintf("verify:cooldown:%s", p.ConversationID),
-		fmt.Sprintf("verify:conv:%s", p.ConversationID),
-		fmt.Sprintf("verify:num10m:%s:%s:%d", p.CustomerID, hash, sec/int64(verification.Number10mWindow.Seconds())),
-		fmt.Sprintf("verify:num24h:%s:%s:%d", p.CustomerID, hash, sec/secondsPerDay),
-		fmt.Sprintf("verify:widget:%s:%d", p.WidgetID, sec/secondsPerDay),
-		fmt.Sprintf("verify:widgetcap:%s:%d", p.WidgetID, sec/secondsPerDay),
+		verifyKey(prefix, "state", p.ConversationID),
+		verifyKey(prefix, "cooldown", p.ConversationID),
+		verifyKey(prefix, "conv", p.ConversationID),
+		fmt.Sprintf("%s:num10m:%s:%s:%d", prefix, p.CustomerID, hash, sec/int64(verification.Number10mWindow.Seconds())),
+		fmt.Sprintf("%s:num24h:%s:%s:%d", prefix, p.CustomerID, hash, sec/secondsPerDay),
+		fmt.Sprintf("%s:widget:%s:%d", prefix, p.WidgetID, sec/secondsPerDay),
+		fmt.Sprintf("%s:widgetcap:%s:%d", prefix, p.WidgetID, sec/secondsPerDay),
 	}
 }
 
@@ -243,7 +274,16 @@ func (h *handler) VerificationReserve(ctx context.Context, p *verification.Reser
 		(codeTimeout + keepExpired).Milliseconds(),
 	}
 
-	keys := append(verifyReserveKeys(p), verifyFailedKey(p.ConversationID))
+	if p.Method == verification.MethodEmail {
+		origin := originFlow
+		if p.FromVisitor {
+			origin = originVisitor
+		}
+		args[1] = p.Email
+		args = append(args, origin)
+	}
+
+	keys := append(verifyReserveKeys(p), verifyKey(verifyPrefixOf(p.Method), "failed", p.ConversationID))
 	res, err := reserveScript.Run(ctx, h.Cache, keys, args...).StringSlice()
 	if err != nil {
 		return nil, errors.Wrap(err, "could not run the reserve script")
@@ -325,10 +365,30 @@ func parseVerified(res []string) (*verification.Verified, error) {
 // VerificationAttempt checks the input of the visitor against the code of the conversation for sms_verification.
 // code is empty when the input is not a code shape. limit is the issues that the conversation may have.
 func (h *handler) VerificationAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error) {
+	return h.verificationAttempt(ctx, verifyPrefix, conversationID, code, limit, now)
+}
+
+// VerificationEmailAttempt is VerificationAttempt of email_verification.
+func (h *handler) VerificationEmailAttempt(ctx context.Context, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.EmailVerified, error) {
+	res, err := h.verificationAttempt(ctx, verifyEmailPrefix, conversationID, code, limit, now)
+	if err != nil {
+		return nil, err
+	}
+
+	// the field of the shared script holds the address.
+	return &verification.EmailVerified{
+		Result:            res.Result,
+		Email:             res.PhoneNumber,
+		ExpireAt:          res.ExpireAt,
+		RemainingAttempts: res.RemainingAttempts,
+	}, nil
+}
+
+func (h *handler) verificationAttempt(ctx context.Context, prefix string, conversationID uuid.UUID, code string, limit int, now time.Time) (*verification.Verified, error) {
 	res, err := attemptScript.Run(
 		ctx,
 		h.Cache,
-		[]string{verifyStateKey(conversationID), fmt.Sprintf("verify:conv:%s", conversationID)},
+		[]string{verifyKey(prefix, "state", conversationID), verifyKey(prefix, "conv", conversationID)},
 		now.UnixMilli(),
 		code,
 		verification.VerifiedTTL.Milliseconds(),
@@ -345,6 +405,15 @@ func (h *handler) VerificationAttempt(ctx context.Context, conversationID uuid.U
 // VerificationFail records the failure of sms_verification: the reason is kept for the life of the conversation, and
 // the state is removed when dropState is true. It returns false and writes nothing when the conversation is verified.
 func (h *handler) VerificationFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	return h.verificationFail(ctx, verifyPrefix, conversationID, reason, dropState)
+}
+
+// VerificationEmailFail is VerificationFail of email_verification.
+func (h *handler) VerificationEmailFail(ctx context.Context, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
+	return h.verificationFail(ctx, verifyEmailPrefix, conversationID, reason, dropState)
+}
+
+func (h *handler) verificationFail(ctx context.Context, prefix string, conversationID uuid.UUID, reason string, dropState bool) (bool, error) {
 	dropArg := "0"
 	if dropState {
 		dropArg = "1"
@@ -353,7 +422,7 @@ func (h *handler) VerificationFail(ctx context.Context, conversationID uuid.UUID
 	n, err := failScript.Run(
 		ctx,
 		h.Cache,
-		[]string{verifyStateKey(conversationID), verifyFailedKey(conversationID)},
+		[]string{verifyKey(prefix, "state", conversationID), verifyKey(prefix, "failed", conversationID)},
 		reason,
 		verification.ConversationTTL.Milliseconds(),
 		dropArg,
@@ -367,7 +436,16 @@ func (h *handler) VerificationFail(ctx context.Context, conversationID uuid.UUID
 
 // VerificationFailureGet returns the reason of the failure of the conversation, or an empty string.
 func (h *handler) VerificationFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
-	res, err := h.Cache.Get(ctx, verifyFailedKey(conversationID)).Result()
+	return h.verificationFailureGet(ctx, verifyPrefix, conversationID)
+}
+
+// VerificationEmailFailureGet is VerificationFailureGet of email_verification.
+func (h *handler) VerificationEmailFailureGet(ctx context.Context, conversationID uuid.UUID) (string, error) {
+	return h.verificationFailureGet(ctx, verifyEmailPrefix, conversationID)
+}
+
+func (h *handler) verificationFailureGet(ctx context.Context, prefix string, conversationID uuid.UUID) (string, error) {
+	res, err := h.Cache.Get(ctx, verifyKey(prefix, "failed", conversationID)).Result()
 	switch {
 	case err == nil:
 		return res, nil
@@ -434,8 +512,27 @@ func verificationPendingExpired(vals []any, now time.Time) bool {
 // VerificationStatusGet returns the stored state of the conversation. A pending state whose code
 // has expired is reported as none. The read is not atomic with the writers on purpose: the result
 // is a snapshot for a new activeflow, and the actions read the store again.
+//
+// Email is the state of the email verification. It is nil when it could not be read, which leaves the result of the
+// SMS verification as it is.
 func (h *handler) VerificationStatusGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Status, error) {
-	vals, err := h.Cache.HMGet(ctx, verifyStateKey(conversationID), "state", "phone", "expire_ms").Result()
+	out, err := h.verificationStatusGet(ctx, verifyPrefix, conversationID, now)
+	if err != nil {
+		return nil, err
+	}
+
+	email, errEmail := h.verificationStatusGet(ctx, verifyEmailPrefix, conversationID, now)
+	if errEmail != nil {
+		logrus.WithField("func", "VerificationStatusGet").Errorf("Could not get the email verification state. conversation_id: %s, err: %v", conversationID, errEmail)
+		return out, nil
+	}
+	out.Email = &verification.EmailStatus{State: email.State, Email: email.PhoneNumber, ExpireAt: email.ExpireAt}
+
+	return out, nil
+}
+
+func (h *handler) verificationStatusGet(ctx context.Context, prefix string, conversationID uuid.UUID, now time.Time) (*verification.Status, error) {
+	vals, err := h.Cache.HMGet(ctx, verifyKey(prefix, "state", conversationID), "state", "phone", "expire_ms").Result()
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get the verification state")
 	}
@@ -451,7 +548,37 @@ func (h *handler) VerificationStatusGet(ctx context.Context, conversationID uuid
 // VerificationProgressGet returns the stored state of the conversation with the number of the pending code and the
 // count of the issues of the conversation. The two reads are not atomic with each other nor with the writers.
 func (h *handler) VerificationProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.Progress, error) {
-	vals, err := h.Cache.HMGet(ctx, verifyStateKey(conversationID), "state", "phone", "expire_ms").Result()
+	return h.verificationProgressGet(ctx, verifyPrefix, conversationID, now)
+}
+
+// VerificationEmailProgressGet is VerificationProgressGet of email_verification.
+func (h *handler) VerificationEmailProgressGet(ctx context.Context, conversationID uuid.UUID, now time.Time) (*verification.EmailProgress, error) {
+	pg, err := h.verificationProgressGet(ctx, verifyEmailPrefix, conversationID, now)
+	if err != nil {
+		return nil, err
+	}
+
+	out := &verification.EmailProgress{
+		State:              pg.State,
+		PendingEmail:       pg.PendingPhone, // the field of the shared script holds the address
+		Email:              pg.PhoneNumber,
+		ExpireAt:           pg.ExpireAt,
+		ConversationIssues: pg.ConversationIssues,
+		Expired:            pg.Expired,
+	}
+
+	origin, errOrigin := h.Cache.HGet(ctx, verifyKey(verifyEmailPrefix, "state", conversationID), "origin").Result()
+	if errOrigin != nil && !errors.Is(errOrigin, redis.Nil) {
+		return nil, errors.Wrap(errOrigin, "could not get the origin of the address")
+	}
+	// an origin that is not known is the flow: the visitor can not replace such an address.
+	out.FromVisitor = origin == originVisitor
+
+	return out, nil
+}
+
+func (h *handler) verificationProgressGet(ctx context.Context, prefix string, conversationID uuid.UUID, now time.Time) (*verification.Progress, error) {
+	vals, err := h.Cache.HMGet(ctx, verifyKey(prefix, "state", conversationID), "state", "phone", "expire_ms").Result()
 	if err != nil {
 		return nil, errors.Wrap(err, "could not get the verification state")
 	}
@@ -478,7 +605,7 @@ func (h *handler) VerificationProgressGet(ctx context.Context, conversationID uu
 		}
 	}
 
-	count, errCount := h.Cache.Get(ctx, fmt.Sprintf("verify:conv:%s", conversationID)).Int()
+	count, errCount := h.Cache.Get(ctx, verifyKey(prefix, "conv", conversationID)).Int()
 	switch {
 	case errCount == nil:
 		out.ConversationIssues = count

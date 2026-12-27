@@ -46,14 +46,16 @@ func (h *activeflowHandler) actionHandleVerificationCheck(ctx context.Context, a
 		return h.verificationCheckGo(ctx, log, af, opt.NoneTargetID, verificationOutcomeNone)
 	}
 
-	pg, errPg := h.db.VerificationProgressGet(ctx, af.ReferenceID, smsCodeNow().UTC())
+	email := verification.Method(opt.Method) == verification.MethodEmail
+
+	state, errPg := h.verificationCheckState(ctx, af.ReferenceID, email)
 	if errPg != nil {
 		// not knowing the state is not verified, which never lets a visitor pass.
 		log.Errorf("Could not get the verification state. err: %v", errPg)
 		return h.verificationCheckGo(ctx, log, af, opt.NoneTargetID, verificationOutcomeError)
 	}
 
-	switch pg.State {
+	switch state {
 	case verification.StateVerified:
 		promVerificationCheckTotal.WithLabelValues(verificationOutcomeVerified).Inc()
 		return nil
@@ -63,7 +65,11 @@ func (h *activeflowHandler) actionHandleVerificationCheck(ctx context.Context, a
 	}
 
 	// no state: the conversation has failed before when its failure is kept (the failure drops the state).
-	failed, errFailed := h.db.VerificationFailureGet(ctx, af.ReferenceID)
+	failureGet := h.db.VerificationFailureGet
+	if email {
+		failureGet = h.db.VerificationEmailFailureGet
+	}
+	failed, errFailed := failureGet(ctx, af.ReferenceID)
 	if errFailed != nil {
 		log.Errorf("Could not get the failure of the conversation. err: %v", errFailed)
 		return h.verificationCheckGo(ctx, log, af, opt.NoneTargetID, verificationOutcomeError)
@@ -73,6 +79,24 @@ func (h *activeflowHandler) actionHandleVerificationCheck(ctx context.Context, a
 	}
 
 	return h.verificationCheckGo(ctx, log, af, opt.NoneTargetID, verificationOutcomeNone)
+}
+
+// verificationCheckState returns the state of the verification of the method.
+func (h *activeflowHandler) verificationCheckState(ctx context.Context, conversationID uuid.UUID, email bool) (verification.State, error) {
+	if email {
+		pg, err := h.db.VerificationEmailProgressGet(ctx, conversationID, smsCodeNow().UTC())
+		if err != nil {
+			return verification.StateNone, err
+		}
+		logredact.RegisterEmail(pg.PendingEmail, pg.Email)
+		return pg.State, nil
+	}
+
+	pg, err := h.db.VerificationProgressGet(ctx, conversationID, smsCodeNow().UTC())
+	if err != nil {
+		return verification.StateNone, err
+	}
+	return pg.State, nil
 }
 
 // verificationCheckGo moves the run to the target. When the target can not be found the run ends.

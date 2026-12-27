@@ -27,38 +27,13 @@ func (h *emailHandler) Create(
 	content string,
 	attachments []email.Attachment,
 ) (*email.Email, error) {
-	// Canonicalize destinations through the shared address normalization
-	// authority BEFORE validation (Normalize-then-Validate). Email normalization
-	// is lossless; the error is discarded. Normalize by index (range copy would
-	// discard the result).
-	for i := range destinations {
-		destinations[i].Target, _ = commonaddress.NormalizeTarget(destinations[i].Type, destinations[i].Target)
-	}
-
-	// validate destinations
-	for _, destination := range destinations {
-		if !h.validateEmailAddress(destination) {
-			return nil, errors.New("destination is not valid")
+	if err := h.validateSend(ctx, customerID, destinations, attachments); err != nil {
+		var refused *sendRefusal
+		if stderrors.As(err, &refused) {
+			// the errors of this path keep their untyped shape.
+			return nil, refused.cause
 		}
-	}
-
-	// gate: customer identity verification (fail-closed for unverified customers)
-	if !h.validateCustomerIdentityVerified(ctx, customerID) {
-		return nil, fmt.Errorf("customer identity verification required to send email")
-	}
-
-	// validate the attachments (owner, state, count and total size) before anything is created.
-	if err := validateAttachments(ctx, h.reqHandler, customerID, attachments); err != nil {
 		return nil, err
-	}
-
-	// validate balance before sending
-	valid, err := h.reqHandler.BillingV1AccountIsValidBalanceByCustomerID(ctx, customerID, bmbilling.ReferenceTypeEmail, "", len(destinations))
-	if err != nil {
-		return nil, errors.Wrap(err, "could not validate the customer's balance")
-	}
-	if !valid {
-		return nil, errors.New("insufficient balance for email")
 	}
 
 	res, err := h.create(ctx, customerID, activeflowID, email.ProviderTypeNone, defaultSource, destinations, subject, content, attachments)
@@ -70,6 +45,102 @@ func (h *emailHandler) Create(
 	go h.Send(context.Background(), res) //nolint:contextcheck,gosec // G118: the send must outlive the request, so it runs on a detached context on purpose
 
 	return res, nil
+}
+
+// CreateRedacted sends an email like Create, but the stored record, its events and the returned value hold a
+// placeholder instead of the subject and the content. The real text is given to the providers only.
+//
+// Unlike Create, every error is typed: a refusal of the request (destination, identity, balance) is a client error
+// and everything else is internal, so the caller can tell a temporary failure from a refusal.
+func (h *emailHandler) CreateRedacted(
+	ctx context.Context,
+	customerID uuid.UUID,
+	activeflowID uuid.UUID,
+	destinations []commonaddress.Address,
+	subject string,
+	content string,
+) (*email.Email, error) {
+	internal := func(err error) error {
+		return cerrors.Internal(commonoutline.ServiceNameEmailManager, "EMAIL_SEND_FAILED", "Could not send the email.").Wrap(err)
+	}
+
+	if err := h.validateSend(ctx, customerID, destinations, nil); err != nil {
+		var refused *sendRefusal
+		if stderrors.As(err, &refused) {
+			return nil, refused.typed
+		}
+		return nil, internal(err)
+	}
+
+	res, err := h.create(ctx, customerID, activeflowID, email.ProviderTypeNone, defaultSource, destinations, email.SubjectRedacted, email.ContentRedacted, nil)
+	if err != nil {
+		return nil, internal(err)
+	}
+
+	// the record is being published on another goroutine, so the real text goes to a copy.
+	out := *res
+	out.Subject = subject
+	out.Content = content
+	go h.send(context.Background(), &out, true) //nolint:contextcheck,gosec // G118: the send must outlive the request, so it runs on a detached context on purpose
+
+	return res, nil
+}
+
+// sendRefusal is the refusal of a send request. cause is the untyped error that Create answers, typed is the one
+// that CreateRedacted answers.
+type sendRefusal struct {
+	cause error
+	typed error
+}
+
+func (e *sendRefusal) Error() string { return e.cause.Error() }
+
+// validateSend checks a send request. A refusal is a *sendRefusal; any other error is a failure of the check.
+func (h *emailHandler) validateSend(ctx context.Context, customerID uuid.UUID, destinations []commonaddress.Address, attachments []email.Attachment) error {
+	// Canonicalize destinations through the shared address normalization
+	// authority BEFORE validation (Normalize-then-Validate). Email normalization
+	// is lossless; the error is discarded. Normalize by index (range copy would
+	// discard the result).
+	for i := range destinations {
+		destinations[i].Target, _ = commonaddress.NormalizeTarget(destinations[i].Type, destinations[i].Target)
+	}
+
+	// validate destinations
+	for _, destination := range destinations {
+		if !h.validateEmailAddress(destination) {
+			return &sendRefusal{
+				cause: errors.New("destination is not valid"),
+				typed: cerrors.InvalidArgument(commonoutline.ServiceNameEmailManager, "EMAIL_DESTINATION_INVALID", "The destination is not valid."),
+			}
+		}
+	}
+
+	// gate: customer identity verification (fail-closed for unverified customers)
+	if !h.validateCustomerIdentityVerified(ctx, customerID) {
+		return &sendRefusal{
+			cause: fmt.Errorf("customer identity verification required to send email"),
+			typed: cerrors.FailedPrecondition(commonoutline.ServiceNameEmailManager, "EMAIL_CUSTOMER_NOT_VERIFIED", "Customer identity verification is required to send email."),
+		}
+	}
+
+	// validate the attachments (owner, state, count and total size) before anything is created.
+	if err := validateAttachments(ctx, h.reqHandler, customerID, attachments); err != nil {
+		return err
+	}
+
+	// validate balance before sending
+	valid, err := h.reqHandler.BillingV1AccountIsValidBalanceByCustomerID(ctx, customerID, bmbilling.ReferenceTypeEmail, "", len(destinations))
+	if err != nil {
+		return errors.Wrap(err, "could not validate the customer's balance")
+	}
+	if !valid {
+		return &sendRefusal{
+			cause: errors.New("insufficient balance for email"),
+			typed: cerrors.PaymentRequired(commonoutline.ServiceNameEmailManager, "EMAIL_INSUFFICIENT_BALANCE", "The balance is not enough to send the email."),
+		}
+	}
+
+	return nil
 }
 
 // List returns list of emails

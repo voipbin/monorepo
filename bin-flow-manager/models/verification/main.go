@@ -206,6 +206,12 @@ type ReserveParams struct {
 	MaxAttempts       int
 	ConversationLimit int
 
+	// Method selects the store of the verification. Empty is MethodSMS. Email and FromVisitor are used by MethodEmail
+	// only, instead of Phone.
+	Method      Method
+	Email       string
+	FromVisitor bool
+
 	// CodeTimeout is the life of the issued code. 0 is CodeTTL. KeepExpired is how long the state stays after the
 	// code expired, so that the next check can tell that the code expired. 0 is StateGrace.
 	CodeTimeout time.Duration
@@ -231,6 +237,9 @@ type Status struct {
 	State       State
 	PhoneNumber string // only for the verified state
 	ExpireAt    time.Time
+
+	// Email is the state of the email verification of the conversation. It is nil when it was not read.
+	Email *EmailStatus
 }
 
 // Progress is the stored state of a conversation with the data that sms_verification needs. It is a snapshot

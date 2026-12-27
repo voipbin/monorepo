@@ -171,8 +171,9 @@ func (h *listenHandler) Run(queue, exchangeDelay string) error {
 
 func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":    "processRequest",
-		"request": m,
+		"func":   "processRequest",
+		"method": m.Method,
+		"uri":    m.URI,
 	})
 
 	ctx := context.Background()
@@ -317,7 +318,8 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		response, err = h.v1VariablesIDSubstitutePost(ctx, m)
 
 	default:
-		log.Errorf("Could not find corresponded request handler. data: %s", m.Data)
+		// the body is not logged: it can hold the text of a visitor or an email address.
+		log.Errorf("Could not find corresponded request handler. data_size: %d", len(m.Data))
 		response = simpleResponse(404)
 		err = nil
 		requestType = "notfound"
@@ -333,7 +335,7 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 			// the body holds the phone number and the history of a sign-in.
 			log.Errorf("Could not process the request correctly. uri: %s, err: %v", m.URI, err)
 		} else {
-			log.Errorf("Could not process the request correctly. data: %s", m.Data)
+			log.Errorf("Could not process the request correctly. data_size: %d, err: %v", len(m.Data), err)
 		}
 		var ve *cerrors.VoipbinError
 		switch {

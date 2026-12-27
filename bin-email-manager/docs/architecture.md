@@ -48,6 +48,7 @@ The `listenhandler` consumes from queue `QueueNameEmailRequest` and dispatches b
 | Method | URI Pattern | Handler |
 |--------|------------|---------|
 | POST | `/v1/emails` | Create and send email |
+| POST | `/v1/emails/redacted` | Send an email whose subject and content are stored, published and returned as a placeholder (internal, for verification codes) |
 | GET | `/v1/emails?` | List emails (pagination) |
 | GET | `/v1/emails/{uuid}` | Get email details |
 | DELETE | `/v1/emails/{uuid}` | Delete email |

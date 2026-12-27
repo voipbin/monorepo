@@ -228,11 +228,11 @@ func (h *activeflowHandler) verificationGoToTarget(ctx context.Context, log *log
 	return true, nil
 }
 
-// verificationPromptTemplate returns the template of a prompt and whether it is sent. A nil prompt is the default
+// verificationPromptTemplateFrom returns the template of a prompt and whether it is sent. A nil prompt is the default
 // text of the key, an empty string is not sent.
-func verificationPromptTemplate(prompt *string, key string) (string, bool) {
+func verificationPromptTemplateFrom(defaults map[string]string, prompt *string, key string) (string, bool) {
 	if prompt == nil {
-		return verification.DefaultPrompts[key], true
+		return defaults[key], true
 	}
 
 	return *prompt, *prompt != ""
@@ -242,7 +242,12 @@ func verificationPromptTemplate(prompt *string, key string) (string, bool) {
 // activeflow in which the code and the text of the visitor are empty. A text that is longer than the limit after the
 // substitution is replaced by the default text of the key. A failure is only logged.
 func (h *activeflowHandler) verificationPrompt(ctx context.Context, log *logrus.Entry, af *activeflow.Activeflow, prompt *string, key string) {
-	tmpl, send := verificationPromptTemplate(prompt, key)
+	h.verificationPromptFrom(ctx, log, af, verification.DefaultPrompts, prompt, key)
+}
+
+// verificationPromptFrom is verificationPrompt with the default texts to use.
+func (h *activeflowHandler) verificationPromptFrom(ctx context.Context, log *logrus.Entry, af *activeflow.Activeflow, defaults map[string]string, prompt *string, key string) {
+	tmpl, send := verificationPromptTemplateFrom(defaults, prompt, key)
 	if !send {
 		return
 	}
@@ -252,7 +257,7 @@ func (h *activeflowHandler) verificationPrompt(ctx context.Context, log *logrus.
 		vars, errGet := h.variableHandler.Get(ctx, af.ID)
 		if errGet != nil {
 			log.Errorf("Could not get the variables for the prompt. The default text is sent. err: %v", errGet)
-			text = verification.DefaultPrompts[key]
+			text = defaults[key]
 		} else {
 			cp := &variable.Variable{ID: vars.ID, Variables: make(map[string]string, len(vars.Variables)+2)}
 			for k, v := range vars.Variables {
@@ -271,7 +276,7 @@ func (h *activeflowHandler) verificationPrompt(ctx context.Context, log *logrus.
 		return
 	}
 	if verificationLength(text) > verification.PromptMaxLength {
-		text = verification.DefaultPrompts[key]
+		text = defaults[key]
 	}
 
 	if _, errSend := h.reqHandler.ConversationV1MessageSend(ctx, af.ReferenceID, text, nil); errSend != nil {

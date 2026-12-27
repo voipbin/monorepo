@@ -58,6 +58,21 @@ func (mr *MockEmailHandlerMockRecorder) Create(ctx, customerID, activeflowID, de
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockEmailHandler)(nil).Create), ctx, customerID, activeflowID, destinations, subject, content, attachments)
 }
 
+// CreateRedacted mocks base method.
+func (m *MockEmailHandler) CreateRedacted(ctx context.Context, customerID, activeflowID uuid.UUID, destinations []address.Address, subject, content string) (*email.Email, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CreateRedacted", ctx, customerID, activeflowID, destinations, subject, content)
+	ret0, _ := ret[0].(*email.Email)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CreateRedacted indicates an expected call of CreateRedacted.
+func (mr *MockEmailHandlerMockRecorder) CreateRedacted(ctx, customerID, activeflowID, destinations, subject, content any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CreateRedacted", reflect.TypeOf((*MockEmailHandler)(nil).CreateRedacted), ctx, customerID, activeflowID, destinations, subject, content)
+}
+
 // Delete mocks base method.
 func (m *MockEmailHandler) Delete(ctx context.Context, id uuid.UUID) (*email.Email, error) {
 	m.ctrl.T.Helper()

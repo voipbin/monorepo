@@ -551,8 +551,13 @@ func smsCodeBodyLength(body string) int {
 //     customer or a stored value. The prompts are not substituted here: they stay templates in the stored option and
 //     the handler substitutes them when it sends them.
 func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
-	if act.Type == action.TypeSMSVerification || act.Type == action.TypePhoneNumberCollect {
+	switch act.Type {
+	case action.TypeSMSVerification, action.TypePhoneNumberCollect, action.TypeEmailCollect:
 		h.substituteVerificationOption(ctx, act, vars)
+		return
+
+	case action.TypeEmailVerification:
+		h.substituteEmailVerificationOption(ctx, act, vars)
 		return
 	}
 
@@ -579,8 +584,32 @@ func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *act
 // substituteVerificationOption substitutes the option of sms_verification and phone_number_collect. See
 // substituteActionOption.
 func (h *activeflowHandler) substituteVerificationOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
+	h.substituteVerificationOptionTexts(ctx, act, vars, smsCodeOptionMessage)
+}
+
+// substituteEmailVerificationOption substitutes the option of email_verification: like the one of sms_verification,
+// with the subject as a second text that keeps the code placeholder. It also writes whether the email option is the
+// address that the visitor typed, which can be told from the template only.
+func (h *activeflowHandler) substituteEmailVerificationOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
+	if act.Option == nil {
+		return
+	}
+
+	template, _ := act.Option[verificationOptionEmail].(string)
+	act.Option[verificationOptionEmailFromCollect] = template == verificationTemplateCollectEmail
+
+	h.substituteVerificationOptionTexts(ctx, act, vars, smsCodeOptionMessage, verificationOptionSubject)
+
+	// the address is registered before the substituted action is logged.
+	if address, ok := act.Option[verificationOptionEmail].(string); ok {
+		logredact.RegisterEmail(address)
+	}
+}
+
+// substituteVerificationOptionTexts substitutes the option. textKeys are the keys whose code placeholder survives.
+func (h *activeflowHandler) substituteVerificationOptionTexts(ctx context.Context, act *action.Action, vars *variable.Variable, textKeys ...string) {
 	held := map[string]any{}
-	for _, key := range []string{smsCodeOptionMessage, verificationOptionPrompts} {
+	for _, key := range append([]string{verificationOptionPrompts}, textKeys...) {
 		if val, ok := act.Option[key]; ok {
 			held[key] = val
 			delete(act.Option, key)
@@ -598,12 +627,13 @@ func (h *activeflowHandler) substituteVerificationOption(ctx context.Context, ac
 
 	h.variableHandler.SubstituteOption(ctx, act.Option, blank)
 
-	if msg, ok := held[smsCodeOptionMessage].(string); ok {
-		blank.Variables[verification.VariableCode] = verification.CodePlaceholder
-
-		tmp := map[string]any{smsCodeOptionMessage: msg}
-		h.variableHandler.SubstituteOption(ctx, tmp, blank)
-		held[smsCodeOptionMessage] = tmp[smsCodeOptionMessage]
+	blank.Variables[verification.VariableCode] = verification.CodePlaceholder
+	for _, key := range textKeys {
+		if msg, ok := held[key].(string); ok {
+			tmp := map[string]any{key: msg}
+			h.variableHandler.SubstituteOption(ctx, tmp, blank)
+			held[key] = tmp[key]
+		}
 	}
 
 	for key, val := range held {
@@ -711,5 +741,19 @@ func (h *activeflowHandler) applyVerificationVariables(ctx context.Context, af *
 		variables[verification.VariableExpireAt] = smsCodeFormatTime(st.ExpireAt)
 		variables[verification.VariablePhoneNumber] = st.PhoneNumber
 		logredact.Register(st.PhoneNumber)
+	}
+
+	if st.Email == nil {
+		return
+	}
+	variables[verification.VariableEmailState] = string(st.Email.State)
+	switch st.Email.State {
+	case verification.StatePending:
+		variables[verification.VariableEmailExpireAt] = smsCodeFormatTime(st.Email.ExpireAt)
+
+	case verification.StateVerified:
+		variables[verification.VariableEmailExpireAt] = smsCodeFormatTime(st.Email.ExpireAt)
+		variables[verification.VariableEmail] = st.Email.Email
+		logredact.RegisterEmail(st.Email.Email)
 	}
 }

@@ -12,6 +12,10 @@
 | Webhook status not updated | Email stays at `initiated` or `processed` | `bin-hook-manager` not forwarding; or provider webhook URL misconfigured; or (Mailgun) `MAILGUN_WEBHOOK_SIGNING_KEY` not set or different from the key in the Mailgun account (look for `Rejected the mailgun webhook` warnings, which name the reason only) |
 | Cache stale | Old email data returned | Redis out of sync; restart clears cache |
 
+## Redacted send
+
+`POST /v1/emails/redacted` runs the same checks and billing as `POST /v1/emails` and takes no attachments. The record, the events and the response hold `[redacted]` for the subject and the content; only the providers get the real text. A refusal answers a typed 4xx error and any other failure a typed 500. The request logs of the service hold the method and the URI only, not the body. When rolling back, roll flow-manager back before email-manager.
+
 ## Debugging Guide
 
 **Get an email (bypasses RabbitMQ):**

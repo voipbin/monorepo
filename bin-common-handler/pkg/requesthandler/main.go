@@ -1157,6 +1157,7 @@ type RequestHandler interface {
 
 	// email-manager email
 	EmailV1EmailList(ctx context.Context, pageToken string, pageSize uint64, filters map[ememail.Field]any) ([]ememail.Email, error)
+	EmailV1EmailSendRedacted(ctx context.Context, customerID uuid.UUID, activeflowID uuid.UUID, destinations []commonaddress.Address, subject string, content string) (*ememail.Email, error)
 	EmailV1EmailSend(
 		ctx context.Context,
 		customerID uuid.UUID,

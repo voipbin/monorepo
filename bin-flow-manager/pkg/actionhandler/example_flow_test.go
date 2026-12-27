@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/gofrs/uuid"
+
 	"monorepo/bin-flow-manager/models/action"
 )
 
@@ -173,5 +175,106 @@ func Test_exampleFlow_smsVerification(t *testing.T) {
 	}
 	if sms.PhoneNumber != "${voipbin.collect.phone_number}" {
 		t.Errorf("Wrong match. sms_verification reads the collected number, got: %q", sms.PhoneNumber)
+	}
+}
+
+// Test_exampleFlow_emailVerification keeps the example of the email verification valid and in the standard layout.
+func Test_exampleFlow_emailVerification(t *testing.T) {
+	data, err := os.ReadFile("../../docs/examples/email-verification-flow.json")
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	data = []byte(strings.ReplaceAll(string(data), "${voipbin.conversation.id}", "11111111-0000-11f0-8000-000000000001"))
+
+	var flow struct {
+		Actions []action.Action `json:"actions"`
+	}
+	if errUnmarshal := json.Unmarshal(data, &flow); errUnmarshal != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", errUnmarshal)
+	}
+
+	h := &actionHandler{}
+	if errValidate := h.ValidateActions(flow.Actions); errValidate != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", errValidate)
+	}
+	if len(flow.Actions) < 7 ||
+		flow.Actions[0].Type != action.TypeVerificationCheck ||
+		flow.Actions[1].Type != action.TypeEmailCollect ||
+		flow.Actions[2].Type != action.TypeEmailVerification {
+		t.Fatalf("Wrong match. expect: verification_check, email_collect and email_verification are the first actions")
+	}
+
+	decode := func(a action.Action, out any) {
+		t.Helper()
+
+		raw, _ := json.Marshal(a.Option)
+		dec := json.NewDecoder(strings.NewReader(string(raw)))
+		dec.DisallowUnknownFields()
+		if errDecode := dec.Decode(out); errDecode != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
+		}
+	}
+	var check action.OptionVerificationCheck
+	var collect action.OptionEmailCollect
+	var verify action.OptionEmailVerification
+	decode(flow.Actions[0], &check)
+	decode(flow.Actions[1], &collect)
+	decode(flow.Actions[2], &verify)
+
+	if check.Method != "email" || check.NoneTargetID != flow.Actions[1].ID || check.PendingTargetID != flow.Actions[2].ID {
+		t.Errorf("Wrong match. the check reads the email verification and goes to the collect and to email_verification")
+	}
+	main := flow.Actions[3]
+	if flow.Actions[0].NextID != main.ID || flow.Actions[2].NextID != main.ID {
+		t.Errorf("Wrong match. the check and email_verification go on to the first action of the main flow")
+	}
+	if flow.Actions[4].Type != action.TypeStop || verify.FailureTargetID != flow.Actions[5].ID {
+		t.Errorf("Wrong match. expect: stop after the main flow and the failure flow after it")
+	}
+	if verify.Email != "${voipbin.collect.email}" {
+		t.Errorf("Wrong match. email_verification reads the collected address, got: %q", verify.Email)
+	}
+}
+
+func Test_ValidateActions_emailOptions(t *testing.T) {
+	id := uuid.FromStringOrNil("11111111-0000-11f0-8000-000000000001")
+	other := "11111111-0000-11f0-8000-000000000002"
+
+	tests := []struct {
+		name   string
+		typ    action.Type
+		option map[string]any
+		ok     bool
+	}{
+		{"collect empty", action.TypeEmailCollect, map[string]any{}, true},
+		{"collect unknown prompt", action.TypeEmailCollect, map[string]any{"prompts": map[string]any{"ask_phone": "x"}}, false},
+		{"literal", action.TypeEmailVerification, map[string]any{"email": "a@example.com"}, true},
+		{"template", action.TypeEmailVerification, map[string]any{"email": "${voipbin.collect.email}", "failure_target_id": other}, true},
+		{"no email", action.TypeEmailVerification, map[string]any{}, false},
+		{"email not a string", action.TypeEmailVerification, map[string]any{"email": 1}, false},
+		{"email with a name", action.TypeEmailVerification, map[string]any{"email": "A <a@example.com>"}, false},
+		{"email too long", action.TypeEmailVerification, map[string]any{"email": "${" + strings.Repeat("a", 260) + "}"}, false},
+		{"code length", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "code_length": 3}, false},
+		{"attempts", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "max_attempts": 4}, false},
+		{"retries", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "max_retries": 5}, false},
+		{"timeout", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "code_timeout": 601}, false},
+		{"subject not a string", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "subject": 1}, false},
+		{"unknown prompt", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "prompts": map[string]any{"x": "y"}}, false},
+		{"own failure target", action.TypeEmailVerification, map[string]any{"email": "a@example.com", "failure_target_id": id.String()}, false},
+		{"method email", action.TypeVerificationCheck, map[string]any{"method": "email", "pending_target_id": other, "none_target_id": other}, true},
+		{"method sms", action.TypeVerificationCheck, map[string]any{"method": "sms", "pending_target_id": other, "none_target_id": other}, true},
+		{"method empty", action.TypeVerificationCheck, map[string]any{"method": "", "pending_target_id": other, "none_target_id": other}, true},
+		{"method unknown", action.TypeVerificationCheck, map[string]any{"method": "Email", "pending_target_id": other, "none_target_id": other}, false},
+		{"method not a string", action.TypeVerificationCheck, map[string]any{"method": 1, "pending_target_id": other, "none_target_id": other}, false},
+	}
+
+	h := &actionHandler{}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			err := h.ValidateActions([]action.Action{{ID: id, Type: tt.typ, Option: tt.option}})
+			if (err == nil) != tt.ok {
+				t.Errorf("Wrong match. expect ok: %v, got: %v", tt.ok, err)
+			}
+		})
 	}
 }

@@ -46,6 +46,14 @@ type EmailHandler interface {
 		content string,
 		attachments []email.Attachment,
 	) (*email.Email, error)
+	CreateRedacted(
+		ctx context.Context,
+		customerID uuid.UUID,
+		activeflowID uuid.UUID,
+		destinations []commonaddress.Address,
+		subject string,
+		content string,
+	) (*email.Email, error)
 	Get(ctx context.Context, id uuid.UUID) (*email.Email, error)
 	List(ctx context.Context, token string, size uint64, filters map[email.Field]any) ([]*email.Email, error)
 	Delete(ctx context.Context, id uuid.UUID) (*email.Email, error)

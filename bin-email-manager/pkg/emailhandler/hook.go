@@ -50,7 +50,8 @@ func (h *emailHandler) hookSendgrid(ctx context.Context, data []byte) error {
 
 	events := []sendgrid.SendGridEvent{}
 	if errUnmarshal := json.Unmarshal(data, &events); errUnmarshal != nil {
-		return errors.Wrapf(errUnmarshal, "could not unmarshal the sendgrid events. data: %s", string(data))
+		// the data is not logged because it contains the recipient addresses.
+		return errors.Wrapf(errUnmarshal, "could not unmarshal the sendgrid events.")
 	}
 
 	for i := range events {
@@ -58,13 +59,13 @@ func (h *emailHandler) hookSendgrid(ctx context.Context, data []byte) error {
 		e := events[len(events)-1-i]
 		id := uuid.FromStringOrNil(e.VoipbinMessageID)
 		if id == uuid.Nil {
-			log.WithField("event", e).Errorf("could not get the email id.")
+			log.Errorf("could not get the email id. event: %s", e.Event)
 			continue
 		}
 
 		_, err := h.UpdateStatus(ctx, id, email.Status(e.Event))
 		if err != nil {
-			log.WithField("event", e).Errorf("could not update the status. id: %s, event: %s, err: %v", id, e.Event, err)
+			log.Errorf("could not update the status. id: %s, event: %s, err: %v", id, e.Event, err)
 			continue
 		}
 	}

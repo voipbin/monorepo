@@ -407,6 +407,8 @@ VoIPBin's Flow provides developers with a versatile and robust toolkit, empoweri
 +------------------+-----------------------------------------------+------------------------+
 | Verification     | verification_check, phone_number_collect      | Immediate or ends run  |
 +------------------+-----------------------------------------------+------------------------+
+| Verification     | email_collect, email_verification             | Ends run or continues  |
++------------------+-----------------------------------------------+------------------------+
 | Nested           | queue_join, ai_talk, conference_join, fetch   | Push stack, return     |
 +------------------+-----------------------------------------------+------------------------+
 | Call Control     | answer, hangup, mute, connect                 | Immediate or wait      |
