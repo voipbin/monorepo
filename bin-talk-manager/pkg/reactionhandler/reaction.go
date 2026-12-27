@@ -8,6 +8,8 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-talk-manager/models/message"
 )
 
@@ -43,6 +45,9 @@ func (h *reactionHandler) ReactionAdd(ctx context.Context, messageID uuid.UUID, 
 	}
 	if m == nil {
 		return nil, errors.New("message not found")
+	}
+	if errDeleted := refuseDeleted(m); errDeleted != nil {
+		return nil, errDeleted
 	}
 
 	for _, r := range m.Metadata.Reactions {
@@ -82,6 +87,11 @@ func (h *reactionHandler) ReactionAdd(ctx context.Context, messageID uuid.UUID, 
 		return nil, errors.Wrap(err, "failed to get updated message")
 	}
 
+	// the message can be deleted between the first read and the write
+	if errDeleted := refuseDeleted(m); errDeleted != nil {
+		return nil, errDeleted
+	}
+
 	log.Debugf("Reaction added successfully. message_id: %s, emoji: %s", messageID, emoji)
 
 	h.publishReactionUpdated(ctx, m)
@@ -113,18 +123,31 @@ func (h *reactionHandler) ReactionRemove(ctx context.Context, messageID uuid.UUI
 		return nil, errors.New("owner_id is required")
 	}
 
+	m, err := h.dbHandler.MessageGet(ctx, messageID)
+	if err != nil {
+		log.Errorf("Failed to get message: %v", err)
+		return nil, errors.Wrap(err, "failed to get message")
+	}
+	if errDeleted := refuseDeleted(m); errDeleted != nil {
+		return nil, errDeleted
+	}
+
 	// Remove reaction atomically
-	err := h.dbHandler.MessageRemoveReactionAtomic(ctx, messageID, emoji, ownerType, ownerID)
+	err = h.dbHandler.MessageRemoveReactionAtomic(ctx, messageID, emoji, ownerType, ownerID)
 	if err != nil {
 		log.Errorf("Failed to remove reaction atomically: %v", err)
 		return nil, errors.Wrap(err, "failed to remove reaction")
 	}
 
 	// Refresh and publish
-	m, err := h.dbHandler.MessageGet(ctx, messageID)
+	m, err = h.dbHandler.MessageGet(ctx, messageID)
 	if err != nil {
 		log.Errorf("Failed to get updated message: %v", err)
 		return nil, errors.Wrap(err, "failed to get updated message")
+	}
+	// the message can be deleted between the first read and the write
+	if errDeleted := refuseDeleted(m); errDeleted != nil {
+		return nil, errDeleted
 	}
 
 	log.Debugf("Reaction removed successfully. message_id: %s, emoji: %s", messageID, emoji)
@@ -132,6 +155,20 @@ func (h *reactionHandler) ReactionRemove(ctx context.Context, messageID uuid.UUI
 	h.publishReactionUpdated(ctx, m)
 
 	return m, nil
+}
+
+// refuseDeleted returns an error for a deleted message. A deleted message takes no reaction change and
+// is not sent in a response or an event.
+func refuseDeleted(m *message.Message) error {
+	if m.TMDelete == nil {
+		return nil
+	}
+
+	return cerrors.FailedPrecondition(
+		commonoutline.ServiceNameTalkManager,
+		"MESSAGE_DELETED",
+		"The message was deleted.",
+	)
 }
 
 // publishReactionUpdated publishes a single webhook event for both add and remove

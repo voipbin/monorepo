@@ -505,3 +505,29 @@ func Test_processV1MessagesIDDelete_notFound(t *testing.T) {
 		t.Errorf("Wrong match. expect: 404, got: %d", res.StatusCode)
 	}
 }
+
+func Test_processV1MessagesGet_excludeDeletedWithoutReply(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockMessage := messagehandler.NewMockMessageHandler(mc)
+	h := &listenHandler{
+		messageHandler: mockMessage,
+		utilHandler:    utilhandler.NewUtilHandler(),
+	}
+	ctx := context.Background()
+
+	mockMessage.EXPECT().MessageList(ctx, map[message.Field]any{message.FieldExcludeDeletedWithoutReply: true}, "", uint64(50)).Return([]*message.Message{}, nil)
+
+	res, err := h.v1MessagesGet(ctx, sock.Request{
+		URI:    "/v1/messages",
+		Method: sock.RequestMethodGet,
+		Data:   []byte(`{"exclude_deleted_without_reply":true}`),
+	})
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if res.StatusCode != 200 {
+		t.Errorf("Wrong match. expect: 200, got: %d", res.StatusCode)
+	}
+}

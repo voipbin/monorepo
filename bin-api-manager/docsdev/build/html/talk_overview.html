@@ -1002,6 +1002,7 @@
     }&#39;
 </pre></div>
 </div>
+<p>A deleted message takes no reaction. The request is refused with <code class="docutils literal notranslate"><span class="pre">MESSAGE_DELETED</span></code> (HTTP 409).</p>
 <p><strong>Reaction Display</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------+
 | [Agent A] &quot;The deployment was successful!&quot;    |
@@ -1236,8 +1237,8 @@ Result: 3-1, deploy approved
 WebSocket connection</p></td>
 </tr>
 <tr class="row-odd"><td><p>Thread not showing</p></td>
-<td><p>Verify parent_id is correct; check message
-exists</p></td>
+<td><p>Verify parent_id is correct; a deleted message
+is listed only while a reply to it remains</p></td>
 </tr>
 <tr class="row-even"><td><p>Media not loading</p></td>
 <td><p>Check URL accessibility; verify file format</p></td>

@@ -1,6 +1,6 @@
 get:
   summary: List all messages
-  description: Retrieves a list of messages for the given customer.
+  description: Retrieves a list of messages for the given customer. Deleted messages are not returned.
   tags:
     - Message
   parameters:

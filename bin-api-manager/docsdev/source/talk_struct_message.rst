@@ -57,6 +57,16 @@ Message
 * ``tm_update`` (string, ISO 8601): Timestamp when the message was last updated.
 * ``tm_delete`` (string, ISO 8601, nullable): Timestamp when the message was deleted (soft delete).
 
+Deleted Messages
+++++++++++++++++
+A message with a ``tm_delete`` value is deleted. The content of a deleted message is not returned by the list, the get and the reaction requests.
+
+* ``GET /service_agents/talk_messages`` returns a deleted message only while at least one direct reply to it is not deleted, so the thread can still be opened. All other deleted messages are not in the list.
+* ``GET /service_agents/talk_messages/{id}`` returns a deleted message.
+* In both responses a deleted message has an empty ``text``, an empty ``medias`` array and an empty ``metadata.reactions`` array. ``id``, ``chat_id``, ``parent_id``, ``owner_type``, ``owner_id`` and ``tm_create`` are unchanged.
+* ``POST /service_agents/talk_messages/{id}/reactions`` on a deleted message is refused with ``MESSAGE_DELETED`` (HTTP 409), and no event is sent.
+* The response of ``DELETE /service_agents/talk_messages/{id}`` and the ``chatmessage_deleted`` event keep the fields of the message.
+
 .. note:: **AI Implementation Hint**
 
    A ``tm_delete`` value of ``null`` means the message has not been deleted. To create a threaded reply, set ``parent_id`` to the ``id`` of the message you want to reply to. The parent message must exist in the same talk.
@@ -113,7 +123,7 @@ Messages can form conversation threads by specifying a parent message ID. When a
 **Threading Rules:**
 
 * Parent message must exist in the same talk.
-* Parent message can be deleted (soft delete) - the thread structure is preserved.
+* Parent message can be deleted (soft delete). It stays in the message list, without its content, while it has a reply that is not deleted. A reply to a deleted message can still be created.
 * Replies can have their own replies, creating multi-level threads.
 
 Reactions

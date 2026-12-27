@@ -14,6 +14,14 @@ import (
 
 const tableMessages = "talk_messages"
 
+// whereNotDeletedOrReplied keeps a message that is not deleted, and a deleted message only while a
+// reply to it in the same chat is not deleted. It counts the replies on purpose: MariaDB turns the
+// EXISTS form into a materialized subquery that scans the whole table, while the count stays a
+// lookup by idx_parent_id for each deleted row.
+const whereNotDeletedOrReplied = "(tm_delete IS NULL OR (" +
+	"SELECT COUNT(*) FROM talk_messages AS r " +
+	"WHERE r.parent_id = talk_messages.id AND r.chat_id = talk_messages.chat_id AND r.tm_delete IS NULL) > 0)"
+
 func (h *dbHandler) MessageCreate(ctx context.Context, m *message.Message) error {
 	sqlQuery, args, err := h.messageInsertQuery(m)
 	if err != nil {
@@ -118,8 +126,19 @@ func (h *dbHandler) MessageList(ctx context.Context, filters map[message.Field]a
 		Limit(size).
 		PlaceholderFormat(sq.Question)
 
+	// FieldExcludeDeletedWithoutReply is not a column. Keep it out of the generic filters.
+	columnFilters := make(map[message.Field]any, len(filters))
+	for k, v := range filters {
+		if k != message.FieldExcludeDeletedWithoutReply {
+			columnFilters[k] = v
+		}
+	}
+	if exclude, _ := filters[message.FieldExcludeDeletedWithoutReply].(bool); exclude {
+		query = query.Where(whereNotDeletedOrReplied)
+	}
+
 	// Apply filters
-	query, err := commondb.ApplyFields(query, filters)
+	query, err := commondb.ApplyFields(query, columnFilters)
 	if err != nil {
 		logrus.Errorf("Failed to apply filters: %v", err)
 		return nil, err

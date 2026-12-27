@@ -111,6 +111,18 @@ func (m *Message) ConvertWebhookMessage() (*WebhookMessage, error) {
 	}, nil
 }
 
+// ClearDeletedContent empties the content of a deleted message. It is for responses that must not
+// return the text, medias or reactions of a deleted message; ConvertWebhookMessage keeps them.
+func (m *WebhookMessage) ClearDeletedContent() {
+	if m.TMDelete == nil {
+		return
+	}
+
+	m.Text = ""
+	m.Medias = []Media{}
+	m.Metadata.Reactions = []Reaction{}
+}
+
 // CreateWebhookEvent generates WebhookEvent JSON from Message
 func (m *Message) CreateWebhookEvent() ([]byte, error) {
 	e, err := m.ConvertWebhookMessage()

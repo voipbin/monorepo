@@ -179,13 +179,10 @@ func (r *requestHandler) TalkV1MessageReactionCreate(
 		return nil, err
 	}
 
-	if res.StatusCode != http.StatusCreated && res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("failed to create reaction: status %d", res.StatusCode)
-	}
-
+	// parseResponse keeps the typed error of talk-manager (e.g. MESSAGE_DELETED)
 	var message talkmessage.Message
-	if err := json.Unmarshal(res.Data, &message); err != nil {
-		return nil, errors.Wrap(err, "could not unmarshal message")
+	if errParse := parseResponse(res, &message); errParse != nil {
+		return nil, errParse
 	}
 
 	return &message, nil

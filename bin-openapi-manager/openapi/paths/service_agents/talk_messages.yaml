@@ -1,6 +1,8 @@
 get:
   summary: Get list of talk messages for a specific chat
-  description: Returns a list of talk messages for a specific chat.
+  description: >-
+    Returns a list of talk messages for a specific chat. A deleted message is returned only while at least
+    one reply to it is not deleted, with an empty text and empty medias and reactions.
   tags:
     - Service Agent
   parameters:

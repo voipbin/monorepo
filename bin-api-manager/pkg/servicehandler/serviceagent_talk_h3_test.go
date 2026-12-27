@@ -364,7 +364,7 @@ func Test_ServiceAgentTalkMessageList_h3(t *testing.T) {
 		return h.ServiceAgentTalkMessageList(ctx, a, h3ResourceID, 10, "tok")
 	}
 	msg := h3TalkMsg()
-	filters := map[string]any{"chat_id": h3ResourceID.String()}
+	filters := map[string]any{"chat_id": h3ResourceID.String(), "exclude_deleted_without_reply": true}
 	h3RunRes(t, []h3ResRow[[]*tkmessage.WebhookMessage]{
 		h3TalkAuthRow(call),
 		{name: "no access", a: h3Admin(), call: call, wantErr: h3ErrDenied, setup: h3TalkAccessDenied},

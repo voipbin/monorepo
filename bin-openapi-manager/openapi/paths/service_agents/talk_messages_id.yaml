@@ -1,6 +1,8 @@
 get:
   summary: Get talk message by ID
-  description: Returns details of a specific talk message.
+  description: >-
+    Returns details of a specific talk message. A deleted message has an empty text and empty medias
+    and reactions.
   tags:
     - Service Agent
   parameters:

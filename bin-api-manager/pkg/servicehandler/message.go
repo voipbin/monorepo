@@ -63,6 +63,7 @@ func (h *serviceHandler) MessageList(ctx context.Context, a *auth.AuthIdentity, 
 	// get messages
 	filters := map[mmmessage.Field]any{
 		mmmessage.FieldCustomerID: a.CustomerID,
+		mmmessage.FieldDeleted:    false,
 	}
 	tmps, err := h.reqHandler.MessageV1MessageList(ctx, token, size, filters)
 	if err != nil {

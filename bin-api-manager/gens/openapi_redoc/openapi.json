@@ -15016,7 +15016,7 @@
     "/messages": {
       "get": {
         "summary": "List all messages",
-        "description": "Retrieves a list of messages for the given customer.",
+        "description": "Retrieves a list of messages for the given customer. Deleted messages are not returned.",
         "tags": [
           "Message"
         ],
@@ -23205,7 +23205,7 @@
     "/service_agents/talk_messages/{id}/reactions": {
       "post": {
         "summary": "Add a reaction to a talk message",
-        "description": "Adds an emoji reaction to a specific talk message.",
+        "description": "Adds an emoji reaction to a specific talk message. A deleted message takes no reaction.",
         "tags": [
           "Service Agent"
         ],
@@ -23261,6 +23261,9 @@
           "404": {
             "$ref": "#/components/responses/NotFound"
           },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
           "500": {
             "$ref": "#/components/responses/InternalError"
           }
@@ -23270,7 +23273,7 @@
     "/service_agents/talk_messages/{id}": {
       "get": {
         "summary": "Get talk message by ID",
-        "description": "Returns details of a specific talk message.",
+        "description": "Returns details of a specific talk message. A deleted message has an empty text and empty medias and reactions.",
         "tags": [
           "Service Agent"
         ],
@@ -23362,7 +23365,7 @@
     "/service_agents/talk_messages": {
       "get": {
         "summary": "Get list of talk messages for a specific chat",
-        "description": "Returns a list of talk messages for a specific chat.",
+        "description": "Returns a list of talk messages for a specific chat. A deleted message is returned only while at least one reply to it is not deleted, with an empty text and empty medias and reactions.",
         "tags": [
           "Service Agent"
         ],

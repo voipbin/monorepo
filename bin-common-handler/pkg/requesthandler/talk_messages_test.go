@@ -2,6 +2,8 @@ package requesthandler
 
 import (
 	"context"
+	"errors"
+	cerrors "monorepo/bin-common-handler/models/errors"
 	"reflect"
 	"testing"
 
@@ -429,5 +431,32 @@ func Test_TalkV1MessageReactionCreate(t *testing.T) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectRes, res)
 			}
 		})
+	}
+}
+
+func Test_TalkV1MessageReactionCreate_typedError(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	reqHandler := requestHandler{sock: mockSock}
+
+	response, err := cerrors.ToResponse(cerrors.FailedPrecondition("talk-manager", "MESSAGE_DELETED", "The message was deleted."))
+	if err != nil {
+		t.Fatalf("Could not build the response. err: %v", err)
+	}
+	mockSock.EXPECT().RequestPublish(gomock.Any(), "bin-manager.talk-manager.request", gomock.Any()).Return(response, nil)
+
+	res, err := reqHandler.TalkV1MessageReactionCreate(context.Background(), uuid.FromStringOrNil("72179880-ec5f-11ec-920e-c77279756b6d"), "agent", uuid.FromStringOrNil("660e8400-e29b-41d4-a716-446655440000"), "a")
+	if res != nil {
+		t.Errorf("Wrong match. expect: nil result, got: %v", res)
+	}
+
+	var ve *cerrors.VoipbinError
+	if !errors.As(err, &ve) {
+		t.Fatalf("Wrong match. expect: typed error, got: %v", err)
+	}
+	if ve.Status != cerrors.StatusFailedPrecondition || ve.Reason != "MESSAGE_DELETED" {
+		t.Errorf("Wrong match. expect: FAILED_PRECONDITION MESSAGE_DELETED, got: %s %s", ve.Status, ve.Reason)
 	}
 }
