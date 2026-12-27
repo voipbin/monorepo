@@ -76,7 +76,10 @@ func Test_ServiceAgentTagList(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockReq.EXPECT().TagV1TagList(ctx, tt.token, tt.size, gomock.Any()).Return(tt.responseTags, nil)
+			mockReq.EXPECT().TagV1TagList(ctx, tt.token, tt.size, map[tmtag.Field]any{
+				tmtag.FieldCustomerID: tt.agent.CustomerID,
+				tmtag.FieldDeleted:    false,
+			}).Return(tt.responseTags, nil)
 
 			res, err := h.ServiceAgentTagList(ctx, tt.agent, tt.size, tt.token)
 			if err != nil {

@@ -65,7 +65,7 @@ func Test_Tag_Guards(t *testing.T) {
 		{name: "list direct", agent: guardDirect(), call: list, wantErr: serviceerrors.ErrDirectAccessNotSupported},
 		{name: "list no permission", agent: none, call: list, wantErr: serviceerrors.ErrPermissionDenied},
 		{name: "list downstream error", agent: admin, call: list, wantErr: errGuardDownstream, setup: func(m *requesthandler.MockRequestHandler) {
-			m.EXPECT().TagV1TagList(gomock.Any(), "2020-09-20T03:23:20.995000Z", uint64(10), map[tmtag.Field]any{tmtag.FieldCustomerID: guardCustomerID}).Return(nil, errGuardDownstream)
+			m.EXPECT().TagV1TagList(gomock.Any(), "2020-09-20T03:23:20.995000Z", uint64(10), map[tmtag.Field]any{tmtag.FieldCustomerID: guardCustomerID, tmtag.FieldDeleted: false}).Return(nil, errGuardDownstream)
 		}},
 		{name: "delete direct", agent: guardDirect(), call: del, wantErr: serviceerrors.ErrDirectAccessNotSupported},
 		{name: "delete lookup error", agent: admin, call: del, wantErr: errGuardDownstream, setup: tagGetErr},

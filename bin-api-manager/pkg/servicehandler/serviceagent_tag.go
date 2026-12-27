@@ -37,6 +37,7 @@ func (h *serviceHandler) ServiceAgentTagList(ctx context.Context, a *auth.AuthId
 
 	filters := map[tmtag.Field]any{
 		tmtag.FieldCustomerID: a.CustomerID,
+		tmtag.FieldDeleted:    false,
 	}
 	tmps, err := h.reqHandler.TagV1TagList(ctx, token, size, filters)
 	if err != nil {

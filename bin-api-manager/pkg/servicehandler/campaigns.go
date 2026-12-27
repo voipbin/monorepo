@@ -115,6 +115,7 @@ func (h *serviceHandler) CampaignGetsByCustomerID(ctx context.Context, a *auth.A
 	// get campaigns
 	filters := map[cacampaign.Field]any{
 		cacampaign.FieldCustomerID: a.CustomerID,
+		cacampaign.FieldDeleted:    false,
 	}
 	campaigns, err := h.reqHandler.CampaignV1CampaignList(ctx, token, size, filters)
 	if err != nil {

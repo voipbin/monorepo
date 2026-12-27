@@ -139,6 +139,7 @@ func (h *serviceHandler) OutplanGetsByCustomerID(ctx context.Context, a *auth.Au
 	// get outplans
 	filters := map[caoutplan.Field]any{
 		caoutplan.FieldCustomerID: a.CustomerID,
+		caoutplan.FieldDeleted:    false,
 	}
 	outplans, err := h.reqHandler.CampaignV1OutplanList(ctx, token, size, filters)
 	if err != nil {

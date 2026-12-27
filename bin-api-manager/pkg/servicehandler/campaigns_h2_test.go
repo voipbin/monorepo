@@ -64,7 +64,7 @@ func Test_CampaignCreate_h2(t *testing.T) {
 
 func Test_CampaignGetsByCustomerID_h2(t *testing.T) {
 	admin := h2AgentIdentity(h2CustomerID, amagent.PermissionCustomerAdmin)
-	filters := map[cacampaign.Field]any{cacampaign.FieldCustomerID: h2CustomerID}
+	filters := map[cacampaign.Field]any{cacampaign.FieldCustomerID: h2CustomerID, cacampaign.FieldDeleted: false}
 	list := []cacampaign.Campaign{*h2Campaign(h2CustomerID)}
 
 	h2RunCases(t, []h2Case{

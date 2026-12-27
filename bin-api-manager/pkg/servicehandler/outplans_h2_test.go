@@ -118,7 +118,7 @@ func Test_OutplanUpdateDialInfo_h2(t *testing.T) {
 
 func Test_OutplanGetsByCustomerID_h2(t *testing.T) {
 	admin := h2AgentIdentity(h2CustomerID, amagent.PermissionCustomerAdmin)
-	filters := map[caoutplan.Field]any{caoutplan.FieldCustomerID: h2CustomerID}
+	filters := map[caoutplan.Field]any{caoutplan.FieldCustomerID: h2CustomerID, caoutplan.FieldDeleted: false}
 	list := []caoutplan.Outplan{*h2Outplan(h2CustomerID)}
 
 	h2RunCases(t, []h2Case{
