@@ -5,6 +5,8 @@ import (
 	stderrors "errors"
 	"testing"
 
+	"go.uber.org/mock/gomock"
+
 	"monorepo/bin-call-manager/models/confbridge"
 )
 
@@ -66,6 +68,28 @@ func Test_Terminating_cov2_errors(t *testing.T) {
 				t.Errorf("Wrong match. expect: %v, got: %v", tt.expectIs, err)
 			}
 		})
+	}
+}
+
+// a confbridge without a bridge is terminated right away. a failure there is returned, not a nil result without error.
+func Test_Terminating_no_bridge_terminate_failed(t *testing.T) {
+	ctx := context.Background()
+	h, m := newCov2Handler(t)
+	progressing := cov2CB(func(c *confbridge.Confbridge) { c.Status = confbridge.StatusProgressing })
+	terminating := cov2CB(func(c *confbridge.Confbridge) { c.Status = confbridge.StatusTerminating })
+
+	gomock.InOrder(
+		m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(progressing, nil),
+		m.db.EXPECT().ConfbridgeSetStatus(ctx, cov2CBID, confbridge.StatusTerminating).Return(nil),
+		m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(terminating, nil),
+		m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(terminating, nil),
+		m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(nil, errCov2),
+	)
+	m.notify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
+
+	res, err := h.Terminating(ctx, cov2CBID)
+	if res != nil || !stderrors.Is(err, errCov2) {
+		t.Errorf("wrong result. expect: (nil, %v), got: (%v, %v)", errCov2, res, err)
 	}
 }
 

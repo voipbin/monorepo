@@ -58,7 +58,7 @@ func (h *confbridgeHandler) Terminating(ctx context.Context, id uuid.UUID) (*con
 		// no bridge allocated yet. just terminate the confbridge
 		if errTerminate := h.Terminate(ctx, res.ID); errTerminate != nil {
 			log.Errorf("Could not terminate the confbridge. err: %v", errTerminate)
-			return nil, errors.Wrap(err, "could not terminate the confbridge")
+			return nil, errors.Wrap(errTerminate, "could not terminate the confbridge")
 		}
 		return res, nil
 	}

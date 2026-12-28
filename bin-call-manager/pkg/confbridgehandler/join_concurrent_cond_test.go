@@ -14,6 +14,7 @@ import (
 	"monorepo/bin-call-manager/models/bridge"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/confbridge"
+	"monorepo/bin-call-manager/pkg/dbhandler"
 	"monorepo/bin-call-manager/pkg/pushringhandler"
 )
 
@@ -361,8 +362,14 @@ func Test_stale_confbridge_cache(t *testing.T) {
 		}
 	})
 
+	// the cache turns stale after the status write, which refreshes it. only the read after the write sees the bridge.
 	t.Run("terminating destroys the recorded bridge", func(t *testing.T) {
 		e, cbID, winner := newStale(t)
+		stale := *e.get(cbID)
+		stale.BridgeID = ""
+		stale.Status = confbridge.StatusTerminating
+		e.h.db = &hookedDB{DBHandler: e.db, afterSetStatus: func() { e.staleConfbridge(stale) }}
+
 		if _, err := e.h.Terminating(context.Background(), cbID); err != nil {
 			t.Fatalf("wrong error. err: %v", err)
 		}
@@ -390,6 +397,46 @@ func Test_stale_confbridge_cache(t *testing.T) {
 			t.Errorf("wrong status: %s", got)
 		}
 	})
+}
+
+// hookedDB runs a hook right after a write of the database, between two steps of a handler.
+type hookedDB struct {
+	dbhandler.DBHandler
+
+	afterSetStatus func()
+	afterRecord    func()
+}
+
+func (d *hookedDB) ConfbridgeSetStatus(ctx context.Context, id uuid.UUID, status confbridge.Status) error {
+	err := d.DBHandler.ConfbridgeSetStatus(ctx, id, status)
+	if d.afterSetStatus != nil {
+		d.afterSetStatus()
+	}
+	return err
+}
+
+func (d *hookedDB) ConfbridgeSetBridgeIDIfOpen(ctx context.Context, id uuid.UUID, expect string, bridgeID string) (bool, error) {
+	res, err := d.DBHandler.ConfbridgeSetBridgeIDIfOpen(ctx, id, expect, bridgeID)
+	if d.afterRecord != nil {
+		d.afterRecord()
+	}
+	return res, err
+}
+
+// a confbridge that starts ending right after the record fails the join. the ending side destroys the recorded bridge.
+func Test_Join_ending_after_record(t *testing.T) {
+	e := newJoinEnv(t)
+	cbID := e.newConfbridge(confbridge.TypeConnect)
+	e.h.db = &hookedDB{DBHandler: e.db, afterRecord: func() {
+		_ = e.db.ConfbridgeSetStatus(context.Background(), cbID, confbridge.StatusTerminating)
+	}}
+
+	if err := e.join(cbID); err == nil {
+		t.Fatal("expected an error")
+	}
+	if len(e.dials) != 0 || len(e.deleted) != 0 || e.get(cbID).BridgeID != e.created[0] {
+		t.Errorf("wrong result. dials: %v, deletes: %d, recorded: %s", e.dials, len(e.deleted), e.get(cbID).BridgeID)
+	}
 }
 
 // a cached bridge row that still holds the routing alias does not make the dial address or the liveness check.

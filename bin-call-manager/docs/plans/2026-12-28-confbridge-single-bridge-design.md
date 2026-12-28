@@ -43,7 +43,7 @@ an owner that died, and every join of an empty confbridge would depend on it.
    first creation keeps the limits it has today. After the deadline the join fails, also when another join has recorded
    a bridge in the meantime (its own channel would miss the lease window).
 6. **Discarding a bridge** ends the row first and then deletes the bridge in the Asterisk (`bridgehandler.Discard`), so
-   the `BridgeDestroyed` handling skips it. The delete uses the Asterisk id of the database row. It runs in the background for a lost race, with a context that is
+   the `BridgeDestroyed` handling skips it. The delete uses the Asterisk id of the database row (when the row cannot be ended, the ordinary destroy is used instead; the recorded-bridge comparison below then filters its event). It runs in the background for a lost race, with a context that is
    independent of the caller and its own time limit, and never fails the join; a failure is logged with the bridge id.
    `ARIBridgeDestroyed` additionally ignores a bridge that is not the recorded one.
 7. **A failed write is verified.** When the conditional write returns an error, the row is read again with a context
