@@ -15,7 +15,7 @@ Step 1 — Retrieve your OutboundConfig
 
    An OutboundConfig is **automatically created** for every new customer account.
    Use ``GET https://api.voipbin.net/v1.0/outbound_config`` (singular, no ID) to retrieve it.
-   The config is resolved from the JWT — no customer ID or config ID is needed.
+   The config is resolved from the token or access key — no customer ID or config ID is needed.
 
 .. code::
 
@@ -42,7 +42,7 @@ Response:
 Step 2 — Populate the destination whitelist and codec preferences
 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
 
-Use ``PUT /v1.0/outbound_config`` (singular, no ID) to update your OutboundConfig. The API resolves which config to update from your JWT.
+Use ``PUT /v1.0/outbound_config`` (singular, no ID) to update your OutboundConfig. The API resolves which config to update from your token or access key.
 
 .. note:: **AI Implementation Hint**
 
@@ -108,7 +108,7 @@ Step 4 — Verify
 Admin-Only Operations
 +++++++++++++++++++++
 
-The following operations require ``PermissionProjectSuperAdmin`` and are not available to normal customers:
+The following operations require ``PermissionProjectSuperAdmin`` and are not available to normal customers. An access key does not work for them:
 
 * ``GET https://api.voipbin.net/v1.0/outbound_configs`` — List all OutboundConfigs across all customers.
 * ``GET https://api.voipbin.net/v1.0/outbound_configs/{id}`` — Get a specific OutboundConfig by UUID.

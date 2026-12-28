@@ -680,7 +680,7 @@
 <p><strong>AI Implementation Hint</strong></p>
 <p>An OutboundConfig is <strong>automatically created</strong> for every new customer account.
 Use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_config</span></code> (singular, no ID) to retrieve it.
-The config is resolved from the JWT — no customer ID or config ID is needed.</p>
+The config is resolved from the token or access key — no customer ID or config ID is needed.</p>
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">GET</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">api</span><span class="o">.</span><span class="n">voipbin</span><span class="o">.</span><span class="n">net</span><span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">outbound_config</span>
 <span class="n">Authorization</span><span class="p">:</span> <span class="n">Bearer</span> <span class="o">&lt;</span><span class="n">token</span><span class="o">&gt;</span>
@@ -704,7 +704,7 @@ The config is resolved from the JWT — no customer ID or config ID is needed.</
 </section>
 <section id="step-2-populate-the-destination-whitelist-and-codec-preferences">
 <h2>Step 2 — Populate the destination whitelist and codec preferences<a class="headerlink" href="#step-2-populate-the-destination-whitelist-and-codec-preferences" title="Link to this heading">¶</a></h2>
-<p>Use <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/v1.0/outbound_config</span></code> (singular, no ID) to update your OutboundConfig. The API resolves which config to update from your JWT.</p>
+<p>Use <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/v1.0/outbound_config</span></code> (singular, no ID) to update your OutboundConfig. The API resolves which config to update from your token or access key.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -765,7 +765,7 @@ then <code class="docutils literal notranslate"><span class="pre">PUT</span></co
 </section>
 <section id="admin-only-operations">
 <h2>Admin-Only Operations<a class="headerlink" href="#admin-only-operations" title="Link to this heading">¶</a></h2>
-<p>The following operations require <code class="docutils literal notranslate"><span class="pre">PermissionProjectSuperAdmin</span></code> and are not available to normal customers:</p>
+<p>The following operations require <code class="docutils literal notranslate"><span class="pre">PermissionProjectSuperAdmin</span></code> and are not available to normal customers. An access key does not work for them:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs</span></code> — List all OutboundConfigs across all customers.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/outbound_configs/{id}</span></code> — Get a specific OutboundConfig by UUID.</p></li>
