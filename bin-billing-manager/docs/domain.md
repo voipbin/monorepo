@@ -64,13 +64,25 @@ Admin-type accounts inherit this behavior implicitly.
 
 ### Balance Deduction Order
 
-For metered accounts, balance is deducted only after the billable event concludes:
+For metered accounts, balance is deducted only after the billable event concludes. Normally:
 1. `call_progressing` → create billing record with status `progressing` (no deduction yet)
 2. `call_hangup` → update billing record with final duration → deduct from account balance
 
-A call whose metadata carries `provider_diagnosis=true` (a provider diagnosis real call, an admin operation test, set only by bin-route-manager's diagnosis runner) is not billed: `call_progressing` creates no billing record, so `call_hangup` finds none and is ignored.
+A call whose metadata carries `provider_diagnosis=true` (a provider diagnosis real call, an admin operation test, set only by bin-route-manager's diagnosis runner) is not billed: neither event creates a billing record.
 
 For number purchases and SMS, deduction is immediate on event receipt.
+
+### Event Order and Idempotency
+
+Events of one call, recording or speaking session are processed by several workers and replicas, so they can arrive in any order, overlap or repeat.
+
+- A resource has ended when its body says so: `tm_hangup` (call), `tm_end` (recording), `speaking_stopped` or a `speaking_started` with status `stopped` (speaking). Such an event creates the record if it does not exist yet, then ends it.
+- A resource that never started (no `tm_progressing`, no `tm_start`) gets no record.
+- `speaking_stopped` never creates a record. Without one it fails and is retried until `speaking_started` has been processed. A session that did not start is not billed.
+- A `speaking_stopped` older than the `tm_update` of the `speaking_started` that created the record is ignored: the session was started after that stop request.
+- One record per `(reference_type, reference_id)`. The loser of a concurrent create continues with the winner's record.
+- The charge and the status change run in one transaction that locks the account row, then the billing row. A free call is ended by a single update conditioned on the record not being ended. Neither does anything for an ended record, and no event is published for it.
+- A database error while looking a record up fails the event, so it is retried.
 
 ### Billing Event Processing
 
@@ -79,7 +91,7 @@ The `subscribehandler` triggers billing for events from:
 | Source queue | Event | Action |
 |-------------|-------|--------|
 | `bin-manager.call-manager.event` | `call_progressing` | Create billing record (`progressing`) |
-| `bin-manager.call-manager.event` | `call_hangup` | Finalize billing record, deduct balance |
+| `bin-manager.call-manager.event` | `call_hangup` | Finalize billing record (creating it first if needed), deduct balance |
 | `bin-manager.message-manager.event` | `message_created` | Create billing record, deduct balance |
 | `bin-manager.number-manager.event` | `number_created` | Create billing record, charge number cost |
 | `bin-manager.number-manager.event` | `number_renewed` | Create billing record, charge renewal cost |
@@ -108,3 +120,5 @@ Both `billing_accounts` and `billing_billings` tables use `tm_delete` for soft d
 ### Cache Strategy
 
 Redis caches account lookups. The database is the source of truth. Cache is invalidated on all mutations (balance changes, payment info updates).
+
+Billing records are cached only when ended. A record that is not ended is always read from the database.

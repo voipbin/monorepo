@@ -2,7 +2,6 @@ package billinghandler
 
 import (
 	"context"
-	"fmt"
 	"testing"
 	"time"
 
@@ -219,7 +218,7 @@ func Test_EventCMRecordingFinished_billing_not_found(t *testing.T) {
 		TMEnd: &tmEnd,
 	}
 
-	mockDB.EXPECT().BillingGetByReferenceID(ctx, r.ID).Return(nil, fmt.Errorf("not found"))
+	mockDB.EXPECT().BillingGetByReferenceID(ctx, r.ID).Return(nil, dbhandler.ErrNotFound)
 
 	// Should return nil (silently ignores)
 	if err := h.EventCMRecordingFinished(ctx, r); err != nil {
@@ -251,13 +250,6 @@ func Test_EventCMRecordingFinished_nil_tmupdate(t *testing.T) {
 		},
 		TMEnd: nil,
 	}
-
-	mockDB.EXPECT().BillingGetByReferenceID(ctx, r.ID).Return(&billing.Billing{
-		Identity: commonidentity.Identity{
-			ID: uuid.FromStringOrNil("ff200002-0000-0000-0000-000000000001"),
-		},
-		ReferenceType: billing.ReferenceTypeRecording,
-	}, nil)
 
 	// Should return error
 	err := h.EventCMRecordingFinished(ctx, r)

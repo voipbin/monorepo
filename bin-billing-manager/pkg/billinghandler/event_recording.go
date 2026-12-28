@@ -5,6 +5,7 @@ import (
 
 	cmrecording "monorepo/bin-call-manager/models/recording"
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cmcustomer "monorepo/bin-customer-manager/models/customer"
 
 	"monorepo/bin-billing-manager/models/billing"
 
@@ -20,6 +21,11 @@ func (h *billingHandler) EventCMRecordingStarted(ctx context.Context, r *cmrecor
 		"customer_id":  r.CustomerID,
 	})
 	log.Debugf("Received recording_started event. recording_id: %s", r.ID)
+
+	// the recording can finish before this event is processed, and the body says so
+	if r.TMEnd != nil {
+		return h.finishRecording(ctx, r)
+	}
 
 	if errBilling := h.BillingStart(
 		ctx,
@@ -45,18 +51,21 @@ func (h *billingHandler) EventCMRecordingFinished(ctx context.Context, r *cmreco
 	})
 	log.Debugf("Received recording_finished event. recording_id: %s", r.ID)
 
-	b, err := h.GetByReferenceID(ctx, r.ID)
-	if err != nil {
-		// could not get billing. nothing to do.
-		return nil //nolint:nilerr // existing behavior kept in this lint-only change: any lookup error, including a transient DB error, is swallowed and the event is acknowledged without retry
+	return h.finishRecording(ctx, r)
+}
+
+// finishRecording ends the billing of a finished recording.
+func (h *billingHandler) finishRecording(ctx context.Context, r *cmrecording.Recording) error {
+	if r.CustomerID == cmcustomer.IDSystem {
+		return nil
 	}
 
 	if r.TMEnd == nil {
 		return errors.Errorf("invalid tm_end. recording_id: %s, tm_end: nil", r.ID)
 	}
 
-	if errEnd := h.BillingEnd(ctx, b, r.TMEnd, &commonaddress.Address{}, &commonaddress.Address{}); errEnd != nil {
-		return errors.Wrapf(errEnd, "could not end the billing. billing_id: %s, recording_id: %s", b.ID, r.ID)
+	if errFinish := h.billingFinish(ctx, r.CustomerID, billing.ReferenceTypeRecording, r.ID, billing.CostTypeRecording, r.TMStart, r.TMEnd, &commonaddress.Address{}, &commonaddress.Address{}); errFinish != nil {
+		return errors.Wrapf(errFinish, "could not finish the billing. recording_id: %s", r.ID)
 	}
 
 	return nil

@@ -13,6 +13,7 @@ import (
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
+	cmcustomer "monorepo/bin-customer-manager/models/customer"
 	tmspeaking "monorepo/bin-tts-manager/models/speaking"
 
 	"github.com/gofrs/uuid"
@@ -21,6 +22,7 @@ import (
 
 	cerrors "monorepo/bin-common-handler/models/errors"
 
+	"monorepo/bin-billing-manager/models/account"
 	"monorepo/bin-billing-manager/models/billing"
 	"monorepo/bin-billing-manager/pkg/accounthandler"
 	"monorepo/bin-billing-manager/pkg/dbhandler"
@@ -258,15 +260,23 @@ func Test_BillingEnd_free_call(t *testing.T) {
 		}
 	})
 
-	t.Run("re-read fails and is returned as is", func(t *testing.T) {
-		h, mockDB, _, _ := newTestHandler(t)
+	// the record is ended: a retry would not publish, so the update is published from what was written
+	t.Run("re-read fails and the written values are published", func(t *testing.T) {
+		h, mockDB, mockNotify, _ := newTestHandler(t)
+		now := end.Add(time.Second)
 
 		mockDB.EXPECT().BillingSetStatusEnd(gomock.Any(), billID, 0, 0, int64(0), int64(0), int64(0), int64(0), &end).Return(nil)
 		mockDB.EXPECT().BillingGet(gomock.Any(), billID).Return(nil, errInjected)
+		h.utilHandler.(*utilhandler.MockUtilHandler).EXPECT().TimeNow().Return(&now)
 
-		err := h.BillingEnd(context.Background(), bill, &end, &commonaddress.Address{}, &commonaddress.Address{})
-		if err != errInjected {
-			t.Errorf("expected the unwrapped injected error, got: %v", err)
+		expect := *bill
+		expect.Status = billing.StatusEnd
+		expect.TMBillingEnd = &end
+		expect.TMUpdate = &now
+		mockNotify.EXPECT().PublishEvent(gomock.Any(), billing.EventTypeBillingUpdated, &expect)
+
+		if err := h.BillingEnd(context.Background(), bill, &end, &commonaddress.Address{}, &commonaddress.Address{}); err != nil {
+			t.Errorf("expected no error, got: %v", err)
 		}
 	})
 
@@ -331,6 +341,105 @@ func Test_Get_not_found_mapping(t *testing.T) {
 		}
 		if !errors.Is(err, errInjected) || !strings.Contains(err.Error(), "could not get billing") {
 			t.Errorf("expected the wrapped cause, got: %v", err)
+		}
+	})
+}
+
+// Test_EndEvents_lookupError verifies that a database failure of the lookup is returned, so that the
+// event is retried, and that a billing of another reference type ends the event.
+func Test_EndEvents_lookupError(t *testing.T) {
+	id := uuid.FromStringOrNil("d5000000-0000-0000-0000-000000000001")
+	end := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
+
+	events := map[string]func(h *billingHandler) error{
+		"call hangup": func(h *billingHandler) error {
+			return h.EventCMCallHangup(context.Background(), &cmcall.Call{Identity: commonidentity.Identity{ID: id}, TMHangup: &end})
+		},
+		"recording finished": func(h *billingHandler) error {
+			return h.EventCMRecordingFinished(context.Background(), &cmrecording.Recording{Identity: commonidentity.Identity{ID: id}, TMEnd: &end})
+		},
+		"speaking stopped": func(h *billingHandler) error {
+			return h.EventTTSSpeakingStopped(context.Background(), &tmspeaking.Speaking{Identity: commonidentity.Identity{ID: id}, TMUpdate: &end})
+		},
+	}
+
+	for name, event := range events {
+		t.Run(name, func(t *testing.T) {
+			h, mockDB, _, _ := newTestHandler(t)
+			mockDB.EXPECT().BillingGetByReferenceID(gomock.Any(), id).Return(nil, errInjected)
+			if err := event(h); !errors.Is(err, errInjected) {
+				t.Errorf("expected the lookup failure, got: %v", err)
+			}
+
+			mockDB.EXPECT().BillingGetByReferenceID(gomock.Any(), id).Return(&billing.Billing{ReferenceType: billing.ReferenceTypeSMS}, nil)
+			if err := event(h); err != nil {
+				t.Errorf("expected no error for another reference type, got: %v", err)
+			}
+		})
+	}
+}
+
+// Test_EndEvents_createFailure covers an end event without a billing when the billing cannot be
+// created: the error is returned, so that the event is retried.
+func Test_EndEvents_createFailure(t *testing.T) {
+	id := uuid.FromStringOrNil("d6000000-0000-0000-0000-000000000001")
+	customerID := uuid.FromStringOrNil("d6000000-0000-0000-0000-000000000002")
+	start := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
+	end := start.Add(time.Minute)
+	stopped := &tmspeaking.Speaking{
+		Identity: commonidentity.Identity{ID: id, CustomerID: customerID},
+		Status:   tmspeaking.StatusStopped,
+		TMCreate: &start,
+		TMUpdate: &end,
+	}
+
+	t.Run("no account", func(t *testing.T) {
+		h, mockDB, _, mockAccount := newTestHandler(t)
+		mockDB.EXPECT().BillingGetByReferenceID(gomock.Any(), id).Return(nil, dbhandler.ErrNotFound)
+		mockDB.EXPECT().BillingGetByReferenceTypeAndID(gomock.Any(), billing.ReferenceTypeSpeaking, id).Return(nil, dbhandler.ErrNotFound)
+		mockAccount.EXPECT().GetByCustomerID(gomock.Any(), customerID).Return(nil, errInjected)
+
+		if err := h.EventTTSSpeakingStarted(context.Background(), stopped); !errors.Is(err, errInjected) {
+			t.Errorf("expected the account failure, got: %v", err)
+		}
+	})
+
+	// the unique key is taken by a record that cannot be read back, such as a deleted one
+	t.Run("existing record cannot be read", func(t *testing.T) {
+		h, mockDB, _, mockAccount := newTestHandler(t)
+		mockUtil := h.utilHandler.(*utilhandler.MockUtilHandler)
+		mockDB.EXPECT().BillingGetByReferenceTypeAndID(gomock.Any(), billing.ReferenceTypeSpeaking, id).Return(nil, dbhandler.ErrNotFound)
+		mockAccount.EXPECT().GetByCustomerID(gomock.Any(), customerID).Return(&account.Account{}, nil)
+		mockUtil.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("d6000000-0000-0000-0000-000000000003"))
+		mockDB.EXPECT().BillingCreate(gomock.Any(), gomock.Any()).Return(dbhandler.ErrDuplicateKey)
+		mockDB.EXPECT().BillingGetByReferenceTypeAndID(gomock.Any(), billing.ReferenceTypeSpeaking, id).Return(nil, dbhandler.ErrNotFound)
+
+		active := *stopped
+		active.Status = tmspeaking.StatusActive
+		if err := h.EventTTSSpeakingStarted(context.Background(), &active); !errors.Is(err, dbhandler.ErrNotFound) {
+			t.Errorf("expected the read failure, got: %v", err)
+		}
+	})
+
+	t.Run("stopped start without an end time", func(t *testing.T) {
+		h, _, _, _ := newTestHandler(t)
+		s := *stopped
+		s.TMUpdate = nil
+		if err := h.EventTTSSpeakingStarted(context.Background(), &s); err == nil {
+			t.Errorf("expected an error")
+		}
+	})
+
+	t.Run("system customer", func(t *testing.T) {
+		h, _, _, _ := newTestHandler(t)
+		s := *stopped
+		s.CustomerID = cmcustomer.IDSystem
+		if err := h.EventTTSSpeakingStarted(context.Background(), &s); err != nil {
+			t.Errorf("expected no error, got: %v", err)
+		}
+		r := &cmrecording.Recording{Identity: commonidentity.Identity{ID: id, CustomerID: cmcustomer.IDSystem}, TMStart: &start, TMEnd: &end}
+		if err := h.EventCMRecordingFinished(context.Background(), r); err != nil {
+			t.Errorf("expected no error, got: %v", err)
 		}
 	})
 }

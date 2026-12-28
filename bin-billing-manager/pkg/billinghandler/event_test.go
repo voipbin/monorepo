@@ -994,8 +994,6 @@ func Test_EventCMCallHangup_nil_tmhangup(t *testing.T) {
 		name string
 
 		call *cmcall.Call
-
-		responseBilling *billing.Billing
 	}{
 		{
 			name: "nil tm_hangup should error",
@@ -1005,14 +1003,6 @@ func Test_EventCMCallHangup_nil_tmhangup(t *testing.T) {
 					ID: uuid.FromStringOrNil("20000001-0000-0000-0000-000000000001"),
 				},
 				TMHangup: nil,
-			},
-
-			responseBilling: &billing.Billing{
-				Identity: commonidentity.Identity{
-					ID: uuid.FromStringOrNil("20000002-0000-0000-0000-000000000001"),
-				},
-				ReferenceType: billing.ReferenceTypeCall,
-				ReferenceID:   uuid.FromStringOrNil("20000001-0000-0000-0000-000000000001"),
 			},
 		},
 	}
@@ -1034,9 +1024,6 @@ func Test_EventCMCallHangup_nil_tmhangup(t *testing.T) {
 				accountHandler: mockAccount,
 			}
 			ctx := context.Background()
-
-			// BillingGetByReferenceID returns valid billing
-			mockDB.EXPECT().BillingGetByReferenceID(ctx, tt.call.ID).Return(tt.responseBilling, nil)
 
 			// NO further calls expected - should return error
 
@@ -1088,7 +1075,7 @@ func Test_EventCMCallHangup_billing_not_found(t *testing.T) {
 			ctx := context.Background()
 
 			// BillingGetByReferenceID returns error
-			mockDB.EXPECT().BillingGetByReferenceID(ctx, tt.call.ID).Return(nil, fmt.Errorf("not found"))
+			mockDB.EXPECT().BillingGetByReferenceID(ctx, tt.call.ID).Return(nil, dbhandler.ErrNotFound)
 
 			// Should return nil (silently ignores)
 

@@ -74,6 +74,7 @@ var (
 	ErrNotFound            = errors.New("record not found")
 	ErrInsufficientBalance = errors.New("insufficient balance")
 	ErrDuplicateKey        = errors.New("duplicate key")
+	ErrAlreadyEnded        = errors.New("billing already ended")
 )
 
 // NewHandler creates DBHandler

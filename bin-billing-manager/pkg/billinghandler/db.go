@@ -27,6 +27,21 @@ func (h *billingHandler) Create(
 	costType billing.CostType,
 	tmBillingStart *time.Time,
 ) (*billing.Billing, error) {
+	return h.create(ctx, customerID, accountID, referenceType, referenceID, costType, tmBillingStart, nil)
+}
+
+// create creates a new billing. tmUpdate is stored as the TMUpdate of the new record.
+// The returned error wraps dbhandler.ErrDuplicateKey when the reference already has a billing.
+func (h *billingHandler) create(
+	ctx context.Context,
+	customerID uuid.UUID,
+	accountID uuid.UUID,
+	referenceType billing.ReferenceType,
+	referenceID uuid.UUID,
+	costType billing.CostType,
+	tmBillingStart *time.Time,
+	tmUpdate *time.Time,
+) (*billing.Billing, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":             "Create",
 		"customer_id":      customerID,
@@ -55,6 +70,7 @@ func (h *billingHandler) Create(
 		RateTokenPerUnit:  costInfo.TokenPerUnit,
 		RateCreditPerUnit: costInfo.CreditPerUnit,
 		TMBillingStart:    tmBillingStart,
+		TMUpdate:          tmUpdate,
 	}
 
 	if errCreate := h.db.BillingCreate(ctx, c); errCreate != nil {
@@ -100,6 +116,9 @@ func (h *billingHandler) Get(ctx context.Context, id uuid.UUID) (*billing.Billin
 	return res, nil
 }
 
+// errWrongReferenceType is returned by GetByReferenceID for a billing that is not a call, speaking or recording billing.
+var errWrongReferenceType = stderrors.New("wrong reference type")
+
 // GetByReferenceID returns a billing of the given reference id.
 func (h *billingHandler) GetByReferenceID(ctx context.Context, referenceID uuid.UUID) (*billing.Billing, error) {
 	log := logrus.WithFields(logrus.Fields{
@@ -118,7 +137,7 @@ func (h *billingHandler) GetByReferenceID(ctx context.Context, referenceID uuid.
 		// the result not valid.
 		// because it is possible to billing has more than 2 billings of that reference id.
 		// i.e. number type billing can have many of renewed billings.
-		return nil, fmt.Errorf("wrong reference type")
+		return nil, errWrongReferenceType
 	}
 
 	return res, nil

@@ -9,6 +9,7 @@ import (
 
 	sq "github.com/Masterminds/squirrel"
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
 
@@ -35,10 +36,11 @@ func (h *handler) billingGetFromRow(row *sql.Rows) (*billing.Billing, error) {
 	return res, nil
 }
 
-// BillingCreate creates new billing record.
+// BillingCreate creates new billing record. The TMUpdate of the given record is kept: a speaking
+// billing stores there the time of the event that started it.
+// It returns ErrDuplicateKey when a record with the same unique key exists.
 func (h *handler) BillingCreate(ctx context.Context, c *billing.Billing) error {
 	c.TMCreate = h.utilHandler.TimeNow()
-	c.TMUpdate = nil
 	c.TMDelete = nil
 
 	fields, err := commondatabasehandler.PrepareFields(c)
@@ -53,9 +55,9 @@ func (h *handler) BillingCreate(ctx context.Context, c *billing.Billing) error {
 
 	_, err = h.db.ExecContext(ctx, query, args...)
 	if err != nil {
-		// handle duplicate key error gracefully (MySQL error 1062)
+		// duplicate key error (MySQL error 1062)
 		if isDuplicateKeyError(err) {
-			return nil
+			return fmt.Errorf("BillingCreate: %w. err: %w", ErrDuplicateKey, err)
 		}
 		return fmt.Errorf("BillingCreate: could not execute query. err: %w", err)
 	}
@@ -73,6 +75,11 @@ func (h *handler) billingGetFromCache(ctx context.Context, id uuid.UUID) (*billi
 		return nil, err
 	}
 
+	// only an ended record is cached. Anything else is read from the database.
+	if res.Status != billing.StatusEnd {
+		return nil, ErrNotFound
+	}
+
 	return res, nil
 }
 
@@ -81,6 +88,11 @@ func (h *handler) billingGetByReferenceIDFromCache(ctx context.Context, referenc
 	res, err := h.cache.BillingGetByReferenceID(ctx, referenceID)
 	if err != nil {
 		return nil, err
+	}
+
+	// only an ended record is cached. Anything else is read from the database.
+	if res.Status != billing.StatusEnd {
+		return nil, ErrNotFound
 	}
 
 	return res, nil
@@ -216,8 +228,14 @@ func (h *handler) billingUpdateToCache(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
-// billingSetToCache sets the given billing to the cache
+// billingSetToCache sets the given billing to the cache.
+// A record that is not ended is not cached: a late cache write must not show an ended record as
+// progressing.
 func (h *handler) billingSetToCache(ctx context.Context, c *billing.Billing) error {
+	if c.Status != billing.StatusEnd {
+		return nil
+	}
+
 	if err := h.cache.BillingSet(ctx, c); err != nil {
 		return err
 	}
@@ -340,6 +358,7 @@ func (h *handler) BillingUpdate(ctx context.Context, id uuid.UUID, fields map[bi
 }
 
 // BillingSetStatusEnd sets the billing status to end with ledger columns.
+// It returns ErrAlreadyEnded if the record is already ended, and ErrNotFound if there is no record.
 func (h *handler) BillingSetStatusEnd(ctx context.Context, id uuid.UUID, billableUnits int, usageDuration int, amountToken int64, amountCredit int64, balanceTokenSnapshot int64, balanceCreditSnapshot int64, tmBillingEnd *time.Time) error {
 	q := `
 	UPDATE billing_billings
@@ -354,12 +373,28 @@ func (h *handler) BillingSetStatusEnd(ctx context.Context, id uuid.UUID, billabl
 		tm_billing_end = ?,
 		tm_update = ?
 	WHERE
-		id = ?
+		id = ? AND status <> ?
 	`
-	_, err := h.db.ExecContext(ctx, q, billing.StatusEnd, billableUnits, usageDuration, amountToken, amountCredit, balanceTokenSnapshot, balanceCreditSnapshot, tmBillingEnd, h.utilHandler.TimeNow(), id.Bytes())
+	res, err := h.db.ExecContext(ctx, q, billing.StatusEnd, billableUnits, usageDuration, amountToken, amountCredit, balanceTokenSnapshot, balanceCreditSnapshot, tmBillingEnd, h.utilHandler.TimeNow(), id.Bytes(), billing.StatusEnd)
 	if err != nil {
 		return fmt.Errorf("could not execute. BillingSetStatusEnd. err: %w", err)
 	}
+
+	affected, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("could not read rows affected. BillingSetStatusEnd. err: %w", err)
+	}
+	if affected == 0 {
+		cur, errGet := h.billingGetFromDB(ctx, id)
+		if errGet != nil {
+			return fmt.Errorf("could not check the billing. BillingSetStatusEnd. err: %w", errGet)
+		}
+		if cur.Status == billing.StatusEnd {
+			return ErrAlreadyEnded
+		}
+		return fmt.Errorf("could not end the billing. BillingSetStatusEnd. status: %s", cur.Status)
+	}
+
 	_ = h.billingUpdateToCache(ctx, id)
 	return nil
 }
@@ -406,6 +441,8 @@ func CalculateTokenCreditDeduction(balanceToken int64, billableUnits int, costIn
 }
 
 // BillingConsumeAndRecord atomically deducts from account and records in billing ledger.
+// It charges only a record that is not ended and returns ErrAlreadyEnded otherwise. The account row
+// is locked first, then the billing row.
 func (h *handler) BillingConsumeAndRecord(ctx context.Context, bill *billing.Billing, accountID uuid.UUID, billableUnits int, usageDuration int, costInfo billing.CostInfo, tmBillingEnd *time.Time) (*billing.Billing, error) {
 	tx, err := h.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -423,6 +460,21 @@ func (h *handler) BillingConsumeAndRecord(ctx context.Context, bill *billing.Bil
 			return nil, ErrNotFound
 		}
 		return nil, fmt.Errorf("BillingConsumeAndRecord: could not read account. err: %w", err)
+	}
+
+	// Lock the billing row. The same end event can be processed more than once.
+	var status string
+	rowBilling := tx.QueryRowContext(ctx,
+		"SELECT status FROM billing_billings WHERE id = ? FOR UPDATE",
+		bill.ID.Bytes())
+	if err := rowBilling.Scan(&status); err != nil {
+		if err == sql.ErrNoRows {
+			return nil, ErrNotFound
+		}
+		return nil, fmt.Errorf("BillingConsumeAndRecord: could not read billing. err: %w", err)
+	}
+	if billing.Status(status) == billing.StatusEnd {
+		return nil, ErrAlreadyEnded
 	}
 
 	// Calculate token and credit deductions
@@ -491,9 +543,25 @@ func (h *handler) BillingConsumeAndRecord(ctx context.Context, bill *billing.Bil
 	_ = h.billingUpdateToCache(postCtx, bill.ID)
 
 	// Return updated billing
-	updated, err := h.BillingGet(postCtx, bill.ID)
+	updated, err := h.billingGetFromDB(postCtx, bill.ID)
 	if err != nil {
-		return nil, fmt.Errorf("BillingConsumeAndRecord: could not re-read billing. err: %w", err)
+		// the charge is committed. Return what the transaction wrote.
+		logrus.WithField("func", "BillingConsumeAndRecord").Errorf("Could not re-read the billing. billing_id: %s, err: %v", bill.ID, err)
+
+		res := *bill
+		res.Status = billing.StatusEnd
+		res.UsageDuration = usageDuration
+		res.BillableUnits = billableUnits
+		res.RateTokenPerUnit = costInfo.TokenPerUnit
+		res.RateCreditPerUnit = costInfo.CreditPerUnit
+		res.AmountToken = -tokenDeducted
+		res.AmountCredit = -creditDeducted
+		res.BalanceTokenSnapshot = newBalanceToken
+		res.BalanceCreditSnapshot = newBalanceCredit
+		res.TMBillingEnd = tmBillingEnd
+		res.TMUpdate = now
+
+		return &res, nil
 	}
 
 	return updated, nil
