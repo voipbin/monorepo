@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Chargeable. Billing runs for the duration between the recording’s <code class="docutils literal notranslate"><span class="pre">tm_start</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_end</span></code> (a separate billing line item from the underlying call/conference). There is currently no separate per-GB storage charge.</p></li>
+<li><p><strong>Cost:</strong> 3 tokens per minute, for the time between the recording’s <code class="docutils literal notranslate"><span class="pre">tm_start</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_end</span></code>, in addition to the call. There is no separate per-GB storage charge.</p></li>
 <li><p><strong>Async:</strong> Yes. Recordings transition through states: <code class="docutils literal notranslate"><span class="pre">initiating</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">recording</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">stopping</span></code> -&gt; <code class="docutils literal notranslate"><span class="pre">ended</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/recordings/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">ended</span></code> status before downloading.</p></li>
 </ul>
 </div>

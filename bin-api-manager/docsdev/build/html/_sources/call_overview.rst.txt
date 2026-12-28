@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable (credit deduction per call minute)
+   * **Cost:** Virtual number calls use 1 token per minute. Calls to extensions and SIP addresses are free. On a self-hosted installation, your carrier charges you for PSTN calls.
    * **Async:** Yes. ``POST /calls`` returns immediately with status ``dialing``. Poll ``GET /calls/{id}`` or subscribe via WebSocket to track call status changes.
 
 The VoIPBin call API provides a straightforward and convenient way to develop high-quality call applications in the Cloud. With the VoIPBin API, developers can leverage familiar web technologies to build scalable and feature-rich call applications, giving them the power to control inbound and outbound call flows using JSON-based VoIPBin actions. Additionally, the API offers capabilities to record and store inbound or outbound calls, create conference calls, and send text-to-speech messages in multiple languages with different voices and accents.
@@ -21,7 +21,7 @@ With the VoIPBin API you can:
 
 .. note:: **AI Implementation Hint**
 
-   To create an outbound call, use ``POST https://api.voipbin.net/v1.0/calls`` with a JSON body containing ``source`` (E.164 number from ``GET /numbers``), ``destinations`` (array of target addresses), and optionally ``flow_id`` (UUID from ``GET /flows``) to execute a flow when the call is answered. The endpoint returns immediately with status ``dialing``. Poll ``GET https://api.voipbin.net/v1.0/calls/{id}`` or subscribe via WebSocket for real-time status updates. Each call deducts credits from the customer's billing account per minute.
+   To create an outbound call, use ``POST https://api.voipbin.net/v1.0/calls`` with a JSON body containing ``source`` (E.164 number from ``GET /numbers``), ``destinations`` (array of target addresses), and optionally ``flow_id`` (UUID from ``GET /flows``) to execute a flow when the call is answered. The endpoint returns immediately with status ``dialing``. Poll ``GET https://api.voipbin.net/v1.0/calls/{id}`` or subscribe via WebSocket for real-time status updates. A virtual number call uses 1 token per minute (see :ref:`Rate Structure <billing-account-rate-structure>`).
 
 
 Protocol
@@ -662,8 +662,7 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), the customer must ha
 
 - Check your verification status via ``GET https://api.voipbin.net/v1.0/customer`` and inspect the ``identity_verification_status`` field.
 - Possible values: ``none`` (not started), ``pending`` (in progress), ``verified`` (approved), ``rejected`` (failed).
-- Contact support to initiate or complete identity verification.
-- Verification alone is not enough on voipbin Cloud: a PSTN call also needs a normal source number, and credit or the Unlimited plan. voipbin Cloud does not sell numbers or credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+- PSTN calls are for a self-hosted installation: the operator sets this status, and the source must be a normal number from your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 ::
 

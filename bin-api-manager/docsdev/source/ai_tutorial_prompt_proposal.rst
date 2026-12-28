@@ -22,8 +22,8 @@ Prerequisites
 
 .. note:: **Cost note**
 
-   Each proposal calls Gemini 2.5 Pro once and is billed against your
-   VoIPBin balance. Generation typically completes in 10–30 seconds.
+   Each proposal calls Gemini 2.5 Pro once. On a self-hosted
+   installation, Google charges you for it. Generation typically completes in 10–30 seconds.
 
 Step 1: Submit a proposal
 -------------------------

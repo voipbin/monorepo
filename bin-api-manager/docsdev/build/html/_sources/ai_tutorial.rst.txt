@@ -9,7 +9,7 @@ Prerequisites
 Before using AI features, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* A source phone number in E.164 format (e.g., ``+15551234567``). Use one owned by your account (``GET /numbers``). For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A source phone number in E.164 format (e.g., ``+15551234567``). Use one owned by your account (``GET /numbers``). For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format or an internal extension (``{"type": "extension", "target_name": "<extension>"}``).
 * An LLM provider API key (String). Obtain from your provider's dashboard (e.g., OpenAI, Google Gemini, xAI). Models whose ``key_mode`` in ``GET /ai_models`` is ``platform`` need no provider key. Custom OpenRouter models need your OpenRouter key.
 * (Optional) A pre-created AI configuration (UUID). Create one via ``POST /ais`` or use inline action settings.
@@ -17,7 +17,7 @@ Before using AI features, you need:
 
 .. note:: **AI Implementation Hint**
 
-   AI features use three external services: an LLM (e.g., OpenAI), a TTS provider (e.g., ElevenLabs), and an STT provider (e.g., Deepgram). Each incurs costs on both VoIPBin credits and the external provider's billing. Verify your VoIPBin balance via ``GET /billing_account`` and your provider API key validity before creating AI calls.
+   AI features use three external services: an LLM (e.g., OpenAI), a TTS provider (e.g., ElevenLabs), and an STT provider (e.g., Deepgram). A call to a virtual number uses tokens, so check ``balance_token`` via ``GET /billing_account`` before creating AI calls. On a self-hosted installation, the providers charge you for their usage; check that your provider API keys are valid.
 
 Simple AI Voice Assistant
 -------------------------
@@ -438,8 +438,8 @@ Troubleshooting
     * **Fix:** Verify ``engine_model`` is a value returned by ``GET /ai_models`` or uses an allowed provider prefix in ``<provider>.<model>`` format (e.g., ``openai.gpt-5-mini``). List the selectable models with ``GET /ai_models``. Ensure ``initial_prompt`` is provided.
 
 * **402 Payment Required:**
-    * **Cause:** Insufficient VoIPBin account balance.
-    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+    * **Cause:** The account has no tokens left to start the call.
+    * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **AI not responding during call:**
     * **Cause:** LLM provider API key is invalid or rate-limited.

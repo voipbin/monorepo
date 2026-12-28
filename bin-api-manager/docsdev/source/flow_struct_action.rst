@@ -950,7 +950,7 @@ Variables
 
 .. note:: **Cost, limits and the email history**
 
-   Every sent code is an email that is billed like a message sent with ``email_send``, also when the delivery fails later. The email is sent from the default address of the platform. Its subject and content are not stored: the email history, the webhooks and the conversation show ``[redacted]``. The limits are one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day. A send that the platform accepts is not proof that the email arrived.
+   Every sent code is a real email, like one sent with ``email_send``: your email provider can charge you for it, also when the delivery fails later. The email is sent from the default address of the platform. Its subject and content are not stored: the email history, the webhooks and the conversation show ``[redacted]``. The limits are one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day. A send that the platform accepts is not proof that the email arrived.
 
 .. _flow-struct-action-email_send:
 
@@ -1291,7 +1291,7 @@ Parameters
 * ``source`` (Object, optional): Source address for the message. See :ref:`Address <common-struct-address-address>`. When left out, the default outgoing source number of the account is used (``default_outgoing_source_number_id`` of the outbound config). When given, it must be a normal, active number you own, obtained from ``GET /numbers``, in E.164 format; any other value makes the action fail and nothing is sent.
 * ``destinations`` (Array of Object): Array of destination addresses. See :ref:`Address <common-struct-address-address>`.
 * ``text`` (String): Message text content. Supports ``${variable}`` substitution.
-* ``medias`` (Array of UUID, optional): Ids of the files to attach, returned from the ``POST /storage_files`` response (uploaded with ``type=media``). When the list is not empty the message is sent as an MMS. Without it (missing or an empty list) the message is an SMS. URLs are not accepted and ``${variable}`` substitution is not supported in this list. The limits, the owner check and the price are described in :ref:`Sending an MMS <message-overview-mms>`. If the files cannot be attached, the action fails and no message is sent.
+* ``medias`` (Array of UUID, optional): Ids of the files to attach, returned from the ``POST /storage_files`` response (uploaded with ``type=media``). When the list is not empty the message is sent as an MMS. Without it (missing or an empty list) the message is an SMS. URLs are not accepted and ``${variable}`` substitution is not supported in this list. The limits and the owner check are described in :ref:`Sending an MMS <message-overview-mms>`. If the files cannot be attached, the action fails and no message is sent.
 
 .. _flow-struct-action-mute:
 
@@ -1561,7 +1561,7 @@ A new code makes the previous code of the conversation void. The new code starts
 
 .. note:: **Cost and limits**
 
-   Every ``sent`` is an SMS that is billed like a message sent with ``message_send``. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
+   Every ``sent`` is a real SMS, like one sent with ``message_send``: your messaging provider charges you for it. The limits above are fixed and cannot be changed. The widget limit also stops the verification of other visitors of the same widget once it is reached. The limits that depend on the visitor (the IP address or the access token) are not applied by this action.
 
 .. _flow-struct-action-sms_code_verify:
 
@@ -1792,7 +1792,7 @@ These variable names do not follow the ``voipbin.`` prefix of the other variable
 
 .. note:: **Cost, limits and use together with the other actions**
 
-   Every sent code is an SMS that is billed like a message sent with ``message_send``, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, passes with its text unchanged (even a text of digits), as the next actions are meant to read the visitor's messages.
+   Every sent code is a real SMS that your messaging provider charges you for, and the limits of ``sms_code_issue`` apply. Do not use ``sms_verification`` together with ``sms_code_issue`` or ``sms_code_verify`` in one flow: they share the counter of sends and the wrong tries of a conversation. The text that the visitor sends stays in the conversation history and in the webhooks of the conversation messages. When the flow goes on in the run where the visitor sent the code that verified the conversation, ``voipbin.conversation_message.text`` is an empty string for the actions that follow. A message that arrives later, when the visitor is already verified, passes with its text unchanged (even a text of digits), as the next actions are meant to read the visitor's messages.
 
 .. _flow-struct-action-stream_echo:
 

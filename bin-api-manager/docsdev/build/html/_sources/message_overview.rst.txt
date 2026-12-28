@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low
-   * **Cost:** Chargeable (per message and recipient; a text longer than one segment is an MMS). voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+   * **Cost:** Your messaging provider charges you for each message and recipient; a text longer than one segment is an MMS. SMS and MMS work on a self-hosted installation with your own messaging provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/messages`` returns immediately with target status ``queued``. Poll ``GET https://api.voipbin.net/v1.0/messages/{id}`` or use webhooks to track delivery status changes.
 
 VoIPBin's Message API enables you to send and receive SMS (Short Message Service) messages globally. Whether you need to send notifications, alerts, verification codes, or marketing messages, the Message API provides a reliable solution for text-based communication.
@@ -64,9 +64,9 @@ When you send a message, VoIPBin routes it through carrier networks to reach the
 
 Long texts
 ----------
-A text without media is counted in segments from the standard GSM-7 and UCS-2 rules, whatever the carrier reports. A text of one segment or less is sent as an SMS and charged at the SMS price. A text of more than one segment (more than 160 GSM-7 characters, or more than 70 characters when any character is outside GSM-7) is sent as an MMS without media. The response has ``type`` ``mms`` and each destination is charged one MMS message at the MMS price, whatever the number of segments. ``parts`` of each target holds the number of segments of the text.
+A text without media is counted in segments from the standard GSM-7 and UCS-2 rules, whatever the carrier reports. A text of one segment or less is sent as an SMS. A text of more than one segment (more than 160 GSM-7 characters, or more than 70 characters when any character is outside GSM-7) is sent as an MMS without media. The response has ``type`` ``mms``. ``parts`` of each target holds the number of segments of the text.
 
-A text of more than 10 segments is rejected with ``TEXT_TOO_LONG`` and nothing is charged. A promoted text is sent as an MMS where the destination supports it. Where an MMS cannot be sent, the carrier route sends the text as SMS segments, and the charge stays the MMS price. The price is fixed when the message is created, so it does not change with the route.
+A text of more than 10 segments is rejected with ``TEXT_TOO_LONG`` and nothing is sent. A promoted text is sent as an MMS where the destination supports it. Where an MMS cannot be sent, the carrier route sends the text as SMS segments, and your messaging provider can charge you for each segment.
 
 .. _message-overview-mms:
 
@@ -99,7 +99,7 @@ To send an MMS, upload each file first and then reference the file ids in ``medi
 
 **Delivery**
 
-An MMS is sent through the carrier network of the destination. Whether an MMS can be delivered depends on the destination number and its carrier. A target that could not be delivered gets the status ``failed``. This includes a target whose result could not be confirmed, which is not sent again through another route so that it is never delivered twice. An MMS is never sent as a text-only message. Each destination is charged as one MMS message when the message is created, so a target that ends as ``failed`` is charged as well. The price is listed in :ref:`Billing Account Overview <billing-account-overview>`.
+An MMS is sent through the carrier network of the destination. Whether an MMS can be delivered depends on the destination number and its carrier. A target that could not be delivered gets the status ``failed``. This includes a target whose result could not be confirmed, which is not sent again through another route so that it is never delivered twice. An MMS is never sent as a text-only message. Each destination is sent as its own MMS, and your messaging provider can charge you for a target that ends as ``failed``.
 
 **Errors**
 
@@ -141,7 +141,7 @@ A request that is rejected with one of the reasons below creates no message, cha
    * - ``DESTINATION_LOOKUP_FAILED`` (HTTP 500)
      - The outbound config could not be read to check the destinations. Retry the request.
    * - ``INSUFFICIENT_BALANCE`` (HTTP 402)
-     - The credit balance is not enough for the message.
+     - The account cannot send an MMS with media with its plan. SMS and MMS do not use tokens. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * - ``MEDIA_CHECK_TIMEOUT`` (HTTP 503)
      - The files could not be checked in time. Retry the request.
 
@@ -409,7 +409,7 @@ An attachment is skipped, and is then missing from ``medias``, when it is not a 
    * - Supported types
      - ``image/jpeg``, ``image/png``, ``image/gif``, ``audio/mpeg``, ``audio/wav``, ``application/pdf``, ``text/vcard``
 
-The stored files use the file type ``media`` and count towards the storage quota of your account. These limits are larger than the limits for sending (see :ref:`Sending an MMS <message-overview-mms>`), so a received attachment may need to be reduced before it can be sent again. A received MMS is charged like a received SMS, at the MMS price listed in :ref:`Billing Account Overview <billing-account-overview>`, when the message is created.
+The stored files use the file type ``media`` and count towards the storage quota of your account. These limits are larger than the limits for sending (see :ref:`Sending an MMS <message-overview-mms>`), so a received attachment may need to be reduced before it can be sent again.
 
 
 Message Formatting
@@ -545,7 +545,7 @@ Troubleshooting
    * - Status stays "queued"
      - Check carrier connectivity; verify destination number format (+E.164)
    * - Status "failed"
-     - Check error code; common issues: invalid number, carrier rejection, insufficient credit
+     - Check error code; common issues: invalid number, carrier rejection
    * - Delivered but not received
      - Recipient's phone may be off or out of range; carrier may delay delivery
 

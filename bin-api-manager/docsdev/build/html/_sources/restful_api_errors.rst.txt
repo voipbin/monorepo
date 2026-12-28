@@ -76,7 +76,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The target resource is in a state that does not allow the requested operation. Check the current state via the resource's ``GET`` endpoint and retry only when the state matches the operation's prerequisite. Returned when the upstream condition does not carry a more specific resource-prefixed state reason.
    * - ``INSUFFICIENT_BALANCE``
      - 402
-     - Customer balance is below the minimum required for a chargeable operation (e.g., ``POST /calls``, ``POST /numbers``, ``POST /numbers/renew``, ``POST /messages``, ``POST /emails``). **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+     - The balance of the customer is not enough for the operation. Returned when a call is created (for example ``POST /calls``), and for an MMS with media (for example ``POST /messages``). **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * - ``REQUEST_TIMEOUT``
      - 503
      - Upstream manager did not respond within the deadline. Retry with the same idempotency key after a short delay.
@@ -249,7 +249,7 @@ Reasons fired by number endpoints (``/numbers``, ``/numbers/{id}``, ``/numbers/r
      - The number provider has no credential, so the number search is not available. Fired by ``GET /available_numbers``. **Fix:** Configure the credential of the number provider.
    * - ``IDENTITY_VERIFICATION_REQUIRED``
      - 403
-     - Customer identity verification is required for this operation. Fired by ``POST /numbers`` for non-virtual purchases when the customer's ``identity_verification_status`` is not ``verified``. **Fix:** Complete the customer identity verification flow (see Customer overview), then retry. Virtual numbers do not require verification. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+     - Customer identity verification is required for this operation. Fired by ``POST /numbers`` for non-virtual purchases when the customer's ``identity_verification_status`` is not ``verified``. **Fix:** On a self-hosted installation, the operator sets the identity verification status of the customer. Virtual numbers do not require verification. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 Trunk / Provider Reasons
 ^^^^^^^^^^^^^^^^^^^^^^^^
@@ -317,7 +317,7 @@ Reasons fired by conversation endpoints (``/conversation-accounts/{id}``, ``/con
 Message Reasons
 ^^^^^^^^^^^^^^^
 
-Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). ``POST /messages`` is billing-sensitive — see ``INSUFFICIENT_BALANCE`` in the Generic / Cross-cutting Reasons table above.
+Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). The balance is checked before a message is sent; for an MMS with media the reason is ``INSUFFICIENT_BALANCE`` (see the Generic / Cross-cutting Reasons table above).
 
 .. list-table::
    :header-rows: 1
@@ -360,7 +360,7 @@ Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). ``PO
 Email Reasons
 ^^^^^^^^^^^^^
 
-Reasons fired by email endpoints (``/emails``, ``/emails/{id}``). ``POST /emails`` is billing-sensitive — see ``INSUFFICIENT_BALANCE`` in the Generic / Cross-cutting Reasons table above.
+Reasons fired by email endpoints (``/emails``, ``/emails/{id}``). The balance is checked before an email is sent, and the request is refused when it is not enough.
 
 .. list-table::
    :header-rows: 1

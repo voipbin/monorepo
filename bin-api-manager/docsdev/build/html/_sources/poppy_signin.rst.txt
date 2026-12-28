@@ -6,7 +6,7 @@ Sign-in
 .. note:: **AI Context**
 
    * **Complexity:** High -- two OAuth grants with browser pages that VoIPBin hosts.
-   * **Cost:** Each sign-in code is a text message or an email, charged like any other message or email of your customer.
+   * **Cost:** Each sign-in code is a text message or an email. Your messaging or email provider charges you for it.
    * **Async:** Device Sign-In is completed by polling the token endpoint.
 
 With sign-in, the user of a personal agent can let the agent act for their account with your company. VoIPBin hosts the pages: the user proves a mobile phone number with a code sent by text message, or an email address with a code sent by email, reads the permissions the agent asks for and approves or declines all of them. The page also tells the user that the verified phone number or email address is shared with your company.
@@ -15,9 +15,9 @@ Turn sign-in on
 ---------------
 A Poppy has two sign-in methods, each with its own switch. Set them when you create the Poppy with ``POST /poppies``, or later with ``PUT /poppies/{id}``. Sign-in is off when you set none. When both are on, the user chooses one on the page.
 
-* ``sign_in_email_enabled``: ``true`` to send codes by email. No source number is needed. The codes are sent from ``service@voipbin.net``, and each email needs credit or the Unlimited plan. Your customer account has to be identity verified; else sign-in is announced but no code can be sent.
+* ``sign_in_email_enabled``: ``true`` to send codes by email. No source number is needed. The codes are sent from ``service@voipbin.net``. Email works on a self-hosted installation with your own email provider, which has to accept this sender, and a verified customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`); else sign-in is announced but no code can be sent.
 * ``sign_in_phone_enabled``: ``true`` to send codes by text message. It needs ``sign_in_source_number``.
-* ``sign_in_source_number``: a normal number of yours that sends the text message codes, obtained from ``GET /numbers``. Each code is an SMS and needs credit or the Unlimited plan. voipbin Cloud does not sell normal numbers or credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* ``sign_in_source_number``: a normal number of yours that sends the text message codes, obtained from ``GET /numbers``. Each code is an SMS. SMS works on a self-hosted installation with your own messaging provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * ``sign_in_scopes``: your own permissions. The ``description`` is what your user reads, and ``scope_hints`` adds the labels "Can't be undone", "Makes changes" and "Personal data". Every Poppy with sign-in also offers the platform permission ``voipbin:history`` ("Read your previous conversations with this company.") after yours.
 * ``sign_in_enabled``: the master switch. In a response it is ``true`` while any method is on. ``true`` alone turns phone sign-in on when both methods are off, and ``false`` turns both off.
 

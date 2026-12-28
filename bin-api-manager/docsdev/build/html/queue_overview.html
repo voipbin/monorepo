@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> High – Queues require coordinating agents, tags, flows, and calls. Set up agents and tags first.</p></li>
-<li><p><strong>Cost:</strong> No direct charge for queue operations. Underlying calls are chargeable per call minute.</p></li>
+<li><p><strong>Cost:</strong> No direct charge for queue operations. The calls in the queue are charged like any other call.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queues</span></code> creates the queue synchronously, but calls entering a queue via the <code class="docutils literal notranslate"><span class="pre">queue_join</span></code> flow action are processed asynchronously. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queues/{id}</span></code> to monitor queue state, or use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/queuecalls</span></code> to track individual call progress.</p></li>
 </ul>
 </div>

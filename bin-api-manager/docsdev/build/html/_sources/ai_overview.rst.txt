@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** High
-   * **Cost:** Chargeable (credit deduction per AI session based on LLM, TTS, and STT usage)
+   * **Cost:** No charge for the AI session. The call itself is charged like any other call: a virtual number call uses 1 token per minute. On a self-hosted installation, your LLM, TTS and STT providers charge you for their usage.
    * **Async:** Yes. AI sessions run asynchronously during calls. Monitor via ``GET https://api.voipbin.net/v1.0/calls/{id}`` or WebSocket events.
 
 VoIPBin's AI is a built-in AI agent that enables automated, intelligent voice interactions during live calls. The AI integrates with multiple LLM providers (OpenAI, Google Gemini, xAI Grok, Anthropic, Meta, DeepSeek, Qwen, and Mistral models), real-time speech processing, and tool functions to create dynamic, interactive voice experiences.
@@ -530,7 +530,7 @@ used for voice; the difference is the reference type the AIcall is bound to.
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable (LLM token usage; no TTS/STT cost in chat mode)
+   * **Cost:** No charge for the chat session. On a self-hosted installation, your LLM provider charges you for its usage.
    * **Async:** Yes. The flow advances past ``ai_talk`` immediately; the AI's
      reply is delivered asynchronously via the same channel as the inbound
      message.
@@ -830,8 +830,8 @@ Troubleshooting
     * **Fix:** Pick an ``id`` from ``GET /ai_models`` (see :ref:`AI Models <ai-models>`) and check the provider table in :ref:`Engine Models <ai-struct-ai-engine_model>`.
 
 * **402 Payment Required:**
-    * **Cause:** Insufficient account balance for AI session (LLM + TTS + STT costs).
-    * **Fix:** Check the balance via ``GET https://api.voipbin.net/v1.0/billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+    * **Cause:** The account has no tokens left to start the call.
+    * **Fix:** Check the balance via ``GET https://api.voipbin.net/v1.0/billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **404 Not Found:**
     * **Cause:** The ``ai_id`` does not exist or belongs to a different customer.

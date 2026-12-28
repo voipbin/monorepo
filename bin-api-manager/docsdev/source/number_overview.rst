@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low-Medium
-   * **Cost:** Chargeable for normal numbers (provider purchase fee). Virtual numbers (+899 prefix) are free but subject to tier-based limits. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+   * **Cost:** Virtual numbers (+899 prefix) are free, up to the limit of the plan. Your number provider or carrier charges you for normal numbers. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * **Async:** No. ``POST https://api.voipbin.net/v1.0/numbers`` returns immediately with status ``active`` for both virtual and normal numbers.
 
 VoIPBin's Number API enables you to provision, manage, and configure phone numbers for your communication applications. Numbers serve as the entry points for inbound calls and messages, and can be configured with custom flows for automated handling.
@@ -116,7 +116,7 @@ Provision numbers through a two-step process: search, then provision.
 
 .. note:: **AI Implementation Hint**
 
-   Normal number provisioning requires a real provider purchase and costs money. It is not possible on voipbin Cloud at the moment. For development and testing, use virtual numbers (``type=virtual``) which are free and instantly available. Search with ``GET https://api.voipbin.net/v1.0/available_numbers?type=virtual`` and provision with ``POST https://api.voipbin.net/v1.0/numbers`` using a ``+899`` prefixed number and ``"type": "virtual"`` in the body.
+   A normal number is ordered from a real number provider, which charges you for it. This is for a self-hosted installation with your own number provider. For development and testing, use virtual numbers (``type=virtual``) which are free and instantly available. Search with ``GET https://api.voipbin.net/v1.0/available_numbers?type=virtual`` and provision with ``POST https://api.voipbin.net/v1.0/numbers`` using a ``+899`` prefixed number and ``"type": "virtual"`` in the body.
 
 **Step 1: Search Available Numbers**
 
@@ -312,7 +312,7 @@ Virtual numbers are free to create but subject to tier-based limits. When the li
 
 Common Scenarios
 ----------------
-Scenarios 1, 2 and 4 need a normal number. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+Scenarios 1, 2 and 4 need a normal number. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 **Scenario 1: Customer Service Hotline**
 
@@ -444,7 +444,7 @@ Troubleshooting
    * - Number not available
      - Try different region or type; number may have been provisioned by another customer
    * - Provisioning failed
-     - A normal number needs a verified identity, and credit or the Unlimited plan. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For a virtual number, check the plan limit and the number format
+     - A normal number needs a configured number provider, a verified customer and a plan without limits. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For a virtual number, check the plan limit and the number format
 
 
 **Call/Message Issues**

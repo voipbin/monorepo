@@ -269,7 +269,7 @@ A conversation that sends SMS (a conversation of the SMS channel) can send files
     }
 
 * Without ``medias`` (missing or an empty list) the message is an SMS, exactly as before.
-* The limits, the owner check, the delivery behavior and the price are the same as for ``POST /messages``. See :ref:`Sending an MMS <message-overview-mms>`.
+* The limits, the owner check, and the delivery behavior are the same as for ``POST /messages``. See :ref:`Sending an MMS <message-overview-mms>`.
 * An item without a valid ``id`` is rejected with the reason ``MEDIA_ID_REQUIRED`` and nothing is sent. A file that is unknown, belongs to another account or was not uploaded with ``type=media`` is rejected with the reason returned by the message service (see the error table of :ref:`Sending an MMS <message-overview-mms>`).
 * A request that is rejected for a missing ``id`` creates no message. A file that the message service rejects leaves the message in the conversation with the status ``failed``; check the conversation messages before you retry.
 * Conversations of other channels (for example LINE) do not send attachments. They ignore ``medias`` and send the text only.

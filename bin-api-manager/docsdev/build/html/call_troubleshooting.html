@@ -753,11 +753,10 @@ Events you&#39;ll receive:
 <span class="o">-</span> <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Use</span> <span class="n">a</span> <span class="n">normal</span><span class="p">,</span> <span class="n">active</span> <span class="n">number</span> <span class="n">you</span> <span class="n">already</span> <span class="n">own</span><span class="o">.</span> <span class="n">Virtual</span> <span class="n">numbers</span>
+<span class="n">Use</span> <span class="n">a</span> <span class="n">normal</span><span class="p">,</span> <span class="n">active</span> <span class="n">number</span> <span class="n">of</span> <span class="n">your</span> <span class="n">own</span><span class="o">.</span> <span class="n">Virtual</span> <span class="n">numbers</span>
 <span class="n">cannot</span> <span class="n">be</span> <span class="n">used</span> <span class="k">as</span> <span class="n">the</span> <span class="n">source</span> <span class="k">for</span> <span class="n">outgoing</span> <span class="n">PSTN</span> <span class="n">calls</span><span class="o">.</span>
-<span class="n">voipbin</span> <span class="n">Cloud</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">sell</span> <span class="n">normal</span> <span class="n">numbers</span> <span class="n">at</span> <span class="n">the</span> <span class="n">moment</span><span class="o">.</span> <span class="n">On</span> <span class="n">a</span>
-<span class="bp">self</span><span class="o">-</span><span class="n">hosted</span> <span class="n">installation</span><span class="p">,</span> <span class="n">register</span> <span class="n">a</span> <span class="n">number</span> <span class="n">you</span> <span class="n">have</span> <span class="n">at</span> <span class="n">your</span>
-<span class="n">carrier</span><span class="p">:</span>
+<span class="n">On</span> <span class="n">a</span> <span class="bp">self</span><span class="o">-</span><span class="n">hosted</span> <span class="n">installation</span><span class="p">,</span> <span class="n">register</span> <span class="n">a</span> <span class="n">number</span> <span class="n">you</span> <span class="n">have</span> <span class="n">at</span>
+<span class="n">your</span> <span class="n">carrier</span><span class="p">:</span>
 <span class="n">docker</span> <span class="n">exec</span> <span class="n">voipbin</span><span class="o">-</span><span class="n">number</span><span class="o">-</span><span class="n">mgr</span> <span class="o">/</span><span class="n">app</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">number</span><span class="o">-</span><span class="n">control</span> <span class="n">number</span> <span class="n">register</span> \
   <span class="o">--</span><span class="n">customer</span><span class="o">-</span><span class="nb">id</span> <span class="o">&lt;</span><span class="n">customer</span><span class="o">-</span><span class="nb">id</span><span class="o">&gt;</span> <span class="o">--</span><span class="n">number</span> <span class="o">&lt;</span><span class="n">number</span> <span class="ow">in</span> <span class="n">E</span><span class="mf">.164</span><span class="o">&gt;</span>
 <span class="ow">or</span> <span class="n">buy</span> <span class="n">one</span> <span class="n">via</span> <span class="n">POST</span> <span class="o">/</span><span class="n">numbers</span> <span class="n">when</span> <span class="n">a</span> <span class="n">number</span> <span class="n">provider</span> <span class="ow">is</span> <span class="n">configured</span><span class="o">.</span>
@@ -778,16 +777,17 @@ Events you&#39;ll receive:
 
 <span class="n">Diagnostic</span><span class="p">:</span>
 <span class="n">GET</span> <span class="o">/</span><span class="n">billing_account</span>
-<span class="n">Check</span> <span class="n">balance_credit</span> <span class="p">(</span><span class="n">PSTN</span> <span class="n">calls</span><span class="p">)</span> <span class="ow">and</span> <span class="n">balance_token</span> <span class="p">(</span><span class="n">virtual</span>
-<span class="n">number</span> <span class="n">calls</span><span class="p">)</span><span class="o">.</span>
+<span class="n">Check</span> <span class="n">balance_token</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Tokens</span> <span class="n">are</span> <span class="n">refilled</span> <span class="n">every</span> <span class="n">month</span> <span class="p">(</span><span class="n">tm_next_topup</span><span class="p">)</span><span class="o">.</span> <span class="n">voipbin</span> <span class="n">Cloud</span>
-<span class="n">does</span> <span class="ow">not</span> <span class="n">sell</span> <span class="n">credit</span> <span class="n">at</span> <span class="n">the</span> <span class="n">moment</span><span class="o">.</span> <span class="n">On</span> <span class="n">a</span> <span class="bp">self</span><span class="o">-</span><span class="n">hosted</span>
-<span class="n">installation</span><span class="p">,</span> <span class="n">the</span> <span class="n">operator</span> <span class="n">can</span> <span class="n">add</span> <span class="n">balance</span> <span class="ow">or</span> <span class="n">change</span> <span class="n">the</span> <span class="n">plan</span><span class="o">.</span>
+<span class="n">Virtual</span> <span class="n">number</span> <span class="n">calls</span> <span class="ow">and</span> <span class="n">calls</span> <span class="n">to</span> <span class="n">extensions</span> <span class="n">work</span> <span class="n">again</span> <span class="n">after</span>
+<span class="n">the</span> <span class="n">monthly</span> <span class="n">token</span> <span class="n">refill</span> <span class="p">(</span><span class="n">tm_next_topup</span><span class="p">)</span><span class="o">.</span> <span class="n">PSTN</span> <span class="n">calls</span> <span class="n">do</span> <span class="ow">not</span> <span class="n">use</span>
+<span class="n">tokens</span><span class="p">:</span> <span class="n">run</span> <span class="n">VoIPBin</span> <span class="n">on</span> <span class="n">your</span> <span class="n">own</span> <span class="n">server</span> <span class="k">for</span> <span class="n">them</span><span class="o">.</span> <span class="n">On</span> <span class="n">a</span>
+<span class="bp">self</span><span class="o">-</span><span class="n">hosted</span> <span class="n">installation</span><span class="p">,</span> <span class="n">the</span> <span class="n">operator</span> <span class="n">changes</span> <span class="n">the</span> <span class="n">plan</span> <span class="n">of</span> <span class="n">the</span>
+<span class="n">customer</span><span class="o">.</span>
 </pre></div>
 </div>
-<p>See <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without credit.</p>
+<p>See <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>.</p>
 <p><strong>Cause 4: Carrier Rejection</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
 <span class="n">Destination</span> <span class="n">carrier</span> <span class="n">rejected</span> <span class="n">the</span> <span class="n">call</span><span class="o">.</span>
@@ -855,8 +855,7 @@ Events you&#39;ll receive:
 <span class="n">Verify</span> <span class="n">the</span> <span class="n">source</span> <span class="n">number</span> <span class="n">appears</span> <span class="k">with</span> <span class="n">status</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Use</span> <span class="n">a</span> <span class="n">number</span> <span class="n">you</span> <span class="n">already</span> <span class="n">own</span><span class="o">.</span> <span class="n">voipbin</span> <span class="n">Cloud</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">sell</span>
-<span class="n">normal</span> <span class="n">numbers</span> <span class="n">at</span> <span class="n">the</span> <span class="n">moment</span><span class="o">.</span> <span class="n">On</span> <span class="n">a</span> <span class="bp">self</span><span class="o">-</span><span class="n">hosted</span> <span class="n">installation</span><span class="p">,</span>
+<span class="n">Use</span> <span class="n">a</span> <span class="n">number</span> <span class="n">of</span> <span class="n">your</span> <span class="n">own</span><span class="o">.</span> <span class="n">On</span> <span class="n">a</span> <span class="bp">self</span><span class="o">-</span><span class="n">hosted</span> <span class="n">installation</span><span class="p">,</span>
 <span class="n">register</span> <span class="n">the</span> <span class="n">number</span> <span class="n">of</span> <span class="n">your</span> <span class="n">carrier</span> <span class="p">(</span><span class="n">see</span> <span class="n">Cause</span> <span class="mi">2</span> <span class="n">of</span> <span class="n">the</span>
 <span class="n">previous</span> <span class="n">section</span><span class="p">)</span><span class="o">.</span>
 </pre></div>

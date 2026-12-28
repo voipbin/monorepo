@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> High</p></li>
-<li><p><strong>Cost:</strong> Chargeable (credit deduction per AI session based on LLM, TTS, and STT usage)</p></li>
+<li><p><strong>Cost:</strong> No charge for the AI session. The call itself is charged like any other call: a virtual number call uses 1 token per minute. On a self-hosted installation, your LLM, TTS and STT providers charge you for their usage.</p></li>
 <li><p><strong>Async:</strong> Yes. AI sessions run asynchronously during calls. Monitor via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> or WebSocket events.</p></li>
 </ul>
 </div>
@@ -1243,7 +1243,7 @@ used for voice; the difference is the reference type the AIcall is bound to.</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Chargeable (LLM token usage; no TTS/STT cost in chat mode)</p></li>
+<li><p><strong>Cost:</strong> No charge for the chat session. On a self-hosted installation, your LLM provider charges you for its usage.</p></li>
 <li><p><strong>Async:</strong> Yes. The flow advances past <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> immediately; the AI’s
 reply is delivered asynchronously via the same channel as the inbound
 message.</p></li>
@@ -1588,8 +1588,8 @@ fault.</p></li>
 </li>
 <li><dl class="simple">
 <dt><strong>402 Payment Required:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Insufficient account balance for AI session (LLM + TTS + STT costs).</p></li>
-<li><p><strong>Fix:</strong> Check the balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/billing_account</span></code>. voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></li>
+<li><p><strong>Cause:</strong> The account has no tokens left to start the call.</p></li>
+<li><p><strong>Fix:</strong> Check the balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/billing_account</span></code>. Virtual number calls and calls to extensions work again after the monthly token refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 </dd>
 </dl>

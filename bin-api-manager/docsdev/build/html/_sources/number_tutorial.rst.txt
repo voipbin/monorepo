@@ -277,7 +277,7 @@ Create number
 
 .. note:: **AI Implementation Hint**
 
-   ``POST /numbers`` with a normal (non-virtual) number triggers a real provider purchase that costs money. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For development and testing, use virtual numbers (``+899`` prefix, ``"type": "virtual"``) instead. Virtual numbers are free and do not require provider involvement.
+   ``POST /numbers`` with a normal (non-virtual) number orders the number from a real number provider, which charges you for it. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For development and testing, use virtual numbers (``+899`` prefix, ``"type": "virtual"``) instead. Virtual numbers are free and do not require provider involvement.
 
 Example
 

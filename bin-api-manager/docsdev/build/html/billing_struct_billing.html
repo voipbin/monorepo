@@ -707,11 +707,11 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">usage_duration</span></code> (integer): The usage duration in seconds (for time-based billing such as calls).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">billable_units</span></code> (integer): The number of billable units consumed.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">rate_token_per_unit</span></code> (integer): The token rate charged per billing unit.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">rate_credit_per_unit</span></code> (integer): The credit rate charged per billing unit.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">amount_token</span></code> (integer): The total token amount charged for this billing event.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">amount_credit</span></code> (integer): The total credit amount charged for this billing event.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">balance_token_snapshot</span></code> (integer): The account’s token balance at the time of this billing event.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">balance_credit_snapshot</span></code> (integer): The account’s credit balance at the time of this billing event.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">rate_credit_per_unit</span></code> (integer): The credit rate per billing unit, in micros.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">amount_token</span></code> (integer): The token change of this billing event. Negative for usage, positive for the monthly refill.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">amount_credit</span></code> (integer): The credit change of this billing event, in micros.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">balance_token_snapshot</span></code> (integer): The token balance after this billing event.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">balance_credit_snapshot</span></code> (integer): The credit balance after this billing event, in micros.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">idempotency_key</span></code> (UUID): A unique key ensuring this billing event is not duplicated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_billing_start</span></code> (string, ISO 8601): Timestamp when the billable activity started.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_billing_end</span></code> (string, ISO 8601): Timestamp when the billable activity ended.</p></li>
@@ -740,7 +740,7 @@
 <td><p>A charge for resource usage (calls, SMS, numbers, etc.)</p></td>
 </tr>
 <tr class="row-odd"><td><p>top_up</p></td>
-<td><p>A credit top-up to the billing account</p></td>
+<td><p>The monthly token refill</p></td>
 </tr>
 <tr class="row-even"><td><p>adjustment</p></td>
 <td><p>A manual balance adjustment</p></td>
@@ -806,10 +806,10 @@
 <td><p>An email message</p></td>
 </tr>
 <tr class="row-odd"><td><p>number</p></td>
-<td><p>A phone number purchase</p></td>
+<td><p>A normal phone number</p></td>
 </tr>
 <tr class="row-even"><td><p>number_renew</p></td>
-<td><p>A phone number renewal</p></td>
+<td><p>The renewal of a normal phone number</p></td>
 </tr>
 <tr class="row-odd"><td><p>speaking</p></td>
 <td><p>A speaking session</p></td>
@@ -818,25 +818,25 @@
 <td><p>A recording session</p></td>
 </tr>
 <tr class="row-odd"><td><p>credit_free_tier</p></td>
-<td><p>A free-tier credit allocation</p></td>
+<td><p>A balance adjustment</p></td>
 </tr>
 <tr class="row-even"><td><p>monthly_allowance</p></td>
-<td><p>A monthly credit allowance</p></td>
+<td><p>The monthly token refill</p></td>
 </tr>
 <tr class="row-odd"><td><p>credit_adjustment</p></td>
-<td><p>A manual credit balance adjustment</p></td>
+<td><p>A manual balance adjustment</p></td>
 </tr>
 <tr class="row-even"><td><p>token_adjustment</p></td>
 <td><p>A manual token balance adjustment</p></td>
 </tr>
 <tr class="row-odd"><td><p>paddle_credit_purchase</p></td>
-<td><p>A credit purchase via Paddle payment</p></td>
+<td><p>A payment record</p></td>
 </tr>
 <tr class="row-even"><td><p>paddle_subscription</p></td>
-<td><p>A Paddle subscription charge</p></td>
+<td><p>A payment record</p></td>
 </tr>
 <tr class="row-odd"><td><p>paddle_refund</p></td>
-<td><p>A Paddle payment refund</p></td>
+<td><p>A refund record</p></td>
 </tr>
 </tbody>
 </table>
@@ -878,10 +878,10 @@
 <td><p>Email message</p></td>
 </tr>
 <tr class="row-even"><td><p>number</p></td>
-<td><p>Phone number purchase</p></td>
+<td><p>Normal phone number</p></td>
 </tr>
 <tr class="row-odd"><td><p>number_renew</p></td>
-<td><p>Phone number renewal</p></td>
+<td><p>Renewal of a normal phone number</p></td>
 </tr>
 <tr class="row-even"><td><p>tts</p></td>
 <td><p>Text-to-speech usage</p></td>
@@ -899,24 +899,24 @@
     <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;a1b2c3d4-e5f6-7890-abcd-ef1234567890&quot;</span><span class="p">,</span>
     <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;account_id&quot;</span><span class="p">:</span> <span class="s2">&quot;b2c3d4e5-f6a7-8901-bcde-f12345678901&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;transaction_type&quot;</span><span class="p">:</span> <span class="s2">&quot;usage&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;finished&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;transaction_type&quot;</span><span class="p">:</span> <span class="s2">&quot;top_up&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;status&quot;</span><span class="p">:</span> <span class="s2">&quot;end&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;reference_type&quot;</span><span class="p">:</span> <span class="s2">&quot;monthly_allowance&quot;</span><span class="p">,</span>
     <span class="s2">&quot;reference_id&quot;</span><span class="p">:</span> <span class="s2">&quot;c3d4e5f6-a7b8-9012-cdef-123456789012&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;cost_type&quot;</span><span class="p">:</span> <span class="s2">&quot;call_pstn_outgoing&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;usage_duration&quot;</span><span class="p">:</span> <span class="mi">120</span><span class="p">,</span>
-    <span class="s2">&quot;billable_units&quot;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span>
+    <span class="s2">&quot;cost_type&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;usage_duration&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;billable_units&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
     <span class="s2">&quot;rate_token_per_unit&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="s2">&quot;rate_credit_per_unit&quot;</span><span class="p">:</span> <span class="mi">200</span><span class="p">,</span>
-    <span class="s2">&quot;amount_token&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-    <span class="s2">&quot;amount_credit&quot;</span><span class="p">:</span> <span class="mi">400</span><span class="p">,</span>
-    <span class="s2">&quot;balance_token_snapshot&quot;</span><span class="p">:</span> <span class="mi">10000</span><span class="p">,</span>
-    <span class="s2">&quot;balance_credit_snapshot&quot;</span><span class="p">:</span> <span class="mi">9600</span><span class="p">,</span>
+    <span class="s2">&quot;rate_credit_per_unit&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;amount_token&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+    <span class="s2">&quot;amount_credit&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+    <span class="s2">&quot;balance_token_snapshot&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>
+    <span class="s2">&quot;balance_credit_snapshot&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
     <span class="s2">&quot;idempotency_key&quot;</span><span class="p">:</span> <span class="s2">&quot;d4e5f6a7-b8c9-0123-defa-234567890123&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_billing_start&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:00:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_billing_end&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:02:00.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:02:01.000000Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T10:02:01.000000Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_billing_start&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T00:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_billing_end&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T00:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-03-01T00:00:00Z&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
 <span class="p">}</span>
 </pre></div>

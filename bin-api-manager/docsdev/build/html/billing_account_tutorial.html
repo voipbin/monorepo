@@ -669,21 +669,14 @@
 <span id="billing-account-tutorial"></span><h1>Tutorial<a class="headerlink" href="#tutorial" title="Link to this heading">¶</a></h1>
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
-<p>Before managing billing accounts, you need:</p>
+<p>Before using the billing account, you need:</p>
 <ul class="simple">
 <li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The admin endpoints under <code class="docutils literal notranslate"><span class="pre">/billing_accounts</span></code> (plural) need a project super admin token; an access key does not work for them.</p></li>
 <li><p>(For customer admin users) No billing account ID is needed. The <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/billing_account</span></code> endpoint (singular, no ID) auto-resolves the billing account from your authenticated session.</p></li>
 <li><p>(For project super admins only) The billing account ID (UUID) is needed for admin endpoints like <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/billing_accounts/{id}</span></code> (plural, with ID).</p></li>
-<li><p>(For adding balance) Project super admin permissions are required.</p></li>
 </ul>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> field is in micros (int64), not dollars. To convert: divide by 1,000,000 for USD (e.g., <code class="docutils literal notranslate"><span class="pre">69772630</span></code> micros = $69.77). The <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> field is a plain integer representing remaining tokens. When estimating costs, multiply the per-unit rate in micros by billable units. Call durations are ceiling-rounded to the next whole minute for billing purposes (e.g., a 2 minute 15 second call is billed as 3 minutes).</p>
-</div>
 <section id="check-account-balance">
 <h3>Check Account Balance<a class="headerlink" href="#check-account-balance" title="Link to this heading">¶</a></h3>
-<p>Check your billing account balance before initiating calls or sending messages to ensure sufficient funds.</p>
 <p><strong>Get Billing Account:</strong></p>
 <p>The <code class="docutils literal notranslate"><span class="pre">/billing_account</span></code> endpoint (singular, no ID) auto-resolves the billing account from your authenticated session.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/billing_account?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
@@ -695,9 +688,9 @@
     &quot;detail&quot;: &quot;Main billing account&quot;,
     &quot;plan_type&quot;: &quot;free&quot;,
     &quot;plan_status&quot;: &quot;active&quot;,
-    &quot;balance_credit&quot;: 69772630,
+    &quot;balance_credit&quot;: 0,
     &quot;balance_token&quot;: 70,
-    &quot;payment_type&quot;: &quot;&quot;,
+    &quot;payment_type&quot;: &quot;prepaid&quot;,
     &quot;payment_method&quot;: &quot;&quot;,
     &quot;tm_last_topup&quot;: &quot;2024-01-01T00:00:00Z&quot;,
     &quot;tm_next_topup&quot;: &quot;2024-02-01T00:00:00Z&quot;,
@@ -707,7 +700,7 @@
 }
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> field is in micros (69772630 = $69.77). The <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> field is the current token count. The <code class="docutils literal notranslate"><span class="pre">plan_status</span></code> field indicates whether the subscription is <code class="docutils literal notranslate"><span class="pre">active</span></code> or <code class="docutils literal notranslate"><span class="pre">canceling</span></code>.</p>
+<p><code class="docutils literal notranslate"><span class="pre">balance_token</span></code> is the number of tokens left. <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> is the time of the next monthly refill.</p>
 <p><strong>List All Billing Accounts (Project Admin Only):</strong></p>
 <p>This endpoint uses the admin-only <code class="docutils literal notranslate"><span class="pre">/billing_accounts</span></code> (plural) path and requires project super admin permissions.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/billing_accounts?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
@@ -721,9 +714,9 @@
             &quot;detail&quot;: &quot;Main billing account&quot;,
             &quot;plan_type&quot;: &quot;free&quot;,
             &quot;plan_status&quot;: &quot;active&quot;,
-            &quot;balance_credit&quot;: 69772630,
+            &quot;balance_credit&quot;: 0,
             &quot;balance_token&quot;: 70,
-            &quot;payment_type&quot;: &quot;&quot;,
+            &quot;payment_type&quot;: &quot;prepaid&quot;,
             &quot;payment_method&quot;: &quot;&quot;,
             &quot;tm_last_topup&quot;: &quot;2024-01-01T00:00:00Z&quot;,
             &quot;tm_next_topup&quot;: &quot;2024-02-01T00:00:00Z&quot;,
@@ -758,63 +751,17 @@
     &quot;detail&quot;: &quot;Main billing account for production services&quot;,
     &quot;plan_type&quot;: &quot;free&quot;,
     &quot;plan_status&quot;: &quot;active&quot;,
-    &quot;balance_credit&quot;: 69772630,
+    &quot;balance_credit&quot;: 0,
     &quot;balance_token&quot;: 70,
-    &quot;payment_type&quot;: &quot;&quot;,
+    &quot;payment_type&quot;: &quot;prepaid&quot;,
     &quot;payment_method&quot;: &quot;&quot;,
     &quot;tm_last_topup&quot;: &quot;2024-01-01T00:00:00Z&quot;,
     &quot;tm_next_topup&quot;: &quot;2024-02-01T00:00:00Z&quot;,
     &quot;tm_create&quot;: &quot;2024-01-01T00:00:00Z&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-15T10:35:00Z&quot;,
+    &quot;tm_update&quot;: &quot;2024-01-15T10:30:00Z&quot;,
     &quot;tm_delete&quot;: null
 }
 </pre></div>
-</div>
-</section>
-<section id="update-billing-account-payment-info">
-<h3>Update Billing Account Payment Info<a class="headerlink" href="#update-billing-account-payment-info" title="Link to this heading">¶</a></h3>
-<p>Update the payment type and method recorded for your billing account. Requires <code class="docutils literal notranslate"><span class="pre">CustomerAdmin</span></code> permission.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/billing_account/payment_info?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data-raw &#39;{
-        &quot;payment_type&quot;: &quot;prepaid&quot;,
-        &quot;payment_method&quot;: &quot;credit card&quot;
-    }&#39;
-
-{
-    &quot;id&quot;: &quot;62918cd8-0cd7-11ee-8571-b738bed3a5c4&quot;,
-    &quot;customer_id&quot;: &quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;,
-    &quot;name&quot;: &quot;Primary Account&quot;,
-    &quot;detail&quot;: &quot;Main billing account&quot;,
-    &quot;plan_type&quot;: &quot;free&quot;,
-    &quot;plan_status&quot;: &quot;active&quot;,
-    &quot;balance_credit&quot;: 69772630,
-    &quot;balance_token&quot;: 70,
-    &quot;payment_type&quot;: &quot;prepaid&quot;,
-    &quot;payment_method&quot;: &quot;credit card&quot;,
-    &quot;tm_last_topup&quot;: &quot;2024-01-01T00:00:00Z&quot;,
-    &quot;tm_next_topup&quot;: &quot;2024-02-01T00:00:00Z&quot;,
-    &quot;tm_create&quot;: &quot;2024-01-01T00:00:00Z&quot;,
-    &quot;tm_update&quot;: &quot;2024-01-15T10:36:00Z&quot;,
-    &quot;tm_delete&quot;: null
-}
-</pre></div>
-</div>
-</section>
-<section id="create-a-paddle-customer-portal-session">
-<h3>Create a Paddle Customer Portal Session<a class="headerlink" href="#create-a-paddle-customer-portal-session" title="Link to this heading">¶</a></h3>
-<p>Generate a Paddle Customer Portal URL so the customer can manage their own subscription (update card, view invoices, cancel plan). Requires <code class="docutils literal notranslate"><span class="pre">CustomerAdmin</span></code> permission and an active Paddle subscription already linked to the billing account.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/billing_account/paddle_portal_session?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
-
-{
-    &quot;url&quot;: &quot;https://customer-portal.paddle.com/cpl_session_abc123&quot;
-}
-</pre></div>
-</div>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>The returned Paddle portal URL is valid for a limited time only. Redirect the user to it immediately rather than storing it for later use.</p>
 </div>
 </section>
 <section id="admin-get-and-update-a-specific-billing-account">
@@ -831,336 +778,68 @@
     }&#39;
 </pre></div>
 </div>
-<p>Admins can also update another customer’s payment info via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/billing_accounts/{id}/payment_info</span></code> with the same <code class="docutils literal notranslate"><span class="pre">payment_type</span></code>/<code class="docutils literal notranslate"><span class="pre">payment_method</span></code> body shown above.</p>
 </section>
-<section id="understanding-service-rates">
-<h3>Understanding Service Rates<a class="headerlink" href="#understanding-service-rates" title="Link to this heading">¶</a></h3>
-<p>VoIPBin uses a hybrid billing model: token-eligible services (VN calls, TTS) consume tokens first, then overflow to credits. Credit-only services (PSTN calls, SMS, email, numbers) always charge the credit balance directly. All calls are billed per minute with ceiling rounding.</p>
-<p>For the complete rate table, see <a class="reference internal" href="billing_account_overview.html#billing-account-rate-structure"><span class="std std-ref">Rate Structure</span></a>.</p>
-<p><strong>Calculate VN Call Cost (with tokens):</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span># Example: 5 minute VN call with tokens available
-Duration: 5 minutes
-Token cost: 5 x 1 = 5 tokens
-Credit cost: $0.00 (covered by tokens)
-</pre></div>
-</div>
-<p><strong>Calculate VN Call Cost (tokens exhausted):</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span># Example: 5 minute VN call with no tokens remaining
-Duration: 5 minutes
-Credit cost: 5 x $0.001 = $0.005
-</pre></div>
-</div>
-<p><strong>Calculate PSTN Call Cost:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span># Example: 2 minute 30 second PSTN outgoing call
-Duration: 2 min 30 sec -&gt; 3 minutes (ceiling-rounded)
-Credit cost: 3 x $0.01 = $0.03
-</pre></div>
-</div>
-<p><strong>Calculate SMS Cost:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span># Example: 10 messages (SMS is always credit-only)
-Credit cost: 10 x $0.01 = $0.10
-</pre></div>
-</div>
-</section>
-<section id="check-balance-before-call">
-<h3>Check Balance Before Call<a class="headerlink" href="#check-balance-before-call" title="Link to this heading">¶</a></h3>
-<p>Programmatically verify balance before initiating calls to ensure successful completion.</p>
+<section id="check-tokens-before-a-call">
+<h3>Check Tokens Before a Call<a class="headerlink" href="#check-tokens-before-a-call" title="Link to this heading">¶</a></h3>
+<p>A virtual number call uses 1 token per minute, rounded up. For all rates, see <a class="reference internal" href="billing_account_overview.html#billing-account-rate-structure"><span class="std std-ref">Rate Structure</span></a>.</p>
 <p><strong>Python Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">requests</span>
-<span class="kn">import</span> <span class="nn">math</span>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="kn">import</span> <span class="nn">math</span>
+<span class="kn">import</span> <span class="nn">requests</span>
 
-<span class="k">def</span> <span class="nf">check_balance_and_call</span><span class="p">(</span><span class="n">call_duration_minutes</span><span class="p">,</span> <span class="n">call_type</span><span class="o">=</span><span class="s2">&quot;vn&quot;</span><span class="p">):</span>
-    <span class="n">base_url</span> <span class="o">=</span> <span class="s2">&quot;https://api.voipbin.net/v1.0&quot;</span>
-    <span class="n">params</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;token&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;YOUR_AUTH_TOKEN&gt;&quot;</span><span class="p">}</span>
-
-    <span class="c1"># Get billing account (auto-resolved from authenticated session)</span>
+<span class="k">def</span> <span class="nf">has_tokens_for</span><span class="p">(</span><span class="n">minutes</span><span class="p">):</span>
     <span class="n">account</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">get</span><span class="p">(</span>
-        <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">base_url</span><span class="si">}</span><span class="s2">/billing_account&quot;</span><span class="p">,</span>
-        <span class="n">params</span><span class="o">=</span><span class="n">params</span>
+        <span class="s2">&quot;https://api.voipbin.net/v1.0/billing_account&quot;</span><span class="p">,</span>
+        <span class="n">params</span><span class="o">=</span><span class="p">{</span><span class="s2">&quot;token&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;YOUR_AUTH_TOKEN&gt;&quot;</span><span class="p">},</span>
     <span class="p">)</span><span class="o">.</span><span class="n">json</span><span class="p">()</span>
 
-    <span class="n">balance_credit</span> <span class="o">=</span> <span class="n">account</span><span class="p">[</span><span class="s1">&#39;balance_credit&#39;</span><span class="p">]</span>  <span class="c1"># int64 micros</span>
-    <span class="n">balance_token</span> <span class="o">=</span> <span class="n">account</span><span class="p">[</span><span class="s1">&#39;balance_token&#39;</span><span class="p">]</span>     <span class="c1"># int64 token count</span>
-    <span class="n">duration</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">call_duration_minutes</span><span class="p">)</span>  <span class="c1"># ceiling-rounded</span>
+    <span class="n">needed</span> <span class="o">=</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">minutes</span><span class="p">)</span>  <span class="c1"># 1 token per minute, rounded up</span>
+    <span class="n">left</span> <span class="o">=</span> <span class="n">account</span><span class="p">[</span><span class="s2">&quot;balance_token&quot;</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;needed: </span><span class="si">{</span><span class="n">needed</span><span class="si">}</span><span class="s2">, left: </span><span class="si">{</span><span class="n">left</span><span class="si">}</span><span class="s2">, next refill: </span><span class="si">{</span><span class="n">account</span><span class="p">[</span><span class="s1">&#39;tm_next_topup&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">left</span> <span class="o">&gt;=</span> <span class="n">needed</span>
 
-    <span class="k">if</span> <span class="n">call_type</span> <span class="o">==</span> <span class="s2">&quot;vn&quot;</span><span class="p">:</span>
-        <span class="c1"># VN call: check tokens first, then credit for overflow</span>
-        <span class="n">tokens_needed</span> <span class="o">=</span> <span class="n">duration</span> <span class="o">*</span> <span class="mi">1</span>  <span class="c1"># 1 token per minute</span>
-        <span class="k">if</span> <span class="n">balance_token</span> <span class="o">&gt;=</span> <span class="n">tokens_needed</span><span class="p">:</span>
-            <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VN call covered by tokens: </span><span class="si">{</span><span class="n">tokens_needed</span><span class="si">}</span><span class="s2"> tokens&quot;</span><span class="p">)</span>
-            <span class="k">return</span> <span class="kc">True</span>
-        <span class="c1"># Tokens insufficient — estimate credit overflow</span>
-        <span class="n">overflow_minutes</span> <span class="o">=</span> <span class="n">duration</span> <span class="o">-</span> <span class="n">balance_token</span>
-        <span class="n">estimated_cost_micros</span> <span class="o">=</span> <span class="n">overflow_minutes</span> <span class="o">*</span> <span class="mi">1000</span>  <span class="c1"># 1,000 micros/min</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;VN call overflow: </span><span class="si">{</span><span class="n">overflow_minutes</span><span class="si">}</span><span class="s2"> min x 1,000 = </span><span class="si">{</span><span class="n">estimated_cost_micros</span><span class="si">}</span><span class="s2"> micros&quot;</span><span class="p">)</span>
-        <span class="n">can_proceed</span> <span class="o">=</span> <span class="n">balance_credit</span> <span class="o">&gt;=</span> <span class="n">estimated_cost_micros</span>
-
-    <span class="k">elif</span> <span class="n">call_type</span> <span class="o">==</span> <span class="s2">&quot;pstn&quot;</span><span class="p">:</span>
-        <span class="c1"># PSTN call: always credit</span>
-        <span class="n">estimated_cost_micros</span> <span class="o">=</span> <span class="n">duration</span> <span class="o">*</span> <span class="mi">10000</span>  <span class="c1"># 10,000 micros/min</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;PSTN call cost: </span><span class="si">{</span><span class="n">duration</span><span class="si">}</span><span class="s2"> min x 10,000 = </span><span class="si">{</span><span class="n">estimated_cost_micros</span><span class="si">}</span><span class="s2"> micros&quot;</span><span class="p">)</span>
-        <span class="n">can_proceed</span> <span class="o">=</span> <span class="n">balance_credit</span> <span class="o">&gt;=</span> <span class="n">estimated_cost_micros</span>
-
-    <span class="k">if</span> <span class="ow">not</span> <span class="n">can_proceed</span><span class="p">:</span>
-        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Insufficient credit: </span><span class="si">{</span><span class="n">balance_credit</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">balance_credit</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-        <span class="k">return</span> <span class="kc">False</span>
-
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Balance OK: </span><span class="si">{</span><span class="n">balance_credit</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">balance_credit</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-    <span class="k">return</span> <span class="kc">True</span>
-
-<span class="c1"># Check for a 10 minute VN call</span>
-<span class="n">check_balance_and_call</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="s2">&quot;vn&quot;</span><span class="p">)</span>
-
-<span class="c1"># Check for a 5 minute PSTN call</span>
-<span class="n">check_balance_and_call</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">&quot;pstn&quot;</span><span class="p">)</span>
+<span class="n">has_tokens_for</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
 </pre></div>
 </div>
 <p><strong>Node.js Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>const axios = require(&#39;axios&#39;);
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>async function hasTokensFor(minutes) {
+    const url = &#39;https://api.voipbin.net/v1.0/billing_account?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;;
+    const account = await (await fetch(url)).json();
 
-async function checkBalanceAndCall(callDurationMinutes, callType = &#39;vn&#39;) {
-    try {
-        const baseUrl = &#39;https://api.voipbin.net/v1.0&#39;;
-        const params = { token: &#39;&lt;YOUR_AUTH_TOKEN&gt;&#39; };
-
-        // Get billing account (auto-resolved from authenticated session)
-        const accountResponse = await axios.get(
-            `${baseUrl}/billing_account`,
-            { params }
-        );
-        const account = accountResponse.data;
-
-        const balanceCredit = account.balance_credit;  // int64 micros
-        const balanceToken = account.balance_token;     // int64 token count
-        const duration = Math.ceil(callDurationMinutes);  // ceiling-rounded
-
-        let canProceed = false;
-
-        if (callType === &#39;vn&#39;) {
-            // VN call: check tokens first, then credit for overflow
-            const tokensNeeded = duration * 1;  // 1 token per minute
-            if (balanceToken &gt;= tokensNeeded) {
-                console.log(`VN call covered by tokens: ${tokensNeeded} tokens`);
-                return true;
-            }
-            const overflowMinutes = duration - balanceToken;
-            const estimatedCostMicros = overflowMinutes * 1000;  // 1,000 micros/min
-            console.log(`VN call overflow: ${overflowMinutes} min x 1,000 = ${estimatedCostMicros} micros`);
-            canProceed = balanceCredit &gt;= estimatedCostMicros;
-        } else if (callType === &#39;pstn&#39;) {
-            // PSTN call: always credit
-            const estimatedCostMicros = duration * 10000;  // 10,000 micros/min
-            console.log(`PSTN call cost: ${duration} min x 10,000 = ${estimatedCostMicros} micros`);
-            canProceed = balanceCredit &gt;= estimatedCostMicros;
-        }
-
-        if (!canProceed) {
-            console.log(`Insufficient credit: ${balanceCredit} micros ($${(balanceCredit / 1000000).toFixed(2)})`);
-            return null;
-        }
-
-        console.log(`Balance OK: ${balanceCredit} micros ($${(balanceCredit / 1000000).toFixed(2)})`);
-        return true;
-
-    } catch (error) {
-        console.error(&#39;Error:&#39;, error.message);
-        return null;
-    }
+    const needed = Math.ceil(minutes);  // 1 token per minute, rounded up
+    console.log(`needed: ${needed}, left: ${account.balance_token}, next refill: ${account.tm_next_topup}`);
+    return account.balance_token &gt;= needed;
 }
 
-// Check for a 10 minute VN call
-checkBalanceAndCall(10, &#39;vn&#39;);
+hasTokensFor(10);
 </pre></div>
 </div>
 </section>
-<section id="monitor-balance-with-webhooks">
-<h3>Monitor Balance with Webhooks<a class="headerlink" href="#monitor-balance-with-webhooks" title="Link to this heading">¶</a></h3>
-<p>Set up webhooks to receive notifications when billing account state changes. You can implement client-side low balance alerts by checking the balance in the webhook payload.</p>
-<p><strong>Create Webhook for Billing Events:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/webhooks?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
-    --header &#39;Content-Type: application/json&#39; \
-    --data-raw &#39;{
-        &quot;name&quot;: &quot;Balance Monitoring Webhook&quot;,
-        &quot;uri&quot;: &quot;https://your-server.com/webhook/billing&quot;,
-        &quot;method&quot;: &quot;POST&quot;,
-        &quot;event_types&quot;: [
-            &quot;account_updated&quot;
-        ]
-    }&#39;
+<section id="review-the-billing-ledger">
+<h3>Review the Billing Ledger<a class="headerlink" href="#review-the-billing-ledger" title="Link to this heading">¶</a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request GET &#39;https://api.voipbin.net/v1.0/billings?token=&lt;YOUR_AUTH_TOKEN&gt;&amp;page_size=10&#39;
 </pre></div>
 </div>
-<p><strong>Webhook Payload Example:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">POST</span> <span class="n">https</span><span class="p">:</span><span class="o">//</span><span class="n">your</span><span class="o">-</span><span class="n">server</span><span class="o">.</span><span class="n">com</span><span class="o">/</span><span class="n">webhook</span><span class="o">/</span><span class="n">billing</span>
-
-<span class="p">{</span>
-    <span class="s2">&quot;event_type&quot;</span><span class="p">:</span> <span class="s2">&quot;account_updated&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;timestamp&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-15T10:30:00Z&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;data&quot;</span><span class="p">:</span> <span class="p">{</span>
-        <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;62918cd8-0cd7-11ee-8571-b738bed3a5c4&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Primary Account&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;plan_type&quot;</span><span class="p">:</span> <span class="s2">&quot;free&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;plan_status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-        <span class="s2">&quot;balance_credit&quot;</span><span class="p">:</span> <span class="mi">15500000</span><span class="p">,</span>
-        <span class="s2">&quot;balance_token&quot;</span><span class="p">:</span> <span class="mi">20</span>
-    <span class="p">}</span>
-<span class="p">}</span>
-</pre></div>
-</div>
-<p><strong>Process Webhook with Low Balance Alert:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Python Flask example</span>
-<span class="kn">from</span> <span class="nn">flask</span> <span class="kn">import</span> <span class="n">Flask</span><span class="p">,</span> <span class="n">request</span><span class="p">,</span> <span class="n">jsonify</span>
-
-<span class="n">app</span> <span class="o">=</span> <span class="n">Flask</span><span class="p">(</span><span class="vm">__name__</span><span class="p">)</span>
-
-<span class="n">LOW_BALANCE_THRESHOLD_MICROS</span> <span class="o">=</span> <span class="mi">20_000_000</span>  <span class="c1"># $20.00 in micros</span>
-
-<span class="nd">@app</span><span class="o">.</span><span class="n">route</span><span class="p">(</span><span class="s1">&#39;/webhook/billing&#39;</span><span class="p">,</span> <span class="n">methods</span><span class="o">=</span><span class="p">[</span><span class="s1">&#39;POST&#39;</span><span class="p">])</span>
-<span class="k">def</span> <span class="nf">billing_webhook</span><span class="p">():</span>
-    <span class="n">payload</span> <span class="o">=</span> <span class="n">request</span><span class="o">.</span><span class="n">get_json</span><span class="p">()</span>
-    <span class="n">event_type</span> <span class="o">=</span> <span class="n">payload</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s1">&#39;event_type&#39;</span><span class="p">)</span>
-
-    <span class="k">if</span> <span class="n">event_type</span> <span class="o">==</span> <span class="s1">&#39;account_updated&#39;</span><span class="p">:</span>
-        <span class="n">data</span> <span class="o">=</span> <span class="n">payload</span><span class="p">[</span><span class="s1">&#39;data&#39;</span><span class="p">]</span>
-        <span class="n">balance_credit</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;balance_credit&#39;</span><span class="p">]</span>  <span class="c1"># int64 micros</span>
-        <span class="n">balance_token</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;balance_token&#39;</span><span class="p">]</span>     <span class="c1"># int64 token count</span>
-        <span class="n">account_id</span> <span class="o">=</span> <span class="n">data</span><span class="p">[</span><span class="s1">&#39;id&#39;</span><span class="p">]</span>
-
-        <span class="c1"># Check if credit balance is low</span>
-        <span class="k">if</span> <span class="n">balance_credit</span> <span class="o">&lt;</span> <span class="n">LOW_BALANCE_THRESHOLD_MICROS</span><span class="p">:</span>
-            <span class="n">send_low_balance_alert</span><span class="p">(</span><span class="n">account_id</span><span class="p">,</span> <span class="n">balance_credit</span><span class="p">,</span> <span class="n">balance_token</span><span class="p">)</span>
-
-    <span class="k">return</span> <span class="n">jsonify</span><span class="p">({</span><span class="s1">&#39;status&#39;</span><span class="p">:</span> <span class="s1">&#39;received&#39;</span><span class="p">}),</span> <span class="mi">200</span>
-
-<span class="k">def</span> <span class="nf">send_low_balance_alert</span><span class="p">(</span><span class="n">account_id</span><span class="p">,</span> <span class="n">balance_credit</span><span class="p">,</span> <span class="n">balance_token</span><span class="p">):</span>
-    <span class="n">balance_usd</span> <span class="o">=</span> <span class="n">balance_credit</span> <span class="o">/</span> <span class="mi">1_000_000</span>
-    <span class="n">threshold_usd</span> <span class="o">=</span> <span class="n">LOW_BALANCE_THRESHOLD_MICROS</span> <span class="o">/</span> <span class="mi">1_000_000</span>
-    <span class="n">subject</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;Low Balance Alert: $</span><span class="si">{</span><span class="n">balance_usd</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&quot;</span>
-    <span class="n">body</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;&quot;&quot;</span>
-<span class="s2">    Your billing account credit balance is low.</span>
-
-<span class="s2">    Account ID: </span><span class="si">{</span><span class="n">account_id</span><span class="si">}</span>
-<span class="s2">    Current Credit Balance: $</span><span class="si">{</span><span class="n">balance_usd</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">balance_credit</span><span class="si">}</span><span class="s2"> micros)</span>
-<span class="s2">    Current Token Balance: </span><span class="si">{</span><span class="n">balance_token</span><span class="si">}</span>
-<span class="s2">    Threshold: $</span><span class="si">{</span><span class="n">threshold_usd</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span>
-
-<span class="s2">    Note: Token-eligible services (VN calls, TTS) will continue</span>
-<span class="s2">    working as long as monthly tokens are available. Credit balance</span>
-<span class="s2">    is needed for PSTN calls, SMS, email, number purchases, and</span>
-<span class="s2">    token overflow.</span>
-<span class="s2">    &quot;&quot;&quot;</span>
-    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Sending low balance alert: </span><span class="si">{</span><span class="n">subject</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-</section>
-<section id="common-use-cases">
-<h3>Common Use Cases<a class="headerlink" href="#common-use-cases" title="Link to this heading">¶</a></h3>
-<p><strong>Pre-Campaign Cost Estimation:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="k">def</span> <span class="nf">estimate_campaign_cost</span><span class="p">(</span><span class="n">pstn_calls</span><span class="p">,</span> <span class="n">pstn_avg_minutes</span><span class="p">,</span> <span class="n">sms_count</span><span class="p">):</span>
-<span class="w">    </span><span class="sd">&quot;&quot;&quot;Estimate campaign credit cost in micros (1 USD = 1,000,000 micros).&quot;&quot;&quot;</span>
-    <span class="kn">import</span> <span class="nn">math</span>
-
-    <span class="c1"># PSTN calls: always credit (10,000 micros/min outgoing)</span>
-    <span class="n">pstn_total_minutes</span> <span class="o">=</span> <span class="n">pstn_calls</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">pstn_avg_minutes</span><span class="p">)</span>
-    <span class="n">pstn_credit_micros</span> <span class="o">=</span> <span class="n">pstn_total_minutes</span> <span class="o">*</span> <span class="mi">10000</span>
-
-    <span class="c1"># SMS: always credit (10,000 micros/msg)</span>
-    <span class="n">sms_credit_micros</span> <span class="o">=</span> <span class="n">sms_count</span> <span class="o">*</span> <span class="mi">10000</span>
-
-    <span class="n">total_micros</span> <span class="o">=</span> <span class="n">pstn_credit_micros</span> <span class="o">+</span> <span class="n">sms_credit_micros</span>
-
-    <span class="k">return</span> <span class="p">{</span>
-        <span class="s1">&#39;pstn_credit_micros&#39;</span><span class="p">:</span> <span class="n">pstn_credit_micros</span><span class="p">,</span>
-        <span class="s1">&#39;sms_credit_micros&#39;</span><span class="p">:</span> <span class="n">sms_credit_micros</span><span class="p">,</span>
-        <span class="s1">&#39;total_credit_micros&#39;</span><span class="p">:</span> <span class="n">total_micros</span>
-    <span class="p">}</span>
-
-<span class="c1"># Example: mixed campaign</span>
-<span class="n">costs</span> <span class="o">=</span> <span class="n">estimate_campaign_cost</span><span class="p">(</span>
-    <span class="n">pstn_calls</span><span class="o">=</span><span class="mi">50</span><span class="p">,</span> <span class="n">pstn_avg_minutes</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-    <span class="n">sms_count</span><span class="o">=</span><span class="mi">200</span>
-<span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;PSTN credit: </span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;pstn_credit_micros&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;pstn_credit_micros&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;SMS credit: </span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;sms_credit_micros&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;sms_credit_micros&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Total credit needed: </span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;total_credit_micros&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> micros ($</span><span class="si">{</span><span class="n">costs</span><span class="p">[</span><span class="s1">&#39;total_credit_micros&#39;</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">1_000_000</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">)&quot;</span><span class="p">)</span>
-</pre></div>
-</div>
-</section>
-<section id="best-practices">
-<h3>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">¶</a></h3>
-<p><strong>1. Balance Verification:</strong></p>
-<ul class="simple">
-<li><p>Always check credit balance before high-cost operations</p></li>
-<li><p>For PSTN calls and number purchases: check credit balance directly</p></li>
-<li><p>Add a buffer (10-20%) to estimated credit costs for safety</p></li>
-</ul>
-<p><strong>2. Monitoring:</strong></p>
-<ul class="simple">
-<li><p>Set up webhooks for real-time balance updates</p></li>
-<li><p>Monitor credit balance during campaigns</p></li>
-<li><p>Generate regular cost reports for analysis</p></li>
-</ul>
-<p><strong>3. Cost Management:</strong></p>
-<ul class="simple">
-<li><p>Separate estimates into token-eligible and credit-only services</p></li>
-<li><p>Calculate worst-case costs assuming full token overflow</p></li>
-<li><p>Generate regular cost reports for analysis</p></li>
-</ul>
-<p><strong>4. Security:</strong></p>
-<ul class="simple">
-<li><p>Protect admin tokens used for balance operations</p></li>
-<li><p>Implement role-based access for balance management</p></li>
-<li><p>Audit balance changes regularly</p></li>
-</ul>
-</section>
-<section id="balance-management-workflow">
-<h3>Balance Management Workflow<a class="headerlink" href="#balance-management-workflow" title="Link to this heading">¶</a></h3>
-<p><strong>1. Initial Setup:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Check current balance (auto-resolved from authenticated session)</span>
-<span class="n">GET</span> <span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">billing_account</span>
-
-<span class="c1"># Set up webhook for balance monitoring</span>
-<span class="n">PUT</span> <span class="o">/</span><span class="n">v1</span><span class="mf">.0</span><span class="o">/</span><span class="n">customer</span>
-<span class="o">-&gt;</span> <span class="n">Set</span> <span class="n">webhook_method</span> <span class="ow">and</span> <span class="n">webhook_uri</span> <span class="n">to</span> <span class="n">receive</span> <span class="n">events</span>
-</pre></div>
-</div>
-<p><strong>2. Before Operations:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Determine service type</span>
-<span class="k">if</span> <span class="n">service_type</span> <span class="ow">in</span> <span class="p">[</span><span class="s1">&#39;pstn_call&#39;</span><span class="p">,</span> <span class="s1">&#39;number&#39;</span><span class="p">]:</span>
-    <span class="c1"># Always check credit balance</span>
-    <span class="n">check_credit_balance</span><span class="p">()</span>
-</pre></div>
-</div>
-<p><strong>3. During Operations:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Monitor via webhooks</span>
-<span class="o">-&gt;</span> <span class="n">Receive</span> <span class="n">balance</span> <span class="n">update</span> <span class="n">events</span>
-</pre></div>
-</div>
-<p><strong>4. After Operations:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="c1"># Review credit charges (in micros)</span>
-<span class="n">actual_credit_micros</span> <span class="o">=</span> <span class="n">initial_balance_credit</span> <span class="o">-</span> <span class="n">current_balance_credit</span>
-</pre></div>
-</div>
+<p><code class="docutils literal notranslate"><span class="pre">amount_token</span></code> is negative for usage and positive for the monthly refill. <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_id</span></code> name the call, the text-to-speech session or the recording that used the tokens. See <a class="reference internal" href="billing_struct_billing.html#billing-struct-billing"><span class="std std-ref">Billing struct</span></a> for an example entry.</p>
 </section>
 <section id="troubleshooting">
 <h3>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h3>
-<p><strong>Common Issues:</strong></p>
-<p><strong>Insufficient balance error:</strong></p>
 <ul class="simple">
-<li><p>Check credit balance: <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/v1.0/billing_account</span></code></p></li>
-<li><p>PSTN calls and number purchases require credit balance</p></li>
-<li><p>voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></li>
+<li><dl class="simple">
+<dt><strong>402 Payment Required</strong>, reason <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code>:</dt><dd><ul>
+<li><p><strong>Cause:</strong> The account has no tokens left to start a call, or its plan does not cover an MMS with media.</p></li>
+<li><p><strong>Fix:</strong> Virtual number calls and calls to extensions work again after the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). For PSTN calls, SMS, MMS and email, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer. See <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>.</p></li>
 </ul>
-<p><strong>Unexpected credit charges:</strong></p>
-<ul class="simple">
-<li><p>Verify call durations are ceiling-rounded to the next whole minute</p></li>
-<li><p>Review PSTN call history (always charged to credit)</p></li>
+</dd>
+</dl>
+</li>
+<li><dl class="simple">
+<dt><strong>More tokens used than expected:</strong></dt><dd><ul>
+<li><p><strong>Cause:</strong> Each call, text-to-speech session and recording is rounded up to the next whole minute.</p></li>
+<li><p><strong>Fix:</strong> Review the ledger with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billings</span></code>.</p></li>
 </ul>
-<p><strong>Permission denied when adding balance:</strong></p>
-<ul class="simple">
-<li><p>Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
-<li><p>Verify authentication token is valid</p></li>
-<li><p>Check user role in account settings</p></li>
+</dd>
+</dl>
+</li>
 </ul>
 <p>For more information about billing account management, see <a class="reference internal" href="billing_account_overview.html#billing-account-overview"><span class="std std-ref">Billing Account Overview</span></a>.</p>
 </section>
@@ -1229,15 +908,9 @@ checkBalanceAndCall(10, &#39;vn&#39;);
 <li><a class="reference internal" href="#prerequisites">Prerequisites</a><ul>
 <li><a class="reference internal" href="#check-account-balance">Check Account Balance</a></li>
 <li><a class="reference internal" href="#update-billing-account-basic-info">Update Billing Account Basic Info</a></li>
-<li><a class="reference internal" href="#update-billing-account-payment-info">Update Billing Account Payment Info</a></li>
-<li><a class="reference internal" href="#create-a-paddle-customer-portal-session">Create a Paddle Customer Portal Session</a></li>
 <li><a class="reference internal" href="#admin-get-and-update-a-specific-billing-account">Admin: Get and Update a Specific Billing Account</a></li>
-<li><a class="reference internal" href="#understanding-service-rates">Understanding Service Rates</a></li>
-<li><a class="reference internal" href="#check-balance-before-call">Check Balance Before Call</a></li>
-<li><a class="reference internal" href="#monitor-balance-with-webhooks">Monitor Balance with Webhooks</a></li>
-<li><a class="reference internal" href="#common-use-cases">Common Use Cases</a></li>
-<li><a class="reference internal" href="#best-practices">Best Practices</a></li>
-<li><a class="reference internal" href="#balance-management-workflow">Balance Management Workflow</a></li>
+<li><a class="reference internal" href="#check-tokens-before-a-call">Check Tokens Before a Call</a></li>
+<li><a class="reference internal" href="#review-the-billing-ledger">Review the Billing Ledger</a></li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>
 </ul>
 </li>

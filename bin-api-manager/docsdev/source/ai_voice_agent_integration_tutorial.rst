@@ -9,7 +9,7 @@ Prerequisites
 Before building a custom AI voice agent, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* A source phone number in E.164 format (e.g., ``+15551234567``). List your numbers via ``GET /numbers``. For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A source phone number in E.164 format (e.g., ``+15551234567``). List your numbers via ``GET /numbers``. For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number or extension (``{"type": "extension", "target_name": "<extension>"}``) to call.
 * A webhook URL or WebSocket connection to receive ``transcript_created`` events. Configure your webhook URL via ``PUT https://api.voipbin.net/v1.0/customer``.
 * An AI backend (LLM, RAG, or NLP system) that can receive text and return a response.

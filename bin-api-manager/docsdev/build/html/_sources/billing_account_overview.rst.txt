@@ -5,344 +5,155 @@ Overview
 
 .. note:: **AI Context**
 
-   * **Complexity:** Medium
-   * **Cost:** Free (reading billing data incurs no charges; adding balance is an admin-only operation)
-   * **Async:** No. All billing account operations are synchronous and return immediately. Balance changes from service usage (calls, SMS) happen asynchronously as services are consumed.
+   * **Complexity:** Low
+   * **Cost:** Free (reading billing data incurs no charges)
+   * **Async:** No. All billing account operations are synchronous and return immediately. The token balance changes asynchronously as services are used.
 
-VoIPBin's Billing Account API provides balance management, token tracking, and usage monitoring for your account. The billing system uses a State+Ledger architecture where the **account** holds the live state (current balance and tokens) and the **billings** table records every transaction as an immutable ledger entry with signed deltas and post-transaction snapshots.
+The Billing Account API shows the plan of your account, its token balance, and the billing ledger. The **account** holds the current balance. The **billings** are ledger entries: each one records a change of the balance and the balance after it.
 
 With the Billing Account API you can:
 
-- Check current credit balance and token balance
-- View billing history as a ledger of transactions
-- Add balance to an account (platform admin only)
-- View rate information for different service types
-- Monitor usage and charges
-- Track all transactions via the immutable billing ledger
+- Check the plan and the token balance
+- See when the tokens are refilled next
+- View the billing history as a ledger of transactions
 
 
 .. _billing-account-cloud-availability:
 
 Availability on voipbin Cloud
 -----------------------------
-voipbin Cloud is the hosted service at ``api.voipbin.net``. At the moment it does not sell credit or normal (real) phone numbers, and it takes no new requests for the Unlimited plan or any other paid plan. To use real phone calls, SMS, MMS or email now, run VoIPBin on your own server with your own carrier and providers (see :ref:`Installation <self-hosting-main>`). The API is the same. For questions about an existing Cloud account, write to support@voipbin.net.
+voipbin Cloud is the hosted service at ``api.voipbin.net``, for trying VoIPBin. It comes with the Free plan. To use PSTN calls, SMS, MMS, email or normal (real) phone numbers, run VoIPBin on your own server with your own carrier and providers (see :ref:`Installation <self-hosting-main>`). The API is the same. For questions about an existing Cloud account, write to support@voipbin.net.
 
 .. list-table::
    :header-rows: 1
 
-   * - Account
-     - What works
-   * - New account on voipbin Cloud
-     - The Free plan: 100 tokens every month for virtual number calls, TTS and recording, and up to 5 free virtual numbers (``+899`` prefix). Calls to extensions and SIP addresses are free, but the account needs tokens or credit left to start one. PSTN calls, SMS, MMS, email and normal numbers need credit or the Unlimited plan, so a new account cannot use them.
-   * - voipbin Cloud account that already has credit
-     - Outgoing PSTN calls, SMS, MMS and email keep working until the credit is used up, when the identity of the customer is verified. Calls, SMS and MMS also need a normal number you already own. The rates on this page apply, also to incoming PSTN calls. A normal number is renewed from the credit; when the credit is too low at the renewal, the number is released.
-   * - voipbin Cloud account that is already on the Unlimited plan
-     - The same services keep working without credit, when the identity of the customer is verified. Normal numbers you already own are not released for low credit.
+   * - Where
+     - What you get
+   * - voipbin Cloud
+     - The Free plan: 100 tokens every month for virtual number calls, text-to-speech and recording, and up to 5 free virtual numbers (``+899`` prefix). Calls to extensions and SIP addresses use no tokens, but the account needs tokens left to start one.
    * - Self-hosted installation
-     - The installer puts the customer it creates on the Unlimited plan, so there is no credit to buy. A customer you create later starts on the Free plan and its identity is not verified. The operator can change its plan on the server: ``docker exec voipbin-billing-mgr /app/bin/billing-control account update-plan-type --id <billing-account-id> --plan-type unlimited``. For PSTN calls, SMS, MMS and email, the identity must be verified too: ``docker exec voipbin-customer-mgr /app/bin/customer-control customer set-identity-verification --id <customer-id> --status verified``.
+     - No license fee and no charge by VoIPBin. PSTN calls, SMS, MMS and email go through the carrier and the providers that you connect, and they charge you directly.
+
+**Customers of a self-hosted installation**
+
+The guided install (``sudo ./voipbin install``) does the three steps below for its first customer. A customer that you create later through the API or the signup starts on the Free plan, its identity is not verified, and it cannot call or message phone numbers yet. PSTN calls, SMS and MMS need the three steps below. Email, and ordering a normal number with ``POST /numbers``, need steps 1 and 2. Registering a number that you already have at your carrier needs neither.
+
+1. Plan. Removes the limits of the customer, and is needed for SMS, MMS, email and ordering normal numbers. ``<billing-account-id>`` is the ``billing_account_id`` of the customer.
+
+   .. code::
+
+       docker exec voipbin-billing-mgr /app/bin/billing-control account update-plan-type --id <billing-account-id> --plan-type unlimited
+
+2. Identity. Needed for outgoing PSTN calls, SMS, MMS, email and ordering normal numbers.
+
+   .. code::
+
+       docker exec voipbin-customer-mgr /app/bin/customer-control customer set-identity-verification --id <customer-id> --status verified
+
+3. Allowed countries. Set ``destination_whitelist`` in the outbound config of the customer (see :ref:`OutboundConfig Overview <outbound-config-overview>`). Without it, every PSTN call, SMS and MMS is refused. An admin of the customer sets it with ``PUT /outbound_config``, and a project super admin with ``PUT /outbound_configs/{id}``.
+
+Emails are always sent from ``service@voipbin.net``. This address, and the Mailgun domain, cannot be changed on a self-hosted installation, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.
 
 
 How Billing Works
 -----------------
-VoIPBin uses a hybrid billing model with two cost mechanisms: **token balance** and **credit balance**.
+The plan gives the account a number of tokens every month. Virtual number calls, text-to-speech and recording use tokens. Calls to extensions and SIP addresses use none.
 
-Each plan tier includes a monthly allocation of tokens that cover certain service types (virtual number calls, TTS, and recording). When tokens are exhausted, usage overflows to the credit balance. PSTN calls, SMS, MMS, email, and number purchases are always charged to the credit balance.
+When the tokens are used up, new calls and recordings can be refused until the next refill. The ``tm_next_topup`` field of the account shows when that is.
 
-All monetary values are stored as **int64 micros** (1 USD = 1,000,000 micros) to prevent floating-point rounding errors.
+**Token Refill**
 
-.. note:: **AI Implementation Hint**
-
-   The ``balance_credit`` field is in micros (int64), not dollars. To convert: divide by 1,000,000 for USD (e.g., ``69772630`` micros = $69.77). When displaying balance to users, always convert from micros to the currency unit. When estimating costs, multiply the rate in micros by the number of billable units.
-
-**Billing Architecture**
-
-::
-
-    +-----------------------------------------------------------------------+
-    |                     State + Ledger Architecture                       |
-    +-----------------------------------------------------------------------+
-
-    +-------------------+     +-------------------+
-    |  Account (State)  |     |  Billings (Ledger)|
-    |  balance_token    |     |  Immutable entries |
-    |  balance_credit   |     |  with deltas and   |
-    +--------+----------+     |  snapshots         |
-             |                +--------+----------+
-             |                         |
-             | live state              | transaction history
-             v                         v
-    +--------+----------+     +--------+----------+
-    |                   |     |                   |
-    v                   v     v                   v
-    +----------+  +----------+  +----------+  +----------+  +----------+  +----------+  +----------+
-    | VN Calls |  |   TTS    |  |Recording |  |PSTN Calls|  |   SMS    |  |  Email   |  | Numbers  |
-    | 1 tok/min|  | 3 tok/min|  | 3 tok/min|  | per min  |  | per msg  |  | per msg  |  | per num  |
-    +----------+  +----------+  +----------+  +----------+  +----------+  +----------+  +----------+
-         |             |             |             |             |              |             |
-         | token first | token first | token first |             |              |             |
-         | then credit | then credit | then credit | credit only | credit only  | credit only | credit only
-         v             v             v             v             v              v             v
-    +---------+   +---------+   +---------+   +---------+   +---------+   +---------+   +---------+
-    | $0.001  |   |  $0.03  |   |  $0.03  |   |  $0.01  |   |  $0.01  |   |  $0.01  |   |  $5.00  |
-    | /minute |   | /minute |   | /minute |   | /minute |   | /message|   | /message|   | /number |
-    +---------+   +---------+   +---------+   +---------+   +---------+   +---------+   +---------+
-
-**Key Components**
-
-- **Account State**: The ``billing_accounts`` table holds the live ``balance_credit`` (int64 micros) and ``balance_token`` (int64). This is the single source of truth for current balances.
-- **Billing Ledger**: The ``billing_billings`` table records every transaction as an immutable entry with signed deltas (``amount_token``, ``amount_credit``) and post-transaction snapshots (``balance_token_snapshot``, ``balance_credit_snapshot``).
-- **Monthly Token Top-Up**: Tokens are replenished monthly via a cron-driven top-up process. The top-up is recorded as a ``top_up`` transaction in the ledger.
-- **Token-Eligible Services**: VN calls (1 token/minute), TTS (3 tokens/minute), and recording (3 tokens/minute) consume tokens first, then overflow to credits.
-- **Credit-Only Services**: PSTN calls, SMS, email, and number purchases always use credits directly.
-- **Free Services**: Extension-to-extension calls and direct extension calls incur no charges.
-
-**Token Top-Up Process**
-
-Token replenishment happens via an automated monthly cron process:
-
-1. **Selection**: The system selects accounts where ``tm_next_topup <= NOW()``.
-2. **State Update**: The account's ``balance_token`` is set to the plan's allocation. ``tm_last_topup`` and ``tm_next_topup`` are updated.
-3. **Ledger Entry**: A billing record is inserted with ``transaction_type: top_up`` and ``reference_type: monthly_allowance``, recording the positive token delta and the resulting balance snapshot.
-
-The ``tm_next_topup`` field on the account indicates when the next top-up is scheduled.
+1. On the first day of each month (UTC), ``balance_token`` is set to the monthly tokens of the plan. Unused tokens are not carried over.
+2. ``tm_last_topup`` and ``tm_next_topup`` are updated.
+3. The ledger gets an entry with ``transaction_type: top_up`` and ``reference_type: monthly_allowance``.
 
 
 Plan Tiers
 ----------
-Each billing account is assigned a plan tier that determines both resource creation limits and monthly token allocations. New accounts default to the **free** tier. voipbin Cloud takes no requests for another plan at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
-
-**Monthly Token Allocations**
-
-.. list-table::
-   :header-rows: 1
-
-   * - Plan
-     - Free
-     - Basic
-     - Professional
-     - Unlimited
-   * - Tokens per month
-     - 100
-     - 1,000
-     - 10,000
-     - unlimited
-
-
-Tokens are replenished at the scheduled top-up date. The current token balance is available in the ``balance_token`` field of the account.
-
-**Resource Limits**
+The plan sets the monthly tokens and how many resources the account can create. New accounts start on the **free** plan.
 
 .. list-table::
    :header-rows: 1
 
    * - Resource
      - Free
-     - Basic
-     - Professional
-     - Unlimited
+   * - Tokens per month
+     - 100
    * - Extensions
      - 5
-     - 50
-     - 500
-     - unlimited
    * - Agents
      - 5
-     - 50
-     - 500
-     - unlimited
    * - Queues
      - 2
-     - 10
-     - 100
-     - unlimited
    * - Conferences
      - 2
-     - 10
-     - 100
-     - unlimited
    * - Trunks
      - 1
-     - 5
-     - 50
-     - unlimited
    * - Virtual Numbers
      - 5
-     - 50
-     - 500
-     - unlimited
 
-
-- When a resource limit is reached, further creation of that resource type is denied.
-- Only platform admins can change a customer's plan tier.
-- The current plan tier is returned in the ``plan_type`` field of the billing account.
+- When a limit is reached, further creation of that resource type is denied.
+- The plan is returned in the ``plan_type`` field of the billing account.
+- On a self-hosted installation, the operator can remove the limits of a customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 
 .. _billing-account-rate-structure:
 
 Rate Structure
 --------------
-VoIPBin uses per-minute billing for calls (rounded up to the next whole minute) and per-unit billing for other services.
-
-**Token Rates**
+Tokens are counted per minute, rounded up to the next whole minute.
 
 .. list-table::
    :header-rows: 1
 
    * - Service
-     - Token Cost
+     - Tokens
      - Unit
-   * - VN Calls
+   * - Virtual number calls
      - 1 token
-     - Per minute (ceiling-rounded)
-   * - TTS (Text-to-Speech)
+     - Per minute
+   * - Text-to-speech (Speaking sessions)
      - 3 tokens
-     - Per minute (ceiling-rounded)
+     - Per minute
    * - Recording
      - 3 tokens
-     - Per minute (ceiling-rounded)
-
-
-**Credit Rates (Overflow and Credit-Only)**
-
-All credit rates are stored internally as int64 micros.
-
-.. list-table::
-   :header-rows: 1
-
-   * - Service
-     - Rate (USD)
-     - Rate (micros)
-     - Unit
-   * - VN Calls (overflow)
-     - $0.001
-     - 1,000
      - Per minute
-   * - PSTN Outgoing Calls
-     - $0.01
-     - 10,000
-     - Per minute
-   * - PSTN Incoming Calls
-     - $0.01
-     - 10,000
-     - Per minute
-   * - SMS
-     - $0.01
-     - 10,000
-     - Per message
-   * - MMS (media, or a text of more than one segment)
-     - $0.03
-     - 30,000
-     - Per message and recipient, whatever the number of segments
-   * - Email
-     - $0.01
-     - 10,000
-     - Per message
-   * - Number Purchase
-     - $5.00
-     - 5,000,000
-     - Per number (not sold on voipbin Cloud at the moment)
-   * - Number Renewal
-     - $5.00
-     - 5,000,000
-     - Per number
-   * - TTS (overflow)
-     - $0.03
-     - 30,000
-     - Per minute
-   * - Recording (overflow)
-     - $0.03
-     - 30,000
-     - Per minute
-   * - Extension Calls
+   * - Calls to extensions and SIP addresses
      - Free
-     - 0
      - No charge
 
+PSTN calls, SMS, MMS and email do not use tokens. On a self-hosted installation, your carrier and your providers charge you for them at their own prices.
 
-**How Token Consumption Works**
-
-When a token-eligible service is used (VN call, TTS, or recording):
-
-1. The system checks the account's ``balance_token``.
-2. If tokens are available, they are consumed first.
-3. If tokens are partially available, the available tokens are consumed and the remainder overflows to credits.
-4. If no tokens remain, the full cost is charged to credits.
-
-Each transaction is recorded in the billing ledger with the token and credit amounts as signed deltas.
-
-**Rate Calculation Examples**
+**Examples**
 
 ::
 
-    VN Call (2 minutes 15 seconds) with tokens available:
+    Virtual number call, 2 minutes 15 seconds:
     +--------------------------------------------+
-    | Duration: 2 min 15 sec -> 3 minutes        |
-    | (ceiling-rounded to next whole minute)      |
-    | Token cost: 3 x 1 = 3 tokens               |
-    | Credit cost: 0 micros (covered by tokens)   |
-    | Ledger entry:                               |
-    |   amount_token: -3                          |
-    |   amount_credit: 0                          |
+    | 2 min 15 sec -> 3 minutes (rounded up)     |
+    | Tokens: 3 x 1 = 3                          |
+    | Ledger entry: amount_token: -3             |
     +--------------------------------------------+
 
-    VN Call (5 minutes) with NO tokens remaining:
+    Text-to-speech, 1 minute 15 seconds:
     +--------------------------------------------+
-    | Duration: 5 minutes                         |
-    | Token cost: 0 (exhausted)                   |
-    | Credit cost: 5 x 1,000 = 5,000 micros      |
-    | Ledger entry:                               |
-    |   amount_token: 0                           |
-    |   amount_credit: -5000                      |
+    | 1 min 15 sec -> 2 minutes (rounded up)     |
+    | Tokens: 2 x 3 = 6                          |
+    | Ledger entry: amount_token: -6             |
     +--------------------------------------------+
 
-    PSTN Outgoing Call (2 minutes 30 seconds):
+    Monthly refill (Free plan):
     +--------------------------------------------+
-    | Duration: 2 min 30 sec -> 3 minutes        |
-    | (ceiling-rounded to next whole minute)      |
-    | Credit cost: 3 x 10,000 = 30,000 micros    |
-    | Ledger entry:                               |
-    |   amount_token: 0                           |
-    |   amount_credit: -30000                     |
+    | Ledger entry:                              |
+    |   transaction_type: top_up                 |
+    |   reference_type: monthly_allowance        |
+    |   amount_token: +100                       |
+    |   balance_token_snapshot: 100              |
     +--------------------------------------------+
-
-    TTS Session (1 minute 15 seconds) with tokens available:
-    +--------------------------------------------+
-    | Duration: 1 min 15 sec -> 2 minutes        |
-    | (ceiling-rounded to next whole minute)      |
-    | Token cost: 2 x 3 = 6 tokens               |
-    | Credit cost: 0 micros (covered by tokens)   |
-    | Ledger entry:                               |
-    |   amount_token: -6                          |
-    |   amount_credit: 0                          |
-    +--------------------------------------------+
-
-    Recording (3 minutes 45 seconds) with NO tokens remaining:
-    +--------------------------------------------+
-    | Duration: 3 min 45 sec -> 4 minutes        |
-    | (ceiling-rounded to next whole minute)      |
-    | Token cost: 0 (exhausted)                   |
-    | Credit cost: 4 x 30,000 = 120,000 micros   |
-    | Ledger entry:                               |
-    |   amount_token: 0                           |
-    |   amount_credit: -120000                    |
-    +--------------------------------------------+
-
-    Monthly Token Top-Up (Free plan):
-    +--------------------------------------------+
-    | Transaction type: top_up                    |
-    | Reference type: monthly_allowance           |
-    | Ledger entry:                               |
-    |   amount_token: +100                        |
-    |   amount_credit: 0                          |
-    |   balance_token_snapshot: 100               |
-    +--------------------------------------------+
-
-Note: Rates are subject to change. Check the API for current pricing.
 
 
 Managing Balance
 ----------------
-Check and manage your account balance.
 
 **Check Balance**
 
@@ -355,16 +166,16 @@ Check and manage your account balance.
 .. code::
 
     {
-        "id": "billing-uuid-123",
-        "customer_id": "customer-uuid-456",
+        "id": "62918cd8-0cd7-11ee-8571-b738bed3a5c4",
+        "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "name": "My Account",
         "detail": "",
         "plan_type": "free",
         "plan_status": "active",
-        "balance_credit": 150500000,
+        "balance_credit": 0,
         "balance_token": 70,
         "payment_type": "prepaid",
-        "payment_method": "credit card",
+        "payment_method": "",
         "tm_last_topup": "2024-01-01T00:00:00Z",
         "tm_next_topup": "2024-02-01T00:00:00Z",
         "tm_create": "2024-01-01T00:00:00Z",
@@ -372,7 +183,7 @@ Check and manage your account balance.
         "tm_delete": null
     }
 
-The ``balance_credit`` is in micros (150500000 = $150.50). The ``balance_token`` is the current token count.
+``balance_token`` is the number of tokens left. See :ref:`Billing account struct <billing_account-struct>` for every field.
 
 .. note:: **AI Implementation Hint**
 
@@ -386,246 +197,68 @@ The ``status`` field, returned only by the admin ``/billing_accounts`` endpoints
 * ``frozen``: Account is suspended. Services are denied until reactivated.
 * ``deleted``: Account has been deleted.
 
-**Plan Status Values**
-
-The ``plan_status`` field indicates the subscription plan lifecycle:
-
-* ``active``: Plan is active and tokens are replenished on schedule.
-* ``canceling``: Plan cancellation has been requested but is not yet effective.
-
 **View Billing Ledger**
 
 .. code::
 
     $ curl -X GET 'https://api.voipbin.net/v1.0/billings?token=<token>&page_size=10'
 
-Returns a paginated list of billing ledger entries showing all transactions (usage, top-ups, adjustments).
-
-**Transaction Types**
-
-Each billing ledger entry has a ``transaction_type`` indicating the nature of the transaction:
-
-* ``usage``: Charges for service consumption (calls, SMS, TTS, recording, numbers).
-* ``top_up``: Token or credit replenishment (monthly token top-up, credit purchase).
-* ``adjustment``: Manual balance correction by an administrator.
-* ``refund``: Credit returned to the account (e.g., Paddle subscription refund).
-
-**Reference Types**
-
-Each billing entry has a ``reference_type`` linking the charge to its source:
-
-* ``call``: PSTN or VN call usage.
-* ``call_extension``: Extension-to-extension call (free).
-* ``sms``: SMS message sent or received.
-* ``mms``: MMS message sent or received (a message with media attachments, or a text of more than one segment). A received MMS is charged at the MMS price, like a received SMS is charged at the SMS price.
-* ``email``: Email message sent.
-* ``number``: Phone number purchase.
-* ``number_renew``: Phone number renewal.
-* ``speaking``: AI speaking/TTS session usage.
-* ``recording``: Call recording usage.
-* ``monthly_allowance``: Monthly token top-up.
-* ``credit_free_tier``: Free tier credit grant.
-* ``credit_adjustment``: Manual credit adjustment.
-* ``token_adjustment``: Manual token adjustment.
-* ``paddle_credit_purchase``: Credit purchase via Paddle payment.
-* ``paddle_subscription``: Subscription payment via Paddle.
-* ``paddle_refund``: Refund processed via Paddle.
-
-Balance Lifecycle
------------------
-Account balance changes through specific operations. Token balances are replenished monthly via the automated top-up process.
-
-**Balance and Token Flow**
-
-::
-
-    +-------------------+     +-------------------+
-    | Add Balance       |     | Monthly Top-Up    |
-    | (admin only)      |     | (automated cron)  |
-    +--------+----------+     +--------+----------+
-             |                         |
-             v                         v
-    +-------------------+     +-------------------+
-    |  balance_credit   |     |  balance_token    |
-    |  150,500,000      |     |      100          |
-    +--------+----------+     +--------+----------+
-             |                         |
-             | PSTN calls, SMS,        | VN calls,
-             | email, numbers,         | TTS, recording
-             | overflow                |
-             v                         v
-    +-------------------+     +-------------------+
-    |   Credit Charges  |     |  Token Usage      |
-    | - 30000 PSTN call |     | - 3 tokens call   |
-    | - 10000 SMS       |     | - 6 tokens TTS    |
-    | - 5000000 number  |
-    +--------+----------+     +--------+----------+
-             |                         |
-             v                         | exhausted
-    +-------------------+              |
-    |  Updated Balance  |<-------------+
-    |  145,460,000      |   overflow charges
-    +-------------------+
-
-    All transactions recorded in billing ledger
-    with signed deltas and balance snapshots.
-
-
-Balance Monitoring
-------------------
-Monitor balance and token usage to avoid service interruption.
-
-**Balance Check Flow**
-
-::
-
-    Before Service Execution:
-    +--------------------------------------------+
-    | 1. Identify service type                   |
-    | 2. If token-eligible: check balance_token  |
-    |    - If tokens available -> proceed         |
-    |    - If no tokens -> check balance_credit   |
-    | 3. If credit-only: check balance_credit    |
-    |    - If balance >= cost -> proceed          |
-    |    - If balance < cost -> deny service      |
-    +--------------------------------------------+
+Returns a paginated list of ledger entries. See :ref:`Billing struct <billing-struct-billing>` for the fields and their values.
 
 
 Common Scenarios
 ----------------
 
-**Scenario 1: Token-Based Monthly Usage**
-
-Track token consumption via the billing ledger.
+**Monthly token usage**
 
 ::
 
-    Monthly Usage (Free Plan, 100 tokens):
+    Free plan, 100 tokens:
     +--------------------------------------------+
     | Week 1:                                    |
-    | - 10 VN calls (avg 3 min) = 30 tokens      |
-    | - 2 TTS sessions (avg 5 min) = 30 tokens   |
-    | - 5 SMS = 50,000 micros credit (credit-only)|
+    | - 10 virtual number calls (3 min) = 30     |
+    | - 2 text-to-speech sessions (5 min) = 30   |
     | balance_token: 40                          |
     |                                            |
     | Week 2:                                    |
-    | - 20 VN calls (avg 2 min) = 40 tokens      |
+    | - 20 virtual number calls (2 min) = 40     |
     | balance_token: 0                           |
     |                                            |
-    | Week 3 (tokens exhausted):                 |
-    | - 5 VN calls (avg 3 min) = overflow        |
-    |   5 x 3 x 1,000 = 15,000 micros credit    |
-    | - 2 SMS = credit                           |
-    |   2 x 10,000 = 20,000 micros credit        |
+    | Until tm_next_topup:                       |
+    | - new calls and recordings can be refused  |
     +--------------------------------------------+
-
-**Scenario 2: Mixed Token and Credit Usage**
-
-Plan for costs across token-eligible and credit-only services.
-
-::
-
-    Campaign: Customer Outreach (Basic plan, 1000 tokens)
-    +----------------------------------------------+
-    | VN Calls: 200 calls (avg 3 min)              |
-    | - Tokens needed: 200 x 3 = 600               |
-    | - If 400 tokens remaining:                   |
-    |   - 400 tokens consumed (= 400 min covered)  |
-    |   - 200 min overflow x 1,000 micros/min      |
-    |     = 200,000 micros ($0.20)                 |
-    |                                              |
-    | PSTN Calls: 50 calls (avg 2 min)             |
-    | - Credit: 50 x 2 x 10,000 = 1,000,000 micros|
-    |   ($1.00)                                    |
-    |                                              |
-    | SMS: 100 messages (credit-only)              |
-    | - Credit: 100 x 10,000 = 1,000,000 micros   |
-    |   ($1.00)                                    |
-    |                                              |
-    | Total credit: 2,200,000 micros ($2.20)       |
-    +----------------------------------------------+
 
 
 Best Practices
 --------------
 
-**1. Token Monitoring**
-
-- Check ``balance_token`` on the account regularly
-- Check ``tm_next_topup`` for the next refill if tokens are exhausted early
-- Review billing ledger entries to understand consumption patterns
-
-**2. Balance Monitoring**
-
-- PSTN calls, SMS, MMS, email, number purchases and renewals, and token overflow use the credit balance. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
-- Set up low balance alerts
-- Plan for buffer above minimum needed
-
-**3. Cost Estimation**
-
-- Separate estimates into token-eligible and credit-only services
-- Account for token overflow in budget planning
-- Include retry costs in estimates
-- Note all credit amounts are in micros (divide by 1,000,000 for USD)
-
-**4. Security**
-
-- Restrict balance add permissions to admins
-- Monitor for unusual usage patterns via the billing ledger
-- Review billing history regularly for anomalies
+- Check ``balance_token`` before a test that makes many calls.
+- Check ``tm_next_topup`` for the next refill if the tokens are used up early.
+- Review the ledger to see which service used the tokens.
 
 
 Troubleshooting
 ---------------
 
-**Balance Issues**
-
 .. list-table::
    :header-rows: 1
 
    * - Symptom
      - Solution
-   * - Services being denied
-     - Check ``balance_credit`` and ``balance_token`` on the account. When only the tokens are used up, token-eligible services work again after the monthly refill (``tm_next_topup``). voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
-   * - Cannot add balance
-     - Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+   * - Calls or recordings are refused
+     - Check ``balance_token``. When it is 0, virtual number calls, calls to extensions and SIP addresses, and recording work again after the monthly refill (``tm_next_topup``).
+   * - PSTN calls, SMS, MMS or email are refused
+     - They do not use tokens, so the refill does not help. Run VoIPBin on your own server with your own carrier and providers. On a self-hosted installation, the operator prepares the customer in three steps (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+   * - Tokens used up early
+     - Review the ledger for usage patterns. Each call is rounded up to the next whole minute.
    * - Balance not updating
-     - Allow time for transaction processing; check billing ledger for recent entries
-
-
-**Token Issues**
-
-.. list-table::
-   :header-rows: 1
-
-   * - Symptom
-     - Solution
-   * - Tokens exhausted early
-     - Review billing ledger for usage patterns; tokens are refilled at ``tm_next_topup``
-   * - Unexpected overflow
-     - Check ``balance_token`` on account; VN calls, TTS, and recording consume tokens first
-   * - Tokens not replenishing
-     - Check ``tm_next_topup`` on the account; tokens are replenished by the automated cron
-
-
-**Billing Issues**
-
-.. list-table::
-   :header-rows: 1
-
-   * - Symptom
-     - Solution
-   * - Unexpected charges
-     - Review billing ledger entries; check if tokens were exhausted causing credit overflow
-   * - Rate seems wrong
-     - Verify current rate structure; note all credit amounts are in micros (divide by 1,000,000)
-
+     - Usage is recorded when the call, the text-to-speech session or the recording ends. Check the ledger for recent entries.
 
 
 Related Documentation
 ---------------------
 
 - :ref:`Customer Overview <customer-overview>` - Account management
-- :ref:`Call Overview <call-overview>` - Voice call costs
-- :ref:`Message Overview <message-overview>` - SMS costs
-- :ref:`Number Overview <number-overview>` - Number provisioning costs
+- :ref:`Call Overview <call-overview>` - Voice calls
+- :ref:`Message Overview <message-overview>` - SMS and MMS
+- :ref:`Number Overview <number-overview>` - Phone numbers

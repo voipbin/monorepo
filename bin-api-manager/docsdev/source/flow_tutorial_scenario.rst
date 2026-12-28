@@ -9,7 +9,7 @@ Prerequisites
 Before running these scenarios, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* A source phone number in E.164 format (e.g., ``+15559876543``). The scenarios that send an SMS or call a phone number need a normal number you own. List your numbers via ``GET /numbers``. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A source phone number in E.164 format (e.g., ``+15559876543``). The scenarios that send an SMS or call a phone number need a normal number you own. List your numbers via ``GET /numbers``. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format (e.g., ``+15551112222``).
 * (Optional) An existing flow to attach to a number. Create one via ``POST /flows``.
 
@@ -286,7 +286,7 @@ Notes:
 * The flow replies with ``conversation_send`` and ends with ``stop``, so each reply is the end of that branch.
 * While a code is pending, the text of the visitor is first checked as a code. A text that is not made of the number of digits of the issued code (a corrected phone number, for example) does not use an attempt and is sent to ``sms_code_issue``, which makes the previous code void.
 * The reply text of the example says "6 digit" because the example uses ``code_length`` 6. Change the text when you change ``code_length``.
-* ``sms_code_issue`` is billed like ``message_send``. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
+* ``sms_code_issue`` sends a real SMS that your messaging provider charges you for. See :ref:`SMS code issue <flow-struct-action-sms_code_issue>` for the limits and the failure reasons.
 * The example reply for ``verified`` is where your own steps go. Do not use the phone number alone for a high risk request such as a payment or an account change.
 
 .. code::
@@ -665,7 +665,7 @@ Notes:
 * The visitor asks for the code again by sending the phone number again, after the attempts of the code are used up. The phone number sent while a code is waiting is a wrong attempt like any other text.
 * ``max_retries`` is the number of sends after the first one (0 by default: the code is sent once). When the attempts of the last code are used up, the verification fails and every later message of the visitor fails at once, for up to 24 hours: ``verification_check`` sends it to ``sms_verification``, which answers with ``failure_target_id`` or the ``failed`` text. ``failure_target_id`` is the place for a hand over to a person; use an ``ai_talk`` or a queue action there.
 * A phone number with the country code and a code of 4 to 8 digits are told apart by the ``+``: ``phone_number_collect`` answers a text of 4 to 8 digits without separators and without ``+`` with ``ask_phone`` (it is not a phone number), and a text that looks like a phone number but is not in E.164 format (9 or more digits without ``+``, or a shorter number with separators such as ``555-0123``) with ``invalid_number``.
-* ``sms_verification`` is billed like ``message_send`` for every sent code. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
+* ``sms_verification`` sends a real SMS for every code, and your messaging provider charges you for it. Do not use it together with ``sms_code_issue`` or ``sms_code_verify`` in the same flow.
 * The phone number of the visitor is an option of the ``sms_verification`` action, so it is in the executed action that the API returns and in its webhook. The platform does not write it to its logs.
 
 .. code::
@@ -761,7 +761,7 @@ Notes:
 * Set ``method`` of ``verification_check`` to ``email``. Without it the check reads the SMS verification.
 * A visitor who did not get the email sends the address again. By default the code can be sent one more time (``max_retries``).
 * Keep the ``stop`` action after the main flow, so that a verified visitor does not run into the failure flow.
-* Every sent code is a billed email. The subject and content of it are not stored in the email history.
+* Every sent code is a real email that your email provider can charge you for. Its subject and content are not stored in the email history.
 
 .. code::
 

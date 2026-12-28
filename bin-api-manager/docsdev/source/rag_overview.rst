@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low
-   * **Cost:** Free for CRUD operations. Chargeable for document processing (parsing, chunking, and embedding consume credits).
+   * **Cost:** Free. On a self-hosted installation, your AI and storage providers charge you for document processing.
    * **Async:** Yes. Document processing runs asynchronously after sources are added. Check the ``sources`` array in the RAG response for per-document status.
 
 A **RAG** (Retrieval-Augmented Generation) is a knowledge base that lets your AI agents answer questions using your own content. Instead of relying solely on the LLM's training data, the AI retrieves relevant passages from your uploaded documents and URLs at query time, grounding its responses in your authoritative content.

@@ -414,8 +414,8 @@ Troubleshooting
     * **Fix:** Ensure all ``next_member_id`` values point to valid member ``id`` values within the same team.
 
 * **402 Payment Required:**
-    * **Cause:** Insufficient account balance. Team conversations consume credits for each active member's LLM, TTS, and STT usage.
-    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+    * **Cause:** The account has no tokens left to start the call.
+    * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **404 Not Found:**
     * **Cause:** The team UUID does not exist or belongs to a different customer.

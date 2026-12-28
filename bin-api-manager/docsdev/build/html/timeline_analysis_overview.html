@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
-<li><p><strong>Cost:</strong> Chargeable (each analysis runs one or more AI model calls)</p></li>
+<li><p><strong>Cost:</strong> Free. Each analysis runs one or more AI model calls; on a self-hosted installation, your AI provider charges you for them.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/timeline-analyses</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/timeline-analyses/{id}</span></code> until <code class="docutils literal notranslate"><span class="pre">status</span></code> becomes <code class="docutils literal notranslate"><span class="pre">completed</span></code> or <code class="docutils literal notranslate"><span class="pre">failed</span></code>.</p></li>
 </ul>
 </div>

@@ -672,14 +672,14 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p>A valid authentication token (String) or accesskey (String). See <a class="reference internal" href="quickstart.html#quickstart-authentication"><span class="std std-ref">Authentication</span></a>.</p></li>
-<li><p>A verified customer identity. Sending is gated on your customer account’s identity verification status, not on a sender domain; unverified accounts cannot send.</p></li>
-<li><p>Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
+<li><p>A verified customer identity. Sending is gated on your customer account’s identity verification status, not on a sender domain; unverified accounts cannot send. On a self-hosted installation, the operator sets this status (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
+<li><p>VoIPBin on your own server, connected to your own email provider (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>). Emails are always sent from <code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.</p></li>
 <li><p>A destination email address.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The sender address is always VoIPBin’s own platform address (<code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>) – it is fixed and not configurable per request. The request body has no <code class="docutils literal notranslate"><span class="pre">source</span></code> field. The <code class="docutils literal notranslate"><span class="pre">destinations</span></code> field uses the Address format with <code class="docutils literal notranslate"><span class="pre">type</span></code> set to <code class="docutils literal notranslate"><span class="pre">email</span></code>. The <code class="docutils literal notranslate"><span class="pre">attachments</span></code> field is required (send an empty array <code class="docutils literal notranslate"><span class="pre">[]</span></code> when there is nothing to attach). <code class="docutils literal notranslate"><span class="pre">content</span></code> is plain text only. Sending emails incurs charges per email sent.</p>
+<p>The sender address is always VoIPBin’s own platform address (<code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>) – it is fixed and not configurable per request. The request body has no <code class="docutils literal notranslate"><span class="pre">source</span></code> field. The <code class="docutils literal notranslate"><span class="pre">destinations</span></code> field uses the Address format with <code class="docutils literal notranslate"><span class="pre">type</span></code> set to <code class="docutils literal notranslate"><span class="pre">email</span></code>. The <code class="docutils literal notranslate"><span class="pre">attachments</span></code> field is required (send an empty array <code class="docutils literal notranslate"><span class="pre">[]</span></code> when there is nothing to attach). <code class="docutils literal notranslate"><span class="pre">content</span></code> is plain text only. Your email provider charges you for each email.</p>
 </div>
 <section id="id1">
 <h3>Send an email<a class="headerlink" href="#id1" title="Link to this heading">¶</a></h3>
@@ -751,8 +751,8 @@
 </li>
 <li><dl class="simple">
 <dt><strong>Email status stuck at “initiated”:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Your customer account’s identity is not verified.</p></li>
-<li><p><strong>Fix:</strong> Verify your customer account’s identity before sending.</p></li>
+<li><p><strong>Cause:</strong> Usually no email provider accepted the email: the provider key is missing or wrong, or the provider does not accept the sender <code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>. The status also stays <code class="docutils literal notranslate"><span class="pre">initiated</span></code> when an attachment cannot be read, or when the delivery webhooks of the provider do not reach your installation.</p></li>
+<li><p><strong>Fix:</strong> On a self-hosted installation, check the provider keys and the log of <code class="docutils literal notranslate"><span class="pre">email-manager</span></code>, and check that your provider accepts this sender. For Mailgun webhooks, set <code class="docutils literal notranslate"><span class="pre">MAILGUN_WEBHOOK_SIGNING_KEY</span></code>.</p></li>
 </ul>
 </dd>
 </dl>

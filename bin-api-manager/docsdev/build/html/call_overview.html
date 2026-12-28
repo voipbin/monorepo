@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Chargeable (credit deduction per call minute)</p></li>
+<li><p><strong>Cost:</strong> Virtual number calls use 1 token per minute. Calls to extensions and SIP addresses are free. On a self-hosted installation, your carrier charges you for PSTN calls.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">dialing</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls/{id}</span></code> or subscribe via WebSocket to track call status changes.</p></li>
 </ul>
 </div>
@@ -688,7 +688,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>To create an outbound call, use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code> with a JSON body containing <code class="docutils literal notranslate"><span class="pre">source</span></code> (E.164 number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>), <code class="docutils literal notranslate"><span class="pre">destinations</span></code> (array of target addresses), and optionally <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>) to execute a flow when the call is answered. The endpoint returns immediately with status <code class="docutils literal notranslate"><span class="pre">dialing</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> or subscribe via WebSocket for real-time status updates. Each call deducts credits from the customer’s billing account per minute.</p>
+<p>To create an outbound call, use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/calls</span></code> with a JSON body containing <code class="docutils literal notranslate"><span class="pre">source</span></code> (E.164 number from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>), <code class="docutils literal notranslate"><span class="pre">destinations</span></code> (array of target addresses), and optionally <code class="docutils literal notranslate"><span class="pre">flow_id</span></code> (UUID from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/flows</span></code>) to execute a flow when the call is answered. The endpoint returns immediately with status <code class="docutils literal notranslate"><span class="pre">dialing</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/calls/{id}</span></code> or subscribe via WebSocket for real-time status updates. A virtual number call uses 1 token per minute (see <a class="reference internal" href="billing_account_overview.html#billing-account-rate-structure"><span class="std std-ref">Rate Structure</span></a>).</p>
 </div>
 <section id="protocol">
 <h2>Protocol<a class="headerlink" href="#protocol" title="Link to this heading">¶</a></h2>
@@ -1323,8 +1323,7 @@ To utilize the outgoing call feature, users need to provide the necessary call p
 <ul class="simple">
 <li><p>Check your verification status via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code> and inspect the <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> field.</p></li>
 <li><p>Possible values: <code class="docutils literal notranslate"><span class="pre">none</span></code> (not started), <code class="docutils literal notranslate"><span class="pre">pending</span></code> (in progress), <code class="docutils literal notranslate"><span class="pre">verified</span></code> (approved), <code class="docutils literal notranslate"><span class="pre">rejected</span></code> (failed).</p></li>
-<li><p>Contact support to initiate or complete identity verification.</p></li>
-<li><p>Verification alone is not enough on voipbin Cloud: a PSTN call also needs a normal source number, and credit or the Unlimited plan. voipbin Cloud does not sell numbers or credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
+<li><p>PSTN calls are for a self-hosted installation: the operator sets this status, and the source must be a normal number from your own carrier (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Outgoing Call Permission Check
 ──────────────────────────────
