@@ -36,9 +36,9 @@ voipbin Cloud is the hosted service at ``api.voipbin.net``, for trying VoIPBin. 
 
 **Customers of a self-hosted installation**
 
-The guided install (``sudo ./voipbin install``) does the three steps below for its first customer. A customer that you create later through the API or the signup starts on the Free plan, its identity is not verified, and it cannot call or message phone numbers yet. PSTN calls, SMS and MMS need the three steps below. Email, and ordering a normal number with ``POST /numbers``, need steps 1 and 2. Registering a number that you already have at your carrier needs neither.
+The guided install (``sudo ./voipbin install``) does the three steps below for its first customer. A customer that you create later through the API or the signup starts on the Free plan, its identity is not verified, and it cannot call or message phone numbers yet. PSTN calls, SMS and MMS need the three steps below. Email, and ordering a normal number with ``POST /numbers``, need steps 1 and 2. You can register a number that you already have at your carrier right away, but do step 1 to keep it. On the Free plan, the number renewal removes the number from VoIPBin about 28 days after the registration.
 
-1. Plan. Removes the limits of the customer, and is needed for SMS, MMS, email and ordering normal numbers. ``<billing-account-id>`` is the ``billing_account_id`` of the customer.
+1. Plan. Removes the limits of the customer, and is needed for SMS, MMS, email, ordering normal numbers and keeping the numbers that you register. ``<billing-account-id>`` is the ``billing_account_id`` of the customer.
 
    .. code::
 

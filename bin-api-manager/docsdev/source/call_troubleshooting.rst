@@ -108,7 +108,15 @@ Call Never Connects
     your carrier:
     docker exec voipbin-number-mgr /app/bin/number-control number register \
       --customer-id <customer-id> --number <number in E.164>
-    or buy one via POST /numbers when a number provider is configured.
+
+    If you created the customer after the guided install, do
+    the three steps of "Customers of a self-hosted
+    installation" in the Billing Account overview too. On the
+    Free plan, the number is removed about 28 days after the
+    registration.
+
+    Instead of registering a number, you can buy one via
+    POST /numbers when a number provider is configured.
 
     If the source fails validation, VoIPBin falls back to the
     OutboundConfig's ``default_outgoing_source_number_id``. If
