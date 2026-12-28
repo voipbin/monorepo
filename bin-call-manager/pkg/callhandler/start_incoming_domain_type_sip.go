@@ -196,7 +196,7 @@ func (h *callHandler) startIncomingDomainTypeSIPDirectPushTicket(ctx context.Con
 		call.MetadataKeyPushRingSessionID: s.ID.String(),
 	}
 
-	h.startCallTypeFlowWithOwner(ctx, cn, s.CustomerID, f.ID, source, destination, nil, owner, extraMetadata)
+	h.startCallTypeFlowWithOwner(ctx, cn, s.CustomerID, f.ID, source, destination, nil, owner, extraMetadata, map[call.DataType]string{})
 	return nil
 }
 
@@ -246,7 +246,7 @@ func (h *callHandler) startIncomingDomainTypeSIPDirectExtension(ctx context.Cont
 		return nil
 	}
 
-	h.startCallTypeFlow(ctx, cn, ext.CustomerID, f.ID, source, destination, nil)
+	h.startDirectConnectFlow(ctx, cn, ext.CustomerID, f.ID, source, destination)
 	return nil
 }
 
@@ -425,6 +425,6 @@ func (h *callHandler) startIncomingDomainTypeSIPDirectAgent(ctx context.Context,
 		return nil
 	}
 
-	h.startCallTypeFlow(ctx, cn, ag.CustomerID, tmpFlow.ID, source, destination, nil)
+	h.startDirectConnectFlow(ctx, cn, ag.CustomerID, tmpFlow.ID, source, destination)
 	return nil
 }

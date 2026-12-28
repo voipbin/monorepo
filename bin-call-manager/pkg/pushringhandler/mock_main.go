@@ -137,6 +137,18 @@ func (mr *MockPushRingHandlerMockRecorder) SetHangup(f any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetHangup", reflect.TypeOf((*MockPushRingHandler)(nil).SetHangup), f)
 }
 
+// SetPushFailed mocks base method.
+func (m *MockPushRingHandler) SetPushFailed(f PushFailedFunc) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetPushFailed", f)
+}
+
+// SetPushFailed indicates an expected call of SetPushFailed.
+func (mr *MockPushRingHandlerMockRecorder) SetPushFailed(f any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetPushFailed", reflect.TypeOf((*MockPushRingHandler)(nil).SetPushFailed), f)
+}
+
 // Start mocks base method.
 func (m *MockPushRingHandler) Start(ctx context.Context, customerID uuid.UUID, destination address.Address, confbridgeID, masterCallID, flowID uuid.UUID, source address.Address) (*pushring.StartResult, error) {
 	m.ctrl.T.Helper()

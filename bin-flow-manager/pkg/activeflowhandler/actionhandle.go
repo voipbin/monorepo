@@ -537,26 +537,14 @@ func (h *activeflowHandler) actionHandleConnect(ctx context.Context, af *activef
 	}
 
 	// get call create options
-	var earlyExecution bool
-	var executeNext bool
-	if opt.EarlyMedia {
-		earlyExecution = true
-		executeNext = false
-	} else {
-		earlyExecution = false
-		if len(opt.Destinations) > 1 {
-			// we are making more than 1 call. so it's not
-			executeNext = false
-		} else {
-			executeNext = true
-		}
-	}
+	earlyExecution := opt.EarlyMedia
 
 	// a single extension destination may also be answered by the app through a push notification.
 	ring := h.connectPushRingStart(ctx, af, cb.ID, f.ID, &opt)
 
-	// create a call for connect
-	resCalls, resGroupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, f.CustomerID, f.ID, af.ReferenceID, &opt.Source, opt.Destinations, earlyExecution, executeNext, opt.Anonymous, nil, nil, 0)
+	// create a call for connect. connect=true: the call of this activeflow waits for these legs, and call-manager
+	// releases it when none of them can answer anymore.
+	resCalls, resGroupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, f.CustomerID, f.ID, af.ReferenceID, &opt.Source, opt.Destinations, earlyExecution, true, opt.Anonymous, nil, nil, 0)
 	pushOnly := false
 	if err != nil {
 		if !ring.pushOnlyAllowed(err) {

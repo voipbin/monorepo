@@ -113,10 +113,8 @@ const (
 	// because it starts the flow with ringing status, it is possible to could not handle the route failover correctly.
 	DataTypeEarlyExecution DataType = "early_execution"
 
-	// if it sets to true, the master call will move to the next action when the connect call is failed.
-	// this is important if the call is connect call, the call will move to the confbridge(type connect) after call answer.
-	// but if the call was failed and the call could not execute the action(which is confbridge join), the master call will wait in the
-	// confbridge forever. So, we need to trigger the master call's next action manually if the call was failed.
+	// if it sets to true, the master call of a connect call waits for this call. The value is only recorded: the release
+	// of a waiting master call is decided by pkg/connecthandler.
 	DataTypeExecuteNextMasterOnHangup DataType = "execute_next_master_on_hangup"
 
 	// if it sets to true, the outgoing call's From header will be anonymous and Privacy: id will be set.
@@ -126,6 +124,10 @@ const (
 	// the dial timeout override of the outgoing dial in milliseconds. Set only when it is not 0,
 	// so a route failover dials with the same value.
 	DataTypeDialTimeout DataType = "dial_timeout"
+
+	// set to "true" on an incoming call whose connect flow was made by the server to reach an extension or an agent. When
+	// no leg answers, the call ends with a response which tells why (see pkg/connecthandler).
+	DataTypeConnectFailureResponse DataType = "connect_failure_response"
 )
 
 // AnonymousOption defines the tri-state anonymous caller ID option.

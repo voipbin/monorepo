@@ -37,6 +37,8 @@ type HangupFunc func(ctx context.Context, id uuid.UUID, reason call.HangupReason
 type PushRingHandler interface {
 	// SetHangup sets the function that hangs up a call.
 	SetHangup(f HangupFunc)
+	// SetPushFailed sets the function that is told that every push of a session failed while SIP legs continue.
+	SetPushFailed(f PushFailedFunc)
 
 	// Start starts a session for the call to the extension. A session that could not be started is not an error:
 	// the result says started false and the call continues as it did before.
@@ -82,6 +84,7 @@ type pushRingHandler struct {
 	cache       cachehandler.CacheHandler
 
 	hangup       HangupFunc
+	onPushFailed PushFailedFunc // nil: nobody is told
 	now          func() time.Time
 	startTimeout time.Duration
 
@@ -103,6 +106,13 @@ func NewPushRingHandler(
 		now:          time.Now,
 		startTimeout: pushring.StartTimeout,
 	}
+}
+
+// PushFailedFunc is told the flow of a session whose pushes all failed.
+type PushFailedFunc func(ctx context.Context, flowID uuid.UUID)
+
+func (h *pushRingHandler) SetPushFailed(f PushFailedFunc) {
+	h.onPushFailed = f
 }
 
 func (h *pushRingHandler) SetHangup(f HangupFunc) {

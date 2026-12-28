@@ -39,6 +39,7 @@ import (
 	"monorepo/bin-call-manager/pkg/callhandler"
 	"monorepo/bin-call-manager/pkg/channelhandler"
 	"monorepo/bin-call-manager/pkg/confbridgehandler"
+	"monorepo/bin-call-manager/pkg/connecthandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
 	"monorepo/bin-call-manager/pkg/externalmediahandler"
 	"monorepo/bin-call-manager/pkg/groupcallhandler"
@@ -194,6 +195,12 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 		_, errHangup := callHandler.HangingUp(ctx, id, reason)
 		return errHangup
 	})
+	// a connect is released when its legs have all ended. It is judged by what the call, groupcall and push ring handlers
+	// tell it.
+	connectHandler := connecthandler.NewConnectHandler(reqHandler, db, cache, channelHandler, confbridgeHandler, pushRingHandler)
+	callHandler.SetConnectHandler(connectHandler)
+	groupcallHandler.SetConnectHandler(connectHandler)
+	pushRingHandler.SetPushFailed(connectHandler.LegEnded)
 	ariEventHandler := arieventhandler.NewEventHandler(sockHandler, db, cache, reqHandler, notifyHandler, callHandler, confbridgeHandler, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler)
 
 	// run subscribe listener

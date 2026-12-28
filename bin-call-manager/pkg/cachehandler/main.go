@@ -16,6 +16,7 @@ import (
 	callapplication "monorepo/bin-call-manager/models/callapplication"
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/confbridge"
+	"monorepo/bin-call-manager/models/connectwait"
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -61,6 +62,9 @@ type CacheHandler interface {
 
 	ConfbridgeGet(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error)
 	ConfbridgeSet(ctx context.Context, data *confbridge.Confbridge) error
+
+	ConnectWaitSet(ctx context.Context, w *connectwait.Wait) error
+	ConnectWaitGet(ctx context.Context, flowID uuid.UUID) (*connectwait.Wait, error)
 
 	PushRingSessionCreate(ctx context.Context, s *pushring.Session) error
 	PushRingSessionGet(ctx context.Context, id uuid.UUID) (*pushring.Session, error)
