@@ -73,6 +73,9 @@ type DBHandler interface {
 	CallSetStatus(ctx context.Context, id uuid.UUID, status call.Status) error
 	CallSetStatusProgressing(ctx context.Context, id uuid.UUID) error
 	CallSetStatusRinging(ctx context.Context, id uuid.UUID) error
+	CallSetStatusRingingIfDialing(ctx context.Context, id uuid.UUID) (bool, error)
+	CallSetStatusProgressingIfUnanswered(ctx context.Context, id uuid.UUID) (bool, error)
+	CallSettleCache(ctx context.Context, id uuid.UUID)
 	CallSetRecordingID(ctx context.Context, id uuid.UUID, recordingID uuid.UUID) error
 	CallUnsetRecordingIDIfMatch(ctx context.Context, id uuid.UUID, recordingID uuid.UUID) (bool, error)
 	CallSetForRouteFailover(ctx context.Context, id uuid.UUID, channelID string, dialrouteID uuid.UUID) error
@@ -107,6 +110,7 @@ type DBHandler interface {
 	ChannelSetStasis(ctx context.Context, id, stasis string) error
 	ChannelSetStateAnswer(ctx context.Context, id string, state ari.ChannelState) error
 	ChannelSetStateRinging(ctx context.Context, id string, state ari.ChannelState) error
+	ChannelGetFromDB(ctx context.Context, id string) (*channel.Channel, error)
 	ChannelSetType(ctx context.Context, id string, cType channel.Type) error
 
 	// confbridges

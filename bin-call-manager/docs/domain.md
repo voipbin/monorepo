@@ -108,7 +108,12 @@ The old `*.registrar.{base}` suffix is NOT accepted: the VOIP-1385 cutover remov
 
 ## Key Business Rules
 
-1. **Call status transitions are one-directional**: calls progress through `dialing → ringing → progressing → terminating/canceling → hangup`. The `IsUpdatableStatus` function enforces valid transitions; backwards or lateral jumps are rejected.
+1. **Call status transitions are one-directional**: calls progress through `dialing → ringing → progressing → terminating/canceling → hangup`. `ringing` is optional: an answer can move a `dialing` call to `progressing`. The `IsUpdatableStatus` function enforces valid transitions; backwards or lateral jumps are rejected. Hang up and the operator CLI check it (or force the status) before an unconditional write.
+   The Ringing and Up events of one channel are processed concurrently (VOIP-1860), so the event path does not rely on that check alone:
+   - The handlers branch on the state of the event, not on the state read back from the channel. An `Up` channel is never written back to ringing.
+   - `ringing` is written only while the call is `dialing`, `progressing` only while it is `dialing` or `ringing`, each as one conditional statement. Only the writer which changed the row publishes the event and runs the actions of the transition. A Ringing which cannot move the call (late, repeated, second failover channel) does nothing and is not an error.
+   - Values used after a write are read from the DB. The Ringing processing checks the cache against the DB after filling it, so it does not leave `ringing` cached over an answer.
+   - A call with `early_execution` starts its flow once: at ringing, or at answer when the call never entered ringing (`tm_ringing` unset).
 
 2. **ARI events are the source of truth for channel state**: the service does NOT poll Asterisk. All state changes originate from `asterisk.all.event` queue messages processed by `pkg/arieventhandler`. The database and Redis cache are updated reactively.
 
@@ -173,6 +178,7 @@ stateDiagram-v2
     [*] --> ringing : SIP 180 received (incoming)
     dialing --> ringing : SIP 180 Ringing
     ringing --> progressing : call answered (StasisStart / SIP 200)
+    dialing --> progressing : answered without (or ahead of) ringing
     dialing --> canceling : caller hangs up before answer
     ringing --> canceling : caller hangs up before answer
     dialing --> terminating : network error / all routes failed

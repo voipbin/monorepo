@@ -78,6 +78,9 @@ func (h *channelHandler) getChannelType(chContext channel.Context) channel.Type 
 }
 
 // ARIChannelStateChange handles ARIChannelStateChange event message.
+// The returned channel is the one read from the DB, with the State of the event: the callers act on the event which
+// they handle. A late Ringing of an answered channel must not run the answer handling, and an Up must run it even when
+// a concurrent Ringing wrote the channel.
 func (h *channelHandler) ARIChannelStateChange(ctx context.Context, e *ari.ChannelStateChange) (*channel.Channel, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":  "ARIChannelStateChange",
@@ -91,7 +94,7 @@ func (h *channelHandler) ARIChannelStateChange(ctx context.Context, e *ari.Chann
 		return nil, err
 	}
 
-	if res.Direction == channel.DirectionOutgoing && res.State == ari.ChannelStateUp {
+	if res.Direction == channel.DirectionOutgoing && e.Channel.State == ari.ChannelStateUp {
 		log.WithField("channel", res).Debugf("The channel is outgoing and got answer. Updating the sip info. channel_id: %s", res.ID)
 		res, err = h.UpdateSIPInfoByChannelVariable(ctx, res)
 		if err != nil {
@@ -99,6 +102,7 @@ func (h *channelHandler) ARIChannelStateChange(ctx context.Context, e *ari.Chann
 			return nil, err
 		}
 	}
+	res.State = e.Channel.State
 
 	return res, nil
 }
