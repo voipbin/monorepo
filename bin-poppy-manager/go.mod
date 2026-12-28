@@ -86,6 +86,7 @@ require (
 	github.com/spf13/viper v1.21.0
 	go.uber.org/mock v0.6.0
 	monorepo/bin-common-handler v0.0.0-20240408033155-50f0cd082334
+	monorepo/bin-flow-manager v0.0.0-20240403034140-ce82222fe7f4
 )
 
 require (

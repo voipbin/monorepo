@@ -102,7 +102,7 @@ func newFixture(t *testing.T) *fixture {
 		signin:  NewSigninHandler(db, keys, testBaseURL),
 	}
 
-	p, err := f.poppies.Create(context.Background(), uuid.Must(uuid.NewV4()), "Acme", "", "", nil, uuid.Nil, uuid.Nil)
+	p, err := f.poppies.Create(context.Background(), uuid.Must(uuid.NewV4()), "Acme", "", "", nil, uuid.Nil, uuid.Nil, poppy.SignInChange{})
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}
@@ -142,7 +142,7 @@ func challenge() string {
 
 func (f *fixture) code(t *testing.T) *signin.IssuedCode {
 	t.Helper()
-	res, err := f.signin.AuthorizationCodeCreate(context.Background(), f.poppy.ID, testClient, testPhone, []string{"orders.read", "orders.cancel"}, testRedirect, challenge())
+	res, err := f.signin.AuthorizationCodeCreate(context.Background(), f.poppy.ID, testClient, testPhone, "", []string{"orders.read", "orders.cancel"}, testRedirect, challenge())
 	if err != nil {
 		t.Fatalf("could not create the code. err: %v", err)
 	}
@@ -442,9 +442,9 @@ func Test_deviceCode(t *testing.T) {
 	}
 
 	// more than was asked can not be approved
-	_, err = f.signin.DeviceCodeApprove(ctx, f.poppy.ID, typed, testPhone, []string{"orders.read", "orders.cancel"})
+	_, err = f.signin.DeviceCodeApprove(ctx, f.poppy.ID, typed, testPhone, "", []string{"orders.read", "orders.cancel"})
 	checkReason(t, err, "POPPY_INVALID_SCOPE")
-	if _, err := f.signin.DeviceCodeApprove(ctx, f.poppy.ID, typed, testPhone, []string{"orders.read"}); err != nil {
+	if _, err := f.signin.DeviceCodeApprove(ctx, f.poppy.ID, typed, testPhone, "", []string{"orders.read"}); err != nil {
 		t.Fatalf("could not approve. err: %v", err)
 	}
 	_, err = f.signin.DeviceCodeDeny(ctx, f.poppy.ID, typed)

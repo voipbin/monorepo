@@ -249,7 +249,10 @@ func (h *poppyHandler) updateFields(
 // signInFields merges the change into the stored settings, validates the result and adds the
 // changed columns to the fields.
 func (h *poppyHandler) signInFields(ctx context.Context, old *poppy.Poppy, c poppy.SignInChange, fields map[poppy.Field]any) error {
-	enabled := old.SignInEnabled
+	phone, email, errResolve := poppy.ResolveSignIn(old.SignInEnabled, old.SignInEmailEnabled, c, false)
+	if errResolve != nil {
+		return invalidArgument(reasonSignInMethodConflict, "The sign-in settings contradict each other.")
+	}
 	number := old.SignInSourceNumber
 
 	if c.SourceNumber != nil {
@@ -274,21 +277,30 @@ func (h *poppyHandler) signInFields(ctx context.Context, old *poppy.Poppy, c pop
 		}
 		fields[poppy.FieldSignInDailySendLimit] = *c.DailySendLimit
 	}
-	if c.Enabled != nil {
-		enabled = *c.Enabled
-		fields[poppy.FieldSignInEnabled] = enabled
+	if c.Enabled != nil || c.PhoneEnabled != nil {
+		fields[poppy.FieldSignInEnabled] = phone
+	}
+	if c.EmailEnabled != nil || email != old.SignInEmailEnabled {
+		fields[poppy.FieldSignInEmailEnabled] = email
 	}
 
-	if enabled && number == "" {
+	if phone && number == "" {
 		return invalidArgument(reasonSignInSourceRequired, "Sign-in needs a source number.")
 	}
 
-	if enabled && !old.SignInEnabled {
-		if err := h.keys.Ensure(ctx, old.ID); errors.Is(err, keyhandler.ErrNotUsable) {
-			return failedPrecondition(reasonSignInNotConfigured, "Sign-in is not available on this platform.")
-		} else if err != nil {
-			return fmt.Errorf("could not prepare the signing key. err: %w", err)
-		}
+	if (phone || email) && !old.SignInOn() {
+		return h.ensureSigningKey(ctx, old.ID)
+	}
+
+	return nil
+}
+
+// ensureSigningKey prepares the signing key that a configuration with sign-in needs.
+func (h *poppyHandler) ensureSigningKey(ctx context.Context, id uuid.UUID) error {
+	if err := h.keys.Ensure(ctx, id); errors.Is(err, keyhandler.ErrNotUsable) {
+		return failedPrecondition(reasonSignInNotConfigured, "Sign-in is not available on this platform.")
+	} else if err != nil {
+		return fmt.Errorf("could not prepare the signing key. err: %w", err)
 	}
 
 	return nil

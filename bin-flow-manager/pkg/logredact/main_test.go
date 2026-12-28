@@ -449,3 +449,23 @@ func Test_poppySignInValues(t *testing.T) {
 		t.Errorf("Wrong match. another value was redacted: %s", got)
 	}
 }
+
+func Test_RegisterSensitive_poppyEmail(t *testing.T) {
+	const address = "poppy-user@example.com"
+
+	if !shouldMaskKey("voipbin.poppy.email", address) || shouldMaskKey("voipbin.poppy.email", "") {
+		t.Errorf("Wrong match. the address of a sign-in is data of the system")
+	}
+
+	RegisterSensitive("voipbin.poppy.email", address)
+	buf := &bytes.Buffer{}
+	logger := logrus.New()
+	logger.SetOutput(buf)
+	logger.SetFormatter(&logrus.JSONFormatter{})
+	logger.SetLevel(logrus.DebugLevel)
+	logger.AddHook(New())
+	logger.WithField("variables", map[string]string{"voipbin.poppy.email": "other.user@example.com"}).Debug("Set " + address)
+	if res := buf.String(); strings.Contains(res, address) || strings.Contains(res, "other.user") {
+		t.Errorf("Wrong match. the address is logged: %s", res)
+	}
+}

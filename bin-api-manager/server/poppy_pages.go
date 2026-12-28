@@ -305,7 +305,7 @@ func poppyClientAddress(r *http.Request) string {
 
 // poppyPageInput reads a submitted form. A form that can not be read is empty, which no page accepts.
 func poppyPageInput(c *gin.Context) *poppy.PageInput {
-	form, err := poppyForm(c, "action", "flow", "csrf", "phone", "code", "user_code")
+	form, err := poppyForm(c, "action", "flow", "csrf", "phone", "email", "code", "user_code")
 	if err != nil {
 		return &poppy.PageInput{}
 	}
@@ -315,6 +315,7 @@ func poppyPageInput(c *gin.Context) *poppy.PageInput {
 		FlowID:   form.Get("flow"),
 		CSRF:     form.Get("csrf"),
 		Phone:    form.Get("phone"),
+		Email:    form.Get("email"),
 		Code:     form.Get("code"),
 		UserCode: form.Get("user_code"),
 	}

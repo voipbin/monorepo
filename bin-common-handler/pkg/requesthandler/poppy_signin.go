@@ -56,10 +56,10 @@ func (r *requestHandler) PoppyV1PoppyTokenSign(ctx context.Context, poppyID uuid
 }
 
 // PoppyV1PoppyAuthorizationCodeCreate sends a request to poppy-manager to create a grant with its authorization code.
-func (r *requestHandler) PoppyV1PoppyAuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, scopes []string, redirectURI string, codeChallenge string) (*pmsignin.IssuedCode, error) {
+func (r *requestHandler) PoppyV1PoppyAuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, email string, scopes []string, redirectURI string, codeChallenge string) (*pmsignin.IssuedCode, error) {
 	uri := fmt.Sprintf("/v1/poppies/%s/authorization-codes", poppyID)
 
-	m, err := json.Marshal(&pmrequest.V1DataPoppiesIDAuthorizationCodesPost{ClientID: clientID, PhoneNumber: phoneNumber, Scopes: scopes, RedirectURI: redirectURI, CodeChallenge: codeChallenge})
+	m, err := json.Marshal(&pmrequest.V1DataPoppiesIDAuthorizationCodesPost{ClientID: clientID, PhoneNumber: phoneNumber, Email: email, Scopes: scopes, RedirectURI: redirectURI, CodeChallenge: codeChallenge})
 	if err != nil {
 		return nil, err
 	}
@@ -144,10 +144,10 @@ func (r *requestHandler) PoppyV1PoppyDeviceCodeLookup(ctx context.Context, poppy
 }
 
 // PoppyV1PoppyDeviceCodeApprove sends a request to poppy-manager to approve the request of a user code.
-func (r *requestHandler) PoppyV1PoppyDeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, scopes []string) (*pmsignin.DeviceRequest, error) {
+func (r *requestHandler) PoppyV1PoppyDeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode string, phoneNumber string, email string, scopes []string) (*pmsignin.DeviceRequest, error) {
 	uri := fmt.Sprintf("/v1/poppies/%s/device-codes/approve", poppyID)
 
-	m, err := json.Marshal(&pmrequest.V1DataPoppiesIDDeviceCodesUserCodePost{UserCode: userCode, PhoneNumber: phoneNumber, Scopes: scopes})
+	m, err := json.Marshal(&pmrequest.V1DataPoppiesIDDeviceCodesUserCodePost{UserCode: userCode, PhoneNumber: phoneNumber, Email: email, Scopes: scopes})
 	if err != nil {
 		return nil, err
 	}

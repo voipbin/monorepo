@@ -103,6 +103,7 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 		grantErr  error
 		noKeyRead bool
 		noGrant   bool
+		methods   *[2]bool // phone, email; nil is phone only
 
 		code   string
 		busy   bool
@@ -116,6 +117,11 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 		{name: "another client than the Session", header: "Bearer " + good, clientID: "https://other.example.org/agent.json", noGrant: true, code: poppy.CodeInvalidSession},
 		{name: "revoked grant", header: "Bearer " + good, grantErr: refused("POPPY_GRANT_NOT_FOUND"), code: poppy.CodeInvalidToken},
 		{name: "blocked client of the grant", header: "Bearer " + good, grantErr: refused("POPPY_UNAUTHORIZED_CLIENT"), code: poppy.CodeInvalidToken},
+		{name: "an email grant", header: "Bearer " + good, methods: &[2]bool{false, true}, grant: &pmsignin.Grant{ClientID: testPoppyClientID, Email: "a@example.com", Scopes: []string{"orders:read"}}, scopes: []string{"orders:read"}},
+		{name: "an email grant with email sign-in off", header: "Bearer " + good, grant: &pmsignin.Grant{ClientID: testPoppyClientID, Email: "a@example.com", Scopes: []string{"orders:read"}}, code: poppy.CodeInvalidToken},
+		{name: "a phone grant with phone sign-in off", header: "Bearer " + good, methods: &[2]bool{false, true}, grant: accessGrant("orders:read"), code: poppy.CodeInvalidToken},
+		{name: "a grant without an account", header: "Bearer " + good, methods: &[2]bool{true, true}, grant: &pmsignin.Grant{ClientID: testPoppyClientID, Scopes: []string{"orders:read"}}, code: poppy.CodeInvalidToken},
+		{name: "a grant with two accounts", header: "Bearer " + good, methods: &[2]bool{true, true}, grant: &pmsignin.Grant{ClientID: testPoppyClientID, PhoneNumber: "+155****0001", Email: "a@example.com", Scopes: []string{"orders:read"}}, code: poppy.CodeInvalidToken},
 		{name: "no scope left", header: "Bearer " + good, grantErr: refused("POPPY_INVALID_SCOPE"), code: poppy.CodeInvalidToken},
 		{name: "no scope of the token is left", header: "Bearer " + good, grant: accessGrant("profile:read"), code: poppy.CodeInvalidToken},
 		{name: "the grant can not be read", header: "Bearer " + good, grantErr: errors.New("rpc timeout"), busy: true},
@@ -124,6 +130,11 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			state := state
+			if tt.methods != nil {
+				state = newSignInState()
+				state.Poppy.SignInEnabled, state.Poppy.SignInEmailEnabled = tt.methods[0], tt.methods[1]
+			}
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
@@ -181,6 +192,9 @@ func Test_PoppyConversationAccess_accessToken(t *testing.T) {
 					t.Fatalf("Wrong match. expect: ok, got: %v", err)
 				}
 				expect := &cvpoppy.SignIn{PhoneNumber: "+15550000001", Scopes: tt.scopes}
+				if tt.grant.Email != "" {
+					expect.PhoneNumber, expect.Email = "", tt.grant.Email
+				}
 				if !reflect.DeepEqual(res.SignIn, expect) || res.GrantID != testGrantID || !res.TokenExpiry.Equal(expires) {
 					t.Errorf("Wrong match. got: %+v, %v, %v", res.SignIn, res.GrantID, res.TokenExpiry)
 				}
@@ -247,6 +261,10 @@ func Test_PoppyConversationEventStream_signInEnds(t *testing.T) {
 	signInOff := newSignInState()
 	signInOff.Poppy.SignInEnabled = false
 
+	// the method of the sign-in of the stream goes off while the other one stays on
+	phoneOff := newSignInState()
+	phoneOff.Poppy.SignInEnabled, phoneOff.Poppy.SignInEmailEnabled = false, true
+
 	tests := []struct {
 		name     string
 		state    *pmpoppy.PublicState
@@ -256,6 +274,7 @@ func Test_PoppyConversationEventStream_signInEnds(t *testing.T) {
 		{name: "revoked grant", state: newSignInState(), grantErr: errors.New("not found")},
 		{name: "a scope is gone", state: newSignInState(), grant: accessGrant("orders:write")},
 		{name: "sign-in turned off", state: signInOff},
+		{name: "the method of the sign-in turned off", state: phoneOff},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

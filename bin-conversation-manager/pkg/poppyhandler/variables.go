@@ -23,6 +23,8 @@ const (
 	variablePoppySignedIn    = "voipbin.poppy.signed_in"
 	variablePoppyScope       = "voipbin.poppy.scope"
 	variablePoppyPhoneNumber = "voipbin.poppy.phone_number"
+	variablePoppyEmail       = "voipbin.poppy.email"
+	variablePoppyMethod      = "voipbin.poppy.sign_in_method"
 	variablePoppyHistory     = "voipbin.poppy.history"
 )
 
@@ -32,7 +34,9 @@ func (h *poppyHandler) signInVariables(ctx context.Context, owner *poppy.Owner, 
 	res := map[string]string{
 		variablePoppySignedIn:    strconv.FormatBool(owner.SignIn != nil),
 		variablePoppyScope:       accountScope(owner),
-		variablePoppyPhoneNumber: owner.AccountPhoneNumber(),
+		variablePoppyPhoneNumber: owner.PhoneNumber(),
+		variablePoppyEmail:       owner.Email(),
+		variablePoppyMethod:      signInMethod(owner),
 		variablePoppyHistory:     "",
 	}
 
@@ -40,7 +44,7 @@ func (h *poppyHandler) signInVariables(ctx context.Context, owner *poppy.Owner, 
 		return res
 	}
 
-	messages, err := h.db.PoppyHistoryList(ctx, owner.CustomerID, owner.PoppyID, owner.AccountPhoneNumber(), conversationID, poppy.HistoryMax)
+	messages, err := h.db.PoppyHistoryList(ctx, owner.CustomerID, owner.PoppyID, owner.Account(), conversationID, poppy.HistoryMax)
 	if err != nil {
 		// the flow runs with an empty history. The error is of the storage and holds no message text.
 		logrus.WithField("conversation_id", conversationID).Errorf("Could not get the history. err: %v", err)
@@ -49,6 +53,15 @@ func (h *poppyHandler) signInVariables(ctx context.Context, owner *poppy.Owner, 
 	res[variablePoppyHistory] = encodeHistory(messages, poppy.HistoryMaxBytes)
 
 	return res
+}
+
+// signInMethod returns how the request is signed in, or an empty string for a signed out request.
+func signInMethod(owner *poppy.Owner) string {
+	if owner.SignIn == nil {
+		return ""
+	}
+	method, _ := pmpoppy.MethodOfAccount(owner.SignIn.PhoneNumber, owner.SignIn.Email)
+	return string(method)
 }
 
 // encodeHistory returns the messages, given newest first, as a JSON array ordered oldest first that fits

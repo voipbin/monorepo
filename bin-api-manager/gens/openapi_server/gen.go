@@ -8467,11 +8467,17 @@ type PoppyManagerPoppy struct {
 	// SessionFlowId Fires once per conversation. The nil UUID (00000000-0000-0000-0000-000000000000) means no Session Flow is set. Returned from the `POST /flows` or `GET /flows` response.
 	SessionFlowId string `json:"session_flow_id"`
 
-	// SignInDailySendLimit Largest number of sign-in code messages per day, 1 to 1000.
+	// SignInDailySendLimit Largest number of sign-in codes per day, by text message and email together, 1 to 1000.
 	SignInDailySendLimit int `json:"sign_in_daily_send_limit"`
 
-	// SignInEnabled Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.
+	// SignInEmailEnabled Whether sign-in with a code by email is turned on.
+	SignInEmailEnabled bool `json:"sign_in_email_enabled"`
+
+	// SignInEnabled Whether a sign-in method is turned on. While email sign-in is on, or phone sign-in is on with a source number, the published documents announce sign-in.
 	SignInEnabled bool `json:"sign_in_enabled"`
+
+	// SignInPhoneEnabled Whether sign-in with a code by text message is turned on.
+	SignInPhoneEnabled bool `json:"sign_in_phone_enabled"`
 
 	// SignInScopes Scopes a personal agent can ask for. Always an array.
 	SignInScopes []PoppyManagerPoppyScope `json:"sign_in_scopes"`
@@ -11773,6 +11779,18 @@ type PostPoppiesJSONBody struct {
 
 	// SessionFlowId Optional. Fires once per conversation. Omit it, send `null` or the nil UUID (00000000-0000-0000-0000-000000000000) for no Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// SignInEmailEnabled Optional. Turns sign-in with a code by email on. No source number is needed.
+	SignInEmailEnabled *bool `json:"sign_in_email_enabled,omitempty"`
+
+	// SignInEnabled Optional. Master switch of sign-in. `true` without a method switch turns phone sign-in on. Omit it to leave sign-in off unless a method switch is on.
+	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
+
+	// SignInPhoneEnabled Optional. Turns sign-in with a code by text message on. It needs `sign_in_source_number`.
+	SignInPhoneEnabled *bool `json:"sign_in_phone_enabled,omitempty"`
+
+	// SignInSourceNumber Optional. Number of the customer that sends the text message codes, E.164, an active number of the customer.
+	SignInSourceNumber *string `json:"sign_in_source_number,omitempty"`
 }
 
 // PutPoppiesIdJSONBody defines parameters for PutPoppiesId.
@@ -11798,11 +11816,17 @@ type PutPoppiesIdJSONBody struct {
 	// SessionFlowId Fires once per conversation. Omitting it, `null` and the nil UUID (00000000-0000-0000-0000-000000000000) clear a previously set Session Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
 
-	// SignInDailySendLimit Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value.
+	// SignInDailySendLimit Optional. Largest number of sign-in codes per day, by text message and email together, 1 to 1000. Omitting it keeps the stored value.
 	SignInDailySendLimit *int `json:"sign_in_daily_send_limit,omitempty"`
 
-	// SignInEnabled Optional. Turns sign-in on or off. It needs a source number. Omitting it keeps the stored value.
+	// SignInEmailEnabled Optional. Turns sign-in with a code by email on or off. Omitting it keeps the stored value.
+	SignInEmailEnabled *bool `json:"sign_in_email_enabled,omitempty"`
+
+	// SignInEnabled Optional. Master switch of sign-in. `false` turns both methods off. Omitting it keeps the stored methods.
 	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
+
+	// SignInPhoneEnabled Optional. Turns sign-in with a code by text message on or off. It needs a source number. Omitting it keeps the stored value.
+	SignInPhoneEnabled *bool `json:"sign_in_phone_enabled,omitempty"`
 
 	// SignInScopes Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list.
 	SignInScopes *[]PoppyManagerPoppyScope `json:"sign_in_scopes,omitempty"`

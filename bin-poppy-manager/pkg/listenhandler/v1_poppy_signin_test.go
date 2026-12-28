@@ -32,7 +32,7 @@ func Test_processRequest_signin(t *testing.T) {
 			m.signin.EXPECT().Sign(gomock.Any(), gomock.Any(), map[string]any{"sub": marker}).Return(&signin.SignedToken{Token: marker}, nil)
 		}},
 		{"code create", sock.RequestMethodPost, base + "/authorization-codes", `{"client_id":"c","phone_number":"SECRETVALUE","scopes":["s"],"redirect_uri":"r","code_challenge":"h"}`, func(m *testMocks) {
-			m.signin.EXPECT().AuthorizationCodeCreate(gomock.Any(), gomock.Any(), "c", marker, []string{"s"}, "r", "h").Return(&signin.IssuedCode{Code: marker}, nil)
+			m.signin.EXPECT().AuthorizationCodeCreate(gomock.Any(), gomock.Any(), "c", marker, "", []string{"s"}, "r", "h").Return(&signin.IssuedCode{Code: marker}, nil)
 		}},
 		{"code redeem", sock.RequestMethodPost, base + "/authorization-codes/redeem", `{"code":"SECRETVALUE","client_id":"c","redirect_uri":"r","code_verifier":"v"}`, func(m *testMocks) {
 			m.signin.EXPECT().AuthorizationCodeRedeem(gomock.Any(), gomock.Any(), marker, "c", "r", "v").Return(&signin.TokenGrant{RefreshToken: marker}, nil)
@@ -44,7 +44,7 @@ func Test_processRequest_signin(t *testing.T) {
 			m.signin.EXPECT().DeviceCodeLookup(gomock.Any(), gomock.Any(), marker).Return(&signin.DeviceRequest{ClientID: "c"}, nil)
 		}},
 		{"device approve", sock.RequestMethodPost, base + "/device-codes/approve", `{"user_code":"SECRETVALUE","phone_number":"p","scopes":["s"]}`, func(m *testMocks) {
-			m.signin.EXPECT().DeviceCodeApprove(gomock.Any(), gomock.Any(), marker, "p", []string{"s"}).Return(&signin.DeviceRequest{}, nil)
+			m.signin.EXPECT().DeviceCodeApprove(gomock.Any(), gomock.Any(), marker, "p", "", []string{"s"}).Return(&signin.DeviceRequest{}, nil)
 		}},
 		{"device deny", sock.RequestMethodPost, base + "/device-codes/deny", `{"user_code":"SECRETVALUE"}`, func(m *testMocks) {
 			m.signin.EXPECT().DeviceCodeDeny(gomock.Any(), gomock.Any(), marker).Return(&signin.DeviceRequest{}, nil)

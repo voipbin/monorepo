@@ -135,7 +135,7 @@ func Test_Create(t *testing.T) {
 				mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
 			}
 
-			res, err := h.Create(ctx, tt.customerID, tt.poppyName, tt.org, tt.desc, tt.domains, testFlowID, uuid.Nil)
+			res, err := h.Create(ctx, tt.customerID, tt.poppyName, tt.org, tt.desc, tt.domains, testFlowID, uuid.Nil, poppy.SignInChange{})
 			if tt.expectReason != "" {
 				assertReason(t, err, tt.expectReason, tt.expectStatus)
 				return
@@ -165,7 +165,7 @@ func Test_Create_lowercasesDomains(t *testing.T) {
 	})
 	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(testPoppy(), nil)
 
-	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", []string{"EXAMPLE.com"}, uuid.Nil, uuid.Nil); err != nil {
+	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", []string{"EXAMPLE.com"}, uuid.Nil, uuid.Nil, poppy.SignInChange{}); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
@@ -180,7 +180,7 @@ func Test_Create_dbError(t *testing.T) {
 	mockUtil.EXPECT().UUIDCreate().Return(testPoppyID)
 	mockDB.EXPECT().PoppyCreate(ctx, gomock.Any()).Return(expectErr)
 
-	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", nil, uuid.Nil, uuid.Nil); !errors.Is(err, expectErr) {
+	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", nil, uuid.Nil, uuid.Nil, poppy.SignInChange{}); !errors.Is(err, expectErr) {
 		t.Errorf("Wrong match. expect: %v, got: %v", expectErr, err)
 	}
 }
@@ -195,7 +195,7 @@ func Test_Create_getFails(t *testing.T) {
 	mockDB.EXPECT().PoppyCreate(ctx, gomock.Any()).Return(nil)
 	mockDB.EXPECT().PoppyGet(ctx, testPoppyID).Return(nil, dbhandler.ErrNotFound)
 
-	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", nil, uuid.Nil, uuid.Nil); !errors.Is(err, dbhandler.ErrNotFound) {
+	if _, err := h.Create(ctx, testCustomerID, "Acme", "", "", nil, uuid.Nil, uuid.Nil, poppy.SignInChange{}); !errors.Is(err, dbhandler.ErrNotFound) {
 		t.Errorf("Wrong match. expect: %v, got: %v", dbhandler.ErrNotFound, err)
 	}
 }

@@ -99,7 +99,7 @@ func (h *poppyHandler) stateOperation(
 			}
 			return res, errAccepted
 		}
-		account := st.AccountPhoneNumber
+		account := st.Account()
 		change.ExpectAccount = &account
 
 		w := &poppy.Write{Request: newRequest(&owner, requestID, requestHash, conversationID), Self: change}
@@ -142,7 +142,7 @@ func (h *poppyHandler) Close(ctx context.Context, owner poppy.Owner, conversatio
 			}
 			return res, errAccepted
 		}
-		account := st.AccountPhoneNumber
+		account := st.Account()
 
 		w := &poppy.Write{Request: newRequest(&owner, requestID, requestHash, conversationID)}
 		nilID := uuid.Nil

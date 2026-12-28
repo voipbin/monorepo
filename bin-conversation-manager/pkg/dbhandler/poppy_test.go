@@ -634,11 +634,11 @@ func Test_PoppyAccountBind_and_HistoryList(t *testing.T) {
 		}
 	}
 
-	if err := h.PoppyAccountBind(ctx, parentID, phone, "a b"); err != nil {
+	if err := h.PoppyAccountBind(ctx, parentID, poppy.Account{PhoneNumber: phone}, "a b"); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 	// a later account does not replace the bound one, also not on a Direct conversation.
-	if err := h.PoppyAccountBind(ctx, parentID, "+15550000002", "c"); err != nil {
+	if err := h.PoppyAccountBind(ctx, parentID, poppy.Account{PhoneNumber: "+15550000002"}, "c"); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
 	for _, id := range []uuid.UUID{parentID, directID} {
@@ -649,14 +649,14 @@ func Test_PoppyAccountBind_and_HistoryList(t *testing.T) {
 	}
 
 	// the condition of a write follows the account.
-	empty := ""
+	empty := poppy.Account{}
 	err := h.PoppyWrite(ctx, &poppy.Write{Self: &poppy.StateChange{ConversationID: parentID, ExpectAccount: &empty, LockOnly: true}})
 	if !errors.Is(err, ErrConditionFailed) {
 		t.Errorf("Wrong match. expect: condition failed, got: %v", err)
 	}
 
 	count := func(customer, config uuid.UUID, number string, exclude uuid.UUID, limit int) int {
-		res, err := h.PoppyHistoryList(ctx, customer, config, number, exclude, limit)
+		res, err := h.PoppyHistoryList(ctx, customer, config, poppy.Account{PhoneNumber: number}, exclude, limit)
 		if err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}

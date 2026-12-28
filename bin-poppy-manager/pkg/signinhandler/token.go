@@ -152,9 +152,9 @@ func (h *signinHandler) isPast(t *time.Time) bool {
 }
 
 // AuthorizationCodeCreate creates a grant and its authorization code.
-func (h *signinHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, scopes []string, redirectURI string, codeChallenge string) (*signin.IssuedCode, error) {
-	if !isClientID(clientID) || !isRedirectURI(redirectURI) || !regCodeChallenge.MatchString(codeChallenge) || !poppy.IsPhoneNumber(phoneNumber) {
-		return nil, errInvalidRequest("The client id, redirect uri, code challenge or phone number is invalid.")
+func (h *signinHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID string, phoneNumber string, email string, scopes []string, redirectURI string, codeChallenge string) (*signin.IssuedCode, error) {
+	if !isClientID(clientID) || !isRedirectURI(redirectURI) || !regCodeChallenge.MatchString(codeChallenge) || !isAccount(phoneNumber, email) {
+		return nil, errInvalidRequest("The client id, redirect uri, code challenge or account is invalid.")
 	}
 
 	p, err := h.config(ctx, poppyID)
@@ -162,6 +162,9 @@ func (h *signinHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uui
 		return nil, err
 	}
 	if err := checkNewSignIn(p, clientID); err != nil {
+		return nil, err
+	}
+	if err := checkAccountMethod(p, phoneNumber, email); err != nil {
 		return nil, err
 	}
 	granted, ok := subset(scopes, p.ScopeNames())
@@ -182,6 +185,7 @@ func (h *signinHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uui
 		PoppyID:     p.ID,
 		ClientID:    clientID,
 		PhoneNumber: phoneNumber,
+		Email:       email,
 		Scopes:      granted,
 		TMExpire:    &expire,
 	}
@@ -226,6 +230,9 @@ func (h *signinHandler) AuthorizationCodeRedeem(ctx context.Context, poppyID uui
 		return nil, err
 	}
 	if err := checkNewSignIn(p, clientID); err != nil {
+		return nil, err
+	}
+	if err := checkAccountMethod(p, g.PhoneNumber, g.Email); err != nil {
 		return nil, err
 	}
 	scopes := effectiveScopes(p, g.Scopes)

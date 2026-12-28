@@ -17,6 +17,7 @@ create table conversation_poppy_conversations(
   tm_handoff             datetime(6),
   account_phone_number   varchar(16) not null default '',
   account_scope          text,
+  account_email          varbinary(255) not null default '',
 
   primary key(conversation_id)
 );

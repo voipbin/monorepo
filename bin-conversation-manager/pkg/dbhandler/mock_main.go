@@ -368,17 +368,17 @@ func (mr *MockDBHandlerMockRecorder) MessageUpdateStatus(ctx, id, status any) *g
 }
 
 // PoppyAccountBind mocks base method.
-func (m *MockDBHandler) PoppyAccountBind(ctx context.Context, rootID uuid.UUID, phoneNumber, scope string) error {
+func (m *MockDBHandler) PoppyAccountBind(ctx context.Context, rootID uuid.UUID, arg2 poppy.Account, scope string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyAccountBind", ctx, rootID, phoneNumber, scope)
+	ret := m.ctrl.Call(m, "PoppyAccountBind", ctx, rootID, arg2, scope)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // PoppyAccountBind indicates an expected call of PoppyAccountBind.
-func (mr *MockDBHandlerMockRecorder) PoppyAccountBind(ctx, rootID, phoneNumber, scope any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) PoppyAccountBind(ctx, rootID, arg2, scope any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAccountBind", reflect.TypeOf((*MockDBHandler)(nil).PoppyAccountBind), ctx, rootID, phoneNumber, scope)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyAccountBind", reflect.TypeOf((*MockDBHandler)(nil).PoppyAccountBind), ctx, rootID, arg2, scope)
 }
 
 // PoppyEventGetByID mocks base method.
@@ -429,18 +429,18 @@ func (mr *MockDBHandlerMockRecorder) PoppyHandoffExpiredList(ctx, before, limit 
 }
 
 // PoppyHistoryList mocks base method.
-func (m *MockDBHandler) PoppyHistoryList(ctx context.Context, customerID, poppyID uuid.UUID, phoneNumber string, excludeConversationID uuid.UUID, limit int) ([]*poppy.HistoryMessage, error) {
+func (m *MockDBHandler) PoppyHistoryList(ctx context.Context, customerID, poppyID uuid.UUID, arg3 poppy.Account, excludeConversationID uuid.UUID, limit int) ([]*poppy.HistoryMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "PoppyHistoryList", ctx, customerID, poppyID, phoneNumber, excludeConversationID, limit)
+	ret := m.ctrl.Call(m, "PoppyHistoryList", ctx, customerID, poppyID, arg3, excludeConversationID, limit)
 	ret0, _ := ret[0].([]*poppy.HistoryMessage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // PoppyHistoryList indicates an expected call of PoppyHistoryList.
-func (mr *MockDBHandlerMockRecorder) PoppyHistoryList(ctx, customerID, poppyID, phoneNumber, excludeConversationID, limit any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) PoppyHistoryList(ctx, customerID, poppyID, arg3, excludeConversationID, limit any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyHistoryList", reflect.TypeOf((*MockDBHandler)(nil).PoppyHistoryList), ctx, customerID, poppyID, phoneNumber, excludeConversationID, limit)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PoppyHistoryList", reflect.TypeOf((*MockDBHandler)(nil).PoppyHistoryList), ctx, customerID, poppyID, arg3, excludeConversationID, limit)
 }
 
 // PoppyRequestGet mocks base method.

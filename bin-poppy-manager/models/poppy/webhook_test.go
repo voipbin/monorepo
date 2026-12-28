@@ -67,6 +67,7 @@ func Test_ConvertWebhookMessage(t *testing.T) {
 				TMCreate:         &tmCreate,
 
 				SignInEnabled:        true,
+				SignInPhoneEnabled:   true,
 				SignInSourceNumber:   "+15550100",
 				SignInScopes:         []Scope{{Name: "orders.read"}},
 				SignInDailySendLimit: 50,

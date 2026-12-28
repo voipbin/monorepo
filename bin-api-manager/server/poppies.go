@@ -57,6 +57,8 @@ func parsePoppyFlowID(v *string) (uuid.UUID, *cerrors.VoipbinError) {
 func poppySignInChange(req *openapi_server.PutPoppiesIdJSONBody) pmpoppy.SignInChange {
 	res := pmpoppy.SignInChange{
 		Enabled:        req.SignInEnabled,
+		PhoneEnabled:   req.SignInPhoneEnabled,
+		EmailEnabled:   req.SignInEmailEnabled,
 		SourceNumber:   req.SignInSourceNumber,
 		DailySendLimit: req.SignInDailySendLimit,
 	}
@@ -186,6 +188,13 @@ func (h *server) PostPoppies(c *gin.Context) {
 		derefStrings(req.Domains),
 		sessionFlowID,
 		messageFlowID,
+		// scopes and the daily limit are not taken at creation
+		pmpoppy.SignInChange{
+			Enabled:      req.SignInEnabled,
+			PhoneEnabled: req.SignInPhoneEnabled,
+			EmailEnabled: req.SignInEmailEnabled,
+			SourceNumber: req.SignInSourceNumber,
+		},
 	)
 	if err != nil {
 		log.Errorf("Could not create a poppy. err: %v", err)

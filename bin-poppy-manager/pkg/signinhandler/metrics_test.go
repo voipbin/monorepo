@@ -65,7 +65,7 @@ func Test_tokenReuseMetric(t *testing.T) {
 		if err != nil {
 			t.Fatalf("could not create. err: %v", err)
 		}
-		if _, err := f.signin.DeviceCodeApprove(ctx, f.poppy.ID, d.UserCode, testPhone, []string{"orders.read"}); err != nil {
+		if _, err := f.signin.DeviceCodeApprove(ctx, f.poppy.ID, d.UserCode, testPhone, "", []string{"orders.read"}); err != nil {
 			t.Fatalf("could not approve. err: %v", err)
 		}
 		delta := reuseDelta()

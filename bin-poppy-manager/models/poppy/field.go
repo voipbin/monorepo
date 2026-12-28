@@ -23,6 +23,7 @@ const (
 	FieldBlockedClientIDs Field = "blocked_client_ids"
 
 	FieldSignInEnabled        Field = "sign_in_enabled"
+	FieldSignInEmailEnabled   Field = "sign_in_email_enabled"
 	FieldSignInSourceNumber   Field = "sign_in_source_number"
 	FieldSignInScopes         Field = "sign_in_scopes"
 	FieldSignInDailySendLimit Field = "sign_in_daily_send_limit"

@@ -81,7 +81,7 @@ func (h *listenHandler) processV1PoppiesIDAuthorizationCodesPost(ctx context.Con
 		return res, nil
 	}
 
-	tmp, err := h.signinHandler.AuthorizationCodeCreate(ctx, id, req.ClientID, req.PhoneNumber, req.Scopes, req.RedirectURI, req.CodeChallenge)
+	tmp, err := h.signinHandler.AuthorizationCodeCreate(ctx, id, req.ClientID, req.PhoneNumber, req.Email, req.Scopes, req.RedirectURI, req.CodeChallenge)
 	return signinResponse(log, tmp, err)
 }
 
@@ -119,7 +119,7 @@ func (h *listenHandler) processV1PoppiesIDDeviceCodesUserCodePost(ctx context.Co
 
 	switch {
 	case strings.HasSuffix(m.URI, "/approve"):
-		tmp, err := h.signinHandler.DeviceCodeApprove(ctx, id, req.UserCode, req.PhoneNumber, req.Scopes)
+		tmp, err := h.signinHandler.DeviceCodeApprove(ctx, id, req.UserCode, req.PhoneNumber, req.Email, req.Scopes)
 		return signinResponse(log, tmp, err)
 	case strings.HasSuffix(m.URI, "/deny"):
 		tmp, err := h.signinHandler.DeviceCodeDeny(ctx, id, req.UserCode)

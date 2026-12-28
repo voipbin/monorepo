@@ -74,8 +74,8 @@ func Test_processV1PoppiesPost(t *testing.T) {
 			"Support agent",
 			[]string{"example.com"},
 			uuid.FromStringOrNil(flowSession),
-			uuid.Nil,
-		).Return(expect, nil)
+			uuid.Nil, poppy.SignInChange{}).
+			Return(expect, nil)
 
 		data := `{"customer_id":"` + testIDCust + `","name":"test poppy","slug":"test-poppy","organization_name":"Acme Inc","agent_description":"Support agent","domains":["example.com"],"session_flow_id":"` + flowSession + `"}`
 		res, err := h.processV1PoppiesPost(context.Background(), newTestRequest(sock.RequestMethodPost, "/v1/poppies", data))
@@ -111,7 +111,7 @@ func Test_processV1PoppiesPost(t *testing.T) {
 			defer mc.Finish()
 			h, m := newTestHandler(mc)
 
-			m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, e.err)
+			m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), poppy.SignInChange{}).Return(nil, e.err)
 
 			data := `{"customer_id":"` + testIDCust + `","name":"x","slug":"test-poppy"}`
 			res, _ := h.processV1PoppiesPost(context.Background(), newTestRequest(sock.RequestMethodPost, "/v1/poppies", data))
@@ -431,7 +431,7 @@ func Test_processRequest_poppiesRouting(t *testing.T) {
 		{
 			name: "post", method: sock.RequestMethodPost, uri: "/v1/poppies", data: `{"customer_id":"` + testIDCust + `"}`,
 			expect: func(m *testMocks) {
-				m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(testPoppy(testIDPoppy), nil)
+				m.poppy.EXPECT().Create(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), poppy.SignInChange{}).Return(testPoppy(testIDPoppy), nil)
 			},
 			expectStatus: 200,
 		},

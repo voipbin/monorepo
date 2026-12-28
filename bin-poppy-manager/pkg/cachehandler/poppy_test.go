@@ -73,3 +73,27 @@ func Test_Poppy_Get_miss(t *testing.T) {
 		t.Errorf("Wrong match. expect: err, got: ok")
 	}
 }
+
+// Test_Poppy_Get_outdated: an entry without the email switch is a miss, so it is read again.
+func Test_Poppy_Get_outdated(t *testing.T) {
+	h, mr := newTestHandler(t)
+	ctx := testCtx(t)
+	id := testPoppyFixture().ID
+
+	if err := mr.Set("poppy:poppy:"+id.String(), `{"id":"`+id.String()+`","sign_in_enabled":true}`); err != nil {
+		t.Fatalf("could not set. err: %v", err)
+	}
+	if _, err := h.PoppyGet(ctx, id); err == nil {
+		t.Errorf("Wrong match. expect: a miss, got: ok")
+	}
+
+	p := testPoppyFixture()
+	p.SignInEmailEnabled = true
+	if err := h.PoppySet(ctx, p); err != nil {
+		t.Fatalf("could not set. err: %v", err)
+	}
+	res, err := h.PoppyGet(ctx, id)
+	if err != nil || !res.SignInEmailEnabled {
+		t.Errorf("Wrong match. expect: the email switch, got: %+v %v", res, err)
+	}
+}

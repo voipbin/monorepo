@@ -82,15 +82,15 @@ Update a Poppy
 
 * The descriptive fields ``name``, ``organization_name``, ``agent_description``, ``domains``, ``session_flow_id`` and ``message_flow_id`` are replaced as a whole. A field you omit, or send as ``null``, is cleared: text becomes empty, ``domains`` becomes an empty list and a flow is removed. ``name`` is always required. A change of ``domains``, or of the organization name or description the published documents carry (``name`` is used when ``organization_name`` is empty), resets ``domain_status`` to ``unverified``, so send the current values when you edit other fields.
 * ``status`` and ``blocked_client_ids`` keep their stored value when you omit them or send ``null``, so editing the descriptive fields cannot reactivate, deactivate or unblock by accident. ``status`` is ``active`` or ``inactive``. A ``blocked_client_ids`` list holds at most 100 client ids; send an empty list to clear it.
-* The sign-in settings ``sign_in_enabled``, ``sign_in_source_number``, ``sign_in_scopes`` and ``sign_in_daily_send_limit`` keep their stored value when you omit them or send ``null``. An empty string clears the source number and an empty list clears the scopes.
+* The sign-in settings ``sign_in_enabled``, ``sign_in_phone_enabled``, ``sign_in_email_enabled``, ``sign_in_source_number``, ``sign_in_scopes`` and ``sign_in_daily_send_limit`` keep their stored value when you omit them or send ``null``. An empty string clears the source number and an empty list clears the scopes.
 
-Sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with ``400`` and the reason ``SOURCE_NOT_OWNED``. A Poppy offers sign-in to personal agents when sign-in is on and a source number is set (see :ref:`Poppy sign-in <poppy-signin>`). Publish ``poppy.json`` again after you change these settings, so that agents read the change. A domain that proxies the documents needs no new publication.
+Sign-in has two methods, a code by text message and a code by email, that you can set when you create the Poppy or later. Phone sign-in can be turned on only with a source number. The number has to be an active number of your own, otherwise the request is refused with ``400`` and the reason ``SOURCE_NOT_OWNED``. A Poppy offers sign-in to personal agents while email sign-in is on, or phone sign-in is on and a source number is set (see :ref:`Poppy sign-in <poppy-signin>`). Publish ``poppy.json`` again after you change these settings, so that agents read the change. A domain that proxies the documents needs no new publication.
 
 Read-only fields such as ``id``, ``customer_id``, ``domain_status`` and ``tm_domain_check``, and keys the API does not know, are ignored if you send them.
 
 Rotate the signing key
 ----------------------
-The issuer signs access tokens with a signing key that the Poppy gets when sign-in is turned on. Replace it with:
+The issuer signs access tokens with a signing key that the Poppy gets when a sign-in method is turned on. Replace it with:
 
 .. code::
 
@@ -161,7 +161,8 @@ Besides the common errors, these reasons are returned:
 * ``INVALID_JSON_BODY`` (400): the body is empty, is not a JSON object, or a field has the wrong type.
 * ``INVALID_FLOW_ID`` (400): a flow id is not a UUID.
 * ``POPPY_NAME_INVALID``, ``POPPY_ORGANIZATION_NAME_INVALID``, ``POPPY_AGENT_DESCRIPTION_INVALID``, ``POPPY_DOMAINS_INVALID``, ``POPPY_STATUS_INVALID``, ``POPPY_BLOCKED_CLIENT_IDS_INVALID`` (400): the value of the named field is not accepted.
-* ``POPPY_SIGN_IN_SOURCE_REQUIRED``, ``POPPY_SIGN_IN_SCOPES_INVALID``, ``POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID`` (400): a sign-in setting is not accepted, or sign-in would be on without a source number.
+* ``POPPY_SIGN_IN_SOURCE_REQUIRED``, ``POPPY_SIGN_IN_SCOPES_INVALID``, ``POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID`` (400): a sign-in setting is not accepted, or phone sign-in would be on without a source number.
+* ``POPPY_SIGN_IN_METHOD_CONFLICT`` (400): the request turns sign-in off and a method on.
 * ``SOURCE_NOT_OWNED`` (400): the source number is not an active ``normal`` number of your own.
 * ``POPPY_SIGN_IN_NOT_CONFIGURED`` (409): sign-in is not available on this deployment, so it can not be turned on and the signing key can not be rotated.
 * ``POPPY_SIGNING_KEY_NOT_FOUND`` (409): the Poppy has no signing key to rotate. It gets one when sign-in is turned on.

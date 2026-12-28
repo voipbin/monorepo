@@ -133,6 +133,13 @@ func wrongCode(code string) string {
 func (f *fixture) authorize(t *testing.T) *browser {
 	t.Helper()
 
+	return f.authorizeAt(t, screenMarkers[screenPhone])
+}
+
+// authorizeAt opens the authorization request and expects the marker on the first page.
+func (f *fixture) authorizeAt(t *testing.T, marker string) *browser {
+	t.Helper()
+
 	sum := sha256.Sum256([]byte(codeVerifier))
 	b := f.browser("/authorize")
 	b.open(t, url.Values{
@@ -144,7 +151,9 @@ func (f *fixture) authorize(t *testing.T) *browser {
 		"code_challenge":        {base64.RawURLEncoding.EncodeToString(sum[:])},
 		"code_challenge_method": {"S256"},
 	})
-	b.wantScreen(t, screenPhone)
+	if !strings.Contains(b.body, marker) {
+		t.Fatalf("wrong first screen. expect: %s, body: %s", marker, b.body)
+	}
 
 	return b
 }

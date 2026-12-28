@@ -124,12 +124,14 @@ func (h *poppyHandler) Create(
 			Responder:            poppy.ResponderAgent,
 			PendingRequests:      1,
 			TMPending:            &now,
-			AccountPhoneNumber:   owner.AccountPhoneNumber(),
+			AccountPhoneNumber:   owner.Account().PhoneNumber,
+			AccountEmail:         owner.Account().Email,
 			AccountScope:         accountScope(&owner),
 		}
 		if parent != nil {
 			// a Direct conversation uses the account of its parent.
 			st.AccountPhoneNumber = parent.AccountPhoneNumber
+			st.AccountEmail = parent.AccountEmail
 			st.AccountScope = parent.AccountScope
 		}
 
@@ -146,7 +148,7 @@ func (h *poppyHandler) Create(
 		}
 		if parent != nil {
 			nilID := uuid.Nil
-			account := parent.AccountPhoneNumber
+			account := parent.Account()
 			w.Parent = &poppy.StateChange{
 				ConversationID:     parentID,
 				ExpectAccount:      &account,
@@ -255,7 +257,7 @@ func (h *poppyHandler) MessageCreate(
 		}
 
 		nilID := uuid.Nil
-		account := st.AccountPhoneNumber
+		account := st.Account()
 		self := &poppy.StateChange{
 			ConversationID:     conversationID,
 			ExpectAccount:      &account,

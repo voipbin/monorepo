@@ -126,6 +126,23 @@ func (b *bus) RequestPublish(_ context.Context, queue string, req *sock.Request)
 		return &sock.Response{StatusCode: 200, DataType: "application/json", Data: json.RawMessage(`{}`)}, nil
 	}
 
+	if queue == string(commonoutline.QueueNameEmailRequest) && in.Method == sock.RequestMethodPost && in.URI == "/v1/emails/redacted" {
+		var mail struct {
+			Destinations []struct {
+				Target string `json:"target"`
+			} `json:"destinations"`
+			Content string `json:"content"`
+		}
+		if err := json.Unmarshal(in.Data, &mail); err != nil {
+			return nil, fmt.Errorf("could not read the email request. err: %w", err)
+		}
+		if len(mail.Destinations) != 1 {
+			return nil, fmt.Errorf("an email with %d destinations", len(mail.Destinations))
+		}
+		b.texts[mail.Destinations[0].Target] = textMessage{text: mail.Content}
+		return &sock.Response{StatusCode: 200, DataType: "application/json", Data: json.RawMessage(`{}`)}, nil
+	}
+
 	b.unexpected = append(b.unexpected, fmt.Sprintf("%s %s %s", queue, in.Method, in.URI))
 
 	return &sock.Response{StatusCode: 500}, nil
@@ -300,7 +317,7 @@ func createPoppy(t *testing.T, client requesthandler.RequestHandler, customerID 
 	t.Helper()
 	ctx := context.Background()
 
-	p, err := client.PoppyV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	p, err := client.PoppyV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, pmpoppy.SignInChange{})
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}

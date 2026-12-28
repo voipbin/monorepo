@@ -113,7 +113,9 @@ An AI conversation that spans several messages keeps the AI and the instructions
 
 * ``voipbin.poppy.signed_in`` (String): ``true`` or ``false``.
 * ``voipbin.poppy.scope`` (String): The scopes of the sign-in, space separated and sorted. Empty when signed out.
-* ``voipbin.poppy.phone_number`` (String): The phone number the user signed in with. Empty when signed out.
+* ``voipbin.poppy.sign_in_method`` (String): ``phone`` or ``email``. Empty when signed out.
+* ``voipbin.poppy.phone_number`` (String): The phone number the user signed in with. Empty when signed out or signed in by email.
+* ``voipbin.poppy.email`` (String): The email address the user signed in with, in lowercase. Empty when signed out or signed in by phone.
 * ``voipbin.poppy.history`` (String): Only with the scope ``voipbin:history``, else empty. A JSON array, oldest first, of ``{"role", "text", "created_at"}``: the newest messages with a text of the user and of the company in the other conversations of this Poppy that use the same account, at most 20 messages and 8 KB.
 * ``voipbin.poppy.authorization_granted`` (String): Set by :ref:`poppy_authorization_request <flow-struct-action-poppy_authorization_request>`.
 

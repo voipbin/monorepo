@@ -70,13 +70,13 @@ func (h *poppyHandler) replay(ctx context.Context, owner *poppy.Owner, requestID
 // conversation that uses no account is open to the request, a conversation that uses an account asks a
 // signed out request to sign in and is not found for another account.
 func checkAccount(owner *poppy.Owner, st *poppy.State) error {
-	if st.AccountPhoneNumber == "" {
+	if st.Account().IsNone() {
 		return nil
 	}
 	if owner.SignIn == nil {
 		return poppy.ErrSignInRequired(st.AccountScope)
 	}
-	if owner.AccountPhoneNumber() != st.AccountPhoneNumber {
+	if owner.Account() != st.Account() {
 		return poppy.ErrNotFound()
 	}
 	return nil
@@ -118,12 +118,12 @@ func (h *poppyHandler) getOwned(ctx context.Context, owner *poppy.Owner, convers
 		return nil, nil, poppy.ErrNotFound()
 	}
 
-	if st.AccountPhoneNumber == "" && owner.SignIn != nil {
+	if st.Account().IsNone() && owner.SignIn != nil {
 		rootID := st.ConversationID
 		if st.IsDirect() {
 			rootID = st.ParentConversationID
 		}
-		if errBind := h.db.PoppyAccountBind(ctx, rootID, owner.AccountPhoneNumber(), accountScope(owner)); errBind != nil {
+		if errBind := h.db.PoppyAccountBind(ctx, rootID, owner.Account(), accountScope(owner)); errBind != nil {
 			return nil, nil, errors.Wrapf(errBind, "could not bind the account")
 		}
 		if st, err = h.db.PoppyStateGet(ctx, conversationID); err != nil {
@@ -154,7 +154,7 @@ func checkWritable(st *poppy.State) error {
 // caller to read the state again.
 func (h *poppyHandler) writeAccepted(ctx context.Context, owner *poppy.Owner, st *poppy.State, requestID, requestHash string) (*poppy.Accepted, error) {
 	conversationID := st.ConversationID
-	account := st.AccountPhoneNumber
+	account := st.Account()
 	w := &poppy.Write{
 		Request: newRequest(owner, requestID, requestHash, conversationID),
 		Self:    &poppy.StateChange{ConversationID: conversationID, ExpectAccount: &account, LockOnly: true},

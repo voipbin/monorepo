@@ -79,7 +79,7 @@ func Test_PoppyV1PoppySigninWrappers(t *testing.T) {
 			expectData:     `{"client_id":"c","phone_number":"p","scopes":["s"],"redirect_uri":"r","code_challenge":"h"}`,
 			responseData:   `{"code":"x","expires_in":60}`,
 			call: func(h *requestHandler) (any, error) {
-				return h.PoppyV1PoppyAuthorizationCodeCreate(context.Background(), poppyID, "c", "p", []string{"s"}, "r", "h")
+				return h.PoppyV1PoppyAuthorizationCodeCreate(context.Background(), poppyID, "c", "p", "", []string{"s"}, "r", "h")
 			},
 			expectRes: &pmsignin.IssuedCode{Code: "x", ExpiresIn: 60},
 		},
@@ -131,7 +131,7 @@ func Test_PoppyV1PoppySigninWrappers(t *testing.T) {
 			expectData:     `{"user_code":"u","phone_number":"p","scopes":["s"]}`,
 			responseData:   `{"client_id":"c"}`,
 			call: func(h *requestHandler) (any, error) {
-				return h.PoppyV1PoppyDeviceCodeApprove(context.Background(), poppyID, "u", "p", []string{"s"})
+				return h.PoppyV1PoppyDeviceCodeApprove(context.Background(), poppyID, "u", "p", "", []string{"s"})
 			},
 			expectRes: &pmsignin.DeviceRequest{ClientID: "c"},
 		},

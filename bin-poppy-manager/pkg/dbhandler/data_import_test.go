@@ -21,6 +21,11 @@ import (
 // regSourceNames finds the table and index names of the schema files, not the column poppy_id.
 var regSourceNames = regexp.MustCompile(`(table |index |on |idx_)(poppy_)`)
 
+// regColumnsAfterSplit finds the columns added after the split, which the source tables do not have.
+var columnsAfterSplit = map[string]bool{"sign_in_email_enabled": true, "email": true}
+
+var regColumnsAfterSplit = regexp.MustCompile(`(?m)^\s*(sign_in_email_enabled|email)\s[^\n]*\n`)
+
 // newImportDatabase returns a database of its own with the tables of this service, the source tables of
 // bin-webchat-manager and their version table. The package database is shared and holds rows of other tests.
 func newImportDatabase(t *testing.T) *sql.DB {
@@ -47,7 +52,7 @@ func newImportDatabase(t *testing.T) *sql.DB {
 			continue
 		}
 		// the source tables have the same columns under the old names
-		source := regSourceNames.ReplaceAllString(string(raw), "${1}webchat_${2}")
+		source := regSourceNames.ReplaceAllString(regColumnsAfterSplit.ReplaceAllString(string(raw), ""), "${1}webchat_${2}")
 		execSQL(t, db, strings.ReplaceAll(source, "webchat_poppy_poppies", "webchat_poppies"))
 	}
 
@@ -145,7 +150,8 @@ func Test_dataImportTables_everyColumn(t *testing.T) {
 		listed := split.Split(table.columns, -1)
 		slices.Sort(listed)
 		for _, name := range []string{table.source, table.target} {
-			expect := columns(t, db, name)
+			// the columns added after the split are not copied: they take their default
+			expect := slices.DeleteFunc(columns(t, db, name), func(c string) bool { return columnsAfterSplit[c] })
 			slices.Sort(expect)
 			if !slices.Equal(expect, listed) {
 				t.Errorf("Wrong columns. table: %s, expect: %v, got: %v", name, expect, listed)

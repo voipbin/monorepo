@@ -205,7 +205,7 @@ func Test_PostPoppies(t *testing.T) {
 		return s3Case{
 			name: name, method: "POST", path: poppiesPath, body: body,
 			setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-				m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", orgName, desc, domains, sf, mf).Return(item, nil)
+				m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", orgName, desc, domains, sf, mf, pmpoppy.SignInChange{}).Return(item, nil)
 			},
 			wantCode: 200, wantBody: s3JSON(item),
 		}
@@ -221,7 +221,7 @@ func Test_PostPoppies(t *testing.T) {
 	}
 	cases = append(cases, poppyBodyErrorCases("POST", poppiesPath)...)
 	cases = append(cases, poppyServiceErrorCases("POST", poppiesPath, `{"name":"n","slug":"acme-support"}`, func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity, err error) {
-		m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", "", "", []string(nil), uuid.Nil, uuid.Nil).Return(nil, err)
+		m.EXPECT().WebchatPoppyCreate(gomock.Any(), a, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, pmpoppy.SignInChange{}).Return(nil, err)
 	})...)
 
 	s3Run(t, cases)

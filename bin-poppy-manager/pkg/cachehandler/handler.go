@@ -2,6 +2,7 @@ package cachehandler
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -26,12 +27,20 @@ func (h *handler) setSerialize(ctx context.Context, key string, data interface{}
 func (h *handler) PoppyGet(ctx context.Context, id uuid.UUID) (*poppy.Poppy, error) {
 	key := fmt.Sprintf("poppy:poppy:%s", id)
 
-	var res poppy.Poppy
+	// an entry written before there was an email sign-in does not tell whether it is on, so it is a miss
+	var res struct {
+		poppy.Poppy
+		SignInEmailEnabled *bool `json:"sign_in_email_enabled"`
+	}
 	if err := h.getSerialize(ctx, key, &res); err != nil {
 		return nil, err
 	}
+	if res.SignInEmailEnabled == nil {
+		return nil, errors.New("outdated cache entry")
+	}
+	res.Poppy.SignInEmailEnabled = *res.SignInEmailEnabled
 
-	return &res, nil
+	return &res.Poppy, nil
 }
 
 // PoppySet sets the poppy info into the cache.

@@ -38,7 +38,9 @@ put:
 
     `status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.
 
-    The sign-in settings (`sign_in_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Sign-in can be turned on only with a source number, which must be an active number of the customer.
+    The sign-in settings (`sign_in_enabled`, `sign_in_phone_enabled`, `sign_in_email_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Phone sign-in can be turned on only with a source number, which must be an active number of the customer.
+
+    A switch (`sign_in_enabled`, `sign_in_phone_enabled`, `sign_in_email_enabled`) that equals the current value counts as omitted, so a response can be sent back with one change. `sign_in_enabled: true` on a configuration with both methods off turns on the methods that the request newly sets to `true`, and phone sign-in when the request changes no method switch. `sign_in_enabled: false` turns both off; together with a method newly set to `true` it is rejected with `POPPY_SIGN_IN_METHOD_CONFLICT`.
 
     Read-only and unknown keys are ignored.
   tags:
@@ -99,8 +101,16 @@ put:
                 example: "https://agent.example.org/client.json"
             sign_in_enabled:
               type: boolean
-              description: "Optional. Turns sign-in on or off. It needs a source number. Omitting it keeps the stored value."
+              description: "Optional. Master switch of sign-in. `false` turns both methods off. Omitting it keeps the stored methods."
+              example: true
+            sign_in_phone_enabled:
+              type: boolean
+              description: "Optional. Turns sign-in with a code by text message on or off. It needs a source number. Omitting it keeps the stored value."
               example: false
+            sign_in_email_enabled:
+              type: boolean
+              description: "Optional. Turns sign-in with a code by email on or off. Omitting it keeps the stored value."
+              example: true
             sign_in_source_number:
               type: string
               description: "Optional. Number of the customer that sends the sign-in codes, E.164, an active number of the customer. An empty string clears it; omitting it keeps the stored value."
@@ -112,7 +122,7 @@ put:
                 $ref: '#/components/schemas/PoppyManagerPoppyScope'
             sign_in_daily_send_limit:
               type: integer
-              description: "Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value."
+              description: "Optional. Largest number of sign-in codes per day, by text message and email together, 1 to 1000. Omitting it keeps the stored value."
               example: 300
           required:
             - name

@@ -43,18 +43,18 @@ func (m *MockSigninHandler) EXPECT() *MockSigninHandlerMockRecorder {
 }
 
 // AuthorizationCodeCreate mocks base method.
-func (m *MockSigninHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID, phoneNumber string, scopes []string, redirectURI, codeChallenge string) (*signin.IssuedCode, error) {
+func (m *MockSigninHandler) AuthorizationCodeCreate(ctx context.Context, poppyID uuid.UUID, clientID, phoneNumber, email string, scopes []string, redirectURI, codeChallenge string) (*signin.IssuedCode, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AuthorizationCodeCreate", ctx, poppyID, clientID, phoneNumber, scopes, redirectURI, codeChallenge)
+	ret := m.ctrl.Call(m, "AuthorizationCodeCreate", ctx, poppyID, clientID, phoneNumber, email, scopes, redirectURI, codeChallenge)
 	ret0, _ := ret[0].(*signin.IssuedCode)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AuthorizationCodeCreate indicates an expected call of AuthorizationCodeCreate.
-func (mr *MockSigninHandlerMockRecorder) AuthorizationCodeCreate(ctx, poppyID, clientID, phoneNumber, scopes, redirectURI, codeChallenge any) *gomock.Call {
+func (mr *MockSigninHandlerMockRecorder) AuthorizationCodeCreate(ctx, poppyID, clientID, phoneNumber, email, scopes, redirectURI, codeChallenge any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthorizationCodeCreate", reflect.TypeOf((*MockSigninHandler)(nil).AuthorizationCodeCreate), ctx, poppyID, clientID, phoneNumber, scopes, redirectURI, codeChallenge)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AuthorizationCodeCreate", reflect.TypeOf((*MockSigninHandler)(nil).AuthorizationCodeCreate), ctx, poppyID, clientID, phoneNumber, email, scopes, redirectURI, codeChallenge)
 }
 
 // AuthorizationCodeRedeem mocks base method.
@@ -85,18 +85,18 @@ func (mr *MockSigninHandlerMockRecorder) CleanupRun(ctx any) *gomock.Call {
 }
 
 // DeviceCodeApprove mocks base method.
-func (m *MockSigninHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode, phoneNumber string, scopes []string) (*signin.DeviceRequest, error) {
+func (m *MockSigninHandler) DeviceCodeApprove(ctx context.Context, poppyID uuid.UUID, userCode, phoneNumber, email string, scopes []string) (*signin.DeviceRequest, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "DeviceCodeApprove", ctx, poppyID, userCode, phoneNumber, scopes)
+	ret := m.ctrl.Call(m, "DeviceCodeApprove", ctx, poppyID, userCode, phoneNumber, email, scopes)
 	ret0, _ := ret[0].(*signin.DeviceRequest)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // DeviceCodeApprove indicates an expected call of DeviceCodeApprove.
-func (mr *MockSigninHandlerMockRecorder) DeviceCodeApprove(ctx, poppyID, userCode, phoneNumber, scopes any) *gomock.Call {
+func (mr *MockSigninHandlerMockRecorder) DeviceCodeApprove(ctx, poppyID, userCode, phoneNumber, email, scopes any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeviceCodeApprove", reflect.TypeOf((*MockSigninHandler)(nil).DeviceCodeApprove), ctx, poppyID, userCode, phoneNumber, scopes)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "DeviceCodeApprove", reflect.TypeOf((*MockSigninHandler)(nil).DeviceCodeApprove), ctx, poppyID, userCode, phoneNumber, email, scopes)
 }
 
 // DeviceCodeCreate mocks base method.

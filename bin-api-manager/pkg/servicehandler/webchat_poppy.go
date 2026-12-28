@@ -2,6 +2,7 @@ package servicehandler
 
 import (
 	"context"
+	"errors"
 
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
@@ -72,32 +73,74 @@ func (h *serviceHandler) poppyCheckFlows(ctx context.Context, customerID uuid.UU
 
 // poppyCheckSignInSource verifies that the number the sign-in codes are sent from is a normal,
 // active number of the customer: the number of the request, or the stored one when the request turns
-// sign-in on without a number. Clearing the number needs no check.
-func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, signIn pmpoppy.SignInChange) error {
+// phone sign-in on without a number. Clearing the number needs no check.
+//
+// It returns the change to apply. A number that is refused but only repeats the stored one, while phone
+// sign-in stays off, is taken out of the change instead of refusing the request: a kept number that was
+// released must not block the settings of email sign-in. It is not written again, so that it can not
+// replace a number that another request stored in the meantime.
+func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID uuid.UUID, poppyID uuid.UUID, signIn pmpoppy.SignInChange) (pmpoppy.SignInChange, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "poppyCheckSignInSource",
 		"customer_id": customerID,
 		"poppy_id":    poppyID,
 	})
 
-	number := ""
-	switch {
-	case signIn.SourceNumber != nil:
-		number = *signIn.SourceNumber
-	case signIn.Enabled != nil && *signIn.Enabled:
-		// the stored row, not a cached one
-		stored, err := h.reqHandler.PoppyV1PoppyGetFresh(ctx, customerID, poppyID)
-		if err != nil {
-			log.Errorf("Could not get the poppy info. err: %v", err)
-			return err
-		}
-		number = stored.SignInSourceNumber
+	isTrue := func(v *bool) bool { return v != nil && *v }
+	asksPhone := isTrue(signIn.Enabled) || isTrue(signIn.PhoneEnabled)
+	if signIn.SourceNumber == nil && !asksPhone {
+		return signIn, nil
 	}
-	if number == "" {
-		// poppy-manager refuses to turn sign-in on without a number
-		return nil
+	if signIn.SourceNumber != nil && *signIn.SourceNumber == "" {
+		return signIn, nil
 	}
 
+	// the stored row, not a cached one
+	stored := func() (*pmpoppy.Poppy, bool, error) {
+		res, err := h.reqHandler.PoppyV1PoppyGetFresh(ctx, customerID, poppyID)
+		if err != nil {
+			log.Errorf("Could not get the poppy info. err: %v", err)
+			return nil, false, err
+		}
+		phone, _, errResolve := pmpoppy.ResolveSignIn(res.SignInEnabled, res.SignInEmailEnabled, signIn, false)
+
+		// a contradicting request is refused by poppy-manager
+		return res, errResolve == nil && phone, nil
+	}
+
+	if signIn.SourceNumber == nil {
+		p, phone, err := stored()
+		if err != nil {
+			return signIn, err
+		}
+		if !phone || p.SignInSourceNumber == "" {
+			// poppy-manager refuses to turn phone sign-in on without a number
+			return signIn, nil
+		}
+
+		return signIn, h.poppyCheckNumberOwned(ctx, customerID, p.SignInSourceNumber)
+	}
+
+	errOwned := h.poppyCheckNumberOwned(ctx, customerID, *signIn.SourceNumber)
+	if !errors.Is(errOwned, serviceerrors.ErrCaseSourceNotOwned) {
+		return signIn, errOwned
+	}
+
+	p, phone, err := stored()
+	if err != nil {
+		return signIn, err
+	}
+	if phone || p.SignInSourceNumber != *signIn.SourceNumber {
+		return signIn, errOwned
+	}
+	signIn.SourceNumber = nil
+
+	return signIn, nil
+}
+
+// poppyCheckNumberOwned returns ErrCaseSourceNotOwned unless the number is a normal, active number of
+// the customer.
+func (h *serviceHandler) poppyCheckNumberOwned(ctx context.Context, customerID uuid.UUID, number string) error {
 	numbers, err := h.reqHandler.NumberV1NumberList(ctx, "", 1, map[nmnumber.Field]any{
 		nmnumber.FieldCustomerID: customerID,
 		nmnumber.FieldNumber:     number,
@@ -106,11 +149,11 @@ func (h *serviceHandler) poppyCheckSignInSource(ctx context.Context, customerID 
 		nmnumber.FieldDeleted:    false,
 	})
 	if err != nil {
-		log.Errorf("Could not list numbers. err: %v", err)
+		logrus.WithFields(logrus.Fields{"func": "poppyCheckNumberOwned", "customer_id": customerID}).Errorf("Could not list numbers. err: %v", err)
 		return err
 	}
 	if len(numbers) == 0 {
-		log.Info("The sign-in source number is not an active number of the customer.")
+		logrus.WithFields(logrus.Fields{"func": "poppyCheckNumberOwned", "customer_id": customerID}).Info("The sign-in source number is not an active number of the customer.")
 		return serviceerrors.ErrCaseSourceNotOwned
 	}
 
@@ -198,6 +241,7 @@ func (h *serviceHandler) WebchatPoppyCreate(
 	domains []string,
 	sessionFlowID uuid.UUID,
 	messageFlowID uuid.UUID,
+	signIn pmpoppy.SignInChange,
 ) (*pmpoppy.WebhookMessage, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":        "WebchatPoppyCreate",
@@ -215,7 +259,14 @@ func (h *serviceHandler) WebchatPoppyCreate(
 		return nil, err
 	}
 
-	tmp, err := h.reqHandler.PoppyV1PoppyCreate(ctx, a.CustomerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID)
+	// The sign-in codes are sent from the source number, so it has to be a number of the customer.
+	if number := signIn.SourceNumber; number != nil && *number != "" {
+		if err := h.poppyCheckNumberOwned(ctx, a.CustomerID, *number); err != nil {
+			return nil, err
+		}
+	}
+
+	tmp, err := h.reqHandler.PoppyV1PoppyCreate(ctx, a.CustomerID, name, organizationName, agentDescription, domains, sessionFlowID, messageFlowID, signIn)
 	if err != nil {
 		log.Errorf("Could not create the poppy. err: %v", err)
 		return nil, err
@@ -263,7 +314,8 @@ func (h *serviceHandler) WebchatPoppyUpdate(
 	}
 
 	// The sign-in codes are sent from the source number, so it has to be a number of the customer.
-	if err := h.poppyCheckSignInSource(ctx, a.CustomerID, poppyID, signIn); err != nil {
+	signIn, err := h.poppyCheckSignInSource(ctx, a.CustomerID, poppyID, signIn)
+	if err != nil {
 		return nil, err
 	}
 

@@ -40,7 +40,8 @@ type Poppy struct {
 
 	// Sign-in settings (specification 4). The daily send limit is the number of sign-in code
 	// messages per day; the scopes are what a personal agent can ask for.
-	SignInEnabled        bool    `json:"sign_in_enabled" db:"sign_in_enabled"`
+	SignInEnabled        bool    `json:"sign_in_enabled" db:"sign_in_enabled"` // phone sign-in; the external master switch is computed
+	SignInEmailEnabled   bool    `json:"sign_in_email_enabled" db:"sign_in_email_enabled"`
 	SignInSourceNumber   string  `json:"sign_in_source_number" db:"sign_in_source_number"`
 	SignInScopes         []Scope `json:"sign_in_scopes" db:"sign_in_scopes,json"`
 	SignInDailySendLimit int     `json:"sign_in_daily_send_limit" db:"sign_in_daily_send_limit"`

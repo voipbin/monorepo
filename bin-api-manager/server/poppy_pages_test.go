@@ -44,7 +44,7 @@ var regPoppyStyle = regexp.MustCompile(`(?s)<style>(.*?)</style>`)
 // every screen renders, escapes what comes from the agent and the customer and has no script
 func Test_renderPoppyPage(t *testing.T) {
 	screens := []poppy.Screen{
-		poppy.ScreenPhone, poppy.ScreenCode, poppy.ScreenCodeExpired, poppy.ScreenTooManyTries,
+		poppy.ScreenPhone, poppy.ScreenChoose, poppy.ScreenEmail, poppy.ScreenCode, poppy.ScreenCodeExpired, poppy.ScreenTooManyTries,
 		poppy.ScreenApprove, poppy.ScreenDone, poppy.ScreenDeclined, poppy.ScreenUserCode,
 		poppy.ScreenReview, poppy.ScreenRequestExpired, poppy.ScreenRequestChanged,
 		poppy.ScreenInvalidRequest, poppy.ScreenBadLink, poppy.ScreenSignInOff,
@@ -352,4 +352,64 @@ func Test_PoppyPages_http(t *testing.T) {
 			t.Errorf("Wrong match. code: %d, retry: %s", w.Code, w.Header().Get("Retry-After"))
 		}
 	})
+}
+
+// the request of a Device flow does not claim that a phone number is shared when email can be used
+func Test_renderPoppyPage_sharedAccount(t *testing.T) {
+	for method, expect := range map[string]string{
+		"email":                "Your verified email address will be shared",
+		poppy.PageMethodEither: "Your verified phone number or email address will be shared",
+		"phone":                "Your verified phone number will be shared",
+	} {
+		page := samplePoppyPage(poppy.ScreenReview)
+		page.Device, page.Method = true, method
+		body, err := renderPoppyPage(page)
+		if err != nil || !strings.Contains(string(body), expect) {
+			t.Errorf("Wrong match. method: %s, missing: %s, err: %v", method, expect, err)
+		}
+	}
+}
+
+// an email sign-in names the address and email, a phone only page offers no switch
+func Test_renderPoppyPage_email(t *testing.T) {
+	render := func(page *poppy.Page) string {
+		body, err := renderPoppyPage(page)
+		if err != nil {
+			t.Fatalf("Wrong match. err: %v", err)
+		}
+		return string(body)
+	}
+
+	for screen, expect := range map[poppy.Screen]string{
+		poppy.ScreenCode:       "Enter the code we emailed you",
+		poppy.ScreenApprove:    "Your verified email address will be shared",
+		poppy.ScreenDailyLimit: "email a code today",
+		poppy.ScreenCantSend:   "email you a code",
+	} {
+		page := samplePoppyPage(screen)
+		page.Phone, page.Email, page.Method = "", `jamie"<x>@example.com`, "email"
+		res := render(page)
+		if !strings.Contains(res, expect) {
+			t.Errorf("Wrong match. screen: %s, missing: %s", screen, expect)
+		}
+		if strings.Contains(res, "<x>") || strings.Contains(res, "We texted") || strings.Contains(res, "text a code") {
+			t.Errorf("Wrong match. screen: %s", screen)
+		}
+	}
+
+	choose := render(samplePoppyPage(poppy.ScreenChoose))
+	for _, expect := range []string{`value="use_phone"`, `value="use_email"`, "Continue with mobile number", "Continue with email"} {
+		if !strings.Contains(choose, expect) {
+			t.Errorf("Wrong match. missing: %s", expect)
+		}
+	}
+
+	phone := samplePoppyPage(poppy.ScreenPhone)
+	if res := render(phone); strings.Contains(res, "use_email") || strings.Contains(res, "Use email instead") {
+		t.Errorf("Wrong match. a phone only page offers email")
+	}
+	phone.Switch = true
+	if res := render(phone); !strings.Contains(res, "Use email instead") {
+		t.Errorf("Wrong match. no switch to email")
+	}
 }

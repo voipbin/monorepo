@@ -65,7 +65,7 @@ func (h *serviceHandler) PoppyPublicSignIn(ctx context.Context, poppyID string) 
 		PoppyID:          state.Poppy.ID,
 		Issuer:           state.Issuer,
 		BlockedClientIDs: state.Poppy.BlockedClientIDs,
-		Active:           state.Poppy.SignInEnabled,
+		Active:           state.Poppy.SignInOn(),
 	}
 	for _, domain := range state.Poppy.Domains {
 		res.Resources = append(res.Resources, "https://"+domain)

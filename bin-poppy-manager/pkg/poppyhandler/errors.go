@@ -18,6 +18,7 @@ const (
 
 	reasonSignInSourceInvalid         = "POPPY_SIGN_IN_SOURCE_INVALID"
 	reasonSignInSourceRequired        = "POPPY_SIGN_IN_SOURCE_REQUIRED"
+	reasonSignInMethodConflict        = "POPPY_SIGN_IN_METHOD_CONFLICT"
 	reasonSignInScopesInvalid         = "POPPY_SIGN_IN_SCOPES_INVALID"
 	reasonSignInDailySendLimitInvalid = "POPPY_SIGN_IN_DAILY_SEND_LIMIT_INVALID"
 	reasonSignInNotConfigured         = "POPPY_SIGN_IN_NOT_CONFIGURED"

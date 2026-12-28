@@ -273,7 +273,7 @@ func (h *serviceHandler) poppyDeviceUsed(ctx context.Context, f *poppySignInFlow
 
 // poppyApproveDevice approves the request of the user code.
 func (h *serviceHandler) poppyApproveDevice(ctx context.Context, f *poppySignInFlow) (*poppy.Page, error) {
-	res, err := h.reqHandler.PoppyV1PoppyDeviceCodeApprove(ctx, f.env.p.ID, f.flow.UserCode, f.flow.Phone, f.flow.Scopes)
+	res, err := h.reqHandler.PoppyV1PoppyDeviceCodeApprove(ctx, f.env.p.ID, f.flow.UserCode, f.flow.Phone, f.flow.Email, f.flow.Scopes)
 	if err != nil {
 		switch poppyReason(err) {
 		case poppyReasonUserCodeNotFound:
