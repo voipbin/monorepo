@@ -104,7 +104,7 @@ type Page struct {
 	// Switch is true when both methods are offered.
 	Switch   bool
 	UserCode string
-	Scopes     []PageScope
+	Scopes   []PageScope
 	// Unanswered is true after an approval that did not answer: the page does not say that nothing
 	// is approved.
 	Unanswered bool
@@ -213,13 +213,13 @@ const (
 	FlowStepEmail         FlowStep = "email"
 	FlowStepEmailCode     FlowStep = "email_code"
 	FlowStepEmailVerified FlowStep = "email_verified"
-	FlowStepPhone     FlowStep = "phone"
-	FlowStepCode      FlowStep = "code"
-	FlowStepVerified  FlowStep = "verified"
-	FlowStepApproving FlowStep = "approving"
-	FlowStepDone      FlowStep = "done"
-	FlowStepDeclined  FlowStep = "declined"
-	FlowStepEnded     FlowStep = "ended"
+	FlowStepPhone         FlowStep = "phone"
+	FlowStepCode          FlowStep = "code"
+	FlowStepVerified      FlowStep = "verified"
+	FlowStepApproving     FlowStep = "approving"
+	FlowStepDone          FlowStep = "done"
+	FlowStepDeclined      FlowStep = "declined"
+	FlowStepEnded         FlowStep = "ended"
 )
 
 // Flow is the server side state of one sign-in in one browser tab.

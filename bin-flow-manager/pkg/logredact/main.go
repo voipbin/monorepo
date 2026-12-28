@@ -34,6 +34,7 @@ const (
 	keyCollectPhone      = "voipbin.collect.phone_number"
 	keyPoppyPhoneNumber  = "voipbin.poppy.phone_number"
 	keyPoppyHistory      = "voipbin.poppy.history"
+	keyPoppyEmail        = "voipbin.poppy.email"
 	keyVerifyEmail       = "verify.email"
 	keyCollectEmail      = "voipbin.collect.email"
 
@@ -74,6 +75,7 @@ var markers = [][]byte{
 	[]byte(keyCollectPhone),
 	[]byte(keyPoppyPhoneNumber),
 	[]byte(keyPoppyHistory),
+	[]byte(keyPoppyEmail),
 	[]byte(typeSMSCodeIssue),
 	[]byte(typeSMSCodeVerify),
 	[]byte(typeSMSVerification),
@@ -123,7 +125,7 @@ func RegisterSensitive(key, value string) {
 		register(maxLiteralLen, []string{value})
 	case keyPoppyHistory:
 		register(maxLongLiteralLen, []string{value})
-	case keyVerifyEmail, keyCollectEmail:
+	case keyVerifyEmail, keyCollectEmail, keyPoppyEmail:
 		RegisterEmail(value)
 	}
 }
@@ -467,7 +469,7 @@ func maskOption(elem any) bool {
 // shouldMaskKey tells whether the value of the key of a variable map is one of the values.
 func shouldMaskKey(key, val string) bool {
 	// the values of a sign-in are data of the system, never a template.
-	if key == keyPoppyPhoneNumber || key == keyPoppyHistory {
+	if key == keyPoppyPhoneNumber || key == keyPoppyHistory || key == keyPoppyEmail {
 		return val != "" && val != Redacted
 	}
 

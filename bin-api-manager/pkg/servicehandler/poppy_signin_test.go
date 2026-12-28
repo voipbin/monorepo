@@ -196,7 +196,7 @@ func (f *siFixture) start() *poppy.Page {
 }
 
 func (f *siFixture) input(page *poppy.Page, action string, value string) *poppy.PageInput {
-	return &poppy.PageInput{Action: action, FlowID: page.FlowID, CSRF: page.CSRF, Phone: value, Code: value, UserCode: value}
+	return &poppy.PageInput{Action: action, FlowID: page.FlowID, CSRF: page.CSRF, Phone: value, Email: value, Code: value, UserCode: value}
 }
 
 func (f *siFixture) step(page *poppy.Page, action string, value string) *poppy.Page {

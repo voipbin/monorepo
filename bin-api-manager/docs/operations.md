@@ -68,6 +68,8 @@ Metrics are exposed on the configured listen address (default `:2112/metrics`).
 | `api_manager_flow_builder_circuit_open_total` | Counter | - | Flow builder chat requests refused because the circuit to ai-manager was open. The circuit is per RPC queue, so it is shared with every other ai-manager RPC, the Assistant builder included |
 | `api_manager_poppy_sms_send_total` | Counter | `result` | Attempts to send a Poppy sign-in code: `sent` (accepted by the message service), `refused_number`, `failed`, `limit_unavailable` |
 | `api_manager_poppy_sms_limit_total` | Counter | `limit` | Sends a limit refused: `resend`, `phone_hour`, `phone_day`, `address_hour`, `address_day`, `config_day`, `flow` |
+| `api_manager_poppy_email_send_total` | Counter | `result` | Attempts to send a Poppy sign-in code by email: `sent` (accepted by the email service; delivery is not confirmed), `refused_destination`, `failed`, `limit_unavailable` |
+| `api_manager_poppy_email_limit_total` | Counter | `limit` | Email sends a limit refused: `resend`, `email_hour`, `email_day`, `address_hour`, `address_day`, `config_day`, `flow` |
 | `api_manager_poppy_sign_in_page_total` | Counter | `mode`, `screen`, `error`, `note` | Sign-in pages served, reloads included |
 | `api_manager_poppy_sign_in_flow_total` | Counter | `mode` | Sign-in flows started |
 | `api_manager_poppy_sign_in_total` | Counter | `mode`, `result` | `approved`, `declined`, `failed` (the storage did not answer the decision, or refused it for no known reason) |
