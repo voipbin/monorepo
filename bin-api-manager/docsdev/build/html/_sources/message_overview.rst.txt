@@ -141,7 +141,7 @@ A request that is rejected with one of the reasons below creates no message, cha
    * - ``DESTINATION_LOOKUP_FAILED`` (HTTP 500)
      - The outbound config could not be read to check the destinations. Retry the request.
    * - ``INSUFFICIENT_BALANCE`` (HTTP 402)
-     - The account cannot send the message with its plan. SMS and MMS do not use tokens. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+     - The account cannot send an MMS with media with its plan. SMS and MMS do not use tokens. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * - ``MEDIA_CHECK_TIMEOUT`` (HTTP 503)
      - The files could not be checked in time. Retry the request.
 
