@@ -30,7 +30,8 @@ an owner that died, and every join of an empty confbridge would depend on it.
    (the read inside `UpdateStatus` is cache first, so `Terminating` reads the row again). Bridge rows are read the same
    way: `createEndpointTarget` takes the Asterisk id of the dial address from `BridgeGetFromDB`, and so does `IsAlive`.
    A cached bridge can still hold the routing alias of the insert.
-2. **Every read checks the ending first.** A missing, terminating, terminated or deleted confbridge ends the join at
+2. **Every read while creating a bridge checks the ending first.** (A join that finds its recorded bridge alive joins
+   it as before, whatever the status.) A missing, terminating, terminated or deleted confbridge ends the join at
    once, also after a lost race; no further bridge is created.
 3. **The compared value is the judged value.** When a later read shows another value, that value is judged instead
    (alive: join it; gone: it becomes the new compared value).
