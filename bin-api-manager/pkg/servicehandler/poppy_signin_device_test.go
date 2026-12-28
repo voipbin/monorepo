@@ -54,7 +54,7 @@ func (f *siFixture) toDeviceCode() *poppy.Page {
 }
 
 func (f *siFixture) expectApprove(res *pmsignin.DeviceRequest, err error) *gomock.Call {
-	return f.req.EXPECT().PoppyV1PoppyDeviceCodeApprove(gomock.Any(), f.poppy.ID, siUserCode, siPhone, []string{"orders:read"}).Return(res, err)
+	return f.req.EXPECT().PoppyV1PoppyDeviceCodeApprove(gomock.Any(), f.poppy.ID, siUserCode, siPhone, "", []string{"orders:read"}).Return(res, err)
 }
 
 func Test_PoppySignIn_device(t *testing.T) {
@@ -374,7 +374,7 @@ func Test_PoppySignIn_deviceUnansweredApprovalThenNewCode(t *testing.T) {
 			page = move(f, page)
 			f.screen(page, poppy.ScreenCode)
 
-			f.req.EXPECT().PoppyV1PoppyDeviceCodeApprove(gomock.Any(), gomock.Any(), siUserCode, gomock.Any(), gomock.Any()).Return(nil, notFound)
+			f.req.EXPECT().PoppyV1PoppyDeviceCodeApprove(gomock.Any(), gomock.Any(), siUserCode, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, notFound)
 			request := f.pending()
 			request.Status = pmsignin.DeviceCodeStatusApproved
 			f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(request, nil)

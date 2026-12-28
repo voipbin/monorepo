@@ -25,7 +25,9 @@ type Screen string
 
 // list of screens
 const (
+	ScreenChoose         Screen = "choose" // both sign-in methods are offered
 	ScreenPhone          Screen = "phone"
+	ScreenEmail          Screen = "email"
 	ScreenCode           Screen = "code"
 	ScreenCodeExpired    Screen = "code_expired"
 	ScreenTooManyTries   Screen = "too_many_tries"
@@ -55,6 +57,8 @@ const (
 	PageErrorNone               PageError = ""
 	PageErrorInvalidPhone       PageError = "invalid_phone"
 	PageErrorNumberNotSupported PageError = "number_not_supported"
+	PageErrorInvalidEmail       PageError = "invalid_email"
+	PageErrorEmailNotSupported  PageError = "email_not_supported"
 	PageErrorTooManyRequests    PageError = "too_many_requests"
 	PageErrorWrongCode          PageError = "wrong_code"
 	PageErrorUnknownUserCode    PageError = "unknown_user_code"
@@ -91,7 +95,15 @@ type Page struct {
 	// the phone field.
 	Phone      string
 	PhoneValue string
-	UserCode   string
+	// Method is how the flow signs in: "phone" or "email".
+	Method string
+	// Email is the address of the user on the code and consent pages, EmailValue the typed value of
+	// the email field.
+	Email      string
+	EmailValue string
+	// Switch is true when both methods are offered.
+	Switch   bool
+	UserCode string
 	Scopes     []PageScope
 	// Unanswered is true after an approval that did not answer: the page does not say that nothing
 	// is approved.
@@ -142,6 +154,8 @@ const (
 	ActionLookup   = "lookup"
 	ActionContinue = "continue"
 	ActionSend     = "send"
+	ActionUsePhone = "use_phone"
+	ActionUseEmail = "use_email"
 	ActionVerify   = "verify"
 	ActionResend   = "resend"
 	ActionChange   = "change"
@@ -155,6 +169,7 @@ type PageInput struct {
 	FlowID   string
 	CSRF     string
 	Phone    string
+	Email    string
 	Code     string
 	UserCode string
 }
@@ -191,7 +206,13 @@ type FlowStep string
 
 // list of steps
 const (
-	FlowStepReview    FlowStep = "review"
+	FlowStepReview FlowStep = "review"
+	// the steps of a flow that offers both methods and of an email sign-in. A version that does not
+	// know them accepts no form of such a flow.
+	FlowStepChoose        FlowStep = "choose"
+	FlowStepEmail         FlowStep = "email"
+	FlowStepEmailCode     FlowStep = "email_code"
+	FlowStepEmailVerified FlowStep = "email_verified"
 	FlowStepPhone     FlowStep = "phone"
 	FlowStepCode      FlowStep = "code"
 	FlowStepVerified  FlowStep = "verified"
@@ -218,6 +239,7 @@ type Flow struct {
 	UserCode      string   `json:"user_code,omitempty"`
 
 	Phone      string    `json:"phone,omitempty"`
+	Email      string    `json:"email,omitempty"` // never stored in Phone
 	CodeHash   string    `json:"code_hash,omitempty"`
 	CodeExpire time.Time `json:"code_expire"`
 	Tries      int       `json:"tries"`

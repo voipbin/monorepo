@@ -4728,7 +4728,7 @@
       },
       "post": {
         "summary": "Create a new poppy.",
-        "description": "Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `id` of the configuration is part of its issuer address.",
+        "description": "Creates a Poppy (Personal Agent Protocol) configuration. The configuration starts `active` with the domain status `unverified`. The `id` of the configuration is part of its issuer address. Sign-in is off unless a sign-in switch is `true`. Contradicting switches are rejected with `POPPY_SIGN_IN_METHOD_CONFLICT`, and phone sign-in without a source number with `POPPY_SIGN_IN_SOURCE_REQUIRED`.",
         "tags": [
           "Poppy"
         ],
@@ -4775,6 +4775,26 @@
                     "x-go-type": "string",
                     "description": "Optional. Fires on every inbound message. Omit it, send `null` or the nil UUID for no Message Flow. A value that is not a UUID is rejected with 400. The flow must belong to the customer. Returned from the `POST /flows` or `GET /flows` response.",
                     "example": "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+                  },
+                  "sign_in_enabled": {
+                    "type": "boolean",
+                    "description": "Optional. Master switch of sign-in. `true` without a method switch turns phone sign-in on. Omit it to leave sign-in off unless a method switch is on.",
+                    "example": true
+                  },
+                  "sign_in_phone_enabled": {
+                    "type": "boolean",
+                    "description": "Optional. Turns sign-in with a code by text message on. It needs `sign_in_source_number`.",
+                    "example": false
+                  },
+                  "sign_in_email_enabled": {
+                    "type": "boolean",
+                    "description": "Optional. Turns sign-in with a code by email on. No source number is needed.",
+                    "example": true
+                  },
+                  "sign_in_source_number": {
+                    "type": "string",
+                    "description": "Optional. Number of the customer that sends the text message codes, E.164, an active number of the customer.",
+                    "example": "+15551234567"
                   }
                 },
                 "required": [
@@ -4865,7 +4885,7 @@
       },
       "put": {
         "summary": "Update a poppy.",
-        "description": "Updates a Poppy configuration and returns the updated resource.\n\nThe descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. A change of `domains`, or of the organization name or description the published documents carry (the name is used when `organization_name` is empty), resets `domain_status` to `unverified`, so send the current values when editing other fields.\n\n`status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.\n\nThe sign-in settings (`sign_in_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Sign-in can be turned on only with a source number, which must be an active number of the customer.\n\nRead-only and unknown keys are ignored.\n",
+        "description": "Updates a Poppy configuration and returns the updated resource.\n\nThe descriptive fields (`name`, `organization_name`, `agent_description`, `domains`, `session_flow_id`, `message_flow_id`) are replaced as a whole: a field that is omitted or `null` is cleared (empty text, empty list, no flow), and `name` is required. A change of `domains`, or of the organization name or description the published documents carry (the name is used when `organization_name` is empty), resets `domain_status` to `unverified`, so send the current values when editing other fields.\n\n`status` and `blocked_client_ids` keep their stored value when omitted or `null`, so a client that edits the descriptive fields cannot reactivate, deactivate or unblock by accident. Send `blocked_client_ids: []` to clear the list.\n\nThe sign-in settings (`sign_in_enabled`, `sign_in_phone_enabled`, `sign_in_email_enabled`, `sign_in_source_number`, `sign_in_scopes`, `sign_in_daily_send_limit`) keep their stored value when omitted or `null`. An empty string clears the source number and an empty array clears the scopes. Phone sign-in can be turned on only with a source number, which must be an active number of the customer.\n\nA switch (`sign_in_enabled`, `sign_in_phone_enabled`, `sign_in_email_enabled`) that equals the current value counts as omitted, so a response can be sent back with one change. `sign_in_enabled: true` on a configuration with both methods off turns on the given methods, or phone sign-in when no method is `true` or `false` beyond the current values. `sign_in_enabled: false` turns both off; together with a method newly set to `true` it is rejected with `POPPY_SIGN_IN_METHOD_CONFLICT`.\n\nRead-only and unknown keys are ignored.\n",
         "tags": [
           "Poppy"
         ],
@@ -4939,8 +4959,18 @@
                   },
                   "sign_in_enabled": {
                     "type": "boolean",
-                    "description": "Optional. Turns sign-in on or off. It needs a source number. Omitting it keeps the stored value.",
+                    "description": "Optional. Master switch of sign-in. `false` turns both methods off. Omitting it keeps the stored methods.",
+                    "example": true
+                  },
+                  "sign_in_phone_enabled": {
+                    "type": "boolean",
+                    "description": "Optional. Turns sign-in with a code by text message on or off. It needs a source number. Omitting it keeps the stored value.",
                     "example": false
+                  },
+                  "sign_in_email_enabled": {
+                    "type": "boolean",
+                    "description": "Optional. Turns sign-in with a code by email on or off. Omitting it keeps the stored value.",
+                    "example": true
                   },
                   "sign_in_source_number": {
                     "type": "string",
@@ -4956,7 +4986,7 @@
                   },
                   "sign_in_daily_send_limit": {
                     "type": "integer",
-                    "description": "Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value.",
+                    "description": "Optional. Largest number of sign-in codes per day, by text message and email together, 1 to 1000. Omitting it keeps the stored value.",
                     "example": 300
                   }
                 },
@@ -31651,8 +31681,18 @@
           },
           "sign_in_enabled": {
             "type": "boolean",
-            "description": "Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.",
+            "description": "Whether a sign-in method is turned on. While email sign-in is on, or phone sign-in is on with a source number, the published documents announce sign-in.",
+            "example": true
+          },
+          "sign_in_phone_enabled": {
+            "type": "boolean",
+            "description": "Whether sign-in with a code by text message is turned on.",
             "example": false
+          },
+          "sign_in_email_enabled": {
+            "type": "boolean",
+            "description": "Whether sign-in with a code by email is turned on.",
+            "example": true
           },
           "sign_in_source_number": {
             "type": "string",
@@ -31668,7 +31708,7 @@
           },
           "sign_in_daily_send_limit": {
             "type": "integer",
-            "description": "Largest number of sign-in code messages per day, 1 to 1000.",
+            "description": "Largest number of sign-in codes per day, by text message and email together, 1 to 1000.",
             "example": 300
           },
           "tm_create": {
@@ -31706,6 +31746,8 @@
           "domain_status",
           "blocked_client_ids",
           "sign_in_enabled",
+          "sign_in_phone_enabled",
+          "sign_in_email_enabled",
           "sign_in_source_number",
           "sign_in_scopes",
           "sign_in_daily_send_limit"

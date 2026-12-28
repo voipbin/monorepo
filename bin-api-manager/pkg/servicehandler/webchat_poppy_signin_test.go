@@ -29,6 +29,8 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 		readStored  bool
 		checkNumber bool
 		owned       bool
+		// expectDropped: the number is taken out of the change that is sent on
+		expectDropped bool
 
 		expectErr error
 	}{
@@ -36,9 +38,14 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 		{name: "switch off", signIn: pmpoppy.SignInChange{Enabled: &off}},
 		{name: "clear the number", signIn: pmpoppy.SignInChange{SourceNumber: &empty}},
 		{name: "own number", signIn: pmpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, owned: true},
-		{name: "number of somebody else, inactive, deleted or virtual", signIn: pmpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
+		{name: "number of somebody else, inactive, deleted or virtual", signIn: pmpoppy.SignInChange{SourceNumber: &set}, checkNumber: true, readStored: true, stored: "+15550000009", expectErr: serviceerrors.ErrCaseSourceNotOwned},
 		{name: "switch on checks the stored number", signIn: pmpoppy.SignInChange{Enabled: &on}, readStored: true, stored: number, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
 		{name: "switch on with no stored number is left to the service", signIn: pmpoppy.SignInChange{Enabled: &on}, readStored: true},
+		{name: "phone switch on checks the stored number", signIn: pmpoppy.SignInChange{PhoneEnabled: &on}, readStored: true, stored: number, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
+		{name: "email switch needs no number", signIn: pmpoppy.SignInChange{EmailEnabled: &on}},
+		{name: "master on with email does not check the stored number", signIn: pmpoppy.SignInChange{Enabled: &on, EmailEnabled: &on}, readStored: true, stored: number},
+		{name: "a kept released number with phone off is not written again", signIn: pmpoppy.SignInChange{SourceNumber: &set, EmailEnabled: &on}, readStored: true, stored: number, checkNumber: true, expectDropped: true},
+		{name: "a released number that would send codes is refused", signIn: pmpoppy.SignInChange{SourceNumber: &set, PhoneEnabled: &on}, readStored: true, stored: number, checkNumber: true, expectErr: serviceerrors.ErrCaseSourceNotOwned},
 	}
 
 	for _, tt := range tests {
@@ -70,7 +77,11 @@ func Test_WebchatPoppyUpdate_signInSource(t *testing.T) {
 				}).Return(res, nil)
 			}
 			if tt.expectErr == nil {
-				mockReq.EXPECT().PoppyV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, (*pmpoppy.Status)(nil), (*[]string)(nil), tt.signIn).Return(poppyRecord(poppyCustomerID), nil)
+				sent := tt.signIn
+				if tt.expectDropped {
+					sent.SourceNumber = nil
+				}
+				mockReq.EXPECT().PoppyV1PoppyUpdate(ctx, poppyCustomerID, poppyID, "n", "", "", []string(nil), uuid.Nil, uuid.Nil, (*pmpoppy.Status)(nil), (*[]string)(nil), sent).Return(poppyRecord(poppyCustomerID), nil)
 			}
 
 			_, err := h.WebchatPoppyUpdate(ctx, a, poppyID, "n", "", "", nil, uuid.Nil, uuid.Nil, nil, nil, tt.signIn)

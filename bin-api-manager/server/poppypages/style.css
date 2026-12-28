@@ -11,6 +11,7 @@ p,li,dd,dt,strong{overflow-wrap:anywhere}
 form{margin:0}
 form:empty{display:none}
 .nowrap{white-space:nowrap}
+.address{overflow-wrap:anywhere}
 .domain{font-weight:600}
 .lead,.hint,.note{color:var(--soft)}
 .lead strong{color:var(--ink)}

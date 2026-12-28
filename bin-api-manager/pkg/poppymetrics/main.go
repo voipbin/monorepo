@@ -23,8 +23,16 @@ const (
 	SMSLimitUnavailable = "limit_unavailable"
 )
 
-// limits that refuse a send of a sign-in code
+// EmailRefusedDestination is the result of a send to an address that can not be emailed. The other
+// results of an email send are those of a text message.
+const EmailRefusedDestination = "refused_destination"
+
+// limits that refuse a send of a sign-in code. An email code is counted under email_hour and
+// email_day in place of the phone limits.
 const (
+	LimitEmailHour = "email_hour"
+	LimitEmailDay  = "email_day"
+
 	LimitResend      = "resend"
 	LimitPhoneHour   = "phone_hour"
 	LimitPhoneDay    = "phone_day"
@@ -74,6 +82,14 @@ var (
 		prometheus.CounterOpts{Namespace: namespace, Name: "poppy_sms_limit_total", Help: "Sends of Poppy sign-in codes that a limit refused."},
 		[]string{"limit"},
 	)
+	emailSendTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{Namespace: namespace, Name: "poppy_email_send_total", Help: "Sends of Poppy sign-in codes by email by result."},
+		[]string{"result"},
+	)
+	emailLimitTotal = prometheus.NewCounterVec(
+		prometheus.CounterOpts{Namespace: namespace, Name: "poppy_email_limit_total", Help: "Sends of Poppy sign-in codes by email that a limit refused."},
+		[]string{"limit"},
+	)
 	signInPageTotal = prometheus.NewCounterVec(
 		prometheus.CounterOpts{Namespace: namespace, Name: "poppy_sign_in_page_total", Help: "Poppy sign-in pages served."},
 		[]string{"mode", "screen", "error", "note"},
@@ -111,6 +127,8 @@ func init() {
 	prometheus.MustRegister(
 		smsSendTotal,
 		smsLimitTotal,
+		emailSendTotal,
+		emailLimitTotal,
 		signInPageTotal,
 		signInFlowTotal,
 		signInTotal,
@@ -127,6 +145,12 @@ func init() {
 	}
 	for _, v := range []string{LimitResend, LimitPhoneHour, LimitPhoneDay, LimitAddressHour, LimitAddressDay, LimitConfigDay, LimitFlow} {
 		smsLimitTotal.WithLabelValues(v)
+	}
+	for _, v := range []string{SMSSent, EmailRefusedDestination, SMSFailed, SMSLimitUnavailable} {
+		emailSendTotal.WithLabelValues(v)
+	}
+	for _, v := range []string{LimitResend, LimitEmailHour, LimitEmailDay, LimitAddressHour, LimitAddressDay, LimitConfigDay, LimitFlow} {
+		emailLimitTotal.WithLabelValues(v)
 	}
 }
 
@@ -155,6 +179,16 @@ func SMSSend(result string) {
 // SMSLimit counts a send that a limit refused.
 func SMSLimit(limit string) {
 	smsLimitTotal.WithLabelValues(limit).Inc()
+}
+
+// EmailSend counts a send of a sign-in code by email.
+func EmailSend(result string) {
+	emailSendTotal.WithLabelValues(result).Inc()
+}
+
+// EmailLimit counts an email send that a limit refused.
+func EmailLimit(limit string) {
+	emailLimitTotal.WithLabelValues(limit).Inc()
 }
 
 // SignInPage counts a sign-in page. An empty value is none.

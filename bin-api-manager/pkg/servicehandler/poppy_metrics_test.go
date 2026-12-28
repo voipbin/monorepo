@@ -183,7 +183,7 @@ func Test_PoppyMetrics_signInDirect(t *testing.T) {
 		return page
 	}
 	expectCode := func(f *siFixture, res *pmsignin.IssuedCode, err error) {
-		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
+		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone, "",
 			gomock.Any(), siRedirect, siChallenge).Return(res, err)
 	}
 
@@ -220,8 +220,8 @@ func Test_PoppyMetrics_signInDirect(t *testing.T) {
 		f := newSIFixture(t)
 		page := approve(f)
 		created := false
-		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone,
-			gomock.Any(), siRedirect, siChallenge).DoAndReturn(func(context.Context, any, string, string, []string, string, string) (*pmsignin.IssuedCode, error) {
+		f.req.EXPECT().PoppyV1PoppyAuthorizationCodeCreate(gomock.Any(), f.poppy.ID, siClient, siPhone, "",
+			gomock.Any(), siRedirect, siChallenge).DoAndReturn(func(context.Context, any, string, string, string, []string, string, string) (*pmsignin.IssuedCode, error) {
 			created = true
 			return &pmsignin.IssuedCode{Code: "auth-code"}, nil
 		})

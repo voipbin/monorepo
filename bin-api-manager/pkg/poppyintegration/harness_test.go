@@ -300,7 +300,7 @@ func createPoppy(t *testing.T, client requesthandler.RequestHandler, customerID 
 	t.Helper()
 	ctx := context.Background()
 
-	p, err := client.PoppyV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil)
+	p, err := client.PoppyV1PoppyCreate(ctx, customerID, "Acme", "", "", []string{domain}, uuid.Nil, uuid.Nil, pmpoppy.SignInChange{})
 	if err != nil {
 		t.Fatalf("could not create the poppy. err: %v", err)
 	}

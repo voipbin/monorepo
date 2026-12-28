@@ -94,6 +94,15 @@ func (h *serviceHandler) poppySendLimits(f *poppySignInFlow, phone string) []pop
 	}
 }
 
+// poppyInputPage is the input page of the method of the flow, with the typed value and a problem.
+func poppyInputPage(f *poppySignInFlow, typed string, problem poppy.PageError) *poppy.Page {
+	if f.flow.Step == poppy.FlowStepEmail {
+		return poppyEmailPage(f, typed, problem)
+	}
+
+	return poppyPhonePage(f, typed, problem)
+}
+
 // poppyPhonePage is the phone page with the typed value and a problem.
 func poppyPhonePage(f *poppySignInFlow, typed string, problem poppy.PageError) *poppy.Page {
 	res := f.page(poppy.ScreenPhone)
@@ -109,7 +118,7 @@ func (h *serviceHandler) poppyNoMoreCodes(f *poppySignInFlow) *poppy.Page {
 	switch res.Screen {
 	case poppy.ScreenCode:
 		res.Note = poppy.PageNoteNoMoreCodes
-	case poppy.ScreenPhone:
+	case poppy.ScreenPhone, poppy.ScreenEmail:
 		return f.withReturn(f.page(poppyGoneScreen(f.flow)))
 	}
 
@@ -275,7 +284,7 @@ func (h *serviceHandler) poppyFailedSend(f *poppySignInFlow, resend bool) *poppy
 func (h *serviceHandler) poppyRefusedSend(f *poppySignInFlow, typed string, refused int, wait time.Duration) *poppy.Page {
 	// the code page is kept when a code of this flow is still with the user
 	current := h.poppyCurrent(f)
-	onCodePage := f.flow.Step == poppy.FlowStepCode
+	onCodePage := f.flow.Step == poppy.FlowStepCode || f.flow.Step == poppy.FlowStepEmailCode
 
 	switch {
 	case refused == poppyLimitConfigDay && onCodePage:
@@ -288,13 +297,13 @@ func (h *serviceHandler) poppyRefusedSend(f *poppySignInFlow, typed string, refu
 		current.Wait = wait
 		return current
 	default:
-		res := poppyPhonePage(f, typed, poppy.PageErrorTooManyRequests)
+		res := poppyInputPage(f, typed, poppy.PageErrorTooManyRequests)
 		res.Wait = wait
 		return res
 	}
 }
 
-// poppyVerify checks the code of the text message. A Device flow approves in the same step.
+// poppyVerify checks the code of the text message or email. A Device flow approves in the same step.
 func (h *serviceHandler) poppyVerify(ctx context.Context, f *poppySignInFlow, typed string) (*poppy.Page, error) {
 	code := strings.ReplaceAll(strings.TrimSpace(typed), " ", "")
 
@@ -303,7 +312,7 @@ func (h *serviceHandler) poppyVerify(ctx context.Context, f *poppySignInFlow, ty
 	matched := false
 	if err := h.poppyUpdate(ctx, f, func(flow *poppy.Flow) bool {
 		now := *h.utilHandler.TimeNow()
-		if flow.Step != poppy.FlowStepCode || flow.Tries <= 0 || !now.Before(flow.CodeExpire) || now.Before(flow.SendingUntil) {
+		if (flow.Step != poppy.FlowStepCode && flow.Step != poppy.FlowStepEmailCode) || flow.Tries <= 0 || !now.Before(flow.CodeExpire) || now.Before(flow.SendingUntil) {
 			return false
 		}
 		matched = hmac.Equal([]byte(flow.CodeHash), []byte(poppyHash(f.id, code)))
@@ -313,6 +322,8 @@ func (h *serviceHandler) poppyVerify(ctx context.Context, f *poppySignInFlow, ty
 		case flow.Device:
 			flow.Step = poppy.FlowStepApproving
 			flow.ApprovingUntil = now.Add(poppyApproveLease)
+		case flow.Step == poppy.FlowStepEmailCode:
+			flow.Step = poppy.FlowStepEmailVerified
 		default:
 			flow.Step = poppy.FlowStepVerified
 		}

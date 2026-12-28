@@ -10466,15 +10466,25 @@ type PoppyManagerPoppy struct {
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId string `json:"session_flow_id"`
 
-	// SignInDailySendLimit Largest number of sign-in code messages per day, 1 to 1000.
+	// SignInDailySendLimit Largest number of sign-in codes per day, by text message and email together, 1 to 1000.
 	//
 	// Example: 300
 	SignInDailySendLimit int `json:"sign_in_daily_send_limit"`
 
-	// SignInEnabled Whether sign-in is turned on. While sign-in is on and a source number is set, the published documents announce it.
+	// SignInEmailEnabled Whether sign-in with a code by email is turned on.
+	//
+	// Example: true
+	SignInEmailEnabled bool `json:"sign_in_email_enabled"`
+
+	// SignInEnabled Whether a sign-in method is turned on. While email sign-in is on, or phone sign-in is on with a source number, the published documents announce sign-in.
+	//
+	// Example: true
+	SignInEnabled bool `json:"sign_in_enabled"`
+
+	// SignInPhoneEnabled Whether sign-in with a code by text message is turned on.
 	//
 	// Example: false
-	SignInEnabled bool `json:"sign_in_enabled"`
+	SignInPhoneEnabled bool `json:"sign_in_phone_enabled"`
 
 	// SignInScopes Scopes a personal agent can ask for. Always an array.
 	SignInScopes []PoppyManagerPoppyScope `json:"sign_in_scopes"`
@@ -14810,6 +14820,26 @@ type PostPoppiesJSONBody struct {
 	//
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
+
+	// SignInEmailEnabled Optional. Turns sign-in with a code by email on. No source number is needed.
+	//
+	// Example: true
+	SignInEmailEnabled *bool `json:"sign_in_email_enabled,omitempty"`
+
+	// SignInEnabled Optional. Master switch of sign-in. `true` without a method switch turns phone sign-in on. Omit it to leave sign-in off unless a method switch is on.
+	//
+	// Example: true
+	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
+
+	// SignInPhoneEnabled Optional. Turns sign-in with a code by text message on. It needs `sign_in_source_number`.
+	//
+	// Example: false
+	SignInPhoneEnabled *bool `json:"sign_in_phone_enabled,omitempty"`
+
+	// SignInSourceNumber Optional. Number of the customer that sends the text message codes, E.164, an active number of the customer.
+	//
+	// Example: +15551234567
+	SignInSourceNumber *string `json:"sign_in_source_number,omitempty"`
 }
 
 // PutPoppiesIdJSONBody defines parameters for PutPoppiesId.
@@ -14845,15 +14875,25 @@ type PutPoppiesIdJSONBody struct {
 	// Example: aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa
 	SessionFlowId *string `json:"session_flow_id,omitempty"`
 
-	// SignInDailySendLimit Optional. Largest number of sign-in code messages per day, 1 to 1000. Omitting it keeps the stored value.
+	// SignInDailySendLimit Optional. Largest number of sign-in codes per day, by text message and email together, 1 to 1000. Omitting it keeps the stored value.
 	//
 	// Example: 300
 	SignInDailySendLimit *int `json:"sign_in_daily_send_limit,omitempty"`
 
-	// SignInEnabled Optional. Turns sign-in on or off. It needs a source number. Omitting it keeps the stored value.
+	// SignInEmailEnabled Optional. Turns sign-in with a code by email on or off. Omitting it keeps the stored value.
+	//
+	// Example: true
+	SignInEmailEnabled *bool `json:"sign_in_email_enabled,omitempty"`
+
+	// SignInEnabled Optional. Master switch of sign-in. `false` turns both methods off. Omitting it keeps the stored methods.
+	//
+	// Example: true
+	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
+
+	// SignInPhoneEnabled Optional. Turns sign-in with a code by text message on or off. It needs a source number. Omitting it keeps the stored value.
 	//
 	// Example: false
-	SignInEnabled *bool `json:"sign_in_enabled,omitempty"`
+	SignInPhoneEnabled *bool `json:"sign_in_phone_enabled,omitempty"`
 
 	// SignInScopes Optional. Scopes a personal agent can ask for, at most 50. An empty array clears them; omitting it keeps the stored list.
 	SignInScopes *[]PoppyManagerPoppyScope `json:"sign_in_scopes,omitempty"`

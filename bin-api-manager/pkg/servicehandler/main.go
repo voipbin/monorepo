@@ -1041,6 +1041,7 @@ type ServiceHandler interface {
 		domains []string,
 		sessionFlowID uuid.UUID,
 		messageFlowID uuid.UUID,
+		signIn pmpoppy.SignInChange,
 	) (*pmpoppy.WebhookMessage, error)
 	WebchatPoppyUpdate(
 		ctx context.Context,

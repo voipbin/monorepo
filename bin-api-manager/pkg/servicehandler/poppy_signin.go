@@ -175,6 +175,12 @@ func (f *poppySignInFlow) page(screen poppy.Screen) *poppy.Page {
 	res.CSRF = poppyCSRF(f.caller.BrowserID)
 	res.AgentName, res.AgentDomain = poppyAgentDisplay(f.flow.ClientID, f.flow.ClientName)
 	res.Phone = f.flow.Phone
+	res.Email = f.flow.Email
+	res.Method = string(pmpoppy.SignInMethodPhone)
+	if poppyEmailFlow(f.flow) {
+		res.Method = string(pmpoppy.SignInMethodEmail)
+	}
+	res.Switch = f.env.p.PhoneSignIn() && f.env.p.EmailSignIn()
 	res.UserCode = f.flow.UserCode
 	res.Unanswered = f.flow.ApproveUnanswered
 	res.Scopes = poppyPageScopes(f.env.p, f.flow.Scopes)
@@ -490,7 +496,7 @@ func (h *serviceHandler) PoppyAuthorizeStart(ctx context.Context, poppyID string
 	}
 
 	f, err := h.poppyCreateFlow(ctx, env, caller, &poppy.Flow{
-		Step:          poppy.FlowStepPhone,
+		Step:          poppyStartStep(env.p),
 		ClientID:      req.ClientID,
 		ClientName:    doc.Name,
 		Scopes:        scopes,
@@ -503,7 +509,7 @@ func (h *serviceHandler) PoppyAuthorizeStart(ctx context.Context, poppyID string
 		return poppyPage(env, poppy.ScreenTryAgain), nil
 	}
 
-	return f.page(poppy.ScreenPhone), nil
+	return h.poppyCurrent(f), nil
 }
 
 // poppyValidCSRF tells whether the form was sent from a page of this browser.
@@ -581,23 +587,112 @@ func (h *serviceHandler) poppySettle(ctx context.Context, f *poppySignInFlow) (b
 
 // poppyUnanswered returns a flow to the step before its approval.
 func poppyUnanswered(flow *poppy.Flow) {
-	flow.Step = poppy.FlowStepVerified
-	if flow.Device {
+	switch {
+	case flow.Device && flow.Email != "":
+		flow.Step = poppy.FlowStepEmailCode
+	case flow.Device:
 		flow.Step = poppy.FlowStepCode
+	case flow.Email != "":
+		flow.Step = poppy.FlowStepEmailVerified
+	default:
+		flow.Step = poppy.FlowStepVerified
 	}
 	flow.ApprovingUntil = time.Time{}
 	flow.ApproveUnanswered = true
 }
 
+// poppyStartStep is the first sign-in step of the offered methods.
+func poppyStartStep(p *pmpoppy.Poppy) poppy.FlowStep {
+	switch {
+	case p.PhoneSignIn() && p.EmailSignIn():
+		return poppy.FlowStepChoose
+	case p.EmailSignIn():
+		return poppy.FlowStepEmail
+	default:
+		return poppy.FlowStepPhone
+	}
+}
+
+// poppyEmailFlow tells whether the flow is at an email sign-in.
+func poppyEmailFlow(flow *poppy.Flow) bool {
+	switch flow.Step {
+	case poppy.FlowStepEmail, poppy.FlowStepEmailCode, poppy.FlowStepEmailVerified:
+		return true
+	default:
+		return flow.Email != ""
+	}
+}
+
+// poppyStepOffered tells whether the method of the step is still offered.
+func poppyStepOffered(p *pmpoppy.Poppy, step poppy.FlowStep) bool {
+	switch step {
+	case poppy.FlowStepChoose:
+		return p.PhoneSignIn() && p.EmailSignIn()
+	case poppy.FlowStepPhone, poppy.FlowStepCode, poppy.FlowStepVerified:
+		return p.PhoneSignIn()
+	case poppy.FlowStepEmail, poppy.FlowStepEmailCode, poppy.FlowStepEmailVerified:
+		return p.EmailSignIn()
+	default:
+		return true
+	}
+}
+
+// poppyAccountLost tells whether a step that needs a proven account does not hold exactly the value of
+// its method. A version that does not know email sign-in writes a flow back without the address.
+func poppyAccountLost(flow *poppy.Flow) bool {
+	switch flow.Step {
+	case poppy.FlowStepCode, poppy.FlowStepVerified:
+		return flow.Phone == "" || flow.Email != ""
+	case poppy.FlowStepEmailCode, poppy.FlowStepEmailVerified:
+		return flow.Email == "" || flow.Phone != ""
+	case poppy.FlowStepApproving:
+		return (flow.Phone == "") == (flow.Email == "")
+	default:
+		return false
+	}
+}
+
+// poppyClearAccount drops the account and the code of a flow.
+func poppyClearAccount(flow *poppy.Flow) {
+	flow.Phone = ""
+	flow.Email = ""
+	flow.CodeHash = ""
+}
+
+// poppyMoveStep takes the flow from one step to another and drops its account and code.
+func (h *serviceHandler) poppyMoveStep(ctx context.Context, f *poppySignInFlow, to poppy.FlowStep) (*poppy.Page, error) {
+	from := f.flow.Step
+	if err := h.poppyUpdate(ctx, f, func(flow *poppy.Flow) bool {
+		if flow.Step != from || h.utilHandler.TimeNow().Before(flow.SendingUntil) {
+			return false
+		}
+		flow.Step = to
+		poppyClearAccount(flow)
+		return true
+	}); err != nil {
+		return nil, err
+	}
+
+	return h.poppyCurrent(f), nil
+}
+
 // poppyCurrent is the screen of the step the flow is at.
 func (h *serviceHandler) poppyCurrent(f *poppySignInFlow) *poppy.Page {
 	flow := f.flow
+	if flow.Step != poppy.FlowStepApproving && poppyAccountLost(flow) {
+		return f.withReturn(f.page(poppyGoneScreen(flow)))
+	}
+
 	switch flow.Step {
 	case poppy.FlowStepReview:
 		return f.page(poppy.ScreenReview)
+	case poppy.FlowStepChoose:
+		return f.page(poppy.ScreenChoose)
 	case poppy.FlowStepPhone:
 		return f.page(poppy.ScreenPhone)
-	case poppy.FlowStepCode:
+	case poppy.FlowStepEmail:
+		return f.page(poppy.ScreenEmail)
+	case poppy.FlowStepCode, poppy.FlowStepEmailCode:
 		usable := h.utilHandler.TimeNow().Before(flow.CodeExpire)
 		switch {
 		case usable && flow.Tries > 0:
@@ -609,7 +704,7 @@ func (h *serviceHandler) poppyCurrent(f *poppySignInFlow) *poppy.Page {
 		default:
 			return f.page(poppy.ScreenCodeExpired)
 		}
-	case poppy.FlowStepVerified:
+	case poppy.FlowStepVerified, poppy.FlowStepEmailVerified:
 		return f.page(poppy.ScreenApprove)
 	case poppy.FlowStepDone:
 		res := f.page(poppy.ScreenDone)
@@ -732,6 +827,12 @@ func (h *serviceHandler) poppyHandle(ctx context.Context, f *poppySignInFlow, in
 		return h.poppyEnd(ctx, f, poppy.ScreenSignInOff), nil
 	case len(poppyPageScopes(env.p, f.flow.Scopes)) != len(f.flow.Scopes):
 		return h.poppyEnd(ctx, f, poppyChangedScreen(f.flow)), nil
+	case poppyAccountLost(f.flow):
+		return h.poppyEnd(ctx, f, poppyGoneScreen(f.flow)), nil
+	case !poppyStepOffered(env.p, f.flow.Step):
+		// the method of the step was turned off: the form is not acted on and the flow goes on with
+		// the method that is left
+		return h.poppyMoveStep(ctx, f, poppyStartStep(env.p))
 	}
 
 	return h.poppyAction(ctx, f, in)
@@ -742,41 +843,36 @@ func (h *serviceHandler) poppyAction(ctx context.Context, f *poppySignInFlow, in
 	step := f.flow.Step
 	switch {
 	case in.Action == poppy.ActionContinue && step == poppy.FlowStepReview:
-		if err := h.poppyUpdate(ctx, f, func(flow *poppy.Flow) bool {
-			if flow.Step != poppy.FlowStepReview {
-				return false
-			}
-			flow.Step = poppy.FlowStepPhone
-			return true
-		}); err != nil {
-			return nil, err
-		}
-		return f.page(poppy.ScreenPhone), nil
+		return h.poppyMoveStep(ctx, f, poppyStartStep(f.env.p))
+
+	case in.Action == poppy.ActionUsePhone && (step == poppy.FlowStepChoose || step == poppy.FlowStepEmail) && f.env.p.PhoneSignIn():
+		return h.poppyMoveStep(ctx, f, poppy.FlowStepPhone)
+
+	case in.Action == poppy.ActionUseEmail && (step == poppy.FlowStepChoose || step == poppy.FlowStepPhone) && f.env.p.EmailSignIn():
+		return h.poppyMoveStep(ctx, f, poppy.FlowStepEmail)
 
 	case in.Action == poppy.ActionSend && step == poppy.FlowStepPhone:
 		return h.poppySend(ctx, f, in.Phone, false)
 
+	case in.Action == poppy.ActionSend && step == poppy.FlowStepEmail:
+		return h.poppySendEmail(ctx, f, in.Email, false)
+
 	case in.Action == poppy.ActionResend && step == poppy.FlowStepCode:
 		return h.poppySend(ctx, f, f.flow.Phone, true)
 
-	case in.Action == poppy.ActionChange && step == poppy.FlowStepCode:
-		if err := h.poppyUpdate(ctx, f, func(flow *poppy.Flow) bool {
-			if flow.Step != poppy.FlowStepCode || h.utilHandler.TimeNow().Before(flow.SendingUntil) {
-				return false
-			}
-			flow.Step = poppy.FlowStepPhone
-			flow.Phone = ""
-			flow.CodeHash = ""
-			return true
-		}); err != nil {
-			return nil, err
-		}
-		return f.page(poppy.ScreenPhone), nil
+	case in.Action == poppy.ActionResend && step == poppy.FlowStepEmailCode:
+		return h.poppySendEmail(ctx, f, f.flow.Email, true)
 
-	case in.Action == poppy.ActionVerify && step == poppy.FlowStepCode:
+	case in.Action == poppy.ActionChange && step == poppy.FlowStepCode:
+		return h.poppyMoveStep(ctx, f, poppy.FlowStepPhone)
+
+	case in.Action == poppy.ActionChange && step == poppy.FlowStepEmailCode:
+		return h.poppyMoveStep(ctx, f, poppy.FlowStepEmail)
+
+	case in.Action == poppy.ActionVerify && (step == poppy.FlowStepCode || step == poppy.FlowStepEmailCode):
 		return h.poppyVerify(ctx, f, in.Code)
 
-	case in.Action == poppy.ActionApprove && step == poppy.FlowStepVerified:
+	case in.Action == poppy.ActionApprove && (step == poppy.FlowStepVerified || step == poppy.FlowStepEmailVerified):
 		return h.poppyApproveDirect(ctx, f)
 	}
 
@@ -790,7 +886,10 @@ func (h *serviceHandler) poppyDecline(ctx context.Context, f *poppySignInFlow) (
 	}
 
 	if err := h.poppyUpdate(ctx, f, func(flow *poppy.Flow) bool {
-		if flow.Step != poppy.FlowStepPhone && flow.Step != poppy.FlowStepCode && flow.Step != poppy.FlowStepVerified {
+		switch flow.Step {
+		case poppy.FlowStepChoose, poppy.FlowStepPhone, poppy.FlowStepCode, poppy.FlowStepVerified,
+			poppy.FlowStepEmail, poppy.FlowStepEmailCode, poppy.FlowStepEmailVerified:
+		default:
 			return false
 		}
 		flow.Step = poppy.FlowStepDeclined
@@ -808,7 +907,7 @@ func (h *serviceHandler) poppyDecline(ctx context.Context, f *poppySignInFlow) (
 // poppyApproveDirect creates the authorization code of an approved Direct flow.
 func (h *serviceHandler) poppyApproveDirect(ctx context.Context, f *poppySignInFlow) (*poppy.Page, error) {
 	if err := h.poppyUpdate(ctx, f, func(flow *poppy.Flow) bool {
-		if flow.Step != poppy.FlowStepVerified {
+		if flow.Step != poppy.FlowStepVerified && flow.Step != poppy.FlowStepEmailVerified {
 			return false
 		}
 		flow.Step = poppy.FlowStepApproving
@@ -818,7 +917,7 @@ func (h *serviceHandler) poppyApproveDirect(ctx context.Context, f *poppySignInF
 		return nil, err
 	}
 
-	code, err := h.reqHandler.PoppyV1PoppyAuthorizationCodeCreate(ctx, f.env.p.ID, f.flow.ClientID, f.flow.Phone, f.flow.Scopes, f.flow.RedirectURI, f.flow.CodeChallenge)
+	code, err := h.reqHandler.PoppyV1PoppyAuthorizationCodeCreate(ctx, f.env.p.ID, f.flow.ClientID, f.flow.Phone, f.flow.Email, f.flow.Scopes, f.flow.RedirectURI, f.flow.CodeChallenge)
 	if err != nil {
 		switch poppyReason(err) {
 		case poppyReasonUnauthorizedClient:
