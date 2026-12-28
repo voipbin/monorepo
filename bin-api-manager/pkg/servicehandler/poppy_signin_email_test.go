@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -244,6 +245,33 @@ func Test_PoppySignIn_emailParallel(t *testing.T) {
 
 	if f.sent() != 1 {
 		t.Errorf("Wrong sends. expect: 1, got: %d", f.sent())
+	}
+}
+
+// Test_PoppySignIn_emailParallelLimit: parallel sends of separate flows do not pass the daily limit.
+func Test_PoppySignIn_emailParallelLimit(t *testing.T) {
+	f, _ := emailFixture(t, false, true)
+	f.poppy.SignInDailySendLimit = 2
+	pages := []*poppy.Page{}
+	for range 6 {
+		pages = append(pages, f.start())
+	}
+
+	wg := sync.WaitGroup{}
+	for i, page := range pages {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			address := "parallel" + strconv.Itoa(i) + "@example.com"
+			if _, err := f.h.PoppyAuthorizeStep(context.Background(), siPoppyPathID, f.caller, f.input(page, poppy.ActionSend, address)); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		}()
+	}
+	wg.Wait()
+
+	if f.sent() != 2 {
+		t.Errorf("Wrong sends. expect: 2, got: %d", f.sent())
 	}
 }
 
