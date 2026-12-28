@@ -75,17 +75,33 @@ func (h *confbridgeHandler) Create(
 func (h *confbridgeHandler) Get(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error) {
 	res, err := h.db.ConfbridgeGet(ctx, id)
 	if err != nil {
-		if stderrors.Is(err, dbhandler.ErrNotFound) {
-			return nil, cerrors.NotFound(
-				commonoutline.ServiceNameCallManager,
-				"CONFBRIDGE_NOT_FOUND",
-				"The conference was not found.",
-			).Wrap(err)
-		}
-		return nil, errors.Wrapf(err, "could not get the confbridge. id: %s", id)
+		return nil, getError(id, err)
 	}
 
 	return res, nil
+}
+
+// getFromDB is Get without the cache. A decision about the bridge or the ending of a confbridge uses it.
+func (h *confbridgeHandler) getFromDB(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error) {
+	res, err := h.db.ConfbridgeGetFromDB(ctx, id)
+	if err != nil {
+		return nil, getError(id, err)
+	}
+
+	return res, nil
+}
+
+// getError maps the error of a confbridge read.
+func getError(id uuid.UUID, err error) error {
+	if stderrors.Is(err, dbhandler.ErrNotFound) {
+		return cerrors.NotFound(
+			commonoutline.ServiceNameCallManager,
+			"CONFBRIDGE_NOT_FOUND",
+			"The conference was not found.",
+		).Wrap(err)
+	}
+
+	return errors.Wrapf(err, "could not get the confbridge. id: %s", id)
 }
 
 // GetByBridgeID returns confbridge of the given bridge id
@@ -165,22 +181,6 @@ func (h *confbridgeHandler) RemoveExternalMediaID(ctx context.Context, id uuid.U
 		return nil, errors.Wrapf(errRemove, "could not remove the external media id. confbridge_id: %s, external_media_id: %s", id, externalMediaID)
 	}
 
-	res, err := h.Get(ctx, id)
-	if err != nil {
-		return nil, errors.Wrapf(err, "could not get the updated confbridge. confbridge_id: %s", id)
-	}
-
-	return res, nil
-}
-
-// UpdateBridgeID updates the confbridge's bridge id.
-func (h *confbridgeHandler) UpdateBridgeID(ctx context.Context, id uuid.UUID, bridgeID string) (*confbridge.Confbridge, error) {
-
-	if errSet := h.db.ConfbridgeSetBridgeID(ctx, id, bridgeID); errSet != nil {
-		return nil, errors.Wrapf(errSet, "could not set the bridge id. confbridge_id: %s, bridge_id: %s", id, bridgeID)
-	}
-
-	// get updated confbridge
 	res, err := h.Get(ctx, id)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not get the updated confbridge. confbridge_id: %s", id)

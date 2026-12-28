@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
@@ -65,16 +66,16 @@ func Test_createConfbridgeBridge_waits_for_real_asterisk_id(t *testing.T) {
 	aliasRow := &bridge.Bridge{AsteriskID: requesthandler.AsteriskIDConference, ID: waitBridgeID}
 	realRow := &bridge.Bridge{AsteriskID: waitRealID, ID: waitBridgeID}
 
-	m.db.EXPECT().ConfbridgeGet(ctx, cb.ID).Return(cb, nil).Times(2)
+	m.db.EXPECT().ConfbridgeGetFromDB(gomock.Any(), cb.ID).Return(cb, nil).Times(2)
 	m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil(waitBridgeID))
 	gomock.InOrder(
 		m.bridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, waitBridgeID, gomock.Any(), gomock.Any()).Return(aliasRow, nil),
 		m.bridge.EXPECT().WaitAsteriskID(ctx, waitBridgeID, requesthandler.AsteriskIDConference).Return(realRow, nil),
 		// the confbridge publishes the bridge id only after the real asterisk id is known.
-		m.db.EXPECT().ConfbridgeSetBridgeID(ctx, cb.ID, waitBridgeID).Return(nil),
+		m.db.EXPECT().ConfbridgeSetBridgeIDIfOpen(ctx, cb.ID, "", waitBridgeID).Return(true, nil),
 	)
 
-	if _, err := h.createConfbridgeBridge(ctx, cb.ID); err != nil {
+	if _, err := h.createConfbridgeBridge(ctx, cb.ID, "", time.Now().Add(time.Minute)); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
@@ -85,12 +86,12 @@ func Test_createConfbridgeBridge_real_id_no_wait(t *testing.T) {
 	cb := waitConfbridge()
 	realRow := &bridge.Bridge{AsteriskID: waitRealID, ID: waitBridgeID}
 
-	m.db.EXPECT().ConfbridgeGet(ctx, cb.ID).Return(cb, nil).Times(2)
+	m.db.EXPECT().ConfbridgeGetFromDB(gomock.Any(), cb.ID).Return(cb, nil).Times(2)
 	m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil(waitBridgeID))
 	m.bridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, waitBridgeID, gomock.Any(), gomock.Any()).Return(realRow, nil)
-	m.db.EXPECT().ConfbridgeSetBridgeID(ctx, cb.ID, waitBridgeID).Return(nil)
+	m.db.EXPECT().ConfbridgeSetBridgeIDIfOpen(ctx, cb.ID, "", waitBridgeID).Return(true, nil)
 
-	if _, err := h.createConfbridgeBridge(ctx, cb.ID); err != nil {
+	if _, err := h.createConfbridgeBridge(ctx, cb.ID, "", time.Now().Add(time.Minute)); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
@@ -104,7 +105,7 @@ func Test_createConfbridgeBridge_wait_timeout_destroys(t *testing.T) {
 	cb := waitConfbridge()
 	aliasRow := &bridge.Bridge{AsteriskID: requesthandler.AsteriskIDConference, ID: waitBridgeID}
 
-	m.db.EXPECT().ConfbridgeGet(gomock.Any(), cb.ID).Return(cb, nil)
+	m.db.EXPECT().ConfbridgeGetFromDB(gomock.Any(), cb.ID).Return(cb, nil)
 	m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil(waitBridgeID))
 	m.bridge.EXPECT().Start(gomock.Any(), requesthandler.AsteriskIDConference, waitBridgeID, gomock.Any(), gomock.Any()).Return(aliasRow, nil)
 	m.bridge.EXPECT().WaitAsteriskID(gomock.Any(), waitBridgeID, requesthandler.AsteriskIDConference).DoAndReturn(
@@ -121,9 +122,9 @@ func Test_createConfbridgeBridge_wait_timeout_destroys(t *testing.T) {
 		}
 		return nil
 	})
-	// no ConfbridgeSetBridgeID: the confbridge never learns the bridge.
+	// no ConfbridgeSetBridgeIDIfOpen: the confbridge never learns the bridge.
 
-	res, err := h.createConfbridgeBridge(ctx, cb.ID)
+	res, err := h.createConfbridgeBridge(ctx, cb.ID, "", time.Now().Add(time.Minute))
 	if res != nil || !errors.Is(err, errWait) {
 		t.Errorf("Wrong match. expect: (nil, %v), got: (%v, %v)", errWait, res, err)
 	}

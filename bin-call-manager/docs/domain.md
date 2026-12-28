@@ -22,6 +22,8 @@ Statuses: `progressing`, `terminating`, `terminated`.
 
 Flags: `no_auto_leave` (blocks auto-leave for connect type).
 
+A confbridge has at most one recorded Asterisk bridge (`bridge_id`). A join creates it when there is none or it is gone. Joins that overlap, also on different replicas, may each create a bridge; only one is recorded, with an update that requires `bridge_id` to still hold the value the join judged and the confbridge not to be `terminating`, `terminated` or deleted. The other joins discard their bridge (row ended first, then deleted in Asterisk) and join the recorded one. One join creates at most 3 bridges and starts no new attempt after 10 seconds. A join that would need a new bridge for an ending confbridge fails. The bridge and status decisions of join, the arrival of the join channel, termination and `BridgeDestroyed` read the database, not the cache. A destroyed bridge that is not the recorded one does not end the confbridge. See [the design](plans/2026-12-28-confbridge-single-bridge-design.md) for the remaining limits.
+
 ### Channel
 
 An Asterisk channel: a single media endpoint (SIP leg or WebRTC). Managed by `pkg/channelhandler`. Channels map to Calls; their lifecycle events (`StasisStart`, `StasisEnd`, `ChannelStateChange`, `ChannelDestroyed`) drive call status updates.

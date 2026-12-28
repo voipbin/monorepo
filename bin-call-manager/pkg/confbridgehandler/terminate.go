@@ -40,6 +40,15 @@ func (h *confbridgeHandler) Terminating(ctx context.Context, id uuid.UUID) (*con
 	}
 	log.WithField("confbridge", res).Debugf("Updated confbridge status to terminating. confbridge_id: %s", res.ID)
 
+	// a bridge recorded before the status write is in the database, and no bridge can be recorded after it. the cached
+	// confbridge may miss it.
+	if cur, errCur := h.db.ConfbridgeGetFromDB(ctx, id); errCur != nil {
+		// go on: the status is written and another call returns early, so stopping here would keep the bridge.
+		log.Errorf("Could not read the confbridge. Using the cached one. confbridge_id: %s, bridge_id: %s, err: %v", id, res.BridgeID, errCur)
+	} else {
+		res = cur
+	}
+
 	// stop the external medias (e.g. the media stream pull) before the bridge goes away. each stop
 	// hangs up the external media channel, which closes its websocket and lets the stream owner
 	// finish the stream. a failure here must not block the termination.
@@ -71,8 +80,8 @@ func (h *confbridgeHandler) Terminate(ctx context.Context, id uuid.UUID) error {
 	})
 	log.Debug("Terminating the confbridge.")
 
-	// get confbridge
-	tmp, err := h.Get(ctx, id)
+	// get confbridge. a cached status may be older than the terminating one.
+	tmp, err := h.getFromDB(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get confbridge info. err: %v", err)
 		return errors.Wrap(err, "could not get confbridge info")

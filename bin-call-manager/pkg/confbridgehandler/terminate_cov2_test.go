@@ -45,6 +45,7 @@ func Test_Terminating_cov2_errors(t *testing.T) {
 				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(progressing, nil)
 				m.db.EXPECT().ConfbridgeSetStatus(ctx, cov2CBID, confbridge.StatusTerminating).Return(nil)
 				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(withBridge, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(withBridge, nil)
 				m.notify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, withBridge)
 				m.bridge.EXPECT().Destroy(ctx, "c2-bridge-1").Return(errCov2)
 			},
@@ -81,20 +82,20 @@ func Test_Terminate_cov2(t *testing.T) {
 		{
 			name: "get failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(nil, errCov2)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(nil, errCov2)
 			},
 			expectErr: true,
 		},
 		{
 			name: "not terminating does nothing",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Status = confbridge.StatusProgressing }), nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Status = confbridge.StatusProgressing }), nil)
 			},
 		},
 		{
 			name: "update status failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Status = confbridge.StatusTerminating }), nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Status = confbridge.StatusTerminating }), nil)
 				m.db.EXPECT().ConfbridgeSetStatus(ctx, cov2CBID, confbridge.StatusTerminated).Return(errCov2)
 			},
 			expectErr: true,

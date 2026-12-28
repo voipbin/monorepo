@@ -137,6 +137,7 @@ func Test_Leaved(t *testing.T) {
 				mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
 				mockDB.EXPECT().ConfbridgeSetStatus(ctx, tt.responseConfbridge.ID, confbridge.StatusTerminating).Return(nil)
 				mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
+				mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
 				mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, gomock.Any())
 
 				mockBridge.EXPECT().Destroy(ctx, tt.responseConfbridge.BridgeID).Return(nil)

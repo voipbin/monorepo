@@ -142,16 +142,6 @@ func Test_db_twoStep_cov(t *testing.T) {
 			},
 		},
 		{
-			name: "UpdateBridgeID",
-			first: func(m *dbhandler.MockDBHandler, err error) {
-				m.EXPECT().ConfbridgeSetBridgeID(ctx, covID, "b").Return(err)
-			},
-			call: func(h *confbridgeHandler) error {
-				_, err := h.UpdateBridgeID(ctx, covID, "b")
-				return err
-			},
-		},
-		{
 			name: "RemoveChannelCallID",
 			first: func(m *dbhandler.MockDBHandler, err error) {
 				m.EXPECT().ConfbridgeRemoveChannelCallID(ctx, covID, "ch").Return(err)

@@ -104,10 +104,11 @@ func Test_Terminating(t *testing.T) {
 
 			mockDB.EXPECT().ConfbridgeSetStatus(ctx, tt.id, confbridge.StatusTerminating).Return(nil)
 			mockDB.EXPECT().ConfbridgeGet(ctx, tt.id).Return(tt.responseConfbridge, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.id).Return(tt.responseConfbridge, nil)
 			mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, tt.responseConfbridge)
 
 			if tt.responseConfbridge.BridgeID == "" {
-				mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridgeUpdate, nil)
+				mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridgeUpdate, nil)
 				mockDB.EXPECT().ConfbridgeSetStatus(ctx, tt.responseConfbridge.ID, confbridge.StatusTerminated).Return(nil)
 				mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
 				mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminated, tt.responseConfbridge)
@@ -176,7 +177,7 @@ func Test_Terminate(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().ConfbridgeGet(ctx, tt.id).Return(tt.responseConfbridge, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.id).Return(tt.responseConfbridge, nil)
 
 			mockDB.EXPECT().ConfbridgeSetStatus(ctx, tt.responseConfbridge.ID, confbridge.StatusTerminated).Return(nil)
 			mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
@@ -242,6 +243,7 @@ func Test_Terminating_stopsExternalMedias(t *testing.T) {
 			mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
 			mockDB.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminating).Return(nil)
 			mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(ctx, id).Return(terminating, nil)
 			mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
 
 			calls := []any{}
@@ -265,7 +267,7 @@ func Test_Terminating_stopsExternalMedias(t *testing.T) {
 				calls = append(calls, mockBridge.EXPECT().Destroy(ctx, tt.bridgeID).Return(nil))
 			} else {
 				// no bridge: Terminate runs right away.
-				mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+				mockDB.EXPECT().ConfbridgeGetFromDB(ctx, id).Return(terminating, nil)
 				mockDB.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminated).Return(nil)
 				mockDB.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
 				mockNotify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminated, terminating)
@@ -402,6 +404,7 @@ func Test_Terminating_hangupsExternalMediaChannels(t *testing.T) {
 			m.db.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
 			m.db.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminating).Return(nil)
 			m.db.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+			m.db.EXPECT().ConfbridgeGetFromDB(ctx, id).Return(terminating, nil)
 			m.notify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
 
 			// the hangups come first, then every stop, then the bridge destroy.
@@ -454,6 +457,7 @@ func Test_Terminating_noExternalMediaSkipsBridgeLookup(t *testing.T) {
 	m.db.EXPECT().ConfbridgeGet(ctx, id).Return(before, nil)
 	m.db.EXPECT().ConfbridgeSetStatus(ctx, id, confbridge.StatusTerminating).Return(nil)
 	m.db.EXPECT().ConfbridgeGet(ctx, id).Return(terminating, nil)
+	m.db.EXPECT().ConfbridgeGetFromDB(ctx, id).Return(terminating, nil)
 	m.notify.EXPECT().PublishEvent(ctx, confbridge.EventTypeConfbridgeTerminating, terminating)
 
 	// no bridge Get, channel Get or hangup is expected: the mocks fail the test on any such call.

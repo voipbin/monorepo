@@ -88,25 +88,63 @@ func covConfbridgeHandler(t *testing.T, c *confbridge.Confbridge) (*handler, *ut
 	return h, mockUtil, mockCache
 }
 
-func Test_ConfbridgeSetBridgeID_cov(t *testing.T) {
-	resetTestDB(t)
+func Test_ConfbridgeSetBridgeIDIfOpen(t *testing.T) {
+	const newID = "cov-bridge-new"
 
-	c := &confbridge.Confbridge{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("f2f0c4e2-1b2d-11f1-8a5e-0b3f6c1d2e01")}}
-	h, mockUtil, mockCache := covConfbridgeHandler(t, c)
-	ctx := context.Background()
+	tests := []struct {
+		name string
 
-	mockUtil.EXPECT().TimeNow().Return(testhelper.TimePtr("2023-01-18T03:22:19.995000Z"))
-	mockCache.EXPECT().ConfbridgeSet(gomock.Any(), gomock.Cond(func(x *confbridge.Confbridge) bool { return x != nil && x.ID == c.ID }))
-	if err := h.ConfbridgeSetBridgeID(ctx, c.ID, "cov-bridge-id"); err != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		bridgeID any
+		status   any
+		deleted  bool
+		expect   string
+
+		expectSet bool
+	}{
+		{name: "null bridge id", bridgeID: nil, status: "progressing", expectSet: true},
+		{name: "empty bridge id", bridgeID: "", status: "progressing", expectSet: true},
+		{name: "expected bridge id", bridgeID: "old", status: "progressing", expect: "old", expectSet: true},
+		{name: "null status", bridgeID: "", status: nil, expectSet: true},
+		{name: "empty status", bridgeID: "", status: "", expectSet: true},
+		{name: "another bridge was recorded", bridgeID: "other", status: "progressing"},
+		{name: "the expected bridge was replaced", bridgeID: "other", status: "progressing", expect: "old"},
+		{name: "the expected bridge is empty now", bridgeID: "", status: "progressing", expect: "old"},
+		{name: "terminating", bridgeID: "", status: "terminating"},
+		{name: "terminated", bridgeID: "old", status: "terminated", expect: "old"},
+		{name: "deleted", bridgeID: "", status: "progressing", deleted: true},
 	}
 
-	res, err := h.confbridgeGetFromDB(ctx, c.ID)
-	if err != nil {
-		t.Fatalf("could not get the confbridge. err: %v", err)
-	}
-	if res.BridgeID != "cov-bridge-id" {
-		t.Errorf("Wrong match. expect: cov-bridge-id, got: %v", res.BridgeID)
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			resetTestDB(t)
+			c := &confbridge.Confbridge{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("f2f0c4e2-1b2d-11f1-8a5e-0b3f6c1d2e01")}}
+			h, mockUtil, mockCache := covConfbridgeHandler(t, c)
+			ctx := context.Background()
+
+			var tmDelete any
+			if tt.deleted {
+				tmDelete = "2023-01-18 03:22:18.995000"
+			}
+			if _, err := dbTest.Exec(`UPDATE call_confbridges SET bridge_id = ?, status = ?, tm_delete = ? WHERE id = ?`, tt.bridgeID, tt.status, tmDelete, c.ID.Bytes()); err != nil {
+				t.Fatalf("could not prepare the row. err: %v", err)
+			}
+
+			mockUtil.EXPECT().TimeNow().Return(testhelper.TimePtr("2023-01-18T03:22:19.995000Z"))
+			// the cache is refreshed also when nothing was recorded.
+			mockCache.EXPECT().ConfbridgeSet(gomock.Any(), gomock.Any())
+			set, err := h.ConfbridgeSetBridgeIDIfOpen(ctx, c.ID, tt.expect, newID)
+			if err != nil || set != tt.expectSet {
+				t.Fatalf("wrong result. expect: (%v, nil), got: (%v, %v)", tt.expectSet, set, err)
+			}
+
+			res, err := h.ConfbridgeGetFromDB(ctx, c.ID) // the strict cache mock fails on any cache access.
+			if err != nil {
+				t.Fatalf("could not get the confbridge. err: %v", err)
+			}
+			if (res.BridgeID == newID) != tt.expectSet {
+				t.Errorf("wrong bridge id. got: %s", res.BridgeID)
+			}
+		})
 	}
 }
 

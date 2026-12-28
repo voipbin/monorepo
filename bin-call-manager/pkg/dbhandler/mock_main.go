@@ -1125,6 +1125,21 @@ func (mr *MockDBHandlerMockRecorder) ConfbridgeGetByBridgeID(ctx, bridgeID any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeGetByBridgeID", reflect.TypeOf((*MockDBHandler)(nil).ConfbridgeGetByBridgeID), ctx, bridgeID)
 }
 
+// ConfbridgeGetFromDB mocks base method.
+func (m *MockDBHandler) ConfbridgeGetFromDB(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConfbridgeGetFromDB", ctx, id)
+	ret0, _ := ret[0].(*confbridge.Confbridge)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConfbridgeGetFromDB indicates an expected call of ConfbridgeGetFromDB.
+func (mr *MockDBHandlerMockRecorder) ConfbridgeGetFromDB(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeGetFromDB", reflect.TypeOf((*MockDBHandler)(nil).ConfbridgeGetFromDB), ctx, id)
+}
+
 // ConfbridgeList mocks base method.
 func (m *MockDBHandler) ConfbridgeList(ctx context.Context, size uint64, token string, filters map[confbridge.Field]any) ([]*confbridge.Confbridge, error) {
 	m.ctrl.T.Helper()
@@ -1197,18 +1212,19 @@ func (mr *MockDBHandlerMockRecorder) ConfbridgeRemoveExternalMediaID(ctx, id, ex
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeRemoveExternalMediaID", reflect.TypeOf((*MockDBHandler)(nil).ConfbridgeRemoveExternalMediaID), ctx, id, externalMediaID)
 }
 
-// ConfbridgeSetBridgeID mocks base method.
-func (m *MockDBHandler) ConfbridgeSetBridgeID(ctx context.Context, id uuid.UUID, bridgeID string) error {
+// ConfbridgeSetBridgeIDIfOpen mocks base method.
+func (m *MockDBHandler) ConfbridgeSetBridgeIDIfOpen(ctx context.Context, id uuid.UUID, expectBridgeID, bridgeID string) (bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ConfbridgeSetBridgeID", ctx, id, bridgeID)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret := m.ctrl.Call(m, "ConfbridgeSetBridgeIDIfOpen", ctx, id, expectBridgeID, bridgeID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
-// ConfbridgeSetBridgeID indicates an expected call of ConfbridgeSetBridgeID.
-func (mr *MockDBHandlerMockRecorder) ConfbridgeSetBridgeID(ctx, id, bridgeID any) *gomock.Call {
+// ConfbridgeSetBridgeIDIfOpen indicates an expected call of ConfbridgeSetBridgeIDIfOpen.
+func (mr *MockDBHandlerMockRecorder) ConfbridgeSetBridgeIDIfOpen(ctx, id, expectBridgeID, bridgeID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeSetBridgeID", reflect.TypeOf((*MockDBHandler)(nil).ConfbridgeSetBridgeID), ctx, id, bridgeID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConfbridgeSetBridgeIDIfOpen", reflect.TypeOf((*MockDBHandler)(nil).ConfbridgeSetBridgeIDIfOpen), ctx, id, expectBridgeID, bridgeID)
 }
 
 // ConfbridgeSetFlags mocks base method.

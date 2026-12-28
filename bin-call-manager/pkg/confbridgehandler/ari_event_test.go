@@ -80,7 +80,7 @@ func Test_ARIStasisStartTypeConference(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().ConfbridgeGet(ctx, tt.confbridge.ID).Return(tt.confbridge, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.confbridge.ID).Return(tt.confbridge, nil)
 			mockBridge.EXPECT().ChannelJoin(ctx, tt.confbridge.BridgeID, tt.channel.ID, "", false, false).Return(nil)
 
 			err := h.ARIStasisStart(ctx, tt.channel)
