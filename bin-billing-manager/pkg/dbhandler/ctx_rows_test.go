@@ -165,6 +165,8 @@ func Test_BillingConsumeAndRecord_cancelAfterCommit(t *testing.T) {
 	mock.ExpectQuery("SELECT balance_token, balance_credit FROM billing_accounts").
 		WithArgs(accountID.Bytes()).
 		WillReturnRows(sqlmock.NewRows([]string{"balance_token", "balance_credit"}).AddRow(int64(0), int64(1000000)))
+	mock.ExpectQuery("SELECT status FROM billing_billings").
+		WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("progressing"))
 	mock.ExpectExec("UPDATE billing_accounts").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectExec("UPDATE billing_billings").WillReturnResult(sqlmock.NewResult(0, 1))
 	mock.ExpectCommit()
@@ -180,7 +182,6 @@ func Test_BillingConsumeAndRecord_cancelAfterCommit(t *testing.T) {
 		return nil
 	})
 	mockCache.EXPECT().BillingSet(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
-	mockCache.EXPECT().BillingGet(gomock.Any(), gomock.Any()).Return(nil, errors.New("cache miss"))
 
 	costInfo := billing.CostInfo{Mode: billing.CostModeCreditOnly, CreditPerUnit: 10}
 	res, err := h.BillingConsumeAndRecord(ctx, bill, accountID, 1, 60, costInfo, &now)

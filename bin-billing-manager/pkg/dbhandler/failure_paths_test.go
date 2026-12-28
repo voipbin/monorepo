@@ -3,7 +3,10 @@ package dbhandler
 import (
 	"context"
 	"database/sql"
+	"database/sql/driver"
 	"errors"
+	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -13,6 +16,8 @@ import (
 	"github.com/DATA-DOG/go-sqlmock"
 	"github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
+
+	commonidentity "monorepo/bin-common-handler/models/identity"
 
 	"monorepo/bin-billing-manager/models/account"
 	"monorepo/bin-billing-manager/models/billing"
@@ -251,6 +256,7 @@ func Test_BillingConsumeAndRecord_failures(t *testing.T) {
 			setup: func(mock sqlmock.Sqlmock) {
 				mock.ExpectBegin()
 				mock.ExpectQuery(selectSQL).WillReturnRows(rows())
+				mock.ExpectQuery("SELECT status FROM billing_billings").WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("progressing"))
 				mock.ExpectExec("UPDATE billing_accounts SET").WillReturnError(errCause)
 				mock.ExpectRollback()
 			},
@@ -262,6 +268,7 @@ func Test_BillingConsumeAndRecord_failures(t *testing.T) {
 			setup: func(mock sqlmock.Sqlmock) {
 				mock.ExpectBegin()
 				mock.ExpectQuery(selectSQL).WillReturnRows(rows())
+				mock.ExpectQuery("SELECT status FROM billing_billings").WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("progressing"))
 				mock.ExpectExec("UPDATE billing_accounts SET").WillReturnResult(sqlmock.NewResult(0, 1))
 				mock.ExpectExec("UPDATE billing_billings SET").WillReturnError(errCause)
 				mock.ExpectRollback()
@@ -274,6 +281,7 @@ func Test_BillingConsumeAndRecord_failures(t *testing.T) {
 			setup: func(mock sqlmock.Sqlmock) {
 				mock.ExpectBegin()
 				mock.ExpectQuery(selectSQL).WillReturnRows(rows())
+				mock.ExpectQuery("SELECT status FROM billing_billings").WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("progressing"))
 				mock.ExpectExec("UPDATE billing_accounts SET").WillReturnResult(sqlmock.NewResult(0, 1))
 				mock.ExpectExec("UPDATE billing_billings SET").WillReturnResult(sqlmock.NewResult(0, 1))
 				mock.ExpectCommit().WillReturnError(errCause)
@@ -305,14 +313,15 @@ func Test_BillingConsumeAndRecord_failures(t *testing.T) {
 		})
 	}
 
-	// the charge is committed but the final read of the billing fails: the failure is reported
-	// and names the re-read.
+	// the charge is committed but the reads after it fail: the charge is not reported as a failure
+	// and the result holds what the transaction wrote.
 	t.Run("re-read after commit", func(t *testing.T) {
-		h, mock, mockUtil, mockCache := newFailureHandler(t)
+		h, mock, mockUtil, _ := newFailureHandler(t)
 		mockUtil.EXPECT().TimeNow().Return(&now).AnyTimes()
 
 		mock.ExpectBegin()
 		mock.ExpectQuery(selectSQL).WillReturnRows(rows())
+		mock.ExpectQuery("SELECT status FROM billing_billings").WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("progressing"))
 		mock.ExpectExec("UPDATE billing_accounts SET").WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectExec("UPDATE billing_billings SET").WillReturnResult(sqlmock.NewResult(0, 1))
 		mock.ExpectCommit()
@@ -320,19 +329,64 @@ func Test_BillingConsumeAndRecord_failures(t *testing.T) {
 		mock.ExpectQuery("SELECT").WillReturnError(errCause)
 		mock.ExpectQuery("SELECT").WillReturnError(errCause)
 		mock.ExpectQuery("SELECT").WillReturnError(errCause)
-		mockCache.EXPECT().BillingGet(gomock.Any(), billID).Return(nil, errCause)
 
-		res, err := h.BillingConsumeAndRecord(context.Background(), &billing.Billing{ID: billID}, accountID, 3, 30, costInfo, &now)
-		if res != nil {
-			t.Errorf("expected no billing, got: %v", res)
+		// 10 tokens pay one unit of 7 tokens, the other two units are paid with credit
+		tokenCost := billing.CostInfo{Mode: billing.CostModeTokenFirst, TokenPerUnit: 7, CreditPerUnit: 100}
+		bill := &billing.Billing{Identity: commonidentity.Identity{ID: billID}}
+
+		res, err := h.BillingConsumeAndRecord(context.Background(), bill, accountID, 3, 30, tokenCost, &now)
+		if err != nil {
+			t.Fatalf("expected ok, got: %v", err)
 		}
-		if !errors.Is(err, errCause) || !strings.Contains(err.Error(), "could not re-read billing") {
-			t.Errorf("expected the re-read failure, got: %v", err)
+		expect := &billing.Billing{
+			Identity:              commonidentity.Identity{ID: billID},
+			Status:                billing.StatusEnd,
+			UsageDuration:         30,
+			BillableUnits:         3,
+			RateTokenPerUnit:      7,
+			RateCreditPerUnit:     100,
+			AmountToken:           -7,
+			AmountCredit:          -200,
+			BalanceTokenSnapshot:  3,
+			BalanceCreditSnapshot: 800,
+			TMBillingEnd:          &now,
+			TMUpdate:              &now,
+		}
+		if !reflect.DeepEqual(expect, res) {
+			t.Errorf("wrong result.\nexpect: %+v\ngot: %+v", expect, res)
 		}
 		if errMet := mock.ExpectationsWereMet(); errMet != nil {
 			t.Errorf("unfulfilled expectations: %v", errMet)
 		}
 	})
+
+	for _, tt := range []struct {
+		name     string
+		status   func(q *sqlmock.ExpectedQuery)
+		expectIs error
+	}{
+		{"billing not found", func(q *sqlmock.ExpectedQuery) { q.WillReturnError(sql.ErrNoRows) }, ErrNotFound},
+		{"billing read", func(q *sqlmock.ExpectedQuery) { q.WillReturnError(errCause) }, errCause},
+		{"billing already ended", func(q *sqlmock.ExpectedQuery) {
+			q.WillReturnRows(sqlmock.NewRows([]string{"status"}).AddRow("end"))
+		}, ErrAlreadyEnded},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			h, mock, _, _ := newFailureHandler(t)
+			mock.ExpectBegin()
+			mock.ExpectQuery(selectSQL).WillReturnRows(rows())
+			tt.status(mock.ExpectQuery("SELECT status FROM billing_billings .* FOR UPDATE"))
+			mock.ExpectRollback()
+
+			res, err := h.BillingConsumeAndRecord(context.Background(), &billing.Billing{}, accountID, 3, 30, costInfo, &now)
+			if res != nil || !errors.Is(err, tt.expectIs) {
+				t.Errorf("expected %v, got: %v, %v", tt.expectIs, res, err)
+			}
+			if errMet := mock.ExpectationsWereMet(); errMet != nil {
+				t.Errorf("unfulfilled expectations: %v", errMet)
+			}
+		})
+	}
 }
 
 // Test_AccountTopUpTokens_failures walks the top-up transaction failures.
@@ -447,5 +501,80 @@ func Test_AccountTopUpTokens_failures(t *testing.T) {
 				t.Errorf("unfulfilled expectations: %v", errMet)
 			}
 		})
+	}
+}
+
+// Test_BillingSetStatusEnd_noRowChanged covers the answers of a status write that changes nothing.
+func Test_BillingSetStatusEnd_noRowChanged(t *testing.T) {
+	id := uuid.FromStringOrNil("a6000000-0000-0000-0000-000000000001")
+	now := time.Date(2026, 3, 4, 5, 6, 7, 0, time.UTC)
+	cols := commondatabasehandler.GetDBFields(billing.Billing{})
+	// row returns a full billing row with only the status set
+	row := func(status string) *sqlmock.Rows {
+		vals := make([]driver.Value, len(cols))
+		for i, col := range cols {
+			if col == string(billing.FieldStatus) {
+				vals[i] = status
+			}
+		}
+		return sqlmock.NewRows(cols).AddRow(vals...)
+	}
+
+	tests := []struct {
+		name       string
+		result     driver.Result
+		read       func(q *sqlmock.ExpectedQuery)
+		expectIs   error
+		expectFrag string
+	}{
+		{"rows affected", sqlmock.NewErrorResult(errCause), nil, errCause, "could not read rows affected"},
+		{"already ended", sqlmock.NewResult(0, 0), func(q *sqlmock.ExpectedQuery) { q.WillReturnRows(row("end")) }, ErrAlreadyEnded, ""},
+		{"no record", sqlmock.NewResult(0, 0), func(q *sqlmock.ExpectedQuery) { q.WillReturnRows(sqlmock.NewRows(cols)) }, ErrNotFound, ""},
+		{"not ended", sqlmock.NewResult(0, 0), func(q *sqlmock.ExpectedQuery) { q.WillReturnRows(row("progressing")) }, nil, "status: progressing"},
+		{"read failure", sqlmock.NewResult(0, 0), func(q *sqlmock.ExpectedQuery) { q.WillReturnError(errCause) }, errCause, "could not check the billing"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, mock, mockUtil, _ := newFailureHandler(t)
+			mockUtil.EXPECT().TimeNow().Return(&now)
+			mock.ExpectExec("UPDATE billing_billings").WillReturnResult(tt.result)
+			if tt.read != nil {
+				tt.read(mock.ExpectQuery("SELECT .* FROM billing_billings"))
+			}
+
+			err := h.BillingSetStatusEnd(context.Background(), id, 0, 0, 0, 0, 0, 0, &now)
+			if err == nil || (tt.expectIs != nil && !errors.Is(err, tt.expectIs)) || !strings.Contains(err.Error(), tt.expectFrag) {
+				t.Errorf("expected %v (%s), got: %v", tt.expectIs, tt.expectFrag, err)
+			}
+			if errMet := mock.ExpectationsWereMet(); errMet != nil {
+				t.Errorf("unfulfilled expectations: %v", errMet)
+			}
+		})
+	}
+}
+
+// Test_cacheHit_notEnded verifies that a cached record that is not ended is read from the database.
+func Test_cacheHit_notEnded(t *testing.T) {
+	ctx := context.Background()
+	id := uuid.FromStringOrNil("a7000000-0000-0000-0000-000000000001")
+	cached := &billing.Billing{Status: billing.StatusProgressing}
+
+	h, mock, _, mockCache := newFailureHandler(t)
+
+	mockCache.EXPECT().BillingGet(ctx, id).Return(cached, nil)
+	mock.ExpectQuery("SELECT .* FROM billing_billings").WillReturnError(errCause)
+	if _, err := h.BillingGet(ctx, id); !errors.Is(err, errCause) {
+		t.Errorf("expected the database to be read, got: %v", err)
+	}
+
+	mockCache.EXPECT().BillingGetByReferenceID(ctx, id).Return(cached, nil)
+	mock.ExpectQuery("SELECT .* FROM billing_billings").WillReturnError(errCause)
+	if _, err := h.BillingGetByReferenceID(ctx, id); !errors.Is(err, errCause) {
+		t.Errorf("expected the database to be read, got: %v", err)
+	}
+
+	if errMet := mock.ExpectationsWereMet(); errMet != nil {
+		t.Errorf("unfulfilled expectations: %v", errMet)
 	}
 }

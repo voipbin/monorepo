@@ -30,7 +30,7 @@ Key supporting binaries:
 | Business | `pkg/billinghandler` | Billing record creation, duration tracking, cost calculation |
 | Retry | `pkg/failedeventhandler` | Persists and retries billing operations that fail downstream |
 | Data | `pkg/dbhandler` | Parameterized MySQL queries for accounts, billings, failed_events |
-| Cache | `pkg/cachehandler` | Redis account cache; invalidated on mutations |
+| Cache | `pkg/cachehandler` | Redis cache of accounts (invalidated on mutations) and of ended billing records |
 | Models | `models/account` | Account, PaymentType, PaymentMethod, PlanType |
 | Models | `models/billing` | Billing, ReferenceType, Status, default unit costs |
 | Models | `models/failedevent` | FailedEvent, Status, Field |

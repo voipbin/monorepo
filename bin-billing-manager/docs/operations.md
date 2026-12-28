@@ -11,7 +11,8 @@
 | FailedEvent accumulation | `failed_event_save_total` rising | Downstream RPC failures during billing event processing |
 | Event processing lag | Billing records not created | subscribehandler consumer stalled; check RabbitMQ queue depth |
 | Cache stale | Old balance returned | Redis out of sync; restart flushes cache and forces DB reads |
-| Missing billing record | Calls billed incorrectly | `call_hangup` event dropped before billing record finalized |
+| Missing billing record | Calls billed incorrectly | The events of the call were not delivered, or their retries are exhausted. Check the failed events |
+| `speaking_stopped` failed events | Failed events with "record not found" | `speaking_started` was not processed yet, or the session was stopped while initiating and never started (not billed) |
 
 ## Schema Migration Failures
 

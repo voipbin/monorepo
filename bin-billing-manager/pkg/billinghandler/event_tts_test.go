@@ -2,7 +2,6 @@ package billinghandler
 
 import (
 	"context"
-	"fmt"
 	"testing"
 	"time"
 
@@ -219,11 +218,11 @@ func Test_EventTTSSpeakingStopped_billing_not_found(t *testing.T) {
 		TMUpdate: &tmUpdate,
 	}
 
-	mockDB.EXPECT().BillingGetByReferenceID(ctx, s.ID).Return(nil, fmt.Errorf("not found"))
+	mockDB.EXPECT().BillingGetByReferenceID(ctx, s.ID).Return(nil, dbhandler.ErrNotFound)
 
-	// Should return nil (silently ignores)
-	if err := h.EventTTSSpeakingStopped(ctx, s); err != nil {
-		t.Errorf("Wrong match. expect: nil, got: %v", err)
+	// Returns an error: the event is retried until speaking_started has created the billing
+	if err := h.EventTTSSpeakingStopped(ctx, s); err == nil {
+		t.Errorf("Wrong match. expect: error, got: nil")
 	}
 }
 
@@ -251,13 +250,6 @@ func Test_EventTTSSpeakingStopped_nil_tmupdate(t *testing.T) {
 		},
 		TMUpdate: nil,
 	}
-
-	mockDB.EXPECT().BillingGetByReferenceID(ctx, s.ID).Return(&billing.Billing{
-		Identity: commonidentity.Identity{
-			ID: uuid.FromStringOrNil("dd000002-0000-0000-0000-000000000001"),
-		},
-		ReferenceType: billing.ReferenceTypeSpeaking,
-	}, nil)
 
 	// Should return error
 	err := h.EventTTSSpeakingStopped(ctx, s)

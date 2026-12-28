@@ -9,6 +9,7 @@ import (
 
 	"monorepo/bin-billing-manager/models/billing"
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cmcustomer "monorepo/bin-customer-manager/models/customer"
 	ememail "monorepo/bin-email-manager/models/email"
 	mmmessage "monorepo/bin-message-manager/models/message"
 
@@ -21,8 +22,8 @@ import (
 
 // EventCMCallProgressing handles the call-manager's call_progressing event
 func (h *billingHandler) EventCMCallProgressing(ctx context.Context, c *cmcall.Call) error {
-	// A provider diagnosis call is an admin operation test and is not billed. No billing record is created, so the
-	// hangup event finds no record and is ignored (EventCMCallHangup).
+	// A provider diagnosis call is an admin operation test and is not billed. No billing record is created here,
+	// and the hangup event skips it too (finishCall).
 	if c.IsProviderDiagnosis() {
 		logrus.WithFields(logrus.Fields{
 			"func":        "EventCMCallProgressing",
@@ -30,6 +31,11 @@ func (h *billingHandler) EventCMCallProgressing(ctx context.Context, c *cmcall.C
 			"customer_id": c.CustomerID,
 		}).Infof("Skip billing for a provider diagnosis call. call_id: %s", c.ID)
 		return nil
+	}
+
+	// the hangup can happen before this event is processed, and the body says so
+	if c.TMHangup != nil {
+		return h.finishCall(ctx, c)
 	}
 
 	refType := getReferenceTypeForCall(c)
@@ -93,20 +99,22 @@ func getCostTypeForCall(c *cmcall.Call) billing.CostType {
 
 // EventCMCallHangup handles the call-manager's call_hangup event
 func (h *billingHandler) EventCMCallHangup(ctx context.Context, c *cmcall.Call) error {
+	return h.finishCall(ctx, c)
+}
 
-	// get billing info
-	b, err := h.GetByReferenceID(ctx, c.ID)
-	if err != nil {
-		// could not get billing. nothing to do.
-		return nil //nolint:nilerr // existing behavior kept in this lint-only change: any lookup error, including a transient DB error, is swallowed and the event is acknowledged without retry
+// finishCall ends the billing of a call that has been hung up.
+func (h *billingHandler) finishCall(ctx context.Context, c *cmcall.Call) error {
+	// not billed. See EventCMCallProgressing and billingStart.
+	if c.IsProviderDiagnosis() || c.CustomerID == cmcustomer.IDSystem {
+		return nil
 	}
 
 	if c.TMHangup == nil {
 		return fmt.Errorf("invalid tm_hangup. call_id: %s, tm_hangup: nil", c.ID)
 	}
 
-	if errEnd := h.BillingEnd(ctx, b, c.TMHangup, &c.Source, &c.Destination); errEnd != nil {
-		return errors.Wrapf(errEnd, "could not end the billing. billing_id: %s, call_id: %s, err: %v", b.ID, c.ID, errEnd)
+	if errFinish := h.billingFinish(ctx, c.CustomerID, getReferenceTypeForCall(c), c.ID, getCostTypeForCall(c), c.TMProgressing, c.TMHangup, &c.Source, &c.Destination); errFinish != nil {
+		return errors.Wrapf(errFinish, "could not finish the billing. call_id: %s", c.ID)
 	}
 
 	return nil

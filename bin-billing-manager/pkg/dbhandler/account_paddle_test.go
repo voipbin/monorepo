@@ -803,7 +803,7 @@ func Test_BillingCreate_duplicateIdempotencyKey(t *testing.T) {
 	}
 
 	// second call: different id and amount, same idempotency key. It is
-	// reported as success, nothing is cached and the stored row is unchanged.
+	// reported as a duplicate, nothing is cached and the stored row is unchanged.
 	tmCreate2 := tmCreate.Add(time.Hour)
 	mockUtil.EXPECT().TimeNow().Return(&tmCreate2)
 	second := &billing.Billing{
@@ -815,8 +815,8 @@ func Test_BillingCreate_duplicateIdempotencyKey(t *testing.T) {
 		ReferenceID:     secondReferenceID,
 		AmountCredit:    -999,
 	}
-	if err := h.BillingCreate(ctx, second); err != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	if err := h.BillingCreate(ctx, second); !errors.Is(err, ErrDuplicateKey) {
+		t.Fatalf("Wrong match. expect: ErrDuplicateKey, got: %v", err)
 	}
 
 	res, err := h.BillingGetByIdempotencyKey(ctx, idempotencyKey)

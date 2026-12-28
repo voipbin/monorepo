@@ -118,13 +118,11 @@ func Test_BillingCreate(t *testing.T) {
 			ctx := context.Background()
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingCreate(ctx, tt.billing); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 
 			mockCache.EXPECT().BillingGet(ctx, tt.billing.ID).Return(nil, fmt.Errorf(""))
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			res, err := h.BillingGet(context.Background(), tt.billing.ID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -135,7 +133,6 @@ func Test_BillingCreate(t *testing.T) {
 			}
 
 			mockCache.EXPECT().BillingGetByReferenceID(ctx, tt.billing.ReferenceID).Return(nil, fmt.Errorf(""))
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			resByReference, err := h.BillingGetByReferenceID(ctx, tt.billing.ReferenceID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -238,7 +235,6 @@ func Test_BillingList(t *testing.T) {
 
 			for _, c := range tt.billings {
 				mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-				mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 				if err := h.BillingCreate(ctx, c); err != nil {
 					t.Errorf("Wrong match. expect: ok, got: %v", err)
 				}
@@ -344,7 +340,6 @@ func Test_BillingSetStatusEnd(t *testing.T) {
 			ctx := context.Background()
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingCreate(ctx, tt.billing); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -434,19 +429,16 @@ func Test_BillingSetStatus(t *testing.T) {
 			ctx := context.Background()
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingCreate(ctx, tt.billing); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingSetStatus(ctx, tt.id, tt.status); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 
 			mockCache.EXPECT().BillingGet(ctx, tt.billing.ID).Return(nil, fmt.Errorf(""))
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			res, err := h.BillingGet(ctx, tt.id)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -520,19 +512,16 @@ func Test_BillingDelete(t *testing.T) {
 			ctx := context.Background()
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingCreate(ctx, tt.billing); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 
 			mockUtil.EXPECT().TimeNow().Return(tt.responseCurTime)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingDelete(ctx, tt.id); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 
 			mockCache.EXPECT().BillingGet(ctx, tt.billing.ID).Return(nil, fmt.Errorf(""))
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			res, err := h.BillingGet(ctx, tt.id)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -603,12 +592,10 @@ func Test_BillingGetByReferenceTypeAndID(t *testing.T) {
 			ctx := context.Background()
 
 			mockUtil.EXPECT().TimeNow().Return(&tmCreate)
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			if err := h.BillingCreate(ctx, tt.billing); err != nil {
 				t.Fatalf("Could not create billing: %v", err)
 			}
 
-			mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 			res, err := h.BillingGetByReferenceTypeAndID(ctx, tt.referenceType, tt.referenceID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
@@ -668,14 +655,12 @@ func Test_BillingGetByReferenceTypeAndID_deleted_not_returned(t *testing.T) {
 
 	// create
 	mockUtil.EXPECT().TimeNow().Return(&tmCreate)
-	mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 	if err := h.BillingCreate(ctx, b); err != nil {
 		t.Fatalf("Could not create billing: %v", err)
 	}
 
 	// delete it
 	mockUtil.EXPECT().TimeNow().Return(&tmCreate)
-	mockCache.EXPECT().BillingSet(ctx, gomock.Any())
 	if err := h.BillingDelete(ctx, b.ID); err != nil {
 		t.Fatalf("Could not delete billing: %v", err)
 	}

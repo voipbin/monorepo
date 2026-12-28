@@ -158,7 +158,7 @@ func Test_cacheHit_skipsDatabase(t *testing.T) {
 
 	t.Run("billing get", func(t *testing.T) {
 		h, mock, _, mockCache := newFailureHandler(t)
-		cached := &billing.Billing{Identity: commonidentity.Identity{ID: id}, ReferenceID: referenceID}
+		cached := &billing.Billing{Identity: commonidentity.Identity{ID: id}, ReferenceID: referenceID, Status: billing.StatusEnd}
 		mockCache.EXPECT().BillingGet(ctx, id).Return(cached, nil)
 
 		res, err := h.BillingGet(ctx, id)
@@ -175,7 +175,7 @@ func Test_cacheHit_skipsDatabase(t *testing.T) {
 
 	t.Run("billing get by reference id", func(t *testing.T) {
 		h, mock, _, mockCache := newFailureHandler(t)
-		cached := &billing.Billing{Identity: commonidentity.Identity{ID: id}, ReferenceID: referenceID}
+		cached := &billing.Billing{Identity: commonidentity.Identity{ID: id}, ReferenceID: referenceID, Status: billing.StatusEnd}
 		mockCache.EXPECT().BillingGetByReferenceID(ctx, referenceID).Return(cached, nil)
 
 		res, err := h.BillingGetByReferenceID(ctx, referenceID)
@@ -242,6 +242,7 @@ func Test_cacheRefresh_failure(t *testing.T) {
 	mockCache.EXPECT().BillingSet(ctx, gomock.Any()).Return(nil)
 	if err := h.BillingCreate(ctx, &billing.Billing{
 		Identity:       commonidentity.Identity{ID: billingID},
+		Status:         billing.StatusEnd,
 		IdempotencyKey: billingID,
 		ReferenceType:  billing.ReferenceTypeCall,
 		ReferenceID:    billingID,
@@ -272,7 +273,7 @@ func Test_cacheRefresh_failure(t *testing.T) {
 
 	t.Run("billing set to cache", func(t *testing.T) {
 		mockCache.EXPECT().BillingSet(ctx, gomock.Any()).Return(errCause)
-		if err := h.billingSetToCache(ctx, &billing.Billing{}); !errors.Is(err, errCause) {
+		if err := h.billingSetToCache(ctx, &billing.Billing{Status: billing.StatusEnd}); !errors.Is(err, errCause) {
 			t.Errorf("wrong error. expect the injected cause, got: %v", err)
 		}
 	})
