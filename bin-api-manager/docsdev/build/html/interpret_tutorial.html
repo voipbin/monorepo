@@ -670,7 +670,7 @@
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <ul class="simple">
-<li><p>A VoIPBin API token.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The requests under <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> need the token of a signed-in agent; an access key does not work for them.</p></li>
 <li><p>Two calls that are connected to each other (for example a call routed by the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action). Obtain the call id from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>.</p></li>
 </ul>
 <p>One interpretation belongs to one call (the requested call). <code class="docutils literal notranslate"><span class="pre">direction</span></code> is relative to that call: <code class="docutils literal notranslate"><span class="pre">out</span></code> (default) lets the other party

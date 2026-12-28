@@ -6,7 +6,7 @@ OutboundConfig Tutorial
 Prerequisites
 +++++++++++++
 
-* A valid JWT token for authentication. The API resolves your OutboundConfig automatically from your JWT — no customer ID or config ID is required for self-service endpoints.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The API finds your OutboundConfig from the token or access key, so the self-service endpoints need no customer ID or config ID.
 
 Step 1 — Retrieve your OutboundConfig
 ++++++++++++++++++++++++++++++++++++++
