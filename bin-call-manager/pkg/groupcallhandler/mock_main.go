@@ -12,6 +12,7 @@ package groupcallhandler
 import (
 	context "context"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
+	connecthandler "monorepo/bin-call-manager/pkg/connecthandler"
 	address "monorepo/bin-common-handler/models/address"
 	customer "monorepo/bin-customer-manager/models/customer"
 	reflect "reflect"
@@ -204,6 +205,18 @@ func (m *MockGroupcallHandler) List(ctx context.Context, size uint64, token stri
 func (mr *MockGroupcallHandlerMockRecorder) List(ctx, size, token, filters any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockGroupcallHandler)(nil).List), ctx, size, token, filters)
+}
+
+// SetConnectHandler mocks base method.
+func (m *MockGroupcallHandler) SetConnectHandler(connectHandler connecthandler.ConnectHandler) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetConnectHandler", connectHandler)
+}
+
+// SetConnectHandler indicates an expected call of SetConnectHandler.
+func (mr *MockGroupcallHandlerMockRecorder) SetConnectHandler(connectHandler any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetConnectHandler", reflect.TypeOf((*MockGroupcallHandler)(nil).SetConnectHandler), connectHandler)
 }
 
 // Start mocks base method.

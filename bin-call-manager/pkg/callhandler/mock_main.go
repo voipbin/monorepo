@@ -22,6 +22,7 @@ import (
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
 	recording "monorepo/bin-call-manager/models/recording"
 	rtpstat "monorepo/bin-call-manager/models/rtpstat"
+	connecthandler "monorepo/bin-call-manager/pkg/connecthandler"
 	address "monorepo/bin-common-handler/models/address"
 	customer "monorepo/bin-customer-manager/models/customer"
 	action "monorepo/bin-flow-manager/models/action"
@@ -661,6 +662,18 @@ func (m *MockCallHandler) RecoveryStart(ctx context.Context, asteriskID string) 
 func (mr *MockCallHandlerMockRecorder) RecoveryStart(ctx, asteriskID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "RecoveryStart", reflect.TypeOf((*MockCallHandler)(nil).RecoveryStart), ctx, asteriskID)
+}
+
+// SetConnectHandler mocks base method.
+func (m *MockCallHandler) SetConnectHandler(connectHandler connecthandler.ConnectHandler) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetConnectHandler", connectHandler)
+}
+
+// SetConnectHandler indicates an expected call of SetConnectHandler.
+func (mr *MockCallHandlerMockRecorder) SetConnectHandler(connectHandler any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetConnectHandler", reflect.TypeOf((*MockCallHandler)(nil).SetConnectHandler), connectHandler)
 }
 
 // SilenceOff mocks base method.

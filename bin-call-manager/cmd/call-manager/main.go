@@ -39,6 +39,7 @@ import (
 	"monorepo/bin-call-manager/pkg/callhandler"
 	"monorepo/bin-call-manager/pkg/channelhandler"
 	"monorepo/bin-call-manager/pkg/confbridgehandler"
+	"monorepo/bin-call-manager/pkg/connecthandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
 	"monorepo/bin-call-manager/pkg/externalmediahandler"
 	"monorepo/bin-call-manager/pkg/groupcallhandler"
@@ -163,6 +164,14 @@ func initProm(endpoint, listen string) {
 	}()
 }
 
+// wireConnectHandler gives the connect handler the signals it judges from: a connect is released when its legs have all
+// ended, which the call, groupcall and push ring handlers tell.
+func wireConnectHandler(connectHandler connecthandler.ConnectHandler, callHandler callhandler.CallHandler, groupcallHandler groupcallhandler.GroupcallHandler, pushRingHandler pushringhandler.PushRingHandler) {
+	callHandler.SetConnectHandler(connectHandler)
+	groupcallHandler.SetConnectHandler(connectHandler)
+	pushRingHandler.SetPushFailed(connectHandler.LegEnded)
+}
+
 // run runs the call-manager
 func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	cfg := config.Get()
@@ -194,6 +203,7 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 		_, errHangup := callHandler.HangingUp(ctx, id, reason)
 		return errHangup
 	})
+	wireConnectHandler(connecthandler.NewConnectHandler(reqHandler, db, cache, channelHandler, confbridgeHandler, pushRingHandler), callHandler, groupcallHandler, pushRingHandler)
 	ariEventHandler := arieventhandler.NewEventHandler(sockHandler, db, cache, reqHandler, notifyHandler, callHandler, confbridgeHandler, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler)
 
 	// run subscribe listener

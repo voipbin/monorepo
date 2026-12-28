@@ -369,6 +369,9 @@ func (h *pushRingHandler) pushFailed(ctx context.Context, s *pushring.Session) {
 
 	if s.SIPRegistered {
 		log.Infof("Every notification failed. The SIP legs continue.")
+		if h.onPushFailed != nil {
+			h.onPushFailed(ctx, s.FlowID) // the SIP legs may have ended already
+		}
 		return
 	}
 

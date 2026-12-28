@@ -16,6 +16,7 @@ import (
 	callapplication "monorepo/bin-call-manager/models/callapplication"
 	channel "monorepo/bin-call-manager/models/channel"
 	confbridge "monorepo/bin-call-manager/models/confbridge"
+	connectwait "monorepo/bin-call-manager/models/connectwait"
 	externalmedia "monorepo/bin-call-manager/models/externalmedia"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
 	outboundconfig "monorepo/bin-call-manager/models/outboundconfig"
@@ -268,6 +269,35 @@ func (m *MockCacheHandler) Connect() error {
 func (mr *MockCacheHandlerMockRecorder) Connect() *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Connect", reflect.TypeOf((*MockCacheHandler)(nil).Connect))
+}
+
+// ConnectWaitGet mocks base method.
+func (m *MockCacheHandler) ConnectWaitGet(ctx context.Context, flowID uuid.UUID) (*connectwait.Wait, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConnectWaitGet", ctx, flowID)
+	ret0, _ := ret[0].(*connectwait.Wait)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConnectWaitGet indicates an expected call of ConnectWaitGet.
+func (mr *MockCacheHandlerMockRecorder) ConnectWaitGet(ctx, flowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConnectWaitGet", reflect.TypeOf((*MockCacheHandler)(nil).ConnectWaitGet), ctx, flowID)
+}
+
+// ConnectWaitSet mocks base method.
+func (m *MockCacheHandler) ConnectWaitSet(ctx context.Context, w *connectwait.Wait) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConnectWaitSet", ctx, w)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ConnectWaitSet indicates an expected call of ConnectWaitSet.
+func (mr *MockCacheHandlerMockRecorder) ConnectWaitSet(ctx, w any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConnectWaitSet", reflect.TypeOf((*MockCacheHandler)(nil).ConnectWaitSet), ctx, w)
 }
 
 // ExternalMediaDelete mocks base method.

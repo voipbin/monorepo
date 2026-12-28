@@ -132,6 +132,11 @@ func (h *callHandler) CreateCallsOutgoing(
 		return nil, nil, fmt.Errorf("all destinations failed to create outgoing calls")
 	}
 
+	// every destination has been tried: from now on the legs tell whether the master call still has to wait.
+	if connect && masterCallID != uuid.Nil {
+		h.startConnectWait(ctx, masterCallID, flowID, resCalls, resGroupcalls)
+	}
+
 	return resCalls, resGroupcalls, nil
 }
 

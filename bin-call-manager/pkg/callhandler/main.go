@@ -37,6 +37,7 @@ import (
 	"monorepo/bin-call-manager/pkg/bridgehandler"
 	"monorepo/bin-call-manager/pkg/channelhandler"
 	"monorepo/bin-call-manager/pkg/confbridgehandler"
+	"monorepo/bin-call-manager/pkg/connecthandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
 	"monorepo/bin-call-manager/pkg/externalmediahandler"
 	"monorepo/bin-call-manager/pkg/groupcallhandler"
@@ -48,6 +49,9 @@ import (
 
 // CallHandler is interface for service handle
 type CallHandler interface {
+	// SetConnectHandler sets the handler which releases the caller of a connect whose legs have all ended.
+	SetConnectHandler(connectHandler connecthandler.ConnectHandler)
+
 	ARIChannelDestroyed(ctx context.Context, cn *channel.Channel) error
 	ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int) error
 	ARIChannelLeftBridge(ctx context.Context, cn *channel.Channel, br *bridge.Bridge) error
@@ -178,6 +182,7 @@ type callHandler struct {
 	recoveryHandler       RecoveryHandler
 	outboundConfigHandler outboundconfighandler.OutboundConfigHandler
 	pushRingHandler       pushringhandler.PushRingHandler
+	connectHandler        connecthandler.ConnectHandler // nil: no connect is released early
 
 	// dialrouteStatsLimiter bounds the concurrent DialrouteStats queries of this process. nil means no limit.
 	dialrouteStatsLimiter chan struct{}
