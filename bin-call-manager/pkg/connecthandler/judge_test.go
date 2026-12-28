@@ -186,3 +186,118 @@ func Test_Start_failure(t *testing.T) {
 		})
 	}
 }
+
+// The states which keep the caller, and the ones which are passed over on the way to the release.
+func Test_Judge_state(t *testing.T) {
+	flowID := uuid.FromStringOrNil("cccccccc-0000-0000-0000-000000000001")
+	masterID := uuid.FromStringOrNil("cccccccc-0000-0000-0000-000000000002")
+	confbridgeID := uuid.FromStringOrNil("cccccccc-0000-0000-0000-000000000003")
+	legID := uuid.FromStringOrNil("cccccccc-0000-0000-0000-000000000004")
+	actionID := uuid.FromStringOrNil("cccccccc-0000-0000-0000-000000000005")
+	sessionID := uuid.FromStringOrNil("cccccccc-0000-0000-0000-000000000006")
+
+	type state struct {
+		groupcall  *groupcall.Groupcall
+		sessionID  uuid.UUID
+		sessionErr error
+		confbridge confbridge.Confbridge
+		channelErr error
+		direct     bool
+		noHangup   bool
+		transfer   []*groupcall.Groupcall
+	}
+
+	tests := []struct {
+		name          string
+		change        func(s *state)
+		expectRelease bool
+		expectError   bool
+	}{
+		{"released", func(*state) {}, true, false},
+		{"another groupcall of the connect itself", func(s *state) { s.transfer = []*groupcall.Groupcall{{FlowID: flowID}} }, true, false},
+		{"an answered groupcall", func(s *state) {
+			s.groupcall = &groupcall.Groupcall{Status: groupcall.StatusHangup, AnswerCallID: legID}
+		}, false, false},
+		{"a master without a push session", func(s *state) { s.sessionID = uuid.Nil }, true, false},
+		{"an expired push session", func(s *state) { s.sessionErr = pushring.ErrSessionNotFound }, true, false},
+		{"a confbridge which is ending", func(s *state) { s.confbridge.Status = confbridge.StatusTerminating }, false, false},
+		{"the caller and the leg in the confbridge", func(s *state) {
+			s.confbridge.ChannelCallIDs = map[string]uuid.UUID{"a": masterID, "b": legID}
+		}, true, false},
+		{"a leg without a channel", func(s *state) {
+			s.direct = true
+			s.channelErr = dbhandler.ErrNotFound
+		}, true, false},
+		{"no hang up function", func(s *state) {
+			s.direct = true
+			s.noHangup = true
+			s.channelErr = dbhandler.ErrNotFound
+		}, false, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			s := &state{sessionID: sessionID, confbridge: confbridge.Confbridge{ReferenceType: confbridge.ReferenceTypeCall}}
+			tt.change(s)
+
+			mc := gomock.NewController(t)
+			db := dbhandler.NewMockDBHandler(mc)
+			cache := cachehandler.NewMockCacheHandler(mc)
+			channelH := channelhandler.NewMockChannelHandler(mc)
+			confbH := confbridgehandler.NewMockConfbridgeHandler(mc)
+			pushH := pushringhandler.NewMockPushRingHandler(mc)
+
+			h := NewConnectHandler(nil, db, cache, channelH, confbH, pushH)
+			if !s.noHangup {
+				h.SetHangup(func(context.Context, uuid.UUID, ari.ChannelCause) error { return nil })
+			}
+
+			groupcalls := []*groupcall.Groupcall{}
+			if s.groupcall != nil {
+				groupcalls = append(groupcalls, s.groupcall)
+			}
+			master := &call.Call{
+				Identity: commonidentity.Identity{ID: masterID},
+				Status:   call.StatusRinging,
+				Action:   fmaction.Action{ID: actionID},
+				Data:     map[call.DataType]string{},
+			}
+			if s.direct {
+				master.Data[call.DataTypeConnectFailureResponse] = "true"
+			}
+
+			cache.EXPECT().ConnectWaitGet(gomock.Any(), flowID).Return(&connectwait.Wait{FlowID: flowID, MasterCallID: masterID, MasterActionID: actionID, ConfbridgeID: confbridgeID}, nil)
+			db.EXPECT().CallList(gomock.Any(), gomock.Any(), "", gomock.Any()).Return([]*call.Call{{Identity: commonidentity.Identity{ID: legID}, ChannelID: "leg", Status: call.StatusHangup}}, nil)
+			db.EXPECT().GroupcallList(gomock.Any(), gomock.Any(), "", gomock.Any()).Return(groupcalls, nil)
+			cache.EXPECT().PushRingSessionIDsGet(gomock.Any(), masterID, flowID).Return(uuid.Nil, s.sessionID, nil).AnyTimes()
+			cache.EXPECT().PushRingSessionGet(gomock.Any(), sessionID).Return(&pushring.Session{ID: sessionID, State: pushring.StatePushFailed}, s.sessionErr).AnyTimes()
+			db.EXPECT().CallGetFromDB(gomock.Any(), masterID).Return(master, nil).AnyTimes()
+			db.EXPECT().ConfbridgeGetFromDB(gomock.Any(), confbridgeID).Return(&s.confbridge, nil).AnyTimes()
+			db.EXPECT().GroupcallList(gomock.Any(), gomock.Any(), "", gomock.Any()).Return(s.transfer, nil).AnyTimes()
+			channelH.EXPECT().Get(gomock.Any(), "leg").Return(nil, s.channelErr).AnyTimes()
+			pushH.EXPECT().Close(gomock.Any(), sessionID).Return(nil).AnyTimes()
+			if tt.expectRelease {
+				confbH.EXPECT().Terminating(gomock.Any(), confbridgeID).Return(nil, nil)
+			}
+
+			if err := h.Judge(context.Background(), flowID); (err != nil) != tt.expectError {
+				t.Errorf("Wrong error. expect: %t, got: %v", tt.expectError, err)
+			}
+		})
+	}
+}
+
+// A judgement in the background only logs its failure, and an option which cannot be read joins no confbridge.
+func Test_LegEnded_failure(t *testing.T) {
+	mc := gomock.NewController(t)
+	cache := cachehandler.NewMockCacheHandler(mc)
+	h := NewConnectHandler(nil, nil, cache, nil, nil, nil)
+
+	cache.EXPECT().ConnectWaitGet(gomock.Any(), gomock.Any()).Return(nil, errors.New("test"))
+	h.LegEnded(context.Background(), uuid.Nil)
+	h.Wait()
+
+	if id := joinedConfbridgeID(fmaction.Action{Type: fmaction.TypeConfbridgeJoin, Option: map[string]any{"confbridge_id": 1}}); id != uuid.Nil {
+		t.Errorf("Wrong match. expect: nil id, got: %s", id)
+	}
+}

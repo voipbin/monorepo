@@ -20,6 +20,7 @@ import (
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/groupcall"
 	"monorepo/bin-call-manager/pkg/connecthandler"
+	"monorepo/bin-call-manager/pkg/groupcallhandler"
 )
 
 // The server made flows which connect an incoming call to an extension or an agent mark the call, so it ends with a
@@ -157,5 +158,46 @@ func Test_connectHooks(t *testing.T) {
 	m.db.EXPECT().CallGet(ctx, callID).Return(&call.Call{Identity: commonidentity.Identity{ID: callID}, Status: call.StatusTerminating}, nil)
 	if err := hangup(ctx, callID, ari.ChannelCauseUserBusy); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+// A create calls request records the wait only when a master call waits for the legs.
+func Test_CreateCallsOutgoing_connectWait(t *testing.T) {
+	customerID := uuid.FromStringOrNil("eeeeeeee-0000-0000-0000-000000000001")
+	flowID := uuid.FromStringOrNil("eeeeeeee-0000-0000-0000-000000000004")
+	masterID := uuid.FromStringOrNil("eeeeeeee-0000-0000-0000-000000000005")
+	groupcallID := uuid.FromStringOrNil("eeeeeeee-0000-0000-0000-000000000007")
+	destination := commonaddress.Address{Type: commonaddress.TypeExtension, Target: "1001"}
+
+	tests := []struct {
+		name     string
+		connect  bool
+		masterID uuid.UUID
+		record   bool
+	}{
+		{"connect with a master call", true, masterID, true},
+		{"no connect", false, masterID, false},
+		{"no master call", true, uuid.Nil, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			groupcallH := groupcallhandler.NewMockGroupcallHandler(mc)
+			connectH := connecthandler.NewMockConnectHandler(mc)
+			h := &callHandler{groupcallHandler: groupcallH, connectHandler: connectH}
+			ctx := context.Background()
+
+			groupcallH.EXPECT().IsGroupcallTypeAddress(gomock.Any()).Return(true)
+			groupcallH.EXPECT().Start(ctx, uuid.Nil, customerID, flowID, gomock.Any(), gomock.Any(), tt.masterID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil, 0).
+				Return(&groupcall.Groupcall{Identity: commonidentity.Identity{ID: groupcallID}}, nil)
+			if tt.record {
+				connectH.EXPECT().Start(ctx, tt.masterID, flowID, []uuid.UUID{}, []uuid.UUID{groupcallID})
+			}
+
+			if _, _, err := h.CreateCallsOutgoing(ctx, customerID, flowID, tt.masterID, commonaddress.Address{}, []commonaddress.Address{destination}, false, tt.connect, "", nil, nil, 0); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
 	}
 }
