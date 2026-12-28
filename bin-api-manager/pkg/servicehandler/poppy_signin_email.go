@@ -61,14 +61,15 @@ func poppyEmailName(p *pmpoppy.Poppy) string {
 	return poppyTruncate(name, poppyEmailNameMax)
 }
 
-// poppyEmailText is the whole email. It holds nothing from the agent and no link.
+// poppyEmailText is the whole email. It holds nothing from the agent and no link. A name that ends with
+// a period does not get another one.
 func poppyEmailText(p *pmpoppy.Poppy, code string) string {
 	name := poppyEmailName(p)
 	if name == "" {
 		return poppySMSText(code)
 	}
 
-	return code + " is your sign-in code for " + name + ".\n\n" +
+	return code + " is your sign-in code for " + strings.TrimSuffix(name, ".") + ".\n\n" +
 		"It expires in 5 minutes. Do not share it.\n" +
 		"If you did not ask for this code, you can ignore this email."
 }
