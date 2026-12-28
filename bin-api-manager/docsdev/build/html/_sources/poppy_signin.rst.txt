@@ -90,7 +90,7 @@ A code has 6 digits, is valid for 5 minutes and allows 3 tries. The text message
     It expires in 5 minutes. Do not share it.
     If you did not ask for this code, you can ignore this email.
 
-The organization name is cut to 64 characters. When it looks like a link, the email has the same text as the text message. Neither the message nor the email is stored with the code. An email is sent in the background: the page can not tell whether it arrives, and asks the user to check the spam folder.
+The organization name is cut to 64 characters. When it looks like a link, the email has the same text as the text message. When the name ends with a period, the email does not add another one. Neither the message nor the email is stored with the code. An email is sent in the background: the page can not tell whether it arrives, and asks the user to check the spam folder.
 
 A deployment you host yourself sends these emails only when its email service is allowed to send from ``service@voipbin.net``.
 

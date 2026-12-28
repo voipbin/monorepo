@@ -451,7 +451,11 @@ func Test_poppyEmailText(t *testing.T) {
 		expect string
 	}{
 		{name: "a name", organization: "Example Dental", expect: "482913 is your sign-in code for Example Dental." + tail},
-		{name: "an abbreviation", organization: "Example Inc.", expect: "482913 is your sign-in code for Example Inc.." + tail},
+		{name: "an abbreviation", organization: "Example Inc.", expect: "482913 is your sign-in code for Example Inc." + tail},
+		{name: "an exclamation mark", organization: "Example!", expect: "482913 is your sign-in code for Example!." + tail},
+		{name: "several periods", organization: "Example...", expect: "482913 is your sign-in code for Example..." + tail},
+		{name: "a space after a period", organization: "Example Inc. ", expect: "482913 is your sign-in code for Example Inc." + tail},
+		{name: "a direction character after a period", organization: "Example Inc.\u202e", expect: "482913 is your sign-in code for Example Inc." + tail},
 		{name: "line breaks and direction characters", organization: "Example\r\n\u202eDental\u2028Group", expect: "482913 is your sign-in code for Example Dental Group." + tail},
 		{name: "a scheme", organization: "see https://x", expect: nameless},
 		{name: "www", organization: "WWW.example", expect: nameless},
