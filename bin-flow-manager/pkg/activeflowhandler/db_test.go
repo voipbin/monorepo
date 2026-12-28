@@ -4,7 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -756,37 +756,40 @@ func Test_SetForwardActionID(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
+			synctest.Test(t, func(t *testing.T) {
+				mc := gomock.NewController(t)
+				defer mc.Finish()
 
-			mockDB := dbhandler.NewMockDBHandler(mc)
-			mockReq := requesthandler.NewMockRequestHandler(mc)
-			mockAction := actionhandler.NewMockActionHandler(mc)
-			mockStack := stackmaphandler.NewMockStackmapHandler(mc)
+				mockDB := dbhandler.NewMockDBHandler(mc)
+				mockReq := requesthandler.NewMockRequestHandler(mc)
+				mockAction := actionhandler.NewMockActionHandler(mc)
+				mockStack := stackmaphandler.NewMockStackmapHandler(mc)
 
-			h := &activeflowHandler{
-				db:         mockDB,
-				reqHandler: mockReq,
+				h := &activeflowHandler{
+					db:         mockDB,
+					reqHandler: mockReq,
 
-				actionHandler:   mockAction,
-				stackmapHandler: mockStack,
-			}
+					actionHandler:   mockAction,
+					stackmapHandler: mockStack,
+				}
 
-			ctx := context.Background()
-			mockDB.EXPECT().ActiveflowGetWithLock(ctx, tt.id).Return(tt.responseActiveflow, nil)
-			mockStack.EXPECT().GetAction(tt.responseActiveflow.StackMap, tt.responseActiveflow.CurrentStackID, tt.actionID, false).Return(tt.responseStackID, tt.responseAction, nil)
-			mockDB.EXPECT().ActiveflowUpdate(ctx, tt.id, tt.expectUpdateFields).Return(nil)
+				ctx := context.Background()
+				mockDB.EXPECT().ActiveflowGetWithLock(ctx, tt.id).Return(tt.responseActiveflow, nil)
+				mockStack.EXPECT().GetAction(tt.responseActiveflow.StackMap, tt.responseActiveflow.CurrentStackID, tt.actionID, false).Return(tt.responseStackID, tt.responseAction, nil)
+				mockDB.EXPECT().ActiveflowUpdate(ctx, tt.id, tt.expectUpdateFields).Return(nil)
 
-			if tt.forwardNow && tt.responseActiveflow.ReferenceType == activeflow.ReferenceTypeCall {
-				mockReq.EXPECT().CallV1CallActionNext(ctx, tt.responseActiveflow.ReferenceID, true).Return(nil)
-			}
+				if tt.forwardNow && tt.responseActiveflow.ReferenceType == activeflow.ReferenceTypeCall {
+					mockReq.EXPECT().CallV1CallActionNext(ctx, tt.responseActiveflow.ReferenceID, true).Return(nil)
+				}
 
-			mockDB.EXPECT().ActiveflowReleaseLock(ctx, tt.id).Return(nil)
-			if err := h.SetForwardActionID(ctx, tt.id, tt.actionID, tt.forwardNow); err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
+				mockDB.EXPECT().ActiveflowReleaseLock(ctx, tt.id).Return(nil)
+				if err := h.SetForwardActionID(ctx, tt.id, tt.actionID, tt.forwardNow); err != nil {
+					t.Errorf("Wrong match. expect: ok, got: %v", err)
+				}
 
-			time.Sleep(time.Microsecond * 100)
+				// wait for the goroutine started by SetForwardActionID to finish
+				synctest.Wait()
+			})
 		})
 	}
 }
