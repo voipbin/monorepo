@@ -24,7 +24,7 @@ With the Case API you can:
 
    There is no direct customer-facing endpoint to *create* a case. Cases are created automatically by the platform — most commonly via a Flow's ``case_create`` action (see :ref:`Flow Actions <flow-struct-action>`) or an AI tool call — when handling an inbound call or conversation message. Use this API to list, inspect, and manage the lifecycle of cases the platform has already created; to make case creation part of a call/message flow, add a ``case_create`` action to the relevant Flow.
 
-   These endpoints require JWT-authenticated access (customer admin or manager permission) and do not accept access-key/direct authentication — a direct-auth call returns ``DIRECT_ACCESS_NOT_SUPPORTED``. See :ref:`Error Reason Codes <error-reason-catalog>`.
+   These endpoints accept the token of an agent with customer admin or manager permission, or an access key. Direct tokens (issued by ``POST /auth/boot``) are refused with ``DIRECT_ACCESS_NOT_SUPPORTED``. See :ref:`Error Reason Codes <error-reason-catalog>`.
 
 
 Case Lifecycle
@@ -49,7 +49,7 @@ Case Lifecycle
 * ``open``: The case is active. Notes can be added, its contact attribution can change, and messages can be sent through it.
 * ``closed``: The case has been resolved. ``closed_at``, ``closed_reason``, ``closed_by_type``, and ``closed_by_id`` record how and by whom it was closed.
 
-``POST /contact_cases/{id}/close`` closes an open case. ``closed_by_id`` is always derived server-side from the authenticated caller's own agent identity — it cannot be forged by supplying an arbitrary agent ID. Closing an already-closed case is not an error: the response reflects the case's actual persisted closed state (which may have been closed by a different agent). The response also carries ``disposition`` (empty for cases closed without one). The admin endpoint does not accept a disposition; it is recorded through ``POST /service_agents/contact_cases/{id}/close``.
+``POST /contact_cases/{id}/close`` closes an open case. ``closed_by_id`` is always derived server-side from the authenticated caller's own agent identity — it cannot be forged by supplying an arbitrary agent ID. An access key has no agent, so a case closed with one has ``agent`` as ``closed_by_type`` and the nil UUID as ``closed_by_id``. Closing an already-closed case is not an error: the response reflects the case's actual persisted closed state (which may have been closed by a different agent). The response also carries ``disposition`` (empty for cases closed without one). The admin endpoint does not accept a disposition; it is recorded through ``POST /service_agents/contact_cases/{id}/close``.
 
 ``POST /contact_cases/{id}/continue`` creates a new, open case that continues a previously closed one, linked via ``previous_case_id``. This models a customer re-contacting about the same matter after their case was closed.
 

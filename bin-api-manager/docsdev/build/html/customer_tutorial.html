@@ -671,7 +671,7 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <p>Before managing customers, you need:</p>
 <ul class="simple">
-<li><p>An authentication token with admin permissions. Obtain one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> or use an access key from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code>.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The admin endpoints under <code class="docutils literal notranslate"><span class="pre">/customers</span></code> (plural) need a project super admin token; an access key does not work for them.</p></li>
 <li><p>(For creation) A unique <code class="docutils literal notranslate"><span class="pre">username</span></code> and <code class="docutils literal notranslate"><span class="pre">password</span></code> for the new customer account.</p></li>
 <li><p>(Optional) A webhook URI to receive event notifications for the customer.</p></li>
 </ul>
@@ -970,8 +970,8 @@
 </section>
 <section id="unregister-account-immediately">
 <h3>Unregister account immediately<a class="headerlink" href="#unregister-account-immediately" title="Link to this heading">¶</a></h3>
-<p>Skip the 30-day grace period and permanently delete the account immediately. <code class="docutils literal notranslate"><span class="pre">password</span></code> and <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> are mutually exclusive – provide exactly one: <code class="docutils literal notranslate"><span class="pre">password</span></code> for password-based accounts, or <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> set to <code class="docutils literal notranslate"><span class="pre">&quot;DELETE&quot;</span></code> for SSO or API-key authenticated requests.</p>
-<p>Example (SSO / API-key authenticated request)</p>
+<p>Skip the 30-day grace period and permanently delete the account immediately. <code class="docutils literal notranslate"><span class="pre">password</span></code> and <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> are mutually exclusive – provide exactly one: <code class="docutils literal notranslate"><span class="pre">password</span></code> for password-based accounts, or <code class="docutils literal notranslate"><span class="pre">confirmation_phrase</span></code> set to <code class="docutils literal notranslate"><span class="pre">&quot;DELETE&quot;</span></code> for SSO or access key authenticated requests.</p>
+<p>Example (SSO). With an access key, leave out the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header and add <code class="docutils literal notranslate"><span class="pre">?accesskey=&lt;your-accesskey&gt;</span></code> to the URL.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/auth/unregister&#39; \
     --header &#39;Content-Type: application/json&#39; \
     --header &#39;Authorization: Bearer &lt;YOUR_AUTH_TOKEN&gt;&#39; \

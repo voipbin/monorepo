@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with outdials, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * Target phone numbers in E.164 format (e.g., ``+15551234567``) for telephone destinations.
 * (Optional) SIP URIs for SIP destinations or email addresses for email campaigns.
 

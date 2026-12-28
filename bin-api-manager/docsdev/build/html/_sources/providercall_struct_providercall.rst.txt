@@ -38,7 +38,7 @@ A ``ProviderCall`` is a persisted audit record for an admin-triggered call place
     }
 
 * ``id`` (UUID): The ``ProviderCall``'s unique identifier. Returned when creating via ``POST https://api.voipbin.net/v1.0/providercalls`` or listing via ``GET https://api.voipbin.net/v1.0/providercalls``.
-* ``customer_id`` (UUID): The customer the record is attributed to. Set server-side from the authenticated admin's own customer (from the JWT/accesskey); not settable via the request body.
+* ``customer_id`` (UUID): The customer the record is attributed to. Set server-side from the authenticated admin's own customer (from the JWT); not settable via the request body.
 * ``provider_id`` (UUID): The provider the call was forced through. Obtained from the ``id`` field of ``GET https://api.voipbin.net/v1.0/providers``.
 * ``flow_id`` (UUID): The flow executed after the destination answered. ``00000000-0000-0000-0000-000000000000`` when no flow was attached (inline ``actions`` or no post-answer logic).
 * ``source`` (Object, nullable): The admin-supplied source address (caller ID). Preserved verbatim — the normal customer-ownership check on the source number is bypassed for this flow so a provider-allowlisted caller ID reaches the carrier unchanged. ``null`` if the admin did not supply one.

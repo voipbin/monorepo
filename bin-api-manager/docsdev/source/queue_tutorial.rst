@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with queues, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * At least one agent with ``status: available`` belonging to the same customer as the queue. Create agents via ``POST /agents``.
 * (Optional) Tag IDs (UUID) if you want skill-based routing -- create tags via ``POST /tags``, assign them to agents, and set the same ids on the queue's ``tag_ids``. A queue only routes to agents sharing at least one of its tags; leave ``tag_ids`` empty to route to any available agent of the customer.
 * (Optional) A wait flow ID (UUID) referencing a flow that defines what callers hear while waiting. Create one via ``POST /flows`` with actions like ``talk`` (text-to-speech announcements) and ``sleep`` (pause between announcements).

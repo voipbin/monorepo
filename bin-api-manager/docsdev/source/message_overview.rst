@@ -560,7 +560,7 @@ Troubleshooting
    * - No webhook calls
      - Verify webhook URL is configured and publicly accessible
    * - Webhook returns error
-     - Ensure endpoint returns 200 OK within 5 seconds
+     - Return 200 OK right away and process the event afterwards. VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total.
    * - Missing messages
      - Check webhook logs; implement idempotency using message ID
 

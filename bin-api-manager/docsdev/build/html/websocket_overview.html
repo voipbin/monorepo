@@ -829,8 +829,11 @@
 <tr class="row-even"><td><p>recording</p></td>
 <td><p>Recording start, stop, completion</p></td>
 </tr>
-<tr class="row-odd"><td><p>transcription</p></td>
-<td><p>Transcription results</p></td>
+<tr class="row-odd"><td><p>transcribe</p></td>
+<td><p>Transcription session status and live speech events</p></td>
+</tr>
+<tr class="row-even"><td><p>transcript</p></td>
+<td><p>Transcribed text</p></td>
 </tr>
 </tbody>
 </table>
@@ -878,13 +881,14 @@
 <p><strong>Connection Endpoint</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>WebSocket URL:
 +-----------------------------------------------------------------------+
-| wss://api.voipbin.net/v1.0/ws?token=&lt;YOUR_AUTH_TOKEN&gt;                |
+| wss://api.voipbin.net/v1.0/ws?token=&lt;YOUR_AUTH_TOKEN&gt;                 |
 +-----------------------------------------------------------------------+
 
 Authentication:
 +-----------------------------------------------------------------------+
-| Token passed as query parameter                                       |
-| Same JWT or AccessKey token used for REST API                        |
+| Sent as a query parameter, same as for the REST API                   |
+| JWT:        ?token=&lt;YOUR_AUTH_TOKEN&gt;                                  |
+| Access key: ?accesskey=&lt;YOUR_ACCESSKEY&gt; (customer_id topics only)     |
 +-----------------------------------------------------------------------+
 </pre></div>
 </div>

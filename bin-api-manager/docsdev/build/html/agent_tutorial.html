@@ -671,7 +671,7 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <p>Before managing agents, you need:</p>
 <ul class="simple">
-<li><p>An authentication token. Obtain one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> or use an access key from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code>.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The push device and push notification requests under <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> need the token of a signed-in agent; an access key does not work for them.</p></li>
 <li><p>(For tag assignment) Tag IDs (UUIDs). Create tags via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/tags</span></code> or obtain existing ones via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/tags</span></code>.</p></li>
 <li><p>(For address assignment) Contact addresses in the correct format: E.164 for <code class="docutils literal notranslate"><span class="pre">tel</span></code> type (e.g., <code class="docutils literal notranslate"><span class="pre">+15559876543</span></code>), the extension id (UUID) for <code class="docutils literal notranslate"><span class="pre">extension</span></code> type (assigned by an admin), or <code class="docutils literal notranslate"><span class="pre">user&#64;domain</span></code> for <code class="docutils literal notranslate"><span class="pre">sip</span></code> type.</p></li>
 </ul>
@@ -686,7 +686,6 @@
 <p>Create a new agent.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/agents?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
-    --header &#39;Cookie: token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --data-raw &#39;{
         &quot;username&quot;: &quot;test2&quot;,
         &quot;password&quot;: &quot;test2&quot;,
@@ -828,7 +827,6 @@
 <p>Update agent’s status to the available.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/agents/eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b/status?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
-    --header &#39;Cookie: token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --data-raw &#39;{
         &quot;status&quot;: &quot;available&quot;
     }&#39;
@@ -845,7 +843,6 @@
 </div>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request PUT &#39;https://api.voipbin.net/v1.0/agents/eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b/addresses?token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
-    --header &#39;Cookie: token=&lt;YOUR_AUTH_TOKEN&gt;&#39; \
     --data-raw &#39;{
         &quot;addresses&quot;: [
             {

@@ -697,11 +697,11 @@
 <tbody>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">AUTHENTICATION_REQUIRED</span></code></p></td>
 <td><p>401</p></td>
-<td><p>No token or access key was supplied. Send a valid JWT in the <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">...</span></code> header, or a valid access key.</p></td>
+<td><p>No token or access key was supplied. Send a valid JWT in the <code class="docutils literal notranslate"><span class="pre">Authorization:</span> <span class="pre">Bearer</span> <span class="pre">...</span></code> header, or a valid access key in the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter. Most <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> endpoints also return this reason for an access key; use the token of a signed-in agent there.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">INVALID_CREDENTIALS</span></code></p></td>
 <td><p>401</p></td>
-<td><p>The supplied token or access key is invalid or expired. Refresh the token via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/auth/login</span></code> and retry.</p></td>
+<td><p>The supplied token or access key is invalid or expired. Refresh the token via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/auth/login</span></code> and retry.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">ACCOUNT_DELETED</span></code></p></td>
 <td><p>403</p></td>
@@ -721,7 +721,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">DIRECT_ACCESS_NOT_SUPPORTED</span></code></p></td>
 <td><p>403</p></td>
-<td><p>The endpoint requires a JWT login flow that the current direct access (access key) cannot satisfy. Re-authenticate via JWT.</p></td>
+<td><p>The endpoint does not accept a direct token (issued by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>). Use a JWT from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key if the endpoint accepts one. Creating or deleting a case note under <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> also returns this reason for an access key.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">RATE_LIMIT_EXCEEDED</span></code></p></td>
 <td><p>429</p></td>

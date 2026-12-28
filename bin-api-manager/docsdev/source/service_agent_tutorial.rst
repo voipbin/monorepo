@@ -9,7 +9,7 @@ Prerequisites
 +++++++++++++
 
 * An agent account with a username/password, created via ``POST /agents`` (admin/manager surface) beforehand.
-* An authentication token for that agent, obtained via ``POST /auth/boot`` (see :ref:`Agent <agent-overview>` for the login flow).
+* An authentication token for that agent, obtained via ``POST /auth/login`` (see :ref:`Agent <agent-overview>` for the login flow).
 
 .. note:: **AI Implementation Hint**
 

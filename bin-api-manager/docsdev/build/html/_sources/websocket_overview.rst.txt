@@ -161,7 +161,9 @@ Topics define which events a client receives.
 +-------------------+------------------------------------------------------------------+
 | recording         | Recording start, stop, completion                                |
 +-------------------+------------------------------------------------------------------+
-| transcription     | Transcription results                                            |
+| transcribe        | Transcription session status and live speech events              |
++-------------------+------------------------------------------------------------------+
+| transcript        | Transcribed text                                                 |
 +-------------------+------------------------------------------------------------------+
 
 
@@ -213,13 +215,14 @@ WebSocket connections follow a defined lifecycle.
 
     WebSocket URL:
     +-----------------------------------------------------------------------+
-    | wss://api.voipbin.net/v1.0/ws?token=<YOUR_AUTH_TOKEN>                |
+    | wss://api.voipbin.net/v1.0/ws?token=<YOUR_AUTH_TOKEN>                 |
     +-----------------------------------------------------------------------+
 
     Authentication:
     +-----------------------------------------------------------------------+
-    | Token passed as query parameter                                       |
-    | Same JWT or AccessKey token used for REST API                        |
+    | Sent as a query parameter, same as for the REST API                   |
+    | JWT:        ?token=<YOUR_AUTH_TOKEN>                                  |
+    | Access key: ?accesskey=<YOUR_ACCESSKEY> (customer_id topics only)     |
     +-----------------------------------------------------------------------+
 
 

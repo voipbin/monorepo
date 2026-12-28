@@ -139,7 +139,8 @@ For long-lived authentication, generate an access key. You can create one from t
         --header 'Content-Type: application/json' \
         --data-raw '{
             "name": "my-api-key",
-            "detail": "API key for automated access"
+            "detail": "API key for automated access",
+            "expire": 31536000
         }'
 
 Response:
@@ -156,7 +157,7 @@ Response:
 
 .. note:: **AI Implementation Hint**
 
-   If you signed up via the API (``POST /auth/signup``), the response already includes an ``accesskey`` with a valid token — you do not need to create another one. Use ``POST /v1.0/accesskeys`` only if you need additional keys or want to set a custom expiration via the ``expire`` (Integer, Optional) field.
+   If you signed up via the API (``POST /auth/signup``), the response already includes an ``accesskey`` with a valid token — you do not need to create another one. Use ``POST /v1.0/accesskeys`` only if you need additional keys or a different expiration. ``expire`` (Integer, Required) is in seconds and must be at least ``86400`` (one day).
 
 Direct Token (Boot)
 ~~~~~~~~~~~~~~~~~~~
@@ -537,7 +538,7 @@ Response:
         ...
     }
 
-Once configured, VoIPBin sends a ``POST`` request to your ``webhook_uri`` each time any event occurs for your account. Your endpoint must respond with HTTP ``200`` within 5 seconds.
+Once configured, VoIPBin sends a ``POST`` request to your ``webhook_uri`` each time any event occurs for your account. Respond with HTTP ``200`` right away and process the event afterwards. VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total.
 
 **Fields:**
 
@@ -556,7 +557,7 @@ Troubleshooting
     * **Fix:** Verify the customer ID in the topic matches your account (from ``GET https://api.voipbin.net/v1.0/customer``). Remove ``*`` from the topic. Send the subscribe message only after the ``on_open`` callback fires.
 
 * **No events received via customer webhook:**
-    * **Cause:** The ``webhook_uri`` is not publicly accessible, or the endpoint does not return HTTP ``200`` within 5 seconds.
+    * **Cause:** The ``webhook_uri`` is not publicly accessible, no response starts within 15 seconds, or the endpoint returns a ``5xx`` status.
     * **Fix:** Verify the URI is reachable from the internet. For local development, use a tunneling tool (e.g., ngrok). Check your server logs for incoming requests.
 
 * **403 Forbidden on customer update:**
@@ -949,7 +950,7 @@ Troubleshooting
 
 * **401 Unauthorized on any API call:**
     * **Cause:** Token has expired (older than 7 days) or is malformed.
-    * **Fix:** Generate a new token via ``POST /auth/login``. Ensure the ``Authorization`` header uses the format ``Bearer <token>`` (with a space after "Bearer"), or pass the token as a query parameter ``?token=<token>``.
+    * **Fix:** Generate a new token via ``POST /auth/login``. Ensure the ``Authorization`` header uses the format ``Bearer <token>`` (with a space after "Bearer"), or pass the token as a query parameter ``?token=<token>``. With an access key, use ``?accesskey=<your-accesskey>``.
 
 * **404 Not Found on speaking or call operations:**
     * **Cause:** The call ID or speaking ID is incorrect, or the resource has been deleted.

@@ -89,7 +89,7 @@ Key properties of a customer account.
    * - webhook_uri
      - (String) URI for webhook event notifications
    * - billing_account_id
-     - (UUID) Default billing account. From ``GET /billing_accounts``
+     - (UUID) Default billing account. From ``GET /billing_account``
    * - metadata
      - (Object) Configuration flags. Contains ``rtp_debug`` (Boolean)
    * - email_verified
@@ -271,7 +271,7 @@ When an account is frozen:
 
 **Immediate Deletion**
 
-To skip the 30-day grace period and delete the account immediately, include ``"immediate": true``. Immediate deletion is also available to an account that never verified its email (``initial`` or ``expired`` status); the 30-day unregistration without ``immediate`` requires an ``active`` account. An ``expired`` account cannot use the ``password`` method (login is refused), so it uses ``confirmation_phrase`` with an existing token or access key. ``password`` and ``confirmation_phrase`` are mutually exclusive -- provide exactly one: ``password`` for password-based accounts, or ``confirmation_phrase`` set to ``"DELETE"`` for SSO or API-key authenticated requests.
+To skip the 30-day grace period and delete the account immediately, include ``"immediate": true``. Immediate deletion is also available to an account that never verified its email (``initial`` or ``expired`` status); the 30-day unregistration without ``immediate`` requires an ``active`` account. An ``expired`` account cannot use the ``password`` method (login is refused), so it uses ``confirmation_phrase`` with an existing token or access key. ``password`` and ``confirmation_phrase`` are mutually exclusive -- provide exactly one: ``password`` for password-based accounts, or ``confirmation_phrase`` set to ``"DELETE"`` for SSO or access key authenticated requests. With an access key, leave out the ``Authorization`` header and add ``?accesskey=<your-accesskey>`` to the URL.
 
 .. code::
 
@@ -471,7 +471,7 @@ Periodic review of account resources.
     |    GET /flows -> active, last updated      |
     |                                            |
     | 4. Check billing status                    |
-    |    GET /billing_accounts -> balance        |
+    |    GET /billing_account -> balance         |
     +--------------------------------------------+
 
 

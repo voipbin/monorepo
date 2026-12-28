@@ -8,7 +8,7 @@ Prerequisites
 
 Before creating a RAG, you need:
 
-* A valid authentication token (String). Obtain via ``POST /auth/login`` or use an accesskey from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * (Optional) A storage file ID (UUID) if you plan to upload documents. Upload files first via ``POST /storage-files``.
 
 .. note:: **AI Implementation Hint**

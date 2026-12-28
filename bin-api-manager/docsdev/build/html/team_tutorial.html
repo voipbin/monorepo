@@ -671,7 +671,7 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <p>Before creating a team, you need:</p>
 <ul class="simple">
-<li><p>A valid authentication token (String). Obtain via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> or use an accesskey from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code>.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
 <li><p>At least two AI configurations (UUIDs). Create them via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/ais</span></code> or obtain from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/ais</span></code>. Each AI defines a distinct persona with its own LLM, prompt, TTS, and STT settings.</p></li>
 </ul>
 <div class="admonition note">

@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with conversations, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The requests under ``/service_agents`` need the token of a signed-in agent; an access key does not work for them.
 * A conversation already created by an incoming message (SMS/MMS via ``message`` type, or LINE via ``line`` type). Conversations are auto-created when messages arrive -- there is no ``POST /conversations`` endpoint.
 * (Optional) A conversation account configured for the messaging channel (LINE credentials, etc.). Manage accounts via ``GET /conversation_accounts``.
 
@@ -493,4 +493,4 @@ Remove the current owner from a conversation via the service-agents surface. Ide
 
 .. note:: **AI Implementation Hint**
 
-   The ``/service_agents/conversations/`` prefix is functionally equivalent to ``/conversations/`` for these endpoints. Use the ``/conversations/`` path in typical integrations. The ``/service_agents/`` prefix is provided for service-level tooling and admin workflows that operate on behalf of agents.
+   These two ``/service_agents/conversations/`` endpoints do the same as their ``/conversations/`` equivalents, but they need the token of a signed-in agent and do not accept an access key. Use the ``/conversations/`` path in typical integrations.

@@ -709,9 +709,9 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Missing events
-     - Verify webhook URL configuration; check endpoint returns 200 OK within 5 seconds
+     - Verify webhook URL configuration; check that the endpoint responds within 15 seconds and does not return a ``5xx`` status
    * - Delayed events
-     - Check webhook endpoint performance; review retry queue
+     - Check webhook endpoint performance; return 200 OK right away and process the event afterwards
 
 
 

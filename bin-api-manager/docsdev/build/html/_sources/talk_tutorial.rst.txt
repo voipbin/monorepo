@@ -10,7 +10,7 @@ Prerequisites
 
 Before using the Talk API, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* The authentication token of a signed-in agent. Obtain one via ``POST /auth/login``. An access key does not work for the ``/service_agents`` endpoints used here.
 * Agent IDs (UUIDs) for the participants you want to add. Obtain agent IDs via ``GET /agents``.
 * (For threading) An existing message ID to reply to. Obtain message IDs via ``GET https://api.voipbin.net/v1.0/service_agents/talk_messages``.
 

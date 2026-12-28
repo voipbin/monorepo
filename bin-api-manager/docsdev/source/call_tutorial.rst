@@ -8,7 +8,7 @@ Prerequisites
 
 Before creating a call, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A source phone number in E.164 format (e.g., ``+15551234567``). For a phone number destination, this must be a **normal** (non-virtual) number you own with **active** status. Obtain your numbers via ``GET https://api.voipbin.net/v1.0/numbers`` and use one where ``type`` is ``normal`` and ``status`` is ``active``. Virtual numbers cannot be used as the source for outgoing PSTN calls. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For a SIP destination, a free virtual number works as the source.
 * A destination phone number in E.164 format (e.g., ``+15559876543``) or a SIP endpoint address.
 * (Optional) A flow ID (UUID). Create one via ``POST /flows`` or obtain from ``GET /flows``.
@@ -450,7 +450,6 @@ Making an outbound call with TTS(Text-to-Speech) and connect to other destinatio
 
     $ curl -k --location --request POST 'https://api.voipbin.net/v1.0/calls?token=<YOUR_AUTH_TOKEN>' \
     --header 'Content-Type: application/json' \
-    --header 'Cookie: token=<YOUR_AUTH_TOKEN>' \
     --data-raw '{
         "source": {
             "type": "tel",
@@ -656,7 +655,6 @@ Making an outbound call with branch. It will get the digits from the call and wi
 
     $ curl --location --request POST 'https://api.voipbin.net/v1.0/calls?token=<YOUR_AUTH_TOKEN>' \
     --header 'Content-Type: application/json' \
-    --header 'Cookie: token=<YOUR_AUTH_TOKEN>' \
     --data-raw '{
         "source": {
             "type": "tel",

@@ -1190,8 +1190,8 @@ API Request    campaign-mgr    outdial-mgr    call-manager    flow-manager
      <span class="o">|</span>              <span class="o">|</span>               <span class="o">+------------------&gt;|</span>
      <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span>                   <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span> <span class="n">Retry</span> <span class="n">on</span> <span class="n">Failure</span>  <span class="o">|</span>
-     <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span> <span class="p">(</span><span class="n">exponential</span>      <span class="o">|</span>
-     <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span>  <span class="n">backoff</span><span class="p">)</span>         <span class="o">|</span>
+     <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span> <span class="p">(</span><span class="mi">1</span> <span class="n">second</span> <span class="n">apart</span><span class="p">,</span>  <span class="o">|</span>
+     <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span>  <span class="mi">3</span> <span class="n">attempts</span><span class="p">)</span>      <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span>                   <span class="o">|</span>
      <span class="o">|</span>              <span class="o">|</span>               <span class="o">|&lt;------------------+</span>
      <span class="o">|</span>              <span class="o">|</span>               <span class="o">|</span> <span class="mi">200</span> <span class="n">OK</span>            <span class="o">|</span>
@@ -1204,13 +1204,12 @@ API Request    campaign-mgr    outdial-mgr    call-manager    flow-manager
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Retry</span> <span class="n">Strategy</span><span class="p">:</span>
 <span class="o">+----------------------------------+</span>
 <span class="o">|</span> <span class="n">Attempt</span> <span class="mi">1</span><span class="p">:</span>  <span class="n">Immediate</span>            <span class="o">|</span>
-<span class="o">|</span> <span class="n">Attempt</span> <span class="mi">2</span><span class="p">:</span>  <span class="mi">1</span> <span class="n">minute</span> <span class="n">delay</span>       <span class="o">|</span>
-<span class="o">|</span> <span class="n">Attempt</span> <span class="mi">3</span><span class="p">:</span>  <span class="mi">5</span> <span class="n">minutes</span> <span class="n">delay</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Attempt</span> <span class="mi">4</span><span class="p">:</span>  <span class="mi">30</span> <span class="n">minutes</span> <span class="n">delay</span>     <span class="o">|</span>
-<span class="o">|</span> <span class="n">Attempt</span> <span class="mi">5</span><span class="p">:</span>  <span class="mi">2</span> <span class="n">hours</span> <span class="n">delay</span>        <span class="o">|</span>
+<span class="o">|</span> <span class="n">Attempt</span> <span class="mi">2</span><span class="p">:</span>  <span class="mi">1</span> <span class="n">second</span> <span class="n">delay</span>       <span class="o">|</span>
+<span class="o">|</span> <span class="n">Attempt</span> <span class="mi">3</span><span class="p">:</span>  <span class="mi">1</span> <span class="n">second</span> <span class="n">delay</span>       <span class="o">|</span>
 <span class="o">+----------------------------------+</span>
-<span class="o">|</span> <span class="n">Max</span> <span class="n">Attempts</span><span class="p">:</span> <span class="mi">5</span>                  <span class="o">|</span>
-<span class="o">|</span> <span class="n">Total</span> <span class="n">Window</span><span class="p">:</span> <span class="o">~</span><span class="mf">2.5</span> <span class="n">hours</span>         <span class="o">|</span>
+<span class="o">|</span> <span class="n">Max</span> <span class="n">Attempts</span><span class="p">:</span> <span class="mi">3</span>                  <span class="o">|</span>
+<span class="o">|</span> <span class="n">Retry</span> <span class="n">on</span><span class="p">:</span> <span class="n">connection</span> <span class="n">failure</span><span class="p">,</span>    <span class="o">|</span>
+<span class="o">|</span>   <span class="n">no</span> <span class="n">response</span> <span class="ow">in</span> <span class="mi">15</span> <span class="n">s</span><span class="p">,</span> <span class="mi">5</span><span class="n">xx</span>       <span class="o">|</span>
 <span class="o">+----------------------------------+</span>
 </pre></div>
 </div>

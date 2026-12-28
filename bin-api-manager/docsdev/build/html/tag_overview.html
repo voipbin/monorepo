@@ -674,7 +674,7 @@
 <li><p><strong>Complexity:</strong> Low</p></li>
 <li><p><strong>Cost:</strong> Free. Creating and managing tags incurs no charges.</p></li>
 <li><p><strong>Async:</strong> No. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/tags</span></code> returns immediately with the created tag.</p></li>
-<li><p><strong>Access:</strong> Requires <code class="docutils literal notranslate"><span class="pre">PermissionCustomerAdmin</span></code> or <code class="docutils literal notranslate"><span class="pre">PermissionCustomerManager</span></code> on the tag’s customer account. Direct access (access key) is not supported; all Tag endpoints require a JWT-authenticated customer agent identity.</p></li>
+<li><p><strong>Access:</strong> Requires <code class="docutils literal notranslate"><span class="pre">PermissionCustomerAdmin</span></code> or <code class="docutils literal notranslate"><span class="pre">PermissionCustomerManager</span></code> on the tag’s customer account. An access key also works. Direct tokens (issued by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>) are not supported.</p></li>
 </ul>
 </div>
 <p>VoIPBin’s Tag API provides a flexible labeling system for organizing and categorizing resources. Tags are primarily used for skill-based routing in queues, but can also categorize agents by teams, departments, languages, or any custom attribute.</p>

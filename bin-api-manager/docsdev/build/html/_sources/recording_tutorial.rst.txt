@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with recordings, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A call or conference with recording enabled. Start a recording via the ``recording_start`` flow action or via ``POST /calls/{id}/recording_start``.
 * A recording ID (UUID). Obtain from the call's ``recording_ids`` field via ``GET /calls/{id}`` or by listing recordings via ``GET /recordings``.
 

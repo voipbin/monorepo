@@ -1078,7 +1078,7 @@ another route for another reason, the new attempt rings with the same value.</p>
 </div>
 <p><strong>Cause 2: Endpoint too slow</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Webhook</span> <span class="n">times</span> <span class="n">out</span> <span class="p">(</span><span class="o">&gt;</span> <span class="mi">5</span> <span class="n">seconds</span><span class="p">)</span>
+<span class="o">-</span> <span class="n">No</span> <span class="n">response</span> <span class="n">starts</span> <span class="n">within</span> <span class="mi">15</span> <span class="n">seconds</span>
 <span class="o">-</span> <span class="n">VoIPBin</span> <span class="n">retries</span><span class="p">,</span> <span class="n">causing</span> <span class="n">duplicate</span> <span class="n">deliveries</span>
 
 <span class="n">Fix</span><span class="p">:</span>
@@ -1107,7 +1107,7 @@ another route for another reason, the new attempt rings with the same value.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Webhook delivery is retried up to 3 times with exponential backoff. If all retries fail, the event is dropped. Always return HTTP 200 immediately and process asynchronously. Webhook configuration is managed via the customer profile: use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> to check <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code>, and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/customer</span></code> to update them. VoIPBin sends all event types to your configured endpoint – there is no per-event subscription.</p>
+<p>VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status, up to 3 attempts in total. If all attempts fail, the event is dropped. Always return HTTP 200 immediately and process asynchronously. Webhook configuration is managed via the customer profile: use <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/customer</span></code> to check <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code>, and <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/customer</span></code> to update them. VoIPBin sends all event types to your configured endpoint – there is no per-event subscription.</p>
 </div>
 </section>
 <section id="recording-issues">

@@ -691,7 +691,7 @@
 <section id="accesskey">
 <h3>Accesskey<a class="headerlink" href="#accesskey" title="Link to this heading">¶</a></h3>
 <p>Most SDK methods require an accesskey (String) to authenticate the user and authorize access to the VoIPBin platform.
-The accesskey is a long-lived API token obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/accesskeys</span></code> or created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/accesskeys</span></code>.
+The accesskey is a long-lived API token created via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/accesskeys</span></code>. The full token is returned only once, when it is created.
 You can also generate an accesskey through the <a class="reference external" href="https://admin.voipbin.net">admin console</a>.</p>
 <p>See detail about the accesskey <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">here</span></a>.</p>
 <div class="admonition note">

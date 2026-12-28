@@ -8,13 +8,13 @@ Prerequisites
 
 Before configuring webhooks, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A publicly accessible HTTPS endpoint URL where VoIPBin will send event notifications.
 * Knowledge of which event types you want to receive (e.g., ``call_created``, ``message_created``). See :ref:`Webhook Structure <webhook-struct-webhook>` for the full list.
 
 .. note:: **AI Implementation Hint**
 
-   Webhooks are configured at the **customer account level**, not as separate resources. Use ``PUT https://api.voipbin.net/v1.0/customer`` to set the ``webhook_uri`` and ``webhook_method`` fields on your customer profile. There is no ``/webhooks`` CRUD endpoint. Your webhook endpoint must be publicly reachable from the internet; VoIPBin retries up to 3 times (1 second apart) on a connection failure or a ``5xx`` response, with roughly 30 seconds allowed per attempt. For local development, use tools like ngrok to expose a local server.
+   Webhooks are configured at the **customer account level**, not as separate resources. Use ``PUT https://api.voipbin.net/v1.0/customer`` to set the ``webhook_uri`` and ``webhook_method`` fields on your customer profile. There is no ``/webhooks`` CRUD endpoint. Your webhook endpoint must be publicly reachable from the internet; VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total. For local development, use tools like ngrok to expose a local server.
 
 Configure Webhook Endpoint
 --------------------------
@@ -299,7 +299,7 @@ Best Practices
 **1. Acknowledge Quickly:**
 - Return a non-5xx status (e.g. 200 OK) immediately upon receiving the webhook
 - Process time-consuming tasks asynchronously (queue jobs, background workers)
-- VoIPBin retries up to 3 times (1 second apart) on connection failure or a 5xx response
+- VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total.
 
 **2. Handle Duplicates:**
 - Webhooks may be delivered more than once

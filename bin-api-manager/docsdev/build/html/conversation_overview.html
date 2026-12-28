@@ -1374,10 +1374,10 @@ Auto-generated titles apply only to conversations created automatically; convers
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Missing events</p></td>
-<td><p>Verify webhook URL configuration; check endpoint returns 200 OK within 5 seconds</p></td>
+<td><p>Verify webhook URL configuration; check that the endpoint responds within 15 seconds and does not return a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status</p></td>
 </tr>
 <tr class="row-odd"><td><p>Delayed events</p></td>
-<td><p>Check webhook endpoint performance; review retry queue</p></td>
+<td><p>Check webhook endpoint performance; return 200 OK right away and process the event afterwards</p></td>
 </tr>
 </tbody>
 </table>

@@ -750,7 +750,7 @@ GET /v1.0/aggregated-events?call_id={call_id}
 </section>
 <section id="access-control">
 <h2>Access Control<a class="headerlink" href="#access-control" title="Link to this heading">¶</a></h2>
-<p>All Timeline endpoints require an authenticated agent with the <code class="docutils literal notranslate"><span class="pre">customer_admin</span></code> or <code class="docutils literal notranslate"><span class="pre">customer_manager</span></code> permission on the resource’s owning customer. Direct/API-key access (accesskey-based requests) is not supported for any Timeline endpoint.</p>
+<p>All Timeline endpoints require an authenticated agent with the <code class="docutils literal notranslate"><span class="pre">customer_admin</span></code> or <code class="docutils literal notranslate"><span class="pre">customer_manager</span></code> permission on the resource’s owning customer. An access key also works. Direct tokens (issued by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>) are not supported for any Timeline endpoint.</p>
 </section>
 </section>
 

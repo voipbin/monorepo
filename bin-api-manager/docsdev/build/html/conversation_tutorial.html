@@ -671,7 +671,7 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <p>Before working with conversations, you need:</p>
 <ul class="simple">
-<li><p>An authentication token. Obtain one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> or use an access key from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code>.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>). The requests under <code class="docutils literal notranslate"><span class="pre">/service_agents</span></code> need the token of a signed-in agent; an access key does not work for them.</p></li>
 <li><p>A conversation already created by an incoming message (SMS/MMS via <code class="docutils literal notranslate"><span class="pre">message</span></code> type, or LINE via <code class="docutils literal notranslate"><span class="pre">line</span></code> type). Conversations are auto-created when messages arrive – there is no <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations</span></code> endpoint.</p></li>
 <li><p>(Optional) A conversation account configured for the messaging channel (LINE credentials, etc.). Manage accounts via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/conversation_accounts</span></code>.</p></li>
 </ul>
@@ -1134,7 +1134,7 @@ This is intentionally out of scope for the current assignment release.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">/service_agents/conversations/</span></code> prefix is functionally equivalent to <code class="docutils literal notranslate"><span class="pre">/conversations/</span></code> for these endpoints. Use the <code class="docutils literal notranslate"><span class="pre">/conversations/</span></code> path in typical integrations. The <code class="docutils literal notranslate"><span class="pre">/service_agents/</span></code> prefix is provided for service-level tooling and admin workflows that operate on behalf of agents.</p>
+<p>These two <code class="docutils literal notranslate"><span class="pre">/service_agents/conversations/</span></code> endpoints do the same as their <code class="docutils literal notranslate"><span class="pre">/conversations/</span></code> equivalents, but they need the token of a signed-in agent and do not accept an access key. Use the <code class="docutils literal notranslate"><span class="pre">/conversations/</span></code> path in typical integrations.</p>
 </div>
 </section>
 </section>

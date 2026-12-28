@@ -687,7 +687,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>These endpoints require JWT-authenticated access (customer admin or manager permission) and do not accept access-key/direct authentication — a direct-auth call returns <code class="docutils literal notranslate"><span class="pre">DIRECT_ACCESS_NOT_SUPPORTED</span></code>. See <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">Error Reason Codes</span></a>.</p>
+<p>These endpoints accept the token of an agent with customer admin or manager permission, or an access key. Direct tokens (issued by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/boot</span></code>) are refused with <code class="docutils literal notranslate"><span class="pre">DIRECT_ACCESS_NOT_SUPPORTED</span></code>. See <a class="reference internal" href="restful_api_errors.html#error-reason-catalog"><span class="std std-ref">Error Reason Codes</span></a>.</p>
 </div>
 <section id="relationship-to-contact-s-nested-address-endpoints">
 <h2>Relationship to Contact’s Nested Address Endpoints<a class="headerlink" href="#relationship-to-contact-s-nested-address-endpoints" title="Link to this heading">¶</a></h2>

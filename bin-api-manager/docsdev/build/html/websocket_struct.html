@@ -826,7 +826,7 @@
 <td><p>Admin or Manager permission for the customer (non-Direct tokens)</p></td>
 </tr>
 <tr class="row-odd"><td><p>agent_id</p></td>
-<td><p><code class="docutils literal notranslate"><span class="pre">scope_id</span></code> must equal the authenticated agent’s own ID</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">scope_id</span></code> must equal the authenticated agent’s own ID. An access key cannot use this scope</p></td>
 </tr>
 </tbody>
 </table>
@@ -857,6 +857,12 @@
 </tr>
 <tr class="row-odd"><td><p>agent</p></td>
 <td><p>agent_created, agent_updated, agent_status_updated</p></td>
+</tr>
+<tr class="row-even"><td><p>transcribe</p></td>
+<td><p>transcribe_created, transcribe_progressing, transcribe_done, transcribe_speech_started</p></td>
+</tr>
+<tr class="row-odd"><td><p>transcript</p></td>
+<td><p>transcript_created</p></td>
 </tr>
 <tr class="row-even"><td><p>chat</p></td>
 <td><p>chat_created, chatmessage_created, chatparticipant_added</p></td>

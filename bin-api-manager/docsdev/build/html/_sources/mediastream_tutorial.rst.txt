@@ -8,7 +8,7 @@ Prerequisites
 
 Before using media streaming, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * An active call in ``progressing`` status. Obtain the call ID via ``GET /calls``. Or an active conference via ``GET /conferences``.
 * A WebSocket client library (not a standard HTTP client). The media stream endpoint upgrades the HTTP connection to WebSocket.
 * The audio format: 16-bit signed linear PCM, little endian, 8 kHz, mono (320 bytes per 20 ms).

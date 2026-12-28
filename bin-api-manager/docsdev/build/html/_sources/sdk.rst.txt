@@ -29,7 +29,7 @@ SDKs simplify the development process by providing:
 Accesskey
 ---------
 Most SDK methods require an accesskey (String) to authenticate the user and authorize access to the VoIPBin platform.
-The accesskey is a long-lived API token obtained from ``GET https://api.voipbin.net/v1.0/accesskeys`` or created via ``POST https://api.voipbin.net/v1.0/accesskeys``.
+The accesskey is a long-lived API token created via ``POST https://api.voipbin.net/v1.0/accesskeys``. The full token is returned only once, when it is created.
 You can also generate an accesskey through the `admin console <https://admin.voipbin.net>`_.
 
 See detail about the accesskey :ref:`here <accesskey-overview>`.

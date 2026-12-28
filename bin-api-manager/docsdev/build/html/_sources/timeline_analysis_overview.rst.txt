@@ -87,4 +87,4 @@ When you re-analyze, the previous verdict is discarded and the analysis is repla
 Access Control
 --------------
 
-Reading analyses (``GET /timeline-analyses`` and ``GET /timeline-analyses/{id}``) is available to any agent with ``customer_agent``, ``customer_admin``, or ``customer_manager`` permission. Triggering an analysis, re-analyzing, and deleting an analysis are billable or destructive actions and require ``customer_admin`` or ``customer_manager`` permission. Direct/API-key access is not supported for any Timeline Analysis endpoint.
+Reading analyses (``GET /timeline-analyses`` and ``GET /timeline-analyses/{id}``) is available to any agent with ``customer_agent``, ``customer_admin``, or ``customer_manager`` permission. Triggering an analysis, re-analyzing, and deleting an analysis are billable or destructive actions and require ``customer_admin`` or ``customer_manager`` permission. An access key works for all of these endpoints. Direct tokens (issued by ``POST /auth/boot``) are not supported for any Timeline Analysis endpoint.

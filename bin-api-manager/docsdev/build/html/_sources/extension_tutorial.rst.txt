@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with extensions, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * An extension number (string) and password for the new SIP device.
 
 .. note:: **AI Implementation Hint**

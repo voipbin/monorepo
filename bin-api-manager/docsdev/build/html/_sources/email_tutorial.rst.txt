@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with emails, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A verified customer identity. VoIPBin gates email sending on your customer account's identity verification status, not on a sender domain -- unverified accounts cannot send.
 * Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * Recipient email addresses for sending.

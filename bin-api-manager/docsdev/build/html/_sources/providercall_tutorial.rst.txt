@@ -160,7 +160,7 @@ Troubleshooting
 
 * **403 Forbidden:**
     * **Cause:** Token belongs to a customer-tier user. ProviderCalls require ``PermissionProjectSuperAdmin``.
-    * **Fix:** Log in as a platform super-admin or use an admin access key.
+    * **Fix:** Log in as a platform super-admin. An access key does not work for this endpoint.
 
 * **404 Not Found — provider not found:**
     * **Cause:** The supplied ``provider_id`` does not exist, or has been soft-deleted.

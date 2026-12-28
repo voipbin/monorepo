@@ -14,7 +14,7 @@ The lookup is read-only. It returns the current status and the most recent scan 
 Prerequisites
 +++++++++++++
 
-* A valid authentication token (String). Obtain via ``POST /auth/login`` or use an accesskey from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A production API key for each carrier you want to use (see :ref:`Supported carriers <ai-tutorial-carrier-tracking-carriers>`). Lookups are sent to the carrier's production API, so use the key of the carrier's production environment. A key that is valid only for a test (sandbox) environment is not expected to work.
 * An AI configuration (UUID) you own. Create one via ``POST /ais`` or look one up via ``GET /ais``.
 

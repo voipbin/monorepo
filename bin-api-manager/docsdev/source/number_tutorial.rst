@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with numbers, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). ``POST /numbers/renew`` needs a project super admin token; an access key does not work for it.
 * (For provisioning) A valid number from the available inventory. Search available numbers via ``GET /available_numbers``.
 * (For flow assignment) A flow ID (UUID). Create one via ``POST /flows`` or obtain from ``GET /flows``.
 

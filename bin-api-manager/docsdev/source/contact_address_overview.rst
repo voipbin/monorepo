@@ -20,7 +20,7 @@ With the Contact Addresses API you can:
 
 .. note:: **AI Implementation Hint**
 
-   These endpoints require JWT-authenticated access (customer admin or manager permission) and do not accept access-key/direct authentication — a direct-auth call returns ``DIRECT_ACCESS_NOT_SUPPORTED``. See :ref:`Error Reason Codes <error-reason-catalog>`.
+   These endpoints accept the token of an agent with customer admin or manager permission, or an access key. Direct tokens (issued by ``POST /auth/boot``) are refused with ``DIRECT_ACCESS_NOT_SUPPORTED``. See :ref:`Error Reason Codes <error-reason-catalog>`.
 
 
 Relationship to Contact's Nested Address Endpoints

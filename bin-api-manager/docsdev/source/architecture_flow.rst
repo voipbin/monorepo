@@ -421,8 +421,8 @@ This flow shows how real-time events reach clients via WebSocket.
         |                           |                       |
         |  WebSocket Connect        |                       |
         +-------------------------->|                       |
-        |  wss://api.voipbin.net/ws |                       |
-        |  ?token=eyJhbGc...        |                       |
+        |  wss://api.voipbin.net    |                       |
+        |  /v1.0/ws?token=eyJhb...  |                       |
         |                           |  Validate JWT         |
         |                           |  → customer_id: 123   |
         |                           |                       |
@@ -437,9 +437,6 @@ This flow shows how real-time events reach clients via WebSocket.
         +-------------------------->|                       |
         |                           |  Register             |
         |                           |  subscription         |
-        |                           |                       |
-        |  ACK                      |                       |
-        |<--------------------------+                       |
         |                           |                       |
 
     2. Event Occurs:

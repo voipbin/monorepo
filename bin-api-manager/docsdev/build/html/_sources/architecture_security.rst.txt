@@ -121,7 +121,7 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
         "call_read"
       ],
       "iat": 1706000000,          // Issued at
-      "exp": 1706003600           // Expires (1 hour)
+      "exp": 1706604800           // Expires (7 days)
     }
 
     Signature:
@@ -133,7 +133,7 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
 
 .. note:: **AI Implementation Hint**
 
-   For server-to-server integrations, use Access Keys (``Authorization: AccessKey ak_xxxxx``) instead of JWT tokens. Access Keys do not expire on a short timer like JWT tokens (1 hour) and are better suited for automation. Create Access Keys via ``POST https://api.voipbin.net/v1.0/accesskeys``. For interactive user sessions (web/mobile apps), use JWT tokens obtained from ``POST https://api.voipbin.net/v1.0/auth/login``.
+   For server-to-server integrations, use an access key (``?accesskey=<your-accesskey>``) instead of a JWT. You set the lifetime of an access key when you create it, while a JWT expires after 7 days, so access keys are better suited for automation. Create an access key via ``POST https://api.voipbin.net/v1.0/accesskeys``. For interactive user sessions (web/mobile apps), use a JWT from ``POST https://api.voipbin.net/auth/login``.
 
 **Access Key Authentication:**
 
@@ -144,14 +144,14 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
     Client                  API Gateway
        |                        |
        | GET /v1/calls          |
-       | Authorization: AccessKey ak_xxxxx
+       |   ?accesskey=vb_...    |
        +----------------------->|
        |                        |
        |                        | Lookup Access Key:
        |                        | 1. Find in database
        |                        | 2. Verify not expired
-       |                        | 3. Check permissions
-       |                        | 4. Get customer_id
+       |                        | 3. Get customer_id
+       |                        | 4. Apply customer admin permission
        |                        |
        |                        | Route to call-manager
        |                        | (with customer_id)
@@ -166,16 +166,16 @@ VoIPBin supports two authentication methods: JWT tokens and Access Keys.
 
     Access Key:
     +------------------------------------------+
-    | Format: ak_<32-character-random-string>  |
-    | Example: ak_a1b2c3d4e5f6g7h8i9j0k1l2m3n4|
+    | Format:  vb_<32 random characters>       |
+    | Example: vb_a1b2c3d4... (35 characters)  |
     +------------------------------------------+
 
     Database Record:
     +------------------------------------------+
     | id:           UUID                       |
     | customer_id:  UUID                       |
-    | key_hash:     SHA256 hash of key         |
-    | permissions:  JSON array                 |
+    | token_hash:   SHA256 hash of key         |
+    | token_prefix: First 11 characters        |
     | tm_expire:    Expiration timestamp       |
     | tm_create:    Creation timestamp         |
     +------------------------------------------+
@@ -225,8 +225,8 @@ VoIPBin uses role-based access control (RBAC):
          |
          v
     +------------------+
-    | Parse Auth Header|
-    | (JWT or AccessKey)|
+    | Read Credentials |
+    | (JWT/access key) |
     +--------+---------+
              |
              v

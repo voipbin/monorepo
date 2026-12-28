@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with campaigns, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * An outdial ID (UUID) with at least one target. Create an outdial via ``POST /outdials`` and add targets via ``POST /outdials/{id}/targets``.
 * An outplan ID (UUID) defining the dialing strategy. Create one via ``POST /outplans``.
 * A queue ID (UUID) with agents assigned (for call-type campaigns that connect to agents). Create one via ``POST /queues``.

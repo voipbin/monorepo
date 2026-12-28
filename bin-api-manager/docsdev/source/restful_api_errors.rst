@@ -28,10 +28,10 @@ These reasons are not tied to a specific resource and may be returned by any end
      - Cause → Fix
    * - ``AUTHENTICATION_REQUIRED``
      - 401
-     - No token or access key was supplied. Send a valid JWT in the ``Authorization: Bearer ...`` header, or a valid access key.
+     - No token or access key was supplied. Send a valid JWT in the ``Authorization: Bearer ...`` header, or a valid access key in the ``accesskey`` query parameter. Most ``/service_agents`` endpoints also return this reason for an access key; use the token of a signed-in agent there.
    * - ``INVALID_CREDENTIALS``
      - 401
-     - The supplied token or access key is invalid or expired. Refresh the token via ``POST https://api.voipbin.net/v1.0/auth/login`` and retry.
+     - The supplied token or access key is invalid or expired. Refresh the token via ``POST https://api.voipbin.net/auth/login`` and retry.
    * - ``ACCOUNT_DELETED``
      - 403
      - The customer account has already been deleted. This is unrecoverable; the credentials used to authenticate can no longer be used. Contact support if this is unexpected. Also returned by ``POST /auth/login``.
@@ -46,7 +46,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The authenticated user does not have permission for this resource.
    * - ``DIRECT_ACCESS_NOT_SUPPORTED``
      - 403
-     - The endpoint requires a JWT login flow that the current direct access (access key) cannot satisfy. Re-authenticate via JWT.
+     - The endpoint does not accept a direct token (issued by ``POST /auth/boot``). Use a JWT from ``POST /auth/login``, or an access key if the endpoint accepts one. Creating or deleting a case note under ``/service_agents`` also returns this reason for an access key.
    * - ``RATE_LIMIT_EXCEEDED``
      - 429
      - Client exceeded the rate limit for this endpoint. The response carries a ``Retry-After: <seconds>`` header and ``error.details[0].limited_by`` is either ``"ip"`` (per-client-IP tier) or ``"customer"`` (per-customer tier, authenticated ``v1.0`` routes only). Back off for at least ``Retry-After`` seconds and retry.

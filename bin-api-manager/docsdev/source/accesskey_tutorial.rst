@@ -8,7 +8,7 @@ Prerequisites
 
 Before managing accesskeys, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an existing access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * Customer Admin permission on the customer account. Accesskey management endpoints (create, get, list, update, delete) require Customer Admin permission and are not available to resource-scoped (direct) tokens.
 * (For creation) The ``expire`` duration in seconds (e.g., ``31536000`` for one year).
 
@@ -18,7 +18,7 @@ Before managing accesskeys, you need:
 
 Create, Retrieve, and Manage Accesskeys
 ---------------------------------------
-This tutorial demonstrates how to create, retrieve, update, and delete access keys using the API. All requests must include the ``accesskey`` query parameter for authentication.
+This tutorial demonstrates how to create, retrieve, update, and delete access keys using the API. The examples authenticate with an access key. To create your first access key, use ``?token=<YOUR_AUTH_TOKEN>`` with a token from ``POST /auth/login`` instead of ``?accesskey=<your-access-key>``.
 
 1. **Create an Accesskey**
 
