@@ -288,7 +288,8 @@ All with `ALGORITHM=INPLACE, LOCK=NONE`, one statement per file.
    listens). The one-time data copy of poppy-manager lists its columns, so it gets the defaults.
    The data copy list (`dataImportTables`) does not change, and the source tables of its test do not get the new
    columns; the test schema declares them `NOT NULL DEFAULT`.
-3. **Lock and duration:** online additions with no table rebuild lock. Measured times on both engines are in section 12.
+3. **Lock and duration:** online (`LOCK=NONE`): reads and writes continue, also while MySQL rebuilds a table. Measured
+   times on both engines are in section 12.
 4. **Rollback:** revert the code; the columns stay. The migration helper starts an older image on a newer database. A
    migration that stopped half way leaves the version dirty and the service does not start: check in
    `information_schema` whether the column or index of that version exists, run `<service>-control migrate force <that
