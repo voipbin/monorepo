@@ -67,6 +67,7 @@ type world struct {
 	channelH channelhandler.ChannelHandler
 
 	connect connectWiring
+	req     *requesthandler.MockRequestHandler
 
 	mu       sync.Mutex
 	flows    map[uuid.UUID]*fmflow.Flow
@@ -123,6 +124,7 @@ func newWorld(t *testing.T) *world {
 	recordingH := recordinghandler.NewMockRecordingHandler(mc)
 	externalH := externalmediahandler.NewMockExternalMediaHandler(mc)
 
+	w.req = req
 	w.expectRemote(req)
 
 	w.channelH = channelhandler.NewChannelHandler(req, notify, w.db, w.cache)

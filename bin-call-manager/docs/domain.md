@@ -86,6 +86,14 @@ A push ring session owns the ring window of an incoming extension call that the 
 
 The call created from a join ticket records the session id in its metadata under `push_ring_session_id`. The value is the `cancel_key` of the push notification, so the app finds its own call in `GET /v1.0/service_agents/calls` by an exact match; a call without the key is not a push ticket join call. The key is an identifier only and is set only when the call is created.
 
+### Connect wait (cache only)
+
+A create calls request with `connect=true` and a master call records, after every destination was tried, what the master call waits for: the direct calls and top level groupcalls of the temporary flow of the connect (`call:connect:<flow id>`). Whenever a leg or groupcall ends, and when every push of a session fails, `pkg/connecthandler` judges the record. The master call is released only when every recorded leg has ended, nothing was answered, no push ring window can still be answered, the caller is still waiting for this connect, nobody else is in the confbridge and no attended transfer is ringing into it. A failed lookup releases nothing, so the dial timeout of the join channel (60 seconds) stays the upper limit.
+
+The release terminates the confbridge, so the flow of the caller continues with its next action. An incoming call whose connect flow was made by the server to reach an extension or an agent (marked in the internal `data` of the call) is first ended with a response which tells why: 486 when a leg was busy, else 603 when a leg declined, else 480.
+
+See [the design](plans/2026-12-28-voip-1869-release-caller-on-callee-failure-design.md) for the known limits.
+
 ### OutboundConfig
 
 Per-customer configuration for outbound dialing: source number override, permitted codec list, and SIP-provider constraints. Looked up at call creation time.
