@@ -914,6 +914,61 @@
 </pre></div>
 </div>
 </section>
+<section id="webchat-visitor-verification">
+<span id="flow-tutorial-scenario-webchat-visitor-verification"></span><h3>Webchat visitor verification<a class="headerlink" href="#webchat-visitor-verification" title="Link to this heading">¶</a></h3>
+<p>Verify the visitor of a webchat with one action, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-visitor-verification"><span class="std std-ref">visitor_verification</span></a>. Attach the flow to the webchat widget.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">visitor_verification</span>  <span class="p">(</span><span class="n">next_id</span> <span class="o">=</span> <span class="n">main</span> <span class="n">flow</span><span class="p">,</span> <span class="n">failure_target_id</span> <span class="o">=</span> <span class="n">failure</span> <span class="n">flow</span><span class="p">)</span>
+<span class="n">main</span> <span class="n">flow</span>
+<span class="n">stop</span>
+<span class="n">failure</span> <span class="n">flow</span>
+<span class="n">stop</span>
+</pre></div>
+</div>
+<p>Every message of the visitor starts the flow again from its first action. Until the visitor is verified, the action asks for the contact, sends the code or checks it, and ends the run. The message that verifies the visitor gets the <code class="docutils literal notranslate"><span class="pre">verified</span></code> text and does not run the main flow; every later message runs it. The <code class="docutils literal notranslate"><span class="pre">stop</span></code> after the main flow keeps verified visitors out of the failure flow.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;Webchat visitor verification (SMS)&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;Verifies the phone number of a webchat visitor with one action. visitor_verification asks for the phone number, sends the code and checks it, one step per message. The message that verifies the visitor does not run the main flow; every later message does. The stop action after the main flow keeps verified visitors out of the failure flow. Place visitor_verification first.&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;actions&quot;</span><span class="p">:</span> <span class="p">[</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0001&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;visitor_verification&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0002&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;sms&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;Example Shop: your verification code is $</span><span class="si">{verify.code}</span><span class="s2">. It expires in 10 minutes.&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0004&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0002&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;Your phone number $</span><span class="si">{verify.phone_number}</span><span class="s2"> is verified in this chat. Your request can continue here.&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0003&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0004&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;conversation_send&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+                <span class="s2">&quot;conversation_id&quot;</span><span class="p">:</span> <span class="s2">&quot;$</span><span class="si">{voipbin.conversation.id}</span><span class="s2">&quot;</span><span class="p">,</span>
+                <span class="s2">&quot;text&quot;</span><span class="p">:</span> <span class="s2">&quot;We could not verify your phone number in this chat. Please contact our support team.&quot;</span>
+            <span class="p">}</span>
+        <span class="p">},</span>
+        <span class="p">{</span>
+            <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0005&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;stop&quot;</span>
+        <span class="p">}</span>
+    <span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>For email set <code class="docutils literal notranslate"><span class="pre">method</span></code> to <code class="docutils literal notranslate"><span class="pre">email</span></code>; <code class="docutils literal notranslate"><span class="pre">subject</span></code> is the subject of the email.</p>
+</section>
 <section id="webchat-phone-number-verification-by-sms">
 <span id="flow-tutorial-scenario-webchat-sms-verification"></span><h3>Webchat phone number verification by SMS<a class="headerlink" href="#webchat-phone-number-verification-by-sms" title="Link to this heading">¶</a></h3>
 <p>Learn that the visitor of a webchat owns a phone number. The visitor sends the phone number, receives a code of 6 digits by SMS (4 to 8 with <code class="docutils literal notranslate"><span class="pre">code_length</span></code>), and sends the code back in the chat. The flow is attached to the webchat widget, so it runs for every message of the visitor, and it starts by looking at <code class="docutils literal notranslate"><span class="pre">verify.state</span></code>.</p>
@@ -1267,7 +1322,7 @@
 </section>
 <section id="webchat-phone-number-verification-by-three-actions">
 <span id="flow-tutorial-scenario-webchat-sms-verification-three-actions"></span><h3>Webchat phone number verification by three actions<a class="headerlink" href="#webchat-phone-number-verification-by-three-actions" title="Link to this heading">¶</a></h3>
-<p>The same verification with three actions: <a class="reference internal" href="flow_struct_action.html#flow-struct-action-verification-check"><span class="std std-ref">verification_check</span></a>, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-phone-number-collect"><span class="std std-ref">phone_number_collect</span></a> and <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. Attach the flow to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run.</p>
+<p>The same verification with three actions: <a class="reference internal" href="flow_struct_action.html#flow-struct-action-verification-check"><span class="std std-ref">verification_check</span></a>, <a class="reference internal" href="flow_struct_action.html#flow-struct-action-phone-number-collect"><span class="std std-ref">phone_number_collect</span></a> and <a class="reference internal" href="flow_struct_action.html#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a>. Attach the flow to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run. For a new flow, <a class="reference internal" href="#flow-tutorial-scenario-webchat-visitor-verification"><span class="std std-ref">one action</span></a> does the same verification.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>verification_check   (next_id = main flow)
     verified   ---------------------------------------&gt; main flow
     code waiting or failed (pending_target_id) -------&gt; sms_verification
@@ -1533,6 +1588,7 @@ failure flow         (failure_target_id)
 <li><a class="reference internal" href="#simple-branch">Simple branch</a></li>
 <li><a class="reference internal" href="#simple-message-send">Simple message send</a></li>
 <li><a class="reference internal" href="#simple-message-send-and-make-a-new-outbound-call">Simple message send and make a new outbound call</a></li>
+<li><a class="reference internal" href="#webchat-visitor-verification">Webchat visitor verification</a></li>
 <li><a class="reference internal" href="#webchat-phone-number-verification-by-sms">Webchat phone number verification by SMS</a></li>
 <li><a class="reference internal" href="#webchat-phone-number-verification-by-three-actions">Webchat phone number verification by three actions</a></li>
 </ul>

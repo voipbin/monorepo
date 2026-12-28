@@ -92,6 +92,14 @@ func (h *actionHandler) ValidateActions(actions []action.Action) error {
 					fmt.Sprintf("invalid option for phone_number_collect action: %v", err),
 				)
 			}
+		case action.TypeVisitorVerification:
+			if err := action.ValidateVisitorVerification(a.Option, a.ID); err != nil {
+				return cerrors.InvalidArgument(
+					commonoutline.ServiceNameFlowManager,
+					"INVALID_VISITOR_VERIFICATION_OPTION",
+					fmt.Sprintf("invalid option for visitor_verification action: %v", err),
+				)
+			}
 		case action.TypeSMSVerification:
 			if err := action.ValidateSMSVerification(a.Option, a.ID, true); err != nil {
 				return cerrors.InvalidArgument(

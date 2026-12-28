@@ -5977,6 +5977,7 @@ components:
         - transcribe_recording
         - variable_set
         - verification_check
+        - visitor_verification
         - webhook_send
       x-enum-varnames:
         - FlowManagerActionTypeAITalk
@@ -6029,6 +6030,7 @@ components:
         - FlowManagerActionTypeTranscribeRecording
         - FlowManagerActionTypeVariableSet
         - FlowManagerActionTypeVerificationCheck
+        - FlowManagerActionTypeVisitorVerification
         - FlowManagerActionTypeWebhookSend
 
     FlowManagerActionOptionAISummary:
@@ -7130,6 +7132,169 @@ components:
       required:
         - phone_number
 
+    FlowManagerActionOptionVisitorVerification:
+      type: object
+      description: >-
+        Option of `visitor_verification`. Verifies the visitor of a webchat conversation with one action: it asks for the
+        phone number (`method` `sms`) or the email address (`method` `email`), sends a numeric code and checks the code
+        that the visitor enters. Every message of the visitor starts a new run of the Flow and the action handles one step
+        of it. The run that verifies the visitor sends the `verified` text and ends; the next action runs from the next
+        message on, when the run starts with a verified visitor. A failure is the final result of the verification of the
+        method in the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is
+        none. The rules of waiting codes, resends and expiry are the ones of `sms_verification` and
+        `email_verification`: with `sms` every text of the visitor is an attempt while a code waits, an expired code fails
+        the verification, and a new code is sent only after the attempts of a code are used up; with `email` only a text
+        of 4 to 8 digits is an attempt, an email address sent again asks for a new code when a send is left, and an
+        expired code is not a failure while a send is left. The verification and its limits are shared with those actions
+        of the same method, so do not combine it in one conversation with a verification that pins the phone number or
+        the email address. A verification of one method does not pass the other. The limits are: verified for 24 hours, a
+        failure is kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per
+        number or address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day (each method
+        counted on its own). Each send is billed. In a conversation that is not a webchat conversation the action is
+        closed with `verify.issue_reason` `not_supported`. The result is written to the variables of the method
+        (`verify.phone_number` and `verify.state`, or `verify.email` and `verify.email_state`), `verify.issue_result`,
+        `verify.issue_reason`, `verify.result` and `verify.remaining_attempts`. The phone number or the email address is
+        always typed by the visitor and is not stored in the action. The `on_complete_flow_id` of the Flow runs also
+        after the messages before the verification, so do not put anything there that needs it.
+      properties:
+        method:
+          type: string
+          enum:
+            - sms
+            - email
+          description: Required. How the code is sent.
+          example: "email"
+        source:
+          type: object
+          $ref: '#/components/schemas/CommonAddress'
+          description: >-
+            Optional, `sms` only (ignored with `email`). Sender number, a normal, active number of the customer in E.164
+            format. When omitted, the default outgoing source number of the customer's outbound config is used.
+        subject:
+          type: string
+          maxLength: 200
+          description: >-
+            Optional, `email` only (ignored with `sms`). The subject of the email. `${verify.code}` is replaced by the
+            code. At most 200 characters after the substitution.
+          example: "Example Shop verification code"
+        message:
+          type: string
+          maxLength: 5000
+          description: >-
+            Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is
+            added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise
+            nothing is sent and `verify.issue_reason` is `message_too_long`.
+          example: "Example Shop: your verification code is ${verify.code}."
+        code_length:
+          type: integer
+          minimum: 4
+          maximum: 8
+          default: 6
+          description: Optional. The number of digits of the verification code.
+          example: 6
+        max_attempts:
+          type: integer
+          minimum: 1
+          maximum: 3
+          default: 3
+          description: Optional. The inputs that the visitor can try for one sent code.
+          example: 3
+        max_retries:
+          type: integer
+          minimum: 0
+          maximum: 4
+          default: 1
+          description: Optional. How many times the code can be sent again after the first send. `0` is no send again.
+          example: 1
+        code_timeout:
+          type: integer
+          minimum: 10
+          maximum: 600
+          default: 600
+          description: Optional. How long the code can be used, in seconds.
+          example: 600
+        prompts:
+          type: object
+          nullable: true
+          additionalProperties: false
+          description: >-
+            Optional. The texts that are sent to the visitor in each step. A key that is left out (or `null`) is the
+            default English text of the method, an empty string sends nothing in that step. Each text is at most 300
+            characters after the substitution; a longer one is replaced by the default text.
+          properties:
+            ask_contact:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                The text is not a phone number or an email address; asks for it.
+              example: "Please enter your email address."
+            invalid_contact:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                The text looks like a phone number or an email address but can not be used.
+              example: "That is not a valid email address. Please enter one address."
+            code_sent:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                The code was sent.
+              example: "We sent a verification code. Please enter it here."
+            wrong_code:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                A wrong code. The attempt is used.
+              example: "That is not a valid code. Please enter the code from the latest message."
+            waiting:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                `email` only. A code is waiting and the text is neither a code nor an address.
+              example: "Please enter the code from the email we sent."
+            no_resend:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                `email` only. An address was sent again and no code can be sent now; the old code stays valid.
+              example: "We cannot send another code now. Please enter the code from the latest email."
+            retry:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                The step could not be completed; the visitor has to send the contact again to get a new code.
+              example: "We could not complete this step. Please send it again."
+            verified:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                The visitor was just verified. The default is `Thank you. You are verified. How can we help you?`. With an empty string the visitor gets no answer to the code.
+              example: "Thank you. You are verified. How can we help you?"
+            failed:
+              type: string
+              nullable: true
+              maxLength: 300
+              description: >-
+                The verification failed and there is no `failure_target_id` to go to.
+              example: "We could not verify you. Please try again later."
+        failure_target_id:
+          type: string
+          format: uuid
+          description: >-
+            Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification fails.
+            Without it the `failed` prompt is sent and the run ends. The action can not be its own target.
+          example: "8b3e9c50-4d6f-4eac-9073-2c9f5d7e1b34"
+      required:
+        - method
+
     FlowManagerActionOptionStreamEcho:
       type: object
       properties:
@@ -7339,6 +7504,7 @@ components:
             - For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording
             - For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet
             - For `FlowManagerActionTypeVerificationCheck`: see FlowManagerActionOptionVerificationCheck
+            - For `FlowManagerActionTypeVisitorVerification`: see FlowManagerActionOptionVisitorVerification
             - For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend
             - ...
         tm_execute:

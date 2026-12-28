@@ -190,6 +190,24 @@ func Test_ValidateActions(t *testing.T) {
 			expectedInMsg:  "none_target_id",
 		},
 		{
+			name:    "visitor_verification with a method",
+			actions: []action.Action{{Type: action.TypeVisitorVerification, Option: map[string]any{"method": "email", "source": "junk"}}},
+		},
+		{
+			name:    "visitor_verification without a method is rejected",
+			actions: []action.Action{{Type: action.TypeVisitorVerification, Option: map[string]any{}}},
+
+			expectedReason: "INVALID_VISITOR_VERIFICATION_OPTION",
+			expectedInMsg:  "method",
+		},
+		{
+			name:    "visitor_verification with an unknown prompt is rejected",
+			actions: []action.Action{{Type: action.TypeVisitorVerification, Option: map[string]any{"method": "sms", "prompts": map[string]any{"ask_phone": "x"}}}},
+
+			expectedReason: "INVALID_VISITOR_VERIFICATION_OPTION",
+			expectedInMsg:  "unknown key",
+		},
+		{
 			name:    "sms_code_verify has no code_length to check",
 			actions: []action.Action{{Type: action.TypeSMSCodeVerify, Option: map[string]any{"code": "1234", "code_length": 99}}},
 		},

@@ -859,7 +859,10 @@
 <tr class="row-odd"><td><p>verification_check</p></td>
 <td><p>Branch by the stored verification state (SMS or email) of the webchat conversation: verified, code waiting or not verified.</p></td>
 </tr>
-<tr class="row-even"><td><p>webhook_send</p></td>
+<tr class="row-even"><td><p>visitor_verification</p></td>
+<td><p>Verify the webchat visitor by a code sent by SMS or email, with one action.</p></td>
+</tr>
+<tr class="row-odd"><td><p>webhook_send</p></td>
 <td><p>Send an HTTP request to an external URL. With <code class="docutils literal notranslate"><span class="pre">sync</span></code>, waits until the request is queued. The response is never returned to the flow.</p></td>
 </tr>
 </tbody>
@@ -2273,8 +2276,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><p><code class="docutils literal notranslate"><span class="pre">invalid_code_length</span></code>: The <code class="docutils literal notranslate"><span class="pre">code_length</span></code> is not a whole number from 4 to 8. Nothing is sent and no counter is used.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">send_rejected</span></code>: The message service refused the message, for example because of the balance or the identity verification of the account.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">internal</span></code>: Any other failure. The code is not valid in this case; the visitor has to ask again.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">retries_exhausted</span></code>: Only for <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>. The attempts of the code and the sends of the action are used up.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">code_expired</span></code>: Only for <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>. The code was checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">retries_exhausted</span></code>: For <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>, <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> and <code class="docutils literal notranslate"><span class="pre">visitor_verification</span></code>. The attempts of the code and the sends of the action are used up.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">code_expired</span></code>: For <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code>, <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> and <code class="docutils literal notranslate"><span class="pre">visitor_verification</span></code>. The code was checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code>.</p></li>
 </ul>
 </li>
 <li><p><code class="docutils literal notranslate"><span class="pre">verify.state</span></code>: <code class="docutils literal notranslate"><span class="pre">pending</span></code> after <code class="docutils literal notranslate"><span class="pre">sent</span></code>; after a failure it is the stored state of the conversation.</p></li>
@@ -2725,11 +2728,87 @@ It checks the current time(UTC) and if it matched with condition then move to th
 </div>
 </section>
 </section>
+<section id="visitor-verification">
+<span id="flow-struct-action-visitor-verification"></span><h2>Visitor verification<a class="headerlink" href="#visitor-verification" title="Link to this heading">¶</a></h2>
+<p>Verify the visitor of a webchat by a code that is sent by SMS or email, with one action. It asks for the phone number or the email address, sends the code and checks the code that the visitor enters. It is the action to use for a new webchat verification; see <a class="reference internal" href="flow_tutorial_scenario.html#flow-tutorial-scenario-webchat-visitor-verification"><span class="std std-ref">Webchat visitor verification</span></a> for the layout of the flow.</p>
+<p>Every message of the visitor starts the flow again from its first action, so put <code class="docutils literal notranslate"><span class="pre">visitor_verification</span></code> first. The action handles one step of the message:</p>
+<ol class="arabic simple">
+<li><p>The visitor is verified: the flow goes on with the next action, with no message, and the text of the visitor is unchanged.</p></li>
+<li><p>A failure that an earlier run of the conversation recorded: the action fails at once with the same <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>.</p></li>
+<li><p>No code is waiting: a text that is a phone number (<code class="docutils literal notranslate"><span class="pre">sms</span></code>) or an email address (<code class="docutils literal notranslate"><span class="pre">email</span></code>) gets a code. A text that looks like one but can not be used is answered with <code class="docutils literal notranslate"><span class="pre">invalid_contact</span></code>, any other text with <code class="docutils literal notranslate"><span class="pre">ask_contact</span></code>.</p></li>
+<li><p>A code is waiting: the text is checked as the code, with the rules of the method.</p></li>
+</ol>
+<p>Only a run that starts with a verified visitor reaches the next action. <strong>The message that verifies the visitor does not run the main flow</strong>: it is answered with the <code class="docutils literal notranslate"><span class="pre">verified</span></code> text and the run ends. The main flow runs from the next message on.</p>
+<section id="id89">
+<h3>Parameters<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;visitor_verification&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;next_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;sms|email&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;source&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="o">...</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;subject&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;message&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+        <span class="s2">&quot;code_length&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;max_attempts&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;max_retries&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;code_timeout&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">integer</span><span class="o">&gt;</span><span class="p">,</span>
+        <span class="s2">&quot;prompts&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;ask_contact&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;invalid_contact&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;code_sent&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;wrong_code&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;waiting&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;no_resend&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;retry&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;verified&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;failed&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
+        <span class="p">},</span>
+        <span class="s2">&quot;failure_target_id&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;uuid&gt;&quot;</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">method</span></code> (String, required): <code class="docutils literal notranslate"><span class="pre">sms</span></code> or <code class="docutils literal notranslate"><span class="pre">email</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">source</span></code> (Object, optional): <code class="docutils literal notranslate"><span class="pre">sms</span></code> only, ignored with <code class="docutils literal notranslate"><span class="pre">email</span></code>. The sender number, a normal, active number of the account. When left out the default outgoing source number of the account is used.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">subject</span></code> (String, optional): <code class="docutils literal notranslate"><span class="pre">email</span></code> only, ignored with <code class="docutils literal notranslate"><span class="pre">sms</span></code>. The subject of the email, at most 200 characters after the substitution. <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is replaced by the code.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">message</span></code> (String, optional): The text that carries the code. <code class="docutils literal notranslate"><span class="pre">${verify.code}</span></code> is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with <code class="docutils literal notranslate"><span class="pre">sms</span></code> and 5000 with <code class="docutils literal notranslate"><span class="pre">email</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">code_length</span></code> (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_attempts</span></code> (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">max_retries</span></code> (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, <code class="docutils literal notranslate"><span class="pre">1</span></code> when left out. <code class="docutils literal notranslate"><span class="pre">0</span></code> is no send again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">code_timeout</span></code> (Integer, optional): How long the code can be used, in seconds, from 10 to 600, 600 when left out.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">prompts</span></code> (Object, optional): The texts that are sent to the visitor, in any language, at most 300 characters each. A key that is left out is the default English text; an empty string sends nothing in that step. <code class="docutils literal notranslate"><span class="pre">waiting</span></code> and <code class="docutils literal notranslate"><span class="pre">no_resend</span></code> are used with <code class="docutils literal notranslate"><span class="pre">email</span></code> only. With an empty <code class="docutils literal notranslate"><span class="pre">verified</span></code> text the visitor gets no answer to the right code. An unknown key is refused when the flow is saved.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification fails. Without it the <code class="docutils literal notranslate"><span class="pre">failed</span></code> text is sent and the run ends.</p></li>
+</ul>
+<p>The phone number or the email address is not an option: the visitor always types it, so it is not stored in the action.</p>
+</section>
+<section id="resend-and-expiry">
+<h3>Resend and expiry<a class="headerlink" href="#resend-and-expiry" title="Link to this heading">¶</a></h3>
+<p>The two methods keep the rules of <a class="reference internal" href="#flow-struct-action-sms-verification"><span class="std std-ref">sms_verification</span></a> and <a class="reference internal" href="#flow-struct-action-email-verification"><span class="std std-ref">email_verification</span></a>:</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">sms</span></code>: while a code waits, every text of the visitor is an attempt. A new code is sent only after the attempts of a code are used up and when a send is left: the visitor gets the <code class="docutils literal notranslate"><span class="pre">retry</span></code> text and sends the number again. A code that is checked after <code class="docutils literal notranslate"><span class="pre">code_timeout</span></code> fails the verification.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">email</span></code>: while a code waits, only a text of 4 to 8 digits is an attempt. An email address sent again asks for a new code when a send is left, otherwise it is answered with <code class="docutils literal notranslate"><span class="pre">no_resend</span></code> and the waiting code stays. An expired code is not a failure while a send is left.</p></li>
+</ul>
+<p>A failure is the final result of the verification of that method in the conversation. The limits are the ones of the method: verified for 24 hours, a failure kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per phone number or email address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day.</p>
+</section>
+<section id="id90">
+<h3>Variables<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h3>
+<p>The action writes the variables of the method: <code class="docutils literal notranslate"><span class="pre">verify.phone_number</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.state</span></code> (<code class="docutils literal notranslate"><span class="pre">sms</span></code>) or <code class="docutils literal notranslate"><span class="pre">verify.email</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.email_state</span></code> (<code class="docutils literal notranslate"><span class="pre">email</span></code>), and <code class="docutils literal notranslate"><span class="pre">verify.issue_result</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code>, <code class="docutils literal notranslate"><span class="pre">verify.result</span></code> and <code class="docutils literal notranslate"><span class="pre">verify.remaining_attempts</span></code>. A verification of one method does not pass the other. When the run does not start verified and the text of the visitor is or can hold a code, a phone number or an email address, it is removed from <code class="docutils literal notranslate"><span class="pre">voipbin.conversation_message.text</span></code>.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Cost and use together with other actions</strong></p>
+<p>Every sent code is a real SMS or email that is billed. The action shares the verification and its counters with <code class="docutils literal notranslate"><span class="pre">sms_verification</span></code> or <code class="docutils literal notranslate"><span class="pre">email_verification</span></code> of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes <code class="docutils literal notranslate"><span class="pre">verify.issue_reason</span></code> = <code class="docutils literal notranslate"><span class="pre">not_supported</span></code> and goes to <code class="docutils literal notranslate"><span class="pre">failure_target_id</span></code> or ends the run.</p>
+</div>
+</section>
+</section>
 <section id="webhook-send">
 <span id="flow-struct-action-webhook-send"></span><h2>Webhook send<a class="headerlink" href="#webhook-send" title="Link to this heading">¶</a></h2>
 <p>Send a webhook.</p>
-<section id="id89">
-<h3>Parameters<a class="headerlink" href="#id89" title="Link to this heading">¶</a></h3>
+<section id="id91">
+<h3>Parameters<a class="headerlink" href="#id91" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -2755,8 +2834,8 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <p><code class="docutils literal notranslate"><span class="pre">webhook_send</span></code> does not set flow variables. The remote server’s response is never returned to the flow, with <code class="docutils literal notranslate"><span class="pre">sync</span></code> set to <code class="docutils literal notranslate"><span class="pre">true</span></code> or <code class="docutils literal notranslate"><span class="pre">false</span></code>. Use this action to notify external systems.</p>
 </div>
 </section>
-<section id="id90">
-<h3>Example<a class="headerlink" href="#id90" title="Link to this heading">¶</a></h3>
+<section id="id92">
+<h3>Example<a class="headerlink" href="#id92" title="Link to this heading">¶</a></h3>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
     <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;webhook_send&quot;</span><span class="p">,</span>
     <span class="s2">&quot;option&quot;</span><span class="p">:</span> <span class="p">{</span>
@@ -3080,9 +3159,15 @@ It checks the current time(UTC) and if it matched with condition then move to th
 <li><a class="reference internal" href="#id88">Example</a></li>
 </ul>
 </li>
-<li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
+<li><a class="reference internal" href="#visitor-verification">Visitor verification</a><ul>
 <li><a class="reference internal" href="#id89">Parameters</a></li>
-<li><a class="reference internal" href="#id90">Example</a></li>
+<li><a class="reference internal" href="#resend-and-expiry">Resend and expiry</a></li>
+<li><a class="reference internal" href="#id90">Variables</a></li>
+</ul>
+</li>
+<li><a class="reference internal" href="#webhook-send">Webhook send</a><ul>
+<li><a class="reference internal" href="#id91">Parameters</a></li>
+<li><a class="reference internal" href="#id92">Example</a></li>
 </ul>
 </li>
 </ul>

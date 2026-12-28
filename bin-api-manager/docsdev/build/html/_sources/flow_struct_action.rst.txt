@@ -90,6 +90,7 @@ transcribe_stop              Stop real-time transcription.
 transcribe_recording         Transcribe call recordings (post-call) and send results to webhook.
 variable_set                 Set a custom variable value for use in subsequent actions.
 verification_check           Branch by the stored verification state (SMS or email) of the webchat conversation: verified, code waiting or not verified.
+visitor_verification         Verify the webchat visitor by a code sent by SMS or email, with one action.
 webhook_send                 Send an HTTP request to an external URL. With ``sync``, waits until the request is queued. The response is never returned to the flow.
 ============================ ==========================================================================
 
@@ -1550,8 +1551,8 @@ The result is written to these variables.
   * ``invalid_code_length``: The ``code_length`` is not a whole number from 4 to 8. Nothing is sent and no counter is used.
   * ``send_rejected``: The message service refused the message, for example because of the balance or the identity verification of the account.
   * ``internal``: Any other failure. The code is not valid in this case; the visitor has to ask again.
-  * ``retries_exhausted``: Only for ``sms_verification``. The attempts of the code and the sends of the action are used up.
-  * ``code_expired``: Only for ``sms_verification``. The code was checked after ``code_timeout``.
+  * ``retries_exhausted``: For ``sms_verification``, ``email_verification`` and ``visitor_verification``. The attempts of the code and the sends of the action are used up.
+  * ``code_expired``: For ``sms_verification``, ``email_verification`` and ``visitor_verification``. The code was checked after ``code_timeout``.
 
 * ``verify.state``: ``pending`` after ``sent``; after a failure it is the stored state of the conversation.
 * ``verify.expire_at``: When the code expires (RFC 3339, UTC).
@@ -2006,6 +2007,84 @@ Example
             "value": "voipbin"
         }
     }
+
+.. _flow-struct-action-visitor_verification:
+
+Visitor verification
+--------------------
+Verify the visitor of a webchat by a code that is sent by SMS or email, with one action. It asks for the phone number or the email address, sends the code and checks the code that the visitor enters. It is the action to use for a new webchat verification; see :ref:`Webchat visitor verification <flow-tutorial-scenario-webchat_visitor_verification>` for the layout of the flow.
+
+Every message of the visitor starts the flow again from its first action, so put ``visitor_verification`` first. The action handles one step of the message:
+
+#. The visitor is verified: the flow goes on with the next action, with no message, and the text of the visitor is unchanged.
+#. A failure that an earlier run of the conversation recorded: the action fails at once with the same ``verify.issue_reason``.
+#. No code is waiting: a text that is a phone number (``sms``) or an email address (``email``) gets a code. A text that looks like one but can not be used is answered with ``invalid_contact``, any other text with ``ask_contact``.
+#. A code is waiting: the text is checked as the code, with the rules of the method.
+
+Only a run that starts with a verified visitor reaches the next action. **The message that verifies the visitor does not run the main flow**: it is answered with the ``verified`` text and the run ends. The main flow runs from the next message on.
+
+Parameters
+++++++++++
+.. code::
+
+    {
+        "type": "visitor_verification",
+        "next_id": "<uuid>",
+        "option": {
+            "method": "<sms|email>",
+            "source": {
+                ...
+            },
+            "subject": "<string>",
+            "message": "<string>",
+            "code_length": <integer>,
+            "max_attempts": <integer>,
+            "max_retries": <integer>,
+            "code_timeout": <integer>,
+            "prompts": {
+                "ask_contact": "<string>",
+                "invalid_contact": "<string>",
+                "code_sent": "<string>",
+                "wrong_code": "<string>",
+                "waiting": "<string>",
+                "no_resend": "<string>",
+                "retry": "<string>",
+                "verified": "<string>",
+                "failed": "<string>"
+            },
+            "failure_target_id": "<uuid>"
+        }
+    }
+
+* ``method`` (String, required): ``sms`` or ``email``.
+* ``source`` (Object, optional): ``sms`` only, ignored with ``email``. The sender number, a normal, active number of the account. When left out the default outgoing source number of the account is used.
+* ``subject`` (String, optional): ``email`` only, ignored with ``sms``. The subject of the email, at most 200 characters after the substitution. ``${verify.code}`` is replaced by the code.
+* ``message`` (String, optional): The text that carries the code. ``${verify.code}`` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with ``sms`` and 5000 with ``email``.
+* ``code_length`` (Integer, optional): The number of digits of the code, from 4 to 8, 6 when left out.
+* ``max_attempts`` (Integer, optional): The inputs that one code accepts, from 1 to 3, 3 when left out.
+* ``max_retries`` (Integer, optional): How many times the code can be sent again after the first send, from 0 to 4, ``1`` when left out. ``0`` is no send again.
+* ``code_timeout`` (Integer, optional): How long the code can be used, in seconds, from 10 to 600, 600 when left out.
+* ``prompts`` (Object, optional): The texts that are sent to the visitor, in any language, at most 300 characters each. A key that is left out is the default English text; an empty string sends nothing in that step. ``waiting`` and ``no_resend`` are used with ``email`` only. With an empty ``verified`` text the visitor gets no answer to the right code. An unknown key is refused when the flow is saved.
+* ``failure_target_id`` (UUID, optional): The id of an action of the same flow (or of a parent stack) to go to when the verification fails. Without it the ``failed`` text is sent and the run ends.
+
+The phone number or the email address is not an option: the visitor always types it, so it is not stored in the action.
+
+Resend and expiry
++++++++++++++++++
+The two methods keep the rules of :ref:`sms_verification <flow-struct-action-sms_verification>` and :ref:`email_verification <flow-struct-action-email_verification>`:
+
+* ``sms``: while a code waits, every text of the visitor is an attempt. A new code is sent only after the attempts of a code are used up and when a send is left: the visitor gets the ``retry`` text and sends the number again. A code that is checked after ``code_timeout`` fails the verification.
+* ``email``: while a code waits, only a text of 4 to 8 digits is an attempt. An email address sent again asks for a new code when a send is left, otherwise it is answered with ``no_resend`` and the waiting code stays. An expired code is not a failure while a send is left.
+
+A failure is the final result of the verification of that method in the conversation. The limits are the ones of the method: verified for 24 hours, a failure kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per phone number or email address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day.
+
+Variables
++++++++++
+The action writes the variables of the method: ``verify.phone_number`` and ``verify.state`` (``sms``) or ``verify.email`` and ``verify.email_state`` (``email``), and ``verify.issue_result``, ``verify.issue_reason``, ``verify.result`` and ``verify.remaining_attempts``. A verification of one method does not pass the other. When the run does not start verified and the text of the visitor is or can hold a code, a phone number or an email address, it is removed from ``voipbin.conversation_message.text``.
+
+.. note:: **Cost and use together with other actions**
+
+   Every sent code is a real SMS or email that is billed. The action shares the verification and its counters with ``sms_verification`` or ``email_verification`` of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. The ``on_complete_flow_id`` of the flow runs also after the messages before the verification: do not put anything there that needs a verified visitor. The action runs in a flow that is triggered by a webchat conversation; in any other flow it is not skipped, it writes ``verify.issue_reason`` = ``not_supported`` and goes to ``failure_target_id`` or ends the run.
 
 .. _flow-struct-action-webhook_send:
 

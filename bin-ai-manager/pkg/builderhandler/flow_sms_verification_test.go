@@ -31,6 +31,17 @@ func Test_ValidateDraft_smsVerificationIsNotMediaMixed(t *testing.T) {
 	}
 }
 
+// visitor_verification runs in every reference, is sensitive and its failure target is a label.
+func Test_FlowCatalog_visitorVerification(t *testing.T) {
+	cat := FlowCatalog([]fmaction.Type{fmaction.TypeVisitorVerification})
+	if !strings.Contains(cat, "type visitor_verification (flow: continue; media: any; sensitive:") {
+		t.Errorf("unexpected catalog head: %q", cat)
+	}
+	if !strings.Contains(cat, "label fields (value is another node's label): failure_target_id") {
+		t.Errorf("failure_target_id is not taught as a label: %q", cat)
+	}
+}
+
 // verification_check and phone_number_collect run in every reference too. verification_check has two labels.
 func Test_FlowCatalog_verificationCheckAndPhoneNumberCollect(t *testing.T) {
 	cat := FlowCatalog([]fmaction.Type{fmaction.TypeVerificationCheck, fmaction.TypePhoneNumberCollect})

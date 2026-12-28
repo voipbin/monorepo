@@ -140,7 +140,7 @@ Metrics of the shared channel reuse (VOIP-1783), exported without the service pr
 | `rabbitmqhandler_publisher_*`, `rabbitmqhandler_replier_*` | Histogram, Counter | Publish and channel metrics of the event channel and the response channel (labels: `result`, `reason`, `code`, `stage`) |
 | `rabbitmqhandler_publisher_publish_at_risk_total`, `rabbitmqhandler_replier_publish_at_risk_total` | Counter | Estimated publishes written in the one to two seconds before a channel close with an error (an upper bound). They can have been discarded by the broker; each increment also writes an error log. Normal value: 0 |
 
-## Webchat SMS verification (sms_code_issue, sms_code_verify, verification_check, phone_number_collect, sms_verification)
+## Webchat SMS verification (sms_code_issue, sms_code_verify, verification_check, phone_number_collect, sms_verification, visitor_verification)
 
 Redis keys (prefix `verify:`, all with a TTL, nothing is persisted elsewhere):
 
@@ -153,11 +153,13 @@ Redis keys (prefix `verify:`, all with a TTL, nothing is persisted elsewhere):
 | `verify:num24h:<customer_id>:<hash>:<bucket>` | 48 h | codes per customer and number, 24 hours window |
 | `verify:widget:<widget_id>:<bucket>` | 48 h | codes per widget and UTC day |
 | `verify:widgetcap:<widget_id>:<bucket>` | 48 h | marks that the cap notice of the day was given |
-| `verify:failed:<conversation_id>` | 24 h | the reason of the failure of `sms_verification` (written by `sms_verification` only, read by it and by `verification_check`) |
+| `verify:failed:<conversation_id>` | 24 h | the reason of the failure of `sms_verification` (written by `sms_verification` and `visitor_verification` with method `sms` only, read by them and by `verification_check`) |
 
 Limits (constants in `models/verification`): code 5 minutes, 3 wrong codes, verified 24 hours (it must not be shorter than the 24 hours of the counter of the codes of a conversation, which starts earlier and so ends first), 30 seconds between codes of a conversation, 5 codes per conversation, 3 per 10 minutes and 10 per 24 hours per customer and number, 300 per widget and UTC day. The windows are fixed windows, so a number can get up to twice the limit around a window edge.
 
 Metrics: `flow_manager_verification_issue_total{result}`, `flow_manager_verification_verify_total{result}`, `flow_manager_sms_verification_total{outcome}` (the steps that `sms_verification` handled; outcome is verified, code_sent, wrong_code, retry, failed or error), `flow_manager_verification_check_total{outcome}` (the runs of `verification_check`; outcome is verified, pending, failed (the conversation has failed, goes to the same target as pending; `flow_manager_sms_verification_total` has an outcome with the same name for the step of that action), none or error), `flow_manager_phone_number_collect_total{outcome}` (the runs of `phone_number_collect`; outcome is collected, invalid_number, ask_phone, ignored or error), `flow_manager_verification_widget_cap_total` (the first time a widget reaches the cap of a day; the widget id is in the warning log).
+
+`visitor_verification` counts in `flow_manager_sms_verification_total` or `flow_manager_email_verification_total` by its `method`, so both counters hold the two actions together. The steps with no code waiting that `phone_number_collect` and `email_collect` count in their own counters have these outcomes there: `ask_phone` and `invalid_number` (sms), `ask_email` and `invalid_email` (email). A step with an option that has no usable `method` is not counted.
 
 Logs: the service logs at debug level, and the shared debug logs print the substituted action options and the variable maps. A logrus hook (`pkg/logredact`, registered in `initLog`) replaces the full phone number, the issued code and the code entered by the visitor with `[REDACTED]` in the log entries (message, fields, errors, nested option and variable maps). The log level and the other variables are not changed. Known limits: a visitor message that is only a phone number shape (7 digits or more) or a number of 4 to 8 digits (a possible code) is also redacted in its variable, and a registered code of 4 to 8 digits redacts the same standalone number in any log line for 2 hours, and the same input logged by other services or inside a free text sentence is not covered (see the design document, 3.11).
 
@@ -176,3 +178,8 @@ Deploy and rollback:
 - Deploy email-manager before flow-manager, and the flow editor after them. Until email-manager has the route, a send answers 404 and no code is sent.
 - Create flows with the new actions only after all instances run the new version. An older flow-manager skips `email_collect` and `email_verification` and ignores `method`, so the gate of such a flow is open while versions are mixed.
 - A rollback of flow-manager opens the gate of the email verification flows in the same way. Prefer a forward fix. When a rollback is needed, roll flow-manager back before email-manager.
+
+## visitor_verification: deploy and rollback
+
+- Create flows with `visitor_verification` only after all flow-manager instances run a version that has it. An older flow-manager skips an action type that it does not know, so the gate of such a flow is open while versions are mixed.
+- A rollback of flow-manager opens the gate of these flows in the same way. Prefer a forward fix.

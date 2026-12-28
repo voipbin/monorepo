@@ -1,0 +1,41 @@
+{
+    "name": "Webchat visitor verification (email)",
+    "detail": "Verifies the email address of a webchat visitor with one action. visitor_verification asks for the email address, sends the code and checks it, one step per message. The message that verifies the visitor does not run the main flow; every later message does. The stop action after the main flow keeps verified visitors out of the failure flow. Place visitor_verification first.",
+    "actions": [
+        {
+            "id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0001",
+            "type": "visitor_verification",
+            "next_id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0002",
+            "option": {
+                "method": "email",
+                "subject": "Example Shop verification code",
+                "message": "Example Shop: your verification code is ${verify.code}. It expires in 10 minutes.",
+                "failure_target_id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0004"
+            }
+        },
+        {
+            "id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0002",
+            "type": "conversation_send",
+            "option": {
+                "conversation_id": "${voipbin.conversation.id}",
+                "text": "Your email address ${verify.email} is verified in this chat. Your request can continue here."
+            }
+        },
+        {
+            "id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0003",
+            "type": "stop"
+        },
+        {
+            "id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0004",
+            "type": "conversation_send",
+            "option": {
+                "conversation_id": "${voipbin.conversation.id}",
+                "text": "We could not verify your email address in this chat. Please contact our support team."
+            }
+        },
+        {
+            "id": "9c2e4b10-3f2a-4c8e-9d61-0b5e8a7c0005",
+            "type": "stop"
+        }
+    ]
+}

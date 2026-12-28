@@ -2426,6 +2426,24 @@ func (e FlowManagerActionOptionVerificationCheckMethod) Valid() bool {
 	}
 }
 
+// Defines values for FlowManagerActionOptionVisitorVerificationMethod.
+const (
+	FlowManagerActionOptionVisitorVerificationMethodEmail FlowManagerActionOptionVisitorVerificationMethod = "email"
+	FlowManagerActionOptionVisitorVerificationMethodSms   FlowManagerActionOptionVisitorVerificationMethod = "sms"
+)
+
+// Valid indicates whether the value is a known member of the FlowManagerActionOptionVisitorVerificationMethod enum.
+func (e FlowManagerActionOptionVisitorVerificationMethod) Valid() bool {
+	switch e {
+	case FlowManagerActionOptionVisitorVerificationMethodEmail:
+		return true
+	case FlowManagerActionOptionVisitorVerificationMethodSms:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FlowManagerActionOptionWebhookSendMethod.
 const (
 	FlowManagerActionOptionWebhookSendMethodDelete FlowManagerActionOptionWebhookSendMethod = "DELETE"
@@ -2502,6 +2520,7 @@ const (
 	FlowManagerActionTypeTranscribeStop            FlowManagerActionType = "transcribe_stop"
 	FlowManagerActionTypeVariableSet               FlowManagerActionType = "variable_set"
 	FlowManagerActionTypeVerificationCheck         FlowManagerActionType = "verification_check"
+	FlowManagerActionTypeVisitorVerification       FlowManagerActionType = "visitor_verification"
 	FlowManagerActionTypeWebhookSend               FlowManagerActionType = "webhook_send"
 )
 
@@ -2607,6 +2626,8 @@ func (e FlowManagerActionType) Valid() bool {
 	case FlowManagerActionTypeVariableSet:
 		return true
 	case FlowManagerActionTypeVerificationCheck:
+		return true
+	case FlowManagerActionTypeVisitorVerification:
 		return true
 	case FlowManagerActionTypeWebhookSend:
 		return true
@@ -8540,6 +8561,7 @@ type FlowManagerAction struct {
 	// - For `FlowManagerActionTypeTranscribeRecording`: see FlowManagerActionOptionTranscribeRecording
 	// - For `FlowManagerActionTypeVariableSet`: see FlowManagerActionOptionVariableSet
 	// - For `FlowManagerActionTypeVerificationCheck`: see FlowManagerActionOptionVerificationCheck
+	// - For `FlowManagerActionTypeVisitorVerification`: see FlowManagerActionOptionVisitorVerification
 	// - For `FlowManagerActionTypeWebhookSend`: see FlowManagerActionOptionWebhookSend
 	// - ...
 	Option *map[string]interface{} `json:"option,omitempty"`
@@ -9487,6 +9509,105 @@ type FlowManagerActionOptionVerificationCheck struct {
 //
 // Example: email
 type FlowManagerActionOptionVerificationCheckMethod string
+
+// FlowManagerActionOptionVisitorVerification Option of `visitor_verification`. Verifies the visitor of a webchat conversation with one action: it asks for the phone number (`method` `sms`) or the email address (`method` `email`), sends a numeric code and checks the code that the visitor enters. Every message of the visitor starts a new run of the Flow and the action handles one step of it. The run that verifies the visitor sends the `verified` text and ends; the next action runs from the next message on, when the run starts with a verified visitor. A failure is the final result of the verification of the method in the conversation: it ends the action with `failure_target_id`, or with the `failed` text when there is none. The rules of waiting codes, resends and expiry are the ones of `sms_verification` and `email_verification`: with `sms` every text of the visitor is an attempt while a code waits, an expired code fails the verification, and a new code is sent only after the attempts of a code are used up; with `email` only a text of 4 to 8 digits is an attempt, an email address sent again asks for a new code when a send is left, and an expired code is not a failure while a send is left. The verification and its limits are shared with those actions of the same method, so do not combine it in one conversation with a verification that pins the phone number or the email address. A verification of one method does not pass the other. The limits are: verified for 24 hours, a failure is kept for up to 24 hours, one send per 30 seconds and 5 sends per conversation in 24 hours, 3 sends per number or address in 10 minutes and 10 in 24 hours, and 300 sends per webchat widget per day (each method counted on its own). Each send is billed. In a conversation that is not a webchat conversation the action is closed with `verify.issue_reason` `not_supported`. The result is written to the variables of the method (`verify.phone_number` and `verify.state`, or `verify.email` and `verify.email_state`), `verify.issue_result`, `verify.issue_reason`, `verify.result` and `verify.remaining_attempts`. The phone number or the email address is always typed by the visitor and is not stored in the action. The `on_complete_flow_id` of the Flow runs also after the messages before the verification, so do not put anything there that needs it.
+type FlowManagerActionOptionVisitorVerification struct {
+	// CodeLength Optional. The number of digits of the verification code.
+	//
+	// Example: 6
+	CodeLength *int `json:"code_length,omitempty"`
+
+	// CodeTimeout Optional. How long the code can be used, in seconds.
+	//
+	// Example: 600
+	CodeTimeout *int `json:"code_timeout,omitempty"`
+
+	// FailureTargetId Optional. The id of an action of the same Flow (or of a parent stack) to go to when the verification fails. Without it the `failed` prompt is sent and the run ends. The action can not be its own target.
+	//
+	// Example: 8b3e9c50-4d6f-4eac-9073-2c9f5d7e1b34
+	FailureTargetId *openapi_types.UUID `json:"failure_target_id,omitempty"`
+
+	// MaxAttempts Optional. The inputs that the visitor can try for one sent code.
+	//
+	// Example: 3
+	MaxAttempts *int `json:"max_attempts,omitempty"`
+
+	// MaxRetries Optional. How many times the code can be sent again after the first send. `0` is no send again.
+	//
+	// Example: 1
+	MaxRetries *int `json:"max_retries,omitempty"`
+
+	// Message Optional. The text that carries the code. `${verify.code}` is replaced by the code; without it the code is added to the end. At most 300 characters after the substitution with `sms` and 5000 with `email`, otherwise nothing is sent and `verify.issue_reason` is `message_too_long`.
+	//
+	// Example: Example Shop: your verification code is ${verify.code}.
+	Message *string `json:"message,omitempty"`
+
+	// Method Required. How the code is sent.
+	//
+	// Example: email
+	Method FlowManagerActionOptionVisitorVerificationMethod `json:"method"`
+
+	// Prompts Optional. The texts that are sent to the visitor in each step. A key that is left out (or `null`) is the default English text of the method, an empty string sends nothing in that step. Each text is at most 300 characters after the substitution; a longer one is replaced by the default text.
+	Prompts *struct {
+		// AskContact The text is not a phone number or an email address; asks for it.
+		//
+		// Example: Please enter your email address.
+		AskContact *string `json:"ask_contact,omitempty"`
+
+		// CodeSent The code was sent.
+		//
+		// Example: We sent a verification code. Please enter it here.
+		CodeSent *string `json:"code_sent,omitempty"`
+
+		// Failed The verification failed and there is no `failure_target_id` to go to.
+		//
+		// Example: We could not verify you. Please try again later.
+		Failed *string `json:"failed,omitempty"`
+
+		// InvalidContact The text looks like a phone number or an email address but can not be used.
+		//
+		// Example: That is not a valid email address. Please enter one address.
+		InvalidContact *string `json:"invalid_contact,omitempty"`
+
+		// NoResend `email` only. An address was sent again and no code can be sent now; the old code stays valid.
+		//
+		// Example: We cannot send another code now. Please enter the code from the latest email.
+		NoResend *string `json:"no_resend,omitempty"`
+
+		// Retry The step could not be completed; the visitor has to send the contact again to get a new code.
+		//
+		// Example: We could not complete this step. Please send it again.
+		Retry *string `json:"retry,omitempty"`
+
+		// Verified The visitor was just verified. The default is `Thank you. You are verified. How can we help you?`. With an empty string the visitor gets no answer to the code.
+		//
+		// Example: Thank you. You are verified. How can we help you?
+		Verified *string `json:"verified,omitempty"`
+
+		// Waiting `email` only. A code is waiting and the text is neither a code nor an address.
+		//
+		// Example: Please enter the code from the email we sent.
+		Waiting *string `json:"waiting,omitempty"`
+
+		// WrongCode A wrong code. The attempt is used.
+		//
+		// Example: That is not a valid code. Please enter the code from the latest message.
+		WrongCode *string `json:"wrong_code,omitempty"`
+	} `json:"prompts,omitempty"`
+
+	// Source Contains source or destination detail info.
+	Source *CommonAddress `json:"source,omitempty"`
+
+	// Subject Optional, `email` only (ignored with `sms`). The subject of the email. `${verify.code}` is replaced by the code. At most 200 characters after the substitution.
+	//
+	// Example: Example Shop verification code
+	Subject *string `json:"subject,omitempty"`
+}
+
+// FlowManagerActionOptionVisitorVerificationMethod Required. How the code is sent.
+//
+// Example: email
+type FlowManagerActionOptionVisitorVerificationMethod string
 
 // FlowManagerActionOptionWebhookSend defines model for FlowManagerActionOptionWebhookSend.
 type FlowManagerActionOptionWebhookSend struct {

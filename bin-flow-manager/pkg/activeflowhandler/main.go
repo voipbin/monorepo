@@ -259,6 +259,7 @@ var actionDispatchTarget = map[action.Type]string{
 	action.TypeTranscribeRecording:       "transcribe-manager",
 	action.TypeTranscribeStart:           "transcribe-manager",
 	action.TypeVerificationCheck:         "conversation-manager",
+	action.TypeVisitorVerification:       "conversation-manager",
 	action.TypeWebhookSend:               "webhook-manager",
 }
 

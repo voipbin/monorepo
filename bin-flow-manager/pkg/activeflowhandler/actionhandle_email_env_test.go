@@ -198,6 +198,8 @@ func (e *emailVerEnv) exec(af *activeflow.Activeflow, act action.Action) error {
 		errRun = e.h.actionHandleEmailCollect(ctx, af)
 	case action.TypeEmailVerification:
 		errRun = e.h.actionHandleEmailVerification(ctx, af)
+	case action.TypeVisitorVerification:
+		errRun = e.h.actionHandleVisitorVerification(ctx, af)
 	default:
 		return fmt.Errorf("unexpected action type: %s", act.Type)
 	}

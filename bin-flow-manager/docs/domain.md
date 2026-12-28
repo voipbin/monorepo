@@ -91,6 +91,23 @@ Option `scope` (space separated names, variables substituted). It writes `voipbi
 
 The email counterpart of the three SMS actions, with a store of its own (`verifyemail:*`). The design and the contract are in `docs/plans/VOIP-1853-email-verification-design.md`; a Flow example is `docs/examples/email-verification-flow.json`. It differs from `sms_verification` in the resend rule: while a code waits only a code shape uses an attempt, an address sends a new code when a send is left (`max_retries`, default 1), and an expired code is not a failure while a send is left. The visitor can replace the address only when the option `email` is exactly `${voipbin.collect.email}`; the substitution step writes this as the option key `email_from_collect`. The address is read from the visitor message itself. Variables: `voipbin.collect.email`, `verify.email`, `verify.email_state`, `verify.email_expire_at`; `verify.state` and `verify.phone_number` stay SMS only.
 
+### visitor_verification
+
+One action for the verification of a webchat visitor, with the option `method` (`sms` or `email`). It holds the steps of `verification_check`, `phone_number_collect` or `email_collect`, and `sms_verification` or `email_verification`, and runs the functions of those actions with the visitor mark set on the run: the stores, limits, variables and counters are the same. The design and the contract are in `docs/plans/2026-12-29-VOIP-1871-visitor-verification-design.md`; Flow examples are `docs/examples/visitor-verification-sms-flow.json` and `visitor-verification-email-flow.json`.
+
+Layout: `[visitor_verification(next_id = M, failure_target_id = F), M main flow, stop (only with F), F failure flow]`.
+
+Differences from the three actions:
+
+- Only a run that starts with a verified visitor goes on to the next action. The run that verifies the visitor, or finds that another message did, ends; the main flow runs from the next message on, with the text of that message unchanged.
+- There is no option for the contact: the code goes to what the visitor types, never to a stored address.
+- `max_retries` left out is 1 for both methods (`sms_verification`: 0) and `code_timeout` left out or 0 is 600 seconds (`sms_verification`: 300). The default `verified` text asks the visitor to go on.
+- The prompts are `ask_contact`, `invalid_contact`, `code_sent`, `wrong_code`, `waiting`, `no_resend`, `retry`, `verified`, `failed`; `waiting` and `no_resend` are used by `email` only. The default texts are the ones of the method. An unknown key is refused on save (`INVALID_VISITOR_VERIFICATION_OPTION`).
+- Every run that does not start verified empties the variable of the text of the visitor when the text is or can hold a code, a number or an address. When it can not be emptied, the activeflow stops.
+- An option that can not be used at run time ends the run with no text, and `failure_target_id` is not used.
+
+The resend and expiry rules of each method are the ones of `sms_verification` and `email_verification`.
+
 ### verification_check, phone_number_collect and sms_verification
 
 Three actions that verify the phone number of a webchat visitor by SMS. Each visitor message is one activeflow that runs the Flow from its first action, so the actions keep their state in redis and handle one step per message. The design and the final contract are in `docs/plans/VOIP-1811-three-actions-design.md` (it replaces the single action of `docs/plans/VOIP-1811-sms-verification-design.md`); a Flow example in the standard layout is `docs/examples/sms-verification-flow.json`.

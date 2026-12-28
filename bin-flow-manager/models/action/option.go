@@ -425,6 +425,35 @@ type OptionVerificationCheck struct {
 	Method          string    `json:"method,omitempty"`                         // verification that is checked: sms or email. Omitted or empty is sms.
 }
 
+// OptionVisitorVerification defines action visitor_verification's option. The contact of the visitor is not an
+// option: the visitor always types it.
+type OptionVisitorVerification struct {
+	Method          string                            `json:"method,omitempty"`                         // sms or email. Required.
+	Source          *commonaddress.Address            `json:"source,omitempty" ref:"address"`           // sms only: sender number. If it is not set, the default outgoing source number of the customer is used.
+	Subject         string                            `json:"subject,omitempty"`                        // email only: subject of the email. ${verify.code} is replaced by the code. Up to 200 characters after the substitution.
+	Message         string                            `json:"message,omitempty"`                        // text that is sent. ${verify.code} is replaced by the code; without it the code is added to the end. Up to 300 (sms) or 5000 (email) characters after the substitution.
+	CodeLength      int                               `json:"code_length,omitempty"`                    // number of digits of the code, 4 to 8. Omitted or 0 is 6.
+	MaxAttempts     int                               `json:"max_attempts,omitempty"`                   // wrong inputs accepted per code, 1 to 3. Omitted or 0 is 3.
+	MaxRetries      *int                              `json:"max_retries,omitempty"`                    // sends again after the first send, 0 to 4. Omitted is 1, 0 is no send again.
+	CodeTimeout     int                               `json:"code_timeout,omitempty"`                   // life of the code in seconds, 10 to 600. Omitted or 0 is 600.
+	Prompts         *OptionVisitorVerificationPrompts `json:"prompts,omitempty"`                        // texts that are sent to the visitor. A key that is left out is the default text of the method, an empty string sends nothing.
+	FailureTargetID uuid.UUID                         `json:"failure_target_id,omitempty" ref:"action"` // action to go to when the verification fails. Without it the failed text is sent and the run ends.
+}
+
+// OptionVisitorVerificationPrompts defines the prompts of action visitor_verification. nil is the default text, an
+// empty string sends nothing in that case. waiting and no_resend are used by the method email only.
+type OptionVisitorVerificationPrompts struct {
+	AskContact     *string `json:"ask_contact,omitempty"`
+	InvalidContact *string `json:"invalid_contact,omitempty"`
+	CodeSent       *string `json:"code_sent,omitempty"`
+	WrongCode      *string `json:"wrong_code,omitempty"`
+	Waiting        *string `json:"waiting,omitempty"`
+	NoResend       *string `json:"no_resend,omitempty"`
+	Retry          *string `json:"retry,omitempty"`
+	Verified       *string `json:"verified,omitempty"`
+	Failed         *string `json:"failed,omitempty"`
+}
+
 // OptionEmailCollect defines action email_collect's option.
 type OptionEmailCollect struct {
 	Prompts *OptionEmailCollectPrompts `json:"prompts,omitempty"` // texts that are sent to the visitor. A key that is left out is the default text, an empty string sends nothing.

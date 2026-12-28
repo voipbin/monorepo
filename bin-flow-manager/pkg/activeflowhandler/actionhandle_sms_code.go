@@ -286,7 +286,7 @@ func (h *activeflowHandler) smsCodeIssueRun(ctx context.Context, log *logrus.Ent
 		return failStored(verification.ReasonAlreadyVerified)
 
 	case verification.ReserveFailed:
-		// only sms_verification writes the failure of a conversation; Detail is the stored reason.
+		// only sms_verification and visitor_verification (sms) write the failure of a conversation; Detail is the stored reason.
 		out.Detail = reserved.Detail
 		return failStored(verification.ReasonAlreadyFailed)
 
@@ -549,7 +549,8 @@ func smsCodeBodyLength(body string) int {
 //   - sms_verification and phone_number_collect: the same for the message, and the variable of the text of the visitor
 //     is empty in every field of the option, so a text that the visitor controls does not become the sms of the
 //     customer or a stored value. The prompts are not substituted here: they stay templates in the stored option and
-//     the handler substitutes them when it sends them.
+//     the handler substitutes them when it sends them. email_verification and visitor_verification do the same for the
+//     subject.
 func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *action.Action, vars *variable.Variable) {
 	switch act.Type {
 	case action.TypeSMSVerification, action.TypePhoneNumberCollect, action.TypeEmailCollect:
@@ -558,6 +559,10 @@ func (h *activeflowHandler) substituteActionOption(ctx context.Context, act *act
 
 	case action.TypeEmailVerification:
 		h.substituteEmailVerificationOption(ctx, act, vars)
+		return
+
+	case action.TypeVisitorVerification:
+		h.substituteVerificationOptionTexts(ctx, act, vars, smsCodeOptionMessage, verificationOptionSubject)
 		return
 	}
 

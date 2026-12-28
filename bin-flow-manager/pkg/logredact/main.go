@@ -42,6 +42,7 @@ const (
 	typeSMSCodeVerify   = "sms_code_verify"
 	typeSMSVerification = "sms_verification"
 	typeEmailVerify     = "email_verification"
+	typeVisitorVerify   = "visitor_verification"
 
 	optionPhoneNumber = "phone_number"
 	optionCode        = "code"
@@ -82,6 +83,7 @@ var markers = [][]byte{
 	[]byte(keyVerifyEmail),
 	[]byte(keyCollectEmail),
 	[]byte(typeEmailVerify),
+	[]byte(typeVisitorVerify),
 }
 
 var (
@@ -390,7 +392,7 @@ func walk(node any, snap *snapshot) (any, bool) {
 		}
 
 		isSMSCodeAction := false
-		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify || typ == typeSMSVerification || typ == typeEmailVerify) {
+		if typ, ok := t["type"].(string); ok && (typ == typeSMSCodeIssue || typ == typeSMSCodeVerify || typ == typeSMSVerification || typ == typeEmailVerify || typ == typeVisitorVerify) {
 			isSMSCodeAction = true
 		}
 

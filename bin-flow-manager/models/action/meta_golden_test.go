@@ -66,6 +66,7 @@ func Test_MetaGolden(t *testing.T) {
 		{Type("transcribe_stop"), ExposureInternal, FlowKindContinue},
 		{Type("variable_set"), ExposureCore, FlowKindContinue},
 		{Type("verification_check"), ExposureCore, FlowKindContinue},
+		{Type("visitor_verification"), ExposureSensitive, FlowKindContinue},
 		{Type("webhook_send"), ExposureSensitive, FlowKindContinue},
 	}
 
