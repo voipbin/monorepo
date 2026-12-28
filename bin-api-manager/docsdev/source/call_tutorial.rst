@@ -9,7 +9,7 @@ Prerequisites
 Before creating a call, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* A source phone number in E.164 format (e.g., ``+15551234567``). For a phone number destination, this must be a **normal** (non-virtual) number you own with **active** status. Obtain your numbers via ``GET https://api.voipbin.net/v1.0/numbers`` and use one where ``type`` is ``normal`` and ``status`` is ``active``. Virtual numbers cannot be used as the source for outgoing PSTN calls. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For a SIP destination, a free virtual number works as the source.
+* A source phone number in E.164 format (e.g., ``+15551234567``). For a phone number destination, this must be a **normal** (non-virtual) number you own with **active** status. Obtain your numbers via ``GET https://api.voipbin.net/v1.0/numbers`` and use one where ``type`` is ``normal`` and ``status`` is ``active``. Virtual numbers cannot be used as the source for outgoing PSTN calls. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). For a SIP destination, a free virtual number works as the source.
 * A destination phone number in E.164 format (e.g., ``+15559876543``) or a SIP endpoint address.
 * (Optional) A flow ID (UUID). Create one via ``POST /flows`` or obtain from ``GET /flows``.
 
@@ -1217,7 +1217,7 @@ Troubleshooting
 
 * **403 Forbidden**, reason ``SOURCE_NOT_OWNED``, or **400 Bad Request**, reason ``SOURCE_REQUIRED``:
     * **Cause:** The source number of a PSTN call failed validation (not E.164, not owned, virtual type, or not active) and no default outgoing source number is configured.
-    * **Fix:** Use a valid normal number from ``GET https://api.voipbin.net/v1.0/numbers`` as the source, or set ``default_outgoing_source_number_id`` via ``PUT https://api.voipbin.net/v1.0/outbound_config``. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+    * **Fix:** Use a valid normal number from ``GET https://api.voipbin.net/v1.0/numbers`` as the source, or set ``default_outgoing_source_number_id`` via ``PUT https://api.voipbin.net/v1.0/outbound_config``. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **Caller ID shows a different number than requested:**
     * **Cause:** The requested source number failed validation, but the customer has a default outgoing source number configured. The system used the default number as the caller ID instead.
@@ -1225,7 +1225,7 @@ Troubleshooting
 
 * **402 Payment Required:**
     * **Cause:** Insufficient account balance to make a call.
-    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+    * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **404 Not Found (flow_id):**
     * **Cause:** The ``flow_id`` does not exist or belongs to a different customer.

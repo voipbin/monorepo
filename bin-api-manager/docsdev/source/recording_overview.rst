@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable. Billing runs for the duration between the recording's ``tm_start`` and ``tm_end`` (a separate billing line item from the underlying call/conference). There is currently no separate per-GB storage charge.
+   * **Cost:** 3 tokens per minute, for the time between the recording's ``tm_start`` and ``tm_end``, in addition to the call. There is no separate per-GB storage charge.
    * **Async:** Yes. Recordings transition through states: ``initiating`` -> ``recording`` -> ``stopping`` -> ``ended``. Poll ``GET https://api.voipbin.net/v1.0/recordings/{id}`` to check for ``ended`` status before downloading.
 
 VoIPBin's Recording API enables you to capture, store, and manage audio from calls and conferences. Whether you need recordings for compliance, quality assurance, training, or analytics, the Recording API provides a complete solution for managing call audio throughout its lifecycle.

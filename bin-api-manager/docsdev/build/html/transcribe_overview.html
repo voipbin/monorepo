@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Chargeable (per minute of audio transcribed)</p></li>
+<li><p><strong>Cost:</strong> Free. On a self-hosted installation, your speech provider charges you for its usage.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">progressing</span></code>. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes/{id}</span></code> to check for <code class="docutils literal notranslate"><span class="pre">done</span></code> status when complete.</p></li>
 </ul>
 </div>

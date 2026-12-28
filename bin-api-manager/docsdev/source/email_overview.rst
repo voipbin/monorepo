@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low
-   * **Cost:** Chargeable (per email sent). voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+   * **Cost:** Your email provider charges you for each email. Email works on a self-hosted installation with your own email provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). Emails are always sent from ``service@voipbin.net``, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.
    * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/emails`` returns immediately with status ``initiated``. Poll ``GET https://api.voipbin.net/v1.0/emails/{id}`` or use webhooks to track delivery status changes.
 
 VoIPBin's Email API provides a reliable and scalable email delivery service for your applications. Whether you need to send transactional emails, notifications, or marketing communications, the Email API handles delivery while you focus on your content.
@@ -137,7 +137,7 @@ Send emails through the VoIPBin API with full control over content and formattin
 
 .. note:: **AI Implementation Hint**
 
-   The sender (``source``) is always VoIPBin's own platform address (``service@voipbin.net``) -- it is not configurable per request and there is no sender-domain verification step. Sending is gated instead on your customer account's identity verification status; unverified customer accounts cannot send email. The ``destinations`` field accepts an array of :ref:`Address <common-struct-address-address>` objects with ``type`` set to ``email``, not plain email strings. ``content`` is plain text only -- there is no separate HTML body.
+   The sender (``source``) is always VoIPBin's own platform address (``service@voipbin.net``) -- it is not configurable per request and there is no sender-domain verification step. Sending is gated instead on your customer account's identity verification status; unverified customer accounts cannot send email. On a self-hosted installation, the operator sets this status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). The ``destinations`` field accepts an array of :ref:`Address <common-struct-address-address>` objects with ``type`` set to ``email``, not plain email strings. ``content`` is plain text only -- there is no separate HTML body.
 
 **Basic Email Example:**
 
@@ -346,7 +346,7 @@ Best Practices
 **1. Sender Reputation**
 
 - The sending address is fixed to VoIPBin's platform address; you cannot set a custom "from" or authenticate your own domain
-- Keep your customer account's identity verification current -- sending is rejected for unverified accounts
+- Sending is rejected for customer accounts without a verified identity
 - Maintain low bounce and complaint rates
 
 **2. Content Quality**

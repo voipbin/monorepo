@@ -10,13 +10,13 @@ Prerequisites
 +++++++++++++
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
-* A verified customer identity. Sending is gated on your customer account's identity verification status, not on a sender domain; unverified accounts cannot send.
-* Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A verified customer identity. Sending is gated on your customer account's identity verification status, not on a sender domain; unverified accounts cannot send. On a self-hosted installation, the operator sets this status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* VoIPBin on your own server, connected to your own email provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). Emails are always sent from ``service@voipbin.net``, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.
 * A destination email address.
 
 .. note:: **AI Implementation Hint**
 
-   The sender address is always VoIPBin's own platform address (``service@voipbin.net``) -- it is fixed and not configurable per request. The request body has no ``source`` field. The ``destinations`` field uses the Address format with ``type`` set to ``email``. The ``attachments`` field is required (send an empty array ``[]`` when there is nothing to attach). ``content`` is plain text only. Sending emails incurs charges per email sent.
+   The sender address is always VoIPBin's own platform address (``service@voipbin.net``) -- it is fixed and not configurable per request. The request body has no ``source`` field. The ``destinations`` field uses the Address format with ``type`` set to ``email``. The ``attachments`` field is required (send an empty array ``[]`` when there is nothing to attach). ``content`` is plain text only. Your email provider charges you for each email.
 
 Send an email
 ~~~~~~~~~~~~~
@@ -86,8 +86,8 @@ Troubleshooting
     * **Fix:** Ensure all required fields are present (send ``attachments`` as an empty array ``[]`` if there is nothing to attach) and each ``destinations[].type`` is ``"email"``.
 
 * **Email status stuck at "initiated":**
-    * **Cause:** Your customer account's identity is not verified.
-    * **Fix:** Verify your customer account's identity before sending.
+    * **Cause:** Usually no email provider accepted the email: the provider key is missing or wrong, or the provider does not accept the sender ``service@voipbin.net``. The status also stays ``initiated`` when an attachment cannot be read, or when the delivery webhooks of the provider do not reach your installation.
+    * **Fix:** On a self-hosted installation, check the provider keys and the log of ``email-manager``, and check that your provider accepts this sender. For Mailgun webhooks, set ``MAILGUN_WEBHOOK_SIGNING_KEY``.
 
 * **Email status shows "bounce":**
     * **Cause:** The destination email address is invalid, the mailbox does not exist, or the mailbox is full.

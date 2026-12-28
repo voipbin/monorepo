@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Chargeable (STT per minute of audio transcribed + TTS per character synthesized)</p></li>
+<li><p><strong>Cost:</strong> Text-to-speech sessions use 3 tokens per minute. Transcription uses no tokens. On a self-hosted installation, your STT and TTS providers charge you for their usage.</p></li>
 <li><p><strong>Async:</strong> Yes. Both <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> and <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transcribes</span></code> return immediately. Transcripts are delivered asynchronously via webhook (<code class="docutils literal notranslate"><span class="pre">transcript_created</span></code> events) or WebSocket subscription.</p></li>
 </ul>
 </div>

@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low. A trunk is a single, standalone resource: create it with a domain name and authentication, then point your SIP device or PBX at it.
-   * **Cost:** Free to create and manage. Outbound calls placed through the trunk incur per-call charges based on the destination.
+   * **Cost:** Free to create and manage. Your carrier charges you for outbound calls to phone numbers.
    * **Async:** No. ``POST https://api.voipbin.net/v1.0/trunks`` returns immediately with the created trunk.
 
 VoIPBin's Trunk API lets you connect your own SIP device or PBX to VoIPBin as a SIP trunk, so it can place outbound calls to the PSTN through VoIPBin. Creating a trunk reserves a dedicated SIP domain address (``{domain_name}.trunk.voipbin.net``) and configures how VoIPBin authenticates INVITE requests arriving at that address.

@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** High -- Campaigns coordinate multiple resources (outdials, outplans, queues) and run your ``actions``. Set up the outdial and the outplan, and a queue if agents take the calls, before you start a campaign.
-   * **Cost:** Chargeable. Running a campaign makes outbound calls/messages, each of which incurs per-minute or per-message charges.
+   * **Cost:** Running a campaign makes real calls and messages. Your carrier and your messaging provider charge you for each of them.
    * **Async:** Yes. ``POST /campaigns`` creates the campaign in ``stop`` status. Set ``status`` to ``run`` via ``PUT /campaigns/{id}/status`` to start dialing. Poll ``GET /campaigns/{id}`` to monitor campaign state and progress.
 
 VoIPBin's Campaign API provides a comprehensive platform for managing large-scale outbound communication campaigns. Whether you need to make thousands of calls, send bulk SMS, or deliver email notifications, the Campaign API orchestrates the entire process with intelligent dialing strategies and automatic retry handling.
@@ -206,7 +206,7 @@ A refused dial creates a campaigncall with result ``fail`` and counts as one try
 
 .. note:: **AI Implementation Hint**
 
-   Because a refused target no longer stops the campaign, a campaign dials every remaining target of the outdial. Check the outdial before you start the campaign: each dial is chargeable.
+   Because a refused target no longer stops the campaign, a campaign dials every remaining target of the outdial. Check the outdial before you start the campaign: your carrier charges you for each call to a phone number.
 
 
 Calls Whose End Was Not Received

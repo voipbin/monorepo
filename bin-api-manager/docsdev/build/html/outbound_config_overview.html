@@ -716,7 +716,7 @@
 <li><dl class="simple">
 <dt><strong>403 Forbidden</strong>, reason <code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code>:</dt><dd><ul>
 <li><p><strong>Cause:</strong> The customer identity is not verified. Calls to phone numbers (<code class="docutils literal notranslate"><span class="pre">tel</span></code>) need a verified customer.</p></li>
-<li><p><strong>Fix:</strong> Complete the identity verification of the customer. A self-hosted installation prepares a verified customer.</p></li>
+<li><p><strong>Fix:</strong> PSTN calls are for a self-hosted installation. The installer prepares a verified customer; for a customer created later, the operator sets the status (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 </dd>
 </dl>
@@ -731,7 +731,7 @@
 <li><dl class="simple">
 <dt><strong>402 Payment Required</strong>, reason <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code>:</dt><dd><ul>
 <li><p><strong>Cause:</strong> The balance of the customer is not enough for the call.</p></li>
-<li><p><strong>Fix:</strong> voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></li>
+<li><p><strong>Fix:</strong> Virtual number calls and calls to extensions work again after the monthly token refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 </dd>
 </dl>

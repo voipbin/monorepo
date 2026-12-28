@@ -10,7 +10,7 @@ Prerequisites
 +++++++++++++
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`. If you use an accesskey, replace ``token=`` with ``accesskey=`` in every URL.
-* An active account: the email address is verified, and the account has tokens or credit left. A call to an extension is free, but the account needs a balance to start one. Check it via ``GET /billing_account``.
+* An active account: the email address is verified, and the account has tokens left. A call to an extension uses no tokens, but the account needs tokens left to start one. Check it via ``GET /billing_account``.
 * A registered SIP extension and softphone. See :ref:`Extension & Softphone Setup <quickstart-extension>`. The examples call the extension ``quickstart1``.
 * A source phone number in E.164 format (e.g., ``+15551234567``). Any number of your account works because the destination is an extension, so a free virtual number (``+899`` prefix) is enough. List your numbers via ``GET /numbers``, or create a virtual number (see :ref:`Number tutorial <number-tutorial>`).
 * Your customer ID (UUID). Obtained from ``GET https://api.voipbin.net/v1.0/customer`` or from your admin console profile.
@@ -336,7 +336,7 @@ Troubleshooting
     * **Fix:** Verify that the softphone shows "Registered" and that ``target_name`` is the extension's ``extension`` field. See :ref:`Extension & Softphone Setup <quickstart-extension>`.
 
 * **Call created but the softphone does not ring:**
-    * **Cause:** The softphone went offline after it registered, or the account has no tokens and no credit left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``).
+    * **Cause:** The softphone went offline after it registered, or the account has no tokens left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``).
     * **Fix:** Verify that the softphone shows "Registered". If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email.
 
 * **Transcripts show only "out" direction, no "in":**

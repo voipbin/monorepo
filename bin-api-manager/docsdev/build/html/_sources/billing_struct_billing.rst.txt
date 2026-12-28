@@ -46,11 +46,11 @@ Billing
 * ``usage_duration`` (integer): The usage duration in seconds (for time-based billing such as calls).
 * ``billable_units`` (integer): The number of billable units consumed.
 * ``rate_token_per_unit`` (integer): The token rate charged per billing unit.
-* ``rate_credit_per_unit`` (integer): The credit rate charged per billing unit.
-* ``amount_token`` (integer): The total token amount charged for this billing event.
-* ``amount_credit`` (integer): The total credit amount charged for this billing event.
-* ``balance_token_snapshot`` (integer): The account's token balance at the time of this billing event.
-* ``balance_credit_snapshot`` (integer): The account's credit balance at the time of this billing event.
+* ``rate_credit_per_unit`` (integer): The credit rate per billing unit, in micros.
+* ``amount_token`` (integer): The token change of this billing event. Negative for usage, positive for the monthly refill.
+* ``amount_credit`` (integer): The credit change of this billing event, in micros.
+* ``balance_token_snapshot`` (integer): The token balance after this billing event.
+* ``balance_credit_snapshot`` (integer): The credit balance after this billing event, in micros.
 * ``idempotency_key`` (UUID): A unique key ensuring this billing event is not duplicated.
 * ``tm_billing_start`` (string, ISO 8601): Timestamp when the billable activity started.
 * ``tm_billing_end`` (string, ISO 8601): Timestamp when the billable activity ended.
@@ -73,7 +73,7 @@ All possible values for the ``transaction_type`` field:
 Type         Description
 ============ ===========
 usage        A charge for resource usage (calls, SMS, numbers, etc.)
-top_up       A credit top-up to the billing account
+top_up       The monthly token refill
 adjustment   A manual balance adjustment
 refund       A refund for a previous charge
 ============ ===========
@@ -109,17 +109,17 @@ call_extension            A call to an extension
 sms                       An SMS message
 mms                       An MMS message (a message with media attachments)
 email                     An email message
-number                    A phone number purchase
-number_renew              A phone number renewal
+number                    A normal phone number
+number_renew              The renewal of a normal phone number
 speaking                  A speaking session
 recording                 A recording session
-credit_free_tier          A free-tier credit allocation
-monthly_allowance         A monthly credit allowance
-credit_adjustment         A manual credit balance adjustment
+credit_free_tier          A balance adjustment
+monthly_allowance         The monthly token refill
+credit_adjustment         A manual balance adjustment
 token_adjustment          A manual token balance adjustment
-paddle_credit_purchase    A credit purchase via Paddle payment
-paddle_subscription       A Paddle subscription charge
-paddle_refund             A Paddle payment refund
+paddle_credit_purchase    A payment record
+paddle_subscription       A payment record
+paddle_refund             A refund record
 ========================= ===========
 
 .. _billing-struct-billing-cost-type:
@@ -140,8 +140,8 @@ call_direct_ext        Direct extension call
 sms                    SMS message
 mms                    MMS message (a message with media attachments)
 email                  Email message
-number                 Phone number purchase
-number_renew           Phone number renewal
+number                 Normal phone number
+number_renew           Renewal of a normal phone number
 tts                    Text-to-speech usage
 recording              Recording storage/processing
 ====================== ===========
@@ -155,23 +155,23 @@ Example
         "id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "account_id": "b2c3d4e5-f6a7-8901-bcde-f12345678901",
-        "transaction_type": "usage",
-        "status": "finished",
-        "reference_type": "call",
+        "transaction_type": "top_up",
+        "status": "end",
+        "reference_type": "monthly_allowance",
         "reference_id": "c3d4e5f6-a7b8-9012-cdef-123456789012",
-        "cost_type": "call_pstn_outgoing",
-        "usage_duration": 120,
-        "billable_units": 2,
+        "cost_type": "",
+        "usage_duration": 0,
+        "billable_units": 0,
         "rate_token_per_unit": 0,
-        "rate_credit_per_unit": 200,
-        "amount_token": 0,
-        "amount_credit": 400,
-        "balance_token_snapshot": 10000,
-        "balance_credit_snapshot": 9600,
+        "rate_credit_per_unit": 0,
+        "amount_token": 100,
+        "amount_credit": 0,
+        "balance_token_snapshot": 100,
+        "balance_credit_snapshot": 0,
         "idempotency_key": "d4e5f6a7-b8c9-0123-defa-234567890123",
-        "tm_billing_start": "2024-03-01T10:00:00.000000Z",
-        "tm_billing_end": "2024-03-01T10:02:00.000000Z",
-        "tm_create": "2024-03-01T10:02:01.000000Z",
-        "tm_update": "2024-03-01T10:02:01.000000Z",
+        "tm_billing_start": "2024-03-01T00:00:00Z",
+        "tm_billing_end": "2024-03-01T00:00:00Z",
+        "tm_create": "2024-03-01T00:00:00Z",
+        "tm_update": null,
         "tm_delete": null
     }

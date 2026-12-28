@@ -44,14 +44,14 @@ Troubleshooting
 
 * **403 Forbidden**, reason ``IDENTITY_VERIFICATION_REQUIRED``:
     * **Cause:** The customer identity is not verified. Calls to phone numbers (``tel``) need a verified customer.
-    * **Fix:** Complete the identity verification of the customer. A self-hosted installation prepares a verified customer.
+    * **Fix:** PSTN calls are for a self-hosted installation. The installer prepares a verified customer; for a customer created later, the operator sets the status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **403 Forbidden**, reason ``CUSTOMER_NOT_ACTIVE``:
     * **Cause:** The customer account is not active.
 
 * **402 Payment Required**, reason ``INSUFFICIENT_BALANCE``:
     * **Cause:** The balance of the customer is not enough for the call.
-    * **Fix:** voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+    * **Fix:** Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **409 Conflict**, reason ``NO_ROUTE_AVAILABLE``:
     * **Cause:** No provider route exists for the destination country, neither for the customer nor as a system default.

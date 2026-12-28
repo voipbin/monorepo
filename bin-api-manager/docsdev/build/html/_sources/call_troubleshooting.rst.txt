@@ -102,11 +102,10 @@ Call Never Connects
     - status: "active"
 
     Fix:
-    Use a normal, active number you already own. Virtual numbers
+    Use a normal, active number of your own. Virtual numbers
     cannot be used as the source for outgoing PSTN calls.
-    voipbin Cloud does not sell normal numbers at the moment. On a
-    self-hosted installation, register a number you have at your
-    carrier:
+    On a self-hosted installation, register a number you have at
+    your carrier:
     docker exec voipbin-number-mgr /app/bin/number-control number register \
       --customer-id <customer-id> --number <number in E.164>
     or buy one via POST /numbers when a number provider is configured.
@@ -129,15 +128,16 @@ Call Never Connects
 
     Diagnostic:
     GET /billing_account
-    Check balance_credit (PSTN calls) and balance_token (virtual
-    number calls).
+    Check balance_token.
 
     Fix:
-    Tokens are refilled every month (tm_next_topup). voipbin Cloud
-    does not sell credit at the moment. On a self-hosted
-    installation, the operator can add balance or change the plan.
+    Virtual number calls and calls to extensions work again after
+    the monthly token refill (tm_next_topup). PSTN calls do not use
+    tokens: run VoIPBin on your own server for them. On a
+    self-hosted installation, the operator changes the plan of the
+    customer.
 
-See :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without credit.
+See :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`.
 
 **Cause 4: Carrier Rejection**
 
@@ -218,8 +218,7 @@ Source Number / Caller ID Issues
     Verify the source number appears with status: "active".
 
     Fix:
-    Use a number you already own. voipbin Cloud does not sell
-    normal numbers at the moment. On a self-hosted installation,
+    Use a number of your own. On a self-hosted installation,
     register the number of your carrier (see Cause 2 of the
     previous section).
 

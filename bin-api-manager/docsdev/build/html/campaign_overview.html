@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> High – Campaigns coordinate multiple resources (outdials, outplans, queues) and run your <code class="docutils literal notranslate"><span class="pre">actions</span></code>. Set up the outdial and the outplan, and a queue if agents take the calls, before you start a campaign.</p></li>
-<li><p><strong>Cost:</strong> Chargeable. Running a campaign makes outbound calls/messages, each of which incurs per-minute or per-message charges.</p></li>
+<li><p><strong>Cost:</strong> Running a campaign makes real calls and messages. Your carrier and your messaging provider charge you for each of them.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/campaigns</span></code> creates the campaign in <code class="docutils literal notranslate"><span class="pre">stop</span></code> status. Set <code class="docutils literal notranslate"><span class="pre">status</span></code> to <code class="docutils literal notranslate"><span class="pre">run</span></code> via <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/campaigns/{id}/status</span></code> to start dialing. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/campaigns/{id}</span></code> to monitor campaign state and progress.</p></li>
 </ul>
 </div>
@@ -874,7 +874,7 @@ and set the status to <code class="docutils literal notranslate"><span class="pr
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Because a refused target no longer stops the campaign, a campaign dials every remaining target of the outdial. Check the outdial before you start the campaign: each dial is chargeable.</p>
+<p>Because a refused target no longer stops the campaign, a campaign dials every remaining target of the outdial. Check the outdial before you start the campaign: your carrier charges you for each call to a phone number.</p>
 </div>
 </section>
 <section id="calls-whose-end-was-not-received">

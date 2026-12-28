@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable (STT per minute of audio transcribed + TTS per character synthesized)
+   * **Cost:** Text-to-speech sessions use 3 tokens per minute. Transcription uses no tokens. On a self-hosted installation, your STT and TTS providers charge you for their usage.
    * **Async:** Yes. Both ``POST https://api.voipbin.net/v1.0/speakings`` and ``POST https://api.voipbin.net/v1.0/transcribes`` return immediately. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription.
 
 VoIPBin enables you to build fully custom AI voice agents by combining two independent APIs:

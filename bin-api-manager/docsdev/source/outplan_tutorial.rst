@@ -9,7 +9,7 @@ Prerequisites
 Before working with outplans, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* A source phone number in E.164 format (e.g., ``+15559876543``) to use as the caller ID. For calls to phone numbers, use a normal number you own (``GET /numbers``). voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A source phone number in E.164 format (e.g., ``+15559876543``) to use as the caller ID. For calls to phone numbers, use a normal number you own (``GET /numbers``). To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 .. note:: **AI Implementation Hint**
 

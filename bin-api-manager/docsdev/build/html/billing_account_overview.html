@@ -671,382 +671,183 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Context</strong></p>
 <ul class="simple">
-<li><p><strong>Complexity:</strong> Medium</p></li>
-<li><p><strong>Cost:</strong> Free (reading billing data incurs no charges; adding balance is an admin-only operation)</p></li>
-<li><p><strong>Async:</strong> No. All billing account operations are synchronous and return immediately. Balance changes from service usage (calls, SMS) happen asynchronously as services are consumed.</p></li>
+<li><p><strong>Complexity:</strong> Low</p></li>
+<li><p><strong>Cost:</strong> Free (reading billing data incurs no charges)</p></li>
+<li><p><strong>Async:</strong> No. All billing account operations are synchronous and return immediately. The token balance changes asynchronously as services are used.</p></li>
 </ul>
 </div>
-<p>VoIPBin’s Billing Account API provides balance management, token tracking, and usage monitoring for your account. The billing system uses a State+Ledger architecture where the <strong>account</strong> holds the live state (current balance and tokens) and the <strong>billings</strong> table records every transaction as an immutable ledger entry with signed deltas and post-transaction snapshots.</p>
+<p>The Billing Account API shows the plan of your account, its token balance, and the billing ledger. The <strong>account</strong> holds the current balance. The <strong>billings</strong> are ledger entries: each one records a change of the balance and the balance after it.</p>
 <p>With the Billing Account API you can:</p>
 <ul class="simple">
-<li><p>Check current credit balance and token balance</p></li>
-<li><p>View billing history as a ledger of transactions</p></li>
-<li><p>Add balance to an account (platform admin only)</p></li>
-<li><p>View rate information for different service types</p></li>
-<li><p>Monitor usage and charges</p></li>
-<li><p>Track all transactions via the immutable billing ledger</p></li>
+<li><p>Check the plan and the token balance</p></li>
+<li><p>See when the tokens are refilled next</p></li>
+<li><p>View the billing history as a ledger of transactions</p></li>
 </ul>
 <section id="availability-on-voipbin-cloud">
 <span id="billing-account-cloud-availability"></span><h2>Availability on voipbin Cloud<a class="headerlink" href="#availability-on-voipbin-cloud" title="Link to this heading">¶</a></h2>
-<p>voipbin Cloud is the hosted service at <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code>. At the moment it does not sell credit or normal (real) phone numbers, and it takes no new requests for the Unlimited plan or any other paid plan. To use real phone calls, SMS, MMS or email now, run VoIPBin on your own server with your own carrier and providers (see <a class="reference internal" href="self_hosting.html#self-hosting-main"><span class="std std-ref">Installation</span></a>). The API is the same. For questions about an existing Cloud account, write to <a class="reference external" href="mailto:support&#37;&#52;&#48;voipbin&#46;net">support<span>&#64;</span>voipbin<span>&#46;</span>net</a>.</p>
+<p>voipbin Cloud is the hosted service at <code class="docutils literal notranslate"><span class="pre">api.voipbin.net</span></code>, for trying VoIPBin. It comes with the Free plan. To use PSTN calls, SMS, MMS, email or normal (real) phone numbers, run VoIPBin on your own server with your own carrier and providers (see <a class="reference internal" href="self_hosting.html#self-hosting-main"><span class="std std-ref">Installation</span></a>). The API is the same. For questions about an existing Cloud account, write to <a class="reference external" href="mailto:support&#37;&#52;&#48;voipbin&#46;net">support<span>&#64;</span>voipbin<span>&#46;</span>net</a>.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
-<tr class="row-odd"><th class="head"><p>Account</p></th>
-<th class="head"><p>What works</p></th>
+<tr class="row-odd"><th class="head"><p>Where</p></th>
+<th class="head"><p>What you get</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>New account on voipbin Cloud</p></td>
-<td><p>The Free plan: 100 tokens every month for virtual number calls, TTS and recording, and up to 5 free virtual numbers (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix). Calls to extensions and SIP addresses are free, but the account needs tokens or credit left to start one. PSTN calls, SMS, MMS, email and normal numbers need credit or the Unlimited plan, so a new account cannot use them.</p></td>
-</tr>
-<tr class="row-odd"><td><p>voipbin Cloud account that already has credit</p></td>
-<td><p>Outgoing PSTN calls, SMS, MMS and email keep working until the credit is used up, when the identity of the customer is verified. Calls, SMS and MMS also need a normal number you already own. The rates on this page apply, also to incoming PSTN calls. A normal number is renewed from the credit; when the credit is too low at the renewal, the number is released.</p></td>
-</tr>
-<tr class="row-even"><td><p>voipbin Cloud account that is already on the Unlimited plan</p></td>
-<td><p>The same services keep working without credit, when the identity of the customer is verified. Normal numbers you already own are not released for low credit.</p></td>
+<tr class="row-even"><td><p>voipbin Cloud</p></td>
+<td><p>The Free plan: 100 tokens every month for virtual number calls, text-to-speech and recording, and up to 5 free virtual numbers (<code class="docutils literal notranslate"><span class="pre">+899</span></code> prefix). Calls to extensions and SIP addresses use no tokens, but the account needs tokens left to start one.</p></td>
 </tr>
 <tr class="row-odd"><td><p>Self-hosted installation</p></td>
-<td><p>The installer puts the customer it creates on the Unlimited plan, so there is no credit to buy. A customer you create later starts on the Free plan and its identity is not verified. The operator can change its plan on the server: <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">voipbin-billing-mgr</span> <span class="pre">/app/bin/billing-control</span> <span class="pre">account</span> <span class="pre">update-plan-type</span> <span class="pre">--id</span> <span class="pre">&lt;billing-account-id&gt;</span> <span class="pre">--plan-type</span> <span class="pre">unlimited</span></code>. For PSTN calls, SMS, MMS and email, the identity must be verified too: <code class="docutils literal notranslate"><span class="pre">docker</span> <span class="pre">exec</span> <span class="pre">voipbin-customer-mgr</span> <span class="pre">/app/bin/customer-control</span> <span class="pre">customer</span> <span class="pre">set-identity-verification</span> <span class="pre">--id</span> <span class="pre">&lt;customer-id&gt;</span> <span class="pre">--status</span> <span class="pre">verified</span></code>.</p></td>
+<td><p>No license fee and no charge by VoIPBin. PSTN calls, SMS, MMS and email go through the carrier and the providers that you connect, and they charge you directly.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p><strong>Customers of a self-hosted installation</strong></p>
+<p>The guided install (<code class="docutils literal notranslate"><span class="pre">sudo</span> <span class="pre">./voipbin</span> <span class="pre">install</span></code>) does the three steps below for its first customer. A customer that you create later through the API or the signup starts on the Free plan, its identity is not verified, and it cannot call or message phone numbers yet. PSTN calls, SMS and MMS need the three steps below. Email, and ordering a normal number with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code>, need steps 1 and 2. Registering a number that you already have at your carrier needs neither.</p>
+<ol class="arabic">
+<li><p>Plan. Removes the limits of the customer, and is needed for SMS, MMS, email and ordering normal numbers. <code class="docutils literal notranslate"><span class="pre">&lt;billing-account-id&gt;</span></code> is the <code class="docutils literal notranslate"><span class="pre">billing_account_id</span></code> of the customer.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">exec</span> <span class="n">voipbin</span><span class="o">-</span><span class="n">billing</span><span class="o">-</span><span class="n">mgr</span> <span class="o">/</span><span class="n">app</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">billing</span><span class="o">-</span><span class="n">control</span> <span class="n">account</span> <span class="n">update</span><span class="o">-</span><span class="n">plan</span><span class="o">-</span><span class="nb">type</span> <span class="o">--</span><span class="nb">id</span> <span class="o">&lt;</span><span class="n">billing</span><span class="o">-</span><span class="n">account</span><span class="o">-</span><span class="nb">id</span><span class="o">&gt;</span> <span class="o">--</span><span class="n">plan</span><span class="o">-</span><span class="nb">type</span> <span class="n">unlimited</span>
+</pre></div>
+</div>
+</li>
+<li><p>Identity. Needed for outgoing PSTN calls, SMS, MMS, email and ordering normal numbers.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">docker</span> <span class="n">exec</span> <span class="n">voipbin</span><span class="o">-</span><span class="n">customer</span><span class="o">-</span><span class="n">mgr</span> <span class="o">/</span><span class="n">app</span><span class="o">/</span><span class="nb">bin</span><span class="o">/</span><span class="n">customer</span><span class="o">-</span><span class="n">control</span> <span class="n">customer</span> <span class="nb">set</span><span class="o">-</span><span class="n">identity</span><span class="o">-</span><span class="n">verification</span> <span class="o">--</span><span class="nb">id</span> <span class="o">&lt;</span><span class="n">customer</span><span class="o">-</span><span class="nb">id</span><span class="o">&gt;</span> <span class="o">--</span><span class="n">status</span> <span class="n">verified</span>
+</pre></div>
+</div>
+</li>
+<li><p>Allowed countries. Set <code class="docutils literal notranslate"><span class="pre">destination_whitelist</span></code> in the outbound config of the customer (see <a class="reference internal" href="outbound_config_overview.html#outbound-config-overview"><span class="std std-ref">OutboundConfig Overview</span></a>). Without it, every PSTN call, SMS and MMS is refused. An admin of the customer sets it with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_config</span></code>, and a project super admin with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/outbound_configs/{id}</span></code>.</p></li>
+</ol>
+<p>Emails are always sent from <code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>. This address, and the Mailgun domain, cannot be changed on a self-hosted installation, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.</p>
 </section>
 <section id="how-billing-works">
 <h2>How Billing Works<a class="headerlink" href="#how-billing-works" title="Link to this heading">¶</a></h2>
-<p>VoIPBin uses a hybrid billing model with two cost mechanisms: <strong>token balance</strong> and <strong>credit balance</strong>.</p>
-<p>Each plan tier includes a monthly allocation of tokens that cover certain service types (virtual number calls, TTS, and recording). When tokens are exhausted, usage overflows to the credit balance. PSTN calls, SMS, MMS, email, and number purchases are always charged to the credit balance.</p>
-<p>All monetary values are stored as <strong>int64 micros</strong> (1 USD = 1,000,000 micros) to prevent floating-point rounding errors.</p>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> field is in micros (int64), not dollars. To convert: divide by 1,000,000 for USD (e.g., <code class="docutils literal notranslate"><span class="pre">69772630</span></code> micros = $69.77). When displaying balance to users, always convert from micros to the currency unit. When estimating costs, multiply the rate in micros by the number of billable units.</p>
-</div>
-<p><strong>Billing Architecture</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+-----------------------------------------------------------------------+
-|                     State + Ledger Architecture                       |
-+-----------------------------------------------------------------------+
-
-+-------------------+     +-------------------+
-|  Account (State)  |     |  Billings (Ledger)|
-|  balance_token    |     |  Immutable entries |
-|  balance_credit   |     |  with deltas and   |
-+--------+----------+     |  snapshots         |
-         |                +--------+----------+
-         |                         |
-         | live state              | transaction history
-         v                         v
-+--------+----------+     +--------+----------+
-|                   |     |                   |
-v                   v     v                   v
-+----------+  +----------+  +----------+  +----------+  +----------+  +----------+  +----------+
-| VN Calls |  |   TTS    |  |Recording |  |PSTN Calls|  |   SMS    |  |  Email   |  | Numbers  |
-| 1 tok/min|  | 3 tok/min|  | 3 tok/min|  | per min  |  | per msg  |  | per msg  |  | per num  |
-+----------+  +----------+  +----------+  +----------+  +----------+  +----------+  +----------+
-     |             |             |             |             |              |             |
-     | token first | token first | token first |             |              |             |
-     | then credit | then credit | then credit | credit only | credit only  | credit only | credit only
-     v             v             v             v             v              v             v
-+---------+   +---------+   +---------+   +---------+   +---------+   +---------+   +---------+
-| $0.001  |   |  $0.03  |   |  $0.03  |   |  $0.01  |   |  $0.01  |   |  $0.01  |   |  $5.00  |
-| /minute |   | /minute |   | /minute |   | /minute |   | /message|   | /message|   | /number |
-+---------+   +---------+   +---------+   +---------+   +---------+   +---------+   +---------+
-</pre></div>
-</div>
-<p><strong>Key Components</strong></p>
-<ul class="simple">
-<li><p><strong>Account State</strong>: The <code class="docutils literal notranslate"><span class="pre">billing_accounts</span></code> table holds the live <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> (int64 micros) and <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> (int64). This is the single source of truth for current balances.</p></li>
-<li><p><strong>Billing Ledger</strong>: The <code class="docutils literal notranslate"><span class="pre">billing_billings</span></code> table records every transaction as an immutable entry with signed deltas (<code class="docutils literal notranslate"><span class="pre">amount_token</span></code>, <code class="docutils literal notranslate"><span class="pre">amount_credit</span></code>) and post-transaction snapshots (<code class="docutils literal notranslate"><span class="pre">balance_token_snapshot</span></code>, <code class="docutils literal notranslate"><span class="pre">balance_credit_snapshot</span></code>).</p></li>
-<li><p><strong>Monthly Token Top-Up</strong>: Tokens are replenished monthly via a cron-driven top-up process. The top-up is recorded as a <code class="docutils literal notranslate"><span class="pre">top_up</span></code> transaction in the ledger.</p></li>
-<li><p><strong>Token-Eligible Services</strong>: VN calls (1 token/minute), TTS (3 tokens/minute), and recording (3 tokens/minute) consume tokens first, then overflow to credits.</p></li>
-<li><p><strong>Credit-Only Services</strong>: PSTN calls, SMS, email, and number purchases always use credits directly.</p></li>
-<li><p><strong>Free Services</strong>: Extension-to-extension calls and direct extension calls incur no charges.</p></li>
-</ul>
-<p><strong>Token Top-Up Process</strong></p>
-<p>Token replenishment happens via an automated monthly cron process:</p>
+<p>The plan gives the account a number of tokens every month. Virtual number calls, text-to-speech and recording use tokens. Calls to extensions and SIP addresses use none.</p>
+<p>When the tokens are used up, new calls and recordings can be refused until the next refill. The <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> field of the account shows when that is.</p>
+<p><strong>Token Refill</strong></p>
 <ol class="arabic simple">
-<li><p><strong>Selection</strong>: The system selects accounts where <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span> <span class="pre">&lt;=</span> <span class="pre">NOW()</span></code>.</p></li>
-<li><p><strong>State Update</strong>: The account’s <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> is set to the plan’s allocation. <code class="docutils literal notranslate"><span class="pre">tm_last_topup</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> are updated.</p></li>
-<li><p><strong>Ledger Entry</strong>: A billing record is inserted with <code class="docutils literal notranslate"><span class="pre">transaction_type:</span> <span class="pre">top_up</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_type:</span> <span class="pre">monthly_allowance</span></code>, recording the positive token delta and the resulting balance snapshot.</p></li>
+<li><p>On the first day of each month (UTC), <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> is set to the monthly tokens of the plan. Unused tokens are not carried over.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">tm_last_topup</span></code> and <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> are updated.</p></li>
+<li><p>The ledger gets an entry with <code class="docutils literal notranslate"><span class="pre">transaction_type:</span> <span class="pre">top_up</span></code> and <code class="docutils literal notranslate"><span class="pre">reference_type:</span> <span class="pre">monthly_allowance</span></code>.</p></li>
 </ol>
-<p>The <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> field on the account indicates when the next top-up is scheduled.</p>
 </section>
 <section id="plan-tiers">
 <h2>Plan Tiers<a class="headerlink" href="#plan-tiers" title="Link to this heading">¶</a></h2>
-<p>Each billing account is assigned a plan tier that determines both resource creation limits and monthly token allocations. New accounts default to the <strong>free</strong> tier. voipbin Cloud takes no requests for another plan at the moment (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p>
-<p><strong>Monthly Token Allocations</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Plan</p></th>
-<th class="head"><p>Free</p></th>
-<th class="head"><p>Basic</p></th>
-<th class="head"><p>Professional</p></th>
-<th class="head"><p>Unlimited</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Tokens per month</p></td>
-<td><p>100</p></td>
-<td><p>1,000</p></td>
-<td><p>10,000</p></td>
-<td><p>unlimited</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p>Tokens are replenished at the scheduled top-up date. The current token balance is available in the <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> field of the account.</p>
-<p><strong>Resource Limits</strong></p>
+<p>The plan sets the monthly tokens and how many resources the account can create. New accounts start on the <strong>free</strong> plan.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Resource</p></th>
 <th class="head"><p>Free</p></th>
-<th class="head"><p>Basic</p></th>
-<th class="head"><p>Professional</p></th>
-<th class="head"><p>Unlimited</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Extensions</p></td>
-<td><p>5</p></td>
-<td><p>50</p></td>
-<td><p>500</p></td>
-<td><p>unlimited</p></td>
-</tr>
-<tr class="row-odd"><td><p>Agents</p></td>
-<td><p>5</p></td>
-<td><p>50</p></td>
-<td><p>500</p></td>
-<td><p>unlimited</p></td>
-</tr>
-<tr class="row-even"><td><p>Queues</p></td>
-<td><p>2</p></td>
-<td><p>10</p></td>
+<tr class="row-even"><td><p>Tokens per month</p></td>
 <td><p>100</p></td>
-<td><p>unlimited</p></td>
 </tr>
-<tr class="row-odd"><td><p>Conferences</p></td>
+<tr class="row-odd"><td><p>Extensions</p></td>
+<td><p>5</p></td>
+</tr>
+<tr class="row-even"><td><p>Agents</p></td>
+<td><p>5</p></td>
+</tr>
+<tr class="row-odd"><td><p>Queues</p></td>
 <td><p>2</p></td>
-<td><p>10</p></td>
-<td><p>100</p></td>
-<td><p>unlimited</p></td>
 </tr>
-<tr class="row-even"><td><p>Trunks</p></td>
+<tr class="row-even"><td><p>Conferences</p></td>
+<td><p>2</p></td>
+</tr>
+<tr class="row-odd"><td><p>Trunks</p></td>
 <td><p>1</p></td>
-<td><p>5</p></td>
-<td><p>50</p></td>
-<td><p>unlimited</p></td>
 </tr>
-<tr class="row-odd"><td><p>Virtual Numbers</p></td>
+<tr class="row-even"><td><p>Virtual Numbers</p></td>
 <td><p>5</p></td>
-<td><p>50</p></td>
-<td><p>500</p></td>
-<td><p>unlimited</p></td>
 </tr>
 </tbody>
 </table>
 </div>
 <ul class="simple">
-<li><p>When a resource limit is reached, further creation of that resource type is denied.</p></li>
-<li><p>Only platform admins can change a customer’s plan tier.</p></li>
-<li><p>The current plan tier is returned in the <code class="docutils literal notranslate"><span class="pre">plan_type</span></code> field of the billing account.</p></li>
+<li><p>When a limit is reached, further creation of that resource type is denied.</p></li>
+<li><p>The plan is returned in the <code class="docutils literal notranslate"><span class="pre">plan_type</span></code> field of the billing account.</p></li>
+<li><p>On a self-hosted installation, the operator can remove the limits of a customer (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 </section>
 <section id="rate-structure">
 <span id="billing-account-rate-structure"></span><h2>Rate Structure<a class="headerlink" href="#rate-structure" title="Link to this heading">¶</a></h2>
-<p>VoIPBin uses per-minute billing for calls (rounded up to the next whole minute) and per-unit billing for other services.</p>
-<p><strong>Token Rates</strong></p>
+<p>Tokens are counted per minute, rounded up to the next whole minute.</p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
 <tr class="row-odd"><th class="head"><p>Service</p></th>
-<th class="head"><p>Token Cost</p></th>
+<th class="head"><p>Tokens</p></th>
 <th class="head"><p>Unit</p></th>
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>VN Calls</p></td>
+<tr class="row-even"><td><p>Virtual number calls</p></td>
 <td><p>1 token</p></td>
-<td><p>Per minute (ceiling-rounded)</p></td>
+<td><p>Per minute</p></td>
 </tr>
-<tr class="row-odd"><td><p>TTS (Text-to-Speech)</p></td>
+<tr class="row-odd"><td><p>Text-to-speech (Speaking sessions)</p></td>
 <td><p>3 tokens</p></td>
-<td><p>Per minute (ceiling-rounded)</p></td>
+<td><p>Per minute</p></td>
 </tr>
 <tr class="row-even"><td><p>Recording</p></td>
 <td><p>3 tokens</p></td>
-<td><p>Per minute (ceiling-rounded)</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Credit Rates (Overflow and Credit-Only)</strong></p>
-<p>All credit rates are stored internally as int64 micros.</p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Service</p></th>
-<th class="head"><p>Rate (USD)</p></th>
-<th class="head"><p>Rate (micros)</p></th>
-<th class="head"><p>Unit</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>VN Calls (overflow)</p></td>
-<td><p>$0.001</p></td>
-<td><p>1,000</p></td>
 <td><p>Per minute</p></td>
 </tr>
-<tr class="row-odd"><td><p>PSTN Outgoing Calls</p></td>
-<td><p>$0.01</p></td>
-<td><p>10,000</p></td>
-<td><p>Per minute</p></td>
-</tr>
-<tr class="row-even"><td><p>PSTN Incoming Calls</p></td>
-<td><p>$0.01</p></td>
-<td><p>10,000</p></td>
-<td><p>Per minute</p></td>
-</tr>
-<tr class="row-odd"><td><p>SMS</p></td>
-<td><p>$0.01</p></td>
-<td><p>10,000</p></td>
-<td><p>Per message</p></td>
-</tr>
-<tr class="row-even"><td><p>MMS (media, or a text of more than one segment)</p></td>
-<td><p>$0.03</p></td>
-<td><p>30,000</p></td>
-<td><p>Per message and recipient, whatever the number of segments</p></td>
-</tr>
-<tr class="row-odd"><td><p>Email</p></td>
-<td><p>$0.01</p></td>
-<td><p>10,000</p></td>
-<td><p>Per message</p></td>
-</tr>
-<tr class="row-even"><td><p>Number Purchase</p></td>
-<td><p>$5.00</p></td>
-<td><p>5,000,000</p></td>
-<td><p>Per number (not sold on voipbin Cloud at the moment)</p></td>
-</tr>
-<tr class="row-odd"><td><p>Number Renewal</p></td>
-<td><p>$5.00</p></td>
-<td><p>5,000,000</p></td>
-<td><p>Per number</p></td>
-</tr>
-<tr class="row-even"><td><p>TTS (overflow)</p></td>
-<td><p>$0.03</p></td>
-<td><p>30,000</p></td>
-<td><p>Per minute</p></td>
-</tr>
-<tr class="row-odd"><td><p>Recording (overflow)</p></td>
-<td><p>$0.03</p></td>
-<td><p>30,000</p></td>
-<td><p>Per minute</p></td>
-</tr>
-<tr class="row-even"><td><p>Extension Calls</p></td>
+<tr class="row-odd"><td><p>Calls to extensions and SIP addresses</p></td>
 <td><p>Free</p></td>
-<td><p>0</p></td>
 <td><p>No charge</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p><strong>How Token Consumption Works</strong></p>
-<p>When a token-eligible service is used (VN call, TTS, or recording):</p>
-<ol class="arabic simple">
-<li><p>The system checks the account’s <code class="docutils literal notranslate"><span class="pre">balance_token</span></code>.</p></li>
-<li><p>If tokens are available, they are consumed first.</p></li>
-<li><p>If tokens are partially available, the available tokens are consumed and the remainder overflows to credits.</p></li>
-<li><p>If no tokens remain, the full cost is charged to credits.</p></li>
-</ol>
-<p>Each transaction is recorded in the billing ledger with the token and credit amounts as signed deltas.</p>
-<p><strong>Rate Calculation Examples</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">VN</span> <span class="n">Call</span> <span class="p">(</span><span class="mi">2</span> <span class="n">minutes</span> <span class="mi">15</span> <span class="n">seconds</span><span class="p">)</span> <span class="k">with</span> <span class="n">tokens</span> <span class="n">available</span><span class="p">:</span>
+<p>PSTN calls, SMS, MMS and email do not use tokens. On a self-hosted installation, your carrier and your providers charge you for them at their own prices.</p>
+<p><strong>Examples</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Virtual</span> <span class="n">number</span> <span class="n">call</span><span class="p">,</span> <span class="mi">2</span> <span class="n">minutes</span> <span class="mi">15</span> <span class="n">seconds</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Duration</span><span class="p">:</span> <span class="mi">2</span> <span class="nb">min</span> <span class="mi">15</span> <span class="n">sec</span> <span class="o">-&gt;</span> <span class="mi">3</span> <span class="n">minutes</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">ceiling</span><span class="o">-</span><span class="n">rounded</span> <span class="n">to</span> <span class="nb">next</span> <span class="n">whole</span> <span class="n">minute</span><span class="p">)</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Token</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">3</span> <span class="n">x</span> <span class="mi">1</span> <span class="o">=</span> <span class="mi">3</span> <span class="n">tokens</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">Credit</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">0</span> <span class="n">micros</span> <span class="p">(</span><span class="n">covered</span> <span class="n">by</span> <span class="n">tokens</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="o">-</span><span class="mi">3</span>                          <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_credit</span><span class="p">:</span> <span class="mi">0</span>                          <span class="o">|</span>
+<span class="o">|</span> <span class="mi">2</span> <span class="nb">min</span> <span class="mi">15</span> <span class="n">sec</span> <span class="o">-&gt;</span> <span class="mi">3</span> <span class="n">minutes</span> <span class="p">(</span><span class="n">rounded</span> <span class="n">up</span><span class="p">)</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Tokens</span><span class="p">:</span> <span class="mi">3</span> <span class="n">x</span> <span class="mi">1</span> <span class="o">=</span> <span class="mi">3</span>                          <span class="o">|</span>
+<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span> <span class="n">amount_token</span><span class="p">:</span> <span class="o">-</span><span class="mi">3</span>             <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 
-<span class="n">VN</span> <span class="n">Call</span> <span class="p">(</span><span class="mi">5</span> <span class="n">minutes</span><span class="p">)</span> <span class="k">with</span> <span class="n">NO</span> <span class="n">tokens</span> <span class="n">remaining</span><span class="p">:</span>
+<span class="n">Text</span><span class="o">-</span><span class="n">to</span><span class="o">-</span><span class="n">speech</span><span class="p">,</span> <span class="mi">1</span> <span class="n">minute</span> <span class="mi">15</span> <span class="n">seconds</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Duration</span><span class="p">:</span> <span class="mi">5</span> <span class="n">minutes</span>                         <span class="o">|</span>
-<span class="o">|</span> <span class="n">Token</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">0</span> <span class="p">(</span><span class="n">exhausted</span><span class="p">)</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Credit</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">5</span> <span class="n">x</span> <span class="mi">1</span><span class="p">,</span><span class="mi">000</span> <span class="o">=</span> <span class="mi">5</span><span class="p">,</span><span class="mi">000</span> <span class="n">micros</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="mi">0</span>                           <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_credit</span><span class="p">:</span> <span class="o">-</span><span class="mi">5000</span>                      <span class="o">|</span>
+<span class="o">|</span> <span class="mi">1</span> <span class="nb">min</span> <span class="mi">15</span> <span class="n">sec</span> <span class="o">-&gt;</span> <span class="mi">2</span> <span class="n">minutes</span> <span class="p">(</span><span class="n">rounded</span> <span class="n">up</span><span class="p">)</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Tokens</span><span class="p">:</span> <span class="mi">2</span> <span class="n">x</span> <span class="mi">3</span> <span class="o">=</span> <span class="mi">6</span>                          <span class="o">|</span>
+<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span> <span class="n">amount_token</span><span class="p">:</span> <span class="o">-</span><span class="mi">6</span>             <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 
-<span class="n">PSTN</span> <span class="n">Outgoing</span> <span class="n">Call</span> <span class="p">(</span><span class="mi">2</span> <span class="n">minutes</span> <span class="mi">30</span> <span class="n">seconds</span><span class="p">):</span>
+<span class="n">Monthly</span> <span class="n">refill</span> <span class="p">(</span><span class="n">Free</span> <span class="n">plan</span><span class="p">):</span>
 <span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Duration</span><span class="p">:</span> <span class="mi">2</span> <span class="nb">min</span> <span class="mi">30</span> <span class="n">sec</span> <span class="o">-&gt;</span> <span class="mi">3</span> <span class="n">minutes</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">ceiling</span><span class="o">-</span><span class="n">rounded</span> <span class="n">to</span> <span class="nb">next</span> <span class="n">whole</span> <span class="n">minute</span><span class="p">)</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Credit</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">3</span> <span class="n">x</span> <span class="mi">10</span><span class="p">,</span><span class="mi">000</span> <span class="o">=</span> <span class="mi">30</span><span class="p">,</span><span class="mi">000</span> <span class="n">micros</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="mi">0</span>                           <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_credit</span><span class="p">:</span> <span class="o">-</span><span class="mi">30000</span>                     <span class="o">|</span>
-<span class="o">+--------------------------------------------+</span>
-
-<span class="n">TTS</span> <span class="n">Session</span> <span class="p">(</span><span class="mi">1</span> <span class="n">minute</span> <span class="mi">15</span> <span class="n">seconds</span><span class="p">)</span> <span class="k">with</span> <span class="n">tokens</span> <span class="n">available</span><span class="p">:</span>
-<span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Duration</span><span class="p">:</span> <span class="mi">1</span> <span class="nb">min</span> <span class="mi">15</span> <span class="n">sec</span> <span class="o">-&gt;</span> <span class="mi">2</span> <span class="n">minutes</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">ceiling</span><span class="o">-</span><span class="n">rounded</span> <span class="n">to</span> <span class="nb">next</span> <span class="n">whole</span> <span class="n">minute</span><span class="p">)</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Token</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">2</span> <span class="n">x</span> <span class="mi">3</span> <span class="o">=</span> <span class="mi">6</span> <span class="n">tokens</span>               <span class="o">|</span>
-<span class="o">|</span> <span class="n">Credit</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">0</span> <span class="n">micros</span> <span class="p">(</span><span class="n">covered</span> <span class="n">by</span> <span class="n">tokens</span><span class="p">)</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="o">-</span><span class="mi">6</span>                          <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_credit</span><span class="p">:</span> <span class="mi">0</span>                          <span class="o">|</span>
-<span class="o">+--------------------------------------------+</span>
-
-<span class="n">Recording</span> <span class="p">(</span><span class="mi">3</span> <span class="n">minutes</span> <span class="mi">45</span> <span class="n">seconds</span><span class="p">)</span> <span class="k">with</span> <span class="n">NO</span> <span class="n">tokens</span> <span class="n">remaining</span><span class="p">:</span>
-<span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Duration</span><span class="p">:</span> <span class="mi">3</span> <span class="nb">min</span> <span class="mi">45</span> <span class="n">sec</span> <span class="o">-&gt;</span> <span class="mi">4</span> <span class="n">minutes</span>        <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">ceiling</span><span class="o">-</span><span class="n">rounded</span> <span class="n">to</span> <span class="nb">next</span> <span class="n">whole</span> <span class="n">minute</span><span class="p">)</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Token</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">0</span> <span class="p">(</span><span class="n">exhausted</span><span class="p">)</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Credit</span> <span class="n">cost</span><span class="p">:</span> <span class="mi">4</span> <span class="n">x</span> <span class="mi">30</span><span class="p">,</span><span class="mi">000</span> <span class="o">=</span> <span class="mi">120</span><span class="p">,</span><span class="mi">000</span> <span class="n">micros</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="mi">0</span>                           <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_credit</span><span class="p">:</span> <span class="o">-</span><span class="mi">120000</span>                    <span class="o">|</span>
-<span class="o">+--------------------------------------------+</span>
-
-<span class="n">Monthly</span> <span class="n">Token</span> <span class="n">Top</span><span class="o">-</span><span class="n">Up</span> <span class="p">(</span><span class="n">Free</span> <span class="n">plan</span><span class="p">):</span>
-<span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="n">Transaction</span> <span class="nb">type</span><span class="p">:</span> <span class="n">top_up</span>                    <span class="o">|</span>
-<span class="o">|</span> <span class="n">Reference</span> <span class="nb">type</span><span class="p">:</span> <span class="n">monthly_allowance</span>           <span class="o">|</span>
-<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                               <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="o">+</span><span class="mi">100</span>                        <span class="o">|</span>
-<span class="o">|</span>   <span class="n">amount_credit</span><span class="p">:</span> <span class="mi">0</span>                          <span class="o">|</span>
-<span class="o">|</span>   <span class="n">balance_token_snapshot</span><span class="p">:</span> <span class="mi">100</span>               <span class="o">|</span>
+<span class="o">|</span> <span class="n">Ledger</span> <span class="n">entry</span><span class="p">:</span>                              <span class="o">|</span>
+<span class="o">|</span>   <span class="n">transaction_type</span><span class="p">:</span> <span class="n">top_up</span>                 <span class="o">|</span>
+<span class="o">|</span>   <span class="n">reference_type</span><span class="p">:</span> <span class="n">monthly_allowance</span>        <span class="o">|</span>
+<span class="o">|</span>   <span class="n">amount_token</span><span class="p">:</span> <span class="o">+</span><span class="mi">100</span>                       <span class="o">|</span>
+<span class="o">|</span>   <span class="n">balance_token_snapshot</span><span class="p">:</span> <span class="mi">100</span>              <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
 </pre></div>
 </div>
-<p>Note: Rates are subject to change. Check the API for current pricing.</p>
 </section>
 <section id="managing-balance">
 <h2>Managing Balance<a class="headerlink" href="#managing-balance" title="Link to this heading">¶</a></h2>
-<p>Check and manage your account balance.</p>
 <p><strong>Check Balance</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/billing_account?token=&lt;token&gt;&#39;
 </pre></div>
 </div>
 <p><strong>Response:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
-    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;billing-uuid-123&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;customer-uuid-456&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;id&quot;</span><span class="p">:</span> <span class="s2">&quot;62918cd8-0cd7-11ee-8571-b738bed3a5c4&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;customer_id&quot;</span><span class="p">:</span> <span class="s2">&quot;5e4a0680-804e-11ec-8477-2fea5968d85b&quot;</span><span class="p">,</span>
     <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;My Account&quot;</span><span class="p">,</span>
     <span class="s2">&quot;detail&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;plan_type&quot;</span><span class="p">:</span> <span class="s2">&quot;free&quot;</span><span class="p">,</span>
     <span class="s2">&quot;plan_status&quot;</span><span class="p">:</span> <span class="s2">&quot;active&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;balance_credit&quot;</span><span class="p">:</span> <span class="mi">150500000</span><span class="p">,</span>
+    <span class="s2">&quot;balance_credit&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
     <span class="s2">&quot;balance_token&quot;</span><span class="p">:</span> <span class="mi">70</span><span class="p">,</span>
     <span class="s2">&quot;payment_type&quot;</span><span class="p">:</span> <span class="s2">&quot;prepaid&quot;</span><span class="p">,</span>
-    <span class="s2">&quot;payment_method&quot;</span><span class="p">:</span> <span class="s2">&quot;credit card&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;payment_method&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_last_topup&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-01T00:00:00Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_next_topup&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-02-01T00:00:00Z&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2024-01-01T00:00:00Z&quot;</span><span class="p">,</span>
@@ -1055,7 +856,7 @@ v                   v     v                   v
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> is in micros (150500000 = $150.50). The <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> is the current token count.</p>
+<p><code class="docutils literal notranslate"><span class="pre">balance_token</span></code> is the number of tokens left. See <a class="reference internal" href="billing_account_struct.html#billing-account-struct"><span class="std std-ref">Billing account struct</span></a> for every field.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -1068,179 +869,42 @@ v                   v     v                   v
 <li><p><code class="docutils literal notranslate"><span class="pre">frozen</span></code>: Account is suspended. Services are denied until reactivated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">deleted</span></code>: Account has been deleted.</p></li>
 </ul>
-<p><strong>Plan Status Values</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">plan_status</span></code> field indicates the subscription plan lifecycle:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">active</span></code>: Plan is active and tokens are replenished on schedule.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">canceling</span></code>: Plan cancellation has been requested but is not yet effective.</p></li>
-</ul>
 <p><strong>View Billing Ledger</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X GET &#39;https://api.voipbin.net/v1.0/billings?token=&lt;token&gt;&amp;page_size=10&#39;
 </pre></div>
 </div>
-<p>Returns a paginated list of billing ledger entries showing all transactions (usage, top-ups, adjustments).</p>
-<p><strong>Transaction Types</strong></p>
-<p>Each billing ledger entry has a <code class="docutils literal notranslate"><span class="pre">transaction_type</span></code> indicating the nature of the transaction:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">usage</span></code>: Charges for service consumption (calls, SMS, TTS, recording, numbers).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">top_up</span></code>: Token or credit replenishment (monthly token top-up, credit purchase).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">adjustment</span></code>: Manual balance correction by an administrator.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">refund</span></code>: Credit returned to the account (e.g., Paddle subscription refund).</p></li>
-</ul>
-<p><strong>Reference Types</strong></p>
-<p>Each billing entry has a <code class="docutils literal notranslate"><span class="pre">reference_type</span></code> linking the charge to its source:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">call</span></code>: PSTN or VN call usage.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">call_extension</span></code>: Extension-to-extension call (free).</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sms</span></code>: SMS message sent or received.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">mms</span></code>: MMS message sent or received (a message with media attachments, or a text of more than one segment). A received MMS is charged at the MMS price, like a received SMS is charged at the SMS price.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">email</span></code>: Email message sent.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">number</span></code>: Phone number purchase.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">number_renew</span></code>: Phone number renewal.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">speaking</span></code>: AI speaking/TTS session usage.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">recording</span></code>: Call recording usage.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">monthly_allowance</span></code>: Monthly token top-up.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">credit_free_tier</span></code>: Free tier credit grant.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">credit_adjustment</span></code>: Manual credit adjustment.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">token_adjustment</span></code>: Manual token adjustment.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">paddle_credit_purchase</span></code>: Credit purchase via Paddle payment.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">paddle_subscription</span></code>: Subscription payment via Paddle.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">paddle_refund</span></code>: Refund processed via Paddle.</p></li>
-</ul>
-</section>
-<section id="balance-lifecycle">
-<h2>Balance Lifecycle<a class="headerlink" href="#balance-lifecycle" title="Link to this heading">¶</a></h2>
-<p>Account balance changes through specific operations. Token balances are replenished monthly via the automated top-up process.</p>
-<p><strong>Balance and Token Flow</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-------------------+</span>     <span class="o">+-------------------+</span>
-<span class="o">|</span> <span class="n">Add</span> <span class="n">Balance</span>       <span class="o">|</span>     <span class="o">|</span> <span class="n">Monthly</span> <span class="n">Top</span><span class="o">-</span><span class="n">Up</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">admin</span> <span class="n">only</span><span class="p">)</span>      <span class="o">|</span>     <span class="o">|</span> <span class="p">(</span><span class="n">automated</span> <span class="n">cron</span><span class="p">)</span>  <span class="o">|</span>
-<span class="o">+--------+----------+</span>     <span class="o">+--------+----------+</span>
-         <span class="o">|</span>                         <span class="o">|</span>
-         <span class="n">v</span>                         <span class="n">v</span>
-<span class="o">+-------------------+</span>     <span class="o">+-------------------+</span>
-<span class="o">|</span>  <span class="n">balance_credit</span>   <span class="o">|</span>     <span class="o">|</span>  <span class="n">balance_token</span>    <span class="o">|</span>
-<span class="o">|</span>  <span class="mi">150</span><span class="p">,</span><span class="mi">500</span><span class="p">,</span><span class="mi">000</span>      <span class="o">|</span>     <span class="o">|</span>      <span class="mi">100</span>          <span class="o">|</span>
-<span class="o">+--------+----------+</span>     <span class="o">+--------+----------+</span>
-         <span class="o">|</span>                         <span class="o">|</span>
-         <span class="o">|</span> <span class="n">PSTN</span> <span class="n">calls</span><span class="p">,</span> <span class="n">SMS</span><span class="p">,</span>        <span class="o">|</span> <span class="n">VN</span> <span class="n">calls</span><span class="p">,</span>
-         <span class="o">|</span> <span class="n">email</span><span class="p">,</span> <span class="n">numbers</span><span class="p">,</span>         <span class="o">|</span> <span class="n">TTS</span><span class="p">,</span> <span class="n">recording</span>
-         <span class="o">|</span> <span class="n">overflow</span>                <span class="o">|</span>
-         <span class="n">v</span>                         <span class="n">v</span>
-<span class="o">+-------------------+</span>     <span class="o">+-------------------+</span>
-<span class="o">|</span>   <span class="n">Credit</span> <span class="n">Charges</span>  <span class="o">|</span>     <span class="o">|</span>  <span class="n">Token</span> <span class="n">Usage</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">30000</span> <span class="n">PSTN</span> <span class="n">call</span> <span class="o">|</span>     <span class="o">|</span> <span class="o">-</span> <span class="mi">3</span> <span class="n">tokens</span> <span class="n">call</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">10000</span> <span class="n">SMS</span>       <span class="o">|</span>     <span class="o">|</span> <span class="o">-</span> <span class="mi">6</span> <span class="n">tokens</span> <span class="n">TTS</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">5000000</span> <span class="n">number</span>  <span class="o">|</span>
-<span class="o">+--------+----------+</span>     <span class="o">+--------+----------+</span>
-         <span class="o">|</span>                         <span class="o">|</span>
-         <span class="n">v</span>                         <span class="o">|</span> <span class="n">exhausted</span>
-<span class="o">+-------------------+</span>              <span class="o">|</span>
-<span class="o">|</span>  <span class="n">Updated</span> <span class="n">Balance</span>  <span class="o">|&lt;-------------+</span>
-<span class="o">|</span>  <span class="mi">145</span><span class="p">,</span><span class="mi">460</span><span class="p">,</span><span class="mi">000</span>      <span class="o">|</span>   <span class="n">overflow</span> <span class="n">charges</span>
-<span class="o">+-------------------+</span>
-
-<span class="n">All</span> <span class="n">transactions</span> <span class="n">recorded</span> <span class="ow">in</span> <span class="n">billing</span> <span class="n">ledger</span>
-<span class="k">with</span> <span class="n">signed</span> <span class="n">deltas</span> <span class="ow">and</span> <span class="n">balance</span> <span class="n">snapshots</span><span class="o">.</span>
-</pre></div>
-</div>
-</section>
-<section id="balance-monitoring">
-<h2>Balance Monitoring<a class="headerlink" href="#balance-monitoring" title="Link to this heading">¶</a></h2>
-<p>Monitor balance and token usage to avoid service interruption.</p>
-<p><strong>Balance Check Flow</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Before</span> <span class="n">Service</span> <span class="n">Execution</span><span class="p">:</span>
-<span class="o">+--------------------------------------------+</span>
-<span class="o">|</span> <span class="mf">1.</span> <span class="n">Identify</span> <span class="n">service</span> <span class="nb">type</span>                   <span class="o">|</span>
-<span class="o">|</span> <span class="mf">2.</span> <span class="n">If</span> <span class="n">token</span><span class="o">-</span><span class="n">eligible</span><span class="p">:</span> <span class="n">check</span> <span class="n">balance_token</span>  <span class="o">|</span>
-<span class="o">|</span>    <span class="o">-</span> <span class="n">If</span> <span class="n">tokens</span> <span class="n">available</span> <span class="o">-&gt;</span> <span class="n">proceed</span>         <span class="o">|</span>
-<span class="o">|</span>    <span class="o">-</span> <span class="n">If</span> <span class="n">no</span> <span class="n">tokens</span> <span class="o">-&gt;</span> <span class="n">check</span> <span class="n">balance_credit</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="mf">3.</span> <span class="n">If</span> <span class="n">credit</span><span class="o">-</span><span class="n">only</span><span class="p">:</span> <span class="n">check</span> <span class="n">balance_credit</span>    <span class="o">|</span>
-<span class="o">|</span>    <span class="o">-</span> <span class="n">If</span> <span class="n">balance</span> <span class="o">&gt;=</span> <span class="n">cost</span> <span class="o">-&gt;</span> <span class="n">proceed</span>          <span class="o">|</span>
-<span class="o">|</span>    <span class="o">-</span> <span class="n">If</span> <span class="n">balance</span> <span class="o">&lt;</span> <span class="n">cost</span> <span class="o">-&gt;</span> <span class="n">deny</span> <span class="n">service</span>      <span class="o">|</span>
-<span class="o">+--------------------------------------------+</span>
-</pre></div>
-</div>
+<p>Returns a paginated list of ledger entries. See <a class="reference internal" href="billing_struct_billing.html#billing-struct-billing"><span class="std std-ref">Billing struct</span></a> for the fields and their values.</p>
 </section>
 <section id="common-scenarios">
 <h2>Common Scenarios<a class="headerlink" href="#common-scenarios" title="Link to this heading">¶</a></h2>
-<p><strong>Scenario 1: Token-Based Monthly Usage</strong></p>
-<p>Track token consumption via the billing ledger.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Monthly</span> <span class="n">Usage</span> <span class="p">(</span><span class="n">Free</span> <span class="n">Plan</span><span class="p">,</span> <span class="mi">100</span> <span class="n">tokens</span><span class="p">):</span>
+<p><strong>Monthly token usage</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Free</span> <span class="n">plan</span><span class="p">,</span> <span class="mi">100</span> <span class="n">tokens</span><span class="p">:</span>
 <span class="o">+--------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Week</span> <span class="mi">1</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">10</span> <span class="n">VN</span> <span class="n">calls</span> <span class="p">(</span><span class="n">avg</span> <span class="mi">3</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="mi">30</span> <span class="n">tokens</span>      <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">2</span> <span class="n">TTS</span> <span class="n">sessions</span> <span class="p">(</span><span class="n">avg</span> <span class="mi">5</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="mi">30</span> <span class="n">tokens</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">5</span> <span class="n">SMS</span> <span class="o">=</span> <span class="mi">50</span><span class="p">,</span><span class="mi">000</span> <span class="n">micros</span> <span class="n">credit</span> <span class="p">(</span><span class="n">credit</span><span class="o">-</span><span class="n">only</span><span class="p">)</span><span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="mi">10</span> <span class="n">virtual</span> <span class="n">number</span> <span class="n">calls</span> <span class="p">(</span><span class="mi">3</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="mi">30</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="mi">2</span> <span class="n">text</span><span class="o">-</span><span class="n">to</span><span class="o">-</span><span class="n">speech</span> <span class="n">sessions</span> <span class="p">(</span><span class="mi">5</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="mi">30</span>   <span class="o">|</span>
 <span class="o">|</span> <span class="n">balance_token</span><span class="p">:</span> <span class="mi">40</span>                          <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
 <span class="o">|</span> <span class="n">Week</span> <span class="mi">2</span><span class="p">:</span>                                    <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">20</span> <span class="n">VN</span> <span class="n">calls</span> <span class="p">(</span><span class="n">avg</span> <span class="mi">2</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="mi">40</span> <span class="n">tokens</span>      <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="mi">20</span> <span class="n">virtual</span> <span class="n">number</span> <span class="n">calls</span> <span class="p">(</span><span class="mi">2</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="mi">40</span>     <span class="o">|</span>
 <span class="o">|</span> <span class="n">balance_token</span><span class="p">:</span> <span class="mi">0</span>                           <span class="o">|</span>
 <span class="o">|</span>                                            <span class="o">|</span>
-<span class="o">|</span> <span class="n">Week</span> <span class="mi">3</span> <span class="p">(</span><span class="n">tokens</span> <span class="n">exhausted</span><span class="p">):</span>                 <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">5</span> <span class="n">VN</span> <span class="n">calls</span> <span class="p">(</span><span class="n">avg</span> <span class="mi">3</span> <span class="nb">min</span><span class="p">)</span> <span class="o">=</span> <span class="n">overflow</span>        <span class="o">|</span>
-<span class="o">|</span>   <span class="mi">5</span> <span class="n">x</span> <span class="mi">3</span> <span class="n">x</span> <span class="mi">1</span><span class="p">,</span><span class="mi">000</span> <span class="o">=</span> <span class="mi">15</span><span class="p">,</span><span class="mi">000</span> <span class="n">micros</span> <span class="n">credit</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="o">-</span> <span class="mi">2</span> <span class="n">SMS</span> <span class="o">=</span> <span class="n">credit</span>                           <span class="o">|</span>
-<span class="o">|</span>   <span class="mi">2</span> <span class="n">x</span> <span class="mi">10</span><span class="p">,</span><span class="mi">000</span> <span class="o">=</span> <span class="mi">20</span><span class="p">,</span><span class="mi">000</span> <span class="n">micros</span> <span class="n">credit</span>        <span class="o">|</span>
+<span class="o">|</span> <span class="n">Until</span> <span class="n">tm_next_topup</span><span class="p">:</span>                       <span class="o">|</span>
+<span class="o">|</span> <span class="o">-</span> <span class="n">new</span> <span class="n">calls</span> <span class="ow">and</span> <span class="n">recordings</span> <span class="n">can</span> <span class="n">be</span> <span class="n">refused</span>  <span class="o">|</span>
 <span class="o">+--------------------------------------------+</span>
-</pre></div>
-</div>
-<p><strong>Scenario 2: Mixed Token and Credit Usage</strong></p>
-<p>Plan for costs across token-eligible and credit-only services.</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>Campaign: Customer Outreach (Basic plan, 1000 tokens)
-+----------------------------------------------+
-| VN Calls: 200 calls (avg 3 min)              |
-| - Tokens needed: 200 x 3 = 600               |
-| - If 400 tokens remaining:                   |
-|   - 400 tokens consumed (= 400 min covered)  |
-|   - 200 min overflow x 1,000 micros/min      |
-|     = 200,000 micros ($0.20)                 |
-|                                              |
-| PSTN Calls: 50 calls (avg 2 min)             |
-| - Credit: 50 x 2 x 10,000 = 1,000,000 micros|
-|   ($1.00)                                    |
-|                                              |
-| SMS: 100 messages (credit-only)              |
-| - Credit: 100 x 10,000 = 1,000,000 micros   |
-|   ($1.00)                                    |
-|                                              |
-| Total credit: 2,200,000 micros ($2.20)       |
-+----------------------------------------------+
 </pre></div>
 </div>
 </section>
 <section id="best-practices">
 <h2>Best Practices<a class="headerlink" href="#best-practices" title="Link to this heading">¶</a></h2>
-<p><strong>1. Token Monitoring</strong></p>
 <ul class="simple">
-<li><p>Check <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on the account regularly</p></li>
-<li><p>Check <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> for the next refill if tokens are exhausted early</p></li>
-<li><p>Review billing ledger entries to understand consumption patterns</p></li>
-</ul>
-<p><strong>2. Balance Monitoring</strong></p>
-<ul class="simple">
-<li><p>PSTN calls, SMS, MMS, email, number purchases and renewals, and token overflow use the credit balance. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
-<li><p>Set up low balance alerts</p></li>
-<li><p>Plan for buffer above minimum needed</p></li>
-</ul>
-<p><strong>3. Cost Estimation</strong></p>
-<ul class="simple">
-<li><p>Separate estimates into token-eligible and credit-only services</p></li>
-<li><p>Account for token overflow in budget planning</p></li>
-<li><p>Include retry costs in estimates</p></li>
-<li><p>Note all credit amounts are in micros (divide by 1,000,000 for USD)</p></li>
-</ul>
-<p><strong>4. Security</strong></p>
-<ul class="simple">
-<li><p>Restrict balance add permissions to admins</p></li>
-<li><p>Monitor for unusual usage patterns via the billing ledger</p></li>
-<li><p>Review billing history regularly for anomalies</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> before a test that makes many calls.</p></li>
+<li><p>Check <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> for the next refill if the tokens are used up early.</p></li>
+<li><p>Review the ledger to see which service used the tokens.</p></li>
 </ul>
 </section>
 <section id="troubleshooting">
 <h2>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h2>
-<p><strong>Balance Issues</strong></p>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
 <thead>
@@ -1249,53 +913,17 @@ v                   v     v                   v
 </tr>
 </thead>
 <tbody>
-<tr class="row-even"><td><p>Services being denied</p></td>
-<td><p>Check <code class="docutils literal notranslate"><span class="pre">balance_credit</span></code> and <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on the account. When only the tokens are used up, token-eligible services work again after the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></td>
+<tr class="row-even"><td><p>Calls or recordings are refused</p></td>
+<td><p>Check <code class="docutils literal notranslate"><span class="pre">balance_token</span></code>. When it is 0, virtual number calls, calls to extensions and SIP addresses, and recording work again after the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>).</p></td>
 </tr>
-<tr class="row-odd"><td><p>Cannot add balance</p></td>
-<td><p>Only a platform admin (project super admin) can add balance. voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
+<tr class="row-odd"><td><p>PSTN calls, SMS, MMS or email are refused</p></td>
+<td><p>They do not use tokens, so the refill does not help. Run VoIPBin on your own server with your own carrier and providers. On a self-hosted installation, the operator prepares the customer in three steps (see <a class="reference internal" href="#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
 </tr>
-<tr class="row-even"><td><p>Balance not updating</p></td>
-<td><p>Allow time for transaction processing; check billing ledger for recent entries</p></td>
+<tr class="row-even"><td><p>Tokens used up early</p></td>
+<td><p>Review the ledger for usage patterns. Each call is rounded up to the next whole minute.</p></td>
 </tr>
-</tbody>
-</table>
-</div>
-<p><strong>Token Issues</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Symptom</p></th>
-<th class="head"><p>Solution</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Tokens exhausted early</p></td>
-<td><p>Review billing ledger for usage patterns; tokens are refilled at <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code></p></td>
-</tr>
-<tr class="row-odd"><td><p>Unexpected overflow</p></td>
-<td><p>Check <code class="docutils literal notranslate"><span class="pre">balance_token</span></code> on account; VN calls, TTS, and recording consume tokens first</p></td>
-</tr>
-<tr class="row-even"><td><p>Tokens not replenishing</p></td>
-<td><p>Check <code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code> on the account; tokens are replenished by the automated cron</p></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p><strong>Billing Issues</strong></p>
-<div class="table-wrapper docutils container">
-<table class="docutils align-default">
-<thead>
-<tr class="row-odd"><th class="head"><p>Symptom</p></th>
-<th class="head"><p>Solution</p></th>
-</tr>
-</thead>
-<tbody>
-<tr class="row-even"><td><p>Unexpected charges</p></td>
-<td><p>Review billing ledger entries; check if tokens were exhausted causing credit overflow</p></td>
-</tr>
-<tr class="row-odd"><td><p>Rate seems wrong</p></td>
-<td><p>Verify current rate structure; note all credit amounts are in micros (divide by 1,000,000)</p></td>
+<tr class="row-odd"><td><p>Balance not updating</p></td>
+<td><p>Usage is recorded when the call, the text-to-speech session or the recording ends. Check the ledger for recent entries.</p></td>
 </tr>
 </tbody>
 </table>
@@ -1305,9 +933,9 @@ v                   v     v                   v
 <h2>Related Documentation<a class="headerlink" href="#related-documentation" title="Link to this heading">¶</a></h2>
 <ul class="simple">
 <li><p><a class="reference internal" href="customer_overview.html#customer-overview"><span class="std std-ref">Customer Overview</span></a> - Account management</p></li>
-<li><p><a class="reference internal" href="call_overview.html#call-overview"><span class="std std-ref">Call Overview</span></a> - Voice call costs</p></li>
-<li><p><a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">Message Overview</span></a> - SMS costs</p></li>
-<li><p><a class="reference internal" href="number_overview.html#number-overview"><span class="std std-ref">Number Overview</span></a> - Number provisioning costs</p></li>
+<li><p><a class="reference internal" href="call_overview.html#call-overview"><span class="std std-ref">Call Overview</span></a> - Voice calls</p></li>
+<li><p><a class="reference internal" href="message_overview.html#message-overview"><span class="std std-ref">Message Overview</span></a> - SMS and MMS</p></li>
+<li><p><a class="reference internal" href="number_overview.html#number-overview"><span class="std std-ref">Number Overview</span></a> - Phone numbers</p></li>
 </ul>
 </section>
 </section>
@@ -1376,8 +1004,6 @@ v                   v     v                   v
 <li><a class="reference internal" href="#plan-tiers">Plan Tiers</a></li>
 <li><a class="reference internal" href="#rate-structure">Rate Structure</a></li>
 <li><a class="reference internal" href="#managing-balance">Managing Balance</a></li>
-<li><a class="reference internal" href="#balance-lifecycle">Balance Lifecycle</a></li>
-<li><a class="reference internal" href="#balance-monitoring">Balance Monitoring</a></li>
 <li><a class="reference internal" href="#common-scenarios">Common Scenarios</a></li>
 <li><a class="reference internal" href="#best-practices">Best Practices</a></li>
 <li><a class="reference internal" href="#troubleshooting">Troubleshooting</a></li>

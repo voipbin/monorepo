@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low
-   * **Cost:** Chargeable (each analysis runs one or more AI model calls)
+   * **Cost:** Free. Each analysis runs one or more AI model calls; on a self-hosted installation, your AI provider charges you for them.
    * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/timeline-analyses`` returns immediately with status ``progressing``. Poll ``GET https://api.voipbin.net/v1.0/timeline-analyses/{id}`` until ``status`` becomes ``completed`` or ``failed``.
 
 VoIPBin's Timeline Analysis API turns a finished communication flow into a structured, human-readable diagnosis. After an activeflow ends, you can ask VoIPBin to analyze everything that happened (calls, conferences, transcripts, errors) and return a verdict describing the outcome and any problems, with each problem backed by the exact timeline events that support it.

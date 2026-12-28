@@ -761,7 +761,7 @@
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code></p></td>
 <td><p>402</p></td>
-<td><p>Customer balance is below the minimum required for a chargeable operation (e.g., <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers/renew</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code>, <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code>). <strong>Fix:</strong> Check the balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>. voipbin Cloud does not sell credit at the moment; see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a> for what works without it. On a self-hosted installation, the operator can add balance or change the plan.</p></td>
+<td><p>The balance of the customer is not enough for the operation. Returned by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/calls</span></code>, and by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> for an MMS. <strong>Fix:</strong> Check the balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>. Virtual number calls and calls to extensions work again after the monthly token refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">REQUEST_TIMEOUT</span></code></p></td>
 <td><p>503</p></td>
@@ -1005,7 +1005,7 @@
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">IDENTITY_VERIFICATION_REQUIRED</span></code></p></td>
 <td><p>403</p></td>
-<td><p>Customer identity verification is required for this operation. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> for non-virtual purchases when the customer’s <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> is not <code class="docutils literal notranslate"><span class="pre">verified</span></code>. <strong>Fix:</strong> Complete the customer identity verification flow (see Customer overview), then retry. Virtual numbers do not require verification. voipbin Cloud does not sell normal numbers at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
+<td><p>Customer identity verification is required for this operation. Fired by <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/numbers</span></code> for non-virtual purchases when the customer’s <code class="docutils literal notranslate"><span class="pre">identity_verification_status</span></code> is not <code class="docutils literal notranslate"><span class="pre">verified</span></code>. <strong>Fix:</strong> On a self-hosted installation, the operator sets the identity verification status of the customer. Virtual numbers do not require verification. To use a normal number, run VoIPBin on your own server with your own carrier (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></td>
 </tr>
 </tbody>
 </table>
@@ -1108,7 +1108,7 @@
 </section>
 <section id="message-reasons">
 <h3>Message Reasons<a class="headerlink" href="#message-reasons" title="Link to this heading">¶</a></h3>
-<p>Reasons fired by SMS message endpoints (<code class="docutils literal notranslate"><span class="pre">/messages</span></code>, <code class="docutils literal notranslate"><span class="pre">/messages/{id}</span></code>). <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/messages</span></code> is billing-sensitive — see <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> in the Generic / Cross-cutting Reasons table above.</p>
+<p>Reasons fired by SMS message endpoints (<code class="docutils literal notranslate"><span class="pre">/messages</span></code>, <code class="docutils literal notranslate"><span class="pre">/messages/{id}</span></code>). The balance is checked before a message is sent; for an MMS the reason is <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> (see the Generic / Cross-cutting Reasons table above).</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -1169,7 +1169,7 @@
 </section>
 <section id="email-reasons">
 <h3>Email Reasons<a class="headerlink" href="#email-reasons" title="Link to this heading">¶</a></h3>
-<p>Reasons fired by email endpoints (<code class="docutils literal notranslate"><span class="pre">/emails</span></code>, <code class="docutils literal notranslate"><span class="pre">/emails/{id}</span></code>). <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/emails</span></code> is billing-sensitive — see <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code> in the Generic / Cross-cutting Reasons table above.</p>
+<p>Reasons fired by email endpoints (<code class="docutils literal notranslate"><span class="pre">/emails</span></code>, <code class="docutils literal notranslate"><span class="pre">/emails/{id}</span></code>). The balance is checked before an email is sent, and the request is refused when it is not enough.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>

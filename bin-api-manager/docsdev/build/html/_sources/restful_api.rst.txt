@@ -83,8 +83,8 @@ Common HTTP Status Codes
     * **Cause:** JWT token expired (older than 7 days), malformed token, or missing ``Authorization`` header.
     * **Fix:** Generate a new token via ``POST /auth/login`` or use a valid accesskey.
 * **402 Payment Required**: Insufficient account balance for the requested operation.
-    * **Cause:** Operations like calls, messages, and AI sessions deduct credits.
-    * **Fix:** Check the balance via ``GET /billing_account``. voipbin Cloud does not sell credit at the moment; see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>` for what works without it. On a self-hosted installation, the operator can add balance or change the plan.
+    * **Cause:** The account has no tokens left to start a call, or it cannot send an MMS with its plan.
+    * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * **403 Forbidden**: Insufficient permissions for the requested resource.
     * **Cause:** The resource belongs to a different customer account, or the agent lacks the required permission level.
     * **Fix:** Verify the resource belongs to your account. Check agent permission level (admin vs. manager).

@@ -881,7 +881,6 @@ Security standards adherence:
     PCI DSS:
     +------------------------------------------+
     | o No credit card data stored             |
-    | o Payment via Paddle (PCI compliant)     |
     +------------------------------------------+
 
 Security Best Practices

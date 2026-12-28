@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
-<li><p><strong>Cost:</strong> Chargeable (per email sent). voipbin Cloud does not sell credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
+<li><p><strong>Cost:</strong> Your email provider charges you for each email. Email works on a self-hosted installation with your own email provider (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>). Emails are always sent from <code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/emails</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">initiated</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/emails/{id}</span></code> or use webhooks to track delivery status changes.</p></li>
 </ul>
 </div>
@@ -808,7 +808,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The sender (<code class="docutils literal notranslate"><span class="pre">source</span></code>) is always VoIPBin’s own platform address (<code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>) – it is not configurable per request and there is no sender-domain verification step. Sending is gated instead on your customer account’s identity verification status; unverified customer accounts cannot send email. The <code class="docutils literal notranslate"><span class="pre">destinations</span></code> field accepts an array of <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a> objects with <code class="docutils literal notranslate"><span class="pre">type</span></code> set to <code class="docutils literal notranslate"><span class="pre">email</span></code>, not plain email strings. <code class="docutils literal notranslate"><span class="pre">content</span></code> is plain text only – there is no separate HTML body.</p>
+<p>The sender (<code class="docutils literal notranslate"><span class="pre">source</span></code>) is always VoIPBin’s own platform address (<code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>) – it is not configurable per request and there is no sender-domain verification step. Sending is gated instead on your customer account’s identity verification status; unverified customer accounts cannot send email. On a self-hosted installation, the operator sets this status (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>). The <code class="docutils literal notranslate"><span class="pre">destinations</span></code> field accepts an array of <a class="reference internal" href="common_struct_address.html#common-struct-address-address"><span class="std std-ref">Address</span></a> objects with <code class="docutils literal notranslate"><span class="pre">type</span></code> set to <code class="docutils literal notranslate"><span class="pre">email</span></code>, not plain email strings. <code class="docutils literal notranslate"><span class="pre">content</span></code> is plain text only – there is no separate HTML body.</p>
 </div>
 <p><strong>Basic Email Example:</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl -X POST &#39;https://api.voipbin.net/v1.0/emails?token=&lt;token&gt;&#39; \
@@ -1008,7 +1008,7 @@
 <p><strong>1. Sender Reputation</strong></p>
 <ul class="simple">
 <li><p>The sending address is fixed to VoIPBin’s platform address; you cannot set a custom “from” or authenticate your own domain</p></li>
-<li><p>Keep your customer account’s identity verification current – sending is rejected for unverified accounts</p></li>
+<li><p>Sending is rejected for customer accounts without a verified identity</p></li>
 <li><p>Maintain low bounce and complaint rates</p></li>
 </ul>
 <p><strong>2. Content Quality</strong></p>

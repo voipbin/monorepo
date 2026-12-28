@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Free (agent management operations incur no charges; calls routed to agents are billed per call minute)
+   * **Cost:** Free (agent management operations incur no charges; calls routed to agents are charged like any other call)
    * **Async:** No. Agent CRUD operations are synchronous. However, an agent's status change to ``busy`` when a routed call is answered happens asynchronously via the call routing system.
 
 The agent, also known as the call center agent or phone agent, plays a crucial role as a representative of a company, handling calls with private or business customers on behalf of the organization. Typically, agents work in a call center environment, where multiple agents are employed to efficiently manage incoming and outgoing calls. The call center may be operated by the company itself or outsourced to an external service provider. In the case of external service providers, a single site may serve various clients from different businesses.

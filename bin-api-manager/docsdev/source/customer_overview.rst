@@ -58,7 +58,7 @@ A customer is the top-level organizational unit in VoIPBin that owns all other r
 - **Agents**: Users who handle calls and messages
 - **Numbers**: Phone numbers provisioned for the account
 - **Flows**: Call and message handling logic
-- **Billing**: Account balance and payment information
+- **Billing**: Plan and token balance
 
 
 Customer Properties
@@ -417,8 +417,7 @@ Initial configuration of a new customer account.
     2. Create additional agents
        POST /agents { "username": "admin@..." }
 
-    3. Create numbers (virtual numbers are free; voipbin Cloud
-       does not sell normal numbers at the moment)
+    3. Create numbers (virtual numbers are free)
        POST /numbers { "number": "+899...", "type": "virtual" }
 
     4. Create flows

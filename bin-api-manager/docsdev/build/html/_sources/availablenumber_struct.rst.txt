@@ -26,7 +26,7 @@ Available Number
 
 .. note:: **AI Implementation Hint**
 
-   Available numbers are returned by ``GET /available_numbers``. To get a number, use ``POST /numbers`` with the ``number`` value from this response. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). Virtual numbers are free; send ``"type": "virtual"`` with the number. Not all numbers support all features — check the ``features`` array first if specific capabilities (e.g., SMS, MMS) are required.
+   Available numbers are returned by ``GET /available_numbers``. To get a number, use ``POST /numbers`` with the ``number`` value from this response. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). Virtual numbers are free; send ``"type": "virtual"`` with the number. Not all numbers support all features — check the ``features`` array first if specific capabilities (e.g., SMS, MMS) are required.
 
 .. _availablenumber-struct-features:
 

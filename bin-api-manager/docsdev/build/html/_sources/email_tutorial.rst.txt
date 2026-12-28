@@ -9,13 +9,13 @@ Prerequisites
 Before working with emails, you need:
 
 * An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
-* A verified customer identity. VoIPBin gates email sending on your customer account's identity verification status, not on a sender domain -- unverified accounts cannot send.
-* Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A verified customer identity. VoIPBin gates email sending on your customer account's identity verification status, not on a sender domain -- unverified accounts cannot send. On a self-hosted installation, the operator sets this status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* VoIPBin on your own server, connected to your own email provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`). Emails are always sent from ``service@voipbin.net``, so your email provider has to accept this sender. Check this first: providers usually accept only a domain that you own.
 * Recipient email addresses for sending.
 
 .. note:: **AI Implementation Hint**
 
-   Sending emails incurs charges. The ``source`` address is fixed to VoIPBin's own platform address and is not set by the caller. The ``destinations`` field uses the :ref:`Address <common-struct-address-address>` format with ``type`` set to ``email``. ``content`` is plain text only. Email status follows this lifecycle: ``initiated`` -> ``processed`` -> ``delivered``. Additional statuses include ``open``, ``click``, ``bounce``, ``dropped``, ``deferred``, ``unsubscribe``, and ``spamreport``.
+   Your email provider charges you for each email. The ``source`` address is fixed to VoIPBin's own platform address and is not set by the caller. The ``destinations`` field uses the :ref:`Address <common-struct-address-address>` format with ``type`` set to ``email``. ``content`` is plain text only. Email status follows this lifecycle: ``initiated`` -> ``processed`` -> ``delivered``. Additional statuses include ``open``, ``click``, ``bounce``, ``dropped``, ``deferred``, ``unsubscribe``, and ``spamreport``.
 
 Send an email
 -------------

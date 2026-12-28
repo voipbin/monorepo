@@ -672,7 +672,7 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Low</p></li>
-<li><p><strong>Cost:</strong> Chargeable (per TTS synthesis request)</p></li>
+<li><p><strong>Cost:</strong> 3 tokens per minute of the session, rounded up.</p></li>
 <li><p><strong>Async:</strong> Yes. <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings</span></code> returns immediately with status <code class="docutils literal notranslate"><span class="pre">initiating</span></code>. Poll <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}</span></code> until status is <code class="docutils literal notranslate"><span class="pre">active</span></code> before calling <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/speakings/{id}/say</span></code>.</p></li>
 </ul>
 </div>

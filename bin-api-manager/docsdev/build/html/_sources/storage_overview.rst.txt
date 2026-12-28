@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Low
-   * **Cost:** Chargeable (per GB stored; default quota is 10 GB per customer)
+   * **Cost:** Free, up to the quota of 10 GB per customer.
    * **Async:** No. File uploads and downloads are synchronous. ``POST https://api.voipbin.net/v1.0/storage_files`` returns immediately with the file metadata. ``GET https://api.voipbin.net/v1.0/storage_files/{id}`` returns file details including a time-limited ``uri_download``.
 
 VoIPBin's Storage API provides file management capabilities for storing and retrieving files associated with your communications. From call recordings to media attachments, the Storage API enables secure file operations within your allocated quota.

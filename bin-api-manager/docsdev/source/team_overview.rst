@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable (credit deduction per AI session — each member consumes LLM, TTS, and STT credits while active)
+   * **Cost:** No charge for the AI session. The call itself is charged like any other call: a virtual number call uses 1 token per minute. On a self-hosted installation, your LLM, TTS and STT providers charge you for their usage.
    * **Async:** Yes. Team conversations run asynchronously during calls. Monitor via ``GET https://api.voipbin.net/v1.0/calls/{id}`` or WebSocket events.
 
 A **Team** models a multi-agent conversation as a directed graph. Each node in the graph is a **Member** backed by a reusable :ref:`AI configuration <ai-struct-ai>`. Directed edges between members are **Transitions** — LLM tool-functions that, when invoked by the currently active AI, hand the conversation to the next member.

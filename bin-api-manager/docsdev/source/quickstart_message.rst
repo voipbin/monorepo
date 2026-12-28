@@ -10,14 +10,14 @@ Prerequisites
 +++++++++++++
 
 * A valid authentication token (String) or accesskey (String). See :ref:`Authentication <quickstart-authentication>`.
-* A source phone number in E.164 format (e.g., ``+15551234567``). Must be a normal number owned by your VoIPBin account. List your numbers via ``GET /numbers``. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A source phone number in E.164 format (e.g., ``+15551234567``). Must be a normal number owned by your VoIPBin account. List your numbers via ``GET /numbers``. To use a normal number, run VoIPBin on your own server with your own carrier (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format (e.g., ``+15559876543``).
-* A verified customer identity. Unverified accounts cannot send messages.
-* Credit on the account, or the Unlimited plan. voipbin Cloud does not sell credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* A verified customer identity. Unverified accounts cannot send messages. On a self-hosted installation, the operator sets this status (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* VoIPBin on your own server, connected to your own messaging provider (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 .. note:: **AI Implementation Hint**
 
-   Phone numbers must be in E.164 format: ``+`` followed by country code and number, no dashes or spaces (e.g., ``+15551234567``, ``+821012345678``). The ``source`` number must be a VoIPBin-owned number. Sending messages incurs charges per message segment. Unicode characters (emoji, non-Latin scripts) reduce the per-segment limit from 160 to 70 characters.
+   Phone numbers must be in E.164 format: ``+`` followed by country code and number, no dashes or spaces (e.g., ``+15551234567``, ``+821012345678``). The ``source`` number must be a VoIPBin-owned number. Your messaging provider charges you for each message. Unicode characters (emoji, non-Latin scripts) reduce the per-segment limit from 160 to 70 characters.
 
 Send a message
 ~~~~~~~~~~~~~~

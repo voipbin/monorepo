@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable (per minute of audio transcribed)
+   * **Cost:** Free. On a self-hosted installation, your speech provider charges you for its usage.
    * **Async:** Yes. ``POST https://api.voipbin.net/v1.0/transcribes`` returns immediately with status ``progressing``. Transcripts are delivered asynchronously via webhook (``transcript_created`` events) or WebSocket subscription. Poll ``GET https://api.voipbin.net/v1.0/transcribes/{id}`` to check for ``done`` status when complete.
 
 VoIPBin's Transcription API converts spoken audio from calls and conferences into text in real-time. Whether you need transcripts for compliance, searchable call logs, AI analysis, or accessibility, the Transcription API delivers accurate text as conversations happen.

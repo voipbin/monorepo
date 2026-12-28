@@ -668,7 +668,7 @@ Troubleshooting
     * **Fix:** Verify the ``target_name`` in the request is the ``extension`` value of the extension (e.g., ``quickstart1``), not its ``name``. Verify Linphone shows "Registered" status, then send the request again.
 
 * **Call created but Linphone does not ring:**
-    * **Cause:** Linphone went offline after it registered, or the account has no tokens and no credit left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
+    * **Cause:** Linphone went offline after it registered, or the account has no tokens left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
     * **Fix:** Verify Linphone shows "Registered" status (see :ref:`Extension & Softphone Setup <quickstart-extension>`). If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email.
 
 .. _quickstart-realtime:
@@ -933,7 +933,7 @@ Troubleshooting
 ~~~~~~~~~~~~~~~
 
 * **Call created but Linphone does not ring:**
-    * **Cause:** Linphone went offline after it registered, or the account has no tokens and no credit left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
+    * **Cause:** Linphone went offline after it registered, or the account has no tokens left (check ``GET /billing_account``), or the email address of the account is not verified yet (``status`` in ``GET /customer`` is not ``active``). When no softphone is registered at all, the request is refused with ``409`` and the reason ``EXTENSION_NOT_REGISTERED``.
     * **Fix:** Verify Linphone shows "Registered" status. If the tokens are used up, wait for the monthly refill (``tm_next_topup``). If the account is not active, click the link in the verification email. See :ref:`Extension troubleshooting <quickstart-extension>` for registration issues.
 
 * **No transcription events received:**

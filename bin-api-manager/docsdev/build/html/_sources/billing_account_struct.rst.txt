@@ -17,12 +17,10 @@ Billing account
         "detail": "",
         "plan_type": "free",
         "plan_status": "active",
-        "balance_credit": 69772630,
-        "balance_token": 650,
-        "payment_type": "",
+        "balance_credit": 0,
+        "balance_token": 70,
+        "payment_type": "prepaid",
         "payment_method": "",
-        "paddle_subscription_id": "sub_01h8bxq9f3e4t5a6g7h8j9k0",
-        "paddle_customer_id": "ctm_01h8bxq9f3e4t5a6g7h8j9k0",
         "tm_last_topup": "2024-01-01T00:00:00Z",
         "tm_next_topup": "2024-02-01T00:00:00Z",
         "tm_create": "2013-06-17 00:00:00.000000",
@@ -34,23 +32,23 @@ Billing account
 * ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customers``.
 * ``name`` (String): The billing account's display name. Optional.
 * ``detail`` (String): An optional description of the billing account.
-* ``plan_type`` (enum string): The plan tier of the account. Determines resource creation limits and monthly token allocations. Values: ``free``, ``basic``, ``professional``, ``unlimited``. New accounts are ``free``. voipbin Cloud takes no requests for another plan at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+* ``plan_type`` (enum string): The plan tier of the account. Determines resource creation limits and monthly token allocations. Values: ``free``, ``basic``, ``professional``, ``unlimited``. New accounts are ``free``.
 * ``plan_status`` (enum string): The account plan status. Values: ``active`` (plan is active and operational), ``canceling`` (plan cancellation has been requested but is not yet effective).
-* ``balance_credit`` (Integer, int64 micros): Credit balance in micros. 1 USD = 1,000,000 micros. Example: ``69772630`` = $69.77. Used for PSTN calls, number purchases, and token overflow charges.
-* ``balance_token`` (Integer, int64): Current token balance. Tokens are consumed by VN calls (1 token/minute) and TTS (3 tokens/minute). Replenished monthly via automated top-up.
-* ``payment_type`` (enum string): The type of payment associated with the account. Values: ``""`` (none set), ``prepaid``. Updatable via ``PUT /billing_account/payment_info`` (self-service) or ``PUT /billing_accounts/{id}/payment_info`` (admin).
-* ``payment_method`` (enum string): The method of payment used for the account. Values: ``""`` (none set), ``credit card``. Updatable via the same payment_info endpoints as ``payment_type``.
-* ``paddle_subscription_id`` (String): The Paddle subscription identifier. Populated automatically when a Paddle subscription is created via Paddle webhook processing. Read-only. Omitted from the response when not set (no Paddle subscription).
-* ``paddle_customer_id`` (String): The Paddle customer identifier. Populated automatically when a Paddle customer record is created via Paddle webhook processing. Read-only. Omitted from the response when not set (no Paddle customer).
-* ``tm_last_topup`` (string, ISO 8601): Timestamp of the last token top-up.
-* ``tm_next_topup`` (string, ISO 8601): Timestamp of the next scheduled token top-up.
+* ``balance_credit`` (Integer, int64): The credit balance, in micros.
+* ``balance_token`` (Integer, int64): Current token balance. Virtual number calls, text-to-speech and recording use tokens (see :ref:`Rate Structure <billing-account-rate-structure>`). Refilled every month.
+* ``payment_type`` (enum string): The payment type of the account: ``prepaid``, or empty.
+* ``payment_method`` (enum string): The payment method of the account: ``credit card``, or empty.
+* ``paddle_subscription_id`` (String): Read-only identifier. Omitted from the response when not set.
+* ``paddle_customer_id`` (String): Read-only identifier. Omitted from the response when not set.
+* ``tm_last_topup`` (string, ISO 8601): Timestamp of the last token refill.
+* ``tm_next_topup`` (string, ISO 8601): Timestamp of the next scheduled token refill.
 * ``tm_create`` (string, ISO 8601): Timestamp when the billing account was created.
 * ``tm_update`` (string, ISO 8601): Timestamp when the billing account was last updated.
 * ``tm_delete`` (string, ISO 8601 or null): Timestamp when the billing account was deleted. ``null`` indicates the account is active.
 
 .. note:: **AI Implementation Hint**
 
-   Unlike other VoIPBin resources that use ``9999-01-01 00:00:00.000000`` as the sentinel for "not deleted," the billing account's ``tm_delete`` field uses ``null`` to indicate an active account. Always check for ``null`` rather than the sentinel timestamp when determining if a billing account is active. The ``balance_credit`` field is in micros (int64) -- divide by 1,000,000 to get USD.
+   Unlike other VoIPBin resources that use ``9999-01-01 00:00:00.000000`` as the sentinel for "not deleted," the billing account's ``tm_delete`` field uses ``null`` to indicate an active account. Always check for ``null`` rather than the sentinel timestamp when determining if a billing account is active.
 
 **Admin-Only Fields**
 
@@ -71,43 +69,43 @@ Each billing record is an immutable ledger entry recording a single transaction.
         "id": "69cacd9e-f542-11ee-ab6d-afb3c2c93e56",
         "customer_id": "5e4a0680-804e-11ec-8477-2fea5968d85b",
         "account_id": "62918cd8-0cd7-11ee-8571-b738bed3a5c4",
-        "transaction_type": "usage",
+        "transaction_type": "top_up",
         "status": "end",
-        "reference_type": "call",
+        "reference_type": "monthly_allowance",
         "reference_id": "a1b2c3d4-5678-abcd-ef12-345678901234",
-        "cost_type": "call_pstn_outgoing",
-        "usage_duration": 135,
-        "billable_units": 3,
+        "cost_type": "",
+        "usage_duration": 0,
+        "billable_units": 0,
         "rate_token_per_unit": 0,
-        "rate_credit_per_unit": 10000,
-        "amount_token": 0,
-        "amount_credit": -30000,
-        "balance_token_snapshot": 650,
-        "balance_credit_snapshot": 69742630,
+        "rate_credit_per_unit": 0,
+        "amount_token": 100,
+        "amount_credit": 0,
+        "balance_token_snapshot": 100,
+        "balance_credit_snapshot": 0,
         "idempotency_key": "b2c3d4e5-6789-bcde-f123-456789012345",
-        "tm_billing_start": "2024-01-15T10:30:00Z",
-        "tm_billing_end": "2024-01-15T10:32:15Z",
-        "tm_create": "2024-01-15T10:32:15Z",
-        "tm_update": "2024-01-15T10:32:15Z",
+        "tm_billing_start": "2024-01-01T00:00:00Z",
+        "tm_billing_end": "2024-01-01T00:00:00Z",
+        "tm_create": "2024-01-01T00:00:00Z",
+        "tm_update": null,
         "tm_delete": null
     }
 
 * ``id`` (UUID): The unique identifier of this ledger entry. Returned when listing billings via ``GET /billings``.
 * ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customers``.
 * ``account_id`` (UUID): The billing account this entry belongs to. Obtained from the ``id`` field of ``GET /billing_account``.
-* ``transaction_type`` (enum string): The nature of the transaction. Values: ``usage`` (service consumption), ``top_up`` (token replenishment), ``adjustment`` (manual correction), ``refund`` (credit return).
+* ``transaction_type`` (enum string): The nature of the transaction. Values: ``usage`` (service usage), ``top_up`` (monthly token refill), ``adjustment`` (manual correction), ``refund``.
 * ``status`` (enum string): The billing entry status. Values: ``progressing`` (in progress), ``end`` (completed), ``pending`` (awaiting processing), ``finished`` (finalized).
 * ``reference_type`` (enum string): The source of the transaction. See :ref:`Billing's Reference Type <billing-struct-billing-reference-type>` for the complete, authoritative list of values.
 * ``reference_id`` (UUID): The ID of the originating resource (e.g., call ID, number ID). Obtained from the ``id`` field of the corresponding resource endpoint (e.g., ``GET /calls/{id}``).
 * ``cost_type`` (enum string): Classification of the billing cost. Values include: ``call_pstn_outgoing``, ``call_pstn_incoming``, ``call_vn``, ``call_extension``, ``call_direct_ext``, ``sms``, ``email``, ``number``, ``number_renew``.
 * ``usage_duration`` (Integer): Actual usage duration in seconds (for calls). Not applicable for non-call services.
 * ``billable_units`` (Integer): Number of billable units after ceiling rounding (e.g., 135 seconds becomes 3 minutes for call billing).
-* ``rate_token_per_unit`` (Integer, int64): Token rate per billable unit. Set to ``0`` for credit-only services.
-* ``rate_credit_per_unit`` (Integer, int64 micros): Credit rate per billable unit in micros. Example: ``10000`` = $0.01.
-* ``amount_token`` (Integer, int64): Token delta for this transaction. Negative for usage, positive for top-up.
-* ``amount_credit`` (Integer, int64 micros): Credit delta in micros for this transaction. Negative for usage, positive for top-up/refund.
+* ``rate_token_per_unit`` (Integer, int64): Token rate per billable unit.
+* ``rate_credit_per_unit`` (Integer, int64): Credit rate per billable unit, in micros.
+* ``amount_token`` (Integer, int64): Token delta for this transaction. Negative for usage, positive for the monthly refill.
+* ``amount_credit`` (Integer, int64): Credit change of this transaction, in micros.
 * ``balance_token_snapshot`` (Integer, int64): The token balance immediately after this transaction was applied.
-* ``balance_credit_snapshot`` (Integer, int64 micros): The credit balance in micros immediately after this transaction was applied.
+* ``balance_credit_snapshot`` (Integer, int64): The credit balance after this transaction, in micros.
 * ``idempotency_key`` (UUID): Unique key to prevent duplicate billing entries for the same event.
 * ``tm_billing_start`` (string, ISO 8601): Timestamp marking the start of the billing period for this transaction.
 * ``tm_billing_end`` (string, ISO 8601): Timestamp marking the end of the billing period for this transaction.
@@ -117,4 +115,4 @@ Each billing record is an immutable ledger entry recording a single transaction.
 
 .. note:: **AI Implementation Hint**
 
-   All monetary fields (``rate_credit_per_unit``, ``amount_credit``, ``balance_credit_snapshot``) are in micros (int64). Divide by 1,000,000 to convert to USD. The ``amount_token`` and ``amount_credit`` fields are signed: negative values represent charges/consumption, positive values represent top-ups or refunds. Call durations are ceiling-rounded to the next whole minute for billing (e.g., 135 seconds = 3 billable minutes).
+   ``amount_token`` is signed: a negative value is usage, a positive value is a refill. Call durations are ceiling-rounded to the next whole minute for billing (e.g., 135 seconds = 3 billable minutes).
