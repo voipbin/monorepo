@@ -4,10 +4,14 @@ import (
 	"context"
 	"testing"
 
+	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
 
+	commonidentity "monorepo/bin-common-handler/models/identity"
 	pmpoppy "monorepo/bin-poppy-manager/models/poppy"
 
+	"monorepo/bin-conversation-manager/models/conversation"
+	"monorepo/bin-conversation-manager/models/message"
 	"monorepo/bin-conversation-manager/models/poppy"
 )
 
@@ -59,6 +63,31 @@ func Test_checkAccount_email(t *testing.T) {
 			}
 			assertVoipbinError(t, err, tt.expectReason)
 		})
+	}
+}
+
+// Test_Create_emailDirect: a Direct conversation takes the email account of its parent.
+func Test_Create_emailDirect(t *testing.T) {
+	e := newTestEnv(t)
+	var w *poppy.Write
+	e.expectNewRequest()
+	e.expectWrite(&w, nil)
+	e.db.EXPECT().ConversationGet(gomock.Any(), gomock.Not(testConvID)).DoAndReturn(func(_ context.Context, id uuid.UUID) (*conversation.Conversation, error) {
+		return testConversation(id), nil
+	})
+	e.db.EXPECT().MessageGet(gomock.Any(), gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{CustomerID: testCustomerID}}, nil)
+	e.notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Times(2)
+	parent := boundState(testConvID, poppy.AccountEmailMarker)
+	parent.AccountEmail = testEmailA
+	e.expectOwned(parent)
+	e.cv.EXPECT().ExecuteFlow(gomock.Any(), gomock.Any(), gomock.Any(), testFlowID, gomock.Any()).Return(nil)
+	e.db.EXPECT().PoppyHistoryList(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, nil).AnyTimes()
+
+	if _, err := e.h.Create(context.Background(), emailOwner(testEmailA), "r1", "h", testFlowID, testConvID, "", &poppy.Message{Text: "x"}); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if w.NewState.Account() != parent.Account() {
+		t.Errorf("Wrong account. got: %+v", w.NewState.Account())
 	}
 }
 

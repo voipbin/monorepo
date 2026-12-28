@@ -420,6 +420,19 @@ func Test_AuthorizationRequest_signInOff(t *testing.T) {
 	assertVoipbinError(t, err, poppy.ReasonInvalidRequest)
 }
 
+// email sign-in alone is enough for a Flow to ask the user to sign in.
+func Test_AuthorizationRequest_emailOnly(t *testing.T) {
+	e := newTestEnv(t)
+	e.expectOwned(testState(testConvID))
+	e.req.EXPECT().PoppyV1PoppyGet(gomock.Any(), testCustomerID, testPoppyID).Return(&pmpoppy.Poppy{SignInEmailEnabled: true}, nil)
+	var w *poppy.Write
+	e.expectWrite(&w, nil)
+
+	if err := e.h.AuthorizationRequest(context.Background(), testCustomerID, testConvID, "voipbin:history"); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
 // every write of a request on a conversation requires the account that the request was checked against,
 // so a request can not slip past a binding made at the same time.
 func Test_writes_requireAccount(t *testing.T) {

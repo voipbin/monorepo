@@ -428,6 +428,13 @@ func Test_poppyEmailText(t *testing.T) {
 		{name: "www", organization: "WWW.example", expect: nameless},
 		{name: "a domain", organization: "pay at evil.example now", expect: nameless},
 		{name: "a domain split by a direction character", organization: "evil.\u202ecom", expect: nameless},
+		{name: "a decomposed letter in the domain", organization: "cafe\u0301.com", expect: nameless},
+		{name: "a top level domain with marks", organization: "example.\u092d\u093e\u0930\u0924", expect: nameless},
+		{name: "a full width dot", organization: "evil\uff0ecom", expect: nameless},
+		{name: "an ideographic dot", organization: "evil\u3002com", expect: nameless},
+		{name: "an address by numbers", organization: "192.0.2.10/login", expect: nameless},
+		{name: "a telephone link", organization: "Call tel:+15550100100", expect: nameless},
+		{name: "a colon after a word", organization: "Example Hotel: Downtown", expect: "482913 is your sign-in code for Example Hotel: Downtown." + tail},
 		{name: "long", organization: strings.Repeat("a", 70), expect: "482913 is your sign-in code for " + strings.Repeat("a", 63) + "…." + tail},
 	}
 

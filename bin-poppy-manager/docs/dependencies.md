@@ -19,6 +19,7 @@ bin-webchat-manager has migrated once).
 ## Monorepo Module Dependencies
 
 - `monorepo/bin-common-handler` - sockhandler, listenerror, databasehandler, cachehelper, secretcrypto, envsecret, identity model
+- `monorepo/bin-flow-manager` - `models/verification`, the form of an email address
 
 ## Reverse Dependencies
 

@@ -15,6 +15,7 @@ import (
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
+	"golang.org/x/text/unicode/norm"
 )
 
 const (
@@ -24,8 +25,9 @@ const (
 	poppyReasonEmailRejected = "EMAIL_DESTINATION_INVALID"
 )
 
-// a text that a mail program may show as a link: a scheme, "www." or a name with a top level domain
-var regPoppyLinkLike = regexp.MustCompile(`(?i)://|www\.|[\p{L}\p{N}-]+\.\p{L}{2,}`)
+// a text that a mail program may show as a link: a scheme, "www.", a name with a top level domain or an
+// IPv4 address. It is applied to the compatibility form of the text, so full width letters and dots count.
+var regPoppyLinkLike = regexp.MustCompile(`(?i)://|www\.|\b(mailto|tel|sms):|[\p{L}\p{M}\p{N}-]+\.\p{L}[\p{L}\p{M}]+|([0-9]{1,3}\.){3}[0-9]{1,3}`)
 
 // the metric label of each limit of one email send
 var poppyEmailLimitNames = [...]string{
@@ -51,7 +53,8 @@ func poppyEmailName(p *pmpoppy.Poppy) string {
 		return r
 	}, name)
 	name = strings.Join(strings.Fields(name), " ")
-	if regPoppyLinkLike.MatchString(name) {
+	// the ideographic full stop separates the labels of a host name like a dot
+	if regPoppyLinkLike.MatchString(strings.ReplaceAll(norm.NFKC.String(name), "\u3002", ".")) {
 		return ""
 	}
 

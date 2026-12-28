@@ -15,13 +15,13 @@ Turn sign-in on
 ---------------
 A Poppy has two sign-in methods, each with its own switch. Set them when you create the Poppy with ``POST /poppies``, or later with ``PUT /poppies/{id}``. Sign-in is off when you set none. When both are on, the user chooses one on the page.
 
-* ``sign_in_email_enabled``: ``true`` to send codes by email. No source number is needed. The codes are sent from ``service@voipbin.net``, and each email needs credit or the Unlimited plan.
+* ``sign_in_email_enabled``: ``true`` to send codes by email. No source number is needed. The codes are sent from ``service@voipbin.net``, and each email needs credit or the Unlimited plan. Your customer account has to be identity verified; else sign-in is announced but no code can be sent.
 * ``sign_in_phone_enabled``: ``true`` to send codes by text message. It needs ``sign_in_source_number``.
 * ``sign_in_source_number``: a normal number of yours that sends the text message codes, obtained from ``GET /numbers``. Each code is an SMS and needs credit or the Unlimited plan. voipbin Cloud does not sell normal numbers or credit at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * ``sign_in_scopes``: your own permissions. The ``description`` is what your user reads, and ``scope_hints`` adds the labels "Can't be undone", "Makes changes" and "Personal data". Every Poppy with sign-in also offers the platform permission ``voipbin:history`` ("Read your previous conversations with this company.") after yours.
 * ``sign_in_enabled``: the master switch. In a response it is ``true`` while any method is on. ``true`` alone turns phone sign-in on when both methods are off, and ``false`` turns both off.
 
-A switch that equals the current value counts as omitted, so you can send a response back with one change. ``sign_in_enabled: false`` together with a method newly set to ``true`` is refused with ``POPPY_SIGN_IN_METHOD_CONFLICT``.
+A switch that equals the current value counts as omitted, so you can send a response back with one change. As a consequence, on a Poppy with both methods off a ``PUT`` with ``sign_in_enabled: true`` and ``sign_in_phone_enabled: false`` turns phone sign-in on, because the ``false`` equals the current value; leave ``sign_in_enabled`` out, or name the method you want as ``true``. ``sign_in_enabled: false`` together with a method newly set to ``true`` is refused with ``POPPY_SIGN_IN_METHOD_CONFLICT``.
 
 .. code::
 
