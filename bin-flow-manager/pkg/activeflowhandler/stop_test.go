@@ -4,7 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -133,56 +133,59 @@ func Test_Stop_has_oncompleteflowid(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
+			synctest.Test(t, func(t *testing.T) {
+				mc := gomock.NewController(t)
+				defer mc.Finish()
 
-			mockUtil := utilhandler.NewMockUtilHandler(mc)
-			mockDB := dbhandler.NewMockDBHandler(mc)
-			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-			mockReq := requesthandler.NewMockRequestHandler(mc)
-			mockStack := stackmaphandler.NewMockStackmapHandler(mc)
-			mockVar := variablehandler.NewMockVariableHandler(mc)
+				mockUtil := utilhandler.NewMockUtilHandler(mc)
+				mockDB := dbhandler.NewMockDBHandler(mc)
+				mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+				mockReq := requesthandler.NewMockRequestHandler(mc)
+				mockStack := stackmaphandler.NewMockStackmapHandler(mc)
+				mockVar := variablehandler.NewMockVariableHandler(mc)
 
-			h := &activeflowHandler{
-				utilHandler:     mockUtil,
-				db:              mockDB,
-				notifyHandler:   mockNotify,
-				reqHandler:      mockReq,
-				stackmapHandler: mockStack,
-				variableHandler: mockVar,
-			}
-			ctx := context.Background()
+				h := &activeflowHandler{
+					utilHandler:     mockUtil,
+					db:              mockDB,
+					notifyHandler:   mockNotify,
+					reqHandler:      mockReq,
+					stackmapHandler: mockStack,
+					variableHandler: mockVar,
+				}
+				ctx := context.Background()
 
-			mockDB.EXPECT().ActiveflowGet(ctx, tt.id).Return(tt.responseActiveflow, nil)
-			mockDB.EXPECT().ActiveflowUpdate(ctx, tt.id, tt.expectUpdateFields).Return(nil)
-			mockDB.EXPECT().ActiveflowGet(ctx, tt.id).Return(tt.responseActiveflow, nil)
-			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseActiveflow.CustomerID, activeflow.EventTypeActiveflowUpdated, tt.responseActiveflow)
+				mockDB.EXPECT().ActiveflowGet(ctx, tt.id).Return(tt.responseActiveflow, nil)
+				mockDB.EXPECT().ActiveflowUpdate(ctx, tt.id, tt.expectUpdateFields).Return(nil)
+				mockDB.EXPECT().ActiveflowGet(ctx, tt.id).Return(tt.responseActiveflow, nil)
+				mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseActiveflow.CustomerID, activeflow.EventTypeActiveflowUpdated, tt.responseActiveflow)
 
-			// startOnCompleteFlow
-			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
-			mockReq.EXPECT().FlowV1FlowGet(ctx, tt.responseActiveflow.OnCompleteFlowID).Return(tt.responseFlow, nil)
-			mockStack.EXPECT().Create(gomock.Any()).Return(map[uuid.UUID]*stack.Stack{})
+				// startOnCompleteFlow
+				mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
+				mockReq.EXPECT().FlowV1FlowGet(ctx, tt.responseActiveflow.OnCompleteFlowID).Return(tt.responseFlow, nil)
+				mockStack.EXPECT().Create(gomock.Any()).Return(map[uuid.UUID]*stack.Stack{})
 
-			mockDB.EXPECT().ActiveflowCreate(ctx, gomock.Any()).Return(nil)
-			mockDB.EXPECT().ActiveflowGet(ctx, gomock.Any()).Return(tt.responseActiveflow, nil)
+				mockDB.EXPECT().ActiveflowCreate(ctx, gomock.Any()).Return(nil)
+				mockDB.EXPECT().ActiveflowGet(ctx, gomock.Any()).Return(tt.responseActiveflow, nil)
 
-			mockVar.EXPECT().Get(ctx, gomock.Any()).Return(tt.responseVariable, nil)
-			mockVar.EXPECT().Create(ctx, gomock.Any(), gomock.Any()).Return(&variable.Variable{}, nil)
+				mockVar.EXPECT().Get(ctx, gomock.Any()).Return(tt.responseVariable, nil)
+				mockVar.EXPECT().Create(ctx, gomock.Any(), gomock.Any()).Return(&variable.Variable{}, nil)
 
-			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseActiveflow.CustomerID, activeflow.EventTypeActiveflowCreated, gomock.Any())
+				mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseActiveflow.CustomerID, activeflow.EventTypeActiveflowCreated, gomock.Any())
 
-			mockReq.EXPECT().FlowV1ActiveflowExecute(ctx, gomock.Any()).Return(nil)
+				mockReq.EXPECT().FlowV1ActiveflowExecute(ctx, gomock.Any()).Return(nil)
 
-			res, err := h.Stop(ctx, tt.id)
-			if err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
+				res, err := h.Stop(ctx, tt.id)
+				if err != nil {
+					t.Errorf("Wrong match. expect: ok, got: %v", err)
+				}
 
-			if !reflect.DeepEqual(tt.responseActiveflow, res) {
-				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.responseActiveflow, nil)
-			}
+				if !reflect.DeepEqual(tt.responseActiveflow, res) {
+					t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.responseActiveflow, nil)
+				}
 
-			time.Sleep(time.Millisecond * 100)
+				// wait for the goroutine to finish
+				synctest.Wait()
+			})
 		})
 	}
 }

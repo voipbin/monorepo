@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
@@ -239,40 +240,32 @@ func Test_SetForwardActionID_forwardNow(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
+			synctest.Test(t, func(t *testing.T) {
+				mc := gomock.NewController(t)
+				defer mc.Finish()
 
-			h, m := newDBErrorTestHandler(mc)
+				h, m := newDBErrorTestHandler(mc)
 
-			af := dbErrActiveflow()
-			af.ReferenceType = tt.referenceType
-			af.ReferenceID = uuid.FromStringOrNil("c1a1ba1c-1b5f-4b3e-9d2a-0f6a3c9d2e06")
+				af := dbErrActiveflow()
+				af.ReferenceType = tt.referenceType
+				af.ReferenceID = uuid.FromStringOrNil("c1a1ba1c-1b5f-4b3e-9d2a-0f6a3c9d2e06")
 
-			m.db.EXPECT().ActiveflowGetWithLock(gomock.Any(), dbErrID).Return(af, nil)
-			m.stackmap.EXPECT().GetAction(gomock.Any(), stack.IDMain, dbErrActionID, false).Return(dbErrStackID, &action.Action{ID: dbErrActionID}, nil)
-			m.db.EXPECT().ActiveflowUpdate(gomock.Any(), dbErrID, gomock.Any()).Return(nil)
-			m.db.EXPECT().ActiveflowReleaseLock(gomock.Any(), dbErrID).Return(nil)
+				m.db.EXPECT().ActiveflowGetWithLock(gomock.Any(), dbErrID).Return(af, nil)
+				m.stackmap.EXPECT().GetAction(gomock.Any(), stack.IDMain, dbErrActionID, false).Return(dbErrStackID, &action.Action{ID: dbErrActionID}, nil)
+				m.db.EXPECT().ActiveflowUpdate(gomock.Any(), dbErrID, gomock.Any()).Return(nil)
+				m.db.EXPECT().ActiveflowReleaseLock(gomock.Any(), dbErrID).Return(nil)
 
-			sent := make(chan struct{})
-			if tt.expectSend {
-				m.req.EXPECT().CallV1CallActionNext(gomock.Any(), af.ReferenceID, true).DoAndReturn(
-					func(_ context.Context, _ uuid.UUID, _ bool) error {
-						close(sent)
-						return tt.sendErr
-					})
-			}
-
-			if err := h.SetForwardActionID(context.Background(), dbErrID, dbErrActionID, true); err != nil {
-				t.Fatalf("Wrong match. expect: ok, got: %v", err)
-			}
-
-			if tt.expectSend {
-				select {
-				case <-sent:
-				case <-time.After(5 * time.Second):
-					t.Fatalf("the action next request was not sent")
+				if tt.expectSend {
+					m.req.EXPECT().CallV1CallActionNext(gomock.Any(), af.ReferenceID, true).Return(tt.sendErr)
 				}
-			}
+
+				if err := h.SetForwardActionID(context.Background(), dbErrID, dbErrActionID, true); err != nil {
+					t.Fatalf("Wrong match. expect: ok, got: %v", err)
+				}
+
+				// wait for the goroutine started by SetForwardActionID to finish
+				synctest.Wait()
+			})
 		})
 	}
 }

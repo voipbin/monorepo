@@ -16,7 +16,7 @@ import (
 	"monorepo/bin-flow-manager/pkg/variablehandler"
 	"reflect"
 	"testing"
-	"time"
+	"testing/synctest"
 
 	"github.com/gofrs/uuid"
 	"go.uber.org/mock/gomock"
@@ -119,47 +119,50 @@ func Test_startOnCompleteFlow(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
+			synctest.Test(t, func(t *testing.T) {
+				mc := gomock.NewController(t)
+				defer mc.Finish()
 
-			mockDB := dbhandler.NewMockDBHandler(mc)
-			mockVar := variablehandler.NewMockVariableHandler(mc)
-			mockReq := requesthandler.NewMockRequestHandler(mc)
-			mockUtil := utilhandler.NewMockUtilHandler(mc)
-			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-			mockStack := stackmaphandler.NewMockStackmapHandler(mc)
-			h := &activeflowHandler{
-				db:              mockDB,
-				reqHandler:      mockReq,
-				variableHandler: mockVar,
-				utilHandler:     mockUtil,
-				notifyHandler:   mockNotify,
-				stackmapHandler: mockStack,
-			}
-			ctx := context.Background()
+				mockDB := dbhandler.NewMockDBHandler(mc)
+				mockVar := variablehandler.NewMockVariableHandler(mc)
+				mockReq := requesthandler.NewMockRequestHandler(mc)
+				mockUtil := utilhandler.NewMockUtilHandler(mc)
+				mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+				mockStack := stackmaphandler.NewMockStackmapHandler(mc)
+				h := &activeflowHandler{
+					db:              mockDB,
+					reqHandler:      mockReq,
+					variableHandler: mockVar,
+					utilHandler:     mockUtil,
+					notifyHandler:   mockNotify,
+					stackmapHandler: mockStack,
+				}
+				ctx := context.Background()
 
-			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDActiveflowID)
-			mockReq.EXPECT().FlowV1FlowGet(ctx, tt.activeflow.OnCompleteFlowID).Return(tt.responseFlow, nil)
-			mockStack.EXPECT().Create(tt.responseFlow.Actions).Return(tt.responseStack)
-			mockDB.EXPECT().ActiveflowCreate(ctx, tt.expectedActiveflow).Return(nil)
-			mockDB.EXPECT().ActiveflowGet(ctx, tt.responseUUIDActiveflowID).Return(tt.expectedActiveflow, nil)
+				mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDActiveflowID)
+				mockReq.EXPECT().FlowV1FlowGet(ctx, tt.activeflow.OnCompleteFlowID).Return(tt.responseFlow, nil)
+				mockStack.EXPECT().Create(tt.responseFlow.Actions).Return(tt.responseStack)
+				mockDB.EXPECT().ActiveflowCreate(ctx, tt.expectedActiveflow).Return(nil)
+				mockDB.EXPECT().ActiveflowGet(ctx, tt.responseUUIDActiveflowID).Return(tt.expectedActiveflow, nil)
 
-			mockVar.EXPECT().Get(ctx, tt.activeflow.ID).Return(tt.responseVariableParent, nil)
-			mockVar.EXPECT().Create(ctx, tt.expectedActiveflow.ID, tt.expectedVariables).Return(tt.responseVariable, nil)
-			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.expectedActiveflow.CustomerID, activeflow.EventTypeActiveflowCreated, tt.expectedActiveflow)
+				mockVar.EXPECT().Get(ctx, tt.activeflow.ID).Return(tt.responseVariableParent, nil)
+				mockVar.EXPECT().Create(ctx, tt.expectedActiveflow.ID, tt.expectedVariables).Return(tt.responseVariable, nil)
+				mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.expectedActiveflow.CustomerID, activeflow.EventTypeActiveflowCreated, tt.expectedActiveflow)
 
-			mockReq.EXPECT().FlowV1ActiveflowExecute(ctx, tt.expectedActiveflow.ID).Return(nil)
+				mockReq.EXPECT().FlowV1ActiveflowExecute(ctx, tt.expectedActiveflow.ID).Return(nil)
 
-			res, err := h.startOnCompleteFlow(ctx, tt.activeflow)
-			if err != nil {
-				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", nil, err)
-			}
+				res, err := h.startOnCompleteFlow(ctx, tt.activeflow)
+				if err != nil {
+					t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", nil, err)
+				}
 
-			if reflect.DeepEqual(res, tt.expectedActiveflow) != true {
-				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectedActiveflow, res)
-			}
+				if reflect.DeepEqual(res, tt.expectedActiveflow) != true {
+					t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectedActiveflow, res)
+				}
 
-			time.Sleep(time.Millisecond * 100) // wait for goroutine
+				// wait for the goroutine to finish
+				synctest.Wait()
+			})
 		})
 	}
 }
