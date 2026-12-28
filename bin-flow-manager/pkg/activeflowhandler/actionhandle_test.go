@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	amaicall "monorepo/bin-ai-manager/models/aicall"
@@ -4769,31 +4770,34 @@ func Test_actionHandleWebhookSend(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
+			synctest.Test(t, func(t *testing.T) {
+				mc := gomock.NewController(t)
+				defer mc.Finish()
 
-			mockDB := dbhandler.NewMockDBHandler(mc)
-			mockReq := requesthandler.NewMockRequestHandler(mc)
-			mockAction := actionhandler.NewMockActionHandler(mc)
-			mockVariable := variablehandler.NewMockVariableHandler(mc)
+				mockDB := dbhandler.NewMockDBHandler(mc)
+				mockReq := requesthandler.NewMockRequestHandler(mc)
+				mockAction := actionhandler.NewMockActionHandler(mc)
+				mockVariable := variablehandler.NewMockVariableHandler(mc)
 
-			h := &activeflowHandler{
-				db:         mockDB,
-				reqHandler: mockReq,
+				h := &activeflowHandler{
+					db:         mockDB,
+					reqHandler: mockReq,
 
-				actionHandler:   mockAction,
-				variableHandler: mockVariable,
-			}
+					actionHandler:   mockAction,
+					variableHandler: mockVariable,
+				}
 
-			ctx := context.Background()
+				ctx := context.Background()
 
-			mockReq.EXPECT().WebhookV1WebhookSendToDestination(ctx, tt.af.CustomerID, tt.expectURI, tt.expectMethod, tt.expectDataType, tt.expectData).Return(nil)
+				mockReq.EXPECT().WebhookV1WebhookSendToDestination(ctx, tt.af.CustomerID, tt.expectURI, tt.expectMethod, tt.expectDataType, tt.expectData).Return(nil)
 
-			if errCall := h.actionHandleWebhookSend(ctx, tt.af); errCall != nil {
-				t.Errorf("Wrong match.\nexpect: ok\ngot: %v", errCall)
-			}
+				if errCall := h.actionHandleWebhookSend(ctx, tt.af); errCall != nil {
+					t.Errorf("Wrong match.\nexpect: ok\ngot: %v", errCall)
+				}
 
-			time.Sleep(500 * time.Millisecond)
+				// wait for the goroutine to finish
+				synctest.Wait()
+			})
 		})
 	}
 }
