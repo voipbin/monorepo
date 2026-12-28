@@ -74,7 +74,7 @@ Every API request follows a consistent path through the system:
     1. Client -> API Gateway:
        +------------------------------------------+
        | Format: HTTPS/JSON                       |
-       | Auth: Bearer JWT or AccessKey header     |
+       | Auth: Bearer JWT or accesskey parameter  |
        | Body: JSON request body                  |
        +------------------------------------------+
 

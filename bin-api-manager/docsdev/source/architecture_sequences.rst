@@ -555,8 +555,8 @@ Events trigger webhook notifications to customer endpoints:
          |              |               +------------------>|
          |              |               |                   |
          |              |               | Retry on Failure  |
-         |              |               | (exponential      |
-         |              |               |  backoff)         |
+         |              |               | (1 second apart,  |
+         |              |               |  3 attempts)      |
          |              |               |                   |
          |              |               |<------------------+
          |              |               | 200 OK            |
@@ -571,13 +571,12 @@ Events trigger webhook notifications to customer endpoints:
     Retry Strategy:
     +----------------------------------+
     | Attempt 1:  Immediate            |
-    | Attempt 2:  1 minute delay       |
-    | Attempt 3:  5 minutes delay      |
-    | Attempt 4:  30 minutes delay     |
-    | Attempt 5:  2 hours delay        |
+    | Attempt 2:  1 second delay       |
+    | Attempt 3:  1 second delay       |
     +----------------------------------+
-    | Max Attempts: 5                  |
-    | Total Window: ~2.5 hours         |
+    | Max Attempts: 3                  |
+    | Retry on: connection failure,    |
+    |   no response in 15 s, 5xx       |
     +----------------------------------+
 
 **Webhook Payload:**

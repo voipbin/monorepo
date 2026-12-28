@@ -27,7 +27,7 @@ To harness webhooks, users must configure custom webhook endpoints on their serv
 
 .. note:: **AI Implementation Hint**
 
-   VoIPBin retries delivery up to 3 times (1 second apart) when the request fails outright (e.g. connection error) or your endpoint returns a ``5xx`` status; any other response (including ``4xx``) is treated as delivered and is not retried. The delivery HTTP client allows up to ~30 seconds per attempt. Webhooks may still be delivered more than once, so implement idempotent processing using the event type and resource ID to deduplicate.
+   VoIPBin tries each delivery up to 3 times in total, 1 second apart. It tries again when the connection fails, when no response starts within 15 seconds, or when your endpoint returns a ``5xx`` status; any other response (including ``4xx``) is treated as delivered and is not retried. One attempt takes at most 30 seconds. Webhooks may still be delivered more than once, so implement idempotent processing using the event type and resource ID to deduplicate.
 
 Webhook Event Types
 -------------------
@@ -46,6 +46,7 @@ Resource Type             Events
 ``conversation``          Conversation and conversation-message created/updated/deleted events
 ``recording``             Recording started/completed events
 ``transcribe``            Transcription completed, speech started/interim/ended events
+``transcript``            Transcribed text created events
 ``queue``                 Queue events
 ``queuecall``             Queue call events (joined, agent connected, timeout)
 ``activeflow``            Flow execution events
@@ -96,11 +97,11 @@ Troubleshooting
 ---------------
 
 * **Webhooks not being received:**
-    * **Cause:** Your webhook endpoint URL is incorrect, unreachable, or not responding with HTTP 200.
+    * **Cause:** Your webhook endpoint URL is incorrect or unreachable, no response starts within 15 seconds, or your endpoint returns a ``5xx`` status.
     * **Fix:** Verify the endpoint URL via ``GET https://api.voipbin.net/v1.0/customer`` (check ``webhook_uri`` field). Ensure your server is publicly accessible and does not return a ``5xx`` status.
 
 * **Duplicate webhook events:**
-    * **Cause:** VoIPBin retries delivery (up to 3 attempts) when a request fails outright or your endpoint returns a ``5xx`` status.
+    * **Cause:** VoIPBin tries a delivery again (up to 3 attempts in total) when the connection fails, no response starts within 15 seconds, or your endpoint returns a ``5xx`` status.
     * **Fix:** Implement idempotent processing. Use the combination of resource ``id`` and ``status`` to deduplicate events.
 
 * **400 Bad Request (updating webhook configuration):**

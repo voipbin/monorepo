@@ -681,7 +681,7 @@ How call events propagate through the system:
 
 .. note:: **AI Implementation Hint**
 
-   Events are published to RabbitMQ and fanned out to all subscribers. As an API consumer, you receive events via webhooks (HTTP POST to your endpoint) or via WebSocket subscription. Webhook delivery is retried up to 3 times with exponential backoff if your endpoint returns a non-2xx status code. Always return HTTP 200 immediately and process the webhook asynchronously to avoid timeouts.
+   Events are published to RabbitMQ and fanned out to all subscribers. As an API consumer, you receive events via webhooks (HTTP POST to your endpoint) or via WebSocket subscription. For webhooks, VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total. Always return HTTP 200 immediately and process the webhook asynchronously to avoid timeouts.
 
 **Event Types and Subscribers:**
 

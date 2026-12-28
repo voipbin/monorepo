@@ -8,7 +8,7 @@ Prerequisites
 
 Before using AI features, you need:
 
-* A valid authentication token (String). Obtain via ``POST /auth/login`` or use an accesskey from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A source phone number in E.164 format (e.g., ``+15551234567``). Use one owned by your account (``GET /numbers``). For an extension destination, a free virtual number works. For a phone number destination, it must be a normal number. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format or an internal extension (``{"type": "extension", "target_name": "<extension>"}``).
 * An LLM provider API key (String). Obtain from your provider's dashboard (e.g., OpenAI, Google Gemini, xAI). Models whose ``key_mode`` in ``GET /ai_models`` is ``platform`` need no provider key. Custom OpenRouter models need your OpenRouter key.

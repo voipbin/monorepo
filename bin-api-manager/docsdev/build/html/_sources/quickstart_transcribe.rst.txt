@@ -271,7 +271,7 @@ VoIPBin sends a ``POST`` request to your endpoint each time a transcript segment
     {
         "type": "transcript_created",
         "data": {
-            "id": "9d59e7f0-7bdc-4c52-bb8c-bab718952050",
+            "id": "06af78f0-b063-48c0-b22d-d31a5af0aa88",
             "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
             "direction": "in",
             "message": "Hi, this is a test of the transcription feature.",
@@ -282,7 +282,7 @@ VoIPBin sends a ``POST`` request to your endpoint each time a transcript segment
 
 .. note:: **AI Implementation Hint**
 
-   Webhook delivery requires your ``webhook_uri`` endpoint to be publicly accessible and to return HTTP ``200`` within 5 seconds. For local development, use a tunneling tool (e.g., ngrok) to expose your local server. WebSocket is simpler for development and testing since it requires no public endpoint.
+   Webhook delivery requires your ``webhook_uri`` endpoint to be publicly accessible. Return HTTP ``200`` right away and process the event afterwards. VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total. For local development, use a tunneling tool (e.g., ngrok) to expose your local server. WebSocket is simpler for development and testing since it requires no public endpoint.
 
 Step 5: Verify transcription results
 ------------------------------------
@@ -311,7 +311,7 @@ After the call ends, you can retrieve the full transcript via the API. Use the `
                 "tm_create": "2026-02-18T10:02:10.1Z"
             },
             {
-                "id": "3c95ea10-a5b7-4a68-aebf-ed1903baf110",
+                "id": "9d59e7f0-7bdc-4c52-bb8c-bab718952050",
                 "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
                 "direction": "out",
                 "message": "Hello. This is a VoIPBin transcription test. Everything you say will be transcribed in real time. Please speak now.",

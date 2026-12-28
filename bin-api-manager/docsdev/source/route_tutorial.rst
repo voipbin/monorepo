@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with routes, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token with **ProjectSuperAdmin** permission. Obtain one via ``POST /auth/login``. An access key does not work for the route endpoints.
 * A provider ID (UUID). Obtain from ``GET /providers`` or create one via ``POST /providers``.
 * A customer ID (UUID). Obtain from ``GET /customers``. Use ``00000000-0000-0000-0000-000000000001`` for system-wide default routes.
 

@@ -30,7 +30,7 @@ Billing account
         "tm_delete": null
     }
 
-* ``id`` (UUID): The billing account's unique identifier. Returned when listing billing accounts via ``GET /billing_accounts`` or retrieving a specific account via ``GET /billing_accounts/{id}``.
+* ``id`` (UUID): The billing account's unique identifier. Returned by ``GET /billing_account``. Project super admins can also use ``GET /billing_accounts`` and ``GET /billing_accounts/{id}``.
 * ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customers``.
 * ``name`` (String): The billing account's display name. Optional.
 * ``detail`` (String): An optional description of the billing account.
@@ -94,7 +94,7 @@ Each billing record is an immutable ledger entry recording a single transaction.
 
 * ``id`` (UUID): The unique identifier of this ledger entry. Returned when listing billings via ``GET /billings``.
 * ``customer_id`` (UUID): The customer that owns this billing account. Obtained from the ``id`` field of ``GET /customers``.
-* ``account_id`` (UUID): The billing account this entry belongs to. Obtained from the ``id`` field of ``GET /billing_accounts``.
+* ``account_id`` (UUID): The billing account this entry belongs to. Obtained from the ``id`` field of ``GET /billing_account``.
 * ``transaction_type`` (enum string): The nature of the transaction. Values: ``usage`` (service consumption), ``top_up`` (token replenishment), ``adjustment`` (manual correction), ``refund`` (credit return).
 * ``status`` (enum string): The billing entry status. Values: ``progressing`` (in progress), ``end`` (completed), ``pending`` (awaiting processing), ``finished`` (finalized).
 * ``reference_type`` (enum string): The source of the transaction. See :ref:`Billing's Reference Type <billing-struct-billing-reference-type>` for the complete, authoritative list of values.

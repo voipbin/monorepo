@@ -8,7 +8,7 @@ Prerequisites
 
 Before managing agents, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The push device and push notification requests under ``/service_agents`` need the token of a signed-in agent; an access key does not work for them.
 * (For tag assignment) Tag IDs (UUIDs). Create tags via ``POST /tags`` or obtain existing ones via ``GET /tags``.
 * (For address assignment) Contact addresses in the correct format: E.164 for ``tel`` type (e.g., ``+15559876543``), the extension id (UUID) for ``extension`` type (assigned by an admin), or ``user@domain`` for ``sip`` type.
 
@@ -27,7 +27,6 @@ Create a new agent.
 
     $ curl --location --request POST 'https://api.voipbin.net/v1.0/agents?token=<YOUR_AUTH_TOKEN>' \
         --header 'Content-Type: application/json' \
-        --header 'Cookie: token=<YOUR_AUTH_TOKEN>' \
         --data-raw '{
             "username": "test2",
             "password": "test2",
@@ -175,7 +174,6 @@ Update agent's status to the available.
 
     $ curl --location --request PUT 'https://api.voipbin.net/v1.0/agents/eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b/status?token=<YOUR_AUTH_TOKEN>' \
         --header 'Content-Type: application/json' \
-        --header 'Cookie: token=<YOUR_AUTH_TOKEN>' \
         --data-raw '{
             "status": "available"
         }'
@@ -192,7 +190,6 @@ Update agent's addresses.
 
     $ curl --location --request PUT 'https://api.voipbin.net/v1.0/agents/eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b/addresses?token=<YOUR_AUTH_TOKEN>' \
         --header 'Content-Type: application/json' \
-        --header 'Cookie: token=<YOUR_AUTH_TOKEN>' \
         --data-raw '{
             "addresses": [
                 {

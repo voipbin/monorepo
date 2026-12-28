@@ -182,7 +182,7 @@ Topics follow a consistent format for event filtering.
    * - customer_id
      - Admin or Manager permission for the customer (non-Direct tokens)
    * - agent_id
-     - ``scope_id`` must equal the authenticated agent's own ID
+     - ``scope_id`` must equal the authenticated agent's own ID. An access key cannot use this scope
 
 **Common Resource Types**
 
@@ -203,6 +203,10 @@ Topics follow a consistent format for event filtering.
      - queuecall_created, queuecall_connecting, queuecall_serviced, queuecall_done, queuecall_abandoned
    * - agent
      - agent_created, agent_updated, agent_status_updated
+   * - transcribe
+     - transcribe_created, transcribe_progressing, transcribe_done, transcribe_speech_started
+   * - transcript
+     - transcript_created
    * - chat
      - chat_created, chatmessage_created, chatparticipant_added
    * - conversation

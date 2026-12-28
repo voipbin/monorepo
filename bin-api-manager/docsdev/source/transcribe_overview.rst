@@ -652,7 +652,7 @@ Troubleshooting
    * - Symptom
      - Solution
    * - Events delayed
-     - Check webhook endpoint response time; should respond within 5 seconds
+     - Check webhook endpoint response time; return 200 OK right away and process the event afterwards
    * - Duplicate events
      - Implement idempotency using transcript ``id``
    * - Events out of order

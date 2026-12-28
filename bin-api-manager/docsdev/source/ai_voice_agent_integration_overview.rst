@@ -193,7 +193,7 @@ VoIPBin delivers events to your backend through two methods: **webhooks** (push-
 
 **Webhook Delivery**
 
-Webhooks push events to an HTTPS endpoint you register via ``PUT https://api.voipbin.net/v1.0/customer``. VoIPBin sends an HTTP POST with the event payload each time a matching event occurs. Your endpoint must respond with HTTP ``200`` within 5 seconds or delivery will be retried.
+Webhooks push events to an HTTPS endpoint you register via ``PUT https://api.voipbin.net/v1.0/customer``. VoIPBin sends an HTTP POST with the event payload each time a matching event occurs. Respond with HTTP ``200`` right away and process the event afterwards. Delivery is tried again if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status.
 
 Key event types for AI voice agent integration:
 
@@ -230,7 +230,7 @@ Key event types for AI voice agent integration:
 
 **WebSocket Delivery**
 
-WebSocket maintains a persistent connection for instant event delivery. Connect to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` using the same JWT or access key token used for REST API calls. After connecting, send a subscribe message to start receiving events.
+WebSocket maintains a persistent connection for instant event delivery. Connect to ``wss://api.voipbin.net/v1.0/ws?token=<token>`` using the same JWT used for REST API calls. With an access key, use ``?accesskey=<your-accesskey>`` instead of ``?token=<token>``. After connecting, send a subscribe message to start receiving events.
 
 Subscribe to transcription and call events for your customer. The transcribed text (``transcript_created``) is published under ``transcript``, and the ``transcribe_speech_*`` events under ``transcribe``:
 

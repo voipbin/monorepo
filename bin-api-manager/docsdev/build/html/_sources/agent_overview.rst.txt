@@ -356,7 +356,7 @@ Understanding the agent lifecycle helps you manage your call center effectively.
     +-----------------------------------------------------------------------------+
 
     1. Agent calls login API
-       POST https://api.voipbin.net/v1.0/login
+       POST https://api.voipbin.net/auth/login
        { "username": "...", "password": "..." }
               |
               v
@@ -367,14 +367,11 @@ Understanding the agent lifecycle helps you manage your call center effectively.
        +----------------+
               |
               v
-    3. Return agent info
+    3. Return a token
        +------------------------------------+
        | {                                  |
-       |   "id": "agent-uuid",              |
-       |   "name": "John Smith",            |
-       |   "status": "offline",             |
-       |   "permission": "user",            |
-       |   ...                              |
+       |   "username": "...",               |
+       |   "token": "eyJ..."                |
        | }                                  |
        +------------------------------------+
               |

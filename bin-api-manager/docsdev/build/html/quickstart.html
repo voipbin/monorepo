@@ -793,7 +793,8 @@
     --header &#39;Content-Type: application/json&#39; \
     --data-raw &#39;{
         &quot;name&quot;: &quot;my-api-key&quot;,
-        &quot;detail&quot;: &quot;API key for automated access&quot;
+        &quot;detail&quot;: &quot;API key for automated access&quot;,
+        &quot;expire&quot;: 31536000
     }&#39;
 </pre></div>
 </div>
@@ -810,7 +811,7 @@
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>If you signed up via the API (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code>), the response already includes an <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> with a valid token — you do not need to create another one. Use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/accesskeys</span></code> only if you need additional keys or want to set a custom expiration via the <code class="docutils literal notranslate"><span class="pre">expire</span></code> (Integer, Optional) field.</p>
+<p>If you signed up via the API (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/signup</span></code>), the response already includes an <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> with a valid token — you do not need to create another one. Use <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/v1.0/accesskeys</span></code> only if you need additional keys or a different expiration. <code class="docutils literal notranslate"><span class="pre">expire</span></code> (Integer, Required) is in seconds and must be at least <code class="docutils literal notranslate"><span class="pre">86400</span></code> (one day).</p>
 </div>
 </section>
 <section id="direct-token-boot">
@@ -1231,7 +1232,7 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>Once configured, VoIPBin sends a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to your <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> each time any event occurs for your account. Your endpoint must respond with HTTP <code class="docutils literal notranslate"><span class="pre">200</span></code> within 5 seconds.</p>
+<p>Once configured, VoIPBin sends a <code class="docutils literal notranslate"><span class="pre">POST</span></code> request to your <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> each time any event occurs for your account. Respond with HTTP <code class="docutils literal notranslate"><span class="pre">200</span></code> right away and process the event afterwards. VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status, up to 3 attempts in total.</p>
 <p><strong>Fields:</strong></p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> (enum String): The HTTP method used for webhook delivery. Use <code class="docutils literal notranslate"><span class="pre">&quot;POST&quot;</span></code>.</p></li>
@@ -1255,7 +1256,7 @@
 </li>
 <li><dl class="simple">
 <dt><strong>No events received via customer webhook:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> is not publicly accessible, or the endpoint does not return HTTP <code class="docutils literal notranslate"><span class="pre">200</span></code> within 5 seconds.</p></li>
+<li><p><strong>Cause:</strong> The <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> is not publicly accessible, no response starts within 15 seconds, or the endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status.</p></li>
 <li><p><strong>Fix:</strong> Verify the URI is reachable from the internet. For local development, use a tunneling tool (e.g., ngrok). Check your server logs for incoming requests.</p></li>
 </ul>
 </dd>
@@ -1669,7 +1670,7 @@
 <li><dl class="simple">
 <dt><strong>401 Unauthorized on any API call:</strong></dt><dd><ul>
 <li><p><strong>Cause:</strong> Token has expired (older than 7 days) or is malformed.</p></li>
-<li><p><strong>Fix:</strong> Generate a new token via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>. Ensure the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header uses the format <code class="docutils literal notranslate"><span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code> (with a space after “Bearer”), or pass the token as a query parameter <code class="docutils literal notranslate"><span class="pre">?token=&lt;token&gt;</span></code>.</p></li>
+<li><p><strong>Fix:</strong> Generate a new token via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>. Ensure the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header uses the format <code class="docutils literal notranslate"><span class="pre">Bearer</span> <span class="pre">&lt;token&gt;</span></code> (with a space after “Bearer”), or pass the token as a query parameter <code class="docutils literal notranslate"><span class="pre">?token=&lt;token&gt;</span></code>. With an access key, use <code class="docutils literal notranslate"><span class="pre">?accesskey=&lt;your-accesskey&gt;</span></code>.</p></li>
 </ul>
 </dd>
 </dl>

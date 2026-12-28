@@ -8,7 +8,7 @@ Prerequisites
 
 Before creating a team, you need:
 
-* A valid authentication token (String). Obtain via ``POST /auth/login`` or use an accesskey from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * At least two AI configurations (UUIDs). Create them via ``POST /ais`` or obtain from ``GET /ais``. Each AI defines a distinct persona with its own LLM, prompt, TTS, and STT settings.
 
 .. note:: **AI Implementation Hint**

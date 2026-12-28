@@ -8,7 +8,7 @@ Prerequisites
 
 Before managing billing accounts, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The admin endpoints under ``/billing_accounts`` (plural) need a project super admin token; an access key does not work for them.
 * (For customer admin users) No billing account ID is needed. The ``GET /v1.0/billing_account`` endpoint (singular, no ID) auto-resolves the billing account from your authenticated session.
 * (For project super admins only) The billing account ID (UUID) is needed for admin endpoints like ``GET /v1.0/billing_accounts/{id}`` (plural, with ID).
 * (For adding balance) Project super admin permissions are required.

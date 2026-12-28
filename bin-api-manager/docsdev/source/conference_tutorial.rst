@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with conferences, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * (Optional) A flow ID (UUID) for ``pre_flow_id`` or ``post_flow_id``. Create one via ``POST /flows`` or obtain from ``GET /flows``.
 * (Optional) To add participants, you need an active call. Create one via ``POST /calls`` or obtain from ``GET /calls``.
 

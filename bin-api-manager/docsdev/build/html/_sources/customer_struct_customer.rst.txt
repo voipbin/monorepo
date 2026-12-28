@@ -40,7 +40,7 @@ Customer
 * ``address`` (String, Optional): The physical or mailing address of the customer.
 * ``webhook_method`` (enum string, Optional): The HTTP method used for webhook notifications. One of: ``POST``, ``GET``, ``PUT``, ``DELETE``.
 * ``webhook_uri`` (String, Optional): The URI where webhook event notifications are sent for this customer.
-* ``billing_account_id`` (UUID, Optional): The default billing account ID for this customer. Obtained from ``GET https://api.voipbin.net/v1.0/billing_accounts``.
+* ``billing_account_id`` (UUID, Optional): The default billing account ID for this customer. Obtained from the ``id`` field of ``GET https://api.voipbin.net/v1.0/billing_account``.
 * ``metadata`` (Object): Configuration flags for the customer account. Contains:
 
   - ``rtp_debug`` (Boolean): When ``true``, RTPEngine captures RTP traffic as PCAP files for this customer's calls. Use this to debug audio quality issues (one-way audio, codec problems, jitter). Default is ``false``. Updatable by CustomerAdmin via ``PUT https://api.voipbin.net/v1.0/customer/metadata``.

@@ -8,7 +8,7 @@ Prerequisites
 
 Before working with transcription, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * An active call or conference in ``progressing`` status. Obtain the call ID via ``GET /calls`` or conference ID via ``GET /conferences``.
 * A BCP47 language code matching the speaker's language (e.g., ``en-US``, ``ko-KR``). See :ref:`Supported Languages <transcribe-overview-supported_languages>`.
 * (Optional for recording transcription) A recording ID from ``GET /recordings``.
@@ -383,7 +383,7 @@ Every webhook is a JSON object with a common two-field envelope: ``type`` (the e
     {
         "type": "transcript_created",
         "data": {
-            "id": "9d59e7f0-7bdc-4c52-bb8c-bab718952050",
+            "id": "b27c4e18-5d3f-4a96-8e01-7f6a2c9d4b35",
             "transcribe_id": "8c5a9e2a-2a7f-4a6f-9f1d-debd72c279ce",
             "direction": "in",
             "message": "I need help with my account",
@@ -565,7 +565,8 @@ VoIPBin does not auto-detect the spoken language. The ``language`` parameter is 
 
         # Start transcription in the resolved language
         start_transcribe(
-            resource_id=call_id,
+            reference_type="call",
+            reference_id=call_id,
             language=language
         )
 

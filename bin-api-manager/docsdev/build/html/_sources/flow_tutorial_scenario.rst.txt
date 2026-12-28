@@ -8,7 +8,7 @@ Prerequisites
 
 Before running these scenarios, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * A source phone number in E.164 format (e.g., ``+15559876543``). The scenarios that send an SMS or call a phone number need a normal number you own. List your numbers via ``GET /numbers``. voipbin Cloud does not sell normal numbers at the moment (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 * A destination phone number in E.164 format (e.g., ``+15551112222``).
 * (Optional) An existing flow to attach to a number. Create one via ``POST /flows``.

@@ -87,4 +87,4 @@ Both endpoints require the call to have an associated channel with a captured SI
 Access Control
 --------------
 
-All Timeline endpoints require an authenticated agent with the ``customer_admin`` or ``customer_manager`` permission on the resource's owning customer. Direct/API-key access (accesskey-based requests) is not supported for any Timeline endpoint.
+All Timeline endpoints require an authenticated agent with the ``customer_admin`` or ``customer_manager`` permission on the resource's owning customer. An access key also works. Direct tokens (issued by ``POST /auth/boot``) are not supported for any Timeline endpoint.

@@ -1242,7 +1242,7 @@
 <td><p>Verify webhook URL is configured and publicly accessible</p></td>
 </tr>
 <tr class="row-odd"><td><p>Webhook returns error</p></td>
-<td><p>Ensure endpoint returns 200 OK within 5 seconds</p></td>
+<td><p>Return 200 OK right away and process the event afterwards. VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status, up to 3 attempts in total.</p></td>
 </tr>
 <tr class="row-even"><td><p>Missing messages</p></td>
 <td><p>Check webhook logs; implement idempotency using message ID</p></td>

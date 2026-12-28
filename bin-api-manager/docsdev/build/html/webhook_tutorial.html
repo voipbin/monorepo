@@ -671,14 +671,14 @@
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Link to this heading">¶</a></h2>
 <p>Before configuring webhooks, you need:</p>
 <ul class="simple">
-<li><p>An authentication token. Obtain one via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code> or use an access key from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/accesskeys</span></code>.</p></li>
+<li><p>An authentication token from <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/auth/login</span></code>, or an access key. Send an access key as the <code class="docutils literal notranslate"><span class="pre">accesskey</span></code> query parameter, not as <code class="docutils literal notranslate"><span class="pre">token</span></code> or in the <code class="docutils literal notranslate"><span class="pre">Authorization</span></code> header (see <a class="reference internal" href="accesskey_overview.html#accesskey-overview"><span class="std std-ref">Accesskey</span></a>).</p></li>
 <li><p>A publicly accessible HTTPS endpoint URL where VoIPBin will send event notifications.</p></li>
 <li><p>Knowledge of which event types you want to receive (e.g., <code class="docutils literal notranslate"><span class="pre">call_created</span></code>, <code class="docutils literal notranslate"><span class="pre">message_created</span></code>). See <a class="reference internal" href="webhook_struct_webhook.html#webhook-struct-webhook"><span class="std std-ref">Webhook Structure</span></a> for the full list.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Webhooks are configured at the <strong>customer account level</strong>, not as separate resources. Use <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code> to set the <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> fields on your customer profile. There is no <code class="docutils literal notranslate"><span class="pre">/webhooks</span></code> CRUD endpoint. Your webhook endpoint must be publicly reachable from the internet; VoIPBin retries up to 3 times (1 second apart) on a connection failure or a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> response, with roughly 30 seconds allowed per attempt. For local development, use tools like ngrok to expose a local server.</p>
+<p>Webhooks are configured at the <strong>customer account level</strong>, not as separate resources. Use <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">https://api.voipbin.net/v1.0/customer</span></code> to set the <code class="docutils literal notranslate"><span class="pre">webhook_uri</span></code> and <code class="docutils literal notranslate"><span class="pre">webhook_method</span></code> fields on your customer profile. There is no <code class="docutils literal notranslate"><span class="pre">/webhooks</span></code> CRUD endpoint. Your webhook endpoint must be publicly reachable from the internet; VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status, up to 3 attempts in total. For local development, use tools like ngrok to expose a local server.</p>
 </div>
 <section id="configure-webhook-endpoint">
 <h3>Configure Webhook Endpoint<a class="headerlink" href="#configure-webhook-endpoint" title="Link to this heading">¶</a></h3>
@@ -942,7 +942,7 @@ $ ngrok http 5000
 <p><strong>1. Acknowledge Quickly:</strong>
 - Return a non-5xx status (e.g. 200 OK) immediately upon receiving the webhook
 - Process time-consuming tasks asynchronously (queue jobs, background workers)
-- VoIPBin retries up to 3 times (1 second apart) on connection failure or a 5xx response</p>
+- VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a <code class="docutils literal notranslate"><span class="pre">5xx</span></code> status, up to 3 attempts in total.</p>
 <p><strong>2. Handle Duplicates:</strong>
 - Webhooks may be delivered more than once
 - Use the event ID or timestamp to detect and ignore duplicates

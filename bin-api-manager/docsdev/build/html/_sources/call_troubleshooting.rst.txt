@@ -472,7 +472,7 @@ Webhooks Not Received
 .. code::
 
     Symptoms:
-    - Webhook times out (> 5 seconds)
+    - No response starts within 15 seconds
     - VoIPBin retries, causing duplicate deliveries
 
     Fix:
@@ -501,7 +501,7 @@ Webhooks Not Received
 
 .. note:: **AI Implementation Hint**
 
-   Webhook delivery is retried up to 3 times with exponential backoff. If all retries fail, the event is dropped. Always return HTTP 200 immediately and process asynchronously. Webhook configuration is managed via the customer profile: use ``GET /customer`` to check ``webhook_method`` and ``webhook_uri``, and ``PUT /customer`` to update them. VoIPBin sends all event types to your configured endpoint -- there is no per-event subscription.
+   VoIPBin tries again only if no response starts within 15 seconds, the connection fails, or your endpoint returns a ``5xx`` status, up to 3 attempts in total. If all attempts fail, the event is dropped. Always return HTTP 200 immediately and process asynchronously. Webhook configuration is managed via the customer profile: use ``GET /customer`` to check ``webhook_method`` and ``webhook_uri``, and ``PUT /customer`` to update them. VoIPBin sends all event types to your configured endpoint -- there is no per-event subscription.
 
 Recording Issues
 ----------------

@@ -5,7 +5,7 @@ Tutorial
 
 Prerequisites
 +++++++++++++
-* A VoIPBin API token.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The requests under ``/service_agents`` need the token of a signed-in agent; an access key does not work for them.
 * Two calls that are connected to each other (for example a call routed by the ``connect`` action). Obtain the call id from ``GET /calls``.
 
 One interpretation belongs to one call (the requested call). ``direction`` is relative to that call: ``out`` (default) lets the other party

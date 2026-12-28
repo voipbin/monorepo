@@ -10,7 +10,7 @@ Prerequisites
 
 Before implementing these patterns, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * Familiarity with basic flow concepts (actions, branching, variables). See :ref:`Flow Overview <flow-overview>` and :ref:`Basic Tutorial <flow-tutorial-basic>`.
 * (For queue patterns) Queues with agents configured. Create queues via ``POST /queues`` and assign agents.
 * (For AI patterns) An AI agent configured. Obtain the ``ai_id`` from your AI agent setup.

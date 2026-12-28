@@ -10,8 +10,7 @@ new prompt on subsequent calls.
 Prerequisites
 +++++++++++++
 
-* A valid authentication token (String). Obtain via ``POST /auth/login`` or
-  use an accesskey from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * An AI configuration (UUID) you own. Create one via ``POST /ais`` or look
   one up via ``GET /ais``.
 * At least 1 (recommended 3–10) completed audits for that AI with

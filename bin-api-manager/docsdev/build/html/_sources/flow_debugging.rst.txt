@@ -10,7 +10,7 @@ Prerequisites
 
 Before debugging, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`).
 * The call ID (UUID) or activeflow ID (UUID) of the session you want to debug. Obtain from ``GET /calls`` or ``GET /activeflows``.
 * (Optional) A webhook endpoint (e.g., https://webhook.site) to receive real-time flow events for monitoring.
 

@@ -8,7 +8,7 @@ Prerequisites
 
 Before connecting to WebSocket, you need:
 
-* An authentication token. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). An access key can subscribe to ``customer_id`` topics only, not to ``agent_id`` topics.
 * Your customer ID (UUID). Obtained from your account or ``GET https://api.voipbin.net/v1.0/customer``.
 * (Optional) Agent IDs (UUIDs) for agent-level subscriptions. Obtained from ``GET /agents``.
 * A WebSocket client library (e.g., ``websocket-client`` for Python, ``ws`` for Node.js, or the browser's native ``WebSocket`` API).

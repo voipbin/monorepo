@@ -1069,8 +1069,8 @@ Client (Browser)        API Gateway (WebSocket)    Backend Services
     |                           |                       |
     |  WebSocket Connect        |                       |
     +--------------------------&gt;|                       |
-    |  wss://api.voipbin.net/ws |                       |
-    |  ?token=eyJhbGc...        |                       |
+    |  wss://api.voipbin.net    |                       |
+    |  /v1.0/ws?token=eyJhb...  |                       |
     |                           |  Validate JWT         |
     |                           |  → customer_id: 123   |
     |                           |                       |
@@ -1085,9 +1085,6 @@ Client (Browser)        API Gateway (WebSocket)    Backend Services
     +--------------------------&gt;|                       |
     |                           |  Register             |
     |                           |  subscription         |
-    |                           |                       |
-    |  ACK                      |                       |
-    |&lt;--------------------------+                       |
     |                           |                       |
 
 2. Event Occurs:

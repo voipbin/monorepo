@@ -8,7 +8,7 @@ Prerequisites
 
 Before managing customers, you need:
 
-* An authentication token with admin permissions. Obtain one via ``POST /auth/login`` or use an access key from ``GET /accesskeys``.
+* An authentication token from ``POST /auth/login``, or an access key. Send an access key as the ``accesskey`` query parameter, not as ``token`` or in the ``Authorization`` header (see :ref:`Accesskey <accesskey-overview>`). The admin endpoints under ``/customers`` (plural) need a project super admin token; an access key does not work for them.
 * (For creation) A unique ``username`` and ``password`` for the new customer account.
 * (Optional) A webhook URI to receive event notifications for the customer.
 
@@ -331,9 +331,9 @@ Example
 Unregister account immediately
 ------------------------------
 
-Skip the 30-day grace period and permanently delete the account immediately. ``password`` and ``confirmation_phrase`` are mutually exclusive -- provide exactly one: ``password`` for password-based accounts, or ``confirmation_phrase`` set to ``"DELETE"`` for SSO or API-key authenticated requests.
+Skip the 30-day grace period and permanently delete the account immediately. ``password`` and ``confirmation_phrase`` are mutually exclusive -- provide exactly one: ``password`` for password-based accounts, or ``confirmation_phrase`` set to ``"DELETE"`` for SSO or access key authenticated requests.
 
-Example (SSO / API-key authenticated request)
+Example (SSO). With an access key, leave out the ``Authorization`` header and add ``?accesskey=<your-accesskey>`` to the URL.
 
 .. code::
 

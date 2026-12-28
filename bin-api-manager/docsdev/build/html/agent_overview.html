@@ -1041,7 +1041,7 @@ Queue finds Agent Smith (available)
 +-----------------------------------------------------------------------------+
 
 1. Agent calls login API
-   POST https://api.voipbin.net/v1.0/login
+   POST https://api.voipbin.net/auth/login
    { &quot;username&quot;: &quot;...&quot;, &quot;password&quot;: &quot;...&quot; }
           |
           v
@@ -1052,14 +1052,11 @@ Queue finds Agent Smith (available)
    +----------------+
           |
           v
-3. Return agent info
+3. Return a token
    +------------------------------------+
    | {                                  |
-   |   &quot;id&quot;: &quot;agent-uuid&quot;,              |
-   |   &quot;name&quot;: &quot;John Smith&quot;,            |
-   |   &quot;status&quot;: &quot;offline&quot;,             |
-   |   &quot;permission&quot;: &quot;user&quot;,            |
-   |   ...                              |
+   |   &quot;username&quot;: &quot;...&quot;,               |
+   |   &quot;token&quot;: &quot;eyJ...&quot;                |
    | }                                  |
    +------------------------------------+
           |

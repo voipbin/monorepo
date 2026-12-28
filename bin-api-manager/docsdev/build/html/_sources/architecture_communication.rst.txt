@@ -408,7 +408,7 @@ subscription matches.
 
 .. note:: **AI Implementation Hint**
 
-   For real-time event notifications, subscribe via WebSocket at ``wss://api.voipbin.net/ws?token=<JWT>``. For reliable event delivery to external systems, configure webhooks via ``PUT https://api.voipbin.net/v1.0/customer``. The in-process fan-out is internal to the API gateway and not exposed to API clients.
+   For real-time event notifications, subscribe via WebSocket at ``wss://api.voipbin.net/v1.0/ws?token=<JWT>``. For reliable event delivery to external systems, configure webhooks via ``PUT https://api.voipbin.net/v1.0/customer``. The in-process fan-out is internal to the API gateway and not exposed to API clients.
 
 WebSocket Communication
 -----------------------
