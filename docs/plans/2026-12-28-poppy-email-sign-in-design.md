@@ -339,7 +339,17 @@ Tests (mocks only, nothing is sent):
 
 ## 12. Measured migration times
 
-To be filled from the scratch runs of the implementation (MariaDB 12.3 and MySQL 8.0, with generated rows).
+Scratch containers, 100,000 generated rows per table, one run each:
+
+| migration | MariaDB 12.3 | MySQL 8.0 |
+|---|---|---|
+| poppy `000002` | 0.2 s | 39 s |
+| poppy `000003` | 0.2 s | 13 s |
+| conversation `000010` | 0.2 s | 10 s |
+| conversation `000011` | 0.6 s | 3 s |
+
+MySQL rebuilds the table for `ALGORITHM=INPLACE` column additions; reads and writes continue (`LOCK=NONE`), and the
+new instance does not serve until its migrations end.
 
 ## 13. Files
 
