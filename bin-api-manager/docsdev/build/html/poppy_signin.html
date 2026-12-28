@@ -672,19 +672,27 @@
 <p><strong>AI Context</strong></p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> High – two OAuth grants with browser pages that VoIPBin hosts.</p></li>
-<li><p><strong>Cost:</strong> Each sign-in code is a text message, charged like any other message of your customer.</p></li>
+<li><p><strong>Cost:</strong> Each sign-in code is a text message or an email, charged like any other message or email of your customer.</p></li>
 <li><p><strong>Async:</strong> Device Sign-In is completed by polling the token endpoint.</p></li>
 </ul>
 </div>
-<p>With sign-in, the user of a personal agent can let the agent act for their account with your company. VoIPBin hosts the pages: the user proves a mobile phone number with a code sent by text message, reads the permissions the agent asks for and approves or declines all of them. The page also tells the user that the verified phone number is shared with your company.</p>
+<p>With sign-in, the user of a personal agent can let the agent act for their account with your company. VoIPBin hosts the pages: the user proves a mobile phone number with a code sent by text message, or an email address with a code sent by email, reads the permissions the agent asks for and approves or declines all of them. The page also tells the user that the verified phone number or email address is shared with your company.</p>
 <section id="turn-sign-in-on">
 <h2>Turn sign-in on<a class="headerlink" href="#turn-sign-in-on" title="Link to this heading">¶</a></h2>
-<p>Set these on the Poppy with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>:</p>
+<p>A Poppy has two sign-in methods, each with its own switch. Set them when you create the Poppy with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/poppies</span></code>, or later with <code class="docutils literal notranslate"><span class="pre">PUT</span> <span class="pre">/poppies/{id}</span></code>. Sign-in is off when you set none. When both are on, the user chooses one on the page.</p>
 <ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code>: a normal number of yours that sends the codes, obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Each code is an SMS and needs credit or the Unlimited plan. voipbin Cloud does not sell normal numbers or credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_email_enabled</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code> to send codes by email. No source number is needed. The codes are sent from <code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>, and each email needs credit or the Unlimited plan.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_phone_enabled</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code> to send codes by text message. It needs <code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_source_number</span></code>: a normal number of yours that sends the text message codes, obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/numbers</span></code>. Each code is an SMS and needs credit or the Unlimited plan. voipbin Cloud does not sell normal numbers or credit at the moment (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">sign_in_scopes</span></code>: your own permissions. The <code class="docutils literal notranslate"><span class="pre">description</span></code> is what your user reads, and <code class="docutils literal notranslate"><span class="pre">scope_hints</span></code> adds the labels “Can’t be undone”, “Makes changes” and “Personal data”. Every Poppy with sign-in also offers the platform permission <code class="docutils literal notranslate"><span class="pre">voipbin:history</span></code> (“Read your previous conversations with this company.”) after yours.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code>: <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">sign_in_enabled</span></code>: the master switch. In a response it is <code class="docutils literal notranslate"><span class="pre">true</span></code> while any method is on. <code class="docutils literal notranslate"><span class="pre">true</span></code> alone turns phone sign-in on when both methods are off, and <code class="docutils literal notranslate"><span class="pre">false</span></code> turns both off.</p></li>
 </ul>
+<p>A switch that equals the current value counts as omitted, so you can send a response back with one change. <code class="docutils literal notranslate"><span class="pre">sign_in_enabled:</span> <span class="pre">false</span></code> together with a method newly set to <code class="docutils literal notranslate"><span class="pre">true</span></code> is refused with <code class="docutils literal notranslate"><span class="pre">POPPY_SIGN_IN_METHOD_CONFLICT</span></code>.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request POST &#39;https://api.voipbin.net/v1.0/poppies?token=&lt;your-token&gt;&#39; \
+    --header &#39;Content-Type: application/json&#39; \
+    --data &#39;{&quot;name&quot;: &quot;Acme support agent access&quot;, &quot;sign_in_email_enabled&quot;: true}&#39;
+</pre></div>
+</div>
 <p>Then download <code class="docutils literal notranslate"><span class="pre">poppy.json</span></code> again and publish it (see <a class="reference internal" href="poppy_publishing.html#poppy-publishing"><span class="std std-ref">Publishing</span></a>). A domain that proxies the documents needs no new publication.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --request PUT &#39;https://api.voipbin.net/v1.0/poppies/550e8400-e29b-41d4-a716-446655440000?token=&lt;your-token&gt;&#39; \
     --header &#39;Content-Type: application/json&#39; \
@@ -700,7 +708,7 @@
                 &quot;scope_hints&quot;: {&quot;changes&quot;: &quot;none&quot;, &quot;personal_data&quot;: true}
             }
         ],
-        &quot;sign_in_enabled&quot;: true
+        &quot;sign_in_phone_enabled&quot;: true
     }&#39;
 </pre></div>
 </div>
@@ -713,7 +721,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">redirect_uri</span></code> has to be listed in <code class="docutils literal notranslate"><span class="pre">redirect_uris</span></code> of that document. It is an <code class="docutils literal notranslate"><span class="pre">https</span></code> URL on the host of the <code class="docutils literal notranslate"><span class="pre">client_id</span></code>, or <code class="docutils literal notranslate"><span class="pre">http://127.0.0.1</span></code> or <code class="docutils literal notranslate"><span class="pre">http://[::1]</span></code>, where only the port may differ.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">state</span></code> is at most 1024 characters.</p></li>
 </ul>
-<p>The user types a mobile number, then the code, and approves. The browser returns to <code class="docutils literal notranslate"><span class="pre">redirect_uri</span></code> with <code class="docutils literal notranslate"><span class="pre">code</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code> and <code class="docutils literal notranslate"><span class="pre">iss</span></code>, and the agent exchanges the code at the token endpoint. On a decline it returns with <code class="docutils literal notranslate"><span class="pre">error=access_denied</span></code>. When <code class="docutils literal notranslate"><span class="pre">client_id</span></code> or <code class="docutils literal notranslate"><span class="pre">redirect_uri</span></code> is not accepted, the page does not return to the agent.</p>
+<p>The user chooses a method when both are on, types a mobile number or an email address, then the code, and approves. The browser returns to <code class="docutils literal notranslate"><span class="pre">redirect_uri</span></code> with <code class="docutils literal notranslate"><span class="pre">code</span></code>, <code class="docutils literal notranslate"><span class="pre">state</span></code> and <code class="docutils literal notranslate"><span class="pre">iss</span></code>, and the agent exchanges the code at the token endpoint. On a decline it returns with <code class="docutils literal notranslate"><span class="pre">error=access_denied</span></code>. When <code class="docutils literal notranslate"><span class="pre">client_id</span></code> or <code class="docutils literal notranslate"><span class="pre">redirect_uri</span></code> is not accepted, the page does not return to the agent.</p>
 </section>
 <section id="device-sign-in">
 <h2>Device Sign-In<a class="headerlink" href="#device-sign-in" title="Link to this heading">¶</a></h2>
@@ -728,12 +736,20 @@
 <span class="p">}</span>
 </pre></div>
 </div>
-<p>The user opens the page, enters or confirms the code, reads the request, enters a mobile number and approves with the code of the text message. Opening the link approves nothing. The agent polls the token endpoint with the <code class="docutils literal notranslate"><span class="pre">device_code</span></code>.</p>
+<p>The user opens the page, enters or confirms the code, reads the request, enters a mobile number or an email address and approves with the code of the text message or email. Opening the link approves nothing. The agent polls the token endpoint with the <code class="docutils literal notranslate"><span class="pre">device_code</span></code>.</p>
 <p>Errors are <code class="docutils literal notranslate"><span class="pre">invalid_request</span></code>, <code class="docutils literal notranslate"><span class="pre">invalid_client</span></code> (also for a blocked agent), <code class="docutils literal notranslate"><span class="pre">invalid_scope</span></code>, <code class="docutils literal notranslate"><span class="pre">invalid_target</span></code>, <code class="docutils literal notranslate"><span class="pre">unauthorized_client</span></code> (sign-in is off) and <code class="docutils literal notranslate"><span class="pre">temporarily_unavailable</span></code>. Over a limit the answer is <code class="docutils literal notranslate"><span class="pre">429</span></code> with <code class="docutils literal notranslate"><span class="pre">Retry-After</span></code>.</p>
 </section>
 <section id="codes-and-limits">
 <h2>Codes and limits<a class="headerlink" href="#codes-and-limits" title="Link to this heading">¶</a></h2>
-<p>A code has 6 digits, is valid for 5 minutes and allows 3 tries. The message is <code class="docutils literal notranslate"><span class="pre">&lt;code&gt;</span> <span class="pre">is</span> <span class="pre">your</span> <span class="pre">sign-in</span> <span class="pre">code.</span> <span class="pre">It</span> <span class="pre">expires</span> <span class="pre">in</span> <span class="pre">5</span> <span class="pre">minutes.</span> <span class="pre">Do</span> <span class="pre">not</span> <span class="pre">share</span> <span class="pre">it.</span></code> and the code is not stored with the message.</p>
+<p>A code has 6 digits, is valid for 5 minutes and allows 3 tries. The text message is <code class="docutils literal notranslate"><span class="pre">&lt;code&gt;</span> <span class="pre">is</span> <span class="pre">your</span> <span class="pre">sign-in</span> <span class="pre">code.</span> <span class="pre">It</span> <span class="pre">expires</span> <span class="pre">in</span> <span class="pre">5</span> <span class="pre">minutes.</span> <span class="pre">Do</span> <span class="pre">not</span> <span class="pre">share</span> <span class="pre">it.</span></code>. The email has the subject <code class="docutils literal notranslate"><span class="pre">Your</span> <span class="pre">sign-in</span> <span class="pre">code</span></code> and the plain text:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">&lt;</span><span class="n">code</span><span class="o">&gt;</span> <span class="ow">is</span> <span class="n">your</span> <span class="n">sign</span><span class="o">-</span><span class="ow">in</span> <span class="n">code</span> <span class="k">for</span> <span class="o">&lt;</span><span class="n">organization</span> <span class="n">name</span><span class="o">&gt;.</span>
+
+<span class="n">It</span> <span class="n">expires</span> <span class="ow">in</span> <span class="mi">5</span> <span class="n">minutes</span><span class="o">.</span> <span class="n">Do</span> <span class="ow">not</span> <span class="n">share</span> <span class="n">it</span><span class="o">.</span>
+<span class="n">If</span> <span class="n">you</span> <span class="n">did</span> <span class="ow">not</span> <span class="n">ask</span> <span class="k">for</span> <span class="n">this</span> <span class="n">code</span><span class="p">,</span> <span class="n">you</span> <span class="n">can</span> <span class="n">ignore</span> <span class="n">this</span> <span class="n">email</span><span class="o">.</span>
+</pre></div>
+</div>
+<p>The organization name is cut to 64 characters. When it looks like a link, the email has the same text as the text message. Neither the message nor the email is stored with the code. An email is sent in the background: the page can not tell whether it arrives, and asks the user to check the spam folder.</p>
+<p>A deployment you host yourself sends these emails only when its email service is allowed to send from <code class="docutils literal notranslate"><span class="pre">service&#64;voipbin.net</span></code>.</p>
 <div class="table-wrapper colwidths-given docutils container">
 <table class="docutils align-default">
 <colgroup>
@@ -752,29 +768,33 @@
 <tr class="row-odd"><td><p>Messages to one phone number</p></td>
 <td><p>5 per hour, 10 per day</p></td>
 </tr>
-<tr class="row-even"><td><p>Messages from one client address</p></td>
+<tr class="row-even"><td><p>Emails to one address (a <code class="docutils literal notranslate"><span class="pre">+</span></code> part is not counted as another address)</p></td>
+<td><p>5 per hour, 10 per day</p></td>
+</tr>
+<tr class="row-odd"><td><p>Codes to one client address, by both methods</p></td>
 <td><p>10 per hour, 30 per day</p></td>
 </tr>
-<tr class="row-odd"><td><p>Messages of one Poppy</p></td>
+<tr class="row-even"><td><p>Codes of one Poppy, by both methods</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">sign_in_daily_send_limit</span></code> per day (UTC)</p></td>
 </tr>
-<tr class="row-even"><td><p>Sign-in starts from one client address</p></td>
+<tr class="row-odd"><td><p>Sign-in starts from one client address</p></td>
 <td><p>60 per 10 minutes</p></td>
 </tr>
-<tr class="row-odd"><td><p>User code entries</p></td>
+<tr class="row-even"><td><p>User code entries</p></td>
 <td><p>30 per 10 minutes per client address, 300 per 10 minutes per Poppy</p></td>
 </tr>
-<tr class="row-even"><td><p>Device authorizations</p></td>
+<tr class="row-odd"><td><p>Device authorizations</p></td>
 <td><p>600 per 10 minutes per agent, 3000 per 10 minutes per Poppy</p></td>
 </tr>
 </tbody>
 </table>
 </div>
-<p>The destinations of your customer’s outbound configuration apply to the codes: a number that may not be texted is refused on the page.</p>
+<p>The destinations of your customer’s outbound configuration apply to text message codes: a number that may not be texted is refused on the page.</p>
+<p>A phone sign-in and an email sign-in are separate accounts of your user: the conversations and the history of one are not visible to the other, also when both belong to the same person.</p>
 </section>
 <section id="what-ends-a-sign-in-in-progress">
 <h2>What ends a sign-in in progress<a class="headerlink" href="#what-ends-a-sign-in-in-progress" title="Link to this heading">¶</a></h2>
-<p>Turning sign-in off, blocking the <code class="docutils literal notranslate"><span class="pre">client_id</span></code> of the agent or removing a requested scope ends the requests that are open. Tokens that were issued follow the rules of the token endpoint.</p>
+<p>Turning sign-in off, blocking the <code class="docutils literal notranslate"><span class="pre">client_id</span></code> of the agent or removing a requested scope ends the requests that are open. Turning one method off while the other stays on sends an open request on to the other method. An access token of a method that is off is refused by the conversation endpoint; a refresh token keeps working and its new access tokens are accepted again when the method is turned on. Use <code class="docutils literal notranslate"><span class="pre">revoke</span></code> to end sign-ins for good.</p>
 </section>
 </section>
 

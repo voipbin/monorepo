@@ -53,7 +53,7 @@ The token is checked on every request: its signature, issuer, audience and expir
 
 A revoked sign-in is refused by the next request at once. A request that is waiting for events ends within its ``wait`` (at most 25 seconds). An open stream checks the sign-in every 30 seconds and ends when the sign-in no longer holds, and it ends when the access token expires.
 
-The account of a sign-in is the phone number the user signed in with. The first signed in request on a conversation, other than a repeat of an earlier request id, makes the conversation and its Direct conversations use that account, and from then on:
+The account of a sign-in is the phone number or the email address the user signed in with; a phone account and an email account are never the same account. The first signed in request on a conversation, other than a repeat of an earlier request id, makes the conversation and its Direct conversations use that account, and from then on:
 
 .. list-table::
    :header-rows: 1

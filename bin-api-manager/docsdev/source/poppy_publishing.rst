@@ -239,7 +239,7 @@ A successful answer:
         "scope": "orders:read"
     }
 
-The access token is a JWT (``RS256``, ``typ`` ``at+jwt``) with ``iss`` and ``aud`` of the issuer, ``sub`` (the id of the sign-in, not the phone number of the user), ``client_id``, ``scope``, ``iat``, ``exp`` and ``jti``. It lives one hour at most, and never longer than the sign-in.
+The access token is a JWT (``RS256``, ``typ`` ``at+jwt``) with ``iss`` and ``aud`` of the issuer, ``sub`` (the id of the sign-in, not the phone number or email address of the user), ``client_id``, ``scope``, ``iat``, ``exp`` and ``jti``. It lives one hour at most, and never longer than the sign-in.
 
 A refresh token is used once: each refresh returns a new one. A refresh token expires 30 days after it was issued, and a sign-in ends 90 days after its code was exchanged. When the answer of a refresh does not arrive, send the same refresh token again within 60 seconds, with a new client assertion; the answer holds the same new refresh token. A second use after those 60 seconds, or after the new refresh token was used, ends the sign-in.
 
