@@ -438,7 +438,7 @@ Troubleshooting
     * **Fix:** Verify ``engine_model`` is a value returned by ``GET /ai_models`` or uses an allowed provider prefix in ``<provider>.<model>`` format (e.g., ``openai.gpt-5-mini``). List the selectable models with ``GET /ai_models``. Ensure ``initial_prompt`` is provided.
 
 * **402 Payment Required:**
-    * **Cause:** Insufficient VoIPBin account balance.
+    * **Cause:** The account has no tokens left to start the call.
     * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **AI not responding during call:**

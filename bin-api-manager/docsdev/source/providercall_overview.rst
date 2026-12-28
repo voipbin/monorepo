@@ -6,7 +6,7 @@ Overview
 .. note:: **AI Context**
 
    * **Complexity:** Medium
-   * **Cost:** Chargeable. Each ``POST /v1/providercalls`` creates one or more real outbound calls. Billing and outbound rate-limiting apply identically to customer-initiated calls; the admin's own customer account is charged.
+   * **Cost:** Chargeable. Each ``POST /v1/providercalls`` creates one or more real outbound calls. Billing and outbound rate-limiting apply identically to customer-initiated calls; the call is recorded in the ledger of the admin's own customer, and your carrier charges you for it.
    * **Async:** Yes. The ``POST`` response is a ``ProviderCall`` audit record that contains the IDs of the created Call and Groupcall records. Per-call state (dialing / ringing / answered / hangup reason) must be observed via ``GET https://api.voipbin.net/v1.0/calls/{id}`` or the normal Call webhooks.
    * **Access:** Admin-only. Requires ``PermissionProjectSuperAdmin``. Customer-tier users (``PermissionCustomerAdmin``, ``PermissionCustomerManager``, ``PermissionCustomerAgent``) cannot call this endpoint.
 

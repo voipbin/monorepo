@@ -76,7 +76,7 @@ These reasons are not tied to a specific resource and may be returned by any end
      - The target resource is in a state that does not allow the requested operation. Check the current state via the resource's ``GET`` endpoint and retry only when the state matches the operation's prerequisite. Returned when the upstream condition does not carry a more specific resource-prefixed state reason.
    * - ``INSUFFICIENT_BALANCE``
      - 402
-     - The balance of the customer is not enough for the operation. Returned by ``POST /calls``, and by ``POST /messages`` for an MMS. **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
+     - The balance of the customer is not enough for the operation. Returned by ``POST /calls``, and by ``POST /messages`` for an MMS with media. **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
    * - ``REQUEST_TIMEOUT``
      - 503
      - Upstream manager did not respond within the deadline. Retry with the same idempotency key after a short delay.
@@ -317,7 +317,7 @@ Reasons fired by conversation endpoints (``/conversation-accounts/{id}``, ``/con
 Message Reasons
 ^^^^^^^^^^^^^^^
 
-Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). The balance is checked before a message is sent; for an MMS the reason is ``INSUFFICIENT_BALANCE`` (see the Generic / Cross-cutting Reasons table above).
+Reasons fired by SMS message endpoints (``/messages``, ``/messages/{id}``). The balance is checked before a message is sent; for an MMS with media the reason is ``INSUFFICIENT_BALANCE`` (see the Generic / Cross-cutting Reasons table above).
 
 .. list-table::
    :header-rows: 1

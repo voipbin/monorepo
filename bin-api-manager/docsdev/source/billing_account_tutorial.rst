@@ -180,7 +180,7 @@ Troubleshooting
 ---------------
 
 * **402 Payment Required**, reason ``INSUFFICIENT_BALANCE``:
-    * **Cause:** The account has no tokens left to start a call, or it cannot send an MMS with its plan.
+    * **Cause:** The account has no tokens left to start a call, or its plan does not cover an MMS with media.
     * **Fix:** Virtual number calls and calls to extensions work again after the monthly refill (``tm_next_topup``). For PSTN calls, SMS, MMS and email, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer. See :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`.
 
 * **More tokens used than expected:**

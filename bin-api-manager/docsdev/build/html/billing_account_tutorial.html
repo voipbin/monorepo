@@ -826,7 +826,7 @@ hasTokensFor(10);
 <ul class="simple">
 <li><dl class="simple">
 <dt><strong>402 Payment Required</strong>, reason <code class="docutils literal notranslate"><span class="pre">INSUFFICIENT_BALANCE</span></code>:</dt><dd><ul>
-<li><p><strong>Cause:</strong> The account has no tokens left to start a call, or it cannot send an MMS with its plan.</p></li>
+<li><p><strong>Cause:</strong> The account has no tokens left to start a call, or its plan does not cover an MMS with media.</p></li>
 <li><p><strong>Fix:</strong> Virtual number calls and calls to extensions work again after the monthly refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). For PSTN calls, SMS, MMS and email, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer. See <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>.</p></li>
 </ul>
 </dd>

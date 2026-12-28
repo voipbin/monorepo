@@ -1084,7 +1084,7 @@ $ curl -k --location --request POST &#39;https://api.voipbin.net/v1.0/ais/b1c2d3
 </li>
 <li><dl class="simple">
 <dt><strong>402 Payment Required:</strong></dt><dd><ul>
-<li><p><strong>Cause:</strong> Insufficient VoIPBin account balance.</p></li>
+<li><p><strong>Cause:</strong> The account has no tokens left to start the call.</p></li>
 <li><p><strong>Fix:</strong> Check the balance via <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/billing_account</span></code>. Virtual number calls and calls to extensions work again after the monthly token refill (<code class="docutils literal notranslate"><span class="pre">tm_next_topup</span></code>). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see <a class="reference internal" href="billing_account_overview.html#billing-account-cloud-availability"><span class="std std-ref">Availability on voipbin Cloud</span></a>).</p></li>
 </ul>
 </dd>

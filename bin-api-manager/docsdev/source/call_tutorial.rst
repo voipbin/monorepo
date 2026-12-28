@@ -1224,7 +1224,7 @@ Troubleshooting
     * **Fix:** If you want to use a specific source number, ensure it is a normal (non-virtual) number with active status owned by your account. Check ``GET https://api.voipbin.net/v1.0/numbers``.
 
 * **402 Payment Required:**
-    * **Cause:** Insufficient account balance to make a call.
+    * **Cause:** The account has no tokens left to start the call.
     * **Fix:** Check the balance via ``GET /billing_account``. Virtual number calls and calls to extensions work again after the monthly token refill (``tm_next_topup``). PSTN calls, SMS, MMS and email do not use tokens: for them, run VoIPBin on your own server. On a self-hosted installation, the operator changes the plan of the customer (see :ref:`Availability on voipbin Cloud <billing-account-cloud-availability>`).
 
 * **404 Not Found (flow_id):**
