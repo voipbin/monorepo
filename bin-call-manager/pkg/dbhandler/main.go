@@ -123,7 +123,8 @@ type DBHandler interface {
 	ConfbridgeList(ctx context.Context, size uint64, token string, filters map[confbridge.Field]any) ([]*confbridge.Confbridge, error)
 	ConfbridgeUpdate(ctx context.Context, id uuid.UUID, fields map[confbridge.Field]any) error
 	ConfbridgeRemoveChannelCallID(ctx context.Context, id uuid.UUID, channelID string) error
-	ConfbridgeSetBridgeID(ctx context.Context, id uuid.UUID, bridgeID string) error
+	ConfbridgeSetBridgeIDIfOpen(ctx context.Context, id uuid.UUID, expectBridgeID string, bridgeID string) (bool, error)
+	ConfbridgeGetFromDB(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error)
 	ConfbridgeAddExternalMediaID(ctx context.Context, id, externalMediaID uuid.UUID) error
 	ConfbridgeRemoveExternalMediaID(ctx context.Context, id, externalMediaID uuid.UUID) error
 	ConfbridgeSetFlags(ctx context.Context, id uuid.UUID, flags []confbridge.Flag) error

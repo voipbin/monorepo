@@ -38,7 +38,7 @@ func Test_StartContextIncoming_cov2_errors(t *testing.T) {
 				channel.StasisDataTypeCallID:       cov2CallID.String(),
 			},
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(nil, errCov2)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(nil, errCov2)
 			},
 			expectIs: errCov2,
 		},

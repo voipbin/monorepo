@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-call-manager/models/ari"
@@ -55,6 +56,16 @@ func (h *confbridgeHandler) ARIChannelEnteredBridge(ctx context.Context, cn *cha
 func (h *confbridgeHandler) ARIBridgeDestroyed(ctx context.Context, br *bridge.Bridge) error {
 
 	if br.ReferenceType != bridge.ReferenceTypeConfbridge {
+		return nil
+	}
+
+	cb, err := h.getFromDB(ctx, br.ReferenceID)
+	if err != nil {
+		return errors.Wrapf(err, "could not get the confbridge of the destroyed bridge. bridge_id: %s", br.ID)
+	}
+	if cb.BridgeID != br.ID {
+		// a bridge that is not the recorded one, e.g. of a join that lost, says nothing about the confbridge.
+		logrus.WithField("func", "ARIBridgeDestroyed").Debugf("The destroyed bridge is not the bridge of the confbridge. confbridge_id: %s, bridge_id: %s", cb.ID, br.ID)
 		return nil
 	}
 

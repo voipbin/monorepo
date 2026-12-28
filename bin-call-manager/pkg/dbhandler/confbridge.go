@@ -162,6 +162,12 @@ func (h *handler) confbridgeSetToCache(ctx context.Context, data *confbridge.Con
 	return nil
 }
 
+// ConfbridgeGetFromDB returns the confbridge read from the database. It neither reads nor writes the cache, so it is
+// the read for a decision that must not use a stale value, e.g. which bridge the confbridge has.
+func (h *handler) ConfbridgeGetFromDB(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error) {
+	return h.confbridgeGetFromDB(ctx, id)
+}
+
 // ConfbridgeGet gets conference.
 func (h *handler) ConfbridgeGet(ctx context.Context, id uuid.UUID) (*confbridge.Confbridge, error) {
 	res, err := h.confbridgeGetFromCache(ctx, id)
@@ -295,11 +301,54 @@ func (h *handler) ConfbridgeUpdate(ctx context.Context, id uuid.UUID, fields map
 	return nil
 }
 
-// ConfbridgeSetBridgeID sets the bridge id
-func (h *handler) ConfbridgeSetBridgeID(ctx context.Context, id uuid.UUID, bridgeID string) error {
-	return h.ConfbridgeUpdate(ctx, id, map[confbridge.Field]any{
-		confbridge.FieldBridgeID: bridgeID,
-	})
+// ConfbridgeSetBridgeIDIfOpen records the bridge id only when the confbridge is not ending and still has the expected
+// bridge id. An empty expected value matches a NULL and an empty bridge id. It returns true only when this call recorded the id.
+//
+// bridgeID must differ from expectBridgeID, so that every matched row really changes and RowsAffected is reliable.
+// The status condition keeps the rows that have no status (NULL or empty). The cache is refreshed from the database
+// whether or not this call recorded the id, so a stale entry heals.
+func (h *handler) ConfbridgeSetBridgeIDIfOpen(ctx context.Context, id uuid.UUID, expectBridgeID string, bridgeID string) (bool, error) {
+	var condBridge squirrel.Sqlizer = squirrel.Eq{string(confbridge.FieldBridgeID): expectBridgeID}
+	if expectBridgeID == "" {
+		condBridge = squirrel.Or{
+			squirrel.Eq{string(confbridge.FieldBridgeID): nil},
+			squirrel.Eq{string(confbridge.FieldBridgeID): ""},
+		}
+	}
+
+	q, args, err := squirrel.
+		Update(confbridgeTable).
+		Set(string(confbridge.FieldBridgeID), bridgeID).
+		Set(string(confbridge.FieldTMUpdate), h.utilHandler.TimeNow()).
+		Where(squirrel.Eq{string(confbridge.FieldID): id.Bytes()}).
+		Where(condBridge).
+		Where(squirrel.Eq{string(confbridge.FieldTMDelete): nil}).
+		Where(squirrel.Or{
+			squirrel.Eq{string(confbridge.FieldStatus): nil},
+			squirrel.NotEq{string(confbridge.FieldStatus): []string{
+				string(confbridge.StatusTerminating),
+				string(confbridge.StatusTerminated),
+			}},
+		}).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return false, fmt.Errorf("could not build query. ConfbridgeSetBridgeIDIfOpen. err: %w", err)
+	}
+
+	res, err := execContext(ctx, h.db, q, args...)
+	if err != nil {
+		return false, fmt.Errorf("could not execute. ConfbridgeSetBridgeIDIfOpen. err: %w", err)
+	}
+
+	n, err := res.RowsAffected()
+	if err != nil {
+		return false, fmt.Errorf("could not get the affected rows. ConfbridgeSetBridgeIDIfOpen. err: %w", err)
+	}
+
+	_ = h.confbridgeUpdateToCache(ctx, id)
+
+	return n > 0, nil
 }
 
 // ConfbridgeDelete ends the conference

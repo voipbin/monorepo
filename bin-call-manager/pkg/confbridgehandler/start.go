@@ -35,8 +35,8 @@ func (h *confbridgeHandler) StartContextIncoming(ctx context.Context, cn *channe
 	}
 	log.Debugf("Joining to the confbridge. call_id: %s, confbridge_id: %s", callID, confbridgeID)
 
-	// get confbridge
-	cb, err := h.Get(ctx, confbridgeID)
+	// get confbridge. the channel goes into the bridge of the database, not of a possibly stale cache.
+	cb, err := h.getFromDB(ctx, confbridgeID)
 	if err != nil {
 		log.Errorf("Could not get confbridge. err: %v", err)
 		return errors.Wrap(err, "could not get confbridge")

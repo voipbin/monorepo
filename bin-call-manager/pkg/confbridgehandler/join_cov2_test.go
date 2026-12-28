@@ -5,6 +5,9 @@ import (
 	stderrors "errors"
 	"reflect"
 	"testing"
+	"time"
+
+	"go.uber.org/mock/gomock"
 
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
@@ -29,13 +32,13 @@ func Test_Join_cov2_errors(t *testing.T) {
 		{
 			name: "confbridge get failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(nil, errCov2)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(nil, errCov2)
 			},
 		},
 		{
 			name: "call get failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbWithBridge, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbWithBridge, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(nil, errCov2)
 			},
 		},
@@ -44,38 +47,38 @@ func Test_Join_cov2_errors(t *testing.T) {
 			setup: func(m *cov2Mocks) {
 				cb := &confbridge.Confbridge{BridgeID: ""}
 				cb.ID = cov2CBID
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cb, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cb, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				// createConfbridgeBridge reads the confbridge again, which fails.
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(nil, errCov2)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(nil, errCov2)
 			},
 		},
 		{
 			name: "bridge get for endpoint failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbWithBridge, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbWithBridge, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.bridge.EXPECT().IsExist(ctx, "c2-bridge-1").Return(true)
-				m.bridge.EXPECT().Get(ctx, "c2-bridge-1").Return(nil, errCov2)
+				m.db.EXPECT().BridgeGetFromDB(ctx, "c2-bridge-1").Return(nil, errCov2)
 			},
 		},
 		{
 			name: "asterisk address lookup failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbWithBridge, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbWithBridge, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.bridge.EXPECT().IsExist(ctx, "c2-bridge-1").Return(true)
-				m.bridge.EXPECT().Get(ctx, "c2-bridge-1").Return(&bridge.Bridge{ID: "c2-bridge-1", AsteriskID: "c2-ast"}, nil)
+				m.db.EXPECT().BridgeGetFromDB(ctx, "c2-bridge-1").Return(&bridge.Bridge{ID: "c2-bridge-1", AsteriskID: "c2-ast"}, nil)
 				m.cache.EXPECT().AsteriskAddressInternalGet(ctx, "c2-ast").Return("", errCov2)
 			},
 		},
 		{
 			name: "start join channel failed",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbWithBridge, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbWithBridge, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.bridge.EXPECT().IsExist(ctx, "c2-bridge-1").Return(true)
-				m.bridge.EXPECT().Get(ctx, "c2-bridge-1").Return(&bridge.Bridge{ID: "c2-bridge-1", AsteriskID: "c2-ast"}, nil)
+				m.db.EXPECT().BridgeGetFromDB(ctx, "c2-bridge-1").Return(&bridge.Bridge{ID: "c2-bridge-1", AsteriskID: "c2-ast"}, nil)
 				m.cache.EXPECT().AsteriskAddressInternalGet(ctx, "c2-ast").Return("192.0.2.1", nil)
 				m.util.EXPECT().UUIDCreate().Return(cov2ExtID)
 				m.channel.EXPECT().StartChannelWithBaseChannel(
@@ -122,7 +125,7 @@ func Test_createConfbridgeBridge_cov2_errors(t *testing.T) {
 			name:   "get confbridge failed",
 			cbType: confbridge.TypeConference,
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(nil, errCov2)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(nil, errCov2)
 			},
 			expectIs: errCov2,
 		},
@@ -130,7 +133,7 @@ func Test_createConfbridgeBridge_cov2_errors(t *testing.T) {
 			name:   "unsupported confbridge type",
 			cbType: confbridge.Type("unknown"),
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = "unknown" }), nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = "unknown" }), nil)
 			},
 			expectMsg: "unsupported confbridge type. confbridge_type: unknown",
 		},
@@ -138,7 +141,7 @@ func Test_createConfbridgeBridge_cov2_errors(t *testing.T) {
 			name:   "bridge start failed",
 			cbType: confbridge.TypeConference,
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = confbridge.TypeConference }), nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = confbridge.TypeConference }), nil)
 				m.util.EXPECT().UUIDCreate().Return(cov2ExtID)
 				m.bridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, cov2ExtID.String(),
 					"reference_type=confbridge,reference_id="+cov2CBID.String(), []bridge.Type{bridge.TypeMixing}).Return(nil, errCov2)
@@ -149,13 +152,14 @@ func Test_createConfbridgeBridge_cov2_errors(t *testing.T) {
 			name:   "update bridge id failed",
 			cbType: confbridge.TypeConnect,
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = confbridge.TypeConnect }), nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = confbridge.TypeConnect }), nil)
 				m.util.EXPECT().UUIDCreate().Return(cov2ExtID)
 				m.bridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, cov2ExtID.String(),
 					"reference_type=confbridge,reference_id="+cov2CBID.String(), []bridge.Type{bridge.TypeMixing, bridge.TypeProxyMedia}).Return(&bridge.Bridge{ID: "c2-new-bridge"}, nil)
-				m.db.EXPECT().ConfbridgeSetBridgeID(ctx, cov2CBID, "c2-new-bridge").Return(errCov2)
+				m.db.EXPECT().ConfbridgeSetBridgeIDIfOpen(ctx, cov2CBID, "", "c2-new-bridge").Return(false, errCov2)
+				m.db.EXPECT().ConfbridgeGetFromDB(gomock.Any(), cov2CBID).Return(cov2CB(func(c *confbridge.Confbridge) { c.Type = confbridge.TypeConnect }), nil)
 				// VOIP-1778: the new bridge is not stored in the confbridge, so it is destroyed here.
-				m.bridge.EXPECT().Destroy(ctx, "c2-new-bridge").Return(nil)
+				m.bridge.EXPECT().Discard(gomock.Any(), "c2-new-bridge").Return(nil)
 			},
 			expectIs: errCov2,
 		},
@@ -166,7 +170,7 @@ func Test_createConfbridgeBridge_cov2_errors(t *testing.T) {
 			h, m := newCov2Handler(t)
 			tt.setup(m)
 
-			res, err := h.createConfbridgeBridge(ctx, cov2CBID)
+			res, err := h.createConfbridgeBridge(ctx, cov2CBID, "", time.Now().Add(time.Minute))
 			if err == nil {
 				t.Fatalf("Wrong match. expect: error, got: nil")
 			}

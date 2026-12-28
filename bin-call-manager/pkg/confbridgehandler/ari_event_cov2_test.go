@@ -90,7 +90,7 @@ func Test_ARIBridgeDestroyed_cov2(t *testing.T) {
 			h, m := newCov2Handler(t)
 
 			if tt.expectGet {
-				m.db.EXPECT().ConfbridgeGet(ctx, tt.br.ReferenceID).Return(tt.responseConfbridge, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, tt.br.ReferenceID).Return(tt.responseConfbridge, nil).Times(2)
 			}
 
 			if err := h.ARIBridgeDestroyed(ctx, tt.br); err != nil {

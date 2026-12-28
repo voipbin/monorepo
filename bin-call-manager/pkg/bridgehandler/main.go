@@ -63,6 +63,12 @@ type BridgeHandler interface {
 
 	IsExist(ctx context.Context, id string) bool
 
+	// IsAlive checks the bridge without changing its row. See the implementation for what makes a bridge gone.
+	IsAlive(ctx context.Context, id string) (*bridge.Bridge, bool, error)
+
+	// Discard ends the row of an unused bridge and deletes the bridge in the asterisk.
+	Discard(ctx context.Context, id string) error
+
 	// WaitAsteriskID waits until the row of the bridge reports an asterisk id other than the given alias.
 	WaitAsteriskID(ctx context.Context, id string, alias string) (*bridge.Bridge, error)
 }

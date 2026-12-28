@@ -129,6 +129,20 @@ func (mr *MockBridgeHandlerMockRecorder) Destroy(ctx, id any) *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Destroy", reflect.TypeOf((*MockBridgeHandler)(nil).Destroy), ctx, id)
 }
 
+// Discard mocks base method.
+func (m *MockBridgeHandler) Discard(ctx context.Context, id string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Discard", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Discard indicates an expected call of Discard.
+func (mr *MockBridgeHandlerMockRecorder) Discard(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Discard", reflect.TypeOf((*MockBridgeHandler)(nil).Discard), ctx, id)
+}
+
 // End mocks base method.
 func (m *MockBridgeHandler) End(ctx context.Context, id string) (*bridge.Bridge, bool, error) {
 	m.ctrl.T.Helper()
@@ -158,6 +172,22 @@ func (m *MockBridgeHandler) Get(ctx context.Context, id string) (*bridge.Bridge,
 func (mr *MockBridgeHandlerMockRecorder) Get(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Get", reflect.TypeOf((*MockBridgeHandler)(nil).Get), ctx, id)
+}
+
+// IsAlive mocks base method.
+func (m *MockBridgeHandler) IsAlive(ctx context.Context, id string) (*bridge.Bridge, bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "IsAlive", ctx, id)
+	ret0, _ := ret[0].(*bridge.Bridge)
+	ret1, _ := ret[1].(bool)
+	ret2, _ := ret[2].(error)
+	return ret0, ret1, ret2
+}
+
+// IsAlive indicates an expected call of IsAlive.
+func (mr *MockBridgeHandlerMockRecorder) IsAlive(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "IsAlive", reflect.TypeOf((*MockBridgeHandler)(nil).IsAlive), ctx, id)
 }
 
 // IsExist mocks base method.

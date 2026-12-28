@@ -27,7 +27,7 @@ func Test_Join_pushRing(t *testing.T) {
 
 	expectJoinChannel := func(m *cov2Mocks, result error) {
 		m.bridge.EXPECT().IsExist(ctx, "c2-bridge-1").Return(true)
-		m.bridge.EXPECT().Get(ctx, "c2-bridge-1").Return(&bridge.Bridge{ID: "c2-bridge-1", AsteriskID: "c2-ast"}, nil)
+		m.db.EXPECT().BridgeGetFromDB(ctx, "c2-bridge-1").Return(&bridge.Bridge{ID: "c2-bridge-1", AsteriskID: "c2-ast"}, nil)
 		m.cache.EXPECT().AsteriskAddressInternalGet(ctx, "c2-ast").Return("192.0.2.1", nil)
 		m.util.EXPECT().UUIDCreate().Return(cov2ExtID)
 		var res *channel.Channel
@@ -53,7 +53,7 @@ func Test_Join_pushRing(t *testing.T) {
 		{
 			name: "an ordinary confbridge never reads the session",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbPlain, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbPlain, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				expectJoinChannel(m, nil)
 			},
@@ -61,7 +61,7 @@ func Test_Join_pushRing(t *testing.T) {
 		{
 			name: "an ordinary confbridge: a failing join does not release anything",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbPlain, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbPlain, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				expectJoinChannel(m, errCov2)
 			},
@@ -70,7 +70,7 @@ func Test_Join_pushRing(t *testing.T) {
 		{
 			name: "a session confbridge: the call passes the gate and joins",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbPush, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbPush, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.push.EXPECT().JoinGate(ctx, cbPush, cov2CallID).Return(nil)
 				expectJoinChannel(m, nil)
@@ -79,7 +79,7 @@ func Test_Join_pushRing(t *testing.T) {
 		{
 			name: "a session confbridge: a refused call does not join",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbPush, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbPush, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.push.EXPECT().JoinGate(ctx, cbPush, cov2CallID).Return(pushringhandler.ErrRefused)
 			},
@@ -88,7 +88,7 @@ func Test_Join_pushRing(t *testing.T) {
 		{
 			name: "a session confbridge: a failing join releases the lease",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbPush, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbPush, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.push.EXPECT().JoinGate(ctx, cbPush, cov2CallID).Return(nil)
 				expectJoinChannel(m, errCov2)
@@ -99,11 +99,11 @@ func Test_Join_pushRing(t *testing.T) {
 		{
 			name: "a session confbridge: a failure at the bridge lookup releases the lease",
 			setup: func(m *cov2Mocks) {
-				m.db.EXPECT().ConfbridgeGet(ctx, cov2CBID).Return(cbPush, nil)
+				m.db.EXPECT().ConfbridgeGetFromDB(ctx, cov2CBID).Return(cbPush, nil)
 				m.req.EXPECT().CallV1CallGet(ctx, cov2CallID).Return(c, nil)
 				m.push.EXPECT().JoinGate(ctx, cbPush, cov2CallID).Return(nil)
 				m.bridge.EXPECT().IsExist(ctx, "c2-bridge-1").Return(true)
-				m.bridge.EXPECT().Get(ctx, "c2-bridge-1").Return(nil, errCov2)
+				m.db.EXPECT().BridgeGetFromDB(ctx, "c2-bridge-1").Return(nil, errCov2)
 				m.push.EXPECT().Release(ctx, cov2CallID)
 			},
 			expectErr: errCov2,

@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
@@ -148,20 +149,20 @@ func Test_Join(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().ConfbridgeGet(ctx, tt.id).Return(tt.responseConfbridge, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.id).Return(tt.responseConfbridge, nil)
 			mockReq.EXPECT().CallV1CallGet(ctx, tt.callID).Return(tt.rsponseCall, nil)
 
 			if tt.responseConfbridge.BridgeID != "" {
 				mockBridge.EXPECT().IsExist(ctx, tt.responseConfbridge.BridgeID).Return(true)
 			} else {
-				mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
+				mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
 				mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDBridge)
 				mockBridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, tt.responseUUIDBridge.String(), tt.expectBridgeArgs, tt.expectBridgeTypes).Return(tt.responseBridge, nil)
 
-				mockDB.EXPECT().ConfbridgeSetBridgeID(ctx, tt.id, tt.responseBridge.ID).Return(nil)
-				mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
+				mockDB.EXPECT().ConfbridgeSetBridgeIDIfOpen(ctx, tt.id, "", tt.responseBridge.ID).Return(true, nil)
+				mockDB.EXPECT().ConfbridgeGetFromDB(gomock.Any(), tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
 			}
-			mockBridge.EXPECT().Get(ctx, tt.responseConfbridge.BridgeID).Return(tt.responseBridge, nil)
+			mockDB.EXPECT().BridgeGetFromDB(ctx, tt.responseConfbridge.BridgeID).Return(tt.responseBridge, nil)
 			mockCache.EXPECT().AsteriskAddressInternalGet(ctx, tt.responseBridge.AsteriskID).Return(tt.responseAsteriskAddressInternal, nil)
 
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDChannel)
@@ -252,13 +253,13 @@ func Test_createConfbridgeBridge(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().ConfbridgeGet(ctx, tt.id).Return(tt.responseConfbridge, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(ctx, tt.id).Return(tt.responseConfbridge, nil)
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
 			mockBridge.EXPECT().Start(ctx, requesthandler.AsteriskIDConference, tt.responseUUID.String(), tt.expectBridgeName, tt.expectBridgeTypes).Return(tt.responseBridge, nil)
-			mockDB.EXPECT().ConfbridgeSetBridgeID(ctx, tt.responseConfbridge.ID, tt.responseBridge.ID).Return(nil)
-			mockDB.EXPECT().ConfbridgeGet(ctx, tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
+			mockDB.EXPECT().ConfbridgeSetBridgeIDIfOpen(ctx, tt.responseConfbridge.ID, "", tt.responseBridge.ID).Return(true, nil)
+			mockDB.EXPECT().ConfbridgeGetFromDB(gomock.Any(), tt.responseConfbridge.ID).Return(tt.responseConfbridge, nil)
 
-			res, err := h.createConfbridgeBridge(ctx, tt.id)
+			res, err := h.createConfbridgeBridge(ctx, tt.id, "", time.Now().Add(time.Minute))
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -316,7 +317,7 @@ func Test_createEndpointTarget(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockBridge.EXPECT().Get(ctx, tt.confbridge.BridgeID).Return(tt.bridge, nil)
+			mockDB.EXPECT().BridgeGetFromDB(ctx, tt.confbridge.BridgeID).Return(tt.bridge, nil)
 			mockCache.EXPECT().AsteriskAddressInternalGet(ctx, tt.bridge.AsteriskID).Return(tt.asteriskAddress, nil)
 
 			res, err := h.createEndpointTarget(ctx, tt.confbridge)
