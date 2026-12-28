@@ -791,7 +791,7 @@ func Test_UpdateState(t *testing.T) {
 			case ari.ChannelStateRing, ari.ChannelStateRinging:
 				mockDB.EXPECT().ChannelSetStateRinging(ctx, tt.id, tt.state).Return(nil)
 			}
-			mockDB.EXPECT().ChannelGet(gomock.Any(), tt.id).Return(tt.responseChannel, nil)
+			mockDB.EXPECT().ChannelGetFromDB(gomock.Any(), tt.id).Return(tt.responseChannel, nil)
 
 			res, err := h.UpdateState(ctx, tt.id, tt.state)
 			if err != nil {

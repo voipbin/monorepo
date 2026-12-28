@@ -1003,8 +1003,9 @@ another route for another reason, the new attempt rings with the same value.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
 <span class="n">Actions</span> <span class="n">execute</span> <span class="n">before</span> <span class="n">call</span> <span class="n">answers</span><span class="o">.</span>
 
-<span class="n">With</span> <span class="n">early_execution</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span> <span class="n">actions</span> <span class="n">start</span> <span class="n">on</span> <span class="n">INVITE</span>
-<span class="p">(</span><span class="n">before</span> <span class="mi">200</span> <span class="n">OK</span><span class="p">)</span><span class="o">.</span> <span class="n">The</span> <span class="n">call</span> <span class="n">may</span> <span class="ow">not</span> <span class="n">be</span> <span class="n">ready</span> <span class="k">for</span> <span class="n">audio</span><span class="o">.</span>
+<span class="n">With</span> <span class="n">early_execution</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span> <span class="n">actions</span> <span class="n">start</span> <span class="n">when</span> <span class="n">the</span> <span class="n">call</span>
+<span class="n">starts</span> <span class="n">ringing</span> <span class="p">(</span><span class="n">before</span> <span class="mi">200</span> <span class="n">OK</span><span class="p">)</span><span class="o">.</span> <span class="n">The</span> <span class="n">call</span> <span class="n">may</span> <span class="ow">not</span> <span class="n">be</span> <span class="n">ready</span>
+<span class="k">for</span> <span class="n">audio</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="n">Set</span> <span class="n">early_execution</span><span class="p">:</span> <span class="n">false</span> <span class="p">(</span><span class="n">default</span><span class="p">)</span><span class="o">.</span>

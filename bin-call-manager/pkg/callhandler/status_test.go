@@ -66,8 +66,8 @@ func Test_UpdateStatusRinging(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallSetStatusRinging(ctx, tt.call.ID).Return(nil)
-			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.responseCall, nil)
+			mockDB.EXPECT().CallSetStatusRingingIfDialing(ctx, tt.call.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(ctx, tt.call.ID).Return(tt.responseCall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseCall.CustomerID, call.EventTypeCallRinging, tt.responseCall)
 
 			if err := h.updateStatusRinging(ctx, tt.channel, tt.call); err != nil {
@@ -163,8 +163,9 @@ func Test_UpdateStatusRingingFail(t *testing.T) {
 
 			ctx := context.Background()
 
-			if err := h.updateStatusRinging(ctx, tt.channel, tt.call); err == nil {
-				t.Errorf("Wrong match. expect: err, got: ok")
+			// a ringing which cannot move the call is not an error.
+			if err := h.updateStatusRinging(ctx, tt.channel, tt.call); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
 	}
@@ -282,8 +283,8 @@ func Test_UpdateStatusProgressing(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallSetStatusProgressing(ctx, tt.call.ID).Return(nil)
-			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.responseCall, nil)
+			mockDB.EXPECT().CallSetStatusProgressingIfUnanswered(ctx, tt.call.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(ctx, tt.call.ID).Return(tt.responseCall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.call.CustomerID, call.EventTypeCallProgressing, tt.responseCall)
 
 			if tt.call.Direction != call.DirectionIncoming {
@@ -370,8 +371,8 @@ func Test_UpdateStatusProgressing_rtpDebugEnabled(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallSetStatusProgressing(ctx, tt.call.ID).Return(nil)
-			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.responseCall, nil)
+			mockDB.EXPECT().CallSetStatusProgressingIfUnanswered(ctx, tt.call.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(ctx, tt.call.ID).Return(tt.responseCall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.responseCall.CustomerID, call.EventTypeCallProgressing, tt.responseCall)
 
 			// RTP debug: rtp_debug=true is in call metadata — no customer fetch, no metadata DB update.
@@ -463,8 +464,8 @@ func Test_UpdateStatusProgressing_answerGroupcall(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallSetStatusProgressing(ctx, tt.call.ID).Return(nil)
-			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.responseCall, nil)
+			mockDB.EXPECT().CallSetStatusProgressingIfUnanswered(ctx, tt.call.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(ctx, tt.call.ID).Return(tt.responseCall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.responseCall.CustomerID, call.EventTypeCallProgressing, tt.responseCall)
 
 			// rtp_debug is now read from call metadata; no CustomerV1CustomerGet expected.
@@ -609,8 +610,8 @@ func Test_UpdateStatusProgressing_rtpDebugFromMetadata(t *testing.T) {
 
 			ctx := context.Background()
 
-			mockDB.EXPECT().CallSetStatusProgressing(ctx, tt.call.ID).Return(nil)
-			mockDB.EXPECT().CallGet(ctx, tt.call.ID).Return(tt.responseCall, nil)
+			mockDB.EXPECT().CallSetStatusProgressingIfUnanswered(ctx, tt.call.ID).Return(true, nil)
+			mockDB.EXPECT().CallGetFromDB(ctx, tt.call.ID).Return(tt.responseCall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), tt.responseCall.CustomerID, call.EventTypeCallProgressing, tt.responseCall)
 
 			// NEW BEHAVIOR: CustomerV1CustomerGet must NOT be called for rtp_debug decision.

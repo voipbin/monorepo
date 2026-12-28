@@ -88,7 +88,7 @@ func Test_ARIChannelStateChange_cov2_errors(t *testing.T) {
 			state: ari.ChannelStateUp,
 			setup: func(m *covMocks) {
 				m.db.EXPECT().ChannelSetStateAnswer(ctx, cov2ChannelID, ari.ChannelStateUp).Return(nil)
-				m.db.EXPECT().ChannelGet(ctx, cov2ChannelID).Return(&channel.Channel{
+				m.db.EXPECT().ChannelGetFromDB(ctx, cov2ChannelID).Return(&channel.Channel{
 					ID:         cov2ChannelID,
 					AsteriskID: cov2AsteriskID,
 					Direction:  channel.DirectionOutgoing,

@@ -600,6 +600,21 @@ func (mr *MockDBHandlerMockRecorder) CallSetStatusProgressing(ctx, id any) *gomo
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallSetStatusProgressing", reflect.TypeOf((*MockDBHandler)(nil).CallSetStatusProgressing), ctx, id)
 }
 
+// CallSetStatusProgressingIfUnanswered mocks base method.
+func (m *MockDBHandler) CallSetStatusProgressingIfUnanswered(ctx context.Context, id uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallSetStatusProgressingIfUnanswered", ctx, id)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallSetStatusProgressingIfUnanswered indicates an expected call of CallSetStatusProgressingIfUnanswered.
+func (mr *MockDBHandlerMockRecorder) CallSetStatusProgressingIfUnanswered(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallSetStatusProgressingIfUnanswered", reflect.TypeOf((*MockDBHandler)(nil).CallSetStatusProgressingIfUnanswered), ctx, id)
+}
+
 // CallSetStatusRinging mocks base method.
 func (m *MockDBHandler) CallSetStatusRinging(ctx context.Context, id uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -612,6 +627,33 @@ func (m *MockDBHandler) CallSetStatusRinging(ctx context.Context, id uuid.UUID) 
 func (mr *MockDBHandlerMockRecorder) CallSetStatusRinging(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallSetStatusRinging", reflect.TypeOf((*MockDBHandler)(nil).CallSetStatusRinging), ctx, id)
+}
+
+// CallSetStatusRingingIfDialing mocks base method.
+func (m *MockDBHandler) CallSetStatusRingingIfDialing(ctx context.Context, id uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallSetStatusRingingIfDialing", ctx, id)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallSetStatusRingingIfDialing indicates an expected call of CallSetStatusRingingIfDialing.
+func (mr *MockDBHandlerMockRecorder) CallSetStatusRingingIfDialing(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallSetStatusRingingIfDialing", reflect.TypeOf((*MockDBHandler)(nil).CallSetStatusRingingIfDialing), ctx, id)
+}
+
+// CallSettleCache mocks base method.
+func (m *MockDBHandler) CallSettleCache(ctx context.Context, id uuid.UUID) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "CallSettleCache", ctx, id)
+}
+
+// CallSettleCache indicates an expected call of CallSettleCache.
+func (mr *MockDBHandlerMockRecorder) CallSettleCache(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallSettleCache", reflect.TypeOf((*MockDBHandler)(nil).CallSettleCache), ctx, id)
 }
 
 // CallTXAddChainedCallID mocks base method.
@@ -740,6 +782,21 @@ func (m *MockDBHandler) ChannelGet(ctx context.Context, id string) (*channel.Cha
 func (mr *MockDBHandlerMockRecorder) ChannelGet(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChannelGet", reflect.TypeOf((*MockDBHandler)(nil).ChannelGet), ctx, id)
+}
+
+// ChannelGetFromDB mocks base method.
+func (m *MockDBHandler) ChannelGetFromDB(ctx context.Context, id string) (*channel.Channel, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ChannelGetFromDB", ctx, id)
+	ret0, _ := ret[0].(*channel.Channel)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ChannelGetFromDB indicates an expected call of ChannelGetFromDB.
+func (mr *MockDBHandlerMockRecorder) ChannelGetFromDB(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ChannelGetFromDB", reflect.TypeOf((*MockDBHandler)(nil).ChannelGetFromDB), ctx, id)
 }
 
 // ChannelGetsForRecovery mocks base method.
