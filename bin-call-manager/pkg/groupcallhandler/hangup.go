@@ -146,6 +146,10 @@ func (h *groupcallHandler) Hangup(ctx context.Context, id uuid.UUID) (*groupcall
 	}
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, groupcall.EventTypeGroupcallHangup, res)
 
+	if h.connectHandler != nil && res.MasterCallID != uuid.Nil {
+		h.connectHandler.LegEnded(ctx, res.FlowID)
+	}
+
 	if res.MasterGroupcallID != uuid.Nil {
 		log.Debugf("Groupcall has master groupcall id. master_groupcall_id: %s", res.MasterGroupcallID)
 		go func(id uuid.UUID) {

@@ -323,6 +323,8 @@ func Test_actionHandleConnect(t *testing.T) {
 				},
 			},
 
+			expectExecuteNextMasterOnHangup: true,
+
 			expectFlowCreateActions: []action.Action{
 				{
 					Type: action.TypeConfbridgeJoin,
@@ -533,7 +535,7 @@ func Test_actionHandleConnect(t *testing.T) {
 				},
 			},
 			expectEarlyExecution:            true,
-			expectExecuteNextMasterOnHangup: false,
+			expectExecuteNextMasterOnHangup: true,
 			expectPushActions: []action.Action{
 				{
 					ID:   uuid.FromStringOrNil("6f9adfc1-7d2e-49bc-b8b2-ca5123b013c3"),

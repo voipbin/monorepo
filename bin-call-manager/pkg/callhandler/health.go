@@ -151,10 +151,13 @@ func (h *callHandler) hangupFailedCall(ctx context.Context, c *call.Call) {
 	})
 	log.Infof("The call has no channel. Hanging up the call. status: %s, channel_id: %s", c.Status, c.ChannelID)
 
-	if _, _, err := h.UpdateHangupInfo(ctx, c.ID, "", call.HangupReasonFailed, call.HangupByLocal); err != nil {
+	res, _, err := h.UpdateHangupInfo(ctx, c.ID, "", call.HangupReasonFailed, call.HangupByLocal)
+	if err != nil {
 		log.Errorf("Could not update the hangup info. err: %v", err)
 		return
 	}
+
+	h.connectLegEnded(ctx, res)
 
 	// a call created with a dummy activeflow has uuid.Nil: nothing to stop.
 	// (Hangup stops the activeflow unconditionally. the guard follows the earlier failure path of

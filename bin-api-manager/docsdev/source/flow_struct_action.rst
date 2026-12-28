@@ -659,6 +659,10 @@ Connect
 -------
 Originate to the other destination(s) and connect to them each other.
 
+When no destination can answer anymore (all of them are busy, declined the call, did not answer or failed, or there was nothing to ring), the wait ends at once and the flow continues with the next action. The caller does not wait for the rest of the ring time. While at least one destination can still answer, the caller keeps waiting.
+
+A connect to a single extension whose app is being woken up by a push notification is an exception: the app keeps its ring window (up to 60 seconds) even if every registered SIP device declined, and when the window ends without an answer the call of the caller is hung up. If every push notification failed, the wait does not last for the window.
+
 Parameters
 ++++++++++
 .. code::

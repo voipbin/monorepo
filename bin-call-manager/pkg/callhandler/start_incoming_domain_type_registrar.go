@@ -150,7 +150,7 @@ func (h *callHandler) startIncomingDomainTypeRegistrarDestinationTypeAgent(
 	}
 
 	// start the call type flow
-	h.startCallTypeFlow(ctx, cn, customerID, f.ID, source, destination, nil)
+	h.startDirectConnectFlow(ctx, cn, customerID, f.ID, source, destination)
 
 	return nil
 }
@@ -339,7 +339,7 @@ func (h *callHandler) startIncomingDomainTypeRegistrarDestinationTypeExtension(
 	}
 
 	// start the call type flow
-	h.startCallTypeFlow(ctx, cn, customerID, f.ID, source, destination, nil)
+	h.startDirectConnectFlow(ctx, cn, customerID, f.ID, source, destination)
 
 	return nil
 }

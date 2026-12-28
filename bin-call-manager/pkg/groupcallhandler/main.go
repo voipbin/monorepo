@@ -19,11 +19,15 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"monorepo/bin-call-manager/models/groupcall"
+	"monorepo/bin-call-manager/pkg/connecthandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
 )
 
 // GroupcallHandler is interface for service handle
 type GroupcallHandler interface {
+	// SetConnectHandler sets the handler which releases the caller of a connect whose legs have all ended.
+	SetConnectHandler(connectHandler connecthandler.ConnectHandler)
+
 	Get(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error)
 	List(ctx context.Context, size uint64, token string, filters map[groupcall.Field]any) ([]*groupcall.Groupcall, error)
 	UpdateAnswerCallID(ctx context.Context, id uuid.UUID, callID uuid.UUID) (*groupcall.Groupcall, error)
@@ -63,6 +67,12 @@ type groupcallHandler struct {
 	reqHandler    requesthandler.RequestHandler
 	db            dbhandler.DBHandler
 	notifyHandler notifyhandler.NotifyHandler
+
+	connectHandler connecthandler.ConnectHandler // nil: no connect is released early
+}
+
+func (h *groupcallHandler) SetConnectHandler(connectHandler connecthandler.ConnectHandler) {
+	h.connectHandler = connectHandler
 }
 
 var (

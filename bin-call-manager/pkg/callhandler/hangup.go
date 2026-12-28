@@ -108,6 +108,8 @@ func (h *callHandler) Hangup(ctx context.Context, cn *channel.Channel) (*call.Ca
 		h.rtpDebugStopRecording(ctx, res)
 	}
 
+	h.connectLegEnded(ctx, res)
+
 	// check the call is part of groupcall
 	if res.GroupcallID != uuid.Nil {
 		log.Debugf("The call has groupcall id. Updating groupcall hangup call info. groupcall_id: %s", res.GroupcallID)
