@@ -265,6 +265,68 @@ Send the message to the destination and start a new outbound call with talk acti
         ]
     }
 
+.. _flow-tutorial-scenario-webchat_visitor_verification:
+
+Webchat visitor verification
+----------------------------
+
+Verify the visitor of a webchat with one action, :ref:`visitor_verification <flow-struct-action-visitor_verification>`. Attach the flow to the webchat widget.
+
+.. code::
+
+    visitor_verification  (next_id = main flow, failure_target_id = failure flow)
+    main flow
+    stop
+    failure flow
+    stop
+
+Every message of the visitor starts the flow again from its first action. Until the visitor is verified, the action asks for the contact, sends the code or checks it, and ends the run. The message that verifies the visitor gets the ``verified`` text and does not run the main flow; every later message runs it. The ``stop`` after the main flow keeps verified visitors out of the failure flow.
+
+.. code::
+
+    {
+        "name": "Webchat visitor verification (SMS)",
+        "detail": "Verifies the phone number of a webchat visitor with one action. visitor_verification asks for the phone number, sends the code and checks it, one step per message. The message that verifies the visitor does not run the main flow; every later message does. The stop action after the main flow keeps verified visitors out of the failure flow. Place visitor_verification first.",
+        "actions": [
+            {
+                "id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0001",
+                "type": "visitor_verification",
+                "next_id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0002",
+                "option": {
+                    "method": "sms",
+                    "message": "Example Shop: your verification code is ${verify.code}. It expires in 10 minutes.",
+                    "failure_target_id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0004"
+                }
+            },
+            {
+                "id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0002",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "Your phone number ${verify.phone_number} is verified in this chat. Your request can continue here."
+                }
+            },
+            {
+                "id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0003",
+                "type": "stop"
+            },
+            {
+                "id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0004",
+                "type": "conversation_send",
+                "option": {
+                    "conversation_id": "${voipbin.conversation.id}",
+                    "text": "We could not verify your phone number in this chat. Please contact our support team."
+                }
+            },
+            {
+                "id": "7a1d4b10-3f2a-4c8e-9d61-0b5e8a7c0005",
+                "type": "stop"
+            }
+        ]
+    }
+
+For email set ``method`` to ``email``; ``subject`` is the subject of the email.
+
 .. _flow-tutorial-scenario-webchat_sms_verification:
 
 Webchat phone number verification by SMS
@@ -626,7 +688,7 @@ Notes:
 Webchat phone number verification by three actions
 --------------------------------------------------
 
-The same verification with three actions: :ref:`verification_check <flow-struct-action-verification_check>`, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. Attach the flow to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run.
+The same verification with three actions: :ref:`verification_check <flow-struct-action-verification_check>`, :ref:`phone_number_collect <flow-struct-action-phone_number_collect>` and :ref:`sms_verification <flow-struct-action-sms_verification>`. Attach the flow to the webchat widget. Every message of the visitor starts the flow again from its first action, so the actions go in this order, and each of them does one step and, when the visitor must send the next message, ends the run. For a new flow, :ref:`one action <flow-tutorial-scenario-webchat_visitor_verification>` does the same verification.
 
 .. code::
 

@@ -152,6 +152,50 @@ func Test_FlowManagerActionOptionVerificationCheck_matchesFlowManager(t *testing
 	}
 }
 
+// The option of visitor_verification in the API contract and in flow-manager are the same fields, the prompt keys are
+// the keys of flow-manager and a max_retries of 0 survives the generated type.
+func Test_FlowManagerActionOptionVisitorVerification_matchesFlowManager(t *testing.T) {
+	full := `{"method":"email","source":{"type":"tel","target":"+155****0999"},"subject":"s ${verify.code}","message":"m ${verify.code}",` +
+		`"code_length":6,"max_attempts":3,"max_retries":0,"code_timeout":600,"prompts":` + promptJSON(fmverification.VisitorVerificationPromptKeys) +
+		`,"failure_target_id":"6f1c7a3e-2b4d-4c8a-9e51-0a7d3b5c9f12"}`
+
+	var api openapi_server.FlowManagerActionOptionVisitorVerification
+	if err := strictDecode([]byte(full), &api); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	if string(api.Method) != "email" || api.MaxRetries == nil || *api.MaxRetries != 0 {
+		t.Errorf("Wrong match. got: %+v", api)
+	}
+
+	raw, err := json.Marshal(api)
+	if err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+	var opt fmaction.OptionVisitorVerification
+	if errDecode := strictDecode(raw, &opt); errDecode != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
+	}
+	if opt.Method != "email" || opt.MaxRetries == nil || *opt.MaxRetries != 0 || opt.CodeTimeout != 600 || opt.Source == nil || opt.Prompts == nil || opt.FailureTargetID.IsNil() {
+		t.Errorf("Wrong match. got: %+v", opt)
+	}
+
+	back, _ := json.Marshal(opt)
+	var out openapi_server.FlowManagerActionOptionVisitorVerification
+	if errDecode := strictDecode(back, &out); errDecode != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
+	}
+
+	got := promptKeysOf(t, raw)
+	want := append([]string(nil), fmverification.VisitorVerificationPromptKeys...)
+	sort.Strings(want)
+	if strings.Join(got, ",") != strings.Join(want, ",") {
+		t.Errorf("Wrong match. expect: %v, got: %v", want, got)
+	}
+	if string(openapi_server.FlowManagerActionTypeVisitorVerification) != string(fmaction.TypeVisitorVerification) {
+		t.Errorf("Wrong match. got: %s", openapi_server.FlowManagerActionTypeVisitorVerification)
+	}
+}
+
 // the action types of flow-manager are the types of the contract.
 func Test_FlowManagerActionType_matchesFlowManager(t *testing.T) {
 	for _, typ := range []fmaction.Type{fmaction.TypeVerificationCheck, fmaction.TypePhoneNumberCollect, fmaction.TypeSMSVerification} {

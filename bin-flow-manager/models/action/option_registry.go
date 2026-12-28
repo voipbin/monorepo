@@ -78,5 +78,6 @@ var OptionStructByType = map[Type]any{
 	TypeTranscribeRecording:       OptionTranscribeRecording{},
 	TypeVariableSet:               OptionVariableSet{},
 	TypeVerificationCheck:         OptionVerificationCheck{},
+	TypeVisitorVerification:       OptionVisitorVerification{},
 	TypeWebhookSend:               OptionWebhookSend{},
 }

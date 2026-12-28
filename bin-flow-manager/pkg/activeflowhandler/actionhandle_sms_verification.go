@@ -33,6 +33,10 @@ type smsVerificationRun struct {
 	// trusted is true when the conversation is a webchat conversation of the customer. The store is read and written
 	// only then.
 	trusted bool
+
+	// visitor is true when the run is of visitor_verification: the run that verifies the visitor, or finds that another
+	// message did, ends instead of going on to the next action.
+	visitor bool
 }
 
 // smsVerificationPrompts returns the prompts of the option, empty when there are none.
@@ -94,21 +98,11 @@ func (h *activeflowHandler) actionHandleSMSVerification(ctx context.Context, af 
 	run.trusted = true
 
 	// an earlier failure of the conversation is answered before anything else.
-	failed, errFailed := h.db.VerificationFailureGet(ctx, af.ReferenceID)
-	if errFailed != nil {
-		// the flag is checked again by the reserve of an issue, and a code that is waiting is checked by the store.
-		log.Errorf("Could not get the failure of the conversation. err: %v", errFailed)
-	}
-	if failed != "" {
-		return h.smsVerificationTerminate(ctx, run, verification.IssueReason(failed), nil, false)
+	if failed := h.smsVerificationStoredFailure(ctx, run); failed != "" {
+		return h.smsVerificationTerminate(ctx, run, failed, nil, false)
 	}
 
-	pg, errPg := h.db.VerificationProgressGet(ctx, af.ReferenceID, smsCodeNow().UTC())
-	if errPg != nil {
-		// not knowing the state is none, which never lets a visitor pass.
-		log.Errorf("Could not get the verification state. err: %v", errPg)
-		pg = &verification.Progress{State: verification.StateNone}
-	}
+	pg := h.smsVerificationProgress(ctx, run)
 
 	switch pg.State {
 	case verification.StateVerified:
@@ -120,6 +114,28 @@ func (h *activeflowHandler) actionHandleSMSVerification(ctx context.Context, af 
 	}
 
 	return h.smsVerificationIssue(ctx, run, widgetID)
+}
+
+// smsVerificationStoredFailure returns the reason of the failure of the conversation, empty when there is none.
+func (h *activeflowHandler) smsVerificationStoredFailure(ctx context.Context, run *smsVerificationRun) verification.IssueReason {
+	failed, err := h.db.VerificationFailureGet(ctx, run.af.ReferenceID)
+	if err != nil {
+		// the flag is checked again by the reserve of an issue, and a code that is waiting is checked by the store.
+		run.log.Errorf("Could not get the failure of the conversation. err: %v", err)
+	}
+
+	return verification.IssueReason(failed)
+}
+
+// smsVerificationProgress reads the stored state. Not knowing the state is none, which never lets a visitor pass.
+func (h *activeflowHandler) smsVerificationProgress(ctx context.Context, run *smsVerificationRun) *verification.Progress {
+	pg, err := h.db.VerificationProgressGet(ctx, run.af.ReferenceID, smsCodeNow().UTC())
+	if err != nil {
+		run.log.Errorf("Could not get the verification state. err: %v", err)
+		return &verification.Progress{State: verification.StateNone}
+	}
+
+	return pg
 }
 
 // smsVerificationLoadOption reads the option of the action into opt. The option is read from a copy so that a target
@@ -212,6 +228,11 @@ func (h *activeflowHandler) smsVerificationRefused(ctx context.Context, run *sms
 	}
 	prompts := run.prompts()
 
+	// another message verified the conversation after the start of the run: visitor_verification says nothing.
+	if run.visitor && now.State == verification.StateVerified {
+		return h.smsVerificationVerifiedElsewhere(ctx, run)
+	}
+
 	// a valid code that is waiting is not a failure: the same number is told that the code was sent, another number is
 	// told to wait.
 	if now.State == verification.StatePending && !now.Expired {
@@ -264,6 +285,17 @@ func (h *activeflowHandler) smsVerificationVerifiedElsewhere(ctx context.Context
 	}
 
 	promSMSVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
+	return h.smsVerificationVerifiedExit(ctx, run)
+}
+
+// smsVerificationVerifiedExit leaves a run that knows now that the visitor is verified. sms_verification goes on to
+// the next action. visitor_verification ends the run: only a run that starts verified goes on. Its text was emptied
+// before anything was done with it.
+func (h *activeflowHandler) smsVerificationVerifiedExit(ctx context.Context, run *smsVerificationRun) error {
+	if run.visitor {
+		return h.verificationCloseRound(ctx, run.log, run.af)
+	}
+
 	return h.verificationScrubText(ctx, run.log, run.af, run.text)
 }
 
@@ -295,9 +327,13 @@ func (h *activeflowHandler) smsVerificationCheck(ctx context.Context, run *smsVe
 
 		promSMSVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
 		if res.Result == verification.ResultSuccess {
-			h.verificationPrompt(ctx, run.log, run.af, prompts.Verified, verification.PromptKeyVerified)
+			defaults := verification.DefaultPrompts
+			if run.visitor {
+				defaults = verification.VisitorVerifiedPrompts
+			}
+			h.verificationPromptFrom(ctx, run.log, run.af, defaults, prompts.Verified, verification.PromptKeyVerified)
 		}
-		return h.verificationScrubText(ctx, run.log, run.af, run.text)
+		return h.smsVerificationVerifiedExit(ctx, run)
 
 	case verification.ResultMismatch:
 		vars[verification.VariableState] = string(verification.StatePending)

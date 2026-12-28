@@ -110,6 +110,49 @@ func Test_exampleFlow_smsCodeVerification(t *testing.T) {
 	}
 }
 
+// Test_exampleFlow_visitorVerification keeps the examples of visitor_verification valid and in their layout: the action
+// is first, the main flow follows it and ends with stop, and the failure target is the first action of the failure flow.
+func Test_exampleFlow_visitorVerification(t *testing.T) {
+	for _, method := range []string{"sms", "email"} {
+		t.Run(method, func(t *testing.T) {
+			data, err := os.ReadFile("../../docs/examples/visitor-verification-" + method + "-flow.json")
+			if err != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", err)
+			}
+			data = []byte(strings.ReplaceAll(string(data), "${voipbin.conversation.id}", "11111111-0000-11f0-8000-000000000001"))
+
+			var flow struct {
+				Actions []action.Action `json:"actions"`
+			}
+			if errUnmarshal := json.Unmarshal(data, &flow); errUnmarshal != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", errUnmarshal)
+			}
+
+			h := &actionHandler{}
+			if errValidate := h.ValidateActions(flow.Actions); errValidate != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", errValidate)
+			}
+			if len(flow.Actions) != 5 || flow.Actions[0].Type != action.TypeVisitorVerification {
+				t.Fatalf("Wrong match. expect: visitor_verification first")
+			}
+
+			var opt action.OptionVisitorVerification
+			raw, _ := json.Marshal(flow.Actions[0].Option)
+			dec := json.NewDecoder(strings.NewReader(string(raw)))
+			dec.DisallowUnknownFields()
+			if errDecode := dec.Decode(&opt); errDecode != nil {
+				t.Fatalf("Wrong match. expect: ok, got: %v", errDecode)
+			}
+			if opt.Method != method || flow.Actions[0].NextID != flow.Actions[1].ID || opt.FailureTargetID != flow.Actions[3].ID {
+				t.Errorf("Wrong match. got: %+v", opt)
+			}
+			if flow.Actions[2].Type != action.TypeStop || flow.Actions[4].Type != action.TypeStop {
+				t.Errorf("Wrong match. expect: stop after the main and the failure flow")
+			}
+		})
+	}
+}
+
 // Test_exampleFlow_smsVerification keeps the example of the three actions (docs/examples) valid and in the standard
 // layout: verification_check, phone_number_collect and sms_verification are the first three actions; the verified
 // visitors go to the main flow (the next action of the check and of sms_verification), the stop action after the main

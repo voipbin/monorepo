@@ -40,6 +40,10 @@ type emailVerificationRun struct {
 	// trusted is true when the conversation is a webchat conversation of the customer. The store is read and written
 	// only then.
 	trusted bool
+
+	// visitor is true when the run is of visitor_verification: the code goes to the address that the visitor typed, and
+	// the run that verifies the visitor, or finds that another message did, ends.
+	visitor bool
 }
 
 // prompts returns the prompts of the option, empty when there are none.
@@ -96,12 +100,8 @@ func (h *activeflowHandler) actionHandleEmailVerification(ctx context.Context, a
 	run.trusted = true
 
 	// an earlier failure of the conversation is answered before anything else.
-	failed, errFailed := h.db.VerificationEmailFailureGet(ctx, af.ReferenceID)
-	if errFailed != nil {
-		log.Errorf("Could not get the failure of the conversation. err: %v", errFailed)
-	}
-	if failed != "" {
-		return h.emailVerificationTerminate(ctx, run, verification.IssueReason(failed), nil, false)
+	if failed := h.emailVerificationStoredFailure(ctx, run); failed != "" {
+		return h.emailVerificationTerminate(ctx, run, failed, nil, false)
 	}
 
 	pg := h.emailVerificationProgress(ctx, run)
@@ -112,38 +112,55 @@ func (h *activeflowHandler) actionHandleEmailVerification(ctx context.Context, a
 		return h.emailVerificationScrubText(ctx, log, af, text)
 
 	case verification.StatePending:
-		// a code is checked. Anything else may be an address that is sent again.
-		if _, isCode := verificationCodeShape(text); isCode && !pg.Expired {
-			return h.emailVerificationCheck(ctx, run)
-		}
-		if emailMayHold(text) {
-			raw, errRaw := h.emailVisitorText(ctx, af)
-			if errRaw != nil {
-				// what the visitor typed is not known: nothing is done with it.
-				log.Errorf("Could not get the visitor message. err: %v", errRaw)
-				promEmailVerificationTotal.WithLabelValues(verificationOutcomeError).Inc()
-				return h.emailVerificationCloseRound(ctx, run)
-			}
-			logredact.RegisterEmail(raw)
-			if address, ok := verification.NormalizeEmail(raw); ok {
-				logredact.RegisterEmail(address)
-				run.typed = address
-			}
-		}
+		return h.emailVerificationPending(ctx, run, widgetID, pg)
+	}
 
-		if pg.Expired {
-			if pg.ConversationIssues >= run.limit {
-				return h.emailVerificationTerminate(ctx, run, verification.ReasonCodeExpired, nil, true)
-			}
-			if run.typed == "" {
-				return h.emailVerificationRetry(ctx, run, pg)
-			}
-			return h.emailVerificationIssue(ctx, run, widgetID, pg)
-		}
+	return h.emailVerificationIssue(ctx, run, widgetID, pg)
+}
 
+// emailVerificationStoredFailure returns the reason of the failure of the conversation, empty when there is none.
+func (h *activeflowHandler) emailVerificationStoredFailure(ctx context.Context, run *emailVerificationRun) verification.IssueReason {
+	failed, err := h.db.VerificationEmailFailureGet(ctx, run.af.ReferenceID)
+	if err != nil {
+		run.log.Errorf("Could not get the failure of the conversation. err: %v", err)
+	}
+
+	return verification.IssueReason(failed)
+}
+
+// emailVerificationPending handles a run that finds a waiting code, also an expired one.
+func (h *activeflowHandler) emailVerificationPending(ctx context.Context, run *emailVerificationRun, widgetID uuid.UUID, pg *verification.EmailProgress) error {
+	// a code is checked. Anything else may be an address that is sent again.
+	if _, isCode := verificationCodeShape(run.text); isCode && !pg.Expired {
+		return h.emailVerificationCheck(ctx, run)
+	}
+	if emailMayHold(run.text) {
+		raw, errRaw := h.emailVisitorText(ctx, run.af)
+		if errRaw != nil {
+			// what the visitor typed is not known: nothing is done with it.
+			run.log.Errorf("Could not get the visitor message. err: %v", errRaw)
+			promEmailVerificationTotal.WithLabelValues(verificationOutcomeError).Inc()
+			return h.emailVerificationCloseRound(ctx, run)
+		}
+		logredact.RegisterEmail(raw)
+		if address, ok := verification.NormalizeEmail(raw); ok {
+			logredact.RegisterEmail(address)
+			run.typed = address
+		}
+	}
+
+	if pg.Expired {
+		if pg.ConversationIssues >= run.limit {
+			return h.emailVerificationTerminate(ctx, run, verification.ReasonCodeExpired, nil, true)
+		}
 		if run.typed == "" {
-			return h.emailVerificationAnswer(ctx, run, pg, run.prompts().Waiting, verification.PromptKeyWaiting, verificationOutcomeWaiting)
+			return h.emailVerificationRetry(ctx, run, pg)
 		}
+		return h.emailVerificationIssue(ctx, run, widgetID, pg)
+	}
+
+	if run.typed == "" {
+		return h.emailVerificationAnswer(ctx, run, pg, run.prompts().Waiting, verification.PromptKeyWaiting, verificationOutcomeWaiting)
 	}
 
 	return h.emailVerificationIssue(ctx, run, widgetID, pg)
@@ -189,6 +206,10 @@ func (h *activeflowHandler) emailVerificationProgress(ctx context.Context, run *
 //   - else the address that the visitor typed, when the waiting code was sent to an address that the visitor typed.
 //   - else the address of the waiting code, when the flow decided it: the visitor can not move the code.
 func emailVerificationDestination(run *emailVerificationRun, pg *verification.EmailProgress) (string, bool) {
+	// visitor_verification has no address option and never sends to a stored one.
+	if run.visitor {
+		return run.typed, true
+	}
 	if option := strings.TrimSpace(run.opt.Email); option != "" && !strings.Contains(option, "${") {
 		return option, run.fromCollect
 	}
@@ -241,6 +262,11 @@ func (h *activeflowHandler) emailVerificationIssue(ctx context.Context, run *ema
 func (h *activeflowHandler) emailVerificationRefused(ctx context.Context, run *emailVerificationRun, res *emailCodeIssueResult) error {
 	now := h.emailVerificationProgress(ctx, run)
 	prompts := run.prompts()
+
+	// another message verified the conversation after the start of the run: visitor_verification says nothing.
+	if run.visitor && now.State == verification.StateVerified {
+		return h.emailVerificationVerifiedElsewhere(ctx, run)
+	}
 
 	// a valid code that is waiting is not a failure.
 	if now.State == verification.StatePending && !now.Expired {
@@ -306,6 +332,16 @@ func (h *activeflowHandler) emailVerificationVerifiedElsewhere(ctx context.Conte
 	}
 
 	promEmailVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
+	return h.emailVerificationVerifiedExit(ctx, run)
+}
+
+// emailVerificationVerifiedExit leaves a run that knows now that the visitor is verified, like
+// smsVerificationVerifiedExit.
+func (h *activeflowHandler) emailVerificationVerifiedExit(ctx context.Context, run *emailVerificationRun) error {
+	if run.visitor {
+		return h.verificationCloseRound(ctx, run.log, run.af)
+	}
+
 	return h.emailVerificationScrubText(ctx, run.log, run.af, run.text)
 }
 
@@ -336,9 +372,13 @@ func (h *activeflowHandler) emailVerificationCheck(ctx context.Context, run *ema
 
 		promEmailVerificationTotal.WithLabelValues(verificationOutcomeVerified).Inc()
 		if res.Result == verification.ResultSuccess {
-			h.emailVerificationPrompt(ctx, run, prompts.Verified, verification.PromptKeyVerified)
+			defaults := verification.DefaultEmailPrompts
+			if run.visitor {
+				defaults = verification.VisitorVerifiedPrompts
+			}
+			h.verificationPromptFrom(ctx, run.log, run.af, defaults, prompts.Verified, verification.PromptKeyVerified)
 		}
-		return h.emailVerificationScrubText(ctx, run.log, run.af, run.text)
+		return h.emailVerificationVerifiedExit(ctx, run)
 
 	case verification.ResultMismatch:
 		vars[verification.VariableEmailState] = string(verification.StatePending)
@@ -363,6 +403,9 @@ func (h *activeflowHandler) emailVerificationCheck(ctx context.Context, run *ema
 		// the code expired between the read and the check.
 		h.smsVerificationSetVars(ctx, run.vars(), vars)
 		now := h.emailVerificationProgress(ctx, run)
+		if run.visitor && now.State == verification.StateVerified {
+			return h.emailVerificationVerifiedElsewhere(ctx, run)
+		}
 		if now.ConversationIssues >= run.limit {
 			return h.emailVerificationTerminate(ctx, run, verification.ReasonCodeExpired, nil, true)
 		}

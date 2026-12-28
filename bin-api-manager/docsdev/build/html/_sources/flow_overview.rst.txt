@@ -403,6 +403,8 @@ VoIPBin's Flow provides developers with a versatile and robust toolkit, empoweri
 +------------------+-----------------------------------------------+------------------------+
 | Verification     | sms_code_issue, sms_code_verify               | Immediate (variables)  |
 +------------------+-----------------------------------------------+------------------------+
+| Verification     | visitor_verification                          | Ends run or continues  |
++------------------+-----------------------------------------------+------------------------+
 | Verification     | sms_verification                              | Ends run or continues  |
 +------------------+-----------------------------------------------+------------------------+
 | Verification     | verification_check, phone_number_collect      | Immediate or ends run  |

@@ -214,6 +214,7 @@ type smsVerEnv struct {
 	prompts  []string // the texts that were sent to the visitor, in order
 	smsBody  []string // the bodies of the sms
 	smsDest  []string
+	smsFrom  []*commonaddress.Address
 	smsErr   error
 	promptEr error
 
@@ -259,7 +260,7 @@ func newSMSVerEnv(t *testing.T) *smsVerEnv {
 	}).AnyTimes()
 
 	req.EXPECT().MessageV1MessageSend(gomock.Any(), uuid.Nil, smsTestCustomerID, gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
-		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, dest []commonaddress.Address, body string) (*mmmessage.Message, error) {
+		func(_ context.Context, _ uuid.UUID, _ uuid.UUID, src *commonaddress.Address, dest []commonaddress.Address, body string) (*mmmessage.Message, error) {
 			e.mu.Lock()
 			defer e.mu.Unlock()
 			if e.smsErr != nil {
@@ -267,6 +268,7 @@ func newSMSVerEnv(t *testing.T) *smsVerEnv {
 			}
 			e.smsBody = append(e.smsBody, body)
 			e.smsDest = append(e.smsDest, dest[0].Target)
+			e.smsFrom = append(e.smsFrom, src)
 			return &mmmessage.Message{}, nil
 		}).AnyTimes()
 
@@ -414,6 +416,8 @@ func (e *smsVerEnv) execAction(af *activeflow.Activeflow, act action.Action) err
 		errRun = e.h.actionHandlePhoneNumberCollect(ctx, af)
 	case action.TypeSMSVerification:
 		errRun = e.h.actionHandleSMSVerification(ctx, af)
+	case action.TypeVisitorVerification:
+		errRun = e.h.actionHandleVisitorVerification(ctx, af)
 	default:
 		return fmt.Errorf("unexpected action type: %s", act.Type)
 	}

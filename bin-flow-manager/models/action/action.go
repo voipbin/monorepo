@@ -339,6 +339,14 @@ const (
 	// required media: none
 	TypeVariableSet Type = "variable_set"
 
+	// TypeVisitorVerification verifies the visitor of a webchat conversation by a code that is sent by SMS or email
+	// (the option method). It asks for the contact, sends the code and checks it, one step per visitor message, and
+	// goes on to the next action only when the run starts with a verified visitor. In a reference that is not a webchat
+	// conversation it is closed, it is never skipped.
+	// message-manager, email-manager
+	// required media: none
+	TypeVisitorVerification Type = "visitor_verification"
+
 	// TypeWebhookSend sends a webhook.
 	// webhook-manager
 	// required media: none
@@ -400,6 +408,7 @@ var TypeListAll []Type = []Type{
 	TypeTranscribeRecording,
 	TypeVariableSet,
 	TypeVerificationCheck,
+	TypeVisitorVerification,
 	TypeWebhookSend,
 }
 
@@ -466,5 +475,6 @@ var MapRequiredMediasByType = map[Type][]MediaType{
 	TypeTranscribeRecording:       {MediaTypeNone},
 	TypeVariableSet:               {MediaTypeNone},
 	TypeVerificationCheck:         {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler sends a conversation that is not a webchat conversation to none_target_id
+	TypeVisitorVerification:       {MediaTypeNone}, // an authentication gate must not be skipped in another reference; the handler closes it
 	TypeWebhookSend:               {MediaTypeNone},
 }

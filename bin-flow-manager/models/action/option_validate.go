@@ -200,6 +200,47 @@ func validateEmailVerificationEmail(v any) error {
 	return nil
 }
 
+// ValidateVisitorVerification checks the option of visitor_verification. ownID is the id of the action (uuid.Nil when
+// it has none yet). The option of the other method (source, subject) is not checked. The code_length is checked first
+// so that a caller can tell its error apart with ValidateSMSCodeLength.
+func ValidateVisitorVerification(option map[string]any, ownID uuid.UUID) error {
+	method, isString := option["method"].(string)
+	if !isString || (verification.Method(method) != verification.MethodSMS && verification.Method(method) != verification.MethodEmail) {
+		return fmt.Errorf("method is not sms or email")
+	}
+
+	if err := ValidateSMSCodeLength(option); err != nil {
+		return err
+	}
+
+	// the counts have the same ranges as the ones of sms_verification.
+	if err := validateSMSVerificationCounts(option); err != nil {
+		return err
+	}
+
+	texts := []string{"message"}
+	if verification.Method(method) == verification.MethodEmail {
+		texts = append(texts, "subject")
+	} else if v, ok := option["source"]; ok && v != nil {
+		if _, isMap := v.(map[string]any); !isMap {
+			return fmt.Errorf("source is not an object")
+		}
+	}
+	for _, key := range texts {
+		if v, ok := option[key]; ok && v != nil {
+			if _, isText := v.(string); !isText {
+				return fmt.Errorf("%s is not a string", key)
+			}
+		}
+	}
+
+	if err := validatePrompts(option["prompts"], verification.VisitorVerificationPromptKeys); err != nil {
+		return err
+	}
+
+	return validateSMSVerificationFailureTarget(option["failure_target_id"], ownID)
+}
+
 // ValidateVerificationCheck checks the option of verification_check. Both targets are required. ownID is the id of
 // the action (uuid.Nil when it has none yet).
 func ValidateVerificationCheck(option map[string]any, ownID uuid.UUID) error {
