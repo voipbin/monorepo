@@ -98,17 +98,20 @@ func (h *connectHandler) Judge(ctx context.Context, flowID uuid.UUID) error {
 
 // getLegs returns the calls of the flow. ended is true when every recorded leg has ended and nothing answered.
 func (h *connectHandler) getLegs(ctx context.Context, w *connectwait.Wait) ([]*call.Call, bool, error) {
+	// the customer narrows both lists to an index: the groupcall table has none for the flow.
 	calls, err := h.db.CallList(ctx, listSize, "", map[call.Field]any{
-		call.FieldFlowID:  w.FlowID,
-		call.FieldDeleted: false,
+		call.FieldCustomerID: w.CustomerID,
+		call.FieldFlowID:     w.FlowID,
+		call.FieldDeleted:    false,
 	})
 	if err != nil {
 		return nil, false, errors.Wrap(err, "could not get the calls of the flow")
 	}
 
 	groupcalls, err := h.db.GroupcallList(ctx, listSize, "", map[groupcall.Field]any{
-		groupcall.FieldFlowID:  w.FlowID,
-		groupcall.FieldDeleted: false,
+		groupcall.FieldCustomerID: w.CustomerID,
+		groupcall.FieldFlowID:     w.FlowID,
+		groupcall.FieldDeleted:    false,
 	})
 	if err != nil {
 		return nil, false, errors.Wrap(err, "could not get the groupcalls of the flow")
@@ -116,7 +119,8 @@ func (h *connectHandler) getLegs(ctx context.Context, w *connectwait.Wait) ([]*c
 
 	endedCalls := map[uuid.UUID]bool{}
 	for _, c := range calls {
-		if c.TMProgressing != nil {
+		// a leg which rings keeps the caller even when its groupcall does not count it anymore.
+		if c.TMProgressing != nil || c.Status == call.StatusRinging {
 			return nil, false, nil
 		}
 		endedCalls[c.ID] = c.Status == call.StatusHangup

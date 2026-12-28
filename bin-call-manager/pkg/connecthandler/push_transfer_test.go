@@ -13,6 +13,9 @@ import (
 	gomock "go.uber.org/mock/gomock"
 
 	"monorepo/bin-call-manager/models/ari"
+	"monorepo/bin-call-manager/models/bridge"
+	"monorepo/bin-call-manager/models/call"
+	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/groupcall"
 	"monorepo/bin-call-manager/models/pushring"
 	"monorepo/bin-call-manager/pkg/connecthandler"
@@ -245,4 +248,101 @@ func Test_Scenario_order(t *testing.T) {
 			t.Errorf("wrong record. got: %v, err: %v", got, err)
 		}
 	})
+}
+
+// The next action of a caller of a customer flow runs exactly once, whenever the legs end relative to its join.
+func Test_Scenario_nextActionOnce(t *testing.T) {
+	join := func(c *connectFixture) *fmaction.Action {
+		return &fmaction.Action{
+			ID:     uuid.Must(uuid.NewV4()),
+			Type:   fmaction.TypeConfbridgeJoin,
+			Option: fmaction.ConvertOption(fmaction.OptionConfbridgeJoin{ConfbridgeID: c.confbridge.ID}),
+		}
+	}
+
+	t.Run("the legs end before the join", func(t *testing.T) {
+		w := newWorld(t)
+		c, leg := w.legConnect(false)
+		if err := w.db.CallUpdate(w.ctx, c.master.ID, map[call.Field]any{call.FieldActiveflowID: uuid.Must(uuid.NewV4())}); err != nil {
+			t.Fatalf("err: %v", err)
+		}
+		w.end(leg, ari.ChannelCauseUserBusy)
+
+		// flow-manager pushes the join action and asks for the next action.
+		w.req.EXPECT().FlowV1ActiveflowGetNextAction(gomock.Any(), gomock.Any(), gomock.Any()).Return(join(c), nil)
+		w.req.EXPECT().CallV1CallActionNext(gomock.Any(), c.master.ID, false).Return(nil).Times(1)
+
+		master, err := w.db.CallGetFromDB(w.ctx, c.master.ID)
+		if err != nil {
+			t.Fatalf("err: %v", err)
+		}
+		if err := w.callH.ActionNext(w.ctx, master); err != nil {
+			t.Fatalf("err: %v", err)
+		}
+	})
+
+	t.Run("the legs end while or after the caller joins", func(t *testing.T) {
+		w := newWorld(t)
+		c, leg := w.legConnect(false)
+		if err := w.db.CallSetActionAndActionNextHold(w.ctx, c.master.ID, join(c), false); err != nil {
+			t.Fatalf("err: %v", err)
+		}
+		w.end(leg, ari.ChannelCauseUserBusy)
+		if !w.released(c) {
+			t.Fatalf("the connect was not released")
+		}
+
+		// the release destroys the confbridge bridge, so the join channel leaves the call bridge of the caller.
+		joinID := "join-" + c.master.ID.String()
+		w.addChannel(joinID)
+		joinChannel, err := w.db.ChannelGet(w.ctx, joinID)
+		if err != nil {
+			t.Fatalf("err: %v", err)
+		}
+		joinChannel.Type = channel.TypeJoin
+
+		w.req.EXPECT().CallV1CallActionNext(gomock.Any(), c.master.ID, false).Return(nil).Times(1)
+		if err := w.callH.ARIChannelLeftBridge(w.ctx, joinChannel, &bridge.Bridge{ReferenceType: bridge.ReferenceTypeCall, ReferenceID: c.master.ID}); err != nil {
+			t.Fatalf("err: %v", err)
+		}
+		w.judge(c) // a late signal changes nothing
+	})
+}
+
+// A leg which the health check ends, because its channel never appeared, is judged too.
+func Test_Scenario_healthCheck(t *testing.T) {
+	w := newWorld(t)
+	c := w.newConnect(false)
+	leg := &call.Call{
+		Identity:  commonidentity.Identity{ID: uuid.Must(uuid.NewV4()), CustomerID: w.customerID},
+		FlowID:    c.flowID,
+		ChannelID: "never-created",
+		Status:    call.StatusDialing,
+		Direction: call.DirectionOutgoing,
+		Data:      map[call.DataType]string{},
+	}
+	if err := w.db.CallCreate(w.ctx, leg); err != nil {
+		t.Fatalf("err: %v", err)
+	}
+	w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil)
+	w.wait()
+	w.checkNotReleased(t, c)
+
+	w.callH.HealthCheck(w.ctx, leg.ID, 100)
+	w.wait()
+
+	if !w.released(c) {
+		t.Errorf("the connect was not released")
+	}
+}
+
+// A ringing call of the flow keeps the caller although nothing counts it anymore.
+func Test_Scenario_ringingCall(t *testing.T) {
+	w := newWorld(t)
+	c, leg := w.legConnect(false)
+	w.addLeg(uuid.Must(uuid.NewV4()), c.flowID, c.master.ID, uuid.Nil, commonaddress.Address{Type: commonaddress.TypeSIP, Target: "sip:other@test"})
+
+	w.end(leg, ari.ChannelCauseUserBusy)
+
+	w.checkNotReleased(t, c)
 }

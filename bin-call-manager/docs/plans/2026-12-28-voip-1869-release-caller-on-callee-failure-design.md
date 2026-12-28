@@ -125,7 +125,7 @@ Services deploy independently and each has several replicas. A record is written
 
 ### 7.1 Data
 
-- `models/connectwait.Wait`: `FlowID`, `MasterCallID`, `MasterActionID`, `ConfbridgeID`, `CallIDs`, `GroupcallIDs`.
+- `models/connectwait.Wait`: `CustomerID`, `FlowID`, `MasterCallID`, `MasterActionID`, `ConfbridgeID`, `CallIDs`, `GroupcallIDs`.
 - `cachehandler`: `ConnectWaitSet(ctx, *connectwait.Wait)` and `ConnectWaitGet(ctx, flowID)`, key `call:connect:<flow id>`, stored like the other serialized records (24 h TTL). A missing key returns `nil, nil`.
 - `models/call`: `DataTypeConnectFailureResponse DataType = "connect_failure_response"`, value `"true"`.
 
@@ -152,7 +152,7 @@ Dependencies: `reqHandler`, `db`, `cache`, `channelHandler`, `confbridgeHandler`
 `Judge` reads in this order; every error returns without acting:
 
 1. the record;
-2. `db.CallList` and `db.GroupcallList` filtered by `flow_id` and not deleted (100 rows each). Every recorded id must be present and `hangup`. No listed call has `TMProgressing`, no listed groupcall has `AnswerCallID` or `AnswerGroupcallID`;
+2. `db.CallList` and `db.GroupcallList` filtered by the customer of the flow (the groupcall table has no index on `flow_id`), `flow_id` and not deleted (100 rows each). Every recorded id must be present and `hangup`, and no listed call may be `ringing`. No listed call has `TMProgressing`, no listed groupcall has `AnswerCallID` or `AnswerGroupcallID`;
 3. the push session: the flow index of `PushRingSessionIDsGet(master, flow)`; when it is set, `PushRingSessionGet` (`ErrSessionNotFound` counts as no session) must show `push_failed` and an empty winner;
 4. the caller (`CallGetFromDB`): status `dialing`, `ringing` or `progressing`; current action is a `confbridge_join` of the recorded confbridge or has `MasterActionID`;
 5. the confbridge (`ConfbridgeGetFromDB`): reference type `call`, not terminating, terminated or deleted, no `no_auto_leave` flag, every call in `ChannelCallIDs` is the caller or a listed call;
@@ -192,7 +192,7 @@ Dependencies: `reqHandler`, `db`, `cache`, `channelHandler`, `confbridgeHandler`
   - order: rejection before the caller joined; two legs ending together; rejection while another leg answers; the same end processed twice and by two replicas; the caller hung up with the cause before an activeflow stop.
 - `Judge` unit tests for each stop condition (push ringing, won, closed, lookup errors; transfer; blind flag; moved caller; foreign confbridge member).
 - Push ring (with the real push ring handler or its cache): all pushes failed before and after the last SIP leg ended; a ringing window waits; in a customer flow the close of the judgement is not followed by a hang up of the caller by a later expiry; in a direct call the caller is hung up with the cause before the session is closed.
-- The next action of a customer flow runs exactly once when the legs end before the join of the caller, while it is joining and after it joined, also with `relay_reason`.
+- The next action of a customer flow runs exactly once when the legs end before the join of the caller, while it is joining and after it joined: the join fails when the release came first, and a join channel which leaves moves the flow once. `relay_reason` is not read by call-manager.
 - The four direct paths mark the caller; the tel and trunk paths do not.
 - Existing package tests and new ones for the hooks: queue and other `connect=false` requests record nothing; an answered call, a chained call and an added participant are not affected.
 - `bin-flow-manager`: `connect=true` for every connect.

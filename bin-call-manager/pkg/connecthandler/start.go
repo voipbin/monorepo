@@ -19,7 +19,7 @@ func (h *connectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UU
 		"flow_id":        flowID,
 	})
 
-	confbridgeID, err := h.getConfbridgeID(ctx, flowID)
+	customerID, confbridgeID, err := h.getFlowTarget(ctx, flowID)
 	if err != nil {
 		log.Errorf("Could not get the confbridge of the connect. The wait ends with the dial timeout. err: %v", err)
 		return
@@ -32,6 +32,7 @@ func (h *connectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UU
 	}
 
 	if errSet := h.cache.ConnectWaitSet(ctx, &connectwait.Wait{
+		CustomerID:     customerID,
 		FlowID:         flowID,
 		MasterCallID:   masterCallID,
 		MasterActionID: master.Action.ID,
@@ -59,20 +60,20 @@ func (h *connectHandler) LegEnded(ctx context.Context, flowID uuid.UUID) {
 	}()
 }
 
-// getConfbridgeID returns the confbridge which the legs of the flow join.
-func (h *connectHandler) getConfbridgeID(ctx context.Context, flowID uuid.UUID) (uuid.UUID, error) {
+// getFlowTarget returns the customer of the flow and the confbridge which the legs of the flow join.
+func (h *connectHandler) getFlowTarget(ctx context.Context, flowID uuid.UUID) (uuid.UUID, uuid.UUID, error) {
 	f, err := h.reqHandler.FlowV1FlowGet(ctx, flowID)
 	if err != nil {
-		return uuid.Nil, errors.Wrap(err, "could not get the flow")
+		return uuid.Nil, uuid.Nil, errors.Wrap(err, "could not get the flow")
 	}
 
 	for _, a := range f.Actions {
 		if id := joinedConfbridgeID(a); id != uuid.Nil {
-			return id, nil
+			return f.CustomerID, id, nil
 		}
 	}
 
-	return uuid.Nil, errors.New("the flow does not join a confbridge")
+	return uuid.Nil, uuid.Nil, errors.New("the flow does not join a confbridge")
 }
 
 // joinedConfbridgeID returns the confbridge of a confbridge_join action.
