@@ -49,6 +49,9 @@ const (
 	ScreenWait           Screen = "wait"
 )
 
+// PageMethodEither is the method of a page on which the user has not chosen between both methods yet.
+const PageMethodEither = "either"
+
 // PageError is a problem with a field of the page.
 type PageError string
 

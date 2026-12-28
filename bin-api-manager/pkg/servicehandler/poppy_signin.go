@@ -181,6 +181,13 @@ func (f *poppySignInFlow) page(screen poppy.Screen) *poppy.Page {
 		res.Method = string(pmpoppy.SignInMethodEmail)
 	}
 	res.Switch = f.env.p.PhoneSignIn() && f.env.p.EmailSignIn()
+	// the request a Device flow shows before sign-in names the accounts that may be shared
+	if f.flow.Step == poppy.FlowStepReview && f.env.p.EmailSignIn() {
+		res.Method = string(pmpoppy.SignInMethodEmail)
+		if res.Switch {
+			res.Method = poppy.PageMethodEither
+		}
+	}
 	res.UserCode = f.flow.UserCode
 	res.Unanswered = f.flow.ApproveUnanswered
 	res.Scopes = poppyPageScopes(f.env.p, f.flow.Scopes)

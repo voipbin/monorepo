@@ -53,7 +53,7 @@
 
 {{define "perms"}}<section><h2>{{template "agent" .}} will be able to</h2><ul class="perms">{{range .Scopes}}<li><span>{{.Description}}{{if or .Irreversible .Changes .PersonalData}}<span class="tags">{{if .Irreversible}}<span class="tag strong">Can't be undone</span>{{end}}{{if .Changes}}<span class="tag">Makes changes</span>{{end}}{{if .PersonalData}}<span class="tag">Personal data</span>{{end}}</span>{{end}}</span></li>{{end}}</ul></section>{{end}}
 
-{{define "shared"}}<p class="note">Your verified {{if eq .Method "email"}}email address{{else}}phone number{{end}} will be shared with <bdi>{{.OrganizationName}}</bdi>.</p>{{end}}
+{{define "shared"}}<p class="note">Your verified {{if eq .Method "email"}}email address{{else if eq .Method "either"}}phone number or email address{{else}}phone number{{end}} will be shared with <bdi>{{.OrganizationName}}</bdi>.</p>{{end}}
 
 {{define "decline"}}<form hidden id="decline" method="post" action="{{template "action" .}}">{{template "hidden" .}}<input type="hidden" name="action" value="decline"></form><button type="submit" form="decline" class="secondary">Decline</button>{{end}}
 

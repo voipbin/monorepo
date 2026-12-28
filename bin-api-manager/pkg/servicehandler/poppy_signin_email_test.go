@@ -225,6 +225,35 @@ func Test_PoppySignIn_emailPlusLimit(t *testing.T) {
 	}
 }
 
+// Test_PoppySignIn_deviceReviewMethod: the request shown before sign-in names the accounts that may be
+// shared.
+func Test_PoppySignIn_deviceReviewMethod(t *testing.T) {
+	for _, tt := range []struct {
+		phone  bool
+		email  bool
+		expect string
+	}{
+		{phone: true, expect: "phone"},
+		{email: true, expect: "email"},
+		{phone: true, email: true, expect: poppy.PageMethodEither},
+	} {
+		f, _ := emailFixture(t, tt.phone, tt.email)
+		f.req.EXPECT().PoppyV1PoppyDeviceCodeLookup(gomock.Any(), f.poppy.ID, siUserCode).Return(&pmsignin.DeviceRequest{
+			ClientID: siClient, Scopes: []string{"orders:read"}, Status: pmsignin.DeviceCodeStatusPending,
+		}, nil)
+
+		start, err := f.h.PoppyDeviceStart(context.Background(), siPoppyPathID, f.caller, siUserCode)
+		if err != nil {
+			t.Fatalf("Wrong match. expect: ok, got: %v", err)
+		}
+		res := f.step(start, poppy.ActionLookup, siUserCode)
+		f.screen(res, poppy.ScreenReview)
+		if res.Method != tt.expect {
+			t.Errorf("Wrong method. phone: %t, email: %t, expect: %s, got: %s", tt.phone, tt.email, tt.expect, res.Method)
+		}
+	}
+}
+
 // Test_PoppySignIn_emailParallel: parallel submits of one flow send one email.
 func Test_PoppySignIn_emailParallel(t *testing.T) {
 	f, _ := emailFixture(t, false, true)

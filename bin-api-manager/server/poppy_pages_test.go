@@ -354,6 +354,22 @@ func Test_PoppyPages_http(t *testing.T) {
 	})
 }
 
+// the request of a Device flow does not claim that a phone number is shared when email can be used
+func Test_renderPoppyPage_sharedAccount(t *testing.T) {
+	for method, expect := range map[string]string{
+		"email":                "Your verified email address will be shared",
+		poppy.PageMethodEither: "Your verified phone number or email address will be shared",
+		"phone":                "Your verified phone number will be shared",
+	} {
+		page := samplePoppyPage(poppy.ScreenReview)
+		page.Device, page.Method = true, method
+		body, err := renderPoppyPage(page)
+		if err != nil || !strings.Contains(string(body), expect) {
+			t.Errorf("Wrong match. method: %s, missing: %s, err: %v", method, expect, err)
+		}
+	}
+}
+
 // an email sign-in names the address and email, a phone only page offers no switch
 func Test_renderPoppyPage_email(t *testing.T) {
 	render := func(page *poppy.Page) string {

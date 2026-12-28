@@ -192,6 +192,9 @@ Messages:
 The send to the provider is asynchronous, so the code screen mentions the spam folder and keeps "send a new code" and
 "use a different email".
 
+The request that a Device flow shows before sign-in names what may be shared by the offered methods: the phone
+number, the email address, or either of them.
+
 ## 5. The email
 
 Sent with `EmailV1EmailSendRedacted` (stored record and events hold placeholders for the subject and body). Plain text.
