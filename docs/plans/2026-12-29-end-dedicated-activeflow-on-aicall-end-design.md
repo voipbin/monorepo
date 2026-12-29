@@ -83,6 +83,8 @@ Docs: `bin-ai-manager/docs/domain.md`, `bin-api-manager/docsdev/source/ai_overvi
 
 - If the termination of a delete fails, the session stays `progressing` and its activeflow
   `running`, as before this change. The same holds when the path that owns the claim dies.
+- If the status write succeeds and reading the aicall back fails, the termination returns an
+  error before the stop, a retry sees `terminated`, and the activeflow stays `running`.
 - A failed stop request or a failed activeflow lookup during a termination leaves the
   activeflow `running`; there is no retry.
 - When a delete waits more than 2 seconds, the response may not show `terminated` yet, the cache

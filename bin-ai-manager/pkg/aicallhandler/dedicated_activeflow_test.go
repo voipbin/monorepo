@@ -130,6 +130,7 @@ func Test_ProcessTerminate_notDedicatedActiveflow(t *testing.T) {
 	}{
 		{"flow call", aicall.ReferenceTypeCall, callFlowAF, nil},
 		{"customer flow started by api", aicall.ReferenceTypeCall, customerAF, nil},
+		{"not created by api, no flow id", aicall.ReferenceTypeCall, &fmactiveflow.Activeflow{ReferenceType: fmactiveflow.ReferenceTypeCall}, nil},
 		{"task", aicall.ReferenceTypeTask, nil, nil},
 		{"conversation", aicall.ReferenceTypeConversation, nil, nil},
 		{"lookup failure", aicall.ReferenceTypeNone, nil, errors.New("timeout")},
