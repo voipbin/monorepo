@@ -387,7 +387,7 @@ func Test_Reconcile_branches(t *testing.T) {
 				cache.EXPECT().ReconcileLockAcquire(ctx, gomock.Any(), reconcileLockTTL).Return(true, nil)
 				m.util.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&cutoff)
 				m.db.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{newQC(queuecall.StatusConnecting, queuecall.ReferenceTypeCall)}, nil)
-				m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, tQueuecallID).Return(int64(0), errBranchTest)
+				m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, tQueuecallID, gomock.Any()).Return(int64(0), errBranchTest)
 				m.db.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return(nil, nil)
 				cache.EXPECT().ReconcileLockRelease(ctx).Return(nil)
 			},

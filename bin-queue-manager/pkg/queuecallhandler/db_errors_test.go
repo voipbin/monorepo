@@ -655,7 +655,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 		ctx := context.Background()
 		qc := newDBQC()
 
-		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID).Return(int64(0), errDB)
+		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, gomock.Any()).Return(int64(0), errDB)
 
 		res, err := h.UpdateStatusWaitingRollback(ctx, qc)
 		if res != nil || !errors.Is(err, errDB) {
@@ -671,7 +671,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 		qc := newDBQC()
 		cur := newDBQC()
 
-		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID).Return(int64(0), nil)
+		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, gomock.Any()).Return(int64(0), nil)
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(cur, nil)
 
 		res, err := h.UpdateStatusWaitingRollback(ctx, qc)
@@ -687,7 +687,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 		ctx := context.Background()
 		qc := newDBQC()
 
-		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID).Return(int64(0), nil)
+		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, gomock.Any()).Return(int64(0), nil)
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(nil, errDB)
 
 		res, err := h.UpdateStatusWaitingRollback(ctx, qc)
@@ -703,7 +703,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 		ctx := context.Background()
 		qc := newDBQC()
 
-		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID).Return(int64(1), nil)
+		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, gomock.Any()).Return(int64(1), nil)
 		m.req.EXPECT().AgentV1AgentReserveRelease(ctx, tDBAgentID, qc.ID).Return(errDB)
 		m.req.EXPECT().CallV1GroupcallHangup(ctx, tDBGroupcall).Return((*cmgroupcall.Groupcall)(nil), errDB)
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(nil, errDB)
@@ -726,7 +726,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 		// the rolled back queuecall is offered to the next agent at once.
 		cur.Status = queuecall.StatusService
 
-		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID).Return(int64(1), nil)
+		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, gomock.Any()).Return(int64(1), nil)
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(cur, nil).Times(2)
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallWaiting, cur)
 

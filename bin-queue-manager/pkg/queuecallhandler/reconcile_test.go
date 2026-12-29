@@ -141,7 +141,7 @@ func Test_reconcileConnectingStale_rollsBackAndHangsUp(t *testing.T) {
 	mockDB.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
 
 	// CAS wins (affected=1) -- only then does hangup fire.
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID).Return(int64(1), nil)
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID, gomock.Any()).Return(int64(1), nil)
 	mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(nil, nil)
 	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(qc, nil).MinTimes(1)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, qc.CustomerID, queuecall.EventTypeQueuecallWaiting, qc)
@@ -199,7 +199,7 @@ func Test_reconcileConnectingStale_casLostSkipsHangup(t *testing.T) {
 
 	// CAS loses (affected=0): no hangup, no reservation release, no
 	// webhook, no requeue -- a pure no-op that just re-fetches current state.
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID).Return(int64(0), nil)
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID, gomock.Any()).Return(int64(0), nil)
 	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(current, nil).MinTimes(1)
 	// No CallV1GroupcallHangup expectation: must not be called when the
 	// CAS loses, even though qc.GroupcallID (the stale snapshot) is set.
@@ -242,7 +242,7 @@ func Test_reconcileConnectingStale_noGroupcall(t *testing.T) {
 	mockUtil.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&now)
 	mockDB.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
 	// CAS wins (affected=1), but GroupcallID is Nil.
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID).Return(int64(1), nil)
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID, gomock.Any()).Return(int64(1), nil)
 	// No CallV1GroupcallHangup expectation: must not be called for a
 	// zero-value GroupcallID even on a CAS win.
 	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(qc, nil).MinTimes(1)

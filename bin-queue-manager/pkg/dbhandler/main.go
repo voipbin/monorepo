@@ -51,7 +51,7 @@ type DBHandler interface {
 	QueuecallSetStatusAbandoned(ctx context.Context, id uuid.UUID, durationWaiting int, ts *time.Time) (int64, error)
 	QueuecallSetStatusDone(ctx context.Context, id uuid.UUID, durationService int, ts *time.Time) (int64, error)
 	QueuecallSetStatusWaitingIfInitiating(ctx context.Context, id uuid.UUID) (int64, error)
-	QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id uuid.UUID) (int64, error)
+	QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id uuid.UUID, groupcallID uuid.UUID) (int64, error)
 	QueuecallSetStatusKicking(ctx context.Context, id uuid.UUID) error
 }
 

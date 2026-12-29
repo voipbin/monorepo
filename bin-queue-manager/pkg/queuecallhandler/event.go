@@ -59,7 +59,8 @@ func (h *queuecallHandler) EventCallConfbridgeJoined(ctx context.Context, callID
 		switch qc.Status {
 		case queuecall.StatusWaiting:
 			// an agent of an earlier ring answered late. a dial in progress is judged after its entry CAS.
-			if h.storeGet(ctx, keyAssign(qc.ID)) == "" {
+			// the lock is read first, then the queuecall again: an assignment may have just finished.
+			if h.storeGet(ctx, keyAssign(qc.ID)) == "" && h.isStillWaiting(ctx, qc.ID) {
 				log.Infof("Hanging up a call which is not the assigned agent. queuecall_id: %s", qc.ID)
 				if _, err := h.reqHandler.CallV1CallHangup(ctx, callID); err != nil {
 					log.Errorf("Could not hang up the call. err: %v", err)
@@ -115,6 +116,12 @@ func (h *queuecallHandler) EventCallConfbridgeLeaved(ctx context.Context, callID
 		return
 	}
 	log.WithField("queuecall", res).Debugf("Updated queuecall status done. queuecall_id: %s", res.ID)
+}
+
+func (h *queuecallHandler) isStillWaiting(ctx context.Context, id uuid.UUID) bool {
+	qc, err := h.Get(ctx, id)
+
+	return err == nil && qc.Status == queuecall.StatusWaiting
 }
 
 // getByQueueConfbridge returns the ongoing queuecall of the queue confbridge, or nil.

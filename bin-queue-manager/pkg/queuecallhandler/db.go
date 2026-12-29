@@ -513,7 +513,7 @@ func (h *queuecallHandler) rollback(ctx context.Context, qc *queuecall.Queuecall
 	})
 	log.Debug("Rolling back queuecall status to waiting.")
 
-	affected, err := h.db.QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID)
+	affected, err := h.db.QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, qc.GroupcallID)
 	if err != nil {
 		log.Errorf("Could not roll back the status to waiting. err: %v", err)
 		return nil, err

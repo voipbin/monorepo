@@ -11,6 +11,8 @@ import (
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
+
+	"monorepo/bin-queue-manager/models/queuecall"
 )
 
 // This file keeps the short lived state of the agent assignment in the cache.
@@ -150,7 +152,18 @@ func (h *queuecallHandler) releaseAgent(ctx context.Context, agentID uuid.UUID, 
 func (h *queuecallHandler) retryReleases(ctx context.Context) {
 	for _, member := range h.storeSetMembers(ctx, keyReleaseSet) {
 		agent, qc, _ := strings.Cut(member, ":")
-		if err := h.reqHandler.AgentV1AgentReserveRelease(ctx, uuid.FromStringOrNil(agent), uuid.FromStringOrNil(qc)); err != nil {
+		agentID, queuecallID := uuid.FromStringOrNil(agent), uuid.FromStringOrNil(qc)
+
+		// the queuecall may have reserved the same agent again meanwhile. that reservation is in use.
+		if h.storeGet(ctx, keyAssign(queuecallID)) != "" {
+			continue
+		}
+		if cur, errGet := h.Get(ctx, queuecallID); errGet == nil && cur.Status == queuecall.StatusConnecting && cur.ServiceAgentID == agentID {
+			h.storeSetRemove(ctx, keyReleaseSet, member)
+			continue
+		}
+
+		if err := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, queuecallID); err != nil {
 			logrus.WithField("func", "retryReleases").Errorf("Could not release the agent reservation. member: %s, err: %v", member, err)
 			continue
 		}

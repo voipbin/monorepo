@@ -162,6 +162,7 @@ func Test_Execute_reserveFail(t *testing.T) {
 			agentID: uuid.FromStringOrNil("624e1cd6-d1b0-11ec-8b3b-db12aa2e35f6"),
 
 			responseQueuecall: &queuecall.Queuecall{
+				Status: queuecall.StatusWaiting,
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("b1c49460-5ede-11ec-9090-e3dad697e408"),
 				},
@@ -226,6 +227,7 @@ func Test_Execute_dialFail(t *testing.T) {
 			agentID: uuid.FromStringOrNil("624e1cd6-d1b0-11ec-8b3b-db12aa2e35f6"),
 
 			responseQueuecall: &queuecall.Queuecall{
+				Status: queuecall.StatusWaiting,
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("b1c49460-5ede-11ec-9090-e3dad697e408"),
 				},
@@ -244,6 +246,7 @@ func Test_Execute_dialFail(t *testing.T) {
 			agentID: uuid.FromStringOrNil("624e1cd6-d1b0-11ec-8b3b-db12aa2e35f6"),
 
 			responseQueuecall: &queuecall.Queuecall{
+				Status: queuecall.StatusWaiting,
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("b1c49460-5ede-11ec-9090-e3dad697e408"),
 				},
@@ -311,6 +314,7 @@ func Test_Execute_entryCASLost(t *testing.T) {
 			agentID: uuid.FromStringOrNil("624e1cd6-d1b0-11ec-8b3b-db12aa2e35f6"),
 
 			responseQueuecall: &queuecall.Queuecall{
+				Status: queuecall.StatusWaiting,
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("b1c49460-5ede-11ec-9090-e3dad697e408"),
 				},

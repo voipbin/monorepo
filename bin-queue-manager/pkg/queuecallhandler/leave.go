@@ -5,6 +5,7 @@ import (
 	"time"
 
 	cmcall "monorepo/bin-call-manager/models/call"
+	fmaction "monorepo/bin-flow-manager/models/action"
 
 	"github.com/sirupsen/logrus"
 
@@ -134,8 +135,12 @@ func (h *queuecallHandler) resyncWaiting(ctx context.Context, qc *queuecall.Queu
 		return
 	}
 
+	// a waiting caller must not be joining the queue's confbridge: a move of a rolled back assignment.
 	// the queue's sleep has the queuecall's id and lasts 1 second.
 	behind := c.Action.ID == qc.ID && c.Action.TMExecute != nil && time.Since(*c.Action.TMExecute) > sleepStuck
+	if c.Action.Type == fmaction.TypeConfbridgeJoin && c.Action.ID == qc.ForwardActionID {
+		behind = true
+	}
 	if !behind && c.Action.ID != af.CurrentAction.ID {
 		behind = h.isDesynced(ctx, qc, c.Action.ID.String()+":"+af.CurrentAction.ID.String())
 	}

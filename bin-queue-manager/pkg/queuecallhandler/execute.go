@@ -51,6 +51,12 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 		return nil, errors.Wrap(err, "Could not get queuecall info.")
 	}
 
+	// another dial may have finished between the caller's read and the lock. its attempt record must not be
+	// overwritten.
+	if qc.Status != queuecall.StatusWaiting {
+		return nil, errors.Wrapf(errAssignInProgress, "the queuecall is not waiting. status: %s", qc.Status)
+	}
+
 	// create the flow for the agent dial
 	f, err := h.generateFlowForAgentCall(ctx, qc.CustomerID, qc.ConfbridgeID)
 	if err != nil {

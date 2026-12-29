@@ -179,12 +179,12 @@ func newWorld(t *testing.T, agents int) *world {
 		q.Status, q.ServiceAgentID, q.GroupcallID, q.TMUpdate = queuecall.StatusConnecting, agentID, gcID, &now
 		return 1, nil
 	}).AnyTimes()
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, ctx).DoAndReturn(func(_ context.Context, id uuid.UUID) (int64, error) {
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, ctx, ctx).DoAndReturn(func(_ context.Context, id uuid.UUID, gcID uuid.UUID) (int64, error) {
 		if w.errRollback != nil {
 			return 0, w.errRollback
 		}
 		q := w.qc[id]
-		if q.Status != queuecall.StatusConnecting {
+		if q.Status != queuecall.StatusConnecting || q.GroupcallID != gcID {
 			return 0, nil
 		}
 		q.Status, q.ServiceAgentID, q.GroupcallID = queuecall.StatusWaiting, uuid.Nil, uuid.Nil
@@ -195,7 +195,7 @@ func newWorld(t *testing.T, agents int) *world {
 			return 0, w.errService
 		}
 		q := w.qc[id]
-		if q.Status != queuecall.StatusConnecting && q.Status != queuecall.StatusWaiting {
+		if q.Status != queuecall.StatusConnecting {
 			return 0, nil
 		}
 		q.Status, q.DurationWaiting, q.TMService = queuecall.StatusService, d, ts
@@ -258,7 +258,8 @@ func newWorld(t *testing.T, agents int) *world {
 		if w.errReserve {
 			return false, nil
 		}
-		if holder, ok := w.reserved[agentID]; ok && holder != qcID {
+		// like agent-manager, a reserved agent can not be reserved again, not even by the same queuecall.
+		if _, ok := w.reserved[agentID]; ok {
 			return false, nil
 		}
 		w.reserved[agentID] = qcID

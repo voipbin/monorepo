@@ -692,7 +692,7 @@ func (h *handler) QueuecallSetStatusWaitingIfInitiating(ctx context.Context, id 
 // when the queuecall was not in the connecting status (e.g. join won and it
 // is now in service, or another match already replaced it -- either way the
 // rollback must be a no-op).
-func (h *handler) QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id uuid.UUID) (int64, error) {
+func (h *handler) QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id uuid.UUID, groupcallID uuid.UUID) (int64, error) {
 	fields, err := commondatabasehandler.PrepareFields(map[queuecall.Field]any{
 		queuecall.FieldStatus:         queuecall.StatusWaiting,
 		queuecall.FieldServiceAgentID: uuid.Nil,
@@ -703,13 +703,18 @@ func (h *handler) QueuecallSetStatusWaitingIfConnecting(ctx context.Context, id 
 		return 0, fmt.Errorf("could not prepare fields. QueuecallSetStatusWaitingIfConnecting. err: %w", err)
 	}
 
-	sqlStr, args, err := squirrel.
+	builder := squirrel.
 		Update(queueQueuecallsTable).
 		SetMap(fields).
 		Where(squirrel.Eq{string(queuecall.FieldID): id.Bytes()}).
 		Where(squirrel.Eq{string(queuecall.FieldStatus): string(queuecall.StatusConnecting)}).
-		PlaceholderFormat(squirrel.Question).
-		ToSql()
+		PlaceholderFormat(squirrel.Question)
+	if groupcallID != uuid.Nil {
+		// only the judged dial. a newer assignment of the same queuecall must stay.
+		builder = builder.Where(squirrel.Eq{string(queuecall.FieldGroupcallID): groupcallID.Bytes()})
+	}
+
+	sqlStr, args, err := builder.ToSql()
 	if err != nil {
 		return 0, fmt.Errorf("could not build query. QueuecallSetStatusWaitingIfConnecting. err: %w", err)
 	}
