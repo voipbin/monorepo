@@ -37,6 +37,7 @@ func Test_digitsReceived_verification(t *testing.T) {
 		name          string
 		referenceType confbridge.ReferenceType
 		confbridgeErr error
+		option        map[string]any // replaces the option of the action
 		result        *fmverification.AIResult
 		digitErr      error
 		expectAsk     bool
@@ -47,6 +48,7 @@ func Test_digitsReceived_verification(t *testing.T) {
 		{name: "consumed", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, result: outcome, expectField: outcome},
 		{name: "not consumed", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, result: &fmverification.AIResult{}},
 		{name: "verification failure", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, digitErr: errors.New("down"), expectField: &fmverification.AIResult{Consumed: true}},
+		{name: "broken action option", option: map[string]any{"confbridge_id": 1}, expectField: &fmverification.AIResult{Consumed: true}},
 		{name: "confbridge failure", confbridgeErr: errors.New("down"), expectField: &fmverification.AIResult{Consumed: true}},
 	}
 
@@ -80,7 +82,11 @@ func Test_digitsReceived_verification(t *testing.T) {
 			cn := &channel.Channel{ID: "channel"}
 
 			mockDB.EXPECT().CallGetByChannelID(ctx, cn.ID).Return(c, nil)
-			mockConfbridge.EXPECT().Get(ctx, confbridgeID).Return(&confbridge.Confbridge{ReferenceType: tt.referenceType}, tt.confbridgeErr)
+			if tt.option != nil {
+				c.Action.Option = tt.option
+			} else {
+				mockConfbridge.EXPECT().Get(ctx, confbridgeID).Return(&confbridge.Confbridge{ReferenceType: tt.referenceType}, tt.confbridgeErr)
+			}
 			if tt.expectAsk {
 				mockReq.EXPECT().FlowV1VerificationDigit(ctx, c.CustomerID, c.ID, "7", &pressed).Return(tt.result, tt.digitErr)
 			}
