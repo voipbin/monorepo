@@ -148,8 +148,8 @@ While flow-manager cannot answer, digits pressed during an AI talk reach neither
 
 - Destructive: no (one column added).
 - Old and new: old code ignores the column (explicit column lists); new code with the old schema cannot happen (the migration runs before the service listens).
-- Lock and duration: `ALGORITHM=INPLACE, LOCK=NONE` on a small table; measured on MariaDB and MySQL 8.0 in the PR.
-- Rollback: the previous image starts on the new schema (the migrator does nothing when the database version is newer than its files), and the column can stay. `migrate force <version>` is only the recovery of a migration that failed half way and left the version dirty.
+- Lock and duration: `ALGORITHM=INPLACE, LOCK=NONE` on a small table. Measured on a scratch table with 100,000 rows: up 0.1 s on MariaDB 12.3 and 22 s on MySQL 8.0 (rebuild, reads and writes go on), down 0.1 s and 9 s.
+- Rollback: the previous image starts on the new schema (the migrator does nothing when the database version is newer than its files), and the column can stay. `migrate force <version>` is only the recovery of a migration that failed and left the version dirty: force 6 when the column exists, force 5 when it does not (running the `ADD COLUMN` again on an existing column fails).
 - Data loss: none; the down migration drops the column and its settings.
 
 ## 11. Out of scope

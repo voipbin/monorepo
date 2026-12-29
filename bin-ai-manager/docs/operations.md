@@ -260,7 +260,7 @@ The service applies the migrations of its thirteen tables itself (`migrations/`,
 
 Deploy order: flow-manager, call-manager, ai-manager, pipecat-manager, api-manager, then the web console. While flow-manager does not have the verification routes, the tool answers `failed` and a gated MCP server is refused. The gate field can be set only through api-manager. The services of one merge are deployed by separate CI workflows, so the order is not enforced: during the deployment an ai-manager replica of the old version does not apply the gate.
 
-Rolling back ai-manager after a server has `require_verified_visitor` set removes the gate without a notice. Fix forward, or disable the gated MCP servers first. Migration `000006` adds the column only; the previous image starts on the new schema and the column can stay. `migrate force <version>` is only the recovery of a migration that failed half way.
+Rolling back ai-manager after a server has `require_verified_visitor` set removes the gate without a notice. Fix forward, or disable the gated MCP servers first. Migration `000006` adds the column only; the previous image starts on the new schema and the column can stay. `migrate force <version>` is only the recovery of a migration that failed and left the version dirty: force 6 when the column exists, force 5 when it does not.
 
 While flow-manager does not answer, keys pressed during an AI talk reach neither the AI nor the call digit variables.
 
