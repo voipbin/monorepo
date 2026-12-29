@@ -86,6 +86,7 @@ var (
 	regV1CallsIDMOH               = regexp.MustCompile("/v1/calls/" + regUUID + "/moh$")
 	regV1CallsIDSilence           = regexp.MustCompile("/v1/calls/" + regUUID + "/silence$")
 	regV1CallsIDConfbridgeID      = regexp.MustCompile("/v1/calls/" + regUUID + "/confbridge_id$")
+	regV1CallsIDTransfer          = regexp.MustCompile("/v1/calls/" + regUUID + "/transfer$")
 	regV1CallsIDRecordingID       = regexp.MustCompile("/v1/calls/" + regUUID + "/recording_id$")
 	regV1CallsIDParticipants      = regexp.MustCompile("/v1/calls/" + regUUID + "/participants$")
 	regV1CallsIDRecordingStart    = regexp.MustCompile("/v1/calls/" + regUUID + "/recording_start$")
@@ -334,6 +335,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1CallsIDConfbridgeID.MatchString(m.URI) && m.Method == sock.RequestMethodPut:
 		response, err = h.processV1CallsIDConfbridgeIDPut(ctx, m)
 		requestType = "/v1/calls/<call-id>/recording_id"
+
+	// PUT /calls/<call-id>/transfer
+	case regV1CallsIDTransfer.MatchString(m.URI) && m.Method == sock.RequestMethodPut:
+		response, err = h.processV1CallsIDTransferPut(ctx, m)
+		requestType = "/v1/calls/<call-id>/transfer"
 
 	// PUT /calls/<call-id>/recording_id
 	case regV1CallsIDRecordingID.MatchString(m.URI) && m.Method == sock.RequestMethodPut:

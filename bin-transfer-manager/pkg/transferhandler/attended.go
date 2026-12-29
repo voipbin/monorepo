@@ -4,6 +4,7 @@ import (
 	"context"
 
 	cmcall "monorepo/bin-call-manager/models/call"
+	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
@@ -26,17 +27,25 @@ func (h *transferHandler) AttendedTransfer(ctx context.Context, transfererCall *
 		"transferee_addresses": transfereeAddresses,
 	})
 
+	previous := h.previousTransfer(ctx, transfererCall.ID)
+
 	// preparation
-	if errInit := h.attendedBlock(ctx, transfererCall); errInit != nil {
+	cb, errInit := h.attendedBlock(ctx, transfererCall)
+	if errInit != nil {
 		log.Errorf("Failed to transfer preparation. err: %v", errInit)
 		return nil, errors.Wrap(errInit, "failed to transfer preparation")
 	}
+	masterCallID := h.transfereeMasterCallID(ctx, cb, transfererCall)
+
+	h.markSet(ctx, transfererCall.ID, cmcall.TransferMark{Type: cmcall.TransferTypeAttended, ConfbridgeID: transfererCall.ConfbridgeID, FlowID: flow.ID})
 
 	// execute
-	res, err := h.attendedExecute(ctx, transfererCall, flow, transfereeAddresses)
+	res, err := h.attendedExecute(ctx, transfererCall, flow, transfereeAddresses, masterCallID)
 	if err != nil {
 		log.Errorf("Failed to attended transfer. err: %v", err)
-		_ = h.attendedUnblock(ctx, transfererCall)
+		h.recordRestore(ctx, previous)
+		h.markRestore(ctx, transfererCall)
+		_ = h.attendedUnblock(ctx, transfererCall.ConfbridgeID, transfererCall.ID)
 		return nil, errors.Wrap(err, "failed to attended transfer")
 	}
 
@@ -44,7 +53,7 @@ func (h *transferHandler) AttendedTransfer(ctx context.Context, transfererCall *
 }
 
 // attendedBlock handles preparation for attended transfer
-func (h *transferHandler) attendedBlock(ctx context.Context, transfererCall *cmcall.Call) error {
+func (h *transferHandler) attendedBlock(ctx context.Context, transfererCall *cmcall.Call) (*cmconfbridge.Confbridge, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":            "attendedBlock",
 		"transferer_call": transfererCall,
@@ -54,7 +63,7 @@ func (h *transferHandler) attendedBlock(ctx context.Context, transfererCall *cmc
 	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, transfererCall.ConfbridgeID)
 	if err != nil {
 		log.Errorf("Could not get confbridge info. err: %v", err)
-		return errors.Wrap(err, "could not get confbridge")
+		return nil, errors.Wrap(err, "could not get confbridge")
 	}
 
 	// put call on moh and mute
@@ -80,18 +89,19 @@ func (h *transferHandler) attendedBlock(ctx context.Context, transfererCall *cmc
 		}
 	}
 
-	return nil
+	return cb, nil
 }
 
 // attendedUnblock handles terminates the failed attended transfer
-func (h *transferHandler) attendedUnblock(ctx context.Context, transfererCall *cmcall.Call) error {
+func (h *transferHandler) attendedUnblock(ctx context.Context, confbridgeID uuid.UUID, transfererCallID uuid.UUID) error {
 	log := logrus.WithFields(logrus.Fields{
-		"func":            "attendedUnblock",
-		"transferer_call": transfererCall,
+		"func":               "attendedUnblock",
+		"confbridge_id":      confbridgeID,
+		"transferer_call_id": transfererCallID,
 	})
 
 	// get confbridge info
-	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, transfererCall.ConfbridgeID)
+	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, confbridgeID)
 	if err != nil {
 		log.Errorf("Could not get confbridge info. err: %v", err)
 		return errors.Wrap(err, "could not get confbridge")
@@ -99,7 +109,7 @@ func (h *transferHandler) attendedUnblock(ctx context.Context, transfererCall *c
 
 	// put call on moh and mute
 	for _, callID := range cb.ChannelCallIDs {
-		if callID == transfererCall.ID {
+		if callID == transfererCallID {
 			continue
 		}
 
@@ -120,7 +130,9 @@ func (h *transferHandler) attendedUnblock(ctx context.Context, transfererCall *c
 }
 
 // attendedExecute starts attendedExecute transfer
-func (h *transferHandler) attendedExecute(ctx context.Context, transfererCall *cmcall.Call, flow *fmflow.Flow, transfereeAddresses []commonaddress.Address) (*transfer.Transfer, error) {
+//
+// The record is written before the groupcall exists, so that every event of the transfer finds it.
+func (h *transferHandler) attendedExecute(ctx context.Context, transfererCall *cmcall.Call, flow *fmflow.Flow, transfereeAddresses []commonaddress.Address, masterCallID uuid.UUID) (*transfer.Transfer, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                 "attendedExecute",
 		"transferer_call":      transfererCall,
@@ -128,15 +140,25 @@ func (h *transferHandler) attendedExecute(ctx context.Context, transfererCall *c
 		"transferee_addresses": transfereeAddresses,
 	})
 
+	groupcallID := h.utilHandler.UUIDCreate()
+
+	// create transfer
+	tr, err := h.Create(ctx, transfererCall.CustomerID, transfer.TypeAttended, transfererCall.ID, transfereeAddresses, groupcallID, transfererCall.ConfbridgeID)
+	if err != nil {
+		log.Errorf("Could not create transfer. err: %v", err)
+		return nil, errors.Wrap(err, "could not create transfer")
+	}
+	log.WithField("transfer", tr).Debugf("Created transfer. transfer_id: %s", tr.ID)
+
 	// create outgoing call to the transferee
 	gc, err := h.reqHandler.CallV1GroupcallCreate(
 		ctx,
-		uuid.Nil,
+		groupcallID,
 		transfererCall.CustomerID,
 		flow.ID,
 		transfererCall.Source,
 		transfereeAddresses,
-		transfererCall.MasterCallID,
+		masterCallID,
 		uuid.Nil,
 		cmgroupcall.RingMethodRingAll,
 		cmgroupcall.AnswerMethodHangupOthers,
@@ -149,14 +171,6 @@ func (h *transferHandler) attendedExecute(ctx context.Context, transfererCall *c
 		return nil, errors.Wrap(err, "could not create groupcall")
 	}
 	log.WithField("groupcall", gc).Debugf("Created groupcall. groupcall_id: %s", gc.ID)
-
-	// create transfer
-	tr, err := h.Create(ctx, transfererCall.CustomerID, transfer.TypeAttended, transfererCall.ID, transfereeAddresses, gc.ID, transfererCall.ConfbridgeID)
-	if err != nil {
-		log.Errorf("Could not create transfer. err: %v", err)
-		return nil, errors.Wrap(err, "could not create transfer")
-	}
-	log.WithField("transfer", tr).Debugf("Created transfer. transfer_id: %s", tr.ID)
 
 	return tr, nil
 }

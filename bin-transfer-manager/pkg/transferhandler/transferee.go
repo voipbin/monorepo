@@ -73,13 +73,7 @@ func (h *transferHandler) transfereeHangupTypeAttended(ctx context.Context, tr *
 
 	// the transferee hangup the call faster than transferer
 	// in the attended transfer mode, we should unblock the attended block here.
-	transfererCall, err := h.reqHandler.CallV1CallGet(ctx, tr.TransfererCallID)
-	if err != nil {
-		log.Errorf("Could not get transferer call info. err: %v", err)
-		return errors.Wrap(err, "could not get transferer call info")
-	}
-
-	if errUnblock := h.attendedUnblock(ctx, transfererCall); errUnblock != nil {
+	if errUnblock := h.attendedUnblock(ctx, tr.ConfbridgeID, tr.TransfererCallID); errUnblock != nil {
 		log.Errorf("Could not unblock the attended block. err: %v", errUnblock)
 		return errors.Wrap(errUnblock, "could not unblock the attended block")
 	}

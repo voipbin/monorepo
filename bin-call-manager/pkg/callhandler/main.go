@@ -142,6 +142,7 @@ type CallHandler interface {
 
 	ChainedCallIDAdd(ctx context.Context, id, chainedCallID uuid.UUID) (*call.Call, error)
 	ChainedCallIDRemove(ctx context.Context, id, chainedCallID uuid.UUID) (*call.Call, error)
+	TransferMarkSet(ctx context.Context, id uuid.UUID, mark call.TransferMark) (*call.Call, error)
 
 	RecoveryStart(ctx context.Context, asteriskID string) error
 

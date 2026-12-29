@@ -132,6 +132,11 @@ const (
 	// set to "true" on an incoming call whose connect flow was made by the server to reach an extension or an agent. When
 	// no leg answers, the call ends with a response which tells why (see pkg/connecthandler).
 	DataTypeConnectFailureResponse DataType = "connect_failure_response"
+
+	// the transfer mark of a transferer call (see TransferMark).
+	DataTypeTransferType         DataType = "transfer_type"
+	DataTypeTransferConfbridgeID DataType = "transfer_confbridge_id"
+	DataTypeTransferFlowID       DataType = "transfer_flow_id"
 )
 
 // IsCallerIDPrivacyRequested returns true if this is an incoming call that asked to hide its caller ID.

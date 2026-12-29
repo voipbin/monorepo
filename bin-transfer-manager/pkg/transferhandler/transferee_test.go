@@ -115,7 +115,6 @@ func Test_transfereeHangupTypeAttended(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockReq.EXPECT().CallV1CallGet(ctx, tt.tr.TransfererCallID).Return(tt.responseTransfererCall, nil)
 			mockReq.EXPECT().CallV1ConfbridgeGet(ctx, tt.responseTransfererCall.ConfbridgeID).Return(tt.responseConfbridge, nil)
 			for _, callID := range tt.responseConfbridge.ChannelCallIDs {
 				if callID == tt.responseTransfererCall.ID {

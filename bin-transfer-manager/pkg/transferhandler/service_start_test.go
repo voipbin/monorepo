@@ -110,18 +110,18 @@ func TestServiceStart_BlindTransfer(t *testing.T) {
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, tt.transfererCall.CustomerID, fmflow.TypeTransfer, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(tt.flow, tt.flowCreateErr)
 
 				if tt.flowCreateErr == nil && tt.transferType == transfer.TypeBlind {
+					mockReq.EXPECT().CallV1ConfbridgeGet(ctx, tt.transfererCall.ConfbridgeID).Return(tt.confbridge, tt.confbridgeGetErr)
+					mockDB.EXPECT().TransferGetByTransfererCallID(ctx, tt.transfererCall.ID).Return(nil, dbhandler.ErrNotFound)
 					mockReq.EXPECT().CallV1ConfbridgeFlagAdd(ctx, tt.transfererCall.ConfbridgeID, cmconfbridge.FlagNoAutoLeave).Return(tt.confbridge, tt.flagAddErr)
 
 					if tt.flagAddErr == nil {
+						mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, tt.transfererCall.ID, cmcall.TransferTypeBlind, tt.transfererCall.ConfbridgeID, tt.flow.ID).Return(tt.transfererCall, nil)
+						mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(nil)
 						mockReq.EXPECT().CallV1CallHangup(ctx, tt.transfererCall.ID).Return(tt.transfererCall, tt.callHangupErr)
 
 						if tt.callHangupErr == nil {
 							mockReq.EXPECT().CallV1ConfbridgeRing(ctx, tt.transfererCall.ConfbridgeID).Return(nil)
-							mockReq.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, tt.transfererCall.CustomerID, tt.flow.ID, tt.transfererCall.Source, tt.transfereeAddresses, gomock.Any(), uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "no", nil, 0).Return(tt.groupcall, tt.groupcallCreateErr)
-
-							if tt.groupcallCreateErr == nil {
-								mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(nil)
-							}
+							mockReq.EXPECT().CallV1GroupcallCreate(ctx, gomock.Any(), tt.transfererCall.CustomerID, tt.flow.ID, tt.transfererCall.Source, tt.transfereeAddresses, gomock.Any(), uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "no", nil, 0).Return(tt.groupcall, tt.groupcallCreateErr)
 						}
 					}
 				}
@@ -224,9 +224,13 @@ func TestServiceStart_AttendedTransfer(t *testing.T) {
 				mockReq.EXPECT().FlowV1FlowCreate(ctx, tt.transfererCall.CustomerID, fmflow.TypeTransfer, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(tt.flow, tt.flowCreateErr)
 
 				if tt.flowCreateErr == nil && tt.transferType == transfer.TypeAttended {
+					mockDB.EXPECT().TransferGetByTransfererCallID(ctx, tt.transfererCall.ID).Return(nil, dbhandler.ErrNotFound)
 					mockReq.EXPECT().CallV1ConfbridgeGet(ctx, tt.transfererCall.ConfbridgeID).Return(tt.confbridge, tt.confbridgeGetErr)
 
 					if tt.confbridgeGetErr == nil {
+						mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, tt.transfererCall.ID, cmcall.TransferTypeAttended, tt.transfererCall.ConfbridgeID, tt.flow.ID).Return(tt.transfererCall, nil)
+						mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(nil)
+
 						// attendedBlock calls
 						for _, callID := range tt.confbridge.ChannelCallIDs {
 							if callID != tt.transfererCall.ID {
@@ -236,11 +240,7 @@ func TestServiceStart_AttendedTransfer(t *testing.T) {
 						}
 
 						// attendedExecute calls
-						mockReq.EXPECT().CallV1GroupcallCreate(ctx, uuid.Nil, tt.transfererCall.CustomerID, tt.flow.ID, tt.transfererCall.Source, tt.transfereeAddresses, gomock.Any(), uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "no", nil, 0).Return(tt.groupcall, tt.groupcallCreateErr)
-
-						if tt.groupcallCreateErr == nil {
-							mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(nil)
-						}
+						mockReq.EXPECT().CallV1GroupcallCreate(ctx, gomock.Any(), tt.transfererCall.CustomerID, tt.flow.ID, tt.transfererCall.Source, tt.transfereeAddresses, gomock.Any(), uuid.Nil, cmgroupcall.RingMethodRingAll, cmgroupcall.AnswerMethodHangupOthers, "no", nil, 0).Return(tt.groupcall, tt.groupcallCreateErr)
 					}
 				}
 			}

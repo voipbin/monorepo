@@ -127,7 +127,7 @@ func Test_blindExecute(t *testing.T) {
 			mockReq.EXPECT().CallV1ConfbridgeRing(ctx, tt.transfererCall.ConfbridgeID).Return(nil)
 			mockReq.EXPECT().CallV1GroupcallCreate(
 				ctx,
-				uuid.Nil,
+				tt.responseGroupcall.ID,
 				tt.transfererCall.CustomerID,
 				tt.flow.ID,
 				tt.transfererCall.Source,
@@ -140,10 +140,13 @@ func Test_blindExecute(t *testing.T) {
 				nil,
 				0,
 			).Return(tt.responseGroupcall, nil)
-			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDTransfer)
+			gomock.InOrder(
+				mockUtil.EXPECT().UUIDCreate().Return(tt.responseGroupcall.ID),
+				mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDTransfer),
+			)
 			mockDB.EXPECT().TransferCreate(ctx, tt.expectTransfer).Return(nil)
 
-			res, err := h.blindExecute(ctx, tt.transfererCall, tt.flow, tt.transfereeAddresses)
+			res, _, err := h.blindExecute(ctx, tt.transfererCall, tt.flow, tt.transfereeAddresses, tt.transfererCall.MasterCallID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

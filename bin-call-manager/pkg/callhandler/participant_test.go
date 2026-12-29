@@ -164,6 +164,7 @@ func Test_AddParticipant(t *testing.T) {
 			0,
 		).Return(expectGroupcall, nil),
 	)
+	m.db.EXPECT().CallGetFromDB(ctx, testPartMasterCallID).Return(&call.Call{Status: call.StatusProgressing}, nil)
 
 	res, err := h.AddParticipant(ctx, testPartCallID, dest)
 	if err != nil {
@@ -422,6 +423,7 @@ func Test_AddParticipant_start_error_releases_claim_and_deletes_flow(t *testing.
 				m.confbridge.EXPECT().Get(ctx, testPartConfbridgeID).Return(testPartConfbridge(2), nil),
 				m.db.EXPECT().ConfbridgeParticipantClaim(ctx, testPartConfbridgeID, participantClaimTTL).Return(true, nil),
 				m.req.EXPECT().FlowV1FlowCreate(ctx, testPartCustomerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(testPartFlow(), nil),
+				m.db.EXPECT().CallGetFromDB(gomock.Any(), testPartMasterCallID).Return(&call.Call{Status: call.StatusProgressing}, nil),
 				m.groupcall.EXPECT().Start(ctx, uuid.Nil, testPartCustomerID, testPartFlowID, &c.Source, gomock.Any(), testPartMasterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil, 0).Return(nil, tt.startErr),
 			)
 			m.db.EXPECT().ConfbridgeParticipantRelease(gomock.Any(), testPartConfbridgeID).Return(tt.releaseErr)
@@ -451,6 +453,7 @@ func Test_AddParticipant_release_survives_canceled_context(t *testing.T) {
 	m.confbridge.EXPECT().Get(gomock.Any(), testPartConfbridgeID).Return(testPartConfbridge(2), nil)
 	m.db.EXPECT().ConfbridgeParticipantClaim(gomock.Any(), testPartConfbridgeID, participantClaimTTL).Return(true, nil)
 	m.req.EXPECT().FlowV1FlowCreate(gomock.Any(), testPartCustomerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(testPartFlow(), nil)
+	m.db.EXPECT().CallGetFromDB(gomock.Any(), testPartMasterCallID).Return(&call.Call{Status: call.StatusProgressing}, nil)
 	m.groupcall.EXPECT().Start(gomock.Any(), uuid.Nil, testPartCustomerID, testPartFlowID, &c.Source, gomock.Any(), testPartMasterCallID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil, 0).DoAndReturn(
 		func(ctx context.Context, _ uuid.UUID, _ uuid.UUID, _ uuid.UUID, _ *commonaddress.Address, _ []commonaddress.Address, _ uuid.UUID, _ uuid.UUID, _ groupcall.RingMethod, _ groupcall.AnswerMethod, _ string, _ map[string]string, _ int) (*groupcall.Groupcall, error) {
 			cancel() // the request is canceled while the groupcall is being started

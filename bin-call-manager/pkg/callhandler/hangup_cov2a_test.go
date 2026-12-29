@@ -144,6 +144,7 @@ func Test_Hangup_cov2a_sideEffectErrors(t *testing.T) {
 		})
 	m.req.EXPECT().FlowV1ActiveflowStop(ctx, c.ActiveflowID).Return(nil, errCov2aBoom)
 	// the chained call hangup fails at the lookup. It must not fail the hangup of this call.
+	m.db.EXPECT().CallGetFromDB(ctx, hungup.ID).Return(hungup, nil)
 	m.db.EXPECT().CallGet(ctx, chainedID).Return(nil, errCov2aBoom)
 
 	got, err := h.Hangup(ctx, cn)

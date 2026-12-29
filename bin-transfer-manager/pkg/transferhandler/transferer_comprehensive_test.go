@@ -129,6 +129,9 @@ func TestTransfererHangup_AttendedType_WithAnswer(t *testing.T) {
 		},
 		Type:        transfer.TypeAttended,
 		GroupcallID: uuid.FromStringOrNil("550e8400-e29b-41d4-a716-446655440007"),
+
+		TransfererCallID: uuid.FromStringOrNil("550e8400-e29b-41d4-a716-446655440002"),
+		ConfbridgeID:     uuid.FromStringOrNil("550e8400-e29b-41d4-a716-446655440005"),
 	}
 
 	transfererCall := &cmcall.Call{
@@ -162,6 +165,8 @@ func TestTransfererHangup_AttendedType_WithAnswer(t *testing.T) {
 		Type:             transfer.TypeAttended,
 		GroupcallID:      uuid.FromStringOrNil("550e8400-e29b-41d4-a716-446655440007"),
 		TransfereeCallID: transfereeCallID,
+		TransfererCallID: transfererCall.ID,
+		ConfbridgeID:     transfererCall.ConfbridgeID,
 	}
 
 	mockReq.EXPECT().CallV1GroupcallGet(ctx, tr.GroupcallID).Return(groupcall, nil)

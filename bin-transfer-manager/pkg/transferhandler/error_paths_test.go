@@ -92,11 +92,28 @@ func epAddresses() []commonaddress.Address {
 	return []commonaddress.Address{{Type: commonaddress.TypeTel, Target: "+15550100"}}
 }
 
+// expectAttendedStart expects the steps of an attended transfer between the block and the groupcall creation.
+func (e *epEnv) expectAttendedStart(ctx context.Context) {
+	e.mockDB.EXPECT().TransferGetByTransfererCallID(ctx, epTransfererCallID).Return(nil, dbhandler.ErrNotFound)
+	e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeAttended, epConfbridgeID, epFlowID).Return(&cmcall.Call{}, nil)
+	// the failure removes the mark again.
+	e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeNone, uuid.Nil, uuid.Nil).Return(&cmcall.Call{}, nil).MaxTimes(1)
+}
+
+// expectRecord expects the transfer record to be written with the chosen groupcall id.
+func (e *epEnv) expectRecord(ctx context.Context, err error) {
+	gomock.InOrder(
+		e.mockUtl.EXPECT().UUIDCreate().Return(epGroupcallID),
+		e.mockUtl.EXPECT().UUIDCreate().Return(epTransferID),
+	)
+	e.mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(err)
+}
+
 // expectGroupcallCreate expects the groupcall creation of the execute step.
 func (e *epEnv) expectGroupcallCreate(ctx context.Context, res *cmgroupcall.Groupcall, err error) *gomock.Call {
 	return e.mockReq.EXPECT().CallV1GroupcallCreate(
 		ctx,
-		uuid.Nil,
+		epGroupcallID,
 		epCustomerID,
 		epFlowID,
 		gomock.Any(),
@@ -116,6 +133,7 @@ func Test_AttendedTransfer_blockFails(t *testing.T) {
 	ctx := context.Background()
 
 	// nothing but the confbridge lookup is expected: no hold, no groupcall, no rollback.
+	e.mockDB.EXPECT().TransferGetByTransfererCallID(ctx, epTransfererCallID).Return(nil, dbhandler.ErrNotFound)
 	e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, errEP)
 
 	res, err := e.h.AttendedTransfer(ctx, epTransfererCall(), epFlow(), epAddresses())
@@ -137,15 +155,15 @@ func Test_AttendedTransfer_executeFailsRollsBack(t *testing.T) {
 		{
 			name: "groupcall create fails",
 			expectExecute: func(e *epEnv, ctx context.Context) {
+				e.expectRecord(ctx, nil)
 				e.expectGroupcallCreate(ctx, nil, errEP)
 			},
 		},
 		{
 			name: "transfer create fails",
 			expectExecute: func(e *epEnv, ctx context.Context) {
-				e.expectGroupcallCreate(ctx, &cmgroupcall.Groupcall{Identity: commonidentity.Identity{ID: epGroupcallID}}, nil)
-				e.mockUtl.EXPECT().UUIDCreate().Return(epTransferID)
-				e.mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(errEP)
+				// no groupcall is created without a record.
+				e.expectRecord(ctx, errEP)
 			},
 		},
 	}
@@ -154,6 +172,7 @@ func Test_AttendedTransfer_executeFailsRollsBack(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			e := newEPEnv(t)
 			ctx := context.Background()
+			e.expectAttendedStart(ctx)
 			cb := epConfbridge(epOtherCallID)
 
 			// block (hold and mute the other party) and, after the failure, the rollback
@@ -187,6 +206,8 @@ func Test_AttendedTransfer_rollbackFailureKeepsOriginalError(t *testing.T) {
 		e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, stderrors.New("rollback lookup failed")),
 	)
 	execErr := stderrors.New("groupcall failed")
+	e.expectAttendedStart(ctx)
+	e.expectRecord(ctx, nil)
 	e.expectGroupcallCreate(ctx, nil, execErr)
 
 	_, err := e.h.AttendedTransfer(ctx, epTransfererCall(), epFlow(), epAddresses())
@@ -210,10 +231,10 @@ func Test_attendedBlockUnblock_holdFailuresAreTolerated(t *testing.T) {
 		e.mockReq.EXPECT().CallV1CallMuteOff(ctx, id, cmcall.MuteDirectionIn).Return(errEP)
 	}
 
-	if err := e.h.attendedBlock(ctx, epTransfererCall()); err != nil {
+	if _, err := e.h.attendedBlock(ctx, epTransfererCall()); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
-	if err := e.h.attendedUnblock(ctx, epTransfererCall()); err != nil {
+	if err := e.h.attendedUnblock(ctx, epConfbridgeID, epTransfererCallID); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }
@@ -223,7 +244,7 @@ func Test_attendedUnblock_confbridgeGetFails(t *testing.T) {
 	ctx := context.Background()
 
 	e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, errEP)
-	if err := e.h.attendedUnblock(ctx, epTransfererCall()); !stderrors.Is(err, errEP) {
+	if err := e.h.attendedUnblock(ctx, epConfbridgeID, epTransfererCallID); !stderrors.Is(err, errEP) {
 		t.Errorf("Wrong match. expect: wrapped %v, got: %v", errEP, err)
 	}
 }
@@ -234,6 +255,8 @@ func Test_BlindTransfer_errors(t *testing.T) {
 		ctx := context.Background()
 
 		// no hangup, no groupcall and no rollback are expected.
+		e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(epConfbridge(epOtherCallID), nil)
+		e.mockDB.EXPECT().TransferGetByTransfererCallID(ctx, epTransfererCallID).Return(nil, dbhandler.ErrNotFound)
 		e.mockReq.EXPECT().CallV1ConfbridgeFlagAdd(ctx, epConfbridgeID, cmconfbridge.FlagNoAutoLeave).Return(nil, errEP)
 
 		res, err := e.h.BlindTransfer(ctx, epTransfererCall(), epFlow(), epAddresses())
@@ -250,12 +273,15 @@ func Test_BlindTransfer_errors(t *testing.T) {
 		{
 			name: "hangup fails",
 			expectExecute: func(e *epEnv, ctx context.Context) {
+				e.expectRecord(ctx, nil)
 				e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(nil, errEP)
+				e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeNone, uuid.Nil, uuid.Nil).Return(&cmcall.Call{}, nil)
 			},
 		},
 		{
 			name: "groupcall create fails and ring failure is tolerated",
 			expectExecute: func(e *epEnv, ctx context.Context) {
+				e.expectRecord(ctx, nil)
 				e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(&cmcall.Call{}, nil)
 				e.mockReq.EXPECT().CallV1ConfbridgeRing(ctx, epConfbridgeID).Return(stderrors.New("ring failed"))
 				e.expectGroupcallCreate(ctx, nil, errEP)
@@ -264,17 +290,17 @@ func Test_BlindTransfer_errors(t *testing.T) {
 		{
 			name: "transfer create fails",
 			expectExecute: func(e *epEnv, ctx context.Context) {
-				e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(&cmcall.Call{}, nil)
-				e.mockReq.EXPECT().CallV1ConfbridgeRing(ctx, epConfbridgeID).Return(nil)
-				e.expectGroupcallCreate(ctx, &cmgroupcall.Groupcall{Identity: commonidentity.Identity{ID: epGroupcallID}}, nil)
-				e.mockUtl.EXPECT().UUIDCreate().Return(epTransferID)
-				e.mockDB.EXPECT().TransferCreate(ctx, gomock.Any()).Return(errEP)
+				// the transferer is not hung up without a record.
+				e.expectRecord(ctx, errEP)
+				e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeNone, uuid.Nil, uuid.Nil).Return(&cmcall.Call{}, nil)
 			},
 		},
 		{
 			name: "rollback failure keeps the original error",
 			expectExecute: func(e *epEnv, ctx context.Context) {
+				e.expectRecord(ctx, nil)
 				e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(nil, errEP)
+				e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeNone, uuid.Nil, uuid.Nil).Return(&cmcall.Call{}, nil)
 			},
 			unblockErr: stderrors.New("unblock failed"),
 		},
@@ -286,6 +312,10 @@ func Test_BlindTransfer_errors(t *testing.T) {
 			ctx := context.Background()
 
 			e.mockReq.EXPECT().CallV1ConfbridgeFlagAdd(ctx, epConfbridgeID, cmconfbridge.FlagNoAutoLeave).Return(&cmconfbridge.Confbridge{}, nil)
+			// the type of the confbridge is not set: the refusal and the clean up of a lone party do not apply.
+			e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(epConfbridge(epOtherCallID), nil).MinTimes(1)
+			e.mockDB.EXPECT().TransferGetByTransfererCallID(ctx, epTransfererCallID).Return(nil, dbhandler.ErrNotFound)
+			e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeBlind, epConfbridgeID, epFlowID).Return(&cmcall.Call{}, nil)
 			tt.expectExecute(e, ctx)
 			// the rollback must clear the no-auto-leave flag on the same confbridge.
 			if tt.unblockErr != nil {
@@ -352,21 +382,10 @@ func Test_TransfereeHangup_failures(t *testing.T) {
 		}
 	})
 
-	t.Run("attended transferer call lookup fails", func(t *testing.T) {
-		e := newEPEnv(t)
-		tr := &transfer.Transfer{Type: transfer.TypeAttended, TransfererCallID: epTransfererCallID}
-
-		e.mockReq.EXPECT().CallV1CallGet(ctx, epTransfererCallID).Return(nil, errEP)
-		if err := e.h.TransfereeHangup(ctx, tr, gc); !stderrors.Is(err, errEP) {
-			t.Errorf("Wrong match. expect: wrapped %v, got: %v", errEP, err)
-		}
-	})
-
 	t.Run("attended unblock fails", func(t *testing.T) {
 		e := newEPEnv(t)
-		tr := &transfer.Transfer{Type: transfer.TypeAttended, TransfererCallID: epTransfererCallID}
+		tr := &transfer.Transfer{Type: transfer.TypeAttended, TransfererCallID: epTransfererCallID, ConfbridgeID: epConfbridgeID}
 
-		e.mockReq.EXPECT().CallV1CallGet(ctx, epTransfererCallID).Return(epTransfererCall(), nil)
 		e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, errEP)
 		if err := e.h.TransfereeHangup(ctx, tr, gc); !stderrors.Is(err, errEP) {
 			t.Errorf("Wrong match. expect: wrapped %v, got: %v", errEP, err)
@@ -453,7 +472,7 @@ func Test_transfererHangupTypeAttended_failures(t *testing.T) {
 		e := newEPEnv(t)
 
 		e.mockReq.EXPECT().CallV1GroupcallGet(ctx, epGroupcallID).Return(answered, nil)
-		e.mockDB.EXPECT().TransferGet(ctx, epTransferID).Return(&transfer.Transfer{Identity: tr.Identity}, nil).Times(2)
+		e.mockDB.EXPECT().TransferGet(ctx, epTransferID).Return(&transfer.Transfer{Identity: tr.Identity, ConfbridgeID: epConfbridgeID}, nil).Times(2)
 		e.mockDB.EXPECT().TransferUpdate(ctx, gomock.Any()).Return(nil)
 		e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, errEP)
 		if err := e.h.TransfererHangup(ctx, tr, epTransfererCall()); !stderrors.Is(err, errEP) {
