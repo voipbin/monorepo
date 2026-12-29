@@ -14,8 +14,14 @@ import (
 // sleep action, whose id is the stack id (the queuecall id). Other stacks have random ids, so a flow
 // author can not create one.
 
-// maxQueueExecutedActions bounds the executed action history while the call waits in a queue.
-const maxQueueExecutedActions = 100
+const (
+	// maxQueueExecutedActions bounds the executed action history while the call waits in a queue.
+	maxQueueExecutedActions = 100
+
+	// maxQueueStackDepth is how deep a wait flow may nest and still be exempt from the execution limit.
+	// A wait flow which fetches itself grows the stack on every round, so it counts again beyond this depth.
+	maxQueueStackDepth = 100
+)
 
 // errCurrentActionMismatch marks a stale action next request which must not stop the activeflow.
 var errCurrentActionMismatch = stderrors.New("stale current action id")

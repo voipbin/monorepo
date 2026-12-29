@@ -16,7 +16,8 @@ Design: 2026-12-30-reassign-on-agent-no-answer-design.md. Baseline 6086f7f5d9.
 
 ## 3. bin-flow-manager
 
-- `activeflowhandler`: `queueStackID(stackMap, stackID) (uuid.UUID, bool)`: walk `stackID` and its `ReturnStackID` ancestors (bounded by 100); a stack other than `stack.IDMain` whose actions include a `sleep` with `ID == stack.ID` is the queue stack.
+- Beyond 100 nested stacks a queue wait flow counts toward the execution limit again, so a flow fetching itself ends.
+- `activeflowhandler`: `queueStackID(stackMap, stackID) (uuid.UUID, bool)`: walk `stackID` and its `ReturnStackID` ancestors (each stack visited once); a stack other than `stack.IDMain` whose actions include a `sleep` with `ID == stack.ID` is the queue stack.
 - `updateCurrentAction`: when the new current stack is in a queue stack: increment `ExecuteCount` only if the action type is not in the exempt set; append to `ExecutedActions` only while `len < 100`; and, in `PushStack` (the next `fetch_flow`), delete the queue stack's earlier sub-stacks that are not on the new return chain (today `updateCurrentAction` re-reads the map and loses every release, which the 100 limit kept bounded). The last released sub-stack stays until then, so its action ids are still recognized after an exit. Test: the stack count does not grow over many rounds. Outside: unchanged.
 - `updateNextAction`:
   - validate the current action id; on mismatch: if reference type is call and a forward is pending, continue; else if the current stack is in a queue stack, or the requested action id belongs to a stack of the map that is in a queue stack (a stale request of a caller that already left the queue), return `errCurrentActionMismatch` (wrapped); else return the plain error as today.
@@ -66,7 +67,7 @@ Design: 2026-12-30-reassign-on-agent-no-answer-design.md. Baseline 6086f7f5d9.
 - `end(qc)` (timeout, kick of waiting/connecting, evaluate give-up, confbridge ended): add to exit set; `UpdateStatusAbandoned`; if the result is not `abandoned`, remove from the set; else `tryExit`.
 - `tryExit(qc)`: `done` or `service` removes the record; other live statuses keep it (an end may be in progress); for `abandoned`: `ServiceExit`; then, when exited, the resync check below (without the queue sleep rule, forwarding to the activeflow's current action) brings a caller that lost the response up to date. Remove from the set when exited, `call.action.id == af.current_action.id` (or the call ended) and `now - tm_end >= 10s`, or `now - tm_end > 10 min`.
 - `Kick`: status `service` keeps the current code path (service_stop, return). Other live statuses use `end`. If the CAS lost to `service`, return the fresh queuecall. `kickForce`: `service` unchanged; otherwise `end`. `TimeoutWait`: unchanged guard, calls `Kick`.
-- `UpdateStatusWaitingRollback(ctx, qc)`: CAS; cooldown (when missed) then release; hang up groupcall; event; `go assign`. The attempt record is not deleted here (a newer assignment may already have written its own; the flow id check ignores a stale one). It is deleted only when the queuecall is serviced or ended. No `AddWaitQueueCallID`. The backstop metric is counted only by periodic callers.
+- `UpdateStatusWaitingRollback(ctx, qc)`: CAS; cooldown (when missed) then release; hang up groupcall; event; `assign`. The attempt record is not deleted here (a newer assignment may already have written its own; the flow id check ignores a stale one). It is deleted only when the queuecall is serviced or ended. No `AddWaitQueueCallID`. The backstop metric is counted only by periodic callers.
 - `UpdateStatusService`: `duration_waiting` unchanged; also delete attempt keys. `UpdateStatusDone`: `duration_service` from `tm_service` (0 when nil).
 - `deleteVariables`: skip when `voipbin.queuecall.id` of the activeflow is another queuecall.
 - release helper: on error add to the release set.
@@ -84,7 +85,7 @@ Design: 2026-12-30-reassign-on-agent-no-answer-design.md. Baseline 6086f7f5d9.
 - `Reconcile`: connecting list (all, cutoff now): with matching attempt -> `evaluate(periodic)`; without -> rollback when older than 150 s (current rule). waiting: `assign`. exit set: `tryExit`. release set: retry release.
 
 ## 5. Docs
-docsdev RST files of the analysis table, rebuilt HTML; service docs of queue, flow, call (`docs/*.md`); openapi descriptions only if wrong.
+docsdev RST files of queue, flow and agent behaviour, rebuilt HTML; service docs of queue, flow, call (`docs/*.md`); openapi descriptions only if wrong.
 
 ## 6. Tests
 One test per completion condition 1-14 in the owning package; defects shown failing on the old code. cross test for the move race (condition 14) in bin-flow-manager running the real flow-manager activeflow handler and the real call-manager call handler (mocked transport only), including a second request with the same stale id after `service_exit` was consumed, and a lost response across the exit (also with the last wait flow action id).

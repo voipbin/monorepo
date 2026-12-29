@@ -248,7 +248,7 @@ func (h *activeflowHandler) updateCurrentAction(ctx context.Context, id uuid.UUI
 	af.CurrentAction = *act
 	af.ForwardStackID = stack.IDEmpty
 	af.ForwardActionID = action.IDEmpty
-	if !inQueue || !queueExemptActionTypes[act.Type] {
+	if !inQueue || !queueExemptActionTypes[act.Type] || len(stackChain(af.StackMap, stackID)) > maxQueueStackDepth {
 		af.ExecuteCount++
 	}
 

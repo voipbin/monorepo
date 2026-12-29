@@ -1,6 +1,6 @@
 # Reassign the caller when the queue agent does not answer (VOIP-1891): design
 
-Status: approved after review. Baseline for code references: main 6086f7f5d9.
+Baseline for code references: main 6086f7f5d9.
 
 ## 1. Problem
 
@@ -26,7 +26,7 @@ Additions found while checking the issue against the code:
 
 The wait timeout is measured from the queuecall's creation. An agent who did not answer is not rung again for 30 seconds by any queuecall.
 
-## 3. Decisions (numbers follow the analysis list of things the design must cover)
+## 3. Decisions
 
 1. **Event before the store.** After the entry CAS, `Execute` reads the real state (groupcall, confbridge, caller call) and acts on it. Events only trigger the same evaluation, so a dropped or early event is harmless.
 2. **Incoming count.** Rollback no longer calls `AddWaitQueueCallID`. The id is added once at enqueue and stays until the queuecall ends.

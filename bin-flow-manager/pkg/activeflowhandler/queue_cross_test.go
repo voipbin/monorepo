@@ -586,3 +586,16 @@ func Test_ServiceExit_edges(t *testing.T) {
 		h.forceActionNext(ctx, xCall, xAfter1)
 	})
 }
+
+// a wait flow which fetches itself must not grow the activeflow without a limit.
+func Test_queue_selfFetchingWaitFlowIsBounded(t *testing.T) {
+	s := newQueueSim(t, []action.Action{sleepAction(xWaitA), {ID: xWaitB, Type: action.TypeFetchFlow, Option: map[string]any{"flow_id": xFlow.String()}}})
+
+	for i := 0; i < 600 && !s.ended; i++ {
+		s.next()
+	}
+
+	if !s.ended {
+		t.Errorf("Wrong match. expect: ended. stacks: %d, count: %d", len(s.load().StackMap), s.load().ExecuteCount)
+	}
+}
