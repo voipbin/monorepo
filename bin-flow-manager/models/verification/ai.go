@@ -1,9 +1,22 @@
 package verification
 
-import "strings"
+import (
+	"strings"
+	"time"
+)
 
 // The verification that an AI starts for the person it talks to. It uses the stores and the limits of the verification
 // actions; see bin-ai-manager/docs/plans/2026-12-29-voip-1876-ai-verification-design.md.
+
+const (
+	// AIDigitIdle drops the pressed keys when the next key comes later than this. Until then the other party counts
+	// as typing.
+	AIDigitIdle = 30 * time.Second
+
+	// AIInvalidContactMax is the number of typed numbers that can not be used after which a verification of a call
+	// fails.
+	AIInvalidContactMax = 3
+)
 
 // ReferenceType is the kind of the reference that a verification of an AI belongs to.
 type ReferenceType string
@@ -34,7 +47,7 @@ type AIPhase string
 const (
 	AIPhaseContact AIPhase = "contact" // waits for the phone number or the email address
 	AIPhaseCode    AIPhase = "code"    // waits for the code
-	AIPhaseDone    AIPhase = "done"    // verified; only the keys pressed before the completion are still taken
+	AIPhaseDone    AIPhase = "done"    // verified, or given up after too many wrong numbers; only the keys pressed before the completion are still taken
 )
 
 // AISession is the session of a verification that an AI started. It never holds a code.
@@ -48,6 +61,14 @@ type AISession struct {
 	// Pending is the method of a code that is still waiting while the session asks for another contact. It can
 	// still be entered.
 	Pending Method
+	// InvalidCount counts the typed numbers that could not be used.
+	InvalidCount int
+	// LastKeyAt is the unix milliseconds of the handling of the last key of the current step, 0 when there is none.
+	// It is only read.
+	LastKeyAt int64
+	// KeepTTL makes a write keep the remaining life of the session, and write nothing when it has expired. It is
+	// set for a write that a key caused without a new code. It is not stored.
+	KeepTTL bool
 }
 
 // AIResult is the outcome of a step of a verification that an AI started.

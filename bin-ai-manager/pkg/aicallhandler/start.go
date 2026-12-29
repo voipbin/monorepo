@@ -15,6 +15,7 @@ import (
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	cmcustomer "monorepo/bin-customer-manager/models/customer"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 	"time"
@@ -310,10 +311,12 @@ func (h *aicallHandler) startReferenceTypeConversation(
 	verificationText := ""
 	if conversationUsesVerification(a, assistanceType) {
 		input, errInput := h.reqHandler.FlowV1VerificationInput(ctx, a.CustomerID, referenceID, activeflowID)
-		if errInput != nil {
+		switch {
+		case errors.Is(errInput, requesthandler.ErrNotFound):
+			// flow-manager has no verification route (an older version during a deploy): no verification waits.
+		case errInput != nil:
 			return nil, errors.Wrapf(errInput, "could not pass the message to the verification. activeflow_id: %s", activeflowID)
-		}
-		if input.Consumed {
+		case input.Consumed:
 			verificationText = verificationNotice(input)
 		}
 	}

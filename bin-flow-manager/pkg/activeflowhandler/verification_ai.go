@@ -31,6 +31,9 @@ const verificationAIMessage = "Your verification code is " + verification.CodePl
 // is handled later still counts. The tests set it to 0.
 var verificationAIDigitSettle = time.Second
 
+// verificationAIDigitSleep does that wait. The tests count the waits with it.
+var verificationAIDigitSleep = time.Sleep
+
 // verificationAIReference is a checked reference of a verification.
 type verificationAIReference struct {
 	referenceType verification.ReferenceType
@@ -44,6 +47,9 @@ type verificationAIReference struct {
 
 	// phone is the number of the other party of a call, empty when the call has none that can get an sms.
 	phone string
+
+	// keyInput is true when a pressed key is handled. A key does not extend the life of the session.
+	keyInput bool
 }
 
 // verificationAIResolve checks that the reference belongs to the customer and can be verified. It returns nil without
@@ -195,7 +201,10 @@ func (h *activeflowHandler) VerificationAIStart(ctx context.Context, customerID 
 	case s.Phase == verification.AIPhaseCode:
 		// the caller did not get the code, the number can not receive an sms or a typed number was wrong: another
 		// number is typed. The waiting code stays usable.
-		if smsCodeNow().UTC().Sub(time.UnixMilli(s.IssuedAt)) >= verification.Cooldown {
+		// While keys are being typed the step is not changed: it would drop them.
+		now := smsCodeNow().UTC()
+		typing := s.LastKeyAt > 0 && now.Sub(time.UnixMilli(s.LastKeyAt)) < verification.AIDigitIdle
+		if !typing && now.Sub(time.UnixMilli(s.IssuedAt)) >= verification.Cooldown {
 			return h.verificationAIAskContact(ctx, ref, method, "", s)
 		}
 		return &verification.AIResult{Status: verification.AIStatusCodeRequired, Method: method, Target: s.Target}, nil
@@ -220,7 +229,10 @@ func verificationAIPending(s *verification.AISession) verification.Method {
 // verificationAIAskContact moves the session to the wait for the phone number or the email address. A code that is
 // waiting in the earlier session is kept.
 func (h *activeflowHandler) verificationAIAskContact(ctx context.Context, ref *verificationAIReference, method verification.Method, reason string, waiting *verification.AISession) (*verification.AIResult, error) {
-	s := &verification.AISession{Method: method, Phase: verification.AIPhaseContact, CodeLength: verification.CodeLengthDefault}
+	s := &verification.AISession{Method: method, Phase: verification.AIPhaseContact, CodeLength: verification.CodeLengthDefault, KeepTTL: ref.keyInput}
+	if waiting != nil {
+		s.InvalidCount = waiting.InvalidCount
+	}
 	if pending := verificationAIPending(waiting); pending != "" {
 		s.Pending, s.Target, s.Destination, s.IssuedAt = pending, waiting.Target, waiting.Destination, waiting.IssuedAt
 	}
@@ -277,6 +289,16 @@ func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.
 		return &verification.AIResult{Status: verification.AIStatusVerified, Method: method}, nil
 
 	case verification.ReasonInvalidNumber, verification.ReasonDestNotAllowed, verification.ReasonInvalidEmail:
+		if ref.keyInput && reason != verification.ReasonInvalidEmail && waiting != nil {
+			// keys without a usable number must not go on forever.
+			count := waiting.InvalidCount + 1
+			if count >= verification.AIInvalidContactMax {
+				return h.verificationAIGiveUp(ctx, ref, method, string(reason), waiting, count)
+			}
+			next := *waiting
+			next.InvalidCount = count
+			waiting = &next
+		}
 		// another number or address can be typed.
 		res, err := h.verificationAIAskContact(ctx, ref, method, string(reason), waiting)
 		if err != nil {
@@ -288,6 +310,20 @@ func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.
 	// a limit or a failure: the session stays as it is. A code that is waiting stays usable after a limit; a send
 	// that failed after it was reserved has removed it, and entering it then says so.
 	return &verification.AIResult{Status: verification.AIStatusFailed, Method: method, Reason: string(reason), Target: target}, nil
+}
+
+// verificationAIGiveUp ends the verification after too many numbers that could not be used: the later keys are normal
+// keys. A code that was waiting can not be entered any more.
+func (h *activeflowHandler) verificationAIGiveUp(ctx context.Context, ref *verificationAIReference, method verification.Method, reason string, s *verification.AISession, count int) (*verification.AIResult, error) {
+	next := *s
+	next.Method, next.Phase, next.Pending = method, verification.AIPhaseDone, ""
+	next.Target, next.Destination = "", ""
+	next.InvalidCount, next.KeepTTL = count, true
+	if err := h.db.VerificationAISessionSet(ctx, ref.referenceType, ref.referenceID, &next); err != nil {
+		return nil, errors.Wrap(err, "could not set the verification session")
+	}
+
+	return &verification.AIResult{Status: verification.AIStatusFailed, Method: method, Reason: reason}, nil
 }
 
 // verificationAIAttempt checks a code and moves the session. In the wait for another contact the code is the one
@@ -320,6 +356,7 @@ func (h *activeflowHandler) verificationAIAttempt(ctx context.Context, ref *veri
 	res := &verification.AIResult{Method: method, Target: s.Target, Reason: string(result)}
 	next := *s
 	next.Pending = ""
+	next.KeepTTL = ref.keyInput
 	switch result {
 	case verification.ResultSuccess, verification.ResultAlreadyVerified:
 		res.Status, res.Reason = verification.AIStatusVerified, ""
@@ -479,6 +516,7 @@ func (h *activeflowHandler) VerificationAIDigit(ctx context.Context, customerID 
 	if ref == nil {
 		return pass, nil
 	}
+	ref.keyInput = true
 
 	if len(digit) != 1 || strings.IndexByte("0123456789*#", digit[0]) < 0 {
 		return &verification.AIResult{Consumed: s.Phase != verification.AIPhaseDone}, nil
@@ -502,7 +540,7 @@ func (h *activeflowHandler) VerificationAIDigit(ctx context.Context, customerID 
 		return &verification.AIResult{Consumed: true}, nil
 	}
 
-	time.Sleep(verificationAIDigitSettle)
+	verificationAIDigitSleep(verificationAIDigitSettle)
 
 	input, err := h.db.VerificationAIDigitClaim(ctx, verification.ReferenceTypeCall, callID, pressedMS)
 	if err != nil {
@@ -511,6 +549,12 @@ func (h *activeflowHandler) VerificationAIDigit(ctx context.Context, customerID 
 	if input == "" {
 		return &verification.AIResult{Consumed: true}, nil
 	}
+	// no other input of the call is handled until this one is done.
+	defer func() {
+		if errRelease := h.db.VerificationAIDigitRelease(context.WithoutCancel(ctx), verification.ReferenceTypeCall, callID, pressedMS); errRelease != nil {
+			log.Errorf("Could not release the input. It is released when it expires. err: %v", errRelease)
+		}
+	}()
 
 	// the phase is read again: the claim belongs to the phase of the session at that time.
 	s, err = h.db.VerificationAISessionGet(ctx, verification.ReferenceTypeCall, callID)

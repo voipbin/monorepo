@@ -257,6 +257,7 @@ func Test_VerificationAIDigit_errors(t *testing.T) {
 			e.call(nil)
 			e.db.EXPECT().VerificationAIDigitAdd(gomock.Any(), gomock.Any(), e.id, gomock.Any(), "1", gomock.Any()).Return(verification.DigitResultReady, nil)
 			e.db.EXPECT().VerificationAIDigitClaim(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return("123456", nil)
+			e.db.EXPECT().VerificationAIDigitRelease(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return(errAIStore)
 		}},
 		{name: "session gone after the claim", digit: "1", consumed: true, prepare: func(e *aiMockEnv) {
 			gomock.InOrder(
@@ -266,12 +267,14 @@ func Test_VerificationAIDigit_errors(t *testing.T) {
 			e.call(nil)
 			e.db.EXPECT().VerificationAIDigitAdd(gomock.Any(), gomock.Any(), e.id, gomock.Any(), "1", gomock.Any()).Return(verification.DigitResultReady, nil)
 			e.db.EXPECT().VerificationAIDigitClaim(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return("123456", nil)
+			e.db.EXPECT().VerificationAIDigitRelease(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return(errAIStore)
 		}},
 		{name: "check failure", digit: "1", hasError: true, prepare: func(e *aiMockEnv) {
 			e.db.EXPECT().VerificationAISessionGet(gomock.Any(), gomock.Any(), e.id).Return(code, nil).Times(2)
 			e.call(nil)
 			e.db.EXPECT().VerificationAIDigitAdd(gomock.Any(), gomock.Any(), e.id, gomock.Any(), "1", gomock.Any()).Return(verification.DigitResultReady, nil)
 			e.db.EXPECT().VerificationAIDigitClaim(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return("123456", nil)
+			e.db.EXPECT().VerificationAIDigitRelease(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return(errAIStore)
 			e.db.EXPECT().VerificationAttempt(gomock.Any(), e.id, "123456", gomock.Any(), gomock.Any()).Return(nil, errAIStore)
 		}},
 	}

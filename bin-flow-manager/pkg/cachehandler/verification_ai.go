@@ -22,30 +22,41 @@ const (
 	// aiSessionTTL is longer than the life of a code, so no valid code is left without a session.
 	aiSessionTTL = 15 * time.Minute
 
-	// aiDigitIdle drops the pressed keys when the next key comes later than this.
-	aiDigitIdle = 30 * time.Second
+	aiDigitIdle = verification.AIDigitIdle
+
+	// One input of a call is handled at a time. The wait key holds the pressed time of the key that started the
+	// handling. It expires, so an instance that dies does not block the call.
+	aiWaitSettleTTL = 3 * time.Second  // from the complete input to the claim
+	aiWaitHandleTTL = 12 * time.Second // from the claim: a send or a check, longer than the request of the caller
 )
 
 // aiSessionSetScript writes the session, drops the pressed keys and moves the floor to the newest of them.
 //
 // KEYS: 1 session, 2 digits. ARGV: 1 method, 2 phase, 3 target, 4 destination, 5 code length, 6 issued ms, 7 ttl ms,
-// 8 pending method.
+// 8 pending method, 9 keep the ttl (1 or 0), 10 invalid count.
 var aiSessionSetScript = redis.NewScript(`
+if ARGV[9] == '1' and redis.call('EXISTS', KEYS[1]) == 0 then return 0 end
 local newest = redis.call('ZREVRANGE', KEYS[2], 0, 0, 'WITHSCORES')
 local floor = tonumber(redis.call('HGET', KEYS[1], 'floor') or '0')
 if newest[2] and tonumber(newest[2]) > floor then floor = tonumber(newest[2]) end
 redis.call('DEL', KEYS[2])
-redis.call('HSET', KEYS[1], 'method', ARGV[1], 'phase', ARGV[2], 'target', ARGV[3], 'destination', ARGV[4], 'code_length', ARGV[5], 'issued_ms', ARGV[6], 'floor', string.format('%.0f', floor), 'pending', ARGV[8])
+redis.call('HSET', KEYS[1], 'method', ARGV[1], 'phase', ARGV[2], 'target', ARGV[3], 'destination', ARGV[4], 'code_length', ARGV[5], 'issued_ms', ARGV[6], 'floor', string.format('%.0f', floor), 'pending', ARGV[8], 'invalid', ARGV[10])
 redis.call('HDEL', KEYS[1], 'last')
-redis.call('PEXPIRE', KEYS[1], ARGV[7])
+if ARGV[9] ~= '1' then redis.call('PEXPIRE', KEYS[1], ARGV[7]) end
 return 1
 `)
 
 // aiDigitAddScript adds a pressed key. The score of a key is the time it was pressed, so a redelivered key is the same
 // member and keys that are handled out of order are read in the pressed order.
 //
-// KEYS: 1 session, 2 digits. ARGV: 1 pressed ms, 2 key, 3 now ms, 4 idle ms, 5 ttl ms.
+// 'ready' also takes the wait key; while it is taken, a complete input is only added.
+//
+// KEYS: 1 session, 2 digits, 3 wait. ARGV: 1 pressed ms, 2 key, 3 now ms, 4 idle ms, 5 ttl ms, 6 wait ttl ms.
 var aiDigitAddScript = redis.NewScript(`
+local function ready()
+  if redis.call('SET', KEYS[3], ARGV[1], 'NX', 'PX', ARGV[6]) then return 'ready' end
+  return 'added'
+end
 local phase = redis.call('HGET', KEYS[1], 'phase')
 if not phase then return 'none' end
 local ts = tonumber(ARGV[1])
@@ -63,18 +74,24 @@ if phase == 'code' and ARGV[2] == '#' then return 'added' end
 redis.call('ZADD', KEYS[2], ARGV[1], ARGV[1] .. ':' .. ARGV[2])
 redis.call('PEXPIRE', KEYS[2], ARGV[5])
 if phase == 'code' then
-  if redis.call('ZCARD', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'code_length')) then return 'ready' end
+  if redis.call('ZCARD', KEYS[2]) >= tonumber(redis.call('HGET', KEYS[1], 'code_length')) then return ready() end
   return 'added'
 end
-if ARGV[2] == '#' then return 'ready' end
+if ARGV[2] == '#' then return ready() end
 return 'added'
 `)
 
 // aiDigitClaimScript takes a complete input, once. For a code it is the first keys up to the code length; for a
 // contact it is the keys up to the '#' that was pressed at ARGV[1].
 //
-// KEYS: 1 session, 2 digits. ARGV: 1 pressed ms of the '#'.
+// It takes nothing while another key holds the wait key. When it takes an input it keeps the wait key for the handling;
+// else it frees it.
+//
+// KEYS: 1 session, 2 digits, 3 wait. ARGV: 1 pressed ms of the key that was ready, 2 handle ttl ms.
 var aiDigitClaimScript = redis.NewScript(`
+local holder = redis.call('GET', KEYS[3])
+if holder and holder ~= ARGV[1] then return {} end
+redis.call('DEL', KEYS[3])
 local phase = redis.call('HGET', KEYS[1], 'phase')
 local members
 if phase == 'code' then
@@ -92,7 +109,16 @@ elseif phase == 'contact' then
 else
   return {}
 end
+redis.call('SET', KEYS[3], ARGV[1], 'PX', ARGV[2])
 return members
+`)
+
+// aiDigitReleaseScript frees the wait key, unless another key holds it by now.
+//
+// KEYS: 1 wait. ARGV: 1 pressed ms.
+var aiDigitReleaseScript = redis.NewScript(`
+if redis.call('GET', KEYS[1]) == ARGV[1] then redis.call('DEL', KEYS[1]) end
+return 1
 `)
 
 func aiSessionKey(referenceType verification.ReferenceType, referenceID uuid.UUID) string {
@@ -101,6 +127,14 @@ func aiSessionKey(referenceType verification.ReferenceType, referenceID uuid.UUI
 
 func aiDigitsKey(referenceType verification.ReferenceType, referenceID uuid.UUID) string {
 	return fmt.Sprintf("%s:aidigits:%s:%s", verifyPrefix, referenceType, referenceID)
+}
+
+func aiWaitKey(referenceType verification.ReferenceType, referenceID uuid.UUID) string {
+	return fmt.Sprintf("%s:aiwait:%s:%s", verifyPrefix, referenceType, referenceID)
+}
+
+func aiDigitKeys(referenceType verification.ReferenceType, referenceID uuid.UUID) []string {
+	return append(aiKeys(referenceType, referenceID), aiWaitKey(referenceType, referenceID))
 }
 
 func aiKeys(referenceType verification.ReferenceType, referenceID uuid.UUID) []string {
@@ -126,7 +160,14 @@ func (h *handler) VerificationAISessionGet(ctx context.Context, referenceType ve
 		return nil, errors.Wrap(errIssued, "could not parse the send time of the verification session")
 	}
 
+	// absent fields are 0.
+	invalid, _ := strconv.Atoi(vals["invalid"])
+	lastKey, _ := strconv.ParseInt(vals["last"], 10, 64)
+
 	return &verification.AISession{
+		InvalidCount: invalid,
+		LastKeyAt:    lastKey,
+
 		Method:      verification.Method(vals["method"]),
 		Phase:       verification.AIPhase(vals["phase"]),
 		Target:      vals["target"],
@@ -139,6 +180,11 @@ func (h *handler) VerificationAISessionGet(ctx context.Context, referenceType ve
 
 // VerificationAISessionSet writes the session of the reference. The pressed keys of the earlier step are dropped.
 func (h *handler) VerificationAISessionSet(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID, s *verification.AISession) error {
+	keep := "0"
+	if s.KeepTTL {
+		keep = "1"
+	}
+
 	err := aiSessionSetScript.Run(
 		ctx,
 		h.Cache,
@@ -151,6 +197,8 @@ func (h *handler) VerificationAISessionSet(ctx context.Context, referenceType ve
 		s.IssuedAt,
 		aiSessionTTL.Milliseconds(),
 		string(s.Pending),
+		keep,
+		s.InvalidCount,
 	).Err()
 	if err != nil {
 		return errors.Wrap(err, "could not set the verification session")
@@ -164,12 +212,13 @@ func (h *handler) VerificationAIDigitAdd(ctx context.Context, referenceType veri
 	res, err := aiDigitAddScript.Run(
 		ctx,
 		h.Cache,
-		aiKeys(referenceType, referenceID),
+		aiDigitKeys(referenceType, referenceID),
 		pressedMS,
 		digit,
 		now.UnixMilli(),
 		aiDigitIdle.Milliseconds(),
 		aiSessionTTL.Milliseconds(),
+		aiWaitSettleTTL.Milliseconds(),
 	).Text()
 	if err != nil {
 		return "", errors.Wrap(err, "could not add the key")
@@ -179,9 +228,10 @@ func (h *handler) VerificationAIDigitAdd(ctx context.Context, referenceType veri
 }
 
 // VerificationAIDigitClaim takes the complete input of the reference, in the pressed order. It returns an empty string
-// when there is none or another instance took it.
+// when there is none, another instance took it or another input is being handled. After a non empty result the caller
+// calls VerificationAIDigitRelease when the input is handled.
 func (h *handler) VerificationAIDigitClaim(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID, pressedMS int64) (string, error) {
-	members, err := aiDigitClaimScript.Run(ctx, h.Cache, aiKeys(referenceType, referenceID), pressedMS).StringSlice()
+	members, err := aiDigitClaimScript.Run(ctx, h.Cache, aiDigitKeys(referenceType, referenceID), pressedMS, aiWaitHandleTTL.Milliseconds()).StringSlice()
 	if err != nil {
 		return "", errors.Wrap(err, "could not claim the keys")
 	}
@@ -192,4 +242,13 @@ func (h *handler) VerificationAIDigitClaim(ctx context.Context, referenceType ve
 	}
 
 	return res.String(), nil
+}
+
+// VerificationAIDigitRelease ends the handling of the input that the key pressed at pressedMS started.
+func (h *handler) VerificationAIDigitRelease(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID, pressedMS int64) error {
+	if err := aiDigitReleaseScript.Run(ctx, h.Cache, []string{aiWaitKey(referenceType, referenceID)}, pressedMS).Err(); err != nil {
+		return errors.Wrap(err, "could not release the input")
+	}
+
+	return nil
 }

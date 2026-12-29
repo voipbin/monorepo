@@ -47,6 +47,11 @@ func Test_VerificationAISession(t *testing.T) {
 		if errClaim != nil {
 			t.Fatalf("claim: %v", errClaim)
 		}
+		if res != "" {
+			if errRelease := h.VerificationAIDigitRelease(ctx, call, id, ts); errRelease != nil {
+				t.Fatalf("release: %v", errRelease)
+			}
+		}
 		return res
 	}
 

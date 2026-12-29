@@ -23,11 +23,11 @@ A verification belongs to a **reference**: `call` + call id, or `conversation` +
 - Within one call, a later AI talk or a team member change sees the same state.
 - A verified state is used only while it has not expired (explicit time check, in addition to the redis TTL).
 
-One more key per reference holds the **AI session** (`verify:ai:<reference type>:<id>`): the channel to use (sms or email), the phase (`contact` or `code`), the masked target, and for a call the pressed digits. It exists only for a verification that an AI started, so the state of a flow verification action (for example `sms_code_issue` followed later by `sms_code_verify`) is never taken over by the AI path. It expires 15 minutes after the last step, longer than the 10 minute life of a code, so no valid code is left without a session.
+One more key per reference holds the **AI session** (`verify:ai:<reference type>:<id>`): the channel to use (sms or email), the phase (`contact` or `code`), the masked target, and for a call the pressed digits. It exists only for a verification that an AI started, so the state of a flow verification action (for example `sms_code_issue` followed later by `sms_code_verify`) is never taken over by the AI path. It expires 15 minutes after the last send or request of the AI, longer than the 10 minute life of a code, so no valid code is left without a session. A pressed key does not renew it; only a new code that a typed number asked for does.
 
 A send by the AI path replaces a waiting code of the same reference, including one a flow action sent: there is one code per reference and method, the latest. The send counters and the stored failure of a conversation are shared with the actions.
 
-Session transitions: verified -> session done (it takes no more digits except late ones pressed before the completion); code expired or attempts used up -> phase `contact` (a new send stays within the limits); a new send -> phase `code`; every send and every phase change clears the pressed digits.
+Session transitions: verified, or a third typed number that cannot be used -> session done (it takes no more digits except late ones pressed before the completion); code expired or attempts used up -> phase `contact` (a new send stays within the limits); a new send -> phase `code`; every send and every phase change clears the pressed digits.
 
 ### Limits
 
@@ -46,7 +46,7 @@ SMS: `MessageV1MessageSendRedacted`, text `Your verification code is <code>`, de
 - Already verified for the asked method or the other one: `verified`.
 - Webchat: the first call asks for the contact (`contact_required`); the server reads it from the next messages. A later call while a code waits answers `code_required`.
 - Call, `email`: `not_supported`. Call, `sms`: the code is sent to the other party (source of an incoming call, destination of an outgoing one) when it is a `tel` number in E.164 form. Otherwise, or when the send is refused for the number, `contact_required`: the caller types a mobile number.
-- Call again while a code waits for the other party's number (the caller did not get it, or the number cannot receive SMS): after the cooldown the session switches to `contact_required`. Before the cooldown it answers `code_required`. The waiting code stays usable after the switch (also after a webchat switch of the method): a webchat message with the code is checked, and on the keypad the code followed by `#` is checked. This holds for a typed number too, so a wrong number can be corrected. A wrong code does not end the wait for another contact. In that wait a webchat message is taken only when it holds a contact or a code of the length. A new send that fails after it was reserved removes the earlier code; entering it then fails and a new one is asked for. A pressed key does not extend the life of the session.
+- Call again while a code waits for the other party's number (the caller did not get it, or the number cannot receive SMS): after the cooldown the session switches to `contact_required`. Before the cooldown, and while keys are being typed (the last one less than 30 seconds ago), it answers `code_required` and changes nothing; the tool description tells the AI not to call only to check. The waiting code stays usable after the switch (also after a webchat switch of the method): a webchat message with the code is checked, and on the keypad the code followed by `#` is checked. This holds for a typed number too, so a wrong number can be corrected. A wrong code does not end the wait for another contact. In that wait a webchat message is taken only when it holds a contact or a code of the length. A new send that fails after it was reserved removes the earlier code; entering it then fails and a new one is asked for. A pressed key does not extend the life of the session.
 
 ## 4. Webchat input
 
@@ -83,9 +83,11 @@ call-manager asks flow-manager about a digit only during an AI talk: the current
 - Code phase: complete when the set holds as many digits as the code; `#` is ignored. Contact phase: the number is typed with the country code and ends with `#`. Because `#` can be handled before an earlier digit, flow-manager waits one second before reading the set, after `#` and after the last digit of a code (so a late `*` still counts). The number is normalized by the same function as the actions.
 - `*` removes the digits pressed at or before it (by timestamp), so the person can start again. Digits are also discarded after 30 seconds without a new one.
 - Completion is claimed by one Lua script (read and remove), so exactly one handler checks or sends. Digits with a timestamp at or before the last claimed or cleared one are dropped.
+- One input of a call is waited for and handled at a time. A wait key with an expiry is taken when an input is complete, kept by the claim and freed when the input is handled. Meanwhile keys are only added. When an instance dies, the key expires (3 seconds during the wait, 12 seconds during a send or a check) and a later key is handled again; while the session asks for a number that is the next `#`.
+- A typed number that cannot be used (`invalid_number` or `destination_not_allowed`, also a `#` with nothing before it) is counted in the session. The third one ends the verification with `failed`: the session is done, a waiting code can no longer be entered, and later keys are normal keys. A sent code or a new session starts the count again.
 - The response says whether the digit was consumed and, when a step finished, the outcome. call-manager then does not write `voipbin.call.digits`, does not run `digits_receive` or `talk` handling, and publishes the DTMF event with a `verification` field (consumed, status, reason, masked target, remaining attempts).
 - ai-manager never passes a consumed digit to the AI; when the field has a status it sends a notice to the AI instead. A DTMF event without the field goes to the AI as today.
-- When the input RPC fails in that state, call-manager treats the digit as consumed with no status: the digit must not leak into variables or the AI.
+- When the digit RPC fails in that state, call-manager treats the digit as consumed with no status: the digit must not leak into variables or the AI. The one exception is "no such route" (404), which only a flow-manager without the verification answers: the digit is a normal key, and ai-manager handles a webchat message as before. flow-manager never answers a verification request with 404 for any other reason. The MCP gate refuses on every error.
 - call-manager removes the digit from the log fields of the DTMF path (including the ARI event field).
 
 Which call is waiting is known only from the store (the answer of the RPC), so call-manager keeps no state.
@@ -143,6 +145,17 @@ Only the verified fields are present, with the full E.164 number and address (no
 Deploy order: flow-manager, call-manager, ai-manager, pipecat-manager, api-manager, then the frontend. With the new RPC missing the tool answers failed and the gate refuses. The MCP field and the tool can be set only through api-manager, so it is deployed after ai-manager. Before rolling ai-manager back, disable the MCP servers that have the field set; prefer to fix forward.
 
 While flow-manager cannot answer, digits pressed during an AI talk reach neither the AI nor the variables, also for an AI without the tool.
+
+While old and new flow-manager instances run together (a deploy or a rollback), an input that reaches an old one is handled as without a verification, also when a new one holds a session.
+
+### Known limitations
+
+- A `#` pressed while an input of the call is handled may need to be pressed again.
+- A code typed with a wrong length while the session asks for a number counts as a number that cannot be used.
+- When the AI calls the tool again after the cooldown and nothing has been typed for 30 seconds, the step changes to the number, and a waiting code then needs `#`.
+- A session that asks for a number after an expired or locked code keeps its remaining life, which can be short.
+- When a send takes longer than the request timeout of the caller, the AI is not told the outcome.
+- A party that sends DTMF only in band cannot type (as for other keypad features).
 
 ## 10. Schema impact
 

@@ -8,10 +8,13 @@ import (
 	"github.com/pkg/errors"
 	"go.uber.org/mock/gomock"
 
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	"monorepo/bin-common-handler/models/sock"
 
 	"monorepo/bin-flow-manager/models/verification"
 	"monorepo/bin-flow-manager/pkg/activeflowhandler"
+	"monorepo/bin-flow-manager/pkg/dbhandler"
 	"monorepo/bin-flow-manager/pkg/variablehandler"
 )
 
@@ -57,7 +60,10 @@ func Test_v1Verifications(t *testing.T) {
 	}
 
 	for _, tt := range tests {
-		for _, failure := range []error{nil, errors.New("down")} {
+		// a 404 means "no verification route", so an error of a handler is never one.
+		notFound := errors.Wrap(dbhandler.ErrNotFound, "could not get the variables")
+		typedNotFound := errors.Wrap(cerrors.NotFound(commonoutline.ServiceNameCallManager, "CALL_NOT_FOUND", "The call was not found."), "could not get the call")
+		for _, failure := range []error{nil, errors.New("down"), notFound, typedNotFound} {
 			t.Run(tt.uri, func(t *testing.T) {
 				mc := gomock.NewController(t)
 				mockActiveflow := activeflowhandler.NewMockActiveflowHandler(mc)
@@ -70,6 +76,9 @@ func Test_v1Verifications(t *testing.T) {
 				}
 				if ok := res.StatusCode == 200; ok != (failure == nil) {
 					t.Errorf("status: %d", res.StatusCode)
+				}
+				if res.StatusCode == 404 {
+					t.Errorf("a failure must not be answered with 404")
 				}
 			})
 		}

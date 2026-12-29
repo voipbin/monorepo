@@ -73,6 +73,7 @@ func Test_mcpVerifiedVisitorMeta(t *testing.T) {
 		{name: "not verified or expired", gated: true, referenceType: aicall.ReferenceTypeCall, referenceID: vrfReference, expectType: fmverification.ReferenceTypeCall, status: &fmverification.AIStatusResult{}},
 		{name: "verified without a value", gated: true, referenceType: aicall.ReferenceTypeCall, referenceID: vrfReference, expectType: fmverification.ReferenceTypeCall, status: &fmverification.AIStatusResult{Verified: true}},
 		{name: "read failure", gated: true, referenceType: aicall.ReferenceTypeCall, referenceID: vrfReference, expectType: fmverification.ReferenceTypeCall, statusErr: errors.New("down")},
+		{name: "no verification route", gated: true, referenceType: aicall.ReferenceTypeCall, referenceID: vrfReference, expectType: fmverification.ReferenceTypeCall, statusErr: requesthandler.ErrNotFound},
 		{name: "empty id", gated: true, referenceType: aicall.ReferenceTypeCall},
 		{name: "contact case", gated: true, referenceType: aicall.ReferenceTypeContactCase, referenceID: vrfReference},
 		{name: "task", gated: true, referenceType: aicall.ReferenceTypeTask, referenceID: vrfReference},
@@ -133,6 +134,10 @@ func Test_toolHandleRequestVerification(t *testing.T) {
 			name: "start failure", toolNames: []tool.ToolName{tool.ToolNameRequestVerification}, referenceType: aicall.ReferenceTypeCall,
 			arguments: `{"method":"sms"}`, expectStart: true, startErr: errors.New("down"), expectResult: "failed", expectMessage: "could not start",
 		},
+		{
+			name: "no verification route", toolNames: []tool.ToolName{tool.ToolNameRequestVerification}, referenceType: aicall.ReferenceTypeCall,
+			arguments: `{"method":"sms"}`, expectStart: true, startErr: requesthandler.ErrNotFound, expectResult: "failed", expectMessage: "could not start",
+		},
 	}
 
 	for _, tt := range tests {
@@ -167,6 +172,25 @@ func Test_toolHandleSetVariables_verificationKey(t *testing.T) {
 		if res.Result != "failed" {
 			t.Errorf("%q: %s", key, res.Result)
 		}
+	}
+}
+
+// A flow-manager without the verification route, during a deploy, has no verification: the message is handled as
+// before.
+func Test_startReferenceTypeConversation_noVerificationRoute(t *testing.T) {
+	mc := gomock.NewController(t)
+	req := requesthandler.NewMockRequestHandler(mc)
+	h := &aicallHandler{reqHandler: req}
+	a := &ai.AI{Identity: commonidentity.Identity{CustomerID: vrfCustomerID}, ToolNames: []tool.ToolName{tool.ToolNameRequestVerification}}
+
+	gomock.InOrder(
+		req.EXPECT().FlowV1VerificationInput(gomock.Any(), vrfCustomerID, vrfReference, vrfAIID).Return(nil, requesthandler.ErrNotFound),
+		// the next step of the normal message: it stops the test here.
+		req.EXPECT().FlowV1VariableGet(gomock.Any(), vrfAIID).Return(nil, errors.New("stop")),
+	)
+	_, err := h.startReferenceTypeConversation(context.Background(), uuid.Nil, a, aicall.AssistanceTypeAI, vrfAIID, vrfAIID, vrfReference, nil, uuid.Nil)
+	if err == nil || !strings.Contains(err.Error(), "stop") {
+		t.Errorf("expected the message to be handled, got: %v", err)
 	}
 }
 

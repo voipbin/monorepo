@@ -321,6 +321,20 @@ func (mr *MockDBHandlerMockRecorder) VerificationAIDigitClaim(ctx, referenceType
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAIDigitClaim", reflect.TypeOf((*MockDBHandler)(nil).VerificationAIDigitClaim), ctx, referenceType, referenceID, pressedMS)
 }
 
+// VerificationAIDigitRelease mocks base method.
+func (m *MockDBHandler) VerificationAIDigitRelease(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID, pressedMS int64) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationAIDigitRelease", ctx, referenceType, referenceID, pressedMS)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// VerificationAIDigitRelease indicates an expected call of VerificationAIDigitRelease.
+func (mr *MockDBHandlerMockRecorder) VerificationAIDigitRelease(ctx, referenceType, referenceID, pressedMS any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAIDigitRelease", reflect.TypeOf((*MockDBHandler)(nil).VerificationAIDigitRelease), ctx, referenceType, referenceID, pressedMS)
+}
+
 // VerificationAISessionGet mocks base method.
 func (m *MockDBHandler) VerificationAISessionGet(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID) (*verification.AISession, error) {
 	m.ctrl.T.Helper()

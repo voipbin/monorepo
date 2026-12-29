@@ -7,6 +7,7 @@ import (
 	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	fmaction "monorepo/bin-flow-manager/models/action"
 	fmverification "monorepo/bin-flow-manager/models/verification"
 
@@ -240,6 +241,10 @@ func (h *callHandler) digitVerification(ctx context.Context, c *call.Call, digit
 	}
 
 	res, err := h.reqHandler.FlowV1VerificationDigit(ctx, c.CustomerID, c.ID, digit, pressed)
+	if errors.Is(err, requesthandler.ErrNotFound) {
+		// flow-manager has no verification route (an older version during a deploy): no verification waits.
+		return nil
+	}
 	if err != nil {
 		log.Errorf("Could not pass the key to the verification. err: %v", err)
 		return unknown

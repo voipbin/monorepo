@@ -28,3 +28,8 @@ func (h *handler) VerificationAIDigitAdd(ctx context.Context, referenceType veri
 func (h *handler) VerificationAIDigitClaim(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID, pressedMS int64) (string, error) {
 	return h.cache.VerificationAIDigitClaim(ctx, referenceType, referenceID, pressedMS)
 }
+
+// VerificationAIDigitRelease ends the handling of a taken input.
+func (h *handler) VerificationAIDigitRelease(ctx context.Context, referenceType verification.ReferenceType, referenceID uuid.UUID, pressedMS int64) error {
+	return h.cache.VerificationAIDigitRelease(ctx, referenceType, referenceID, pressedMS)
+}

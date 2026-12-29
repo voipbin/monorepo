@@ -48,6 +48,7 @@ func Test_digitsReceived_verification(t *testing.T) {
 		{name: "consumed", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, result: outcome, expectField: outcome},
 		{name: "not consumed", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, result: &fmverification.AIResult{}},
 		{name: "verification failure", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, digitErr: errors.New("down"), expectField: &fmverification.AIResult{Consumed: true}},
+		{name: "no verification route", referenceType: confbridge.ReferenceTypeAI, expectAsk: true, digitErr: requesthandler.ErrNotFound},
 		{name: "broken action option", option: map[string]any{"confbridge_id": 1}, expectField: &fmverification.AIResult{Consumed: true}},
 		{name: "confbridge failure", confbridgeErr: errors.New("down"), expectField: &fmverification.AIResult{Consumed: true}},
 	}

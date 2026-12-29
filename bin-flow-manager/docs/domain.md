@@ -87,6 +87,7 @@ Webchat SMS verification actions. The design, limits and the key layout are in `
 
 `pkg/activeflowhandler/verification_ai.go`. A call or a webchat conversation is verified with the stores, limits, send and attempt functions of the actions; the design is `bin-ai-manager/docs/plans/2026-12-29-voip-1876-ai-verification-design.md`.
 
+- One input of a call is handled at a time (`verify:aiwait:<type>:<id>`, expires by itself). A pressed key does not renew the session, and the third typed number that cannot be used ends it. A verification request is never answered with 404.
 - The session (`verify:ai:<type>:<id>`, 15 minutes) holds the method, the phase (`contact`, `code`, `done`) and the masked target. Pressed keys are kept in `verify:aidigits:<type>:<id>`, scored by the ARI event time, and a complete input is claimed by one lua script.
 - The daily limit of the sends of a call is per customer; the SMS is sent redacted.
 - Keys that begin with `verify.` are written by flow-manager only: the variable RPC refuses them, `variable_set` skips them and the initial variables drop them.
