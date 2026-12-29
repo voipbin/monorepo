@@ -93,9 +93,11 @@ func Test_actionHandleConnect_pushRing(t *testing.T) {
 			expectPushed:   true,
 		},
 		{
-			name:           "early media never starts a session: the leg joins before it answers and would win the ring window",
+			name:           "early media starts a session like any other connect",
 			destinations:   []commonaddress.Address{extension},
 			earlyMedia:     true,
+			expectStart:    true,
+			responseStart:  &cmpushring.StartResult{},
 			responseGroups: []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: callID}}},
 			expectPushed:   true,
 		},

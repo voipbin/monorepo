@@ -75,6 +75,25 @@ type PushRingHandler interface {
 	// CallHangup runs when a call ended. It closes the session of a master call and releases the lease and the ticket
 	// of a session call.
 	CallHangup(ctx context.Context, c *call.Call)
+
+	// SetClock replaces the clock. It is used by tests.
+	SetClock(now func() time.Time)
+	// SetGroupEnded sets the function that evaluates the groupcall of an ended group ring.
+	SetGroupEnded(f GroupEndedFunc)
+	// HasSession returns true when the flow has a push ring session.
+	HasSession(ctx context.Context, flowID uuid.UUID) bool
+	// GroupPrepare returns who can be rung by push for the destination, or nil.
+	GroupPrepare(ctx context.Context, customerID uuid.UUID, destination commonaddress.Address) *pushring.GroupCandidate
+	// GroupStart creates the ring of a groupcall and sends the pushes.
+	GroupStart(ctx context.Context, r *pushring.GroupRing, devices []uuid.UUID, window time.Duration) bool
+	// GroupGet returns the ring of the groupcall, or nil.
+	GroupGet(ctx context.Context, groupcallID uuid.UUID) *pushring.GroupRing
+	// GroupEnd closes the open ring of the groupcall.
+	GroupEnd(ctx context.Context, groupcallID uuid.UUID) bool
+	// GroupFinish ends the claim of an accept.
+	GroupFinish(ctx context.Context, r *pushring.GroupRing, accepted bool) bool
+	// ContactRefused records that a SIP contact below the groupcall refused the call.
+	ContactRefused(ctx context.Context, groupcallID uuid.UUID)
 }
 
 type pushRingHandler struct {
@@ -85,6 +104,7 @@ type pushRingHandler struct {
 
 	hangup       HangupFunc
 	onPushFailed PushFailedFunc // nil: nobody is told
+	onGroupEnded GroupEndedFunc // nil: nobody is told
 	now          func() time.Time
 	startTimeout time.Duration
 
@@ -113,6 +133,10 @@ type PushFailedFunc func(ctx context.Context, flowID uuid.UUID)
 
 func (h *pushRingHandler) SetPushFailed(f PushFailedFunc) {
 	h.onPushFailed = f
+}
+
+func (h *pushRingHandler) SetClock(now func() time.Time) {
+	h.now = now
 }
 
 func (h *pushRingHandler) SetHangup(f HangupFunc) {

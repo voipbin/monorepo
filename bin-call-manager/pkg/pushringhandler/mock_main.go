@@ -16,6 +16,7 @@ import (
 	pushring "monorepo/bin-call-manager/models/pushring"
 	address "monorepo/bin-common-handler/models/address"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -71,6 +72,18 @@ func (mr *MockPushRingHandlerMockRecorder) Close(ctx, sessionID any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Close", reflect.TypeOf((*MockPushRingHandler)(nil).Close), ctx, sessionID)
 }
 
+// ContactRefused mocks base method.
+func (m *MockPushRingHandler) ContactRefused(ctx context.Context, groupcallID uuid.UUID) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "ContactRefused", ctx, groupcallID)
+}
+
+// ContactRefused indicates an expected call of ContactRefused.
+func (mr *MockPushRingHandlerMockRecorder) ContactRefused(ctx, groupcallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ContactRefused", reflect.TypeOf((*MockPushRingHandler)(nil).ContactRefused), ctx, groupcallID)
+}
+
 // Expire mocks base method.
 func (m *MockPushRingHandler) Expire(ctx context.Context, sessionID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -83,6 +96,90 @@ func (m *MockPushRingHandler) Expire(ctx context.Context, sessionID uuid.UUID) e
 func (mr *MockPushRingHandlerMockRecorder) Expire(ctx, sessionID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Expire", reflect.TypeOf((*MockPushRingHandler)(nil).Expire), ctx, sessionID)
+}
+
+// GroupEnd mocks base method.
+func (m *MockPushRingHandler) GroupEnd(ctx context.Context, groupcallID uuid.UUID) bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupEnd", ctx, groupcallID)
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// GroupEnd indicates an expected call of GroupEnd.
+func (mr *MockPushRingHandlerMockRecorder) GroupEnd(ctx, groupcallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupEnd", reflect.TypeOf((*MockPushRingHandler)(nil).GroupEnd), ctx, groupcallID)
+}
+
+// GroupFinish mocks base method.
+func (m *MockPushRingHandler) GroupFinish(ctx context.Context, r *pushring.GroupRing, accepted bool) bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupFinish", ctx, r, accepted)
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// GroupFinish indicates an expected call of GroupFinish.
+func (mr *MockPushRingHandlerMockRecorder) GroupFinish(ctx, r, accepted any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupFinish", reflect.TypeOf((*MockPushRingHandler)(nil).GroupFinish), ctx, r, accepted)
+}
+
+// GroupGet mocks base method.
+func (m *MockPushRingHandler) GroupGet(ctx context.Context, groupcallID uuid.UUID) *pushring.GroupRing {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupGet", ctx, groupcallID)
+	ret0, _ := ret[0].(*pushring.GroupRing)
+	return ret0
+}
+
+// GroupGet indicates an expected call of GroupGet.
+func (mr *MockPushRingHandlerMockRecorder) GroupGet(ctx, groupcallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupGet", reflect.TypeOf((*MockPushRingHandler)(nil).GroupGet), ctx, groupcallID)
+}
+
+// GroupPrepare mocks base method.
+func (m *MockPushRingHandler) GroupPrepare(ctx context.Context, customerID uuid.UUID, destination address.Address) *pushring.GroupCandidate {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupPrepare", ctx, customerID, destination)
+	ret0, _ := ret[0].(*pushring.GroupCandidate)
+	return ret0
+}
+
+// GroupPrepare indicates an expected call of GroupPrepare.
+func (mr *MockPushRingHandlerMockRecorder) GroupPrepare(ctx, customerID, destination any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupPrepare", reflect.TypeOf((*MockPushRingHandler)(nil).GroupPrepare), ctx, customerID, destination)
+}
+
+// GroupStart mocks base method.
+func (m *MockPushRingHandler) GroupStart(ctx context.Context, r *pushring.GroupRing, devices []uuid.UUID, window time.Duration) bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupStart", ctx, r, devices, window)
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// GroupStart indicates an expected call of GroupStart.
+func (mr *MockPushRingHandlerMockRecorder) GroupStart(ctx, r, devices, window any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupStart", reflect.TypeOf((*MockPushRingHandler)(nil).GroupStart), ctx, r, devices, window)
+}
+
+// HasSession mocks base method.
+func (m *MockPushRingHandler) HasSession(ctx context.Context, flowID uuid.UUID) bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HasSession", ctx, flowID)
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// HasSession indicates an expected call of HasSession.
+func (mr *MockPushRingHandlerMockRecorder) HasSession(ctx, flowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HasSession", reflect.TypeOf((*MockPushRingHandler)(nil).HasSession), ctx, flowID)
 }
 
 // JoinGate mocks base method.
@@ -123,6 +220,30 @@ func (m *MockPushRingHandler) Release(ctx context.Context, callID uuid.UUID) {
 func (mr *MockPushRingHandlerMockRecorder) Release(ctx, callID any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Release", reflect.TypeOf((*MockPushRingHandler)(nil).Release), ctx, callID)
+}
+
+// SetClock mocks base method.
+func (m *MockPushRingHandler) SetClock(now func() time.Time) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetClock", now)
+}
+
+// SetClock indicates an expected call of SetClock.
+func (mr *MockPushRingHandlerMockRecorder) SetClock(now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetClock", reflect.TypeOf((*MockPushRingHandler)(nil).SetClock), now)
+}
+
+// SetGroupEnded mocks base method.
+func (m *MockPushRingHandler) SetGroupEnded(f GroupEndedFunc) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetGroupEnded", f)
+}
+
+// SetGroupEnded indicates an expected call of SetGroupEnded.
+func (mr *MockPushRingHandlerMockRecorder) SetGroupEnded(f any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetGroupEnded", reflect.TypeOf((*MockPushRingHandler)(nil).SetGroupEnded), f)
 }
 
 // SetHangup mocks base method.

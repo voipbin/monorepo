@@ -3,6 +3,7 @@ package dbhandler
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"fmt"
 
 	"github.com/Masterminds/squirrel"
@@ -257,10 +258,60 @@ func (h *handler) GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, an
 	}, squirrel.And{
 		groupcallEmptyID(groupcall.FieldAnswerGroupcallID),
 		squirrel.Or{
-			groupcallEmptyID(groupcall.FieldMasterGroupcallID),
+			squirrel.And{
+				groupcallEmptyID(groupcall.FieldMasterGroupcallID),
+				squirrel.NotEq{string(groupcall.FieldAnswerMethod): groupcall.AnswerMethodHangupOthers},
+			},
 			groupcallUnanswered(),
 		},
 	})
+}
+
+// GroupcallAddCallID adds one call to the groupcall: it writes the given call ids and increments the call count in the
+// database, so a concurrent hangup of another call is not lost. It is refused when the groupcall is not progressing,
+// has dialed again since it was read, or (unanswered true) is answered already.
+func (h *handler) GroupcallAddCallID(ctx context.Context, id uuid.UUID, callIDs []uuid.UUID, dialIndex int, unanswered bool) error {
+	condition := squirrel.And{
+		squirrel.Eq{string(groupcall.FieldStatus): groupcall.StatusProgressing},
+		squirrel.Eq{string(groupcall.FieldDialIndex): dialIndex},
+	}
+	if unanswered {
+		condition = append(condition, groupcallUnanswered())
+	}
+
+	tmp, err := json.Marshal(normalizeSlice(callIDs))
+	if err != nil {
+		return fmt.Errorf("GroupcallAddCallID: could not marshal the call ids: %w", err)
+	}
+
+	query, args, err := squirrel.Update(groupcallTable).
+		Set(string(groupcall.FieldCallIDs), tmp).
+		Set(string(groupcall.FieldCallCount), squirrel.Expr(string(groupcall.FieldCallCount)+" + 1")).
+		Set(string(groupcall.FieldTMUpdate), h.utilHandler.TimeNow()).
+		Where(squirrel.Eq{string(groupcall.FieldID): id.Bytes()}).
+		Where(condition).
+		PlaceholderFormat(squirrel.Question).
+		ToSql()
+	if err != nil {
+		return fmt.Errorf("GroupcallAddCallID: build SQL failed: %w", err)
+	}
+
+	res, err := execContext(ctx, h.db, query, args...)
+	if err != nil {
+		return fmt.Errorf("GroupcallAddCallID: exec failed: %w", err)
+	}
+	count, err := res.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("GroupcallAddCallID: could not get the affected rows: %w", err)
+	}
+
+	_ = h.groupcallUpdateToCache(ctx, id)
+
+	if count == 0 {
+		return ErrGroupcallNotUpdated
+	}
+
+	return nil
 }
 
 // GroupcallSetAnswerGroupcallID updates the answer groupcall id and the call which answered in it.

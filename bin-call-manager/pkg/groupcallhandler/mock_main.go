@@ -12,7 +12,9 @@ package groupcallhandler
 import (
 	context "context"
 	groupcall "monorepo/bin-call-manager/models/groupcall"
+	pushring "monorepo/bin-call-manager/models/pushring"
 	connecthandler "monorepo/bin-call-manager/pkg/connecthandler"
+	pushringhandler "monorepo/bin-call-manager/pkg/pushringhandler"
 	address "monorepo/bin-common-handler/models/address"
 	customer "monorepo/bin-customer-manager/models/customer"
 	reflect "reflect"
@@ -207,6 +209,33 @@ func (mr *MockGroupcallHandlerMockRecorder) List(ctx, size, token, filters any) 
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "List", reflect.TypeOf((*MockGroupcallHandler)(nil).List), ctx, size, token, filters)
 }
 
+// PushRingAddCall mocks base method.
+func (m *MockGroupcallHandler) PushRingAddCall(ctx context.Context, groupcallID, callID uuid.UUID) (*groupcall.Groupcall, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "PushRingAddCall", ctx, groupcallID, callID)
+	ret0, _ := ret[0].(*groupcall.Groupcall)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// PushRingAddCall indicates an expected call of PushRingAddCall.
+func (mr *MockGroupcallHandlerMockRecorder) PushRingAddCall(ctx, groupcallID, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PushRingAddCall", reflect.TypeOf((*MockGroupcallHandler)(nil).PushRingAddCall), ctx, groupcallID, callID)
+}
+
+// PushRingEnded mocks base method.
+func (m *MockGroupcallHandler) PushRingEnded(ctx context.Context, r *pushring.GroupRing, forced bool) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "PushRingEnded", ctx, r, forced)
+}
+
+// PushRingEnded indicates an expected call of PushRingEnded.
+func (mr *MockGroupcallHandlerMockRecorder) PushRingEnded(ctx, r, forced any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PushRingEnded", reflect.TypeOf((*MockGroupcallHandler)(nil).PushRingEnded), ctx, r, forced)
+}
+
 // SetConnectHandler mocks base method.
 func (m *MockGroupcallHandler) SetConnectHandler(connectHandler connecthandler.ConnectHandler) {
 	m.ctrl.T.Helper()
@@ -217,6 +246,18 @@ func (m *MockGroupcallHandler) SetConnectHandler(connectHandler connecthandler.C
 func (mr *MockGroupcallHandlerMockRecorder) SetConnectHandler(connectHandler any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetConnectHandler", reflect.TypeOf((*MockGroupcallHandler)(nil).SetConnectHandler), connectHandler)
+}
+
+// SetPushRingHandler mocks base method.
+func (m *MockGroupcallHandler) SetPushRingHandler(pushRingHandler pushringhandler.PushRingHandler) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "SetPushRingHandler", pushRingHandler)
+}
+
+// SetPushRingHandler indicates an expected call of SetPushRingHandler.
+func (mr *MockGroupcallHandlerMockRecorder) SetPushRingHandler(pushRingHandler any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetPushRingHandler", reflect.TypeOf((*MockGroupcallHandler)(nil).SetPushRingHandler), pushRingHandler)
 }
 
 // Start mocks base method.

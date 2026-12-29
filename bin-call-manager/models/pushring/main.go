@@ -111,6 +111,10 @@ type TicketClaim struct {
 	SessionID  uuid.UUID
 	DeviceID   uuid.UUID
 	TicketHash string
+
+	// Group is set for the ticket of a group ring. CallID is then the id the call of the app has to use.
+	Group  *GroupRing
+	CallID uuid.UUID
 }
 
 // list of the errors of the cache layer.

@@ -101,6 +101,12 @@ func (h *callHandler) Hangup(ctx context.Context, cn *channel.Channel) (*call.Ca
 	// the call really ended. A call of a push ring session closes the session or releases what it held.
 	if h.pushRingHandler != nil {
 		h.pushRingHandler.CallHangup(ctx, res)
+
+		// a SIP contact which is busy or rejects the call stops the push ring of its groupcall. This is recorded before
+		// the groupcall learns about the hangup.
+		if res.GroupcallID != uuid.Nil && isContactRefusal(c, cn) {
+			h.pushRingHandler.ContactRefused(ctx, res.GroupcallID)
+		}
 	}
 
 	// RTP debug: stop recording if enabled for this call
@@ -339,4 +345,13 @@ func (h *callHandler) hangingupWithReference(ctx context.Context, c *call.Call, 
 	log.WithField("call", res).Debugf("Hanging up the call. call_id: %s", res.ID)
 
 	return res, nil
+}
+
+// isContactRefusal returns true when the remote of a dialed call answered busy or rejected it.
+func isContactRefusal(c *call.Call, cn *channel.Channel) bool {
+	if c.Direction != call.DirectionOutgoing || (c.Status != call.StatusDialing && c.Status != call.StatusRinging) {
+		return false
+	}
+
+	return cn.HangupCause == ari.ChannelCauseUserBusy || cn.HangupCause == ari.ChannelCauseCallRejected
 }

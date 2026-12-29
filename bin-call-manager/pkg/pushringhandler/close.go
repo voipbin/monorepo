@@ -11,8 +11,13 @@ import (
 )
 
 // Expire ends the ring window of the session. It is called by the expire requests the start scheduled.
+// A group ring uses the same expire requests; an id is only ever one of the two.
 func (h *pushRingHandler) Expire(ctx context.Context, sessionID uuid.UUID) error {
-	return h.closeSession(ctx, sessionID, true)
+	if err := h.closeSession(ctx, sessionID, true); err != nil {
+		return err
+	}
+
+	return h.groupExpire(ctx, sessionID)
 }
 
 // Close closes the session without hanging up the master call.
@@ -135,6 +140,8 @@ func (h *pushRingHandler) CallHangup(ctx context.Context, c *call.Call) {
 		"func":    "CallHangup",
 		"call_id": c.ID,
 	})
+
+	h.groupMasterHangup(ctx, c.ID)
 
 	byMaster, byFlow, err := h.cache.PushRingSessionIDsGet(ctx, c.ID, c.FlowID)
 	if err != nil {

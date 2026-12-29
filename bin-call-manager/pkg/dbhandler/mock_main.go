@@ -1341,6 +1341,20 @@ func (mr *MockDBHandlerMockRecorder) ExternalMediaSet(ctx, data any) *gomock.Cal
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExternalMediaSet", reflect.TypeOf((*MockDBHandler)(nil).ExternalMediaSet), ctx, data)
 }
 
+// GroupcallAddCallID mocks base method.
+func (m *MockDBHandler) GroupcallAddCallID(ctx context.Context, id uuid.UUID, callIDs []uuid.UUID, dialIndex int, unanswered bool) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupcallAddCallID", ctx, id, callIDs, dialIndex, unanswered)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// GroupcallAddCallID indicates an expected call of GroupcallAddCallID.
+func (mr *MockDBHandlerMockRecorder) GroupcallAddCallID(ctx, id, callIDs, dialIndex, unanswered any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupcallAddCallID", reflect.TypeOf((*MockDBHandler)(nil).GroupcallAddCallID), ctx, id, callIDs, dialIndex, unanswered)
+}
+
 // GroupcallCreate mocks base method.
 func (m *MockDBHandler) GroupcallCreate(ctx context.Context, data *groupcall.Groupcall) error {
 	m.ctrl.T.Helper()
