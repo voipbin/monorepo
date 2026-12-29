@@ -84,12 +84,24 @@ func Test_dbCreate_errors(t *testing.T) {
 	}{
 		{
 			name:       "unsupported ring method is rejected before any other call",
-			ringMethod: agent.RingMethodLinear,
+			ringMethod: agent.RingMethod("unknown"),
 			setup:      func(ctx context.Context, m *errMocks) {},
 			expectErr: func(t *testing.T, err error) {
 				var ve *cerrors.VoipbinError
 				if !errors.As(err, &ve) || ve.Reason != "INVALID_RING_METHOD" {
 					t.Errorf("Wrong error. expect: INVALID_RING_METHOD, got: %v", err)
+				}
+			},
+		},
+		{
+			name:       "linear is accepted and goes on to create",
+			ringMethod: agent.RingMethodLinear,
+			setup: func(ctx context.Context, m *errMocks) {
+				m.util.EXPECT().HashGenerate("test-password", defaultPasswordHashCost).Return("", errBoom)
+			},
+			expectErr: func(t *testing.T, err error) {
+				if !errors.Is(err, errBoom) {
+					t.Errorf("Wrong error. expect: %v, got: %v", errBoom, err)
 				}
 			},
 		},

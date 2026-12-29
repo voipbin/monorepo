@@ -662,6 +662,10 @@ Originate to the other destination(s) and connect to them each other.
 
 When no destination can answer anymore (all of them are busy, declined the call, did not answer or failed, or there was nothing to ring), the wait ends at once and the flow continues with the next action. The caller does not wait for the rest of the ring time. While at least one destination can still answer, the caller keeps waiting.
 
+The caller waits at most 60 seconds, the ring time of a destination. A destination which is an agent with ``ring_method``
+``linear`` and two or more addresses rings one address after another, and the caller waits for the whole sequence: 60 seconds
+per address (at most 10 addresses) plus 30 seconds. See :ref:`Ring method <agent-struct-agent-ring_method>`.
+
 A connect to a single extension whose app is being woken up by a push notification is an exception: the app keeps its ring window (up to 60 seconds) even if every registered SIP device declined, and when the window ends without an answer the call of the caller is hung up. If every push notification failed, the wait does not last for the window.
 
 Other destinations of type ``agent`` or ``extension``, including a connect with several of them, ring the app by push as part of their groupcall (see :ref:`Ringing the app by push <call-groupcall-push>`).

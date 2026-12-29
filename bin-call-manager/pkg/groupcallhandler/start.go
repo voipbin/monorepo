@@ -220,7 +220,8 @@ func (h *groupcallHandler) startLinear(
 	// create groupcall
 	// we need to create groupcall earlier than the call. because if we create a call first, it is possible to hangup/answer the call before the create a groupcall
 	// if that is happen, we will loose the groupcall control.
-	res, err := h.Create(ctx, id, customerID, commonidentity.OwnerTypeNone, uuid.Nil, flowID, source, destinations, callIDs, groupcallIDs, masterCallID, masterGroupcallID, groupcall.RingMethodLinear, answerMethod, anonymous, dialTimeout)
+	ownerType, ownerID := h.getLinearOwner(ctx, masterGroupcallID)
+	res, err := h.Create(ctx, id, customerID, ownerType, ownerID, flowID, source, destinations, callIDs, groupcallIDs, masterCallID, masterGroupcallID, groupcall.RingMethodLinear, answerMethod, anonymous, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)
 		return nil, errors.Wrap(err, "Could not create groupcall.")
@@ -251,6 +252,29 @@ func (h *groupcallHandler) startLinear(
 	}()
 
 	return res, nil
+}
+
+// getLinearOwner returns the owner of a linear groupcall: the agent when its master groupcall is the groupcall of one
+// agent, whose addresses it dials in order. The calls of those addresses get the owner from it.
+func (h *groupcallHandler) getLinearOwner(ctx context.Context, masterGroupcallID uuid.UUID) (commonidentity.OwnerType, uuid.UUID) {
+	if masterGroupcallID == uuid.Nil {
+		return commonidentity.OwnerTypeNone, uuid.Nil
+	}
+
+	master, err := h.Get(ctx, masterGroupcallID)
+	if err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":                "getLinearOwner",
+			"master_groupcall_id": masterGroupcallID,
+		}).Errorf("Could not get the master groupcall. err: %v", err)
+		return commonidentity.OwnerTypeNone, uuid.Nil
+	}
+
+	if master.OwnerType != commonidentity.OwnerTypeAgent || len(master.Destinations) != 1 || master.Destinations[0].Type != commonaddress.TypeAgent {
+		return commonidentity.OwnerTypeNone, uuid.Nil
+	}
+
+	return master.OwnerType, master.OwnerID
 }
 
 // IsGroupcallTypeAddress returns true if the given destination is groupcall type address.
@@ -319,14 +343,21 @@ func (h *groupcallHandler) startWithDestination(
 		dialAddresses = nil
 	}
 
+	// a linear agent with several addresses gets one child which dials them in order. Every other destination gets one
+	// child per dial address, which all ring at once.
+	linearID := uuid.Nil
 	mapGroupcalls := map[uuid.UUID]*commonaddress.Address{}
 	mapCalls := map[uuid.UUID]*commonaddress.Address{}
-	for _, dialDestination := range dialAddresses {
-		tmpID := h.utilHandler.UUIDCreate()
-		if h.IsGroupcallTypeAddress(&dialDestination) {
-			mapGroupcalls[tmpID] = &dialDestination
-		} else {
-			mapCalls[tmpID] = &dialDestination
+	if destination.Type == commonaddress.TypeAgent && dialRingMethod == groupcall.RingMethodLinear && len(dialAddresses) > 1 {
+		linearID = h.utilHandler.UUIDCreate()
+	} else {
+		for _, dialDestination := range dialAddresses {
+			tmpID := h.utilHandler.UUIDCreate()
+			if h.IsGroupcallTypeAddress(&dialDestination) {
+				mapGroupcalls[tmpID] = &dialDestination
+			} else {
+				mapCalls[tmpID] = &dialDestination
+			}
 		}
 	}
 
@@ -340,6 +371,9 @@ func (h *groupcallHandler) startWithDestination(
 	// create groupcall
 	callIDs := getKeys(mapCalls)
 	groupcallIDs := getKeys(mapGroupcalls)
+	if linearID != uuid.Nil {
+		groupcallIDs = []uuid.UUID{linearID}
+	}
 	res, err := h.Create(ctx, id, customerID, ownerType, ownerID, flowID, source, []commonaddress.Address{*destination}, callIDs, groupcallIDs, masterCallID, masterGroupcallID, ringMethod, answerMethod, anonymous, dialTimeout)
 	if err != nil {
 		log.Errorf("Could not create groupcall. err: %v", err)
@@ -349,7 +383,7 @@ func (h *groupcallHandler) startWithDestination(
 	// the ring is registered before any child exists, so the children do not ring the same devices again.
 	ringing := cand != nil && h.ringStart(ctx, res, destination, cand, variables)
 
-	if len(mapCalls) == 0 && len(mapGroupcalls) == 0 && !ringing {
+	if len(mapCalls) == 0 && len(groupcallIDs) == 0 && !ringing {
 		// nothing to dial, so no event will ever end this groupcall. end it now.
 		log.Infof("The destination has nothing to dial. Hangup the groupcall. groupcall_id: %s", res.ID)
 		tmp, errHangup := h.Hangup(ctx, res.ID)
@@ -360,27 +394,32 @@ func (h *groupcallHandler) startWithDestination(
 		return tmp, errHangup
 	}
 
-	// create chained groupcall
+	// chainedGroupcalls maps the id of each chained groupcall to what it dials.
+	chainedGroupcalls := map[uuid.UUID][]commonaddress.Address{}
 	for chainedGroupcallID, dest := range mapGroupcalls {
-		go func(targetGroupcallID uuid.UUID, targetDestination *commonaddress.Address) {
+		chainedGroupcalls[chainedGroupcallID] = []commonaddress.Address{*dest}
+	}
+	if linearID != uuid.Nil {
+		chainedGroupcalls[linearID] = dialAddresses
+	}
+
+	// create chained groupcall
+	for chainedGroupcallID, dests := range chainedGroupcalls {
+		go func(targetGroupcallID uuid.UUID, targetDestinations []commonaddress.Address) {
 			log := log.WithFields(logrus.Fields{
-				"chained_groupcall_id":          targetGroupcallID,
-				"chained_groupcall_destination": targetDestination,
+				"chained_groupcall_id":           targetGroupcallID,
+				"chained_groupcall_destinations": targetDestinations,
 			})
 			log.Debugf("Creating chained groupcall. chained_groupcall_id: %v", targetGroupcallID)
 
-			dests := []commonaddress.Address{
-				*targetDestination,
-			}
-
-			tmp, err := h.reqHandler.CallV1GroupcallCreate(ctx, targetGroupcallID, customerID, flowID, *source, dests, masterCallID, id, dialRingMethod, groupcall.AnswerMethodHangupOthers, anonymous, variables, dialTimeout)
+			tmp, err := h.reqHandler.CallV1GroupcallCreate(ctx, targetGroupcallID, customerID, flowID, *source, targetDestinations, masterCallID, id, dialRingMethod, groupcall.AnswerMethodHangupOthers, anonymous, variables, dialTimeout)
 			if err != nil {
 				log.Errorf("Could not create chained groupcall info. err: %v", err)
 				_, _ = h.HangupGroupcall(ctx, id)
 				return
 			}
 			log.WithField("chained_groupcall", tmp).Debugf("Created chained groupcall info. chained_groupcall_id: %s", tmp.ID)
-		}(chainedGroupcallID, dest)
+		}(chainedGroupcallID, dests)
 	}
 
 	// create chained calls

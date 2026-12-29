@@ -10,7 +10,7 @@ Key fields: `customer_id`, `name`, `extension`, `addresses` (SIP contact URIs), 
 
 Statuses: `available`, `away`, `busy`, `offline`.
 
-Ring methods: `ringall` (all addresses called simultaneously), `linear` (addresses tried in order).
+Ring methods: `ringall` (all addresses called simultaneously), `linear` (addresses tried in order, at most the first 10, by call-manager). Both can be set on create and on update.
 
 ### Permission
 

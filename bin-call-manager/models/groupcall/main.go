@@ -45,6 +45,10 @@ type Groupcall struct {
 	TMDelete *time.Time `json:"tm_delete,omitempty" db:"tm_delete"`
 }
 
+// MaxLinearAddresses is the number of addresses of a linear agent which are rung. It bounds how long one agent can ring,
+// and so how long the caller of a connect has to wait.
+const MaxLinearAddresses = 10
+
 // Status define
 type Status string
 

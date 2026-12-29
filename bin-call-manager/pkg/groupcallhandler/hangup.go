@@ -291,6 +291,12 @@ func (h *groupcallHandler) hangupRingMethodLinear(ctx context.Context, gc *group
 			return h.Hangup(ctx, cur.ID)
 		}
 
+		// another destination of the same connect may have answered: its caller is taken, so nothing else has to ring.
+		if cur.MasterCallID != uuid.Nil && h.connectHandler != nil && h.connectHandler.Answered(ctx, cur.FlowID) {
+			log.Infof("The connect is answered already. No need to make a next dialing. Hangup the groupcall.")
+			return h.Hangup(ctx, cur.ID)
+		}
+
 		res, err := h.dialNextDestination(ctx, &cur)
 		switch {
 		case err == nil:

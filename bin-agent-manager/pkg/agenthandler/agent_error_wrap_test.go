@@ -136,7 +136,7 @@ func Test_Create_stepErrors(t *testing.T) {
 		{
 			name: "creation fails after the existence check",
 
-			ringMethod: agent.RingMethod("linear"),
+			ringMethod: agent.RingMethod("unknown"),
 			mockFunc: func(ctx context.Context, m *wrapMocks) {
 				m.req.EXPECT().BillingV1AccountIsValidResourceLimitByCustomerID(ctx, customerID, bmaccount.ResourceTypeAgent).Return(true, nil)
 				m.util.EXPECT().EmailIsValid(username).Return(true)

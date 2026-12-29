@@ -218,8 +218,14 @@ func (h *callHandler) startContextJoinCall(ctx context.Context, cn *channel.Chan
 		return errors.Wrap(errJoin, "could not add the external snoop channel to the channel")
 	}
 
+	// the caller of a connect to a linear agent waits until its last phone stopped ringing.
+	timeout := defaultDialTimeout
+	if h.connectHandler != nil {
+		timeout = max(timeout, h.connectHandler.JoinTimeout(ctx, uuid.FromStringOrNil(confbridgeID), uuid.FromStringOrNil(callID)))
+	}
+
 	// dial to the destination
-	if errDial := h.channelHandler.Dial(ctx, cn.ID, "", defaultDialTimeout); errDial != nil {
+	if errDial := h.channelHandler.Dial(ctx, cn.ID, "", timeout); errDial != nil {
 		log.Errorf("Could not dial the channel to the destination. channel_id: %s, err: %v", cn.ID, errDial)
 		return errors.Wrap(errDial, "could not dial the channel to the destination")
 	}

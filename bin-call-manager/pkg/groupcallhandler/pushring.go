@@ -216,6 +216,10 @@ func (h *groupcallHandler) dialNextDestinationPush(ctx context.Context, gc *grou
 		log.Infof("Could not get the dial addresses. Ringing by push only. err: %v", errDial)
 		dialDestinations = nil
 	}
+	if destination.Type == commonaddress.TypeExtension && len(dialDestinations) > 0 {
+		// the child gets the extension itself, so it owns its calls by the extension.
+		dialDestinations = []commonaddress.Address{*destination}
+	}
 
 	id := h.utilHandler.UUIDCreate()
 	childIDs := []uuid.UUID{}

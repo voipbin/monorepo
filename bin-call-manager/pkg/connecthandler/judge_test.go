@@ -181,7 +181,7 @@ func Test_Start_failure(t *testing.T) {
 				}
 			}
 
-			h.Start(context.Background(), masterID, flowID, nil, nil)
+			h.Start(context.Background(), masterID, flowID, nil, nil, 0)
 			h.Wait() // nothing is judged: no ConnectWaitGet is expected.
 		})
 	}

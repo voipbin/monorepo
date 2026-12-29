@@ -160,6 +160,26 @@ func Test_HangupOthers(t *testing.T) {
 		}
 	})
 
+	// the queue sends this request when its caller leaves, also after the agent answered.
+	t.Run("an answered call is kept and the others are hung up", func(t *testing.T) {
+		h, m := newCovHandler(t)
+		gc := nestedGroupcall()
+		gc.AnswerCallID = nestedCall
+		gc.CallIDs = []uuid.UUID{nestedCall, nestedOther}
+		gc.GroupcallIDs = []uuid.UUID{}
+		m.db.EXPECT().GroupcallGet(ctx, covID).Return(gc, nil)
+		done := make(chan struct{})
+		m.req.EXPECT().CallV1CallHangup(ctx, nestedOther).DoAndReturn(func(context.Context, uuid.UUID) (*call.Call, error) {
+			close(done)
+			return nil, nil
+		})
+
+		if res, err := h.HangupOthers(ctx, covID); err != nil || res != gc {
+			t.Errorf("unexpected: %v, %v", res, err)
+		}
+		waitNested(t, done)
+	})
+
 	t.Run("not found", func(t *testing.T) {
 		h, m := newCovHandler(t)
 		m.db.EXPECT().GroupcallGet(ctx, covID).Return(nil, dbhandler.ErrNotFound)

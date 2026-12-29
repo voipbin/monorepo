@@ -450,6 +450,10 @@ Controls how long a conversation can last once connected:
     | waiting  |-->| connecting|-->| service |--hangup>| done |
     +----------+   +-----------+   +---------+         +------+
 
+A queuecall is ``service`` from the moment the caller is moved to the conference with the agent, which can be before the
+agent answers. If the caller leaves before an agent answers (the caller hangs up, or the wait of about 60 seconds for
+the agent ends), the queuecall ends as ``done`` and the agent's phones normally stop ringing.
+
 
 Queue Metrics and Tracking
 --------------------------

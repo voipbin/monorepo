@@ -26,7 +26,7 @@ func (w *world) legConnect(direct bool) (*connectFixture, uuid.UUID) {
 	w.t.Helper()
 	c := w.newConnect(direct)
 	leg := w.addLeg(uuid.Must(uuid.NewV4()), c.flowID, c.master.ID, uuid.Nil, commonaddress.Address{Type: commonaddress.TypeSIP, Target: "sip:someone@test"})
-	w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil)
+	w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil, 0)
 	w.wait()
 	return c, leg.ID
 }
@@ -324,7 +324,7 @@ func Test_Scenario_healthCheck(t *testing.T) {
 	if err := w.db.CallCreate(w.ctx, leg); err != nil {
 		t.Fatalf("err: %v", err)
 	}
-	w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil)
+	w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil, 0)
 	w.wait()
 	w.checkNotReleased(t, c)
 

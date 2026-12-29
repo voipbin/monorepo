@@ -454,6 +454,7 @@ func Test_UpdateStatusAbandonedDone_removeFailure_errors(t *testing.T) {
 		m.db.EXPECT().QueuecallSetStatusDone(ctx, qc.ID, 60000, &now).Return(int64(1), nil)
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(qc, nil)
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallDone, qc)
+		m.req.EXPECT().CallV1GroupcallHangupOthers(ctx, tDBGroupcall).Return(nil)
 		m.queue.EXPECT().RemoveQueuecallID(ctx, tDBQueueID, qc.ID).Return(nil, errDB)
 
 		res, err := h.UpdateStatusDone(ctx, qc)
@@ -527,6 +528,7 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 		m.db.EXPECT().QueuecallSetStatusDone(ctx, qc.ID, 60000, &now).Return(int64(1), nil)
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(qc, nil)
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallDone, qc)
+		m.req.EXPECT().CallV1GroupcallHangupOthers(ctx, tDBGroupcall).Return(nil)
 		m.queue.EXPECT().RemoveQueuecallID(ctx, tDBQueueID, qc.ID).Return(&queue.Queue{}, nil)
 		m.req.EXPECT().CallV1ConfbridgeDelete(ctx, tConfbridge).Return((*cmconfbridge.Confbridge)(nil), errRPC)
 		m.req.EXPECT().FlowV1VariableDeleteVariable(ctx, tActiveflow, gomock.Any()).Return(errRPC)

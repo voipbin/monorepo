@@ -33,3 +33,26 @@ func (h *handler) ConnectWaitGet(ctx context.Context, flowID uuid.UUID) (*connec
 
 	return res, nil
 }
+
+func connectJoinKey(confbridgeID uuid.UUID, callID uuid.UUID) string {
+	return fmt.Sprintf("call:connect:join:%s:%s", confbridgeID, callID)
+}
+
+// ConnectJoinTimeoutSet stores how long the call waits in the confbridge of its connect.
+func (h *handler) ConnectJoinTimeoutSet(ctx context.Context, confbridgeID uuid.UUID, callID uuid.UUID, seconds int) error {
+	return h.setSerialize(ctx, connectJoinKey(confbridgeID, callID), seconds)
+}
+
+// ConnectJoinTimeoutGet returns how long the call waits in the confbridge. It returns 0 without an error when nothing
+// was stored.
+func (h *handler) ConnectJoinTimeoutGet(ctx context.Context, confbridgeID uuid.UUID, callID uuid.UUID) (int, error) {
+	res := 0
+	if err := h.getSerialize(ctx, connectJoinKey(confbridgeID, callID), &res); err != nil {
+		if errors.Is(err, redis.Nil) {
+			return 0, nil
+		}
+		return 0, err
+	}
+
+	return res, nil
+}
