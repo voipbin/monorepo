@@ -179,6 +179,11 @@ with a test that fixes the leg creation arguments.
 * A push-only ring whose pushes all fail ends asynchronously, shortly after creation, where an unregistered
   extension used to fail synchronously. A caller that stores its record after creating the groupcall sees the same
   ordering as with a SIP leg that fails at once.
+* An app which hangs up within milliseconds of its accept can be handled twice (its destroy event and the accept
+  both end the ringing call), which counts its leg down twice; the hangup write of a call which is not answered yet
+  is not conditional. A database which fails both the call creation and the read after it leaves the leg in the count.
+* A restart between closing a ring and removing a failed leg leaves that leg in the count.
+* An app which hangs up between the liveness check and the answer of the groupcall still wins it.
 * Losing the Redis data of an open push only ring leaves the groupcall progressing (same store dependency as the
   existing push session).
 
