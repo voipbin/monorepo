@@ -88,7 +88,7 @@ bin-transfer-manager therefore chooses the groupcall id itself (the create reque
 
 ### 4.6 A blind transfer after an attended one
 
-When the previous record of A is attended, a blind transfer first hangs up its groupcall if that has no answer, and removes hold and mute from the other participants of K whether it answered or not. Nobody else would release them: A, who could, is gone.
+When the previous record of A is attended, a blind transfer, once the hangup of A is accepted, hangs up its groupcall if that has no answer, and removes hold and mute from the other participants of K whether it answered or not. Before that nothing of the consultation changes, so a transferer who could not be hung up still has it. Nobody else would release them: A, who could, is gone.
 
 ### 4.7 Failures in bin-transfer-manager
 
@@ -155,7 +155,7 @@ Limits:
   - the master of C (4.3), from the confbridge and the participant calls;
   - whether a `connect` confbridge holds nobody but A;
   - setting and restoring the mark (failures are logged only).
-- `blind.go`: read the confbridge; refuse with `TRANSFER_NO_PARTY` when nobody else is there; choose the master; read the previous record; add the flag; supersede a previous attended record (4.6); then mark, record with a new groupcall id, hang up A, ring, create the groupcall. The failure handling of 4.7.
+- `blind.go`: read the confbridge; refuse with `TRANSFER_NO_PARTY` when nobody else is there; choose the master; read the previous record; add the flag; then mark, record with a new groupcall id, hang up A, supersede a previous attended record (4.6), ring, create the groupcall. The failure handling of 4.7.
 - `attended.go`: read the previous record; block; choose the master; mark, record with a new groupcall id, create the groupcall. The failure handling of 4.7.
 - `attendedUnblock` takes the confbridge id and the transferer call id; `TransfererHangup` and `TransfereeHangup` pass the ids of the record.
 - `pkg/listenhandler/v1_transfers.go`: the `TRANSFER_NO_PARTY` error keeps its typed 409; every other error stays 500.

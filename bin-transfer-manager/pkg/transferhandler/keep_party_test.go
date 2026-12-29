@@ -254,16 +254,38 @@ func Test_BlindTransfer_afterAttended(t *testing.T) {
 	e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, errEP)
 	e.mockDB.EXPECT().TransferGetByTransfererCallID(ctx, epTransfererCallID).Return(previous, nil)
 	e.mockReq.EXPECT().CallV1ConfbridgeFlagAdd(ctx, epConfbridgeID, cmconfbridge.FlagNoAutoLeave).Return(&cmconfbridge.Confbridge{}, nil)
-	e.mockReq.EXPECT().CallV1GroupcallGet(ctx, kpOldGroupcallID).Return(&cmgroupcall.Groupcall{AnswerCallID: epOtherCallID}, nil)
+	hangup := e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(&cmcall.Call{}, nil)
+	e.mockReq.EXPECT().CallV1GroupcallGet(ctx, kpOldGroupcallID).Return(&cmgroupcall.Groupcall{AnswerCallID: epOtherCallID}, nil).After(hangup)
 	e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(epConfbridge(), nil)
 	e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeBlind, epConfbridgeID, epFlowID).Return(&cmcall.Call{}, nil)
 	e.expectRecord(ctx, nil)
-	e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(&cmcall.Call{}, nil)
 	e.mockReq.EXPECT().CallV1ConfbridgeRing(ctx, epConfbridgeID).Return(nil)
 	e.expectGroupcallCreate(ctx, &cmgroupcall.Groupcall{}, nil)
 
 	if _, err := e.h.BlindTransfer(ctx, epTransfererCall(), epFlow(), epAddresses()); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+// an earlier consultation is left as it is when the transferer could not be hung up.
+func Test_BlindTransfer_afterAttended_hangupFails(t *testing.T) {
+	e := newEPEnv(t)
+	ctx := context.Background()
+
+	previous := &transfer.Transfer{Type: transfer.TypeAttended, TransfererCallID: epTransfererCallID, GroupcallID: kpOldGroupcallID, ConfbridgeID: epConfbridgeID}
+	e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, errEP).Times(2)
+	e.mockDB.EXPECT().TransferGetByTransfererCallID(ctx, epTransfererCallID).Return(previous, nil)
+	e.mockReq.EXPECT().CallV1ConfbridgeFlagAdd(ctx, epConfbridgeID, cmconfbridge.FlagNoAutoLeave).Return(&cmconfbridge.Confbridge{}, nil)
+	e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeBlind, epConfbridgeID, epFlowID).Return(&cmcall.Call{}, nil)
+	e.expectRecord(ctx, nil)
+	e.mockReq.EXPECT().CallV1CallHangup(ctx, epTransfererCallID).Return(nil, errEP)
+	// no request for the earlier consultation: its groupcall, hold and mute stay.
+	e.mockDB.EXPECT().TransferUpdate(ctx, previous).Return(nil)
+	e.mockReq.EXPECT().CallV1CallUpdateTransfer(ctx, epTransfererCallID, cmcall.TransferTypeNone, uuid.Nil, uuid.Nil).Return(&cmcall.Call{}, nil)
+	e.mockReq.EXPECT().CallV1ConfbridgeFlagRemove(ctx, epConfbridgeID, cmconfbridge.FlagNoAutoLeave).Return(&cmconfbridge.Confbridge{}, nil)
+
+	if _, err := e.h.BlindTransfer(ctx, epTransfererCall(), epFlow(), epAddresses()); !stderrors.Is(err, errEP) {
+		t.Errorf("Wrong match. expect: wrapped %v, got: %v", errEP, err)
 	}
 }
 

@@ -72,7 +72,7 @@ This is the basic process of an blind transfer using a CPaaS like VoIPBin.
 
 .. note:: **AI Implementation Hint**
 
-   In a blind transfer, the transferer is disconnected immediately after the transfer is initiated. If the transferee does not answer, the call ends and the caller is disconnected. A blind transfer that fails after it started also ends the call when only one party is left. For critical calls, use attended transfer instead. The caller will hear ringing while waiting for the transferee to answer.
+   In a blind transfer, the transferer is disconnected immediately after the transfer is initiated. If the transferee does not answer, the conversation ends: the caller's call continues with the next action of its flow if it has one, and is disconnected otherwise. A blind transfer that fails after it started also ends the conversation when only one party is left. For critical calls, use attended transfer instead. The caller will hear ringing while waiting for the transferee to answer.
 
 .. _call-transfer-attended_transfer:
 

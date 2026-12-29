@@ -33,7 +33,7 @@ A transferer which entered a queue directly is a limit: the queue ends the conve
 
 1. **Block** (`attendedBlock`): Places existing bridge participants on hold (Music on Hold + muted input). The transferer remains connected.
 2. **Execute** (`attendedExecute`): Records the transfer, then creates a new groupcall to the transferee's addresses. Transferer speaks privately to transferee.
-3. **Transferee answers**: `subscribehandler` receives `groupcall_progressing` → records the transferee call.
+3. **Transferee answers**: the transferee joins the confbridge and speaks with the transferer. The transferee call is recorded when the transferer hangs up.
 4. **Complete or retrieve**: Transferer completes by hanging up their leg (`attendedUnblock` releases the others), or the transferee leaves first and the others are released.
 5. **Rollback**: On a failure to start, the previous record and mark are restored and `attendedUnblock` removes MOH and mute.
 
@@ -41,8 +41,8 @@ A transferer which entered a queue directly is a limit: the queue ends the conve
 
 A blind transfer of a `connect` confbridge with nobody but the transferer is refused (`TRANSFER_NO_PARTY`).
 
-1. **Block** (`blindBlock`): Sets `FlagNoAutoLeave` on the confbridge so it survives the transferer's hangup. An earlier attended transfer of the same call is ended: its unanswered groupcall is hung up and hold and mute are removed.
-2. **Execute** (`blindExecute`): Records the transfer, hangs up the transferer's call, then creates a groupcall to the transferee.
+1. **Block** (`blindBlock`): Sets `FlagNoAutoLeave` on the confbridge so it survives the transferer's hangup. 
+2. **Execute** (`blindExecute`): Records the transfer, hangs up the transferer's call, then creates a groupcall to the transferee. Once the hangup is accepted, an earlier attended transfer of the same call is ended: its unanswered groupcall is hung up and hold and mute are removed.
 3. **Transferee answers**: `subscribehandler` receives `groupcall_progressing` → removes the flag and answers the confbridge.
 4. **Transferee does not answer**: on `groupcall_hangup` the confbridge is terminated.
 5. **Rollback** (`blindRollback`): On a failure to start, removes the flag, restores the previous record and mark when the transferer was not hung up, and terminates the confbridge when at most one party is left.

@@ -146,7 +146,7 @@ func Test_blindExecute(t *testing.T) {
 			)
 			mockDB.EXPECT().TransferCreate(ctx, tt.expectTransfer).Return(nil)
 
-			res, _, err := h.blindExecute(ctx, tt.transfererCall, tt.flow, tt.transfereeAddresses, tt.transfererCall.MasterCallID)
+			res, _, err := h.blindExecute(ctx, tt.transfererCall, tt.flow, tt.transfereeAddresses, tt.transfererCall.MasterCallID, nil)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

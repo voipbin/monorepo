@@ -40,14 +40,10 @@ func (h *transferHandler) BlindTransfer(ctx context.Context, transfererCall *cmc
 		return nil, errors.Wrap(errBlock, "could not block the transfer")
 	}
 
-	if previous != nil && previous.Type == transfer.TypeAttended {
-		h.attendedSupersede(ctx, previous)
-	}
-
 	h.markSet(ctx, transfererCall.ID, cmcall.TransferMark{Type: cmcall.TransferTypeBlind, ConfbridgeID: transfererCall.ConfbridgeID, FlowID: flow.ID})
 
 	// transfer
-	res, hungUp, err := h.blindExecute(ctx, transfererCall, flow, transfereeAddresses, masterCallID)
+	res, hungUp, err := h.blindExecute(ctx, transfererCall, flow, transfereeAddresses, masterCallID, previous)
 	if err != nil {
 		log.Errorf("Failed to blind transfer. err: %v", err)
 		h.blindRollback(ctx, transfererCall, previous, hungUp)
@@ -154,7 +150,7 @@ func (h *transferHandler) blindUnblock(ctx context.Context, confbridgeID uuid.UU
 //
 // The record is written before the transferer is hung up and before the groupcall exists, so that every event of the
 // transfer finds it.
-func (h *transferHandler) blindExecute(ctx context.Context, transfererCall *cmcall.Call, flow *fmflow.Flow, transfereeAddresses []commonaddress.Address, masterCallID uuid.UUID) (*transfer.Transfer, bool, error) {
+func (h *transferHandler) blindExecute(ctx context.Context, transfererCall *cmcall.Call, flow *fmflow.Flow, transfereeAddresses []commonaddress.Address, masterCallID uuid.UUID, previous *transfer.Transfer) (*transfer.Transfer, bool, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":                 "blind",
 		"transferer_call":      transfererCall,
@@ -176,6 +172,12 @@ func (h *transferHandler) blindExecute(ctx context.Context, transfererCall *cmca
 	if _, err := h.reqHandler.CallV1CallHangup(ctx, transfererCall.ID); err != nil {
 		log.Errorf("Could not hangup the transferer call. err: %v", err)
 		return nil, false, errors.Wrap(err, "could not hangup the transferer call")
+	}
+
+	// the transferer is leaving: an earlier consultation is over. it is kept until here, so that a transferer who
+	// could not be hung up still has it.
+	if previous != nil && previous.Type == transfer.TypeAttended {
+		h.attendedSupersede(ctx, previous)
 	}
 
 	// set confbridge ring
