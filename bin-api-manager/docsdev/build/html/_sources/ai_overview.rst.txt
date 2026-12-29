@@ -993,9 +993,9 @@ Deletes the AI call session.
 * A running session created with ``POST /aicalls`` or
   ``POST /service_agents/aicalls`` is terminated first: you receive the
   ``aicall_status_terminated`` event, its activeflow changes to ``ended``, and
-  the automatic audit runs if it is enabled on the AI. In rare cases the
-  termination takes longer than the request, and the returned status is not yet
-  ``terminated``.
+  the automatic audit runs if it was enabled on the AI when the session was
+  created. In rare cases the termination takes longer than the request, and the
+  returned status is not yet ``terminated``.
 * A session started by a flow is only deleted. The call and the flow go on.
 
 **Path parameters**

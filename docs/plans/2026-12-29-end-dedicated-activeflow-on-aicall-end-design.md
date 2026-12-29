@@ -75,7 +75,7 @@ Docs: `bin-ai-manager/docs/domain.md`, `bin-api-manager/docsdev/source/ai_overvi
 
 - An API session that ends has an `ended` activeflow (one more `activeflow_updated` event).
 - Deleting a running API session terminates it: one `terminated` event, and the automatic audit
-  if it is enabled on the AI.
+  if it was enabled on the AI when the session was created.
 - Reopening a deleted `contact_case` session creates a new one.
 - Deleting a session started by a flow is unchanged (one more read for `call` sessions).
 

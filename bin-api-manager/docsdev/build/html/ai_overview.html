@@ -1767,9 +1767,9 @@ its activeflow is the flow itself and is not ended by the end of the session.</p
 <li><p>A running session created with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/aicalls</span></code> or
 <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/service_agents/aicalls</span></code> is terminated first: you receive the
 <code class="docutils literal notranslate"><span class="pre">aicall_status_terminated</span></code> event, its activeflow changes to <code class="docutils literal notranslate"><span class="pre">ended</span></code>, and
-the automatic audit runs if it is enabled on the AI. In rare cases the
-termination takes longer than the request, and the returned status is not yet
-<code class="docutils literal notranslate"><span class="pre">terminated</span></code>.</p></li>
+the automatic audit runs if it was enabled on the AI when the session was
+created. In rare cases the termination takes longer than the request, and the
+returned status is not yet <code class="docutils literal notranslate"><span class="pre">terminated</span></code>.</p></li>
 <li><p>A session started by a flow is only deleted. The call and the flow go on.</p></li>
 </ul>
 <p><strong>Path parameters</strong></p>

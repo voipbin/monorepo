@@ -323,8 +323,13 @@ func Test_Delete_slowTermination(t *testing.T) {
 	e.mockDB.EXPECT().AIcallDelete(ctx, c.ID).Return(nil)
 	e.mockDB.EXPECT().AIcallGet(ctx, c.ID).Return(c, nil)
 
+	start := time.Now()
 	if _, err := e.h.Delete(ctx, c.ID); err != nil {
 		t.Fatalf("expected ok, got: %v", err)
+	}
+	// the override is 10ms; far below the default wait
+	if elapsed := time.Since(start); elapsed >= time.Second {
+		t.Errorf("delete waited for the termination: %s", elapsed)
 	}
 	close(deleted)
 
