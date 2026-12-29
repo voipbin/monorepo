@@ -290,7 +290,7 @@ func Test_CallTool_errorsAndResults(t *testing.T) {
 			}
 
 			h := newTestHandler(t, mockDB)
-			text, isError, err := h.CallTool(context.Background(), serverID, "lookup_order", tt.args)
+			text, isError, err := h.CallTool(context.Background(), serverID, "lookup_order", tt.args, nil)
 
 			if tt.noServer && len(fake.recorded()) != 0 {
 				t.Errorf("server must not be contacted, got %v", fake.methods())

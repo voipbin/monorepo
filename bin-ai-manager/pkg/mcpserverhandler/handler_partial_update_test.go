@@ -96,7 +96,7 @@ func Test_Update_PartialFields(t *testing.T) {
 			}, nil).Times(2)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, mcpserver.EventTypeUpdated, gomock.Any())
 
-			_, err := h.Update(context.Background(), id, tt.fieldName, tt.fieldDetail, tt.fieldURL, tt.fieldStatus, tt.fieldAuth, tt.fieldAPIKey, tt.fieldSecret)
+			_, err := h.Update(context.Background(), id, tt.fieldName, tt.fieldDetail, tt.fieldURL, tt.fieldStatus, tt.fieldAuth, tt.fieldAPIKey, tt.fieldSecret, nil)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -139,7 +139,7 @@ func Test_Update_AllFieldsOmitted_IsANoOp(t *testing.T) {
 	// NOT expected at all -- an unexpected call to either fails the test.
 	mockDB.EXPECT().McpServerGet(gomock.Any(), id).Return(current, nil).Times(2)
 
-	res, err := h.Update(context.Background(), id, nil, nil, nil, nil, nil, nil, nil)
+	res, err := h.Update(context.Background(), id, nil, nil, nil, nil, nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

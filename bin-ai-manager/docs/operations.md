@@ -256,6 +256,14 @@ The service applies the migrations of its thirteen tables itself (`migrations/`,
 
 `ai-control migrate status` shows the applied version, the image version and the dirty flag (database only, no Redis or RabbitMQ). The new database must be created with `CHARACTER SET utf8 COLLATE utf8_general_ci`. On a new database the service creates its tables at startup (the baseline is `CREATE TABLE IF NOT EXISTS`); no other schema tool runs first. File rules and checks: [docs/workflows/service-owned-migrations.md](../../docs/workflows/service-owned-migrations.md).
 
+### Verification tool and the verified visitor gate
+
+Deploy order: flow-manager, call-manager, ai-manager, pipecat-manager, api-manager, then the web console. While flow-manager does not have the verification routes, the tool answers `failed` and a gated MCP server is refused. The gate field can be set only through api-manager. Set it after the deployment of all the services has finished.
+
+Before rolling back ai-manager, disable the MCP servers that have `require_verified_visitor` set; prefer to fix forward. Migration `000006` adds the column only; the previous image starts on the new schema and the column can stay. `migrate force <version>` is only the recovery of a migration that failed and left the version dirty: force 6 when the column exists, force 5 when it does not.
+
+While flow-manager does not answer, keys pressed during an AI talk reach neither the AI nor the call digit variables.
+
 ## CLI Tool: ai-control
 
 `cmd/ai-control` — direct DB/cache management (bypasses RabbitMQ). All output is JSON on stdout; logs go to stderr.

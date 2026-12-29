@@ -176,6 +176,8 @@ The `call_dialing` … `call_canceling` group is emitted from the `mapEvt` statu
 
 `call.outbound_whitelist_rejected` is the one dot-separated event type. `eventtopic.RoutingKey` rewrites every `.` to `_` before splitting, so it normalizes to resource `call` + action `outbound_whitelist_rejected` and lands in the same namespace as the call lifecycle events — it does not leak an extra key segment.
 
+A key that is pressed during an AI talk (the current action joins a confbridge of the AI) is passed to the verification of flow-manager first. A consumed key is not written to the call digit variables and no action uses it; the `dtmf_received` event carries a `verification` field. When flow-manager or the confbridge cannot be read, the key is consumed without an outcome; a flow-manager without the verification route (404, during a deploy) leaves it a normal key. The key is not logged.
+
 ### Subscription-address overrides
 
 `DTMF` and `OutboundWhitelistRejectedEvent` implement `eventtopic.SubscriptionIdentifier` (pointer receiver) returning `CallID`:

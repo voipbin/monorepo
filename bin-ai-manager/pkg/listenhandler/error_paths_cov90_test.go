@@ -60,7 +60,7 @@ func Test_processRequest_WriteRouteFailures(t *testing.T) {
 			name: "mcp servers post: create fails", method: sock.RequestMethodPost, uri: "/v1/mcp_servers",
 			data: `{"customer_id":"` + cov90ID1 + `","name":"n"}`,
 			setup: func(m *errPathMocks) {
-				m.mcpServer.EXPECT().Create(a, uuid.FromStringOrNil(cov90ID1), "n", a, a, a, a, a, a).Return(nil, errPathBoom)
+				m.mcpServer.EXPECT().Create(a, uuid.FromStringOrNil(cov90ID1), "n", a, a, a, a, a, a, gomock.Any()).Return(nil, errPathBoom)
 			},
 			expectStatus: 500,
 		},
@@ -68,7 +68,7 @@ func Test_processRequest_WriteRouteFailures(t *testing.T) {
 			name: "mcp servers put: update fails", method: sock.RequestMethodPut, uri: "/v1/mcp_servers/" + cov90ID1,
 			data: `{"name":"n"}`,
 			setup: func(m *errPathMocks) {
-				m.mcpServer.EXPECT().Update(a, uuid.FromStringOrNil(cov90ID1), a, a, a, a, a, a, a).Return(nil, errPathBoom)
+				m.mcpServer.EXPECT().Update(a, uuid.FromStringOrNil(cov90ID1), a, a, a, a, a, a, a, gomock.Any()).Return(nil, errPathBoom)
 			},
 			expectStatus: 500,
 		},

@@ -46,6 +46,9 @@ type jsonRPCResponse struct {
 type toolsCallParams struct {
 	Name      string `json:"name"`
 	Arguments any    `json:"arguments"`
+
+	// Meta is the _meta object of MCP. It holds what the platform knows and the model does not choose.
+	Meta map[string]any `json:"_meta,omitempty"`
 }
 
 // mcpContentItem is one element of a tools/call result's content array.
@@ -336,7 +339,7 @@ func skipValue(dec *json.Decoder) error {
 // identified by serverID, with argumentsJSON passed through unchanged as the
 // JSON-RPC arguments object, and returns the joined text content of the
 // result.
-func (h *mcpToolHandler) CallTool(ctx context.Context, serverID uuid.UUID, toolName string, argumentsJSON string) (string, bool, error) {
+func (h *mcpToolHandler) CallTool(ctx context.Context, serverID uuid.UUID, toolName string, argumentsJSON string, meta map[string]any) (string, bool, error) {
 	m, err := h.db.McpServerGet(ctx, serverID)
 	if err != nil {
 		return "", false, fmt.Errorf("mcptoolhandler.CallTool: could not get mcp server: %w", err)
@@ -359,6 +362,7 @@ func (h *mcpToolHandler) CallTool(ctx context.Context, serverID uuid.UUID, toolN
 	params := toolsCallParams{
 		Name:      toolName,
 		Arguments: args,
+		Meta:      meta,
 	}
 
 	result, err := h.doJSONRPCRequest(ctx, m, "tools/call", params)

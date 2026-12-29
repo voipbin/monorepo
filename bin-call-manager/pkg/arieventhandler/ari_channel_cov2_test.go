@@ -92,7 +92,7 @@ func Test_EventHandlerChannelDtmfReceived_cov2(t *testing.T) {
 				mockChannel.EXPECT().Get(gomock.Any(), "ch-1").Return(nil, tt.getErr)
 			} else {
 				mockChannel.EXPECT().Get(gomock.Any(), "ch-1").Return(cn, nil)
-				mockCall.EXPECT().ARIChannelDtmfReceived(gomock.Any(), cn, "5", 100).Return(tt.dtmfErr)
+				mockCall.EXPECT().ARIChannelDtmfReceived(gomock.Any(), cn, "5", 100, gomock.Any()).Return(tt.dtmfErr)
 			}
 
 			err := h.EventHandlerChannelDtmfReceived(context.Background(), e)

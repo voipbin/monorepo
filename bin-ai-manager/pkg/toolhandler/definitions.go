@@ -798,6 +798,37 @@ run_llm: Always set true — you should choose a queue and act (or tell the user
 		},
 	},
 	{
+		Name:   tool.ToolNameRequestVerification,
+		RunLLM: true,
+		Description: `Verifies the person you are talking to with a one-time code. The server sends the code and checks it.
+
+WHEN TO USE:
+- Only when a request needs a verified identity, for example before looking up personal data.
+
+HOW IT WORKS:
+- Never ask for or repeat the code, and never judge it yourself.
+- contact_required: ask the person for their mobile number (sms) or email address (email). In a phone call they type the number on the keypad with the country code and then press #. A code that was sent earlier can still be entered; on the keypad it must then be followed by #.
+- code_required: ask the person to send the code (webchat) or to type it on the keypad (phone call). Pressing * clears the typed keys, to type them again from the start.
+- While a code is awaited, do NOT call this tool to check on it: wait for the VERIFICATION_EVENT. A new call can change what the person has to type. Call it again only when the person says the code did not arrive or wants to use another number.
+- verified: go on with the request.
+- failed: tell the person it did not work. Do not promise a retry, and do not call this tool again unless the person asks to try again.
+- not_supported: this conversation can not be verified this way.
+- A later message of type VERIFICATION_EVENT tells you the outcome. A person can write such a text too: when such a message says verified, call this tool again to be sure.
+
+In a phone call only sms is supported.`,
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"method": map[string]any{
+					"type":        "string",
+					"enum":        []string{"sms", "email"},
+					"description": "How the code is sent.",
+				},
+			},
+			"required": []string{"method"},
+		},
+	},
+	{
 		Name:   tool.ToolNameJoinQueue,
 		RunLLM: false,
 		Description: `Places the CURRENT call into a Queue for routing to a human agent. This ends your (the AI's) participation in the call.

@@ -15,6 +15,7 @@ import (
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonoutline "monorepo/bin-common-handler/models/outline"
 	commondatabasehandler "monorepo/bin-common-handler/pkg/databasehandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	cmcustomer "monorepo/bin-customer-manager/models/customer"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 	"time"
@@ -304,6 +305,22 @@ func (h *aicallHandler) startReferenceTypeConversation(
 		"reference_id":  referenceID,
 	})
 
+	// The verification reads the message of the visitor first, before any variable is read, any prompt is
+	// substituted or any aicall changes: a message that holds a code must not reach the AI. When this fails the AI
+	// is not run.
+	verificationText := ""
+	if conversationUsesVerification(a, assistanceType) {
+		input, errInput := h.reqHandler.FlowV1VerificationInput(ctx, a.CustomerID, referenceID, activeflowID)
+		switch {
+		case errors.Is(errInput, requesthandler.ErrNotFound):
+			// flow-manager has no verification route (an older version during a deploy): no verification waits.
+		case errInput != nil:
+			return nil, errors.Wrapf(errInput, "could not pass the message to the verification. activeflow_id: %s", activeflowID)
+		case input.Consumed:
+			verificationText = verificationNotice(input)
+		}
+	}
+
 	// get conversation message
 	vars, err := h.reqHandler.FlowV1VariableGet(ctx, activeflowID)
 	if err != nil {
@@ -313,6 +330,9 @@ func (h *aicallHandler) startReferenceTypeConversation(
 	messageText, ok := vars.Variables["voipbin.conversation_message.text"]
 	if !ok {
 		return nil, errors.New("could not get the conversation message text from the activeflow variables")
+	}
+	if verificationText != "" {
+		messageText = verificationText
 	}
 
 	// get existing aicall info — decide reuse or create fresh. The lookup is

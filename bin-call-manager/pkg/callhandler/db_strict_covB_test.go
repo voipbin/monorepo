@@ -184,7 +184,7 @@ func Test_digitsReceived_digitsReceiveVariable_covB(t *testing.T) {
 		variableCallDigits: fmt.Sprintf("${%s}%s", variableCallDigits, "5"),
 	}).Return(fmt.Errorf("err"))
 
-	if err := h.digitsReceived(ctx, cn, "5", 100); err != nil {
+	if err := h.digitsReceived(ctx, cn, "5", 100, nil); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }

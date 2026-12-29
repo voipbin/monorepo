@@ -104,6 +104,7 @@ func (h *listenHandler) processV1McpServersPost(ctx context.Context, m *sock.Req
 		req.AuthType,
 		req.APIKeyHeader,
 		req.Secret,
+		req.RequireVerifiedVisitor,
 	)
 	if err != nil {
 		log.Errorf("Could not create mcp server. err: %v", err)
@@ -202,6 +203,7 @@ func (h *listenHandler) processV1McpServersIDPut(ctx context.Context, m *sock.Re
 		req.AuthType,
 		req.APIKeyHeader,
 		req.Secret,
+		req.RequireVerifiedVisitor,
 	)
 	if err != nil {
 		log.Errorf("Could not update mcp server. err: %v", err)

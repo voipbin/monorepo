@@ -85,6 +85,16 @@ Webchat SMS verification actions. The design, limits and the key layout are in `
 - `variableCreate` puts `verify.state` (and `verify.expire_at`, `verify.phone_number`) into the variables of every new activeflow that has a conversation reference. Injected or inherited `verify.*` keys are removed first.
 - The sent text is the `message` option (`smsCodeBuildBody`): `${verify.code}` is replaced by the code, without it the code is added to the end, an empty message sends the code only. The placeholder is kept through the general variable substitution by `substituteActionOption` (`db.go` calls it) and is replaced inside the handler only, so the code is never in the option, the variables, the stored activeflow or the webhook. The text is limited to 300 UTF-16 code units (`message_too_long`). The code and the full phone number are never logged by these handlers and the phone number never is in a redis key. See `docs/plans/VOIP-1809-sms-code-issue-message-template-design.md`.
 
+### Verification started by an AI
+
+`pkg/activeflowhandler/verification_ai.go`. A call or a webchat conversation is verified with the stores, limits, send and attempt functions of the actions; the design is `bin-ai-manager/docs/plans/2026-12-29-voip-1876-ai-verification-design.md`.
+
+- One input of a call is handled at a time (`verify:aiwait:<type>:<id>`, expires by itself). A pressed key does not renew the session, and the third typed number that cannot be used ends it. A verification request is never answered with 404.
+- The session (`verify:ai:<type>:<id>`, 15 minutes) holds the method, the phase (`contact`, `code`, `done`) and the masked target. Pressed keys are kept in `verify:aidigits:<type>:<id>`, scored by the ARI event time, and a complete input is claimed by one lua script.
+- The daily limit of the sends of a call is per customer; the SMS is sent redacted.
+- Keys that begin with `verify.` are written by flow-manager only: the variable RPC refuses them, `variable_set` skips them and the initial variables drop them.
+- Nothing of this path logs a message, a key, a code or a full phone number or email address.
+
 ### poppy_authorization_request
 
 Option `scope` (space separated names, variables substituted). It writes `voipbin.poppy.authorization_granted` first (true only when the message of the activeflow is signed in with every named scope) and, when false and the reference is a conversation, asks conversation-manager to record an `authorization` event. The flow goes on also when no event can be recorded; only a failed variable write stops it. flow-manager masks the values of `voipbin.poppy.phone_number`, `voipbin.poppy.email` and `voipbin.poppy.history` in the variable maps it logs (`pkg/logredact`).

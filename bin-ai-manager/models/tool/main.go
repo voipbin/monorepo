@@ -24,6 +24,10 @@ const (
 	ToolNameListQueues        ToolName = "list_queues"
 	ToolNameJoinQueue         ToolName = "join_queue"
 
+	// ToolNameRequestVerification starts the verification of the person the AI talks to (VOIP-1876, docs/plans/
+	// 2026-12-29-voip-1876-ai-verification-design.md). It is in OptInToolNames.
+	ToolNameRequestVerification ToolName = "request_verification"
+
 	// Insight AI tool set (VOIP-1234).
 	ToolNameGetContactInteractions ToolName = "get_contact_interactions"
 	ToolNameGetConversationContent ToolName = "get_conversation_content"
@@ -81,6 +85,12 @@ var AllToolNames = []ToolName{
 	ToolNameCaseCreate,
 	ToolNameListQueues,
 	ToolNameJoinQueue,
+}
+
+// OptInToolNames lists the tools of a normal AI that "all" does not include: an AI has one only when its tool list
+// names it. request_verification sends paid messages.
+var OptInToolNames = []ToolName{
+	ToolNameRequestVerification,
 }
 
 // AllInsightToolNames defines the tool set available to ai.TypeInsight AIs.

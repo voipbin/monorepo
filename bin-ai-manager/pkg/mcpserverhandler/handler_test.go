@@ -109,7 +109,7 @@ func Test_Update_SecretPointerSemantics(t *testing.T) {
 			}, nil).Times(2)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, mcpserver.EventTypeUpdated, gomock.Any())
 
-			_, err := h.Update(context.Background(), id, strPtr("name"), strPtr("detail"), strPtr("https://mcp.example.com/"), statusPtr(mcpserver.StatusActive), authTypePtr(mcpserver.AuthTypeNone), strPtr(""), tt.secret)
+			_, err := h.Update(context.Background(), id, strPtr("name"), strPtr("detail"), strPtr("https://mcp.example.com/"), statusPtr(mcpserver.StatusActive), authTypePtr(mcpserver.AuthTypeNone), strPtr(""), tt.secret, nil)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}
@@ -194,7 +194,7 @@ func Test_Create_SecretEncryption(t *testing.T) {
 			)
 			mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, mcpserver.EventTypeCreated, gomock.Any())
 
-			_, err := h.Create(context.Background(), customerID, "name", "detail", "https://mcp.example.com/", mcpserver.StatusActive, mcpserver.AuthTypeNone, "", tt.secret)
+			_, err := h.Create(context.Background(), customerID, "name", "detail", "https://mcp.example.com/", mcpserver.StatusActive, mcpserver.AuthTypeNone, "", tt.secret, false)
 			if err != nil {
 				t.Fatalf("unexpected error: %v", err)
 			}

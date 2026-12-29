@@ -60,7 +60,7 @@ func Test_PostMcpservers(t *testing.T) {
 			expectedAuthType:     ammcpserver.AuthTypeBearer,
 			expectedAPIKeyHeader: "",
 			expectedSecret:       "test-secret",
-			expectedRes:          `{"id":"dbceb866-4506-4e86-9851-a82d4d3ced88","customer_id":"00000000-0000-0000-0000-000000000000","auth_type":"","has_secret":false,"tm_create":null,"tm_update":null,"tm_delete":null}`,
+			expectedRes:          `{"id":"dbceb866-4506-4e86-9851-a82d4d3ced88","customer_id":"00000000-0000-0000-0000-000000000000","auth_type":"","has_secret":false,"require_verified_visitor":false,"tm_create":null,"tm_update":null,"tm_delete":null}`,
 		},
 	}
 
@@ -93,6 +93,7 @@ func Test_PostMcpservers(t *testing.T) {
 				tt.expectedAuthType,
 				tt.expectedAPIKeyHeader,
 				tt.expectedSecret,
+				gomock.Any(),
 			).Return(tt.responseMcpServer, nil)
 
 			r.ServeHTTP(w, req)
@@ -224,6 +225,7 @@ func Test_PutMcpserversId_SecretOmitted(t *testing.T) {
 		(*ammcpserver.AuthType)(nil),
 		(*string)(nil),
 		(*string)(nil),
+		gomock.Any(),
 	).Return(&ammcpserver.WebhookMessage{Identity: commonidentity.Identity{ID: id}}, nil)
 
 	r.ServeHTTP(w, req)
@@ -276,6 +278,7 @@ func Test_PutMcpserversId_SecretExplicitClear(t *testing.T) {
 		(*ammcpserver.AuthType)(nil),
 		(*string)(nil),
 		&emptySecret,
+		gomock.Any(),
 	).Return(&ammcpserver.WebhookMessage{Identity: commonidentity.Identity{ID: id}}, nil)
 
 	r.ServeHTTP(w, req)
@@ -335,6 +338,7 @@ func Test_PutMcpserversId_StatusOnlyRebuildsEnumPointer(t *testing.T) {
 		(*ammcpserver.AuthType)(nil),
 		(*string)(nil),
 		(*string)(nil),
+		gomock.Any(),
 	).Return(&ammcpserver.WebhookMessage{Identity: commonidentity.Identity{ID: id}}, nil)
 
 	r.ServeHTTP(w, req)

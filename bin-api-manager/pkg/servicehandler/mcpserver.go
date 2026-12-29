@@ -33,6 +33,7 @@ func (h *serviceHandler) McpServerCreate(
 	authType ammcpserver.AuthType,
 	apiKeyHeader string,
 	secret string,
+	requireVerifiedVisitor bool,
 ) (*ammcpserver.WebhookMessage, error) {
 	if a.IsDirect() {
 		return nil, serviceerrors.ErrDirectAccessNotSupported
@@ -42,7 +43,7 @@ func (h *serviceHandler) McpServerCreate(
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
-	tmp, err := h.reqHandler.AIV1McpServerCreate(ctx, a.CustomerID, name, detail, url, authType, apiKeyHeader, secret)
+	tmp, err := h.reqHandler.AIV1McpServerCreate(ctx, a.CustomerID, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not create mcp server")
 	}
@@ -145,6 +146,7 @@ func (h *serviceHandler) McpServerUpdate(
 	authType *ammcpserver.AuthType,
 	apiKeyHeader *string,
 	secret *string,
+	requireVerifiedVisitor *bool,
 ) (*ammcpserver.WebhookMessage, error) {
 	if a.IsDirect() {
 		return nil, serviceerrors.ErrDirectAccessNotSupported
@@ -159,7 +161,7 @@ func (h *serviceHandler) McpServerUpdate(
 		return nil, serviceerrors.ErrPermissionDenied
 	}
 
-	res, err := h.reqHandler.AIV1McpServerUpdate(ctx, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	res, err := h.reqHandler.AIV1McpServerUpdate(ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	if err != nil {
 		return nil, errors.Wrapf(err, "could not update mcp server")
 	}

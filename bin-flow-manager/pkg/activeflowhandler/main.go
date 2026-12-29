@@ -4,6 +4,7 @@ package activeflowhandler
 
 import (
 	"context"
+	"time"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -16,6 +17,7 @@ import (
 
 	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
+	"monorepo/bin-flow-manager/models/verification"
 	"monorepo/bin-flow-manager/pkg/actionhandler"
 	"monorepo/bin-flow-manager/pkg/dbhandler"
 	"monorepo/bin-flow-manager/pkg/stackmaphandler"
@@ -104,6 +106,11 @@ type ActiveflowHandler interface {
 	ExecuteNextAction(ctx context.Context, callID uuid.UUID, caID uuid.UUID) (*action.Action, error)
 
 	EventCustomerDeleted(ctx context.Context, cu *cmcustomer.Customer) error
+
+	VerificationAIStart(ctx context.Context, customerID uuid.UUID, referenceType verification.ReferenceType, referenceID uuid.UUID, activeflowID uuid.UUID, method verification.Method) (*verification.AIResult, error)
+	VerificationAIInput(ctx context.Context, customerID uuid.UUID, conversationID uuid.UUID, activeflowID uuid.UUID) (*verification.AIResult, error)
+	VerificationAIDigit(ctx context.Context, customerID uuid.UUID, callID uuid.UUID, digit string, pressed time.Time) (*verification.AIResult, error)
+	VerificationAIGet(ctx context.Context, customerID uuid.UUID, referenceType verification.ReferenceType, referenceID uuid.UUID) (*verification.AIStatusResult, error)
 }
 
 // NewActiveflowHandler returns new ActiveflowHandler

@@ -100,7 +100,7 @@ func Test_digitsReceivedNotActionDTMFReceived(t *testing.T) {
 			mockNotify.EXPECT().PublishEvent(ctx, dtmf.EventTypeDTMFReceived, tt.expectDTMF)
 			mockReq.EXPECT().FlowV1VariableSetVariable(ctx, tt.responseCall.ActiveflowID, tt.expectVariables).Return(nil)
 
-			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration); err != nil {
+			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration, nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -197,7 +197,7 @@ func Test_DTMFReceived_action_digits_receive_continue(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableGet(ctx, tt.responseCall.ActiveflowID).Return(tt.responseVar, nil)
 			mockReq.EXPECT().FlowV1VariableSetVariable(ctx, tt.responseCall.ActiveflowID, tt.expectVariables).Return(nil)
 
-			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration); err != nil {
+			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration, nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -387,7 +387,7 @@ func Test_Test_DTMFReceived_action_digits_receive_stop(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), tt.responseCall.ActiveflowID).Return(tt.responseVariable, nil)
 			mockReq.EXPECT().CallV1CallActionNext(gomock.Any(), tt.responseCall.ID, false)
 
-			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration); err != nil {
+			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration, nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -479,7 +479,7 @@ func Test_DTMFReceived_action_talk_digits_handle_next(t *testing.T) {
 			mockReq.EXPECT().FlowV1VariableSetVariable(gomock.Any(), tt.responseCall.ActiveflowID, tt.expectVariables).Return(nil)
 			mockReq.EXPECT().CallV1CallActionNext(gomock.Any(), tt.responseCall.ID, true)
 
-			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration); err != nil {
+			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration, nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -570,7 +570,7 @@ func Test_DTMFReceived_action_talk_digits_handle_none(t *testing.T) {
 
 			mockReq.EXPECT().FlowV1VariableSetVariable(gomock.Any(), tt.responseCall.ActiveflowID, tt.expectVariables).Return(nil)
 
-			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration); err != nil {
+			if err := h.digitsReceived(ctx, tt.channel, tt.digit, tt.duration, nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

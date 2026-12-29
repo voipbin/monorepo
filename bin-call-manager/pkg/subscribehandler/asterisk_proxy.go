@@ -1,6 +1,7 @@
 package subscribehandler
 
 import (
+	"bytes"
 	"context"
 	"time"
 
@@ -15,7 +16,7 @@ import (
 func (h *subscribeHandler) processEventAsteriskProxy(ctx context.Context, m *sock.Event) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":    "processEventAsteriskProxy",
-		"message": m,
+		"message": eventForLog(m),
 	})
 
 	// parse
@@ -63,4 +64,14 @@ func (h *subscribeHandler) processEventAsteriskProxy(ctx context.Context, m *soc
 	promARIProcessSeconds.WithLabelValues(event.AsteriskID, string(event.Type)).Observe(elapsed.Seconds())
 
 	return nil
+}
+
+// eventForLog returns the event for a log field. The data of an ARI event of a pressed key holds the key and is left
+// out.
+func eventForLog(m *sock.Event) *sock.Event {
+	if m == nil || !bytes.Contains(m.Data, []byte(ari.EventTypeChannelDtmfReceived)) {
+		return m
+	}
+
+	return &sock.Event{Type: m.Type, Publisher: m.Publisher, DataType: m.DataType}
 }

@@ -538,6 +538,7 @@ const (
 	AIManagerToolNameJoinQueue              AIManagerToolName = "join_queue"
 	AIManagerToolNameListQueues             AIManagerToolName = "list_queues"
 	AIManagerToolNameNotifyAgent            AIManagerToolName = "notify_agent"
+	AIManagerToolNameRequestVerification    AIManagerToolName = "request_verification"
 	AIManagerToolNameSearchKnowledge        AIManagerToolName = "search_knowledge"
 	AIManagerToolNameSendEmail              AIManagerToolName = "send_email"
 	AIManagerToolNameSendMessage            AIManagerToolName = "send_message"
@@ -593,6 +594,8 @@ func (e AIManagerToolName) Valid() bool {
 	case AIManagerToolNameListQueues:
 		return true
 	case AIManagerToolNameNotifyAgent:
+		return true
+	case AIManagerToolNameRequestVerification:
 		return true
 	case AIManagerToolNameSearchKnowledge:
 		return true
@@ -5193,6 +5196,9 @@ type AIManagerMcpServer struct {
 	// OauthVendor Which OAuth vendor this server is connected to. Only set when auth_type is "oauth"; it is cleared along with the stored tokens when a server is moved out of "oauth".
 	OauthVendor *AIManagerMcpServerOauthVendor `json:"oauth_vendor,omitempty"`
 
+	// RequireVerifiedVisitor Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`.
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
+
 	// Status disabled servers are excluded from tool list resolution and tool calls.
 	Status *AIManagerMcpServerStatus `json:"status,omitempty"`
 
@@ -5419,7 +5425,7 @@ type AIManagerTeamTransition struct {
 	NextMemberId string `json:"next_member_id"`
 }
 
-// AIManagerToolName Name of an AI tool function. Use `all` to enable every available tool.
+// AIManagerToolName Name of an AI tool function. Use `all` to enable every available tool. `request_verification` is not included in `all`; name it to enable it.
 type AIManagerToolName string
 
 // AIManagerVADConfig Voice Activity Detection configuration. Omitted fields use Pipecat defaults (confidence=0.7, start_secs=0.2, stop_secs=0.2, min_volume=0.6).
@@ -11528,6 +11534,9 @@ type PostMcpserversJSONBody struct {
 	// Name Name of the MCP server.
 	Name string `json:"name"`
 
+	// RequireVerifiedVisitor Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`.
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
+
 	// Secret Bearer token or API key value. Stored encrypted at rest; never returned in responses.
 	Secret *string `json:"secret,omitempty"`
 
@@ -11581,6 +11590,9 @@ type PutMcpserversIdJSONBody struct {
 
 	// Name Omit to leave the current name unchanged.
 	Name *string `json:"name,omitempty"`
+
+	// RequireVerifiedVisitor Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`. Omit to leave the current value unchanged.
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
 
 	// Secret Omit this field to leave the existing secret unchanged. Send an empty string to clear it.
 	Secret *string `json:"secret,omitempty"`

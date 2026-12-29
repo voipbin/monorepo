@@ -4,9 +4,12 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	fmaction "monorepo/bin-flow-manager/models/action"
+	fmverification "monorepo/bin-flow-manager/models/verification"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -14,15 +17,16 @@ import (
 
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/channel"
+	"monorepo/bin-call-manager/models/confbridge"
 	"monorepo/bin-call-manager/models/dtmf"
 )
 
 // digitsReceived handles DTMF Received event
-func (h *callHandler) digitsReceived(ctx context.Context, cn *channel.Channel, digit string, duration int) error {
+// The pressed key is never logged: it can be a part of a verification code or of a phone number.
+func (h *callHandler) digitsReceived(ctx context.Context, cn *channel.Channel, digit string, duration int, pressed *time.Time) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":     "digitsReceived",
 		"channel":  cn,
-		"digits":   digit,
 		"duration": duration,
 	})
 
@@ -38,7 +42,13 @@ func (h *callHandler) digitsReceived(ctx context.Context, cn *channel.Channel, d
 			"call_id": c.ID,
 		},
 	)
-	h.digitNotifyDTMFEvent(ctx, c, digit, duration)
+
+	verificationResult := h.digitVerification(ctx, c, digit, pressed)
+	h.digitNotifyDTMFEvent(ctx, c, digit, duration, verificationResult)
+	if verificationResult != nil {
+		// the key belongs to the verification of the caller: it is not written to the variables and no action uses it.
+		return nil
+	}
 
 	switch c.Action.Type {
 	case fmaction.TypeDigitsReceive:
@@ -189,14 +199,14 @@ func (h *callHandler) checkDigitsCondition(ctx context.Context, variableID uuid.
 	digits := vars.Variables[variableCallDigits]
 	if option.Length > 0 && len(digits) >= option.Length {
 		// matched length
-		log.Debugf("Length matched. digits: %s, len: %d", digits, option.Length)
+		log.Debugf("Length matched. len: %d", option.Length)
 		return true, nil
 	}
 
 	l := len(digits)
 	for i := 0; i < l; i++ {
 		if strings.Contains(option.Key, string(digits[i])) {
-			log.Debugf("Key matched. digits: %s, key: %s", digits, option.Key)
+			log.Debugf("Key matched. key: %s", option.Key)
 			return true, nil
 		}
 	}
@@ -204,7 +214,49 @@ func (h *callHandler) checkDigitsCondition(ctx context.Context, variableID uuid.
 	return false, nil
 }
 
-func (h *callHandler) digitNotifyDTMFEvent(ctx context.Context, c *call.Call, digits string, duration int) {
+// digitVerification passes a key of an AI talk to the verification of the caller. It returns nil when the key is a
+// normal key. When it can not be known whether a verification waits for the key, the key is consumed without an
+// outcome, so that a code does not reach the variables or the AI.
+func (h *callHandler) digitVerification(ctx context.Context, c *call.Call, digit string, pressed *time.Time) *fmverification.AIResult {
+	log := logrus.WithFields(logrus.Fields{"func": "digitVerification", "call_id": c.ID})
+
+	// an AI talk runs as the join of a confbridge of the AI.
+	if c.Action.Type != fmaction.TypeConfbridgeJoin {
+		return nil
+	}
+	unknown := &fmverification.AIResult{Consumed: true}
+
+	var option fmaction.OptionConfbridgeJoin
+	if errParse := fmaction.ParseOption(c.Action.Option, &option); errParse != nil {
+		log.Errorf("Could not parse the option. err: %v", errParse)
+		return unknown
+	}
+	cb, err := h.confbridgeHandler.Get(ctx, option.ConfbridgeID)
+	if err != nil {
+		log.Errorf("Could not get the confbridge. err: %v", err)
+		return unknown
+	}
+	if cb.ReferenceType != confbridge.ReferenceTypeAI {
+		return nil
+	}
+
+	res, err := h.reqHandler.FlowV1VerificationDigit(ctx, c.CustomerID, c.ID, digit, pressed)
+	if errors.Is(err, requesthandler.ErrNotFound) {
+		// flow-manager has no verification route (an older version during a deploy): no verification waits.
+		return nil
+	}
+	if err != nil {
+		log.Errorf("Could not pass the key to the verification. err: %v", err)
+		return unknown
+	}
+	if !res.Consumed {
+		return nil
+	}
+
+	return res
+}
+
+func (h *callHandler) digitNotifyDTMFEvent(ctx context.Context, c *call.Call, digits string, duration int, verificationResult *fmverification.AIResult) {
 	id := h.utilHandler.UUIDCreate()
 	e := &dtmf.DTMF{
 		Identity: commonidentity.Identity{
@@ -215,6 +267,8 @@ func (h *callHandler) digitNotifyDTMFEvent(ctx context.Context, c *call.Call, di
 		CallID:   c.ID,
 		Digit:    digits,
 		Duration: duration,
+
+		Verification: verificationResult,
 
 		TMCreate: h.utilHandler.TimeNow(),
 	}

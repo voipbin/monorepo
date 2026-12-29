@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"monorepo/bin-common-handler/models/sock"
+	"monorepo/bin-flow-manager/models/verification"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -14,6 +15,7 @@ import (
 
 	"monorepo/bin-flow-manager/pkg/listenhandler/models/request"
 	"monorepo/bin-flow-manager/pkg/listenhandler/models/response"
+	"monorepo/bin-flow-manager/pkg/variablehandler"
 )
 
 // v1VariablesIDGet handles /v1/variables/{id} GET request
@@ -73,6 +75,13 @@ func (h *listenHandler) v1VariablesIDVariablesPost(ctx context.Context, m *sock.
 	if err := json.Unmarshal(m.Data, &req); err != nil {
 		log.Errorf("Could not marshal the data. err: %v", err)
 		return nil, err
+	}
+
+	// the verification variables are written by flow-manager only; no request can set them.
+	for k := range req.Variables {
+		if verification.IsReservedKey(k) {
+			return nil, errors.Wrap(variablehandler.ErrReservedVariableKey, "the key belongs to the verification")
+		}
 	}
 
 	if err := h.variableHandler.SetVariable(ctx, variableID, req.Variables); err != nil {

@@ -33,6 +33,7 @@ type McpServerHandler interface {
 		authType mcpserver.AuthType,
 		apiKeyHeader string,
 		secret string,
+		requireVerifiedVisitor bool,
 	) (*mcpserver.McpServer, error)
 	Get(ctx context.Context, id uuid.UUID) (*mcpserver.McpServer, error)
 	List(ctx context.Context, size uint64, token string, filters map[mcpserver.Field]any) ([]*mcpserver.McpServer, error)
@@ -46,6 +47,7 @@ type McpServerHandler interface {
 		authType *mcpserver.AuthType,
 		apiKeyHeader *string,
 		secret *string,
+		requireVerifiedVisitor *bool,
 	) (*mcpserver.McpServer, error)
 	Delete(ctx context.Context, id uuid.UUID) (*mcpserver.McpServer, error)
 }

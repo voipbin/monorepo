@@ -55,7 +55,7 @@ func Test_ARIChannelDtmfReceived_covB(t *testing.T) {
 	t.Run("non pjsip is ignored", func(t *testing.T) {
 		h, _ := newCovBHandler(t)
 		cn := &channel.Channel{ID: "ch-1", Tech: channel.TechSIP}
-		if err := h.ARIChannelDtmfReceived(context.Background(), cn, "1", 100); err != nil {
+		if err := h.ARIChannelDtmfReceived(context.Background(), cn, "1", 100, nil); err != nil {
 			t.Errorf("unexpected err: %v", err)
 		}
 	})
@@ -65,7 +65,7 @@ func Test_ARIChannelDtmfReceived_covB(t *testing.T) {
 		ctx := context.Background()
 		cn := &channel.Channel{ID: "ch-1", Tech: channel.TechPJSIP}
 		m.db.EXPECT().CallGetByChannelID(ctx, cn.ID).Return(nil, fmt.Errorf("err"))
-		if err := h.ARIChannelDtmfReceived(ctx, cn, "1", 100); err != nil {
+		if err := h.ARIChannelDtmfReceived(ctx, cn, "1", 100, nil); err != nil {
 			t.Errorf("unexpected err: %v", err)
 		}
 	})

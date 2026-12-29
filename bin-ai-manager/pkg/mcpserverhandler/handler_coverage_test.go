@@ -44,7 +44,7 @@ func Test_Create_validationErrors(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 			h := newTestHandlerWithCrypto(t, mockDB, mockNotify)
 
-			res, err := h.Create(context.Background(), customerID, "n", "d", tt.url, tt.status, tt.authType, "", "")
+			res, err := h.Create(context.Background(), customerID, "n", "d", tt.url, tt.status, tt.authType, "", "", false)
 			if res != nil {
 				t.Errorf("expected nil result, got %v", res)
 			}
@@ -77,7 +77,7 @@ func Test_Create_defaultsStatusToActive(t *testing.T) {
 	})
 	mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), customerID, mcpserver.EventTypeCreated, gomock.Any())
 
-	res, err := h.Create(context.Background(), customerID, "name1", "detail1", "https://mcp.example.com/", "", mcpserver.AuthTypeAPIKey, "X-Key", "")
+	res, err := h.Create(context.Background(), customerID, "name1", "detail1", "https://mcp.example.com/", "", mcpserver.AuthTypeAPIKey, "X-Key", "", false)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -134,7 +134,7 @@ func Test_Create_dependencyErrors(t *testing.T) {
 				mockDB.EXPECT().McpServerGet(gomock.Any(), newID).Return(nil, tt.getErr)
 			}
 
-			res, err := h.Create(context.Background(), customerID, "n", "d", "https://mcp.example.com/", mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", tt.secret)
+			res, err := h.Create(context.Background(), customerID, "n", "d", "https://mcp.example.com/", mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", tt.secret, false)
 			if res != nil {
 				t.Errorf("expected nil result, got %v", res)
 			}
@@ -269,7 +269,7 @@ func Test_Update_getLiveErrors(t *testing.T) {
 			h := newTestHandlerWithCrypto(t, mockDB, notifyhandler.NewMockNotifyHandler(mc))
 			mockDB.EXPECT().McpServerGet(gomock.Any(), id).Return(nil, tt.dbErr)
 
-			res, err := h.Update(context.Background(), id, strPtr("x"), nil, nil, nil, nil, nil, nil)
+			res, err := h.Update(context.Background(), id, strPtr("x"), nil, nil, nil, nil, nil, nil, nil)
 			if res != nil {
 				t.Errorf("expected nil result, got %v", res)
 			}
@@ -310,7 +310,7 @@ func Test_Update_validationErrors(t *testing.T) {
 			h := newTestHandlerWithCrypto(t, mockDB, notifyhandler.NewMockNotifyHandler(mc))
 			mockDB.EXPECT().McpServerGet(gomock.Any(), id).Return(&mcpserver.McpServer{Identity: identityFor(id, customerID), URL: "https://mcp.example.com/"}, nil)
 
-			res, err := h.Update(context.Background(), id, nil, nil, tt.url, tt.status, tt.authType, nil, nil)
+			res, err := h.Update(context.Background(), id, nil, nil, tt.url, tt.status, tt.authType, nil, nil, nil)
 			if res != nil {
 				t.Errorf("expected nil result, got %v", res)
 			}
@@ -362,7 +362,7 @@ func Test_Update_dependencyErrors(t *testing.T) {
 				mockDB.EXPECT().McpServerGet(gomock.Any(), id).Return(nil, tt.getErr)
 			}
 
-			res, err := h.Update(context.Background(), id, strPtr("renamed"), nil, nil, nil, nil, nil, tt.secret)
+			res, err := h.Update(context.Background(), id, strPtr("renamed"), nil, nil, nil, nil, nil, tt.secret, nil)
 			if res != nil {
 				t.Errorf("expected nil result, got %v", res)
 			}
@@ -385,7 +385,7 @@ func Test_Update_emptyPutReturnsCurrentRow(t *testing.T) {
 	// gate read plus the read that returns the current state; no update, no event
 	mockDB.EXPECT().McpServerGet(gomock.Any(), id).Return(live, nil).Times(2)
 
-	res, err := h.Update(context.Background(), id, nil, nil, nil, nil, nil, nil, nil)
+	res, err := h.Update(context.Background(), id, nil, nil, nil, nil, nil, nil, nil, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}

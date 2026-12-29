@@ -78,7 +78,7 @@ func Test_Update_DeletedServerIsNotMutable(t *testing.T) {
 				Return(deletedServer(id, customerID), nil)
 
 			_, err := h.Update(context.Background(), id,
-				tt.fieldName, nil, tt.fieldURL, nil, nil, nil, nil)
+				tt.fieldName, nil, tt.fieldURL, nil, nil, nil, nil, nil)
 			if err == nil {
 				t.Fatalf("expected an error for a soft-deleted server, got nil")
 			}
@@ -252,7 +252,7 @@ func Test_Update_OAuthAuthTypeTransition(t *testing.T) {
 			}
 
 			res, err := h.Update(context.Background(), id,
-				nil, nil, nil, nil, tt.requestAuthType, nil, nil)
+				nil, nil, nil, nil, tt.requestAuthType, nil, nil, nil)
 
 			if !tt.wantRefused {
 				if err != nil {
@@ -362,7 +362,7 @@ func Test_Update_OAuthURLIsImmutable(t *testing.T) {
 			}
 
 			res, err := h.Update(context.Background(), id,
-				tt.requestName, nil, tt.requestURL, nil, nil, nil, nil)
+				tt.requestName, nil, tt.requestURL, nil, nil, nil, nil, nil)
 
 			if !tt.wantRefused {
 				if err != nil {
@@ -397,7 +397,7 @@ func Test_Create_OAuthAuthTypeIsNotDirectlySettable(t *testing.T) {
 	// No McpServerCreate is expected: the refusal precedes every write.
 	_, err := h.Create(context.Background(), customerID,
 		"name", "detail", "https://mcp.example.com/mcp",
-		mcpserver.StatusActive, mcpserver.AuthTypeOAuth, "", "")
+		mcpserver.StatusActive, mcpserver.AuthTypeOAuth, "", "", false)
 	if err == nil {
 		t.Fatalf("expected auth_type \"oauth\" to be refused on create")
 	}

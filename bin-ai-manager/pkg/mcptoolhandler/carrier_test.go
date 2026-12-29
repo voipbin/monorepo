@@ -201,7 +201,7 @@ func Test_CallTool_carrier(t *testing.T) {
 	f := &fakeCarriers{text: `{"ok":true}`}
 	h, networkUsed := carrierHandler(t, mockDB, carrierTable(), f)
 
-	text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", `{"tracking_number":"X"}`)
+	text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", `{"tracking_number":"X"}`, nil)
 	if err != nil || isError || text != `{"ok":true}` {
 		t.Fatalf("got %q %v %v", text, isError, err)
 	}
@@ -241,7 +241,7 @@ func Test_CallTool_carrierResultsPassThrough(t *testing.T) {
 			mockDB.EXPECT().McpServerGet(gomock.Any(), m.ID).Return(m, nil)
 
 			h, _ := carrierHandler(t, mockDB, carrierTable(), tt.f)
-			text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}")
+			text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}", nil)
 			if text != tt.expect || isError != tt.isError || !errors.Is(err, tt.err) {
 				t.Errorf("got %q %v %v", text, isError, err)
 			}
@@ -274,7 +274,7 @@ func Test_CallTool_carrierIsUnavailable(t *testing.T) {
 			h, networkUsed := carrierHandler(t, mockDB, tt.table, f)
 
 			logs := logtest.New(t)
-			text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}")
+			text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}", nil)
 			if err != nil || !isError || text != mcpserver.IntegrationUnavailableText {
 				t.Fatalf("got %q %v %v", text, isError, err)
 			}
@@ -294,7 +294,7 @@ func Test_CallTool_carrierWithoutAHandlerIsUnavailable(t *testing.T) {
 	mockDB.EXPECT().McpServerGet(gomock.Any(), m.ID).Return(m, nil)
 
 	h, networkUsed := carrierHandler(t, mockDB, carrierTable(), nil)
-	text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}")
+	text, isError, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}", nil)
 	if err != nil || !isError || text != mcpserver.IntegrationUnavailableText || networkUsed.Load() != 0 {
 		t.Errorf("got %q %v %v (network %d)", text, isError, err, networkUsed.Load())
 	}
@@ -332,7 +332,7 @@ func Test_CallTool_carrierSecretClosure(t *testing.T) {
 			h, _ := carrierHandler(t, mockDB, carrierTable(), f)
 			logs := logtest.New(t)
 
-			_, _, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}")
+			_, _, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}", nil)
 			secret, present, serr := f.read()
 			if tt.expectErr {
 				if err == nil || serr == nil {
@@ -364,7 +364,7 @@ func Test_CallTool_carrierDeletedServerIsRefused(t *testing.T) {
 
 	f := &fakeCarriers{text: "x"}
 	h, _ := carrierHandler(t, mockDB, carrierTable(), f)
-	if _, _, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}"); err == nil || f.calls.Load() != 0 {
+	if _, _, err := h.CallTool(context.Background(), m.ID, "track_fake", "{}", nil); err == nil || f.calls.Load() != 0 {
 		t.Errorf("a deleted server must be refused before the adapter, err = %v", err)
 	}
 }

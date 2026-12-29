@@ -3418,6 +3418,11 @@
                   "secret": {
                     "type": "string",
                     "description": "Omit this field to leave the existing secret unchanged. Send an empty string to clear it."
+                  },
+                  "require_verified_visitor": {
+                    "type": "boolean",
+                    "description": "Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`. Omit to leave the current value unchanged.",
+                    "example": true
                   }
                 }
               }
@@ -3773,6 +3778,12 @@
                     "type": "string",
                     "description": "Bearer token or API key value. Stored encrypted at rest; never returned in responses.",
                     "example": "sk-live-...redacted..."
+                  },
+                  "require_verified_visitor": {
+                    "type": "boolean",
+                    "default": false,
+                    "description": "Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`.",
+                    "example": false
                   }
                 },
                 "required": [
@@ -31044,6 +31055,11 @@
             "description": "Whether a bearer token / API key / OAuth access token is configured. The secret/token value itself is never returned.",
             "example": true
           },
+          "require_verified_visitor": {
+            "type": "boolean",
+            "description": "Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`.",
+            "example": false
+          },
           "tm_create": {
             "type": "string",
             "format": "date-time",
@@ -32086,7 +32102,7 @@
       },
       "AIManagerToolName": {
         "type": "string",
-        "description": "Name of an AI tool function. Use `all` to enable every available tool.",
+        "description": "Name of an AI tool function. Use `all` to enable every available tool. `request_verification` is not included in `all`; name it to enable it.",
         "example": "connect_call",
         "enum": [
           "all",
@@ -32117,7 +32133,8 @@
           "join_queue",
           "draft_message",
           "draft_email",
-          "draft_call"
+          "draft_call",
+          "request_verification"
         ],
         "x-enum-varnames": [
           "AIManagerToolNameAll",
@@ -32148,7 +32165,8 @@
           "AIManagerToolNameJoinQueue",
           "AIManagerToolNameDraftMessage",
           "AIManagerToolNameDraftEmail",
-          "AIManagerToolNameDraftCall"
+          "AIManagerToolNameDraftCall",
+          "AIManagerToolNameRequestVerification"
         ]
       },
       "AIManagerMessageDraftDecision": {

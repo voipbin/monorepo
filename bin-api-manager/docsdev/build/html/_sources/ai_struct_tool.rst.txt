@@ -38,7 +38,7 @@ Available Tools
 .. note:: **AI Implementation Hint**
 
    The ``tool_names`` field accepts an enum of valid tool names defined in the OpenAPI spec (``AIManagerToolName``).
-   Use ``["all"]`` to enable every tool, or specify individual names: ``["connect_call", "search_knowledge", "stop_service"]``.
+   Use ``["all"]`` to enable every tool, or specify individual names: ``["connect_call", "search_knowledge", "stop_service"]``. ``request_verification`` is not included in ``all``: name it, for example ``["all", "request_verification"]``.
 
 ========================= ================================================= ===============
 Tool Name                 Description                                       run_llm Default
@@ -60,6 +60,7 @@ describe_action           Look up a flow action's option schema              ``t
 case_create               Create a CRM case for the current contact          ``true``
 list_queues               List the customer's configured Queues              ``true``
 join_queue                Place the current call into a Queue                ``false``
+request_verification      Verify the caller or webchat visitor by a code     ``true``
 ========================= ================================================= ===============
 
 .. note:: **AI Implementation Hint**
@@ -378,7 +379,7 @@ Saves key-value data to the flow context for later use by downstream actions.
 
 .. note:: **AI Implementation Hint**
 
-   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with ``voipbin.poppy.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
+   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with ``voipbin.poppy.`` or ``verify.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
 
 **When to use:**
 
@@ -930,6 +931,51 @@ Places the current call into a Queue for routing to a human agent. This ends the
         },
         "required": ["queue_id"]
     }
+
+.. _ai-struct-tool-request_verification:
+
+request_verification
+--------------------
+
+Verifies the person the AI is talking to (a caller or a webchat visitor) with a one-time code, when a request needs a verified identity. The platform sends the code, reads what the person sends or types, and decides the result. The AI never gets the code and cannot set the result. The tool is for ``type=normal`` AIs only and must be named in ``tool_names``; ``all`` does not include it.
+
+.. warning:: **Cost**
+
+   Every code that is sent is an SMS or an email that is charged to your account.
+
+======================= =============================================================================
+Channel                 Supported
+======================= =============================================================================
+Phone call              ``sms`` only. The code is typed on the keypad.
+Webchat conversation    ``sms`` or ``email``. The visitor writes the code in the chat.
+Other conversations     Not supported.
+======================= =============================================================================
+
+**Phone call.** The code is sent to the number of the other party (the caller of an incoming call, the callee of an outgoing one). When that party has no phone number that can get an SMS, or says the code did not arrive, the caller types a mobile number on the keypad, with the country code, and then presses ``#``. ``*`` clears what was typed, to type it again from the start. After three numbers that cannot get an SMS the verification fails, and later keys go to the AI as usual. Pressing keys does not make a waiting verification last longer; it starts again when a code is sent, or when a request of the AI changes what the caller has to type. The keys of a waiting verification are not sent to the AI and are not written to the call digit variables. A verification of a call lasts for that call only.
+
+**Webchat.** The visitor writes the phone number or email address in the chat, then the code. A message with the number or the code is replaced for the AI by the outcome and the rest of the text, so a question that came with the code is still answered. Other messages reach the AI as usual and do not use up an attempt. A verification of a conversation lasts 24 hours.
+
+**Limits.** A code has 6 digits and 3 attempts. One call or conversation gets at most 5 codes of each method, one number at most 3 in 10 minutes and 10 in 24 hours, and calls of one account at most 300 codes per day (webchat keeps its daily limit per widget). Calling again does not reset these limits.
+
+**Parameters:**
+
+.. code::
+
+    {
+        "type": "object",
+        "properties": {
+            "method": {
+                "type": "string",
+                "enum": ["sms", "email"],
+                "description": "How the code is sent."
+            }
+        },
+        "required": ["method"]
+    }
+
+**Result.** The ``status`` is ``contact_required`` (the number or address is needed), ``code_required`` (the code is expected), ``verified``, ``failed`` (with a ``reason``) or ``not_supported``. ``target`` is masked.
+
+To allow an MCP server only for verified people, set :ref:`require_verified_visitor <mcpserver-struct-mcpserver-verified-visitor>` on the server.
 
 .. _ai-struct-tool-insight:
 

@@ -112,7 +112,7 @@ func Test_carrierWiring_openUrlsListTheToolOfTheCarrier(t *testing.T) {
 				if entry.Carrier == "ups" {
 					number = "1Z999AA10123456784"
 				}
-				text, isError, err := tool.CallTool(context.Background(), id, def.Name, `{"tracking_number":"`+number+`"}`)
+				text, isError, err := tool.CallTool(context.Background(), id, def.Name, `{"tracking_number":"`+number+`"}`, nil)
 				if err != nil || !isError || text != carriertrackhandler.Message(carriertrackhandler.CodeCredentialNotConfigured, entry.Carrier, entry.Credential) {
 					t.Errorf("got %q %v %v", text, isError, err)
 				}
@@ -154,7 +154,7 @@ func Test_carrierWiring_closedUrlsReachNothing(t *testing.T) {
 				names = append(names, "track_"+entry.Carrier)
 			}
 			for _, name := range names {
-				text, isError, err := tool.CallTool(context.Background(), id, name, `{"tracking_number":"ABCD12345678"}`)
+				text, isError, err := tool.CallTool(context.Background(), id, name, `{"tracking_number":"ABCD12345678"}`, nil)
 				if err != nil || !isError || text != mcpserver.IntegrationUnavailableText {
 					t.Errorf("%s: got %q %v %v", name, text, isError, err)
 				}
@@ -179,7 +179,7 @@ func Test_carrierWiring_anotherCarrierToolNameIsRefused(t *testing.T) {
 			}
 			t.Run(entry.Carrier+" record, "+other.Carrier+" tool", func(t *testing.T) {
 				tool, id := wiringTool(t, table, carriers, "https://carrier.invalid"+path)
-				text, isError, err := tool.CallTool(context.Background(), id, "track_"+other.Carrier, `{"tracking_number":"ABCD12345678"}`)
+				text, isError, err := tool.CallTool(context.Background(), id, "track_"+other.Carrier, `{"tracking_number":"ABCD12345678"}`, nil)
 				if want := carriertrackhandler.Message(carriertrackhandler.CodeToolUnknown, entry.Carrier, entry.Credential); err != nil || !isError || text != want {
 					t.Errorf("another tool name must end with %q, got %q %v %v", want, text, isError, err)
 				}
@@ -220,7 +220,7 @@ func Test_carrierWiring_aCarrierWithoutItsLineIsClosed(t *testing.T) {
 			if tools, err := tool.ListTools(context.Background(), id); err == nil || len(tools) != 0 {
 				t.Errorf("no tool may be listed, got %+v %v", tools, err)
 			}
-			text, isError, err := tool.CallTool(context.Background(), id, "track_"+entry.Carrier, `{"tracking_number":"ABCD12345678"}`)
+			text, isError, err := tool.CallTool(context.Background(), id, "track_"+entry.Carrier, `{"tracking_number":"ABCD12345678"}`, nil)
 			if err != nil || !isError || text != mcpserver.IntegrationUnavailableText {
 				t.Errorf("got %q %v %v", text, isError, err)
 			}
@@ -269,7 +269,7 @@ func Test_carrierWiring_aCarrierIsClosedByRemovingItsLine(t *testing.T) {
 	if tools, err := tool.ListTools(context.Background(), id); err == nil || len(tools) != 0 {
 		t.Errorf("no tool may be listed, got %+v %v", tools, err)
 	}
-	text, isError, err := tool.CallTool(context.Background(), id, "track_dhl", `{"tracking_number":"ABCD12345678"}`)
+	text, isError, err := tool.CallTool(context.Background(), id, "track_dhl", `{"tracking_number":"ABCD12345678"}`, nil)
 	if err != nil || !isError || text != mcpserver.IntegrationUnavailableText {
 		t.Errorf("got %q %v %v", text, isError, err)
 	}
@@ -305,7 +305,7 @@ func Test_carrierWiring_everyOtherReservedUrlIsClosed(t *testing.T) {
 				t.Errorf("no tool may be listed, got %+v %v", tools, err)
 			}
 			for _, name := range []string{"track_dhl", "track_fedex", "track_ups"} {
-				text, isError, err := tool.CallTool(context.Background(), id, name, `{"tracking_number":"ABCD12345678"}`)
+				text, isError, err := tool.CallTool(context.Background(), id, name, `{"tracking_number":"ABCD12345678"}`, nil)
 				if err != nil || !isError || text != mcpserver.IntegrationUnavailableText {
 					t.Errorf("%s: got %q %v %v", name, text, isError, err)
 				}

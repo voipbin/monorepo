@@ -10,6 +10,7 @@ create table ai_mcp_servers(
 
   auth_type         varchar(16),
   api_key_header    varchar(255),
+  require_verified_visitor boolean not null default 0,
   secret_ciphertext blob,
   secret_nonce      binary(12),
   key_version       smallint,

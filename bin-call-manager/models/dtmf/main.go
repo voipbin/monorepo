@@ -4,6 +4,7 @@ import (
 	"time"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
+	fmverification "monorepo/bin-flow-manager/models/verification"
 
 	"github.com/gofrs/uuid"
 )
@@ -14,6 +15,10 @@ type DTMF struct {
 	CallID   uuid.UUID `json:"call_id,omitempty"`
 	Digit    string    `json:"digit,omitempty"`
 	Duration int       `json:"duration,omitempty"` // in milliseconds
+
+	// Verification is set when the key was pressed for a verification of the caller. A consumed key belongs to the
+	// verification: a subscriber must not use it.
+	Verification *fmverification.AIResult `json:"verification,omitempty"`
 
 	TMCreate *time.Time `json:"tm_create,omitempty"`
 }

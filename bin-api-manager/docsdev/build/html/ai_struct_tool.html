@@ -700,7 +700,7 @@
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
 <p>The <code class="docutils literal notranslate"><span class="pre">tool_names</span></code> field accepts an enum of valid tool names defined in the OpenAPI spec (<code class="docutils literal notranslate"><span class="pre">AIManagerToolName</span></code>).
-Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> to enable every tool, or specify individual names: <code class="docutils literal notranslate"><span class="pre">[&quot;connect_call&quot;,</span> <span class="pre">&quot;search_knowledge&quot;,</span> <span class="pre">&quot;stop_service&quot;]</span></code>.</p>
+Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> to enable every tool, or specify individual names: <code class="docutils literal notranslate"><span class="pre">[&quot;connect_call&quot;,</span> <span class="pre">&quot;search_knowledge&quot;,</span> <span class="pre">&quot;stop_service&quot;]</span></code>. <code class="docutils literal notranslate"><span class="pre">request_verification</span></code> is not included in <code class="docutils literal notranslate"><span class="pre">all</span></code>: name it, for example <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;,</span> <span class="pre">&quot;request_verification&quot;]</span></code>.</p>
 </div>
 <div class="table-wrapper docutils container">
 <table class="docutils align-default">
@@ -778,6 +778,10 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <tr class="row-even"><td><p>join_queue</p></td>
 <td><p>Place the current call into a Queue</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">false</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>request_verification</p></td>
+<td><p>Verify the caller or webchat visitor by a code</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">true</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -1061,7 +1065,7 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Variables set via <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> are accessible in subsequent flow actions using the <code class="docutils literal notranslate"><span class="pre">${variable_name}</span></code> syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.</p>
+<p>Variables set via <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> are accessible in subsequent flow actions using the <code class="docutils literal notranslate"><span class="pre">${variable_name}</span></code> syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> or <code class="docutils literal notranslate"><span class="pre">verify.</span></code> are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.</p>
 </div>
 <p><strong>When to use:</strong></p>
 <ul class="simple">
@@ -1558,6 +1562,54 @@ Use <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot
 <span class="p">}</span>
 </pre></div>
 </div>
+</section>
+<section id="request-verification">
+<span id="ai-struct-tool-request-verification"></span><h2>request_verification<a class="headerlink" href="#request-verification" title="Link to this heading">¶</a></h2>
+<p>Verifies the person the AI is talking to (a caller or a webchat visitor) with a one-time code, when a request needs a verified identity. The platform sends the code, reads what the person sends or types, and decides the result. The AI never gets the code and cannot set the result. The tool is for <code class="docutils literal notranslate"><span class="pre">type=normal</span></code> AIs only and must be named in <code class="docutils literal notranslate"><span class="pre">tool_names</span></code>; <code class="docutils literal notranslate"><span class="pre">all</span></code> does not include it.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Cost</strong></p>
+<p>Every code that is sent is an SMS or an email that is charged to your account.</p>
+</div>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Channel</p></th>
+<th class="head"><p>Supported</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Phone call</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sms</span></code> only. The code is typed on the keypad.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Webchat conversation</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">sms</span></code> or <code class="docutils literal notranslate"><span class="pre">email</span></code>. The visitor writes the code in the chat.</p></td>
+</tr>
+<tr class="row-even"><td><p>Other conversations</p></td>
+<td><p>Not supported.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p><strong>Phone call.</strong> The code is sent to the number of the other party (the caller of an incoming call, the callee of an outgoing one). When that party has no phone number that can get an SMS, or says the code did not arrive, the caller types a mobile number on the keypad, with the country code, and then presses <code class="docutils literal notranslate"><span class="pre">#</span></code>. <code class="docutils literal notranslate"><span class="pre">*</span></code> clears what was typed, to type it again from the start. After three numbers that cannot get an SMS the verification fails, and later keys go to the AI as usual. Pressing keys does not make a waiting verification last longer; it starts again when a code is sent, or when a request of the AI changes what the caller has to type. The keys of a waiting verification are not sent to the AI and are not written to the call digit variables. A verification of a call lasts for that call only.</p>
+<p><strong>Webchat.</strong> The visitor writes the phone number or email address in the chat, then the code. A message with the number or the code is replaced for the AI by the outcome and the rest of the text, so a question that came with the code is still answered. Other messages reach the AI as usual and do not use up an attempt. A verification of a conversation lasts 24 hours.</p>
+<p><strong>Limits.</strong> A code has 6 digits and 3 attempts. One call or conversation gets at most 5 codes of each method, one number at most 3 in 10 minutes and 10 in 24 hours, and calls of one account at most 300 codes per day (webchat keeps its daily limit per widget). Calling again does not reset these limits.</p>
+<p><strong>Parameters:</strong></p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;object&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;properties&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;method&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;string&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;enum&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;sms&quot;</span><span class="p">,</span> <span class="s2">&quot;email&quot;</span><span class="p">],</span>
+            <span class="s2">&quot;description&quot;</span><span class="p">:</span> <span class="s2">&quot;How the code is sent.&quot;</span>
+        <span class="p">}</span>
+    <span class="p">},</span>
+    <span class="s2">&quot;required&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;method&quot;</span><span class="p">]</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p><strong>Result.</strong> The <code class="docutils literal notranslate"><span class="pre">status</span></code> is <code class="docutils literal notranslate"><span class="pre">contact_required</span></code> (the number or address is needed), <code class="docutils literal notranslate"><span class="pre">code_required</span></code> (the code is expected), <code class="docutils literal notranslate"><span class="pre">verified</span></code>, <code class="docutils literal notranslate"><span class="pre">failed</span></code> (with a <code class="docutils literal notranslate"><span class="pre">reason</span></code>) or <code class="docutils literal notranslate"><span class="pre">not_supported</span></code>. <code class="docutils literal notranslate"><span class="pre">target</span></code> is masked.</p>
+<p>To allow an MCP server only for verified people, set <a class="reference internal" href="ai_struct_mcpserver.html#mcpserver-struct-mcpserver-verified-visitor"><span class="std std-ref">require_verified_visitor</span></a> on the server.</p>
 </section>
 <section id="insight-tools">
 <span id="ai-struct-tool-insight"></span><h2>Insight Tools<a class="headerlink" href="#insight-tools" title="Link to this heading">¶</a></h2>
@@ -2439,6 +2491,7 @@ may override it on an individual tool call. It determines whether the LLM contin
 <li><a class="reference internal" href="#case-create">case_create</a></li>
 <li><a class="reference internal" href="#list-queues">list_queues</a></li>
 <li><a class="reference internal" href="#join-queue">join_queue</a></li>
+<li><a class="reference internal" href="#request-verification">request_verification</a></li>
 <li><a class="reference internal" href="#insight-tools">Insight Tools</a><ul>
 <li><a class="reference internal" href="#get-contact-interactions">get_contact_interactions</a></li>
 <li><a class="reference internal" href="#get-conversation-content">get_conversation_content</a></li>

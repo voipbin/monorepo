@@ -69,6 +69,7 @@ import (
 	activeflow "monorepo/bin-flow-manager/models/activeflow"
 	flow "monorepo/bin-flow-manager/models/flow"
 	variable "monorepo/bin-flow-manager/models/variable"
+	verification "monorepo/bin-flow-manager/models/verification"
 	hook "monorepo/bin-hook-manager/models/hook"
 	interpret "monorepo/bin-interpret-manager/models/interpret"
 	utterance "monorepo/bin-interpret-manager/models/utterance"
@@ -741,18 +742,18 @@ func (mr *MockRequestHandlerMockRecorder) AIV1McpOAuthStart(ctx, customerID, ven
 }
 
 // AIV1McpServerCreate mocks base method.
-func (m *MockRequestHandler) AIV1McpServerCreate(ctx context.Context, customerID uuid.UUID, name, detail, url string, authType mcpserver.AuthType, apiKeyHeader, secret string) (*mcpserver.McpServer, error) {
+func (m *MockRequestHandler) AIV1McpServerCreate(ctx context.Context, customerID uuid.UUID, name, detail, url string, authType mcpserver.AuthType, apiKeyHeader, secret string, requireVerifiedVisitor bool) (*mcpserver.McpServer, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AIV1McpServerCreate", ctx, customerID, name, detail, url, authType, apiKeyHeader, secret)
+	ret := m.ctrl.Call(m, "AIV1McpServerCreate", ctx, customerID, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	ret0, _ := ret[0].(*mcpserver.McpServer)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AIV1McpServerCreate indicates an expected call of AIV1McpServerCreate.
-func (mr *MockRequestHandlerMockRecorder) AIV1McpServerCreate(ctx, customerID, name, detail, url, authType, apiKeyHeader, secret any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) AIV1McpServerCreate(ctx, customerID, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1McpServerCreate", reflect.TypeOf((*MockRequestHandler)(nil).AIV1McpServerCreate), ctx, customerID, name, detail, url, authType, apiKeyHeader, secret)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1McpServerCreate", reflect.TypeOf((*MockRequestHandler)(nil).AIV1McpServerCreate), ctx, customerID, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 }
 
 // AIV1McpServerDelete mocks base method.
@@ -801,18 +802,18 @@ func (mr *MockRequestHandlerMockRecorder) AIV1McpServerList(ctx, pageToken, page
 }
 
 // AIV1McpServerUpdate mocks base method.
-func (m *MockRequestHandler) AIV1McpServerUpdate(ctx context.Context, id uuid.UUID, name, detail, url *string, status *mcpserver.Status, authType *mcpserver.AuthType, apiKeyHeader, secret *string) (*mcpserver.McpServer, error) {
+func (m *MockRequestHandler) AIV1McpServerUpdate(ctx context.Context, id uuid.UUID, name, detail, url *string, status *mcpserver.Status, authType *mcpserver.AuthType, apiKeyHeader, secret *string, requireVerifiedVisitor *bool) (*mcpserver.McpServer, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AIV1McpServerUpdate", ctx, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	ret := m.ctrl.Call(m, "AIV1McpServerUpdate", ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	ret0, _ := ret[0].(*mcpserver.McpServer)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // AIV1McpServerUpdate indicates an expected call of AIV1McpServerUpdate.
-func (mr *MockRequestHandlerMockRecorder) AIV1McpServerUpdate(ctx, id, name, detail, url, status, authType, apiKeyHeader, secret any) *gomock.Call {
+func (mr *MockRequestHandlerMockRecorder) AIV1McpServerUpdate(ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1McpServerUpdate", reflect.TypeOf((*MockRequestHandler)(nil).AIV1McpServerUpdate), ctx, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AIV1McpServerUpdate", reflect.TypeOf((*MockRequestHandler)(nil).AIV1McpServerUpdate), ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 }
 
 // AIV1MessageDelete mocks base method.
@@ -5720,6 +5721,66 @@ func (m *MockRequestHandler) FlowV1VariableSubstitute(ctx context.Context, varia
 func (mr *MockRequestHandlerMockRecorder) FlowV1VariableSubstitute(ctx, variableID, dataString any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VariableSubstitute", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VariableSubstitute), ctx, variableID, dataString)
+}
+
+// FlowV1VerificationDigit mocks base method.
+func (m *MockRequestHandler) FlowV1VerificationDigit(ctx context.Context, customerID, callID uuid.UUID, digit string, pressed *time.Time) (*verification.AIResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1VerificationDigit", ctx, customerID, callID, digit, pressed)
+	ret0, _ := ret[0].(*verification.AIResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowV1VerificationDigit indicates an expected call of FlowV1VerificationDigit.
+func (mr *MockRequestHandlerMockRecorder) FlowV1VerificationDigit(ctx, customerID, callID, digit, pressed any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VerificationDigit", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VerificationDigit), ctx, customerID, callID, digit, pressed)
+}
+
+// FlowV1VerificationInput mocks base method.
+func (m *MockRequestHandler) FlowV1VerificationInput(ctx context.Context, customerID, conversationID, activeflowID uuid.UUID) (*verification.AIResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1VerificationInput", ctx, customerID, conversationID, activeflowID)
+	ret0, _ := ret[0].(*verification.AIResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowV1VerificationInput indicates an expected call of FlowV1VerificationInput.
+func (mr *MockRequestHandlerMockRecorder) FlowV1VerificationInput(ctx, customerID, conversationID, activeflowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VerificationInput", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VerificationInput), ctx, customerID, conversationID, activeflowID)
+}
+
+// FlowV1VerificationStart mocks base method.
+func (m *MockRequestHandler) FlowV1VerificationStart(ctx context.Context, customerID uuid.UUID, referenceType verification.ReferenceType, referenceID, activeflowID uuid.UUID, method verification.Method) (*verification.AIResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1VerificationStart", ctx, customerID, referenceType, referenceID, activeflowID, method)
+	ret0, _ := ret[0].(*verification.AIResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowV1VerificationStart indicates an expected call of FlowV1VerificationStart.
+func (mr *MockRequestHandlerMockRecorder) FlowV1VerificationStart(ctx, customerID, referenceType, referenceID, activeflowID, method any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VerificationStart", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VerificationStart), ctx, customerID, referenceType, referenceID, activeflowID, method)
+}
+
+// FlowV1VerificationStatusGet mocks base method.
+func (m *MockRequestHandler) FlowV1VerificationStatusGet(ctx context.Context, customerID uuid.UUID, referenceType verification.ReferenceType, referenceID uuid.UUID) (*verification.AIStatusResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1VerificationStatusGet", ctx, customerID, referenceType, referenceID)
+	ret0, _ := ret[0].(*verification.AIStatusResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowV1VerificationStatusGet indicates an expected call of FlowV1VerificationStatusGet.
+func (mr *MockRequestHandlerMockRecorder) FlowV1VerificationStatusGet(ctx, customerID, referenceType, referenceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1VerificationStatusGet", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1VerificationStatusGet), ctx, customerID, referenceType, referenceID)
 }
 
 // InterpretV1InterpretCreate mocks base method.

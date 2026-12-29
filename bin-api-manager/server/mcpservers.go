@@ -103,7 +103,12 @@ func (h *server) PostMcpservers(c *gin.Context) {
 		secret = *req.Secret
 	}
 
-	res, err := h.serviceHandler.McpServerCreate(c.Request.Context(), a, req.Name, detail, req.Url, authType, apiKeyHeader, secret)
+	requireVerifiedVisitor := false
+	if req.RequireVerifiedVisitor != nil {
+		requireVerifiedVisitor = *req.RequireVerifiedVisitor
+	}
+
+	res, err := h.serviceHandler.McpServerCreate(c.Request.Context(), a, req.Name, detail, req.Url, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	if err != nil {
 		log.Errorf("Could not create a MCP server. err: %v", err)
 		abortWithServiceError(c, err)
@@ -188,7 +193,7 @@ func (h *server) PutMcpserversId(c *gin.Context, id openapi_types.UUID) {
 		authTypePtr = &v
 	}
 
-	res, err := h.serviceHandler.McpServerUpdate(c.Request.Context(), a, target, req.Name, req.Detail, req.Url, statusPtr, authTypePtr, req.ApiKeyHeader, req.Secret)
+	res, err := h.serviceHandler.McpServerUpdate(c.Request.Context(), a, target, req.Name, req.Detail, req.Url, statusPtr, authTypePtr, req.ApiKeyHeader, req.Secret, req.RequireVerifiedVisitor)
 	if err != nil {
 		log.Errorf("Could not update the MCP server. err: %v", err)
 		abortWithServiceError(c, err)

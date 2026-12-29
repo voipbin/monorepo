@@ -370,6 +370,7 @@ type ServiceHandler interface {
 		authType ammcpserver.AuthType,
 		apiKeyHeader string,
 		secret string,
+		requireVerifiedVisitor bool,
 	) (*ammcpserver.WebhookMessage, error)
 	McpServerGetsByCustomerID(ctx context.Context, a *auth.AuthIdentity, size uint64, token string) ([]*ammcpserver.WebhookMessage, error)
 	McpServerGet(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID) (*ammcpserver.WebhookMessage, error)
@@ -384,6 +385,7 @@ type ServiceHandler interface {
 		authType *ammcpserver.AuthType,
 		apiKeyHeader *string,
 		secret *string,
+		requireVerifiedVisitor *bool,
 	) (*ammcpserver.WebhookMessage, error)
 	McpServerDelete(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID) (*ammcpserver.WebhookMessage, error)
 

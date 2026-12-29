@@ -215,7 +215,7 @@ func (h *subscribeHandler) Run() error {
 func (h *subscribeHandler) processEventRun(m *sock.Event) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":  "processEventRun",
-		"event": m,
+		"event": eventForLog(m),
 	})
 
 	if errProcess := h.processEvent(m); errProcess != nil {
@@ -229,7 +229,7 @@ func (h *subscribeHandler) processEventRun(m *sock.Event) error {
 func (h *subscribeHandler) processEvent(m *sock.Event) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":  "processEvent",
-		"event": m,
+		"event": eventForLog(m),
 	})
 	ctx := context.Background()
 

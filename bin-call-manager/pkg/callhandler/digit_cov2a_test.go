@@ -107,7 +107,7 @@ func Test_digitsReceived_cov2a(t *testing.T) {
 			m.notify.EXPECT().PublishEvent(ctx, dtmf.EventTypeDTMFReceived, gomock.Any())
 			tt.setup(m, c)
 
-			err := h.digitsReceived(ctx, cn, "5", 100)
+			err := h.digitsReceived(ctx, cn, "5", 100, nil)
 			cov2aCheckErr(t, err, tt.wantErr)
 		})
 	}

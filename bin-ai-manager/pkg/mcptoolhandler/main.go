@@ -57,7 +57,7 @@ type McpToolHandler interface {
 	// the result and whether the remote server reported it as an error
 	// (toolsCallResult.IsError, B24) -- a caller must not treat an isError
 	// result as success just because err is nil.
-	CallTool(ctx context.Context, serverID uuid.UUID, toolName string, argumentsJSON string) (string, bool, error)
+	CallTool(ctx context.Context, serverID uuid.UUID, toolName string, argumentsJSON string, meta map[string]any) (string, bool, error)
 }
 
 type mcpToolHandler struct {

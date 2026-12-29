@@ -65,6 +65,11 @@ post:
               type: string
               description: "Bearer token or API key value. Stored encrypted at rest; never returned in responses."
               example: "sk-live-...redacted..."
+            require_verified_visitor:
+              type: boolean
+              default: false
+              description: "Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`."
+              example: false
           required:
             - name
             - url

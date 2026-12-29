@@ -37,6 +37,7 @@ import (
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/flow"
 	"monorepo/bin-flow-manager/models/stack"
+	"monorepo/bin-flow-manager/models/verification"
 	"monorepo/bin-flow-manager/pkg/variablehandler"
 )
 
@@ -998,6 +999,12 @@ func (h *activeflowHandler) actionHandleVariableSet(ctx context.Context, af *act
 	if errUnmarshal := json.Unmarshal(tmpOption, &opt); errUnmarshal != nil {
 		log.Errorf("Could not unmarshal the option. err: %v", errUnmarshal)
 		return fmt.Errorf("could not unmarshal the option. err: %w", errUnmarshal)
+	}
+
+	if verification.IsReservedKey(opt.Key) {
+		// only the verification writes these keys. The action is skipped and the flow goes on.
+		log.Warnf("Skipped the variable_set action of a verification variable.")
+		return nil
 	}
 
 	variables := map[string]string{

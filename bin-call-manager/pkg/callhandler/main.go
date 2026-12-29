@@ -53,7 +53,7 @@ type CallHandler interface {
 	SetConnectHandler(connectHandler connecthandler.ConnectHandler)
 
 	ARIChannelDestroyed(ctx context.Context, cn *channel.Channel) error
-	ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int) error
+	ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int, pressed *time.Time) error
 	ARIChannelLeftBridge(ctx context.Context, cn *channel.Channel, br *bridge.Bridge) error
 	ARIChannelStateChange(ctx context.Context, cn *channel.Channel) error
 	ARIPlaybackFinished(ctx context.Context, cn *channel.Channel, e *ari.PlaybackFinished) error

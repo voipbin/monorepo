@@ -65,6 +65,7 @@ func (r *requestHandler) AIV1McpServerCreate(
 	authType ammcpserver.AuthType,
 	apiKeyHeader string,
 	secret string,
+	requireVerifiedVisitor bool,
 ) (*ammcpserver.McpServer, error) {
 	uri := "/v1/mcp_servers"
 
@@ -76,6 +77,8 @@ func (r *requestHandler) AIV1McpServerCreate(
 		AuthType:     authType,
 		APIKeyHeader: apiKeyHeader,
 		Secret:       secret,
+
+		RequireVerifiedVisitor: requireVerifiedVisitor,
 	}
 
 	m, err := json.Marshal(data)
@@ -116,6 +119,7 @@ func (r *requestHandler) AIV1McpServerUpdate(
 	authType *ammcpserver.AuthType,
 	apiKeyHeader *string,
 	secret *string,
+	requireVerifiedVisitor *bool,
 ) (*ammcpserver.McpServer, error) {
 	uri := fmt.Sprintf("/v1/mcp_servers/%s", id.String())
 
@@ -127,6 +131,8 @@ func (r *requestHandler) AIV1McpServerUpdate(
 		AuthType:     authType,
 		APIKeyHeader: apiKeyHeader,
 		Secret:       secret,
+
+		RequireVerifiedVisitor: requireVerifiedVisitor,
 	}
 
 	m, err := json.Marshal(data)

@@ -77,9 +77,9 @@ func Test_McpServerCreate(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockReq.EXPECT().AIV1McpServerCreate(ctx, tt.agent.CustomerID, tt.reqName, tt.reqDetail, tt.reqURL, tt.reqAuthType, tt.reqAPIHeader, tt.reqSecret).Return(tt.response, nil)
+			mockReq.EXPECT().AIV1McpServerCreate(ctx, tt.agent.CustomerID, tt.reqName, tt.reqDetail, tt.reqURL, tt.reqAuthType, tt.reqAPIHeader, tt.reqSecret, gomock.Any()).Return(tt.response, nil)
 
-			res, err := h.McpServerCreate(ctx, tt.agent, tt.reqName, tt.reqDetail, tt.reqURL, tt.reqAuthType, tt.reqAPIHeader, tt.reqSecret)
+			res, err := h.McpServerCreate(ctx, tt.agent, tt.reqName, tt.reqDetail, tt.reqURL, tt.reqAuthType, tt.reqAPIHeader, tt.reqSecret, false)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -258,9 +258,9 @@ func Test_McpServerUpdate(t *testing.T) {
 			ctx := context.Background()
 
 			mockReq.EXPECT().AIV1McpServerGet(ctx, tt.id).Return(tt.getResponse, nil)
-			mockReq.EXPECT().AIV1McpServerUpdate(ctx, tt.id, (*string)(nil), (*string)(nil), (*string)(nil), (*ammcpserver.Status)(nil), (*ammcpserver.AuthType)(nil), (*string)(nil), tt.secret).Return(tt.updateResponse, nil)
+			mockReq.EXPECT().AIV1McpServerUpdate(ctx, tt.id, (*string)(nil), (*string)(nil), (*string)(nil), (*ammcpserver.Status)(nil), (*ammcpserver.AuthType)(nil), (*string)(nil), tt.secret, gomock.Any()).Return(tt.updateResponse, nil)
 
-			res, err := h.McpServerUpdate(ctx, tt.agent, tt.id, nil, nil, nil, nil, nil, nil, tt.secret)
+			res, err := h.McpServerUpdate(ctx, tt.agent, tt.id, nil, nil, nil, nil, nil, nil, tt.secret, nil)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
@@ -307,7 +307,7 @@ func Test_McpServerUpdate_IDOR(t *testing.T) {
 	// should have short-circuited.
 
 	newName := "new name"
-	res, err := h.McpServerUpdate(ctx, agent, targetID, &newName, nil, nil, nil, nil, nil, nil)
+	res, err := h.McpServerUpdate(ctx, agent, targetID, &newName, nil, nil, nil, nil, nil, nil, nil)
 	if err == nil {
 		t.Errorf("Wrong match. expect: permission denied error, got: nil (res: %v)", res)
 	}
@@ -408,7 +408,7 @@ func Test_McpServerCreate_DirectAccessNotSupported(t *testing.T) {
 		CustomerID: uuid.FromStringOrNil("5f621078-8e5f-11ee-97b2-cfe7337b701c"),
 	})
 
-	res, err := h.McpServerCreate(ctx, agent, "name", "detail", "https://mcp.example.com/mcp", ammcpserver.AuthTypeNone, "", "")
+	res, err := h.McpServerCreate(ctx, agent, "name", "detail", "https://mcp.example.com/mcp", ammcpserver.AuthTypeNone, "", "", false)
 	if err != serviceerrors.ErrDirectAccessNotSupported {
 		t.Errorf("Wrong match. expect: %v, got: %v", serviceerrors.ErrDirectAccessNotSupported, err)
 	}

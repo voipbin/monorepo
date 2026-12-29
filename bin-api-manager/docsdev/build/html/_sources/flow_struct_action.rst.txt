@@ -1614,9 +1614,9 @@ Every message of a webchat visitor runs the flow of the widget again from its st
 
 The verified state lasts for 24 hours from the verification (it is not extended by later messages) and belongs to the webchat conversation: a new session of the visitor is a new conversation and starts as ``none``. A conversation that an agent took over does not run the flow.
 
-.. warning:: **Do not trust the variables alone**
+.. warning:: **The variables are a copy of the start of the run**
 
-   The ``verify.*`` variables are set by the platform when the activeflow is created, but any later ``variable_set`` action or AI tool can change variables of an activeflow, except the keys that begin with ``voipbin.poppy.``, which only the platform writes. For an action that must be allowed only to a verified visitor, run ``sms_code_verify`` right before it and branch on ``verify.result``. Do not use the verified phone number alone for high risk requests such as a payment or an account change: the check only proves that the visitor of this chat can read the SMS of that number.
+   The ``verify.*`` variables are set by the platform when the activeflow is created, and only the platform writes them: ``variable_set``, AI tools and the variables given at creation cannot change them. They do not change when the verification expires during the run. For an action that must be allowed only to a verified visitor, run ``sms_code_verify`` right before it and branch on ``verify.result``. Do not use the verified phone number alone for high risk requests such as a payment or an account change: the check only proves that the visitor of this chat can read the SMS of that number.
 
 .. _flow-struct-action-verification_check:
 
@@ -1995,7 +1995,7 @@ Parameters
         }
     }
 
-* ``key`` (String): Variable name to set. Use dot notation for namespacing (e.g., ``customer.language``). This variable can then be referenced in subsequent actions using ``${key}`` syntax. Keys that begin with ``voipbin.poppy.`` are reserved for the platform: the action is skipped for such a key and the flow goes on to the next action.
+* ``key`` (String): Variable name to set. Use dot notation for namespacing (e.g., ``customer.language``). This variable can then be referenced in subsequent actions using ``${key}`` syntax. Keys that begin with ``voipbin.poppy.`` or ``verify.`` are reserved for the platform: the action is skipped for such a key and the flow goes on to the next action.
 * ``value`` (String): Variable value to set. Supports ``${variable}`` substitution from existing variables.
 
 Example

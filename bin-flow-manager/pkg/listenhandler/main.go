@@ -54,6 +54,12 @@ var (
 	regUUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 	regAny  = ".*"
 
+	// verifications
+	regV1VerificationsStart  = regexp.MustCompile("/v1/verifications/start$")
+	regV1VerificationsInput  = regexp.MustCompile("/v1/verifications/input$")
+	regV1VerificationsDigit  = regexp.MustCompile("/v1/verifications/digit$")
+	regV1VerificationsStatus = regexp.MustCompile("/v1/verifications/status$")
+
 	// activeflows
 	regV1ActiveflowsGet               = regexp.MustCompile(`/v1/activeflows\?`)
 	regV1Activeflows                  = regexp.MustCompile("/v1/activeflows$")
@@ -316,6 +322,23 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1VariablesIDSubstitute.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		requestType = "/variables/<variable-id>/substitute"
 		response, err = h.v1VariablesIDSubstitutePost(ctx, m)
+
+	// verifications
+	case regV1VerificationsStart.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/verifications/start"
+		response, err = h.v1VerificationsStartPost(ctx, m)
+
+	case regV1VerificationsInput.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/verifications/input"
+		response, err = h.v1VerificationsInputPost(ctx, m)
+
+	case regV1VerificationsDigit.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/verifications/digit"
+		response, err = h.v1VerificationsDigitPost(ctx, m)
+
+	case regV1VerificationsStatus.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/verifications/status"
+		response, err = h.v1VerificationsStatusPost(ctx, m)
 
 	default:
 		// the body is not logged: it can hold the text of a visitor or an email address.

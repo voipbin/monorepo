@@ -72,7 +72,7 @@ func Test_Create_carrierURL(t *testing.T) {
 
 			h := newCarrierTestHandler(t, dbhandler.NewMockDBHandler(mc), notifyhandler.NewMockNotifyHandler(mc), tt.table)
 
-			res, err := h.Create(context.Background(), customerID, "n", "d", tt.url, mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", "id1:sec1")
+			res, err := h.Create(context.Background(), customerID, "n", "d", tt.url, mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", "id1:sec1", false)
 			if res != nil {
 				t.Errorf("expected nil result, got %v", res)
 			}
@@ -99,7 +99,7 @@ func Test_Create_otherInvalidHostsAreStillRegistered(t *testing.T) {
 	mockDB.EXPECT().McpServerGet(gomock.Any(), gomock.Any()).Return(&mcpserver.McpServer{}, nil)
 	mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), mcpserver.EventTypeCreated, gomock.Any())
 
-	if _, err := h.Create(context.Background(), uuid.Must(uuid.NewV4()), "n", "d", "https://example.invalid/x", mcpserver.StatusActive, mcpserver.AuthTypeNone, "", ""); err != nil {
+	if _, err := h.Create(context.Background(), uuid.Must(uuid.NewV4()), "n", "d", "https://example.invalid/x", mcpserver.StatusActive, mcpserver.AuthTypeNone, "", "", false); err != nil {
 		t.Fatalf("a .invalid host other than the reserved one must still register: %v", err)
 	}
 }
@@ -139,7 +139,7 @@ func Test_Create_carrierSecret(t *testing.T) {
 				mockNotify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), mcpserver.EventTypeCreated, gomock.Any())
 			}
 
-			_, err := h.Create(context.Background(), customerID, "n", "d", tt.url, mcpserver.StatusActive, tt.authType, "", tt.secret)
+			_, err := h.Create(context.Background(), customerID, "n", "d", tt.url, mcpserver.StatusActive, tt.authType, "", tt.secret, false)
 			if !tt.expectReject {
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
@@ -204,7 +204,7 @@ func Test_Update_carrierURLAndSecret(t *testing.T) {
 			}
 
 			name := str("renamed")
-			_, err := h.Update(context.Background(), id, name, nil, tt.url, nil, tt.authType, nil, tt.secret)
+			_, err := h.Update(context.Background(), id, name, nil, tt.url, nil, tt.authType, nil, tt.secret, nil)
 			if tt.expectReason == "" {
 				if err != nil {
 					t.Fatalf("unexpected error: %v", err)
@@ -343,7 +343,7 @@ func Test_productionTable_registration(t *testing.T) {
 			if wantCredential == mcpserver.CredentialClientIDSecret {
 				secret = "id1:sec1"
 			}
-			if _, err := h.Create(context.Background(), customerID, "n", "d", u, mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", secret); err != nil {
+			if _, err := h.Create(context.Background(), customerID, "n", "d", u, mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", secret, false); err != nil {
 				t.Fatalf("the url of an open carrier must register: %v", err)
 			}
 		})
@@ -362,7 +362,7 @@ func Test_productionTable_registration(t *testing.T) {
 
 			h := newCarrierTestHandler(t, dbhandler.NewMockDBHandler(mc), notifyhandler.NewMockNotifyHandler(mc), table)
 
-			_, err := h.Create(context.Background(), customerID, "n", "d", "https://carrier.invalid/dhl", mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", key)
+			_, err := h.Create(context.Background(), customerID, "n", "d", "https://carrier.invalid/dhl", mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", key, false)
 			ve := assertReasonAndMessage(t, err, "INVALID_MCP_SERVER_SECRET")
 			if strings.Contains(ve.Message, strings.TrimSpace(key)) {
 				t.Errorf("the message must not repeat the key")
@@ -376,7 +376,7 @@ func Test_productionTable_registration(t *testing.T) {
 
 		h := newCarrierTestHandler(t, dbhandler.NewMockDBHandler(mc), notifyhandler.NewMockNotifyHandler(mc), table)
 
-		_, err := h.Create(context.Background(), customerID, "n", "d", "https://carrier.invalid/dhl/", mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", "key")
+		_, err := h.Create(context.Background(), customerID, "n", "d", "https://carrier.invalid/dhl/", mcpserver.StatusActive, mcpserver.AuthTypeBearer, "", "key", false)
 		ve := assertReasonAndMessage(t, err, "INVALID_MCP_SERVER_URL")
 		if !strings.HasPrefix(ve.Message, "url must be one of: ") || !strings.Contains(ve.Message, "https://carrier.invalid/dhl") {
 			t.Errorf("message = %q", ve.Message)

@@ -586,7 +586,7 @@ func Test_toolHandleMcpCall(t *testing.T) {
 					Identity: commonidentityFor(serverID),
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any()).Return("3 tickets found", false, nil)
+				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any(), gomock.Any()).Return("3 tickets found", false, nil)
 			},
 			wantResult:      "success",
 			wantCallToolHit: true,
@@ -604,10 +604,29 @@ func Test_toolHandleMcpCall(t *testing.T) {
 					Identity: commonidentityFor(serverID),
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any()).Return("ok", false, nil)
+				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any(), gomock.Any()).Return("ok", false, nil)
 			},
 			wantResult:      "success",
 			wantCallToolHit: true,
+		},
+		{
+			name:     "fail closed: a gated server without a verification reference gets no request",
+			aicall:   gatedAIcall(baseAIcall(goValueToolMap)),
+			toolName: namespacedName,
+			setupMock: func(aiH *aihandler.MockAIHandler, srv *mcpserverhandler.MockMcpServerHandler, tl *mcptoolhandler.MockMcpToolHandler) {
+				aiH.EXPECT().Get(gomock.Any(), aiID).Return(&ai.AI{
+					Identity:     commonidentityFor(aiID),
+					McpServerIDs: []uuid.UUID{serverID},
+				}, nil)
+				srv.EXPECT().Get(gomock.Any(), serverID).Return(&mcpserver.McpServer{
+					Identity:               commonidentityFor(serverID),
+					Status:                 mcpserver.StatusActive,
+					RequireVerifiedVisitor: true,
+				}, nil)
+			},
+			wantResult:      "failed",
+			wantCallToolHit: false,
+			wantMessage:     "this tool needs a verified visitor",
 		},
 		{
 			name:     "fail closed: unresolvable namespaced name (not in the metadata map at all)",
@@ -735,7 +754,7 @@ func Test_toolHandleMcpCall(t *testing.T) {
 					Identity: commonidentityFor(serverID),
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any()).
+				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any(), gomock.Any()).
 					Return("", false, errorWithSecret())
 			},
 			wantResult:      "failed",
@@ -759,7 +778,7 @@ func Test_toolHandleMcpCall(t *testing.T) {
 					Identity: commonidentityFor(serverID),
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any()).
+				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any(), gomock.Any()).
 					Return("remote tool reported: order not found", true, nil)
 			},
 			wantResult:      "failed",
@@ -781,7 +800,7 @@ func Test_toolHandleMcpCall(t *testing.T) {
 					Identity: commonidentityFor(serverID),
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any()).
+				tl.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any(), gomock.Any()).
 					Return("", false, fmt.Errorf("mcptoolhandler.CallTool: mcptoolhandler: tools/call failed: %w", fmt.Errorf("could not read event stream: %w", mcptoolhandler.ErrResponseTooLarge)))
 			},
 			wantResult:      "failed",
@@ -1068,7 +1087,7 @@ func Test_toolHandleMcpCall_team(t *testing.T) {
 					Identity: commonidentity.Identity{ID: curOnlyServerID, CustomerID: customerID},
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), curOnlyServerID, "search_tickets", gomock.Any()).Return("ok", false, nil)
+				tl.EXPECT().CallTool(gomock.Any(), curOnlyServerID, "search_tickets", gomock.Any(), gomock.Any()).Return("ok", false, nil)
 			},
 			wantResult: "success",
 		},
@@ -1097,7 +1116,7 @@ func Test_toolHandleMcpCall_team(t *testing.T) {
 					Identity: commonidentity.Identity{ID: startOnlyServerID, CustomerID: customerID},
 					Status:   mcpserver.StatusActive,
 				}, nil)
-				tl.EXPECT().CallTool(gomock.Any(), startOnlyServerID, "search_tickets", gomock.Any()).Return("ok", false, nil)
+				tl.EXPECT().CallTool(gomock.Any(), startOnlyServerID, "search_tickets", gomock.Any(), gomock.Any()).Return("ok", false, nil)
 			},
 			wantResult: "success",
 		},
@@ -1735,7 +1754,7 @@ func Test_toolHandleMcpCall_resultFitsTheMessageColumn(t *testing.T) {
 				Identity: commonidentityFor(serverID),
 				Status:   mcpserver.StatusActive,
 			}, nil)
-			mockTool.EXPECT().CallTool(gomock.Any(), serverID, "read_wiki_contents", gomock.Any()).Return(tt.answer, false, nil)
+			mockTool.EXPECT().CallTool(gomock.Any(), serverID, "read_wiki_contents", gomock.Any(), gomock.Any()).Return(tt.answer, false, nil)
 
 			h := &aicallHandler{aiHandler: mockAI, mcpServerHandler: mockSrv, mcptoolHandler: mockTool}
 			c := &aicall.AIcall{
@@ -1813,4 +1832,13 @@ func Test_fitMcpToolResult(t *testing.T) {
 			}
 		})
 	}
+}
+
+// gatedAIcall gives the aicall a reference that can not be verified, so a gated server refuses it.
+func gatedAIcall(c *aicall.AIcall) *aicall.AIcall {
+	res := *c
+	res.ReferenceType = aicall.ReferenceTypeContactCase
+	res.ReferenceID = uuid.FromStringOrNil("55555555-5555-4555-8555-555555555555")
+
+	return &res
 }
