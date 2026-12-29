@@ -38,7 +38,7 @@ Available Tools
 .. note:: **AI Implementation Hint**
 
    The ``tool_names`` field accepts an enum of valid tool names defined in the OpenAPI spec (``AIManagerToolName``).
-   Use ``["all"]`` to enable every tool, or specify individual names: ``["connect_call", "search_knowledge", "stop_service"]``. ``request_verification`` is not included in ``all``: name it, for example ``["all", "request_verification"]``.
+   Use ``["all"]`` to enable every tool, or specify individual names: ``["connect_call", "search_knowledge", "stop_service"]``. For a ``type=normal`` AI, ``["all"]`` includes ``request_verification``, and each code it sends by SMS or email is charged to the customer account.
 
 ========================= ================================================= ===============
 Tool Name                 Description                                       run_llm Default
@@ -937,7 +937,7 @@ Places the current call into a Queue for routing to a human agent. This ends the
 request_verification
 --------------------
 
-Verifies the person the AI is talking to (a caller or a webchat visitor) with a one-time code, when a request needs a verified identity. The platform sends the code, reads what the person sends or types, and decides the result. The AI never gets the code and cannot set the result. The tool is for ``type=normal`` AIs only and must be named in ``tool_names``; ``all`` does not include it.
+Verifies the person the AI is talking to (a caller or a webchat visitor) with a one-time code, when a request needs a verified identity. The platform sends the code, reads what the person sends or types, and decides the result. The AI never gets the code and cannot set the result. The tool is for ``type=normal`` AIs only, when ``tool_names`` names it or holds ``all``. Each code that is sent is charged to the customer account.
 
 .. warning:: **Cost**
 

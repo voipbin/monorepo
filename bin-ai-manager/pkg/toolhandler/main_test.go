@@ -197,6 +197,7 @@ func TestAllToolNames(t *testing.T) {
 		tool.ToolNameCaseCreate,
 		tool.ToolNameListQueues,
 		tool.ToolNameJoinQueue,
+		tool.ToolNameRequestVerification,
 	}
 
 	if len(tool.AllToolNames) != len(expectedNames) {

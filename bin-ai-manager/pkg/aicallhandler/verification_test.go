@@ -100,6 +100,7 @@ func Test_mcpVerifiedVisitorMeta(t *testing.T) {
 func Test_toolHandleRequestVerification(t *testing.T) {
 	tests := []struct {
 		name          string
+		aiType        ai.Type
 		toolNames     []tool.ToolName
 		referenceType aicall.ReferenceType
 		arguments     string
@@ -115,7 +116,19 @@ func Test_toolHandleRequestVerification(t *testing.T) {
 			expectResult: "success", expectMessage: "code_required",
 		},
 		{
-			name: "all does not include it", toolNames: []tool.ToolName{tool.ToolNameAll}, referenceType: aicall.ReferenceTypeCall,
+			name: "all includes it", toolNames: []tool.ToolName{tool.ToolNameAll}, referenceType: aicall.ReferenceTypeCall,
+			arguments: `{"method":"sms"}`, expectStart: true, expectResult: "success", expectMessage: "code_required",
+		},
+		{
+			name: "insight all", aiType: ai.TypeInsight, toolNames: []tool.ToolName{tool.ToolNameAll}, referenceType: aicall.ReferenceTypeCall,
+			arguments: `{"method":"sms"}`, expectResult: "failed", expectMessage: "not enabled",
+		},
+		{
+			name: "insight named", aiType: ai.TypeInsight, toolNames: []tool.ToolName{tool.ToolNameRequestVerification}, referenceType: aicall.ReferenceTypeCall,
+			arguments: `{"method":"sms"}`, expectResult: "failed", expectMessage: "not enabled",
+		},
+		{
+			name: "other tools only", toolNames: []tool.ToolName{tool.ToolNameSendEmail}, referenceType: aicall.ReferenceTypeCall,
 			arguments: `{"method":"sms"}`, expectResult: "failed", expectMessage: "not enabled",
 		},
 		{
@@ -146,7 +159,11 @@ func Test_toolHandleRequestVerification(t *testing.T) {
 			req := requesthandler.NewMockRequestHandler(mc)
 			aiH := aihandler.NewMockAIHandler(mc)
 			h := &aicallHandler{reqHandler: req, aiHandler: aiH}
-			aiH.EXPECT().Get(gomock.Any(), vrfAIID).Return(&ai.AI{Type: ai.TypeNormal, ToolNames: tt.toolNames}, nil)
+			aiType := tt.aiType
+			if aiType == ai.TypeNone {
+				aiType = ai.TypeNormal
+			}
+			aiH.EXPECT().Get(gomock.Any(), vrfAIID).Return(&ai.AI{Type: aiType, ToolNames: tt.toolNames}, nil)
 			c := vrfAIcall(tt.referenceType, vrfReference)
 			if tt.expectStart {
 				req.EXPECT().FlowV1VerificationStart(gomock.Any(), vrfCustomerID, fmverification.ReferenceTypeCall, vrfReference, c.ActiveflowID, fmverification.MethodSMS).
@@ -214,6 +231,44 @@ func Test_startReferenceTypeConversation_verificationFailure(t *testing.T) {
 	)
 	if _, err := h.startReferenceTypeConversation(context.Background(), uuid.Nil, a, aicall.AssistanceTypeAI, vrfAIID, vrfAIID, vrfReference, nil, uuid.Nil); err == nil {
 		t.Errorf("expected an error")
+	}
+}
+
+// Only a normal AI that has the tool, by its name or by "all", passes a message of a conversation to the
+// verification.
+func Test_startReferenceTypeConversation_verificationTools(t *testing.T) {
+	name := tool.ToolNameRequestVerification
+	tests := []struct {
+		name        string
+		aiType      ai.Type
+		toolNames   []tool.ToolName
+		expectInput bool
+	}{
+		{"all", ai.TypeNormal, []tool.ToolName{tool.ToolNameAll}, true},
+		{"all and the name", ai.TypeNormal, []tool.ToolName{tool.ToolNameAll, name}, true},
+		{"named", ai.TypeNormal, []tool.ToolName{name}, true},
+		{"other tools only", ai.TypeNormal, []tool.ToolName{tool.ToolNameSendEmail}, false},
+		{"insight all", ai.TypeInsight, []tool.ToolName{tool.ToolNameAll}, false},
+		{"insight named", ai.TypeInsight, []tool.ToolName{name}, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			req := requesthandler.NewMockRequestHandler(mc)
+			h := &aicallHandler{reqHandler: req}
+			a := &ai.AI{Identity: commonidentity.Identity{CustomerID: vrfCustomerID}, Type: tt.aiType, ToolNames: tt.toolNames}
+
+			// the variables are read after the input step: the error stops the test there.
+			variables := req.EXPECT().FlowV1VariableGet(gomock.Any(), vrfAIID).Return(nil, errors.New("stop"))
+			if tt.expectInput {
+				variables.After(req.EXPECT().FlowV1VerificationInput(gomock.Any(), vrfCustomerID, vrfReference, vrfAIID).Return(&fmverification.AIResult{}, nil))
+			}
+			_, err := h.startReferenceTypeConversation(context.Background(), uuid.Nil, a, aicall.AssistanceTypeAI, vrfAIID, vrfAIID, vrfReference, nil, uuid.Nil)
+			if err == nil || !strings.Contains(err.Error(), "stop") {
+				t.Errorf("expected the variables to be read, got: %v", err)
+			}
+		})
 	}
 }
 

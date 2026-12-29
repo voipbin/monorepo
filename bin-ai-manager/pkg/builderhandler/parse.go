@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"regexp"
-	"slices"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -356,7 +355,7 @@ func forbiddenToolMentions(initPrompt string) []string {
 		allowed[t] = true
 	}
 	var out []string
-	for _, t := range append(slices.Clone(tool.AllToolNames), tool.OptInToolNames...) {
+	for _, t := range tool.AllToolNames {
 		if allowed[t] {
 			continue
 		}

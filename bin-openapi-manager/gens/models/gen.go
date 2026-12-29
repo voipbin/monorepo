@@ -5788,7 +5788,7 @@ type AIManagerTeamTransition struct {
 	NextMemberId string `json:"next_member_id"`
 }
 
-// AIManagerToolName Name of an AI tool function. Use `all` to enable every available tool. `request_verification` is not included in `all`; name it to enable it.
+// AIManagerToolName Name of an AI tool function. Use `all` to enable every available tool. For a type=normal AI that includes `request_verification`, whose codes are charged to the customer account.
 //
 // Example: connect_call
 type AIManagerToolName string

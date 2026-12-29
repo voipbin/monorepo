@@ -1009,7 +1009,7 @@
 <td><p>Create a CRM case for the current contact</p></td>
 </tr>
 <tr class="row-odd"><td><p>request_verification</p></td>
-<td><p>Verify the caller or webchat visitor (opt-in, not in <code class="docutils literal notranslate"><span class="pre">all</span></code>)</p></td>
+<td><p>Verify the caller or webchat visitor by a code</p></td>
 </tr>
 </tbody>
 </table>
@@ -1107,7 +1107,7 @@ where it belongs permanently.</p></li>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>When using <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code>, the AI can invoke any available tool, including <code class="docutils literal notranslate"><span class="pre">stop_flow</span></code> which terminates the entire call. For customer-facing deployments, prefer listing specific tools explicitly to prevent unintended call terminations. For a <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AI, <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> includes <code class="docutils literal notranslate"><span class="pre">send_message</span></code>, which sends an SMS or MMS right away and is charged to the customer account.</p>
+<p>When using <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code>, the AI can invoke any available tool, including <code class="docutils literal notranslate"><span class="pre">stop_flow</span></code> which terminates the entire call. For customer-facing deployments, prefer listing specific tools explicitly to prevent unintended call terminations. For a <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AI, <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> includes <code class="docutils literal notranslate"><span class="pre">send_message</span></code>, which sends an SMS or MMS right away and is charged to the customer account. For a <code class="docutils literal notranslate"><span class="pre">type=normal</span></code> AI, <code class="docutils literal notranslate"><span class="pre">[&quot;all&quot;]</span></code> includes <a class="reference internal" href="ai_struct_tool.html#ai-struct-tool-request-verification"><span class="std std-ref">request_verification</span></a>, and each code it sends by SMS or email is charged to the customer account.</p>
 </div>
 </section>
 </section>

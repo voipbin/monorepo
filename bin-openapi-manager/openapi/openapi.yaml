@@ -3301,7 +3301,7 @@ components:
 
     AIManagerToolName:
       type: string
-      description: "Name of an AI tool function. Use `all` to enable every available tool. `request_verification` is not included in `all`; name it to enable it."
+      description: "Name of an AI tool function. Use `all` to enable every available tool. For a type=normal AI that includes `request_verification`, whose codes are charged to the customer account."
       example: "connect_call"
       enum:
         - all
