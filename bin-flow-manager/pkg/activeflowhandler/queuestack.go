@@ -14,13 +14,8 @@ import (
 // sleep action, whose id is the stack id (the queuecall id). Other stacks have random ids, so a flow
 // author can not create one.
 
-const (
-	// maxStackDepth bounds the walk along the return stacks.
-	maxStackDepth = 100
-
-	// maxQueueExecutedActions bounds the executed action history while the call waits in a queue.
-	maxQueueExecutedActions = 100
-)
+// maxQueueExecutedActions bounds the executed action history while the call waits in a queue.
+const maxQueueExecutedActions = 100
 
 // errCurrentActionMismatch marks a stale action next request which must not stop the activeflow.
 var errCurrentActionMismatch = stderrors.New("stale current action id")
@@ -48,11 +43,14 @@ var queueExemptActionTypes = map[action.Type]bool{
 // stackChain returns the stack ids from the given stack up to the main stack.
 func stackChain(stackMap map[uuid.UUID]*stack.Stack, stackID uuid.UUID) []uuid.UUID {
 	res := []uuid.UUID{}
-	for i := 0; i < maxStackDepth; i++ {
+	seen := map[uuid.UUID]bool{}
+	for !seen[stackID] {
+		// a wait flow fetching itself makes a long chain. it must be walked up to the queue stack.
 		s, ok := stackMap[stackID]
 		if !ok || s == nil {
 			break
 		}
+		seen[stackID] = true
 		res = append(res, stackID)
 		stackID = s.ReturnStackID
 	}

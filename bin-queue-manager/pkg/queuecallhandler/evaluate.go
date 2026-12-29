@@ -223,6 +223,16 @@ func (h *queuecallHandler) moveCaller(ctx context.Context, qc *queuecall.Queueca
 		return
 	}
 
+	// a slow judgement must not move the caller for a dial which was rolled back meanwhile.
+	cur, err := h.Get(ctx, qc.ID)
+	if err != nil {
+		log.Errorf("Could not get the queuecall. err: %v", err)
+		return
+	}
+	if cur.Status != queuecall.StatusConnecting || cur.GroupcallID != qc.GroupcallID {
+		return
+	}
+
 	if !h.storeSetNX(ctx, keyForward(qc.ID), "1", forwardThrottle) {
 		return
 	}

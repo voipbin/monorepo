@@ -98,3 +98,20 @@ func Test_reassign_releaseRetryKeepsAReservationInUse(t *testing.T) {
 		})
 	}
 }
+
+// a slow judgement of an earlier dial must not move the caller.
+func Test_reassign_staleJudgementDoesNotMoveTheCaller(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, 2)
+	w.start(ctx)
+	old := *w.get()
+	w.ringEnds(ctx)
+
+	w.h.moveCaller(ctx, &old, "")
+	delete(w.qc, wid(widQC))
+	w.h.moveCaller(ctx, &old, "")
+
+	if len(w.forwards) != 0 {
+		t.Errorf("Wrong match. forwards: %v", w.forwards)
+	}
+}
