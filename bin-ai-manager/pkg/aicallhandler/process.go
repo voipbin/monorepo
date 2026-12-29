@@ -184,6 +184,26 @@ func (h *aicallHandler) isDedicatedActiveflow(ctx context.Context, c *aicall.AIc
 	return af.ReferenceType == fmactiveflow.ReferenceTypeAPI && af.FlowID == uuid.Nil
 }
 
+// isEndedConversationActiveflow reports whether the activeflow of a conversation aicall has ended,
+// so there is nothing to move on: flow-manager does not make a conversation wait when nothing
+// follows its ai_talk. A failed lookup reports false.
+func (h *aicallHandler) isEndedConversationActiveflow(ctx context.Context, c *aicall.AIcall) bool {
+	if c.ReferenceType != aicall.ReferenceTypeConversation {
+		return false
+	}
+
+	af, err := h.reqHandler.FlowV1ActiveflowGet(ctx, c.ActiveflowID)
+	if err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":      "isEndedConversationActiveflow",
+			"aicall_id": c.ID,
+		}).Warnf("Could not get the activeflow. Treating it as not ended. activeflow_id: %s, err: %v", c.ActiveflowID, err)
+		return false
+	}
+
+	return af.Status == fmactiveflow.StatusEnded
+}
+
 // stopDedicatedActiveflow ends the dedicated activeflow of a terminated aicall. A failure is only
 // logged.
 func (h *aicallHandler) stopDedicatedActiveflow(ctx context.Context, c *aicall.AIcall) {
@@ -264,7 +284,7 @@ func (h *aicallHandler) processTerminate(ctx context.Context, tmp *aicall.AIcall
 		h.stopListening(ctx, tmp)
 	}
 
-	if !dedicated {
+	if !dedicated && !h.isEndedConversationActiveflow(ctx, tmp) {
 		// stop the aicall service
 		log.Debugf("Stopping activeflow service. activeflow_id: %s", tmp.ActiveflowID)
 		if errStop := h.reqHandler.FlowV1ActiveflowServiceStop(ctx, tmp.ActiveflowID, tmp.ID, 0); errStop != nil {

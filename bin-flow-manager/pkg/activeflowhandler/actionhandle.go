@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 	"time"
@@ -35,6 +36,7 @@ import (
 	"monorepo/bin-flow-manager/models/action"
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/flow"
+	"monorepo/bin-flow-manager/models/stack"
 	"monorepo/bin-flow-manager/pkg/variablehandler"
 )
 
@@ -1128,6 +1130,13 @@ func (h *activeflowHandler) actionHandleAITalk(ctx context.Context, af *activefl
 	}
 	log.WithField("service", sv).Debugf("Started service. service_type: %s, service_id: %s", sv.Type, sv.ID)
 
+	// a conversation with nothing left to do does not wait for the ai session: the activeflow goes
+	// on and ends, and the session stays open for the replies and the next messages.
+	if h.isConversationDoneAfterAITalk(af) {
+		log.Debugf("Nothing follows the ai_talk. Not waiting for the service. service_id: %s", sv.ID)
+		return nil
+	}
+
 	// push the actions
 	if errPush := h.PushStack(ctx, af, sv.ID, sv.PushActions); errPush != nil {
 		log.Errorf("Could not push the actions to the stack. err: %v", errPush)
@@ -1135,6 +1144,24 @@ func (h *activeflowHandler) actionHandleAITalk(ctx context.Context, af *activefl
 	}
 
 	return nil
+}
+
+// isConversationDoneAfterAITalk reports whether a conversation activeflow has nothing left to do
+// after its current ai_talk action: no next action or a stop, and no on_complete_flow. A next action
+// that cannot be determined reports false.
+func (h *activeflowHandler) isConversationDoneAfterAITalk(af *activeflow.Activeflow) bool {
+	if af.ReferenceType != activeflow.ReferenceTypeConversation || af.OnCompleteFlowID != uuid.Nil {
+		return false
+	}
+
+	// GetNextAction deletes the stacks it returns from out of the given map, so it gets a copy.
+	stackID, next := h.stackmapHandler.GetNextAction(maps.Clone(af.StackMap), af.CurrentStackID, af.CurrentAction.ID, false)
+	if next.ID == action.IDFinish {
+		// a failed lookup returns the finish action too, with an empty stack id
+		return stackID == stack.IDMain
+	}
+
+	return next.Type == action.TypeStop
 }
 
 // actionHandleStop handles action stop with activeflow.

@@ -1244,9 +1244,9 @@ used for voice; the difference is the reference type the AIcall is bound to.</p>
 <ul class="simple">
 <li><p><strong>Complexity:</strong> Medium</p></li>
 <li><p><strong>Cost:</strong> No charge for the chat session. On a self-hosted installation, your LLM provider charges you for its usage.</p></li>
-<li><p><strong>Async:</strong> Yes. The flow advances past <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> immediately; the AI’s
-reply is delivered asynchronously via the same channel as the inbound
-message.</p></li>
+<li><p><strong>Async:</strong> Yes. The AI’s reply is delivered asynchronously via the same
+channel as the inbound message. Whether the activeflow waits at
+<code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> depends on what follows it (see Lifecycle).</p></li>
 </ul>
 </div>
 <section id="lifecycle">
@@ -1265,17 +1265,32 @@ turns; a new one is created only when:</p>
 <li><p>The previous AIcall was explicitly terminated.</p></li>
 </ul>
 </li>
-<li><p>The flow advances past <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> immediately and does not block on the
-LLM. The AI’s reply is delivered asynchronously by <code class="docutils literal notranslate"><span class="pre">bin-ai-manager</span></code> via
-the same channel the inbound message used (SMS or LINE).</p></li>
+<li><p>The AI’s reply is delivered asynchronously via the same channel the inbound
+message used (SMS or LINE).</p></li>
+<li><p>What the per-message activeflow does at <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> depends on what follows
+it:</p>
+<ul>
+<li><p>If <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> is the last action, or the action right after it is
+<code class="docutils literal notranslate"><span class="pre">stop</span></code>, and the activeflow has no <code class="docutils literal notranslate"><span class="pre">on_complete_flow</span></code>, the activeflow
+ends right away. The AI session stays open, and the reply is delivered
+after the activeflow has ended.</p></li>
+<li><p>In every other case the activeflow waits. This includes a following action
+that a conversation skips, such as <code class="docutils literal notranslate"><span class="pre">hangup</span></code>. When the AI session is
+explicitly terminated (the <code class="docutils literal notranslate"><span class="pre">stop_service</span></code> tool or the API), only the
+activeflow of the latest message the session handled goes on to the next
+action. The activeflows of earlier messages stay waiting: their later
+actions and their <code class="docutils literal notranslate"><span class="pre">on_complete_flow</span></code> do not run. An idle expiry of the
+session moves no activeflow on.</p></li>
+</ul>
+</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Because the per-message activeflow does not block on the LLM, do not chain
-downstream actions in the message flow that depend on the AI’s reply text
-being available — they will run before the LLM responds. The reply is
-delivered out-of-band via <code class="docutils literal notranslate"><span class="pre">bin-message-manager</span></code>.</p>
+<p>Actions after <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> in a message flow do not run after each reply. An
+explicit termination of the session runs them once, in the activeflow of the
+latest message only. Put an action that must run for every message before
+<code class="docutils literal notranslate"><span class="pre">ai_talk</span></code>.</p>
 </div>
 </section>
 <section id="tool-availability-for-conversation-ai">
@@ -1344,7 +1359,7 @@ now, configure your AI’s <code class="docutils literal notranslate"><span clas
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">stop_flow</span></code></p></td>
 <td><p>Avoid</p></td>
-<td><p>Per-message flow already short</p></td>
+<td><p>Stops only the current message’s activeflow; no effect if already ended</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">get_correlation</span></code></p></td>
 <td><p>Avoid</p></td>

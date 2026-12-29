@@ -152,6 +152,8 @@ func Test_executeAction_handlerSuccess_coverage90(t *testing.T) {
 			option:     map[string]any{},
 			setup: func(m *cov90Mocks, af *activeflow.Activeflow) {
 				m.req.EXPECT().AIV1ServiceTypeAIcallStart(ctx, gomock.Any(), gomock.Any(), af.ID, gomock.Any(), af.ReferenceID, gomock.Any(), gomock.Any()).Return(cov90Service, nil)
+				// something follows the ai_talk, so the conversation waits for the service
+				m.stack.EXPECT().GetNextAction(gomock.Any(), af.CurrentStackID, af.CurrentAction.ID, false).Return(cov90StackID, &action.Action{ID: cov90ActionID, Type: action.TypeConversationSend})
 				expectCov90PushOK(m, af, cov90Service.ID, cov90Service.PushActions)
 			},
 			expectRes:       &action.ActionNext,
