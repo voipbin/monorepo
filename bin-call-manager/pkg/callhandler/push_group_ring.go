@@ -184,6 +184,13 @@ func (h *callHandler) startIncomingGroupRing(ctx context.Context, cn *channel.Ch
 		return abort(call.HangupReasonNormal)
 	}
 
+	// an app which went away must not win the groupcall. Its channel may even have ended before the call existed, in
+	// which case nothing else would end the call: hanging up a call of an ended channel ends it here.
+	if tmp, errChannel := h.channelHandler.Get(ctx, cn.ID); errChannel == nil && tmp.TMEnd != nil {
+		log.Infof("The channel of the app has ended.")
+		return abort(call.HangupReasonNormal)
+	}
+
 	// the winner is decided before the channel is answered. The result of the request is not the decision.
 	if errAnswer := h.groupcallHandler.AnswerCall(ctx, gc.ID, c.ID); errAnswer != nil {
 		log.Debugf("The groupcall answer returned an error. err: %v", errAnswer)

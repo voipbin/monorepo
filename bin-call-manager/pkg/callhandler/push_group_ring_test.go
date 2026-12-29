@@ -275,6 +275,8 @@ func newRingWorld(t *testing.T) *ringWorld {
 			return nil, errors.New("end of the test")
 		})
 	req.EXPECT().FlowV1ActiveflowStop(gomock.Any(), gomock.Any()).AnyTimes().Return(&fmactiveflow.Activeflow{}, nil)
+	channelMk.EXPECT().Get(gomock.Any(), gomock.Any()).AnyTimes().DoAndReturn(
+		func(_ context.Context, id string) (*channel.Channel, error) { return &channel.Channel{ID: id}, nil })
 	channelMk.EXPECT().AddressGetSource(gomock.Any(), gomock.Any()).AnyTimes().Return(&commonaddress.Address{Type: commonaddress.TypeTel, Target: "app"})
 	channelMk.EXPECT().Answer(gomock.Any(), gomock.Any()).AnyTimes().Return(nil)
 	channelMk.EXPECT().HangingUp(gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes().DoAndReturn(

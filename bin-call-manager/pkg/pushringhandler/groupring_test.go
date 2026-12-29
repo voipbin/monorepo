@@ -374,6 +374,14 @@ func Test_groupExpire(t *testing.T) {
 		if f.endedCount() != 1 || f.ended[0] {
 			t.Errorf("wrong end: %v", f.ended)
 		}
+
+		// the redundant expire request repeats the evaluation of the groupcall.
+		if err := f.h.Expire(ctx, r.ID); err != nil {
+			t.Fatalf("could not expire. err: %v", err)
+		}
+		if f.endedCount() != 2 || f.ended[1] {
+			t.Errorf("wrong end: %v", f.ended)
+		}
 	})
 
 	t.Run("claim left alone, then taken as interrupted", func(t *testing.T) {

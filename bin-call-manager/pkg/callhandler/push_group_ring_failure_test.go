@@ -3,6 +3,7 @@ package callhandler
 import (
 	"context"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -54,6 +55,7 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 		{"groupcall stopped", "stopped", "hangup"},
 		{"another answer won", "lost", "hangup"},
 		{"channel answer", "answer", "hangup"},
+		{"the app went away", "gone channel", "hangup"},
 	}
 
 	for _, tt := range tests {
@@ -163,7 +165,16 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 				cur.AnswerCallID = uuid.Must(uuid.NewV4())
 			}
 			groups.EXPECT().Get(gomock.Any(), ring.GroupcallID).AnyTimes().Return(cur, nil)
-			groups.EXPECT().AnswerCall(gomock.Any(), ring.GroupcallID, callID).AnyTimes().Return(errFail)
+			if tt.fail != "gone channel" {
+				groups.EXPECT().AnswerCall(gomock.Any(), ring.GroupcallID, callID).AnyTimes().Return(errFail)
+			}
+
+			cnCur := &channel.Channel{ID: "app"}
+			if tt.fail == "gone channel" {
+				ended := time.Now()
+				cnCur.TMEnd = &ended
+			}
+			channelMk.EXPECT().Get(gomock.Any(), "app").AnyTimes().Return(cnCur, nil)
 
 			var errAnswer error
 			if tt.fail == "answer" {
