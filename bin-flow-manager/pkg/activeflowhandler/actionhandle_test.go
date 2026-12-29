@@ -1208,7 +1208,7 @@ func Test_actionHandleGotoLoopContinue(t *testing.T) {
 
 			// compare as text: the check is the value, not the number type.
 			if res := fmt.Sprint(tt.responseOrgAction.Option["loop_count"]); res != fmt.Sprint(tt.expectLoopCount) {
-				t.Errorf("Wrong loop count. expect: %d, got: %s", tt.expectLoopCount, res)
+				t.Errorf("Wrong match. expect: %d, got: %s", tt.expectLoopCount, res)
 			}
 		})
 	}

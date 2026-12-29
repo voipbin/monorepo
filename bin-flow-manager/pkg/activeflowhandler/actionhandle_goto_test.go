@@ -179,6 +179,7 @@ func Test_actionHandleGotoLoopCount(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			mc := gomock.NewController(t)
+			defer mc.Finish()
 
 			mockDB := dbhandler.NewMockDBHandler(mc)
 			mockReq := requesthandler.NewMockRequestHandler(mc)
@@ -203,14 +204,14 @@ func Test_actionHandleGotoLoopCount(t *testing.T) {
 			save := func(af *activeflow.Activeflow) {
 				tmp, err := json.Marshal(af)
 				if err != nil {
-					t.Fatalf("could not marshal the activeflow. err: %v", err)
+					t.Errorf("Wrong match. expect: ok, got: %v", err)
 				}
 				stored = tmp
 			}
 			load := func() *activeflow.Activeflow {
 				res := &activeflow.Activeflow{}
 				if err := json.Unmarshal(stored, res); err != nil {
-					t.Fatalf("could not unmarshal the activeflow. err: %v", err)
+					t.Errorf("Wrong match. expect: ok, got: %v", err)
 				}
 				return res
 			}
@@ -254,7 +255,7 @@ func Test_actionHandleGotoLoopCount(t *testing.T) {
 						case activeflow.FieldExecutedActions:
 							af.ExecutedActions = v.([]action.Action)
 						default:
-							t.Errorf("unexpected update field. field: %v", k)
+							t.Errorf("Wrong match. unexpected update field: %v", k)
 						}
 					}
 					save(af)
@@ -279,6 +280,10 @@ func Test_actionHandleGotoLoopCount(t *testing.T) {
 			}
 
 			res := load()
+			if len(res.ExecutedActions) == 0 {
+				t.Errorf("Wrong match. expect: executed actions, got: none")
+				return
+			}
 
 			// the first executed action is the start mark, and the finish action stays current.
 			executed := []string{}
@@ -290,7 +295,7 @@ func Test_actionHandleGotoLoopCount(t *testing.T) {
 				executed = append(executed, name)
 			}
 			if !reflect.DeepEqual(executed, tt.expectExecuted) {
-				t.Errorf("Wrong executed actions.\nexpect: %v\ngot: %v", tt.expectExecuted, executed)
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectExecuted, executed)
 			}
 
 			var option map[string]any
@@ -303,7 +308,7 @@ func Test_actionHandleGotoLoopCount(t *testing.T) {
 			}
 			// compare as text: the stored numbers are float64 after the round trip.
 			if fmt.Sprint(option) != fmt.Sprint(tt.expectStored) {
-				t.Errorf("Wrong stored goto option.\nexpect: %v\ngot: %v", tt.expectStored, option)
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v", tt.expectStored, option)
 			}
 		})
 	}
