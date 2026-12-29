@@ -345,8 +345,8 @@ func Test_queue_connectMovesTheCallOnce(t *testing.T) {
 
 	// the pending forward does not execute the join twice either.
 	s.next()
-	if s.ended {
-		t.Errorf("the activeflow ended")
+	if s.ended || s.joined != 1 || s.c.Action.ID == xForward {
+		t.Errorf("Wrong match. ended: %v, joined: %d, action: %s", s.ended, s.joined, s.c.Action.ID)
 	}
 }
 

@@ -151,24 +151,32 @@ func (h *queuecallHandler) releaseAgent(ctx context.Context, agentID uuid.UUID, 
 // retryReleases retries the failed reservation releases.
 func (h *queuecallHandler) retryReleases(ctx context.Context) {
 	for _, member := range h.storeSetMembers(ctx, keyReleaseSet) {
-		agent, qc, _ := strings.Cut(member, ":")
-		agentID, queuecallID := uuid.FromStringOrNil(agent), uuid.FromStringOrNil(qc)
-
-		// the queuecall may have reserved the same agent again meanwhile. that reservation is in use.
-		if h.storeGet(ctx, keyAssign(queuecallID)) != "" {
-			continue
-		}
-		if cur, errGet := h.Get(ctx, queuecallID); errGet == nil && cur.Status == queuecall.StatusConnecting && cur.ServiceAgentID == agentID {
-			h.storeSetRemove(ctx, keyReleaseSet, member)
-			continue
-		}
-
-		if err := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, queuecallID); err != nil {
-			logrus.WithField("func", "retryReleases").Errorf("Could not release the agent reservation. member: %s, err: %v", member, err)
-			continue
-		}
-		h.storeSetRemove(ctx, keyReleaseSet, member)
+		h.retryRelease(ctx, member)
 	}
+}
+
+// retryRelease retries one failed release, which is recorded as "<agent id>:<queuecall id>".
+func (h *queuecallHandler) retryRelease(ctx context.Context, member string) {
+	agent, qc, _ := strings.Cut(member, ":")
+	agentID, queuecallID := uuid.FromStringOrNil(agent), uuid.FromStringOrNil(qc)
+
+	// no dial can start during the release. it could reserve the same agent again.
+	if !h.storeSetNX(ctx, keyAssign(queuecallID), "1", assignLockTTL) {
+		return
+	}
+	defer h.storeDelete(ctx, keyAssign(queuecallID))
+
+	// the queuecall may have reserved the same agent again meanwhile. that reservation is in use.
+	if cur, errGet := h.Get(ctx, queuecallID); errGet == nil && cur.Status == queuecall.StatusConnecting && cur.ServiceAgentID == agentID {
+		h.storeSetRemove(ctx, keyReleaseSet, member)
+		return
+	}
+
+	if err := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, queuecallID); err != nil {
+		logrus.WithField("func", "retryRelease").Errorf("Could not release the agent reservation. member: %s, err: %v", member, err)
+		return
+	}
+	h.storeSetRemove(ctx, keyReleaseSet, member)
 }
 
 // triedAgents returns when each agent was rung for the queuecall.

@@ -73,6 +73,9 @@ type world struct {
 	errHangup   error
 
 	errAbandonServed bool // the queuecall gets served while it is being abandoned
+
+	afterGet  func() // runs once, after the next queuecall read
+	onRelease func() // runs during a reservation release
 }
 
 func wid(n int) uuid.UUID {
@@ -167,6 +170,10 @@ func newWorld(t *testing.T, agents int) *world {
 			return nil, dbhandler.ErrNotFound
 		}
 		tmp := *res
+		if f := w.afterGet; f != nil {
+			w.afterGet = nil
+			f()
+		}
 		return &tmp, nil
 	}
 	mockDB.EXPECT().QueuecallGet(ctx, ctx).DoAndReturn(get).AnyTimes()
@@ -266,6 +273,9 @@ func newWorld(t *testing.T, agents int) *world {
 		return true, nil
 	}).AnyTimes()
 	mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, ctx, ctx).DoAndReturn(func(_ context.Context, agentID uuid.UUID, qcID uuid.UUID) error {
+		if w.onRelease != nil {
+			w.onRelease()
+		}
 		if w.errRelease != nil {
 			return w.errRelease
 		}

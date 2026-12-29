@@ -2,7 +2,9 @@ package queuecallhandler
 
 import (
 	"context"
+	"errors"
 	"testing"
+	"time"
 
 	"github.com/gofrs/uuid"
 
@@ -113,5 +115,68 @@ func Test_reassign_staleJudgementDoesNotMoveTheCaller(t *testing.T) {
 
 	if len(w.forwards) != 0 {
 		t.Errorf("Wrong match. forwards: %v", w.forwards)
+	}
+}
+
+// no dial starts while a reservation is being released: the release would remove the new reservation.
+func Test_reassign_noDialDuringARelease(t *testing.T) {
+	tests := []struct {
+		name    string
+		release func(ctx context.Context, w *world)
+	}{
+		{
+			name: "dead assignment",
+			release: func(ctx context.Context, w *world) {
+				_ = w.h.attemptSet(ctx, wid(widQC), &attempt{AgentID: w.agents[0].ID, FlowID: wid(900), StartedAt: time.Now().Add(-deadAttemptAfter - time.Second)})
+				w.h.releaseDeadAttempt(ctx, w.get())
+			},
+		},
+		{
+			name: "release retry",
+			release: func(ctx context.Context, w *world) {
+				w.h.storeSetAdd(ctx, keyReleaseSet, w.agents[0].ID.String()+":"+wid(widQC).String())
+				w.h.retryReleases(ctx)
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			w := newWorld(t, 1)
+
+			var errDial error
+			w.onRelease = func() {
+				_, errDial = w.h.Execute(ctx, wid(widQC), w.agents[0].ID)
+			}
+			tt.release(ctx, w)
+
+			if !errors.Is(errDial, errAssignInProgress) || len(w.dialed) != 0 {
+				t.Fatalf("Wrong match. err: %v, dialed: %v", errDial, w.dialed)
+			}
+
+			// the lock is gone after the release.
+			w.onRelease = nil
+			w.start(ctx)
+			if len(w.dialed) != 1 {
+				t.Errorf("Wrong match. dialed: %v", w.dialed)
+			}
+		})
+	}
+}
+
+// an assignment finishes between the event's read of the queuecall and the lock check. the joining agent
+// is the assigned one and must not be hung up.
+func Test_reassign_justAssignedAgentIsNotHungUp(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, 0)
+	w.afterGet = func() {
+		w.qc[wid(widQC)].Status = queuecall.StatusConnecting
+	}
+
+	w.join(ctx, wid(3001))
+
+	if len(w.hungup) != 0 {
+		t.Errorf("Wrong match. hungup: %v", w.hungup)
 	}
 }

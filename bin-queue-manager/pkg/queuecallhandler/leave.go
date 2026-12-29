@@ -160,7 +160,16 @@ func (h *queuecallHandler) releaseDeadAttempt(ctx context.Context, qc *queuecall
 	if at == nil || time.Since(at.StartedAt) < deadAttemptAfter {
 		return
 	}
-	if h.storeGet(ctx, keyAssign(qc.ID)) != "" {
+
+	// no dial can start while the dead one is cleaned up. it could reserve the same agent again.
+	if !h.storeSetNX(ctx, keyAssign(qc.ID), "1", assignLockTTL) {
+		return
+	}
+	defer h.storeDelete(ctx, keyAssign(qc.ID))
+
+	// another dial may have finished before the lock. its record and reservation must stay.
+	at = h.attemptGet(ctx, qc.ID)
+	if at == nil || time.Since(at.StartedAt) < deadAttemptAfter {
 		return
 	}
 
