@@ -132,7 +132,8 @@ func Test_ProcessTerminate_notDedicatedActiveflow(t *testing.T) {
 		{"customer flow started by api", aicall.ReferenceTypeCall, customerAF, nil},
 		{"not created by api, no flow id", aicall.ReferenceTypeCall, &fmactiveflow.Activeflow{ReferenceType: fmactiveflow.ReferenceTypeCall}, nil},
 		{"task", aicall.ReferenceTypeTask, nil, nil},
-		{"conversation", aicall.ReferenceTypeConversation, nil, nil},
+		{"conversation waiting at the service", aicall.ReferenceTypeConversation, &fmactiveflow.Activeflow{Status: fmactiveflow.StatusRunning}, nil},
+		{"conversation lookup failure", aicall.ReferenceTypeConversation, nil, errors.New("timeout")},
 		{"lookup failure", aicall.ReferenceTypeNone, nil, errors.New("timeout")},
 	}
 
@@ -152,6 +153,25 @@ func Test_ProcessTerminate_notDedicatedActiveflow(t *testing.T) {
 				t.Fatalf("expected ok, got: %v", err)
 			}
 		})
+	}
+}
+
+// A conversation activeflow that had nothing left to do after ai_talk has already ended: the
+// termination neither stops the service nor continues it (no such call is expected on the mock).
+func Test_ProcessTerminate_endedConversationActiveflow(t *testing.T) {
+	e := newDedicatedEnv(t)
+	c := newDedicatedAIcall(aicall.ReferenceTypeConversation, aicall.StatusProgressing)
+
+	e.mockDB.EXPECT().AIcallGet(gomock.Any(), c.ID).Return(c, nil)
+	e.mockReq.EXPECT().FlowV1ActiveflowGet(gomock.Any(), c.ActiveflowID).Return(&fmactiveflow.Activeflow{Status: fmactiveflow.StatusEnded}, nil)
+	e.expectTerminated(c, nil)
+
+	res, err := e.h.ProcessTerminate(context.Background(), c.ID)
+	if err != nil {
+		t.Fatalf("expected ok, got: %v", err)
+	}
+	if res.Status != aicall.StatusTerminated {
+		t.Errorf("wrong status: %s", res.Status)
 	}
 }
 

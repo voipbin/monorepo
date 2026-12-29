@@ -55,6 +55,8 @@ Named values scoped to an activeflow instance. Variables are set by flow actions
 
 8. **Action dispatch is service-specific**: The `actionhandler` routes each action type to the appropriate downstream service via RabbitMQ RPC (e.g., `talk` → `bin-tts-manager`, `queue` → `bin-queue-manager`, `ai_talk` → `bin-ai-manager`). The flow-manager is the central orchestrator of call behavior.
 
+9. **A conversation does not wait at `ai_talk` when nothing follows it**: `ai_talk` normally pushes the `block` action of ai-manager and waits until the AI session is terminated. In an activeflow with the reference type `conversation`, when the next action is absent or is `stop` and the activeflow has no `on_complete_flow`, nothing is pushed and the activeflow ends right away. The AI session stays open. In every other case, also when the next action cannot be determined, it waits. Calls and `ai_task` are not affected.
+
 ## State Machines
 
 ### Activeflow Lifecycle
