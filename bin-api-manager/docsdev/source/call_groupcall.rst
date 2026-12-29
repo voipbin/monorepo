@@ -51,7 +51,7 @@ Linear
 The linear ring method is a way to call a list of destinations one by one, in a specific order.
 
 When you initiate a groupcall using the linear method, VoIPBin will call the first destination on your list. If that destination does not answer, VoIPBin will move on to the next destination on the list and call it instead.
-This process will continue until one of the destinations answers the call, at which point the call flow specified for the groupcall will be executed. After an answer, no further destination is called, also when the answered call ends. A destination that cannot be reached (for example, an extension without a registered phone) is skipped. If all of the destinations on the list have been called and none of them have answered, the call will end without any further action.
+This process will continue until one of the destinations answers the call, at which point the call flow specified for the groupcall will be executed. After an answer, no further destination is called, also when the answered call ends. A destination that cannot be reached (for example, an extension without a registered phone whose agent has no push device) is skipped. If all of the destinations on the list have been called and none of them have answered, the call will end without any further action.
 
 The linear method is useful when you want to call a list of destinations in a specific order and don't want to simultaneously ring all destinations at once.
 
@@ -75,7 +75,20 @@ For example, you might use the linear method for a sales team to call potential 
 
 Unregistered extension destination
 ----------------------------------
-When ``POST /groupcalls`` is called with a single ``extension`` destination and the ``ringall`` method, and no SIP phone is currently registered for that extension, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` and no groupcall is created. Register a SIP phone for the extension and retry. A groupcall with multiple destinations, or with the ``linear`` ring method, starts asynchronously and still returns ``200``; unregistered extensions in it are skipped.
+When ``POST /groupcalls`` is called with a single ``extension`` destination and the ``ringall`` method, and no SIP phone is currently registered for that extension, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` and no groupcall is created, unless the agent of the extension has a push device (see :ref:`Ringing the app by push <call-groupcall-push>`). Register a SIP phone for the extension, or the push device of the agent, and retry. A groupcall with multiple destinations, or with the ``linear`` ring method, starts asynchronously and still returns ``200``; unregistered extensions in it without a push device are skipped.
+
+.. _call-groupcall-push:
+
+Ringing the app by push
+-----------------------
+A destination of type ``agent`` or ``extension`` also rings the VoIPbin mobile app of the agent by push notification, when the agent has a registered push device (see the push device endpoints in the :ref:`Agent overview <agent-overview>`). The push rings next to the registered SIP phones, or alone when none is registered. This applies to every call that is placed as a groupcall: queue calls, calls to an agent, transfers, adding a participant, ``POST /calls`` and ``POST /groupcalls``, and the ``call`` flow action.
+
+* The first answer wins, from a SIP phone or from the app. The other side stops ringing.
+* The call the app answers is a normal call of the groupcall. It appears in ``call_ids`` only once the app answers, so a groupcall that only rings by push has an empty ``call_ids`` and ``call_count`` of ``0`` while it is ``progressing``.
+* A push ring lasts up to the ``dial_timeout``, and never more than 60 seconds. When no phone and no app answers, the groupcall ends, or moves to the next destination.
+* The app does not report a declined or ignored notification. A ring that only the app can answer therefore ends after up to 60 seconds, not at once.
+* A SIP phone that is busy or declines also ends the push ring, once no other SIP phone of the destination is still ringing.
+* An agent rings by push for one call at a time. A self-hosted installation can push only to an app built for its own push service.
 
 Nested groupcall
 ----------------

@@ -332,7 +332,7 @@ Troubleshooting
     * **Fix:** Use ``customer_id:<your-customer-id>:transcript`` with the customer ID of your account (from ``GET https://api.voipbin.net/v1.0/customer``). Send the subscribe message only after the ``on_open`` callback fires.
 
 * **409 Conflict on call creation:**
-    * **Cause:** No softphone is registered for the extension (reason ``EXTENSION_NOT_REGISTERED``).
+    * **Cause:** No softphone or push device is registered for the extension (reason ``EXTENSION_NOT_REGISTERED``).
     * **Fix:** Verify that the softphone shows "Registered" and that ``target_name`` is the extension's ``extension`` field. See :ref:`Extension & Softphone Setup <quickstart-extension>`.
 
 * **Call created but the softphone does not ring:**
