@@ -67,6 +67,12 @@ type world struct {
 	errCallGet  error
 	errFlowGet  error
 	errRollback error
+	errService  error
+	errDone     error
+	errAbandon  error
+	errHangup   error
+
+	errAbandonServed bool // the queuecall gets served while it is being abandoned
 }
 
 func wid(n int) uuid.UUID {
@@ -185,6 +191,9 @@ func newWorld(t *testing.T, agents int) *world {
 		return 1, nil
 	}).AnyTimes()
 	mockDB.EXPECT().QueuecallSetStatusService(ctx, ctx, ctx, ctx).DoAndReturn(func(_ context.Context, id uuid.UUID, d int, ts *time.Time) (int64, error) {
+		if w.errService != nil {
+			return 0, w.errService
+		}
 		q := w.qc[id]
 		if q.Status != queuecall.StatusConnecting && q.Status != queuecall.StatusWaiting {
 			return 0, nil
@@ -193,7 +202,13 @@ func newWorld(t *testing.T, agents int) *world {
 		return 1, nil
 	}).AnyTimes()
 	mockDB.EXPECT().QueuecallSetStatusAbandoned(ctx, ctx, ctx, ctx).DoAndReturn(func(_ context.Context, id uuid.UUID, d int, ts *time.Time) (int64, error) {
+		if w.errAbandon != nil {
+			return 0, w.errAbandon
+		}
 		q := w.qc[id]
+		if w.errAbandonServed {
+			q.Status = queuecall.StatusService
+		}
 		if q.Status != queuecall.StatusConnecting && q.Status != queuecall.StatusWaiting && q.Status != queuecall.StatusInitiating {
 			return 0, nil
 		}
@@ -201,6 +216,9 @@ func newWorld(t *testing.T, agents int) *world {
 		return 1, nil
 	}).AnyTimes()
 	mockDB.EXPECT().QueuecallSetStatusDone(ctx, ctx, ctx, ctx).DoAndReturn(func(_ context.Context, id uuid.UUID, d int, ts *time.Time) (int64, error) {
+		if w.errDone != nil {
+			return 0, w.errDone
+		}
 		q := w.qc[id]
 		if q.Status != queuecall.StatusService {
 			return 0, nil
@@ -311,6 +329,9 @@ func newWorld(t *testing.T, agents int) *world {
 		return &tmp, nil
 	}).AnyTimes()
 	mockReq.EXPECT().CallV1CallHangup(ctx, ctx).DoAndReturn(func(_ context.Context, id uuid.UUID) (*cmcall.Call, error) {
+		if w.errHangup != nil {
+			return nil, w.errHangup
+		}
 		w.hungup = append(w.hungup, id)
 		for _, b := range w.bridges {
 			delete(b.ChannelCallIDs, id.String())
@@ -332,6 +353,7 @@ func newWorld(t *testing.T, agents int) *world {
 		w.exitCalls++
 		return w.exited, w.errExit
 	}).AnyTimes()
+	mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, ctx, ctx, ctx).Return(nil).AnyTimes()
 	mockReq.EXPECT().FlowV1VariableGet(ctx, ctx).DoAndReturn(func(context.Context, uuid.UUID) (*fmvariable.Variable, error) {
 		return &fmvariable.Variable{Variables: w.variables}, nil
 	}).AnyTimes()

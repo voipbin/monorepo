@@ -545,6 +545,20 @@ func Test_ServiceExit_edges(t *testing.T) {
 		}
 	})
 
+	t.Run("a move which the call did not take yet is repeated", func(t *testing.T) {
+		s := newQueueSim(t, simWaitFlow)
+		s.next()
+		af := s.load()
+		af.CurrentStackID = stack.IDMain
+		af.ForwardStackID = stack.IDMain
+		af.ForwardActionID = xAfter1
+		s.store(af)
+		if s.exit() {
+			t.Errorf("Wrong match. expect: pending")
+		}
+		s.expectAt(xAfter1)
+	})
+
 	t.Run("update failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		mockDB := dbhandler.NewMockDBHandler(mc)
