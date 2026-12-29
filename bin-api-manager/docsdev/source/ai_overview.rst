@@ -325,7 +325,7 @@ get_correlation           List resources linked to an activeflow (diagnostic)
 get_resource              Fetch the content of a related resource (diagnostic)
 describe_action           Look up a flow action's option schema
 case_create               Create a CRM case for the current contact
-request_verification      Verify the caller or webchat visitor (opt-in, not in ``all``)
+request_verification      Verify the caller or webchat visitor by a code
 ========================= ===================================================
 
 .. note:: **AI Implementation Hint**
@@ -438,7 +438,7 @@ Tools are configured per-AI using the ``tool_names`` field (Array of String):
 
 .. note:: **AI Implementation Hint**
 
-   When using ``["all"]``, the AI can invoke any available tool, including ``stop_flow`` which terminates the entire call. For customer-facing deployments, prefer listing specific tools explicitly to prevent unintended call terminations. For a ``type=insight`` AI, ``["all"]`` includes ``send_message``, which sends an SMS or MMS right away and is charged to the customer account.
+   When using ``["all"]``, the AI can invoke any available tool, including ``stop_flow`` which terminates the entire call. For customer-facing deployments, prefer listing specific tools explicitly to prevent unintended call terminations. For a ``type=insight`` AI, ``["all"]`` includes ``send_message``, which sends an SMS or MMS right away and is charged to the customer account. For a ``type=normal`` AI, ``["all"]`` includes :ref:`request_verification <ai-struct-tool-request_verification>`, and each code it sends by SMS or email is charged to the customer account.
 
 Using the AI
 ============
