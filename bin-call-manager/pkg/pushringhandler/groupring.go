@@ -337,8 +337,8 @@ func (h *pushRingHandler) groupExpire(ctx context.Context, ringID uuid.UUID) err
 		return errors.Wrap(err, "could not get the group ring")
 	}
 
-	// the evaluation of the groupcall after the ring was closed may have failed or been interrupted by a restart. The
-	// redundant expire request repeats it. An evaluated groupcall is left as it is.
+	// the evaluation of the groupcall after the ring was closed may have failed. The redundant expire request repeats
+	// it: a groupcall with no leg left ends or advances, any other is left as it is.
 	if r.State == pushring.GroupStateClosed {
 		h.groupEnded(ctx, r, false)
 		return nil
