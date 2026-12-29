@@ -534,9 +534,9 @@ used for voice; the difference is the reference type the AIcall is bound to.
 
    * **Complexity:** Medium
    * **Cost:** No charge for the chat session. On a self-hosted installation, your LLM provider charges you for its usage.
-   * **Async:** Yes. The flow advances past ``ai_talk`` immediately; the AI's
-     reply is delivered asynchronously via the same channel as the inbound
-     message.
+   * **Async:** Yes. The AI's reply is delivered asynchronously via the same
+     channel as the inbound message. Whether the activeflow waits at
+     ``ai_talk`` depends on what follows it (see Lifecycle).
 
 Lifecycle
 ---------
@@ -553,16 +553,29 @@ Lifecycle
     ``AICALL_CONVERSATION_IDLE_TIMEOUT_HOURS`` (default 24).
   * The previous AIcall was explicitly terminated.
 
-* The flow advances past ``ai_talk`` immediately and does not block on the
-  LLM. The AI's reply is delivered asynchronously by ``bin-ai-manager`` via
-  the same channel the inbound message used (SMS or LINE).
+* The AI's reply is delivered asynchronously via the same channel the inbound
+  message used (SMS or LINE).
+* What the per-message activeflow does at ``ai_talk`` depends on what follows
+  it:
+
+  * If ``ai_talk`` is the last action, or the action right after it is
+    ``stop``, and the activeflow has no ``on_complete_flow``, the activeflow
+    ends right away. The AI session stays open, and the reply is delivered
+    after the activeflow has ended.
+  * In every other case the activeflow waits. This includes a following action
+    that a conversation skips, such as ``hangup``. When the AI session is
+    explicitly terminated (the ``stop_service`` tool or the API), only the
+    activeflow of the latest message the session handled goes on to the next
+    action. The activeflows of earlier messages stay waiting: their later
+    actions and their ``on_complete_flow`` do not run. An idle expiry of the
+    session moves no activeflow on.
 
 .. note:: **AI Implementation Hint**
 
-   Because the per-message activeflow does not block on the LLM, do not chain
-   downstream actions in the message flow that depend on the AI's reply text
-   being available — they will run before the LLM responds. The reply is
-   delivered out-of-band via ``bin-message-manager``.
+   Actions after ``ai_talk`` in a message flow do not run after each reply. An
+   explicit termination of the session runs them once, in the activeflow of the
+   latest message only. Put an action that must run for every message before
+   ``ai_talk``.
 
 Tool Availability for Conversation AI
 -------------------------------------
@@ -600,7 +613,7 @@ Tool                      Conversation   Notes
 ------------------------- -------------- -----------------------------------------
 ``stop_media``            Avoid          No media playback in chat
 ------------------------- -------------- -----------------------------------------
-``stop_flow``             Avoid          Per-message flow already short
+``stop_flow``             Avoid          Stops only the current message's activeflow; no effect if already ended
 ------------------------- -------------- -----------------------------------------
 ``get_correlation``       Avoid          Not on the conversation-safe whitelist today
 ------------------------- -------------- -----------------------------------------
