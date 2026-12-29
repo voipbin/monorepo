@@ -79,7 +79,8 @@ Requests arrive via RabbitMQ queue `bin-manager.flow-manager.request`. The `list
 | `/v1/activeflows/{{UUID}}/stop$` | POST | Stop an activeflow |
 | `/v1/activeflows/{{UUID}}/add_actions$` | POST | Append actions to an activeflow |
 | `/v1/activeflows/{{UUID}}/push_actions$` | POST | Push a new action set onto the stack |
-| `/v1/activeflows/{{UUID}}/service_stop$` | POST | Stop an activeflow (service-initiated) |
+| `/v1/activeflows/{{UUID}}/service_exit$` | POST | Move the activeflow to the action after a service's stack, from anywhere in that stack or its sub stacks. Body `{"service_id"}`, response `{"exited"}`; the caller repeats until `true` (used by queue-manager) |
+| `/v1/activeflows/{{UUID}}/service_stop$` | POST | Pop the service's stack (only when it is the current stack) |
 | `/v1/flows/count_by_customer$` | GET | Count flows by customer ID |
 | `/v1/flows\?` | GET | List flows with filters/pagination |
 | `/v1/flows$` | POST | Create a new flow |

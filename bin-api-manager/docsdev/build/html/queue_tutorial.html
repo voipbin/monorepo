@@ -918,7 +918,7 @@
 </section>
 <section id="kick-a-queuecall-from-the-queue">
 <h3>Kick a queuecall from the queue<a class="headerlink" href="#kick-a-queuecall-from-the-queue" title="Link to this heading">¶</a></h3>
-<p>Force-remove a queuecall from the queue by its queuecall ID. The queuecall’s status becomes <code class="docutils literal notranslate"><span class="pre">abandoned</span></code>.</p>
+<p>Force-remove a queuecall from the queue by its queuecall ID. The queuecall’s status becomes <code class="docutils literal notranslate"><span class="pre">abandoned</span></code>. For a <code class="docutils literal notranslate"><span class="pre">waiting</span></code> or <code class="docutils literal notranslate"><span class="pre">connecting</span></code> queuecall, the wait flow stops at once, a ringing agent’s phone stops, and the call continues with the action that follows <code class="docutils literal notranslate"><span class="pre">queue_join</span></code>.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request POST &#39;https://api.voipbin.net/v1.0/queuecalls/c7c1e226-8c86-4b43-9606-2d5bb2059a09/kick?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>

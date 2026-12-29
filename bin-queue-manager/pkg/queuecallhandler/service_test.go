@@ -118,6 +118,11 @@ func Test_ServiceStart(t *testing.T) {
 						}),
 					},
 					{
+						ID:     uuid.FromStringOrNil("b0fd8d1e-acf0-11ed-9430-6f880d5c9104"),
+						Type:   fmaction.TypeSleep,
+						Option: fmaction.ConvertOption(fmaction.OptionSleep{Duration: 1000}),
+					},
+					{
 						ID:     uuid.FromStringOrNil("8dc3047c-20c6-11f0-9d4a-8787d9e080b9"),
 						Type:   fmaction.TypeEmpty,
 						Option: fmaction.ConvertOption(fmaction.OptionEmpty{}),
@@ -147,6 +152,7 @@ func Test_ServiceStart(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -220,6 +226,11 @@ func Test_createActions(t *testing.T) {
 					}),
 				},
 				{
+					ID:     uuid.FromStringOrNil("9d0b1d52-0000-4000-8000-000000000001"),
+					Type:   fmaction.TypeSleep,
+					Option: fmaction.ConvertOption(fmaction.OptionSleep{Duration: 1000}),
+				},
+				{
 					ID:     uuid.FromStringOrNil("f5953d3a-20c2-11f0-9fcb-63111e54a3c4"),
 					Type:   fmaction.TypeEmpty,
 					Option: fmaction.ConvertOption(fmaction.OptionEmpty{}),
@@ -247,6 +258,7 @@ func Test_createActions(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -259,7 +271,8 @@ func Test_createActions(t *testing.T) {
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDLoopID)
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDForwardID)
 
-			res, resForward, err := h.createActions(ctx, tt.queue, tt.confbridgeID)
+			queuecallID := uuid.FromStringOrNil("9d0b1d52-0000-4000-8000-000000000001")
+			res, resForward, err := h.createActions(ctx, tt.queue, queuecallID, tt.confbridgeID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

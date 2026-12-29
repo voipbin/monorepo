@@ -1621,7 +1621,7 @@ func Test_ActionNextForce(t *testing.T) {
 			mockDB.EXPECT().CallGetFromDB(ctx, tt.call.ID).Return(tt.call, nil)
 			mockChannel.EXPECT().HangingUp(ctx, gomock.Any(), gomock.Any()).Return(tt.responseChannel, nil)
 
-			if err := h.ActionNextForce(ctx, tt.call); err != nil {
+			if err := h.ActionNextForce(ctx, tt.call, uuid.Nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

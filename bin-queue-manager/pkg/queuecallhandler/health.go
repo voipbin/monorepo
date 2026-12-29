@@ -29,6 +29,13 @@ func (h *queuecallHandler) HealthCheck(ctx context.Context, id uuid.UUID, retryC
 
 	// check the queuecall is still ongoing
 	if qc.Status == queuecall.StatusAbandoned || qc.Status == queuecall.StatusDone {
+		if h.isExitPending(ctx, qc.ID) {
+			// the caller has not left the queue yet. keep checking.
+			_ = h.reqHandler.QueueV1QueuecallHealthCheck(ctx, qc.ID, defaultHealthCheckDelay, 0)
+			h.tryExit(ctx, qc)
+			return
+		}
+
 		// the call is already done. no need to check the health anymore.
 		log.Debugf("The queuecall is already done. No need to check the health anymore. queuecalll_id: %v", qc.ID)
 		return
@@ -74,4 +81,17 @@ func (h *queuecallHandler) HealthCheck(ctx context.Context, id uuid.UUID, retryC
 
 	// everyting is fine. reset the retry count to the 0
 	_ = h.reqHandler.QueueV1QueuecallHealthCheck(ctx, qc.ID, defaultHealthCheckDelay, 0)
+
+	// recover what the events may have missed.
+	switch qc.Status {
+	case queuecall.StatusConnecting:
+		h.evaluate(ctx, qc.ID, false)
+
+	case queuecall.StatusWaiting:
+		if !h.waitExpired(qc) {
+			h.releaseDeadAttempt(ctx, qc)
+			h.resyncWaiting(ctx, qc, c)
+		}
+		h.assign(ctx, qc.ID)
+	}
 }

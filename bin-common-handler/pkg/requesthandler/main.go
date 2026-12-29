@@ -598,6 +598,7 @@ type RequestHandler interface {
 	) (*cmcall.Call, error)
 	CallV1CallExternalMediaStop(ctx context.Context, callID uuid.UUID, externalMediaID uuid.UUID) (*cmcall.Call, error)
 	CallV1CallActionNext(ctx context.Context, callID uuid.UUID, force bool) error
+	CallV1CallActionNextIfNotAt(ctx context.Context, callID uuid.UUID, targetActionID uuid.UUID) error
 	CallV1CallActionTimeout(ctx context.Context, id uuid.UUID, delay int, a *fmaction.Action) error
 	CallV1CallsCreate(
 		ctx context.Context,
@@ -1214,6 +1215,7 @@ type RequestHandler interface {
 	FlowV1ActiveflowStop(ctx context.Context, activeflowID uuid.UUID) (*fmactiveflow.Activeflow, error)
 	FlowV1ActiveflowAddActions(ctx context.Context, activeflowID uuid.UUID, actions []fmaction.Action) (*fmactiveflow.Activeflow, error)
 	FlowV1ActiveflowPushActions(ctx context.Context, activeflowID uuid.UUID, actions []fmaction.Action) (*fmactiveflow.Activeflow, error)
+	FlowV1ActiveflowServiceExit(ctx context.Context, activeflowID uuid.UUID, serviceID uuid.UUID) (bool, error)
 	FlowV1ActiveflowServiceStop(ctx context.Context, activeflowID uuid.UUID, serviceID uuid.UUID, delay int) error
 
 	// flow-manager flow

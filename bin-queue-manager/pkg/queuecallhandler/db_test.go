@@ -2,6 +2,7 @@ package queuecallhandler
 
 import (
 	"context"
+	"fmt"
 	reflect "reflect"
 	"testing"
 	"time"
@@ -75,6 +76,7 @@ func Test_List(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -135,6 +137,7 @@ func Test_Get(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -195,6 +198,7 @@ func Test_GetByReferenceID(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -317,6 +321,7 @@ func Test_Create(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -395,6 +400,7 @@ func Test_UpdateStatusConnecting(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -454,6 +460,7 @@ func Test_UpdateStatusWaiting(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -463,7 +470,7 @@ func Test_UpdateStatusWaiting(t *testing.T) {
 			ctx := context.Background()
 
 			mockDB.EXPECT().QueuecallSetStatusWaitingIfInitiating(ctx, tt.queuecallID).Return(int64(1), nil)
-			mockDB.EXPECT().QueuecallGet(ctx, tt.queuecallID).Return(tt.responseQueuecall, nil)
+			mockDB.EXPECT().QueuecallGet(ctx, tt.queuecallID).Return(tt.responseQueuecall, nil).MinTimes(1)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseQueuecall.CustomerID, queuecall.EventTypeQueuecallWaiting, tt.responseQueuecall)
 			mockQueue.EXPECT().AddWaitQueueCallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil).AnyTimes()
 			mockQueue.EXPECT().GetAgents(ctx, tt.responseQueuecall.QueueID, amagent.StatusAvailable).Return([]amagent.Agent{}, nil).AnyTimes()
@@ -528,6 +535,7 @@ func Test_UpdateStatusService(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -610,6 +618,7 @@ func Test_UpdateStatusAbandoned(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -625,6 +634,7 @@ func Test_UpdateStatusAbandoned(t *testing.T) {
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseQueuecall.CustomerID, queuecall.EventTypeQueuecallAbandoned, tt.responseQueuecall)
 			mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 			mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
+			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 			mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, tt.responseQueuecall.ReferenceActiveflowID, gomock.Any()).Return(nil).AnyTimes()
 			if tt.responseQueuecall.GroupcallID != uuid.Nil {
 				mockReq.EXPECT().CallV1GroupcallHangup(ctx, tt.responseQueuecall.GroupcallID).Return(&cmgroupcall.Groupcall{}, nil)
@@ -664,7 +674,8 @@ func Test_UpdateStatusDone(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("b9b87b66-ad55-11ed-a5a1-ff26874e502a"),
 				},
-				TMCreate: timePtr(time.Date(2023, time.February, 16, 3, 21, 17, 994000000, time.UTC)),
+				TMCreate:  timePtr(time.Date(2023, time.February, 16, 3, 20, 17, 994000000, time.UTC)),
+				TMService: timePtr(time.Date(2023, time.February, 16, 3, 21, 17, 994000000, time.UTC)),
 			},
 
 			timePtr(time.Date(2023, time.February, 16, 3, 22, 17, 994000000, time.UTC)),
@@ -692,6 +703,7 @@ func Test_UpdateStatusDone(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				utilHandler:   mockUtil,
 				db:            mockDB,
 				reqHandler:    mockReq,
@@ -707,6 +719,7 @@ func Test_UpdateStatusDone(t *testing.T) {
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseQueuecall.CustomerID, queuecall.EventTypeQueuecallDone, tt.responseQueuecall)
 			mockQueue.EXPECT().RemoveQueuecallID(ctx, tt.responseQueuecall.QueueID, tt.responseQueuecall.ID).Return(&queue.Queue{}, nil)
 			mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, tt.responseQueuecall.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
+			mockReq.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 			mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, tt.responseQueuecall.ReferenceActiveflowID, gomock.Any()).Return(nil).AnyTimes()
 
 			res, err := h.UpdateStatusDone(ctx, tt.queuecall)
@@ -753,6 +766,7 @@ func Test_Delete(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,

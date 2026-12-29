@@ -79,7 +79,7 @@ func (h *queuecallHandler) ServiceStart(
 	log.WithField("source", source).Debugf("Source address info.")
 
 	// create actions and forward action id
-	actions, forwardActionID, err := h.createActions(ctx, q, cb.ID)
+	actions, forwardActionID, err := h.createActions(ctx, q, queuecallID, cb.ID)
 	if err != nil {
 		log.Errorf("Could not create service actions. err: %v", err)
 		return nil, errors.Wrap(err, "Could not create service actions")
@@ -120,8 +120,15 @@ func (h *queuecallHandler) getSource(c *cmcall.Call) commonaddress.Address {
 	return c.Destination
 }
 
+// queueSleepDuration is the pause between two rounds of the wait flow in milliseconds.
+const queueSleepDuration = 1000
+
 // createActions creates the actions for queue join service.
-func (h *queuecallHandler) createActions(ctx context.Context, q *queue.Queue, confbridgeID uuid.UUID) ([]fmaction.Action, uuid.UUID, error) {
+//
+// The sleep returns the control to call-manager on every round, so an empty or instantly ending wait flow can
+// not spin. Its id is the queuecall id, which is also the id of the pushed stack: flow-manager recognizes a
+// queue stack by it.
+func (h *queuecallHandler) createActions(ctx context.Context, q *queue.Queue, queuecallID uuid.UUID, confbridgeID uuid.UUID) ([]fmaction.Action, uuid.UUID, error) {
 	targetID := h.utilHandler.UUIDCreate()
 	loopID := h.utilHandler.UUIDCreate()
 	forwardActionID := h.utilHandler.UUIDCreate()
@@ -132,6 +139,13 @@ func (h *queuecallHandler) createActions(ctx context.Context, q *queue.Queue, co
 			Type: fmaction.TypeFetchFlow,
 			Option: fmaction.ConvertOption(fmaction.OptionFetchFlow{
 				FlowID: q.WaitFlowID,
+			}),
+		},
+		{
+			ID:   queuecallID,
+			Type: fmaction.TypeSleep,
+			Option: fmaction.ConvertOption(fmaction.OptionSleep{
+				Duration: queueSleepDuration,
 			}),
 		},
 		{
@@ -148,54 +162,6 @@ func (h *queuecallHandler) createActions(ctx context.Context, q *queue.Queue, co
 			}),
 		},
 	}
+
 	return res, forwardActionID, nil
-
-	// // append the action confbridge_join
-	// act := fmaction.Action{
-	// 	ID:   forwardActionID,
-	// 	Type: fmaction.TypeConfbridgeJoin,
-	// 	Option: fmaction.ConvertOption(fmaction.OptionConfbridgeJoin{
-	// 		ConfbridgeID: confbridgeID,
-	// 	}),
-	// }
-	// res = append(res, act)
-
-	// return res, forwardActionID, nil
-
-	// fmaction.TypeFetchFlow
-
-	// if len(q.WaitActions) == 0 {
-	// 	// append the default wait actions for empty wait actions
-	// 	act := fmaction.Action{
-	// 		ID:   h.utilHandler.UUIDCreate(),
-	// 		Type: fmaction.TypeSleep,
-	// 		Option: fmaction.ConvertOption(fmaction.OptionSleep{
-	// 			Duration: 10000,
-	// 		}),
-	// 	}
-	// 	res = append(res, act)
-	// } else {
-	// 	for _, act := range q.WaitActions {
-	// 		if act.ID == uuid.Nil {
-	// 			act.ID = h.utilHandler.UUIDCreate()
-	// 		}
-	// 		res = append(res, act)
-	// 	}
-	// }
-
-	// // set next id for loop
-	// res[len(res)-1].NextID = res[0].ID
-
-	// // append the action confbridge_join
-	// forwardActionID := h.utilHandler.UUIDCreate()
-	// act := fmaction.Action{
-	// 	ID:   forwardActionID,
-	// 	Type: fmaction.TypeConfbridgeJoin,
-	// 	Option: fmaction.ConvertOption(fmaction.OptionConfbridgeJoin{
-	// 		ConfbridgeID: confbridgeID,
-	// 	}),
-	// }
-	// res = append(res, act)
-
-	// return res, forwardActionID, nil
 }

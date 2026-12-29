@@ -4,9 +4,11 @@
 
 | Symptom | Likely Cause | Resolution |
 |---------|--------------|------------|
-| Queuecalls stuck in `waiting` with available agents | Agent tag mismatch (queue tags ≠ agent tags); agent-manager events not reaching queue-manager; both event entry points (§3.5) missed their trigger | Verify queue `tag_ids` matches at least one agent's tags; check subscribehandler logs for `agent_status_updated` events; the matching backstop (§5.2) retries every waiting queuecall every 30s, so a stuck queuecall should self-heal within that window -- if it does not, check for a stuck Redis reconcile lease (`redis-cli GET queue:reconcile:match`) |
-| Queuecall stays in `connecting` forever | Agent did not answer (conference join failed); call-manager confbridge error | Check conference-manager logs; verify agent address is reachable; the matching backstop's connecting-stale recovery (§5.2) hangs up and rolls back any queuecall stuck in `connecting` past ~150s automatically -- if it is not recovering, check the backstop's Redis lease and `reconcileConnectingStale` error logs |
-| Wait timeout not firing | The delayed `timeout_wait` RabbitMQ message never arrived (broker down/message lost at `Create` time); queuecall already progressed to `service` | Check RabbitMQ delayed-message exchange health; check queuecall status directly; manually call `POST /v1/queuecalls/{id}/timeout_wait` if the caller should be abandoned now |
+| Queuecalls stuck in `waiting` with available agents | Agent tag mismatch (queue tags ≠ agent tags); the agent is in the 30 s cooldown or reserved; agent-manager events not reaching queue-manager | Verify queue `tag_ids` matches at least one agent's tags; check subscribehandler logs for `agent_status_updated` events; every waiting queuecall is retried by its health check (5s) and by the reconcile (30s) -- if it is not, check for a stuck Redis reconcile lease (`redis-cli GET queue:reconcile:match`) |
+| Queuecall stays in `connecting` | The agent is still ringing (normal for the whole ring), or the groupcall/confbridge state cannot be read | Check the groupcall of the queuecall in call-manager and the `evaluate` logs; an ended groupcall is rolled back by the event, the health check or the reconcile |
+| Wait timeout not firing | An agent is ringing (the timeout is applied after the ring); the delayed `timeout_wait` message and the health check chain were both lost | Check queuecall status directly; the reconcile also applies the timeout to waiting queuecalls; manually call `POST /v1/queuecalls/{id}/timeout_wait` if needed |
+| Ended queuecall but the caller still hears the wait flow | `service_exit` failing (for example a flow-manager that does not have the route yet) | Check `tryExit` logs and `redis-cli SMEMBERS queue:queuecall:exit`; it is retried for 10 minutes |
+| Agent gets no queue calls | A reservation release failed, or the agent is in cooldown | `redis-cli SMEMBERS queue:agent:release` (retried every 30s); `redis-cli TTL queue:agent:cooldown:<agent-id>` |
 | Queuecall immediately abandoned after creation | Caller hung up before connecting; wait_timeout set very low | Check call-manager events for call hangup before queue entry; review queue `wait_timeout` configuration |
 | Conference not created for queuecall | conference-manager unavailable; call-manager confbridge quota exceeded | Check conference-manager health; check `queuecall_create_total` vs `conference_join_total` in conference-manager |
 | High queuecall abandon rate | Too few available agents; wait_timeout too short; routing method not finding matches | Check agent availability dashboard; review `queuecall_abandoned_total` vs `queuecall_waiting_duration_seconds`; consider increasing wait_timeout or adding agents |
@@ -38,7 +40,7 @@ kubectl logs -n voipbin deploy/bin-queue-manager | grep "abandon" | grep -i "err
 
 2. **Check the queue's eligible agents** — GET `/v1/queues/{queue_id}/agents` to see which agents are currently available and match the queue's tags.
 
-3. **Check the conference** — if `conference_id` is set, check conference-manager for the conference status and participants.
+3. **Check the confbridge and the agent dial**: check the queuecall's `confbridge_id` and `groupcall_id` in call-manager.
 
 4. **Check wait duration** — `queuecall_waiting_duration_seconds` histogram shows how long callers are waiting. A high p99 indicates persistent routing failures.
 
@@ -56,6 +58,24 @@ kubectl exec -n voipbin deploy/bin-queue-manager -- curl -s localhost:9090/metri
 # Waiting duration distribution
 kubectl exec -n voipbin deploy/bin-queue-manager -- curl -s localhost:9090/metrics | grep queuecall_waiting_duration_seconds
 ```
+
+## Redis Keys
+
+State of the agent assignment (`pkg/queuecallhandler/store.go`). TTL 24 h unless noted.
+
+| Key | Content |
+|---|---|
+| `queue:queuecall:attempt:<queuecall>` | agent id, temporary flow id and start time of the latest dial |
+| `queue:queuecall:assign:<queuecall>` | assignment lock (15 s) |
+| `queue:queuecall:forwarded:<queuecall>:<groupcall>` | time of the first request to move the caller |
+| `queue:queuecall:forward:<queuecall>` | throttle of the move requests (3 s) |
+| `queue:queuecall:entered:<queuecall>` | the caller was seen in the confbridge |
+| `queue:queuecall:tried:<queuecall>` | hash of agent id to ring time, for the selection order |
+| `queue:queuecall:desync:<queuecall>` | last observed difference between the call's and the flow's current action (30 s) |
+| `queue:agent:cooldown:<agent>` | the agent is not rung (30 s) |
+| `queue:groupcall:<groupcall>` | queuecall id of an agent dial |
+| `queue:queuecall:exit` | set of ended queuecalls whose caller has not left the queue (no TTL) |
+| `queue:agent:release` | set of `agent:queuecall` whose release failed (no TTL) |
 
 ## Database Migrations
 
@@ -108,6 +128,7 @@ All metric names are prefixed with `queue_manager_` at runtime.
 |-------------|------|-------------|
 | `queuecall_abandoned_total` | Counter | Total queuecalls abandoned (wait timeout or caller hangup) |
 | `queuecall_create_total` | Counter | Total queuecalls created |
+| `queuecall_reconcile_rollback_cas_total` | Counter | `connecting -> waiting` rollback CAS (label `outcome`: `won`, `lost`). Counts only the backstop rollback of a connecting queuecall without an assignment record. A normal unanswered ring is not counted |
 | `queuecall_done_total` | Counter | Total queuecalls successfully completed |
 | `queuecall_waiting_duration_seconds` | Histogram | Time queuecalls spent in `waiting` state before connecting or abandoning |
 | `receive_request_process_time` | Histogram | RPC request processing time (labels: `type`, `method`) |

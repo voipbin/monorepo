@@ -32,6 +32,7 @@ func Test_EventAMAgentAvailable_NoEligibleQueues(t *testing.T) {
 	mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 	h := &queuecallHandler{
+		cache:         testCache(t),
 		db:            mockDB,
 		reqHandler:    mockReq,
 		notifyhandler: mockNotify,
@@ -62,6 +63,7 @@ func Test_EventAMAgentAvailable_NoWaitingQueuecall(t *testing.T) {
 	mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 	h := &queuecallHandler{
+		cache:         testCache(t),
 		db:            mockDB,
 		reqHandler:    mockReq,
 		notifyhandler: mockNotify,
@@ -76,7 +78,7 @@ func Test_EventAMAgentAvailable_NoWaitingQueuecall(t *testing.T) {
 	q := &queue.Queue{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("10b6bd90-b49d-11ec-950c-d3213b7e8cda")}}
 
 	mockQueue.EXPECT().GetQueuesByAgent(ctx, agent).Return([]*queue.Queue{q}, nil)
-	mockDB.EXPECT().QueuecallListOldestWaiting(ctx, q.ID, uint64(1)).Return([]*queuecall.Queuecall{}, nil)
+	mockDB.EXPECT().QueuecallListOldestWaiting(ctx, q.ID, uint64(agentAvailableScanLimit)).Return([]*queuecall.Queuecall{}, nil)
 
 	// No Execute()-path mocks: since qcs is empty, Execute must not be called
 	// (would panic on unexpected mock calls if it were).

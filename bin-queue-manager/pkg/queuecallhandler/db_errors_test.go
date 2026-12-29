@@ -3,6 +3,7 @@ package queuecallhandler
 import (
 	"context"
 	"errors"
+	"fmt"
 	"testing"
 	"time"
 
@@ -48,7 +49,7 @@ func Test_Create_errors(t *testing.T) {
 	t.Run("create failure stops before the re-read", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallCreate(ctx, gomock.Any()).Return(errDB)
@@ -62,7 +63,7 @@ func Test_Create_errors(t *testing.T) {
 	t.Run("re-read failure means no webhook and no timers", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallCreate(ctx, gomock.Any()).Return(nil)
@@ -77,7 +78,7 @@ func Test_Create_errors(t *testing.T) {
 	t.Run("a missing id is generated and follow-up failures do not fail the create", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		created := newQC(queuecall.StatusInitiating, queuecall.ReferenceTypeCall)
@@ -106,7 +107,7 @@ func Test_Create_errors(t *testing.T) {
 	t.Run("zero wait timeout schedules no timeout-wait", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		noWait := &queue.Queue{Identity: commonidentity.Identity{ID: tDBQueueID, CustomerID: tDBCustomerID}}
@@ -131,7 +132,7 @@ func Test_Delete_errors(t *testing.T) {
 	t.Run("delete failure is wrapped and nothing is published", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallDelete(ctx, tQueuecallID).Return(errDB)
@@ -145,7 +146,7 @@ func Test_Delete_errors(t *testing.T) {
 	t.Run("re-read failure after delete is wrapped and nothing is published", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallDelete(ctx, tQueuecallID).Return(nil)
@@ -160,7 +161,7 @@ func Test_Delete_errors(t *testing.T) {
 	t.Run("success publishes the deleted event", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		deleted := newDBQC()
@@ -181,7 +182,7 @@ func Test_UpdateStatusConnecting_errors(t *testing.T) {
 	t.Run("setter failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallSetStatusConnecting(ctx, tQueuecallID, tDBAgentID, tDBGroupcall).Return(int64(0), errDB)
@@ -195,7 +196,7 @@ func Test_UpdateStatusConnecting_errors(t *testing.T) {
 	t.Run("lost CAS returns the current row without publishing", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		cur := newDBQC()
@@ -211,7 +212,7 @@ func Test_UpdateStatusConnecting_errors(t *testing.T) {
 	t.Run("lost CAS and re-read failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallSetStatusConnecting(ctx, tQueuecallID, tDBAgentID, tDBGroupcall).Return(int64(0), nil)
@@ -226,7 +227,7 @@ func Test_UpdateStatusConnecting_errors(t *testing.T) {
 	t.Run("won CAS and re-read failure publishes nothing", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallSetStatusConnecting(ctx, tQueuecallID, tDBAgentID, tDBGroupcall).Return(int64(1), nil)
@@ -289,10 +290,11 @@ func Test_UpdateStatus_CASAndReadErrors(t *testing.T) {
 		t.Run(c.name+" setter failure", func(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			qc := newDBQC()
 			qc.TMCreate = &createdAt
+			qc.TMService = &createdAt
 
 			m.util.EXPECT().TimeNow().Return(&now)
 			c.setter(m, ctx, qc.ID, wantDuration, &now).Return(int64(0), errDB)
@@ -306,10 +308,11 @@ func Test_UpdateStatus_CASAndReadErrors(t *testing.T) {
 		t.Run(c.name+" lost CAS returns the current row with no side effects", func(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			qc := newDBQC()
 			qc.TMCreate = &createdAt
+			qc.TMService = &createdAt
 			cur := newDBQC()
 
 			m.util.EXPECT().TimeNow().Return(&now)
@@ -325,10 +328,11 @@ func Test_UpdateStatus_CASAndReadErrors(t *testing.T) {
 		t.Run(c.name+" lost CAS and re-read failure", func(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			qc := newDBQC()
 			qc.TMCreate = &createdAt
+			qc.TMService = &createdAt
 
 			m.util.EXPECT().TimeNow().Return(&now)
 			c.setter(m, ctx, qc.ID, wantDuration, &now).Return(int64(0), nil)
@@ -343,10 +347,11 @@ func Test_UpdateStatus_CASAndReadErrors(t *testing.T) {
 		t.Run(c.name+" won CAS and re-read failure publishes nothing", func(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 			qc := newDBQC()
 			qc.TMCreate = &createdAt
+			qc.TMService = &createdAt
 
 			m.util.EXPECT().TimeNow().Return(&now)
 			c.setter(m, ctx, qc.ID, wantDuration, &now).Return(int64(1), nil)
@@ -367,11 +372,12 @@ func Test_UpdateStatusService_sideEffects_errors(t *testing.T) {
 
 	mc := gomock.NewController(t)
 	defer mc.Finish()
-	h, m := newQCTestHandler(mc)
+	h, m := newQCTestHandler(t, mc)
 	ctx := context.Background()
 
 	qc := newDBQC()
 	qc.TMCreate = &createdAt
+	qc.TMService = &createdAt
 	res0 := newDBQC()
 
 	m.util.EXPECT().TimeNow().Return(&now)
@@ -394,11 +400,12 @@ func Test_UpdateStatusService_noAgentNoTimeout_errors(t *testing.T) {
 
 	mc := gomock.NewController(t)
 	defer mc.Finish()
-	h, m := newQCTestHandler(mc)
+	h, m := newQCTestHandler(t, mc)
 	ctx := context.Background()
 
 	qc := newDBQC()
 	qc.TMCreate = &createdAt
+	qc.TMService = &createdAt
 	qc.TimeoutService = 0
 	res0 := newDBQC()
 	res0.ServiceAgentID = uuid.Nil
@@ -422,10 +429,10 @@ func Test_UpdateStatusAbandonedDone_removeFailure_errors(t *testing.T) {
 	createdAt := time.Date(2023, time.February, 16, 3, 21, 17, 0, time.UTC)
 	now := time.Date(2023, time.February, 16, 3, 22, 17, 0, time.UTC)
 
-	t.Run("abandoned: queue removal failure stops the teardown", func(t *testing.T) {
+	t.Run("abandoned: queue removal failure does not stop the teardown", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		qc.TMCreate = &createdAt
@@ -435,20 +442,26 @@ func Test_UpdateStatusAbandonedDone_removeFailure_errors(t *testing.T) {
 		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(qc, nil)
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallAbandoned, qc)
 		m.queue.EXPECT().RemoveQueuecallID(ctx, tDBQueueID, qc.ID).Return(nil, errDB)
+		m.req.EXPECT().CallV1GroupcallHangup(ctx, gomock.Any()).Return(nil, nil).AnyTimes()
+		m.req.EXPECT().AgentV1AgentReserveRelease(ctx, gomock.Any(), qc.ID).Return(nil).AnyTimes()
+		m.req.EXPECT().CallV1ConfbridgeDelete(ctx, tConfbridge).Return(&cmconfbridge.Confbridge{}, nil)
+		m.req.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, errDB)
+		m.req.EXPECT().FlowV1VariableDeleteVariable(ctx, gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 
 		res, err := h.UpdateStatusAbandoned(ctx, qc)
-		if res != nil || !errors.Is(err, errDB) {
-			t.Errorf("Wrong match. expect: (nil, %v), got: (%v, %v)", errDB, res, err)
+		if err != nil || res != qc {
+			t.Errorf("Wrong match. expect: (%v, nil), got: (%v, %v)", qc, res, err)
 		}
 	})
 
 	t.Run("done: queue removal failure stops the teardown", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		qc.TMCreate = &createdAt
+		qc.TMService = &createdAt
 
 		m.util.EXPECT().TimeNow().Return(&now)
 		m.db.EXPECT().QueuecallSetStatusDone(ctx, qc.ID, 60000, &now).Return(int64(1), nil)
@@ -472,7 +485,7 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 	t.Run("abandoned", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		qc.TMCreate = &createdAt
@@ -483,6 +496,7 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallAbandoned, qc)
 		m.queue.EXPECT().RemoveQueuecallID(ctx, tDBQueueID, qc.ID).Return(&queue.Queue{}, nil)
 		m.req.EXPECT().CallV1ConfbridgeDelete(ctx, tConfbridge).Return((*cmconfbridge.Confbridge)(nil), errRPC)
+		m.req.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 		m.req.EXPECT().FlowV1VariableDeleteVariable(ctx, tActiveflow, gomock.Any()).Return(errRPC)
 		m.req.EXPECT().CallV1GroupcallHangup(ctx, tDBGroupcall).Return((*cmgroupcall.Groupcall)(nil), errRPC)
 		m.req.EXPECT().AgentV1AgentReserveRelease(ctx, tDBAgentID, qc.ID).Return(errRPC)
@@ -496,7 +510,7 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 	t.Run("abandoned without groupcall or agent skips those RPCs", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		qc.TMCreate = &createdAt
@@ -509,6 +523,7 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallAbandoned, qc)
 		m.queue.EXPECT().RemoveQueuecallID(ctx, tDBQueueID, qc.ID).Return(&queue.Queue{}, nil)
 		m.req.EXPECT().CallV1ConfbridgeDelete(ctx, tConfbridge).Return(&cmconfbridge.Confbridge{}, nil)
+		m.req.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 		m.req.EXPECT().FlowV1VariableDeleteVariable(ctx, tActiveflow, gomock.Any()).Return(nil).Times(6)
 
 		if _, err := h.UpdateStatusAbandoned(ctx, qc); err != nil {
@@ -519,10 +534,11 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 	t.Run("done", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		qc.TMCreate = &createdAt
+		qc.TMService = &createdAt
 
 		m.util.EXPECT().TimeNow().Return(&now)
 		m.db.EXPECT().QueuecallSetStatusDone(ctx, qc.ID, 60000, &now).Return(int64(1), nil)
@@ -531,6 +547,7 @@ func Test_UpdateStatusAbandonedDone_cleanup_errors(t *testing.T) {
 		m.req.EXPECT().CallV1GroupcallHangupOthers(ctx, tDBGroupcall).Return(nil)
 		m.queue.EXPECT().RemoveQueuecallID(ctx, tDBQueueID, qc.ID).Return(&queue.Queue{}, nil)
 		m.req.EXPECT().CallV1ConfbridgeDelete(ctx, tConfbridge).Return((*cmconfbridge.Confbridge)(nil), errRPC)
+		m.req.EXPECT().FlowV1VariableGet(gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("no variables")).AnyTimes()
 		m.req.EXPECT().FlowV1VariableDeleteVariable(ctx, tActiveflow, gomock.Any()).Return(errRPC)
 
 		res, err := h.UpdateStatusDone(ctx, qc)
@@ -546,7 +563,7 @@ func Test_UpdateStatusWaiting_errors(t *testing.T) {
 	t.Run("setter failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallSetStatusWaitingIfInitiating(ctx, tQueuecallID).Return(int64(0), errDB)
@@ -560,7 +577,7 @@ func Test_UpdateStatusWaiting_errors(t *testing.T) {
 	t.Run("lost CAS returns the current row and starts no matching", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		cur := newDBQC()
@@ -576,7 +593,7 @@ func Test_UpdateStatusWaiting_errors(t *testing.T) {
 	t.Run("lost CAS and re-read failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallSetStatusWaitingIfInitiating(ctx, tQueuecallID).Return(int64(0), nil)
@@ -591,7 +608,7 @@ func Test_UpdateStatusWaiting_errors(t *testing.T) {
 	t.Run("won CAS and re-read failure publishes nothing", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallSetStatusWaitingIfInitiating(ctx, tQueuecallID).Return(int64(1), nil)
@@ -606,7 +623,7 @@ func Test_UpdateStatusWaiting_errors(t *testing.T) {
 	t.Run("won CAS but queue registration failure ends the async matching", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		cur := newDBQC()
@@ -634,7 +651,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 	t.Run("setter failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 
@@ -649,7 +666,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 	t.Run("lost CAS releases and hangs up nothing", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		cur := newDBQC()
@@ -666,7 +683,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 	t.Run("lost CAS and re-read failure", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 
@@ -682,7 +699,7 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 	t.Run("won CAS tolerates release and hangup failures and re-read failure is fatal", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 
@@ -700,28 +717,23 @@ func Test_UpdateStatusWaitingRollback_errors(t *testing.T) {
 	t.Run("won CAS without agent or groupcall re-queues the queuecall", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 		qc := newDBQC()
 		qc.ServiceAgentID = uuid.Nil
 		qc.GroupcallID = uuid.Nil
 		cur := newDBQC()
-		done := make(chan struct{})
+		// the rolled back queuecall is offered to the next agent at once.
+		cur.Status = queuecall.StatusService
 
 		m.db.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID).Return(int64(1), nil)
-		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(cur, nil)
+		m.db.EXPECT().QueuecallGet(ctx, qc.ID).Return(cur, nil).Times(2)
 		m.notify.EXPECT().PublishWebhookEvent(ctx, tDBCustomerID, queuecall.EventTypeQueuecallWaiting, cur)
-		m.queue.EXPECT().AddWaitQueueCallID(ctx, tDBQueueID, qc.ID).DoAndReturn(
-			func(_ context.Context, _, _ uuid.UUID) (*queue.Queue, error) {
-				defer close(done)
-				return nil, errDB
-			})
 
 		res, err := h.UpdateStatusWaitingRollback(ctx, qc)
 		if res != cur || err != nil {
 			t.Errorf("Wrong match. expect: (%v, nil), got: (%v, %v)", cur, res, err)
 		}
-		waitDone(t, done)
 	})
 }
 

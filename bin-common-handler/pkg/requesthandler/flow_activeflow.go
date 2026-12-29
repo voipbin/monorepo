@@ -354,3 +354,28 @@ func (r *requestHandler) FlowV1ActiveflowServiceStop(ctx context.Context, active
 
 	return nil
 }
+
+// FlowV1ActiveflowServiceExit sends a request to move the activeflow out of the given service's stack
+// wherever the current position is. It returns true when the activeflow has already left the service.
+func (r *requestHandler) FlowV1ActiveflowServiceExit(ctx context.Context, activeflowID uuid.UUID, serviceID uuid.UUID) (bool, error) {
+	uri := fmt.Sprintf("/v1/activeflows/%s/service_exit", activeflowID)
+
+	m, err := json.Marshal(fmrequest.V1DataActiveFlowsIDServiceStopPost{
+		ServiceID: serviceID,
+	})
+	if err != nil {
+		return false, errors.Wrapf(err, "could not marshal the request")
+	}
+
+	tmp, err := r.sendRequestFlow(ctx, uri, sock.RequestMethodPost, "flow/activeflows/<activeflow-id>/service_exit", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return false, err
+	}
+
+	var res fmactiveflow.ServiceExitResult
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return false, errParse
+	}
+
+	return res.Exited, nil
+}

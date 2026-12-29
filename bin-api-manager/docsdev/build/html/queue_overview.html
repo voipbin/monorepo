@@ -696,24 +696,22 @@
 |  queue_join     |--------&gt;|  &quot;Please wait&quot;  |-------&gt;|  available      |
 |  action         |         |  announcements  |        |  agents         |
 +-----------------+         +-----------------+        +--------+--------+
-                                    ^                          |
-                                    |                    +-----+-----+
-                                    |                    |           |
-                                    |               No agents    Agent found!
-                                    |                    |           |
-                                    +--------------------+           |
-                                      Retry every 1 second           |
-                                                                     v
-                                                          +-----------------+
-                                                          |  4. Connect     |
-                                                          |  agent to call  |
-                                                          +--------+--------+
-                                                                   |
-                                                                   v
-                                                          +-----------------+
-                                                          |  5. Caller and  |
-                                                          |  agent talking  |
-                                                          +-----------------+
+                                    ^                           |
+                                    |       No agent            v
+                                    +&lt;------------------+ Agent found?
+                                    |                           |
+                                    |                           v
+                                    |                  +-----------------+
+                                    |   Not answered   |  4. Ring agent  |
+                                    +&lt;-----------------|  (caller still  |
+                                                       |   waiting)      |
+                                                       +--------+--------+
+                                                                | answered
+                                                                v
+                                                       +-----------------+
+                                                       |  5. Caller and  |
+                                                       |  agent talking  |
+                                                       +-----------------+
 </pre></div>
 </div>
 <p><strong>What Happens Step by Step</strong></p>
@@ -722,10 +720,13 @@
 <li><p><strong>Conference Bridge Created</strong>: A private conference room is set up for this call</p></li>
 <li><p><strong>Wait Flow Starts</strong>: The caller hears music and announcements from your configured wait flow</p></li>
 <li><p><strong>Agent Search Begins</strong>: The system immediately starts looking for available agents</p></li>
-<li><p><strong>Continuous Checking</strong>: Every second, the system checks if any matching agents are now available</p></li>
-<li><p><strong>Agent Found</strong>: When an agent matches, they’re invited to join the conference</p></li>
+<li><p><strong>Continuous Checking</strong>: While no agent is found, the system checks again when an agent becomes available and periodically (about every 5 seconds)</p></li>
+<li><p><strong>Agent Rings</strong>: A matching agent is called. The caller keeps hearing the wait flow</p></li>
+<li><p><strong>Agent Answers</strong>: The agent joins the conference, then the caller is moved into it</p></li>
 <li><p><strong>Service Begins</strong>: Both parties are connected and can talk</p></li>
 </ol>
+<p><strong>If the Agent Does Not Answer</strong></p>
+<p>If the ring ends without an answer (no answer, rejected, or unreachable), the queuecall returns to <code class="docutils literal notranslate"><span class="pre">waiting</span></code> and the next agent is called right away. The caller stays in the queue and hears no interruption of the wait flow. The agent who did not answer is not called again, by any queuecall, for 30 seconds.</p>
 </section>
 <section id="queuecall-lifecycle">
 <h2>Queuecall Lifecycle<a class="headerlink" href="#queuecall-lifecycle" title="Link to this heading">¶</a></h2>
@@ -734,35 +735,27 @@
 <span class="o">|</span>                      <span class="n">Queuecall</span> <span class="n">State</span> <span class="n">Machine</span>                             <span class="o">|</span>
 <span class="o">+--------------------------------------------------------------------------+</span>
 
-                            <span class="o">+------------+</span>
-                            <span class="o">|</span> <span class="n">initiating</span> <span class="o">|</span>
-                            <span class="o">|</span>  <span class="p">(</span><span class="n">brief</span><span class="p">)</span>   <span class="o">|</span>
-                            <span class="o">+-----+------+</span>
-                                  <span class="o">|</span>
-                                  <span class="n">v</span>
-                       <span class="o">+------------------+</span>
-       <span class="n">wait_timeout</span><span class="o">---&gt;|</span>     <span class="n">waiting</span>      <span class="o">|&lt;---+</span>
-       <span class="n">exceeded</span>        <span class="o">|</span> <span class="p">(</span><span class="ow">in</span> <span class="n">wait</span> <span class="n">flow</span><span class="p">)</span>   <span class="o">|</span>    <span class="o">|</span>
-           <span class="o">|</span>           <span class="o">+--------+---------+</span>    <span class="o">|</span>
-           <span class="o">|</span>                    <span class="o">|</span> <span class="n">agent</span> <span class="n">found</span>  <span class="o">|</span> <span class="n">kick</span> <span class="n">requested</span>
-           <span class="o">|</span>                    <span class="n">v</span>              <span class="o">|</span>
-           <span class="o">|</span>           <span class="o">+------------------+</span>    <span class="o">|</span>
-           <span class="o">|</span>           <span class="o">|</span>    <span class="n">connecting</span>    <span class="o">|----+</span>
-           <span class="o">|</span>           <span class="o">|</span>  <span class="p">(</span><span class="n">dialing</span> <span class="n">agent</span><span class="p">)</span> <span class="o">|</span>
-           <span class="o">|</span>           <span class="o">+--------+---------+</span>
-           <span class="o">|</span>                    <span class="o">|</span> <span class="n">agent</span> <span class="n">joins</span>
-           <span class="o">|</span>                    <span class="n">v</span>
-           <span class="o">|</span>           <span class="o">+------------------+</span>         <span class="n">service_timeout</span>
-           <span class="o">|</span>           <span class="o">|</span>     <span class="n">service</span>      <span class="o">|&lt;----------</span> <span class="n">exceeded</span>
-           <span class="o">|</span>           <span class="o">|</span> <span class="p">(</span><span class="n">agent</span> <span class="n">on</span> <span class="n">call</span><span class="p">)</span>  <span class="o">|</span>                <span class="o">|</span>
-           <span class="o">|</span>           <span class="o">+--------+---------+</span>                <span class="o">|</span>
-           <span class="o">|</span>                    <span class="o">|</span>                          <span class="o">|</span>
-           <span class="o">|</span>    <span class="o">+----------+</span>   <span class="o">+--------+--------+</span>         <span class="o">|</span>
-           <span class="o">|</span>    <span class="o">|</span> <span class="n">kicking</span>  <span class="o">|</span>   <span class="n">v</span>                 <span class="n">v</span>         <span class="n">v</span>
-           <span class="o">+---&gt;|</span>          <span class="o">|</span>  <span class="o">+------------+</span>    <span class="o">+-------------+</span>
-           <span class="o">+---&gt;|</span> <span class="p">(</span><span class="n">kicked</span><span class="p">)</span> <span class="o">|</span>  <span class="o">|</span>  <span class="n">abandoned</span> <span class="o">|</span>    <span class="o">|</span>    <span class="n">done</span>     <span class="o">|</span>
-                <span class="o">+----------+</span>  <span class="o">|</span>  <span class="p">(</span><span class="n">failed</span><span class="p">)</span>  <span class="o">|</span>    <span class="o">|</span> <span class="p">(</span><span class="n">success</span><span class="p">)</span>   <span class="o">|</span>
-                              <span class="o">+------------+</span>    <span class="o">+-------------+</span>
+                    <span class="o">+------------+</span>
+                    <span class="o">|</span> <span class="n">initiating</span> <span class="o">|</span>
+                    <span class="o">+-----+------+</span>
+                          <span class="o">|</span>
+                          <span class="n">v</span>
+               <span class="o">+------------------+</span>   <span class="n">wait_timeout</span><span class="p">,</span> <span class="n">kick</span><span class="p">,</span>
+               <span class="o">|</span>     <span class="n">waiting</span>      <span class="o">|------</span> <span class="n">caller</span> <span class="n">hangup</span> <span class="o">------+</span>
+               <span class="o">|</span> <span class="p">(</span><span class="ow">in</span> <span class="n">wait</span> <span class="n">flow</span><span class="p">)</span>   <span class="o">|</span>                           <span class="o">|</span>
+               <span class="o">+---+----------+---+</span>                           <span class="o">|</span>
+      <span class="n">agent</span> <span class="n">called</span> <span class="o">|</span>          <span class="o">^</span> <span class="n">agent</span> <span class="n">did</span> <span class="ow">not</span> <span class="n">answer</span>          <span class="o">|</span>
+                   <span class="n">v</span>          <span class="o">|</span>                               <span class="n">v</span>
+               <span class="o">+---+----------+---+</span>    <span class="n">kick</span><span class="p">,</span> <span class="n">caller</span>     <span class="o">+------------+</span>
+               <span class="o">|</span>    <span class="n">connecting</span>    <span class="o">|---</span> <span class="n">hangup</span><span class="p">,</span> <span class="n">etc</span><span class="o">.</span> <span class="o">---&gt;|</span>  <span class="n">abandoned</span> <span class="o">|</span>
+               <span class="o">|</span> <span class="p">(</span><span class="n">agent</span> <span class="n">ringing</span><span class="p">)</span>  <span class="o">|</span>                     <span class="o">+------------+</span>
+               <span class="o">+--------+---------+</span>
+                        <span class="o">|</span> <span class="n">agent</span> <span class="n">answers</span> <span class="ow">and</span> <span class="n">caller</span> <span class="ow">is</span> <span class="n">connected</span>
+                        <span class="n">v</span>
+               <span class="o">+------------------+</span>                     <span class="o">+------------+</span>
+               <span class="o">|</span>     <span class="n">service</span>      <span class="o">|----</span> <span class="n">call</span> <span class="n">ends</span> <span class="o">-----&gt;|</span>    <span class="n">done</span>    <span class="o">|</span>
+               <span class="o">|</span> <span class="p">(</span><span class="n">agent</span> <span class="n">on</span> <span class="n">call</span><span class="p">)</span>  <span class="o">|</span>                     <span class="o">+------------+</span>
+               <span class="o">+------------------+</span>
 </pre></div>
 </div>
 <p><strong>State Descriptions</strong></p>
@@ -781,7 +774,7 @@
 <td><p>Caller is hearing wait flow. System is searching for agents.</p></td>
 </tr>
 <tr class="row-even"><td><p>connecting</p></td>
-<td><p>Agent found and being called. Caller still in wait flow.</p></td>
+<td><p>Agent is being called, for as long as it rings. Caller still in wait flow. Returns to <code class="docutils literal notranslate"><span class="pre">waiting</span></code> if the agent does not answer.</p></td>
 </tr>
 <tr class="row-odd"><td><p>kicking</p></td>
 <td><p>Call is being removed (kicked) from the queue.</p></td>
@@ -798,6 +791,7 @@
 </tbody>
 </table>
 </div>
+<p>A queuecall can move between <code class="docutils literal notranslate"><span class="pre">waiting</span></code> and <code class="docutils literal notranslate"><span class="pre">connecting</span></code> several times, so you can receive <code class="docutils literal notranslate"><span class="pre">queuecall_connecting</span></code> and <code class="docutils literal notranslate"><span class="pre">queuecall_waiting</span></code> events more than once for one call. If an agent answers but leaves before the caller is connected, or the caller cannot be connected, the queuecall either returns to <code class="docutils literal notranslate"><span class="pre">waiting</span></code> or ends as <code class="docutils literal notranslate"><span class="pre">abandoned</span></code>.</p>
 </section>
 <section id="agent-searching">
 <h2>Agent Searching<a class="headerlink" href="#agent-searching" title="Link to this heading">¶</a></h2>
@@ -832,7 +826,7 @@
 <span class="o">|</span>  <span class="p">[</span> <span class="p">]</span> <span class="n">Agent</span> <span class="n">C</span> <span class="o">-</span> <span class="n">busy</span><span class="p">,</span> <span class="n">excluded</span> <span class="p">(</span><span class="n">status</span> <span class="nb">filter</span><span class="p">)</span>                           <span class="o">|</span>
 <span class="o">|</span>  <span class="p">[</span> <span class="p">]</span> <span class="n">Agent</span> <span class="n">D</span> <span class="o">-</span> <span class="n">available</span><span class="p">,</span> <span class="n">but</span> <span class="n">has</span> <span class="n">no</span> <span class="n">tags</span><span class="p">,</span> <span class="n">excluded</span> <span class="p">(</span><span class="n">no</span> <span class="n">overlap</span><span class="p">)</span>        <span class="o">|</span>
 <span class="o">|</span>                                                                          <span class="o">|</span>
-<span class="o">|</span>  <span class="o">-&gt;</span> <span class="n">One</span> <span class="n">of</span> <span class="n">the</span> <span class="n">matching</span> <span class="n">available</span> <span class="n">agents</span> <span class="ow">is</span> <span class="n">selected</span> <span class="n">at</span> <span class="n">random</span>          <span class="o">|</span>
+<span class="o">|</span>  <span class="o">-&gt;</span> <span class="n">Agents</span> <span class="n">are</span> <span class="n">tried</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">order</span> <span class="n">described</span> <span class="ow">in</span> <span class="n">Selection</span> <span class="n">Method</span>         <span class="o">|</span>
 <span class="o">+--------------------------------------------------------------------------+</span>
 </pre></div>
 </div>
@@ -846,7 +840,7 @@
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">Queue.tag_ids</span></code> and each agent’s <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> are both real, queryable fields, and are consulted at agent-selection time: an agent is only eligible for a queue with non-empty <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> if it shares <strong>at least one</strong> tag with the queue (an overlap/”any of” match, not “all of”).</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/agents?tag_ids=...</span></code> also filters server-side using the same overlap semantics – only agents whose <code class="docutils literal notranslate"><span class="pre">tag_ids</span></code> contain at least one of the given ids are returned.</p></li>
-<li><p>Selection among the matching, available agents is still random (see <a class="reference internal" href="#queue-overview"><span class="std std-ref">Routing Methods</span></a> above) – tags narrow the eligible pool, they don’t order or rank within it.</p></li>
+<li><p>Tags narrow the eligible pool; they don’t order or rank within it. The order among eligible agents is described in <a class="reference internal" href="#queue-overview-selection"><span class="std std-ref">Selection Method</span></a>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -863,21 +857,23 @@
 <span class="n">offline</span>    <span class="p">[</span> <span class="p">]</span> <span class="n">No</span>  <span class="o">-</span> <span class="n">Agent</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">logged</span> <span class="ow">in</span>
 </pre></div>
 </div>
-<p><strong>Selection Method</strong></p>
-<p>When multiple agents match, the system uses random selection:</p>
+<p id="queue-overview-selection"><strong>Selection Method</strong></p>
+<p>When multiple agents match, the queue orders them as follows:</p>
+<ol class="arabic simple">
+<li><p>Agents who did not answer a queue ring within the last 30 seconds are skipped.</p></li>
+<li><p>Agents not yet called for this queuecall come first, in random order (<code class="docutils literal notranslate"><span class="pre">random</span></code> routing method).</p></li>
+<li><p>Agents already called for this queuecall come next, the one called longest ago first.</p></li>
+</ol>
+<p>An agent who is already being called for another queuecall is passed over, and the next agent in the order is called.</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Multiple</span> <span class="n">agents</span> <span class="n">available</span><span class="p">:</span>
 <span class="o">+------------+</span>   <span class="o">+------------+</span>   <span class="o">+------------+</span>
 <span class="o">|</span>  <span class="n">Agent</span> <span class="n">A</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="n">Agent</span> <span class="n">C</span>   <span class="o">|</span>   <span class="o">|</span>  <span class="n">Agent</span> <span class="n">E</span>   <span class="o">|</span>
-<span class="o">|</span> <span class="p">(</span><span class="n">matches</span><span class="p">)</span>  <span class="o">|</span>   <span class="o">|</span> <span class="p">(</span><span class="n">matches</span><span class="p">)</span>  <span class="o">|</span>   <span class="o">|</span> <span class="p">(</span><span class="n">matches</span><span class="p">)</span>  <span class="o">|</span>
+<span class="o">|</span> <span class="p">(</span><span class="ow">not</span> <span class="n">tried</span><span class="p">)</span><span class="o">|</span>   <span class="o">|</span> <span class="p">(</span><span class="ow">not</span> <span class="n">tried</span><span class="p">)</span><span class="o">|</span>   <span class="o">|</span> <span class="p">(</span><span class="n">tried</span><span class="p">)</span>    <span class="o">|</span>
 <span class="o">+------------+</span>   <span class="o">+------------+</span>   <span class="o">+------------+</span>
       <span class="o">|</span>               <span class="o">|</span>               <span class="o">|</span>
-      <span class="o">+---------------+---------------+</span>
-                      <span class="o">|</span>
-                      <span class="n">v</span>
-                <span class="n">Random</span> <span class="n">Selection</span>
-                      <span class="o">|</span>
-                      <span class="n">v</span>
-               <span class="n">One</span> <span class="n">agent</span> <span class="n">picked</span>
+      <span class="o">+-------+-------+</span>               <span class="o">|</span>
+              <span class="n">v</span>                       <span class="n">v</span>
+     <span class="n">Random</span> <span class="n">order</span><span class="p">,</span> <span class="n">first</span>   <span class="o">----&gt;</span>   <span class="n">Then</span> <span class="n">Agent</span> <span class="n">E</span>
 </pre></div>
 </div>
 </section>
@@ -922,7 +918,7 @@
 <td><p>Agent becomes available to receive queue calls</p></td>
 </tr>
 <tr class="row-odd"><td><p>call routed</p></td>
-<td><p>Queue connects an available agent to a caller; the agent is reserved during dial and its status stays available until the call is answered</p></td>
+<td><p>Queue calls an available agent; the agent is reserved during dial and its status stays available until the call is answered</p></td>
 </tr>
 <tr class="row-even"><td><p>agent answers</p></td>
 <td><p>Status becomes busy (automatic)</p></td>
@@ -989,40 +985,40 @@
 <h2>Flow Execution<a class="headerlink" href="#flow-execution" title="Link to this heading">¶</a></h2>
 <p>A call placed in the queue will progress through the queue’s waiting actions, continuing through pre-defined steps until an available agent is located. These waiting actions may involve playing pre-recorded music, messages, or custom actions, enhancing the caller’s experience while awaiting assistance in the queue.</p>
 <p><strong>Wait Flow Structure</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+--------------------------------------------------------------------------+
-|                          Wait Flow Execution                             |
-+--------------------------------------------------------------------------+
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------------------------------------------------------------------------+</span>
+<span class="o">|</span>                          <span class="n">Wait</span> <span class="n">Flow</span> <span class="n">Execution</span>                             <span class="o">|</span>
+<span class="o">+--------------------------------------------------------------------------+</span>
 
-Caller enters queue
-       |
-       v
-+-----------------------------------------------------------------------+
-|                            Wait Flow Loop                             |
-|                                                                       |
-|    +----------+     +----------+     +----------+     +----------+    |
-|    | &quot;Please  |----&gt;|  # Hold  |----&gt;| &quot;Your    |----&gt;|  # Hold  |    |
-|    |  hold&quot;   |     |  music   |     | position |     |  music   |    |
-|    |  (talk)  |     |  (play)  |     |  is 3&quot;   |     |  (play)  |    |
-|    +----------+     +----------+     +----------+     +----------+    |
-|         ^                                                    |        |
-|         |                                                    |        |
-|         +----------------------------------------------------+        |
-|                        (loops until agent found)                      |
-+-----------------------------------------------------------------------+
-       |
-       | Agent found!
-       v
-+----------------+
-| Wait flow ends |
-| Service begins |
-+----------------+
+<span class="n">Caller</span> <span class="n">enters</span> <span class="n">queue</span>
+       <span class="o">|</span>
+       <span class="n">v</span>
+<span class="o">+-----------------------------------------------------------------------+</span>
+<span class="o">|</span>                            <span class="n">Wait</span> <span class="n">Flow</span> <span class="n">Loop</span>                             <span class="o">|</span>
+<span class="o">|</span>                                                                       <span class="o">|</span>
+<span class="o">|</span>    <span class="o">+----------+</span>     <span class="o">+----------+</span>     <span class="o">+----------+</span>     <span class="o">+----------+</span>    <span class="o">|</span>
+<span class="o">|</span>    <span class="o">|</span> <span class="s2">&quot;Please  |----&gt;|  # Hold  |----&gt;| &quot;</span><span class="n">Your</span>    <span class="o">|----&gt;|</span>  <span class="c1"># Hold  |    |</span>
+<span class="o">|</span>    <span class="o">|</span>  <span class="n">hold</span><span class="s2">&quot;   |     |  music   |     | position |     |  music   |    |</span>
+<span class="o">|</span>    <span class="o">|</span>  <span class="p">(</span><span class="n">talk</span><span class="p">)</span>  <span class="o">|</span>     <span class="o">|</span>  <span class="p">(</span><span class="n">play</span><span class="p">)</span>  <span class="o">|</span>     <span class="o">|</span>  <span class="ow">is</span> <span class="mi">3</span><span class="s2">&quot;   |     |  (play)  |    |</span>
+<span class="o">|</span>    <span class="o">+----------+</span>     <span class="o">+----------+</span>     <span class="o">+----------+</span>     <span class="o">+----------+</span>    <span class="o">|</span>
+<span class="o">|</span>         <span class="o">^</span>                                                    <span class="o">|</span>        <span class="o">|</span>
+<span class="o">|</span>         <span class="o">|</span>                                                    <span class="o">|</span>        <span class="o">|</span>
+<span class="o">|</span>         <span class="o">+----------------------------------------------------+</span>        <span class="o">|</span>
+<span class="o">|</span>                     <span class="p">(</span><span class="n">loops</span> <span class="n">until</span> <span class="n">an</span> <span class="n">agent</span> <span class="n">answers</span><span class="p">)</span>                    <span class="o">|</span>
+<span class="o">+-----------------------------------------------------------------------+</span>
+       <span class="o">|</span>
+       <span class="o">|</span> <span class="n">Agent</span> <span class="n">answers</span>
+       <span class="n">v</span>
+<span class="o">+----------------+</span>
+<span class="o">|</span> <span class="n">Wait</span> <span class="n">flow</span> <span class="n">ends</span> <span class="o">|</span>
+<span class="o">|</span> <span class="n">Service</span> <span class="n">begins</span> <span class="o">|</span>
+<span class="o">+----------------+</span>
 </pre></div>
 </div>
 <img alt="_images/queue_overview_flow.png" src="_images/queue_overview_flow.png" />
 <p><strong>Wait Flow Features</strong></p>
 <ul class="simple">
-<li><p><strong>Looping</strong>: The wait flow automatically repeats until the call is answered or times out</p></li>
-<li><p><strong>Custom Actions</strong>: You can use any flow action that makes sense while waiting</p></li>
+<li><p><strong>Looping</strong>: The wait flow automatically repeats, with a 1 second pause between rounds, until an agent answers, the wait times out, or the call leaves the queue. It keeps playing while an agent rings</p></li>
+<li><p><strong>Custom Actions</strong>: You can use any flow action that makes sense while waiting. Actions that only affect the call itself do not count toward the flow execution limit while in the queue; actions such as messages, emails, outbound calls, webhooks, fetch and AI actions still count, on every round (see <a class="reference internal" href="flow_overview.html#flow-overview-execution-limits"><span class="std std-ref">Execution limits</span></a>)</p></li>
 <li><p><strong>Announcements</strong>: Play position updates, estimated wait time, or promotional messages</p></li>
 <li><p><strong>Music</strong>: Play hold music to make the wait feel shorter</p></li>
 </ul>
@@ -1042,7 +1038,7 @@ Caller enters queue
 <span class="o">-----</span><span class="n">o</span><span class="o">-----------------------------------------------------</span><span class="n">o</span><span class="o">-------------&gt;</span>
      <span class="o">|&lt;---------------</span> <span class="n">wait_timeout</span> <span class="p">(</span><span class="n">ms</span><span class="p">)</span> <span class="o">-----------------&gt;|</span>    <span class="n">Time</span>
      <span class="o">|</span>                                                     <span class="o">|</span>
-     <span class="o">|</span> <span class="n">Caller</span> <span class="n">hears</span> <span class="n">wait</span> <span class="n">flow</span>                              <span class="o">|</span> <span class="n">Call</span> <span class="ow">is</span> <span class="n">kicked</span>
+     <span class="o">|</span> <span class="n">Caller</span> <span class="n">hears</span> <span class="n">wait</span> <span class="n">flow</span>                              <span class="o">|</span> <span class="n">Call</span> <span class="n">leaves</span> <span class="n">queue</span>
      <span class="o">|</span> <span class="n">System</span> <span class="n">searches</span> <span class="k">for</span> <span class="n">agents</span>                          <span class="o">|</span> <span class="n">Status</span><span class="p">:</span> <span class="n">abandoned</span>
      <span class="o">|</span>                                                     <span class="o">|</span>
 </pre></div>
@@ -1050,8 +1046,11 @@ Caller enters queue
 <ul class="simple">
 <li><p>Set via queue’s <code class="docutils literal notranslate"><span class="pre">wait_timeout</span></code> field (milliseconds)</p></li>
 <li><p>0 means no timeout (wait forever)</p></li>
-<li><p>When exceeded, the call is removed with status “abandoned”</p></li>
+<li><p>Measured from the moment the call entered the queue. Calling agents who do not answer does not restart it</p></li>
+<li><p>Not applied while an agent is ringing: the ring finishes first, so the actual wait can be longer by one ring. If the agent answers, the call is served</p></li>
+<li><p>When exceeded, the queuecall ends with status “abandoned” and the call continues with the action that follows <code class="docutils literal notranslate"><span class="pre">queue_join</span></code> in your flow</p></li>
 </ul>
+<p>Kicking a <code class="docutils literal notranslate"><span class="pre">waiting</span></code> or <code class="docutils literal notranslate"><span class="pre">connecting</span></code> queuecall (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/queuecalls/{id}/kick</span></code>) works the same way and takes effect immediately, also while an agent is ringing; the agent’s phone stops ringing.</p>
 <p><strong>Service Timeout</strong></p>
 <p>Controls how long a conversation can last once connected:</p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------------------------------------------------------------------------+</span>
@@ -1094,6 +1093,11 @@ Caller enters queue
 <span class="o">+----------+</span>   <span class="o">+-----------+</span>   <span class="o">+---------+</span>         <span class="o">+------+</span>
 <span class="o">|</span> <span class="n">waiting</span>  <span class="o">|--&gt;|</span> <span class="n">connecting</span><span class="o">|--&gt;|</span> <span class="n">service</span> <span class="o">|--</span><span class="n">hangup</span><span class="o">&gt;|</span> <span class="n">done</span> <span class="o">|</span>
 <span class="o">+----------+</span>   <span class="o">+-----------+</span>   <span class="o">+---------+</span>         <span class="o">+------+</span>
+
+<span class="n">Scenario</span> <span class="mi">4</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">answer</span>
+<span class="o">+----------+</span>   <span class="o">+-----------+</span>                       <span class="o">+----------+</span>
+<span class="o">|</span> <span class="n">waiting</span>  <span class="o">|--&gt;|</span> <span class="n">connecting</span><span class="o">|---</span> <span class="ow">not</span> <span class="n">answered</span> <span class="o">-----&gt;|</span> <span class="n">waiting</span>  <span class="o">|</span>
+<span class="o">+----------+</span>   <span class="o">+-----------+</span>                       <span class="o">+----------+</span>
 </pre></div>
 </div>
 <p>A queuecall is <code class="docutils literal notranslate"><span class="pre">service</span></code> from the moment the caller is moved to the conference with the agent, which can be before the
@@ -1151,34 +1155,33 @@ Average Wait Time = Sum of all duration_waiting / total_incoming_count
 <section id="when-no-agents-are-available">
 <h2>When No Agents Are Available<a class="headerlink" href="#when-no-agents-are-available" title="Link to this heading">¶</a></h2>
 <p>If no agents match or all matching agents are busy, the caller waits:</p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span>+--------------------------------------------------------------------------+
-|                    No Agents Available Scenario                          |
-+--------------------------------------------------------------------------+
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+--------------------------------------------------------------------------+</span>
+<span class="o">|</span>                    <span class="n">No</span> <span class="n">Agents</span> <span class="n">Available</span> <span class="n">Scenario</span>                          <span class="o">|</span>
+<span class="o">+--------------------------------------------------------------------------+</span>
 
-10:00:00 - Call joins queue, no agents available
-     |
-     v
-+-------------------------------------------------------------------------+
-| System checks for agents every 1 second:                                |
-|                                                                         |
-| 10:00:01 - Check agents... none available                               |
-| 10:00:02 - Check agents... none available                               |
-| 10:00:03 - Check agents... none available                               |
-| 10:00:04 - Check agents... Agent A just became available!               |
-|                                                                         |
-| Caller hears wait flow the entire time                                  |
-+-------------------------------------------------------------------------+
-     |
-     v
-10:00:04 - Agent A is connected
+<span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">00</span> <span class="o">-</span> <span class="n">Call</span> <span class="n">joins</span> <span class="n">queue</span><span class="p">,</span> <span class="n">no</span> <span class="n">agents</span> <span class="n">available</span>
+     <span class="o">|</span>
+     <span class="n">v</span>
+<span class="o">+-------------------------------------------------------------------------+</span>
+<span class="o">|</span> <span class="n">The</span> <span class="n">queue</span> <span class="n">keeps</span> <span class="n">checking</span><span class="p">:</span>                                               <span class="o">|</span>
+<span class="o">|</span>                                                                         <span class="o">|</span>
+<span class="o">|</span> <span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">05</span> <span class="o">-</span> <span class="n">Check</span> <span class="n">agents</span><span class="o">...</span> <span class="n">none</span> <span class="n">available</span>                               <span class="o">|</span>
+<span class="o">|</span> <span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">10</span> <span class="o">-</span> <span class="n">Check</span> <span class="n">agents</span><span class="o">...</span> <span class="n">none</span> <span class="n">available</span>                               <span class="o">|</span>
+<span class="o">|</span> <span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">12</span> <span class="o">-</span> <span class="n">Agent</span> <span class="n">A</span> <span class="n">becomes</span> <span class="n">available</span> <span class="ow">and</span> <span class="ow">is</span> <span class="n">called</span> <span class="n">right</span> <span class="n">away</span>           <span class="o">|</span>
+<span class="o">|</span>                                                                         <span class="o">|</span>
+<span class="o">|</span> <span class="n">Caller</span> <span class="n">hears</span> <span class="n">wait</span> <span class="n">flow</span> <span class="n">the</span> <span class="n">entire</span> <span class="n">time</span>                                  <span class="o">|</span>
+<span class="o">+-------------------------------------------------------------------------+</span>
+     <span class="o">|</span>
+     <span class="n">v</span>
+<span class="mi">10</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">15</span> <span class="o">-</span> <span class="n">Agent</span> <span class="n">A</span> <span class="n">answers</span> <span class="ow">and</span> <span class="ow">is</span> <span class="n">connected</span>
 </pre></div>
 </div>
 <p><strong>Retry Behavior</strong></p>
 <ul class="simple">
-<li><p>System retries every 1 second</p></li>
+<li><p>The queue checks when an agent becomes available, after an unanswered ring, and about every 5 seconds</p></li>
 <li><p>Caller continuously hears the wait flow</p></li>
-<li><p>As soon as any agent becomes available and matches, they’re connected</p></li>
 <li><p>This continues until wait_timeout (if configured) or an agent answers</p></li>
+<li><p>An agent who did not answer is called again after 30 seconds at the earliest. With a single agent, the next ring happens at a check after those 30 seconds</p></li>
 </ul>
 </section>
 <section id="conference-bridge-architecture">
@@ -1201,8 +1204,8 @@ Average Wait Time = Sum of all duration_waiting / total_incoming_count
 <p><strong>Why This Design?</strong></p>
 <ul class="simple">
 <li><p>Each call is isolated in its own bridge</p></li>
-<li><p>Caller joins immediately, hears wait flow</p></li>
-<li><p>Agent joins when available, both can talk</p></li>
+<li><p>Caller hears the wait flow outside the bridge</p></li>
+<li><p>The agent joins the bridge when answering, then the caller is moved into it</p></li>
 <li><p>Clean separation - no cross-talk between calls</p></li>
 </ul>
 </section>

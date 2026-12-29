@@ -12,6 +12,7 @@ package queuecallhandler
 import (
 	context "context"
 	agent "monorepo/bin-agent-manager/models/agent"
+	confbridge "monorepo/bin-call-manager/models/confbridge"
 	address "monorepo/bin-common-handler/models/address"
 	service "monorepo/bin-common-handler/models/service"
 	customer "monorepo/bin-customer-manager/models/customer"
@@ -116,27 +117,39 @@ func (mr *MockQueuecallHandlerMockRecorder) EventCallCallHangup(ctx, referenceID
 }
 
 // EventCallConfbridgeJoined mocks base method.
-func (m *MockQueuecallHandler) EventCallConfbridgeJoined(ctx context.Context, referenceID, confbridgeID uuid.UUID) {
+func (m *MockQueuecallHandler) EventCallConfbridgeJoined(ctx context.Context, callID uuid.UUID, cb *confbridge.Confbridge) {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "EventCallConfbridgeJoined", ctx, referenceID, confbridgeID)
+	m.ctrl.Call(m, "EventCallConfbridgeJoined", ctx, callID, cb)
 }
 
 // EventCallConfbridgeJoined indicates an expected call of EventCallConfbridgeJoined.
-func (mr *MockQueuecallHandlerMockRecorder) EventCallConfbridgeJoined(ctx, referenceID, confbridgeID any) *gomock.Call {
+func (mr *MockQueuecallHandlerMockRecorder) EventCallConfbridgeJoined(ctx, callID, cb any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventCallConfbridgeJoined", reflect.TypeOf((*MockQueuecallHandler)(nil).EventCallConfbridgeJoined), ctx, referenceID, confbridgeID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventCallConfbridgeJoined", reflect.TypeOf((*MockQueuecallHandler)(nil).EventCallConfbridgeJoined), ctx, callID, cb)
 }
 
 // EventCallConfbridgeLeaved mocks base method.
-func (m *MockQueuecallHandler) EventCallConfbridgeLeaved(ctx context.Context, referenceID, confbridgeID uuid.UUID) {
+func (m *MockQueuecallHandler) EventCallConfbridgeLeaved(ctx context.Context, callID uuid.UUID, cb *confbridge.Confbridge) {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "EventCallConfbridgeLeaved", ctx, referenceID, confbridgeID)
+	m.ctrl.Call(m, "EventCallConfbridgeLeaved", ctx, callID, cb)
 }
 
 // EventCallConfbridgeLeaved indicates an expected call of EventCallConfbridgeLeaved.
-func (mr *MockQueuecallHandlerMockRecorder) EventCallConfbridgeLeaved(ctx, referenceID, confbridgeID any) *gomock.Call {
+func (mr *MockQueuecallHandlerMockRecorder) EventCallConfbridgeLeaved(ctx, callID, cb any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventCallConfbridgeLeaved", reflect.TypeOf((*MockQueuecallHandler)(nil).EventCallConfbridgeLeaved), ctx, referenceID, confbridgeID)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventCallConfbridgeLeaved", reflect.TypeOf((*MockQueuecallHandler)(nil).EventCallConfbridgeLeaved), ctx, callID, cb)
+}
+
+// EventCallGroupcallHangup mocks base method.
+func (m *MockQueuecallHandler) EventCallGroupcallHangup(ctx context.Context, groupcallID uuid.UUID) {
+	m.ctrl.T.Helper()
+	m.ctrl.Call(m, "EventCallGroupcallHangup", ctx, groupcallID)
+}
+
+// EventCallGroupcallHangup indicates an expected call of EventCallGroupcallHangup.
+func (mr *MockQueuecallHandlerMockRecorder) EventCallGroupcallHangup(ctx, groupcallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "EventCallGroupcallHangup", reflect.TypeOf((*MockQueuecallHandler)(nil).EventCallGroupcallHangup), ctx, groupcallID)
 }
 
 // Execute mocks base method.

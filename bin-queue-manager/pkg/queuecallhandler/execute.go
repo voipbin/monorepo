@@ -2,9 +2,9 @@ package queuecallhandler
 
 import (
 	"context"
-	"math/rand"
+	"strconv"
+	"time"
 
-	amagent "monorepo/bin-agent-manager/models/agent"
 	cmcall "monorepo/bin-call-manager/models/call"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
@@ -16,7 +16,6 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
-	"monorepo/bin-queue-manager/models/queue"
 	"monorepo/bin-queue-manager/models/queuecall"
 )
 
@@ -33,6 +32,19 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 		},
 	)
 
+	// one dial per queuecall at a time.
+	if !h.storeSetNX(ctx, keyAssign(id), "1", assignLockTTL) {
+		return nil, errAssignInProgress
+	}
+	locked := true
+	unlock := func() {
+		if locked {
+			locked = false
+			h.storeDelete(ctx, keyAssign(id))
+		}
+	}
+	defer unlock()
+
 	qc, err := h.Get(ctx, id)
 	if err != nil {
 		log.Errorf("Could not get queuecall info. err: %v", err)
@@ -46,6 +58,12 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 		return nil, err
 	}
 
+	// record the attempt before the entry CAS. it identifies the dial of this assignment by its flow.
+	if errSet := h.attemptSet(ctx, qc.ID, &attempt{AgentID: agentID, FlowID: f.ID, StartedAt: time.Now()}); errSet != nil {
+		log.Errorf("Could not record the attempt. err: %v", errSet)
+		return nil, errors.Wrap(errSet, "Could not record the attempt.")
+	}
+
 	// reserve the agent (CAS). The reservation is the double-assignment guard:
 	// the agent stays available during the dial, so a losing reserve means
 	// another queuecall already claimed the agent.
@@ -56,7 +74,10 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 	}
 	if !ok {
 		log.Debugf("The agent is not reservable. agent_id: %s", agentID)
-		return nil, errors.Errorf("could not reserve the agent. agent_id: %s", agentID)
+		return nil, errors.Wrapf(errAgentNotReservable, "could not reserve the agent. agent_id: %s", agentID)
+	}
+	if errSet := h.cache.HashSet(ctx, keyTried(qc.ID), agentID.String(), strconv.FormatInt(time.Now().UnixMilli(), 10), storeTTL); errSet != nil {
+		log.Errorf("Could not record the ring. err: %v", errSet)
 	}
 
 	destinations := []commonaddress.Address{
@@ -69,18 +90,15 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 	calls, groupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, qc.CustomerID, f.ID, qc.ReferenceID, &qc.Source, destinations, false, false, string(cmcall.AnonymousOptionNo), nil, nil, 0)
 	if err != nil {
 		log.Errorf("Could not create a call to the agent. err: %v", err)
-		// dial failed: release the reservation.
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, qc.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
+		// dial failed: cool the agent down, then release the reservation.
+		h.storeSet(ctx, keyCooldown(agentID), "1", agentCooldown)
+		h.releaseAgent(ctx, agentID, qc.ID)
 		return nil, errors.Wrap(err, "Could not create a call to the agent.")
 	}
 	if len(groupcalls) == 0 {
 		log.Errorf("Could not get the agent groupcall. groupcalls is empty.")
-		// no groupcall produced: release the reservation.
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, qc.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
+		h.storeSet(ctx, keyCooldown(agentID), "1", agentCooldown)
+		h.releaseAgent(ctx, agentID, qc.ID)
 		return nil, errors.Errorf("could not get the agent groupcall. groupcalls is empty.")
 	}
 	log.WithFields(logrus.Fields{
@@ -95,10 +113,9 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 	res, won, err := h.UpdateStatusConnecting(ctx, qc.ID, agentID, agentGroupcallID)
 	if err != nil {
 		log.Errorf("Could not update the status to connecting. err: %v", err)
-		// best-effort unwind of the reservation.
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, qc.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
+		// the assignment is unknown. do not leave a ringing leg behind.
+		h.hangupGroupcall(ctx, agentGroupcallID)
+		h.releaseAgent(ctx, agentID, qc.ID)
 		return nil, err
 	}
 
@@ -106,22 +123,31 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 		// CAS lost: another writer already moved the queuecall out of waiting.
 		// Unwind the agent dial and reservation; return the current queuecall.
 		log.Debugf("Lost the entry CAS. Unwinding the agent dial. queuecall_id: %s", qc.ID)
-		if _, errHangup := h.reqHandler.CallV1GroupcallHangup(ctx, agentGroupcallID); errHangup != nil {
-			log.Errorf("Could not hang up the agent groupcall. err: %v", errHangup)
-		}
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, agentID, qc.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
+		h.hangupGroupcall(ctx, agentGroupcallID)
+		h.releaseAgent(ctx, agentID, qc.ID)
 		return res, nil
 	}
 
-	// forward the action.
-	if err := h.reqHandler.FlowV1ActiveflowUpdateForwardActionID(ctx, res.ReferenceActiveflowID, res.ForwardActionID, true); err != nil {
-		log.Errorf("Could not forward the active flow. err: %v", err)
-		return nil, err
-	}
+	// the caller keeps waiting until the agent really answers. see evaluate.
+	h.storeSet(ctx, keyGroupcall(agentGroupcallID), qc.ID.String(), storeTTL)
+
+	// the agent may have answered or failed before the queuecall became connecting.
+	unlock()
+	h.evaluate(ctx, res.ID, false)
 
 	return res, nil
+}
+
+// hangupGroupcall hangs up the agent groupcall.
+func (h *queuecallHandler) hangupGroupcall(ctx context.Context, groupcallID uuid.UUID) {
+	if groupcallID == uuid.Nil {
+		return
+	}
+
+	if _, err := h.reqHandler.CallV1GroupcallHangup(ctx, groupcallID); err != nil {
+		// the groupcall may be gone already.
+		logrus.WithField("func", "hangupGroupcall").Errorf("Could not hang up the agent groupcall. groupcall_id: %s, err: %v", groupcallID, err)
+	}
 }
 
 // generateFlowForAgentCall creates a flow for the agent call action.
@@ -152,35 +178,8 @@ func (h *queuecallHandler) generateFlowForAgentCall(ctx context.Context, custome
 	return res, nil
 }
 
-// matchWaitingQueuecall tries a single match() attempt for the given
-// just-enqueued queuecall against the queue's currently available agents
-// (VOIP-1539 §3.5, event entry point A). One-shot: on failure (no available
-// agent, or a losing reservation/entry CAS) it does not retry -- the
-// queuecall is left for entry point B or the matching backstop (§5.2).
+// matchWaitingQueuecall tries one assignment for the waiting queuecall
+// (VOIP-1539 §3.5, event entry point A).
 func (h *queuecallHandler) matchWaitingQueuecall(ctx context.Context, qc *queuecall.Queuecall) {
-	log := logrus.WithFields(logrus.Fields{
-		"func":         "matchWaitingQueuecall",
-		"queuecall_id": qc.ID,
-		"queue_id":     qc.QueueID,
-	})
-
-	agents, err := h.queueHandler.GetAgents(ctx, qc.QueueID, amagent.StatusAvailable)
-	if err != nil {
-		log.Errorf("Could not get available agents. err: %v", err)
-		return
-	}
-	if len(agents) == 0 {
-		return
-	}
-
-	target := agents[0]
-	if q, errGet := h.queueHandler.Get(ctx, qc.QueueID); errGet == nil && q.RoutingMethod == queue.RoutingMethodRandom {
-		target = agents[rand.Intn(len(agents))] //nolint:gosec // G404: random agent pick for load spreading, not a security decision
-	}
-
-	if _, errExec := h.Execute(ctx, qc.ID, target.ID); errExec != nil {
-		// Losing the reservation/entry CAS is an expected outcome, not an
-		// error worth logging above debug.
-		log.Debugf("Could not execute the match. agent_id: %s, err: %v", target.ID, errExec)
-	}
+	h.assign(ctx, qc.ID)
 }

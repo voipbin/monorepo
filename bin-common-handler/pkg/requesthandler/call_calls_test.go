@@ -161,7 +161,7 @@ func Test_CallV1CallActionNext(t *testing.T) {
 				URI:      "/v1/calls/bee79b78-4c6f-11ec-a254-cb0b4d8d4c9c/action-next",
 				Method:   sock.RequestMethodPost,
 				DataType: "application/json",
-				Data:     []byte(`{}`),
+				Data:     []byte(`{"target_action_id":"00000000-0000-0000-0000-000000000000"}`),
 			},
 			&sock.Response{
 				StatusCode: 200,
@@ -179,7 +179,7 @@ func Test_CallV1CallActionNext(t *testing.T) {
 				URI:      "/v1/calls/bee79b78-4c6f-11ec-a254-cb0b4d8d4c9c/action-next",
 				Method:   sock.RequestMethodPost,
 				DataType: "application/json",
-				Data:     []byte(`{"force":true}`),
+				Data:     []byte(`{"force":true,"target_action_id":"00000000-0000-0000-0000-000000000000"}`),
 			},
 			&sock.Response{
 				StatusCode: 200,

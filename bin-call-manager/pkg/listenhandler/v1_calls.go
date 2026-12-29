@@ -389,7 +389,7 @@ func (h *listenHandler) processV1CallsIDActionNextPost(ctx context.Context, m *s
 	// because we don't want to action's running time caused the request timeout.
 	go func() {
 		if data.Force {
-			if err := h.callHandler.ActionNextForce(ctx, c); err != nil {
+			if err := h.callHandler.ActionNextForce(ctx, c, data.TargetActionID); err != nil {
 				log.Errorf("Could not execute the action next force. err: %v", err)
 			}
 		} else {

@@ -87,6 +87,10 @@ func (h *activeflowHandler) ExecuteNextAction(ctx context.Context, activeflowID 
 
 		// get next action from the activeflow
 		af, err := h.updateNextAction(ctx, activeflowID, caID)
+		if errors.Is(err, errCurrentActionMismatch) {
+			log.Infof("Ignoring a stale action next request. err: %v", err)
+			return nil, errors.Wrapf(err, "could not get next action. activeflow_id: %s", activeflowID)
+		}
 		if err != nil {
 			log.Errorf("Could not get next action. Stopping activeflow. err: %v", err)
 			h.stopWithoutReturn(ctx, activeflowID)

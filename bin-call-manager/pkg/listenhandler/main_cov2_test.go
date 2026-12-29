@@ -75,7 +75,7 @@ func Test_processV1CallsIDActionNextPost_cov2_actionError(t *testing.T) {
 			c.ID = callID
 			mockCall.EXPECT().Get(gomock.Any(), callID).Return(c, nil)
 			if strings.Contains(tt.data, "true") {
-				mockCall.EXPECT().ActionNextForce(gomock.Any(), c).Return(errors.New("next failed"))
+				mockCall.EXPECT().ActionNextForce(gomock.Any(), c, uuid.Nil).Return(errors.New("next failed"))
 			} else {
 				mockCall.EXPECT().ActionNext(gomock.Any(), c).Return(errors.New("next failed"))
 			}

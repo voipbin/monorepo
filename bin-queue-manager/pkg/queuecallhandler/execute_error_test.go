@@ -90,19 +90,8 @@ func Test_Execute_errors(t *testing.T) {
 				mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
 				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "no", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
 				mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, id, agentID, groupcallID).Return(int64(0), errExecTest)
+				mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(nil, nil)
 				mockReq.EXPECT().AgentV1AgentReserveRelease(ctx, agentID, id).Return(errors.New("release failed"))
-			},
-		},
-		{
-			name: "flow forward fails after the match is won",
-			setup: func(ctx context.Context, mockDB *dbhandler.MockDBHandler, mockReq *requesthandler.MockRequestHandler, mockNotify *notifyhandler.MockNotifyHandler) {
-				mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil).Times(2)
-				mockReq.EXPECT().FlowV1FlowCreate(ctx, customerID, fmflow.TypeFlow, gomock.Any(), gomock.Any(), gomock.Any(), uuid.Nil, false).Return(flow, nil)
-				mockReq.EXPECT().AgentV1AgentReserve(ctx, agentID, "queuecall", id).Return(true, nil)
-				mockReq.EXPECT().CallV1CallsCreate(ctx, customerID, flowID, qc.ReferenceID, &qc.Source, gomock.Any(), false, false, "no", nil, nil, 0).Return([]*cmcall.Call{}, []*cmgroupcall.Groupcall{{Identity: commonidentity.Identity{ID: groupcallID}}}, nil)
-				mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, id, agentID, groupcallID).Return(int64(1), nil)
-				mockNotify.EXPECT().PublishWebhookEvent(ctx, customerID, queuecall.EventTypeQueuecallConnecting, qc)
-				mockReq.EXPECT().FlowV1ActiveflowUpdateForwardActionID(ctx, activeflowID, actionID, true).Return(errExecTest)
 			},
 		},
 	}
@@ -117,6 +106,7 @@ func Test_Execute_errors(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -156,7 +146,7 @@ func Test_Execute_entryCASLost_unwindFails(t *testing.T) {
 	mockDB := dbhandler.NewMockDBHandler(mc)
 	mockReq := requesthandler.NewMockRequestHandler(mc)
 	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
-	h := &queuecallHandler{db: mockDB, reqHandler: mockReq, notifyhandler: mockNotify}
+	h := &queuecallHandler{cache: testCache(t), db: mockDB, reqHandler: mockReq, notifyhandler: mockNotify}
 	ctx := context.Background()
 
 	mockDB.EXPECT().QueuecallGet(ctx, id).Return(qc, nil).Times(2)

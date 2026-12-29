@@ -55,6 +55,7 @@ func Test_updateStatusRinging_cov2a(t *testing.T) {
 				m.notify.EXPECT().PublishWebhookEvent(gomock.Any(), updated.CustomerID, call.EventTypeCallRinging, updated)
 				m.db.EXPECT().CallSetActionNextHold(gomock.Any(), updated.ID, true).Return(nil)
 				m.req.EXPECT().FlowV1ActiveflowGetNextAction(gomock.Any(), updated.ActiveflowID, updated.Action.ID).Return(nil, errCov2aBoom)
+				m.db.EXPECT().CallSetActionNextHold(gomock.Any(), updated.ID, false).Return(nil)
 				// the flow start writes the call, so the cache is checked against the db afterwards.
 				m.db.EXPECT().CallSettleCache(gomock.Any(), updated.ID)
 			},

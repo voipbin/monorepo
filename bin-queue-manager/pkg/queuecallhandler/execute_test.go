@@ -107,6 +107,7 @@ func Test_Execute(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -126,9 +127,9 @@ func Test_Execute(t *testing.T) {
 
 			// UpdateStatusConnecting (entry CAS won)
 			mockDB.EXPECT().QueuecallSetStatusConnecting(ctx, tt.responseQueuecall.ID, tt.agentID, tt.expectGroupcallID).Return(int64(1), nil)
-			mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil)
+			// the read after the entry CAS, and the evaluation of the new assignment
+			mockDB.EXPECT().QueuecallGet(ctx, tt.responseQueuecall.ID).Return(tt.responseQueuecall, nil).Times(2)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseQueuecall.CustomerID, queuecall.EventTypeQueuecallConnecting, tt.responseQueuecall)
-			mockReq.EXPECT().FlowV1ActiveflowUpdateForwardActionID(ctx, tt.responseQueuecall.ReferenceActiveflowID, tt.responseQueuecall.ForwardActionID, true).Return(nil)
 
 			res, err := h.Execute(ctx, tt.id, tt.agentID)
 			if err != nil {
@@ -186,6 +187,7 @@ func Test_Execute_reserveFail(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -266,6 +268,7 @@ func Test_Execute_dialFail(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -338,6 +341,7 @@ func Test_Execute_entryCASLost(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,
@@ -412,6 +416,7 @@ func Test_generateFlowForAgentCall(t *testing.T) {
 			mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
 			h := &queuecallHandler{
+				cache:         testCache(t),
 				db:            mockDB,
 				reqHandler:    mockReq,
 				notifyhandler: mockNotify,

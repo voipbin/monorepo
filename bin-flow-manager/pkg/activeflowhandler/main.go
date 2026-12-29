@@ -99,6 +99,7 @@ type ActiveflowHandler interface {
 
 	SetForwardActionID(ctx context.Context, callID uuid.UUID, actionID uuid.UUID, forwardNow bool) error
 	Stop(ctx context.Context, id uuid.UUID) (*activeflow.Activeflow, error)
+	ServiceExit(ctx context.Context, id uuid.UUID, serviceID uuid.UUID) (bool, error)
 	ServiceStop(ctx context.Context, id uuid.UUID, serviceID uuid.UUID) error
 
 	Execute(ctx context.Context, id uuid.UUID) error

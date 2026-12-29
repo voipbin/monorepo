@@ -5,6 +5,7 @@ import (
 	"os"
 	"time"
 
+	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
 )
 
@@ -76,34 +77,49 @@ func (h *queuecallHandler) Reconcile(ctx context.Context) {
 
 	h.reconcileConnectingStale(ctx)
 	h.reconcileWaiting(ctx)
+	h.reconcileExits(ctx)
+	h.retryReleases(ctx)
 }
 
-// reconcileConnectingStale is recovery A (design §5.2 step 2): queuecalls
-// stuck in the connecting status past connectingStaleAfter are rolled back
-// to waiting via UpdateStatusWaitingRollback, which is itself CAS-gated and
-// therefore idempotent against a queuecall that already progressed past
-// connecting on its own (join CAS win) between the list and the rollback
-// call. UpdateStatusWaitingRollback only hangs up the queuecall's groupcall
-// AFTER winning that CAS (VOIP-1539 §5.2 PR #1331 Round 3 review) -- so a
-// queuecall that was actually joined and moved to service between this
-// list snapshot and the rollback attempt never gets its live call torn
-// down; the CAS loses, hangup never fires, this call is a pure no-op for
-// that row.
+// reconcileConnectingStale is recovery A (design §5.2 step 2). Every connecting queuecall is evaluated
+// against the real state, so a live ring of any length is left alone. A queuecall without an attempt record
+// keeps the old rule: it is rolled back once it stayed connecting longer than connectingStaleAfter.
 func (h *queuecallHandler) reconcileConnectingStale(ctx context.Context) {
 	log := logrus.WithField("func", "reconcileConnectingStale")
 
 	cutoff := *h.utilHandler.TimeNowAdd(-connectingStaleAfter)
 
-	qcs, err := h.db.QueuecallListConnectingStale(ctx, cutoff, reconcileScanLimit)
+	// every connecting queuecall, not only the stale ones.
+	qcs, err := h.db.QueuecallListConnectingStale(ctx, time.Now(), reconcileScanLimit)
 	if err != nil {
 		log.Errorf("Could not list connecting-stale queuecalls. err: %v", err)
 		return
 	}
 
 	for _, qc := range qcs {
+		if h.evaluate(ctx, qc.ID, false) {
+			continue
+		}
+		if qc.TMUpdate != nil && !qc.TMUpdate.Before(cutoff) {
+			continue
+		}
 		if _, errRollback := h.UpdateStatusWaitingRollback(ctx, qc); errRollback != nil {
 			log.Errorf("Could not roll back the stale connecting queuecall. queuecall_id: %s, err: %v", qc.ID, errRollback)
 		}
+	}
+}
+
+// reconcileExits retries the queue exit of the ended queuecalls.
+func (h *queuecallHandler) reconcileExits(ctx context.Context) {
+	log := logrus.WithField("func", "reconcileExits")
+
+	for _, member := range h.storeSetMembers(ctx, keyExitSet) {
+		qc, err := h.Get(ctx, uuid.FromStringOrNil(member))
+		if err != nil {
+			log.Errorf("Could not get the queuecall. queuecall_id: %s, err: %v", member, err)
+			continue
+		}
+		h.tryExit(ctx, qc)
 	}
 }
 
