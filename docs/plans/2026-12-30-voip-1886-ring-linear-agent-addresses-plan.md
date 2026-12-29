@@ -86,7 +86,7 @@ behaviour of `HangupOthers`, which has its own tests; add none unless one of tho
 `bin-call-manager/docs/domain.md` (also the sentence saying join dials are not affected), `agent_struct_agent.rst` (order, per phone time and total, at most 10 phones, app rings with the first phone, variables
 only to the first phone, later flow actions start later; in the Ring method section, for both methods: the phones
 normally stop when a queue caller leaves before an answer) and the same sentence in `queue_overview.rst`, rebuilt HTML; `bin-call-manager/docs/domain.md` (connect wait,
-group ring), `bin-agent-manager/docs/domain.md` and `CLAUDE.md`. Each file of the card's list is judged in the PR.
+group ring), `bin-agent-manager/docs/domain.md` and `CLAUDE.md`. Each affected document is judged in the PR.
 
 ## Verification
 Per service: `go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-lint run`, then

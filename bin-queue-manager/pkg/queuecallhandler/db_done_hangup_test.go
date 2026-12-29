@@ -80,9 +80,12 @@ func Test_UpdateStatusDone_hangupOthers(t *testing.T) {
 
 			mockUtil.EXPECT().TimeNow().Return(&now)
 			mockDB.EXPECT().QueuecallSetStatusDone(ctx, qc.ID, 60000, &now).Return(tt.affected, nil)
-			mockDB.EXPECT().QueuecallGet(ctx, qc.ID).Return(qc, nil)
+			// the row read after the transition is what the cleanup works on.
+			cur := *qc
+			qc.GroupcallID = uuid.Nil
+			mockDB.EXPECT().QueuecallGet(ctx, qc.ID).Return(&cur, nil)
 			if tt.affected > 0 {
-				mockNotify.EXPECT().PublishWebhookEvent(ctx, qc.CustomerID, queuecall.EventTypeQueuecallDone, qc)
+				mockNotify.EXPECT().PublishWebhookEvent(ctx, qc.CustomerID, queuecall.EventTypeQueuecallDone, &cur)
 				mockQueue.EXPECT().RemoveQueuecallID(ctx, qc.QueueID, qc.ID).Return(&queue.Queue{}, tt.errRemove)
 				if tt.errRemove == nil {
 					mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, qc.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
@@ -97,8 +100,8 @@ func Test_UpdateStatusDone_hangupOthers(t *testing.T) {
 			if !errors.Is(err, tt.expectErr) {
 				t.Errorf("Wrong error. expect: %v, got: %v", tt.expectErr, err)
 			}
-			if tt.expectErr == nil && res != qc {
-				t.Errorf("Wrong match. expect: %v, got: %v", qc, res)
+			if tt.expectErr == nil && res != &cur {
+				t.Errorf("Wrong match. expect: %v, got: %v", &cur, res)
 			}
 		})
 	}
