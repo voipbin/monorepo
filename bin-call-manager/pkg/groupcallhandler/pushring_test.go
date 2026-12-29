@@ -341,16 +341,16 @@ func Test_dialNextDestinationPush(t *testing.T) {
 					m.req.EXPECT().CallV1CallGet(ctx, gomock.Any()).AnyTimes()
 				}
 			}
-			switch {
-			case tt.name == "nothing to dial and no ring":
+			switch tt.name {
+			case "nothing to dial and no ring":
 				m.db.EXPECT().GroupcallSetStatus(ctx, covNewID, groupcall.StatusHangup).Return(errCov)
-			case tt.name == "child created":
+			case "child created":
 				m.req.EXPECT().CallV1GroupcallCreate(ctx, covNewID, covCustomer, gomock.Any(), covTel, gomock.Any(), gomock.Any(), covNewID, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, gomock.Any(), nil, gomock.Any()).DoAndReturn(
 					func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, commonaddress.Address, []commonaddress.Address, uuid.UUID, uuid.UUID, groupcall.RingMethod, groupcall.AnswerMethod, string, map[string]string, int) (*groupcall.Groupcall, error) {
 						close(done)
 						return &groupcall.Groupcall{}, nil
 					})
-			case tt.name == "child failed":
+			case "child failed":
 				m.req.EXPECT().CallV1GroupcallCreate(ctx, covNewID, covCustomer, gomock.Any(), covTel, gomock.Any(), gomock.Any(), covNewID, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, gomock.Any(), nil, gomock.Any()).Return(nil, errCov)
 				m.db.EXPECT().GroupcallDecreaseGroupcallCount(ctx, covNewID).DoAndReturn(func(context.Context, uuid.UUID) error {
 					close(done)

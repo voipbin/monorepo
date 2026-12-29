@@ -2,6 +2,7 @@ package dbhandler
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"testing"
 
@@ -109,5 +110,19 @@ func Test_GroupcallSetAnswerCallID_topLevel(t *testing.T) {
 				t.Errorf("wrong answer. expect: %s, got: %s, err: %v", tt.answer, res.AnswerCallID, err)
 			}
 		})
+	}
+}
+
+func Test_GroupcallAddCallID_databaseError(t *testing.T) {
+	closed, err := sql.Open("sqlite3", `file::memory:`)
+	if err != nil {
+		t.Fatalf("could not open. err: %v", err)
+	}
+	_ = closed.Close()
+
+	h := NewHandler(closed, cachehandler.NewMockCacheHandler(gomock.NewController(t)))
+	errAdd := h.GroupcallAddCallID(context.Background(), uuid.Must(uuid.NewV4()), nil, 0, false)
+	if errAdd == nil || errors.Is(errAdd, ErrGroupcallNotUpdated) {
+		t.Errorf("expected a database error. err: %v", errAdd)
 	}
 }

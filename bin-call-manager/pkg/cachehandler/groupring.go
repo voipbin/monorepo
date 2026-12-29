@@ -3,6 +3,7 @@ package cachehandler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"time"
 
 	"github.com/go-redis/redis/v8"
@@ -40,12 +41,22 @@ func groupRingAgentKey(id uuid.UUID) string     { return groupRingKeyPrefix + "a
 func groupRingMasterKey(id uuid.UUID) string    { return groupRingKeyPrefix + "master:" + id.String() }
 func groupRingTicketKey(hash string) string     { return groupRingKeyPrefix + "ticket:" + hash }
 
-// groupRingCreate creates the ring unless the agent has one. KEYS: ring, agent, groupcall. ARGV: ring id, data, ttl.
+// groupRingCreate creates the ring with its indexes and tickets unless the agent has one. KEYS: ring, agent,
+// groupcall, master, ticket keys. ARGV: ring id, data, ttl, '1' when there is a master call, one ticket value per ticket
+// key.
 var groupRingCreate = redis.NewScript(`
-if not redis.call('SET', KEYS[2], ARGV[1], 'NX', 'EX', tonumber(ARGV[3])) then return 0 end
+local ttl = tonumber(ARGV[3])
+if not redis.call('SET', KEYS[2], ARGV[1], 'NX', 'EX', ttl) then return 0 end
 redis.call('HSET', KEYS[1], 'data', ARGV[2], 'state', 'open', 'refused', '0', 'claim_device_id', '', 'claim_call_id', '')
-redis.call('EXPIRE', KEYS[1], tonumber(ARGV[3]))
-redis.call('SET', KEYS[3], ARGV[1], 'EX', tonumber(ARGV[3]))
+redis.call('EXPIRE', KEYS[1], ttl)
+redis.call('SET', KEYS[3], ARGV[1], 'EX', ttl)
+if ARGV[4] == '1' then
+  redis.call('SADD', KEYS[4], ARGV[1])
+  redis.call('EXPIRE', KEYS[4], ttl)
+end
+for i = 5, #KEYS do
+  redis.call('SET', KEYS[i], ARGV[i], 'EX', ttl)
+end
 return 1
 `)
 
@@ -87,36 +98,24 @@ func (h *handler) GroupRingCreate(ctx context.Context, r *pushring.GroupRing) (b
 		return false, errors.Wrap(err, "could not marshal the group ring")
 	}
 
-	res, err := groupRingCreate.Run(ctx, h.Cache,
-		[]string{groupRingKey(r.ID), groupRingAgentKey(r.AgentID), groupRingGroupcallKey(r.GroupcallID)},
-		r.ID.String(), data, int(pushring.KeyTTL.Seconds()),
-	).Int()
+	hasMaster := "0"
+	if r.MasterCallID != uuid.Nil {
+		hasMaster = "1"
+	}
+	keys := []string{groupRingKey(r.ID), groupRingAgentKey(r.AgentID), groupRingGroupcallKey(r.GroupcallID), groupRingMasterKey(r.MasterCallID)}
+	args := []any{r.ID.String(), data, int(pushring.KeyTTL.Seconds()), hasMaster}
+	for hash, deviceID := range r.Tickets {
+		keys = append(keys, groupRingTicketKey(hash))
+		// the value is read back as groupRingTicket. Both fields are ids, so it needs no escaping.
+		args = append(args, fmt.Sprintf(`{"ring_id":"%s","device_id":"%s"}`, r.ID, deviceID))
+	}
+
+	res, err := groupRingCreate.Run(ctx, h.Cache, keys, args...).Int()
 	if err != nil {
 		return false, errors.Wrap(err, "could not create the group ring")
 	}
-	if res == 0 {
-		return false, nil
-	}
 
-	pipe := h.Cache.TxPipeline()
-	if r.MasterCallID != uuid.Nil {
-		pipe.SAdd(ctx, groupRingMasterKey(r.MasterCallID), r.ID.String())
-		pipe.Expire(ctx, groupRingMasterKey(r.MasterCallID), pushring.KeyTTL)
-	}
-	for hash, deviceID := range r.Tickets {
-		tmp, errMarshal := json.Marshal(&groupRingTicket{RingID: r.ID, DeviceID: deviceID})
-		if errMarshal != nil {
-			return false, errors.Wrap(errMarshal, "could not marshal the ticket")
-		}
-		pipe.Set(ctx, groupRingTicketKey(hash), tmp, pushring.KeyTTL)
-	}
-	if r.MasterCallID != uuid.Nil || len(r.Tickets) > 0 {
-		if _, errExec := pipe.Exec(ctx); errExec != nil {
-			return false, errors.Wrap(errExec, "could not index the group ring")
-		}
-	}
-
-	return true, nil
+	return res == 1, nil
 }
 
 // GroupRingGet returns the ring. A missing ring is pushring.ErrSessionNotFound.

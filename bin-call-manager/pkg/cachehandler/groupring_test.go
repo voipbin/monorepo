@@ -113,6 +113,42 @@ func Test_GroupRing(t *testing.T) {
 		t.Errorf("expected refused. err: %v", errClaim)
 	}
 
+	// data which cannot be read is an error, not an empty ring.
+	broken := newGroupRing(uuid.Nil)
+	mr.HSet(groupRingKey(broken.ID), "data", "{", "state", "open")
+	if _, errGet := h.GroupRingGet(ctx, broken.ID); errGet == nil {
+		t.Errorf("expected an error")
+	}
+	if _, errClose := h.GroupRingClose(ctx, broken.ID, true); errClose == nil {
+		t.Errorf("expected an error")
+	}
+	if errSet := mr.Set(groupRingTicketKey("broken"), "{"); errSet != nil {
+		t.Fatalf("could not set. err: %v", errSet)
+	}
+	if _, errClaim := h.GroupRingClaim(ctx, "broken", callID, time.Now()); errClaim == nil {
+		t.Errorf("expected an error")
+	}
+	// a ring of another type makes every script on it fail.
+	if errSet := mr.Set(groupRingKey(broken.ID), "x"); errSet != nil {
+		t.Logf("replace the hash. err: %v", errSet)
+	}
+	if errSet := mr.Set(groupRingTicketKey("wrongtype"), `{"ring_id":"`+broken.ID.String()+`"}`); errSet != nil {
+		t.Fatalf("could not set. err: %v", errSet)
+	}
+	if _, errClaim := h.GroupRingClaim(ctx, "wrongtype", callID, time.Now()); errClaim == nil {
+		t.Errorf("expected an error")
+	}
+	// the agent key of another type cannot be released: the ring is closed and returned with the error.
+	half := newGroupRing(uuid.Nil)
+	if ok, errCreate := h.GroupRingCreate(ctx, half); errCreate != nil || !ok {
+		t.Fatalf("could not create. err: %v", errCreate)
+	}
+	mr.Del(groupRingAgentKey(half.AgentID))
+	mr.HSet(groupRingAgentKey(half.AgentID), "a", "b")
+	if res, errClose := h.GroupRingClose(ctx, half.ID, false); errClose == nil || res == nil {
+		t.Errorf("expected the ring and an error. res: %v, err: %v", res, errClose)
+	}
+
 	mr.Close()
 	if _, errGet := h.GroupRingGet(ctx, r.ID); errGet == nil {
 		t.Errorf("expected an error")

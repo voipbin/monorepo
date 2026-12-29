@@ -47,6 +47,7 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 		{"bridge", "bridge", "count"},
 		{"activeflow", "activeflow", "count"},
 		{"call create", "create", "count"},
+		{"bridge after the ring was closed", "closed", "gone"},
 		{"variables", "variables", "hangup"},
 		{"master call ending", "master", "hangup"},
 		{"groupcall stopped", "stopped", "hangup"},
@@ -108,7 +109,7 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 			if tt.fail == "customer" {
 				errCustomer = errFail
 			}
-			req.EXPECT().CustomerV1CustomerGet(gomock.Any(), customerID).Return(&cucustomer.Customer{ID: customerID, Status: status}, errCustomer)
+			req.EXPECT().CustomerV1CustomerGet(gomock.Any(), customerID).Return(&cucustomer.Customer{ID: customerID, Status: status, Metadata: cucustomer.Metadata{RTPDebug: tt.fail == "create"}}, errCustomer)
 			req.EXPECT().BillingV1AccountIsValidBalanceByCustomerID(gomock.Any(), customerID, gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes().Return(tt.fail != "balance", nil)
 
 			var errAdd error
@@ -118,7 +119,7 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 			groups.EXPECT().PushRingAddCall(gomock.Any(), ring.GroupcallID, callID).AnyTimes().Return(gc, errAdd)
 
 			var errBridge error
-			if tt.fail == "bridge" {
+			if tt.fail == "bridge" || tt.fail == "closed" {
 				errBridge = errFail
 			}
 			bridgeMk.EXPECT().Start(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes().Return(&bridge.Bridge{}, errBridge)
@@ -169,7 +170,8 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 			push.EXPECT().GroupFinish(gomock.Any(), ring, gomock.Any()).AnyTimes().DoAndReturn(
 				func(context.Context, *pushring.GroupRing, bool) bool {
 					finished++
-					return finished == 1
+					// somebody else closed the ring already: the leg is not removed twice.
+					return finished == 1 && tt.release != "gone"
 				})
 
 			switch tt.release {
@@ -214,4 +216,43 @@ func Test_isContactRefusal(t *testing.T) {
 			t.Errorf("%s. wrong result: %v", tt.name, res)
 		}
 	}
+}
+
+// a busy or declining contact of a groupcall leg is reported to the push ring before the groupcall learns of the hangup.
+func Test_Hangup_reportsContactRefusal(t *testing.T) {
+	ctx := context.Background()
+	mc := gomock.NewController(t)
+	db := dbhandler.NewMockDBHandler(mc)
+	req := requesthandler.NewMockRequestHandler(mc)
+	notify := notifyhandler.NewMockNotifyHandler(mc)
+	bridgeMk := bridgehandler.NewMockBridgeHandler(mc)
+	push := pushringhandler.NewMockPushRingHandler(mc)
+	h := &callHandler{utilHandler: utilhandler.NewUtilHandler(), db: db, reqHandler: req, notifyHandler: notify, bridgeHandler: bridgeMk, pushRingHandler: push}
+
+	c := &call.Call{
+		Identity:    commonidentity.Identity{ID: uuid.Must(uuid.NewV4())},
+		GroupcallID: uuid.Must(uuid.NewV4()),
+		Status:      call.StatusRinging,
+		Direction:   call.DirectionOutgoing,
+		Destination: commonaddress.Address{Type: commonaddress.TypeSIP},
+	}
+	db.EXPECT().CallGetByChannelID(gomock.Any(), "sip").Return(c, nil)
+	bridgeMk.EXPECT().Destroy(gomock.Any(), gomock.Any()).Return(nil)
+	db.EXPECT().CallSetHangup(gomock.Any(), c.ID, gomock.Any(), gomock.Any()).AnyTimes().Return(nil)
+	db.EXPECT().CallGet(gomock.Any(), c.ID).AnyTimes().Return(c, nil)
+	db.EXPECT().CallGetFromDB(gomock.Any(), c.ID).AnyTimes().Return(c, nil)
+	notify.EXPECT().PublishWebhookEvent(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).AnyTimes()
+	push.EXPECT().CallHangup(gomock.Any(), c)
+	push.EXPECT().ContactRefused(gomock.Any(), c.GroupcallID)
+	done := make(chan struct{})
+	req.EXPECT().CallV1GroupcallHangupCall(gomock.Any(), c.GroupcallID).DoAndReturn(func(context.Context, uuid.UUID) error {
+		close(done)
+		return nil
+	})
+	req.EXPECT().FlowV1ActiveflowStop(gomock.Any(), gomock.Any()).Return(&fmactiveflow.Activeflow{}, nil)
+
+	if _, err := h.Hangup(ctx, &channel.Channel{ID: "sip", HangupCause: ari.ChannelCauseUserBusy}); err != nil {
+		t.Fatalf("could not hang up. err: %v", err)
+	}
+	<-done
 }
