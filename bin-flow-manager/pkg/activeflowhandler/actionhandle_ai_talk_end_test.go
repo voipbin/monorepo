@@ -89,6 +89,8 @@ func Test_ExecuteNextAction_aiTalkNothingFollows(t *testing.T) {
 		{"next_id not found", activeflow.ReferenceTypeConversation, uuid.Nil, stack.IDMain, main(aiTalk(talkID, unknownID)), true},
 		{"call", activeflow.ReferenceTypeCall, uuid.Nil, stack.IDMain, main(aiTalk(talkID, uuid.Nil)), true},
 		{"call, ai_talk then stop", activeflow.ReferenceTypeCall, uuid.Nil, stack.IDMain, main(aiTalk(talkID, uuid.Nil), stop), true},
+		{"api", activeflow.ReferenceTypeAPI, uuid.Nil, stack.IDMain, main(aiTalk(talkID, uuid.Nil)), true},
+		{"webchat", activeflow.ReferenceTypeWebchat, uuid.Nil, stack.IDMain, main(aiTalk(talkID, uuid.Nil)), true},
 	}
 
 	for _, tt := range tests {
