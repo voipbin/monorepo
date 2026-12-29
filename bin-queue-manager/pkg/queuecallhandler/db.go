@@ -407,6 +407,14 @@ func (h *queuecallHandler) UpdateStatusDone(ctx context.Context, qc *queuecall.Q
 	promQueuecallDoneTotal.Inc()
 	h.notifyhandler.PublishWebhookEvent(ctx, res.CustomerID, queuecall.EventTypeQueuecallDone, res)
 
+	// the caller has left: stop the agent's phones which did not answer (winner only), before anything which returns
+	// early. A groupcall without an answer ends as a whole, so it dials no further address. An answered call is kept.
+	if res.GroupcallID != uuid.Nil {
+		if errHangup := h.reqHandler.CallV1GroupcallHangupOthers(ctx, res.GroupcallID); errHangup != nil {
+			log.Errorf("Could not hang up the unanswered agent calls. groupcall_id: %s, err: %v", res.GroupcallID, errHangup)
+		}
+	}
+
 	// remove the queuecall from the queue.
 	q, err := h.queueHandler.RemoveQueuecallID(ctx, qc.QueueID, qc.ID)
 	if err != nil {

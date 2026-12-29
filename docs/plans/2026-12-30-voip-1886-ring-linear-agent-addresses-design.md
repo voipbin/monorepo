@@ -51,6 +51,25 @@ several destinations, the queue, transfer) is not affected. A failed lookup dial
 ### 6. Create API
 `POST /agents` accepts `linear`. Unknown values still return `INVALID_RING_METHOD`. The update rules are unchanged.
 
+### 7. Queue caller who leaves before an answer (bin-queue-manager)
+The queue dials the agent groupcall and then moves the caller into the queue confbridge. The queuecall becomes
+`service` when the caller joins it, not when an agent answers. When the caller leaves it before an agent answers (the
+60 second wait ends while the call stays up, or the caller hangs up), the queuecall ends as `done`.
+The call-manager stops a linear sequence only when the caller's call ends, so with decision 1 the remaining phones,
+`tel` numbers included, would be dialed with no caller while the flow goes on. `UpdateStatusDone` therefore sends
+`hangup_others` for the agent groupcall. This existing request ends a groupcall without an answer as a whole (push ring,
+chained groupcalls, calls, and no further dial), and keeps the answered call of an answered one.
+
+- Every path to `done` is covered: the leave event, and the forced kick of the health check or of a deleted customer.
+- Only the winner of the `service` to `done` transition sends it, right after it reads the queuecall and before it
+  removes the queuecall from the queue, whose failure returns early. An empty groupcall id is skipped. A failure is
+  logged and the rest of the cleanup runs.
+- It applies to every ring method: a ringall phone which still rang after the caller left now stops too.
+- If `done` is handled before the answer is recorded, the agent who has just answered is hung up too. The caller has
+  left and the confbridge is deleted, so that call had nobody to talk to.
+- `kick` and `service_timeout` only stop the flow of a serviced queuecall. They do not move the caller, so the phones
+  ring until the caller really leaves. Unchanged.
+
 No database schema change, no new setting, no new public field or value.
 
 ## Known limits
@@ -58,14 +77,26 @@ No database schema change, no new setting, no new public field or value.
 - Queue (a deliberate trade-off of this change). The queue dials the same agent groupcall (connect=false), so a linear
   agent's phones now ring in order there too, while the queue caller still waits 60 seconds. Today every phone rings at
   once and any of them can answer within that time. After this change, if the first phone rings unanswered for the whole
-  60 seconds, the caller leaves the queue confbridge, which is then deleted: a later phone may ring without the caller
-  and answering it ends at once. So a queue effectively reaches only the first phone of a linear agent, unless that
-  phone is unregistered or rejects quickly. Moving the queue caller only after an answer is a separate change in
-  bin-queue-manager, which is not part of this one. Agents who need every phone in a queue can use `ringall`.
+  60 seconds, the caller leaves the queue confbridge and the ringing stops (decision 7). So a queue effectively reaches
+  only the first phone of a linear agent, unless that phone is unregistered or rejects quickly. Moving the queue caller
+  only after an answer is a separate change, which is not part of this one. Agents who need every phone in a queue can
+  use `ringall`.
+- A queue caller who leaves may still leave phones ringing, without a retry, when: the queuecall cannot be read after it
+  became `done`, or the `hangup_others` request fails; the queuecall stays `service` because the leave event is lost or
+  cannot be processed (the queue health check ends it only once the caller's call has ended or cannot be read); the join
+  event was never processed and the queuecall stays `connecting` (the reconcile rollback hangs the groupcall up, later).
+  Events are handled concurrently, so a caller who leaves right after joining can have the leave handled first, and a
+  caller who enters a queue again at once can have the old leave matched to the new queuecall. The old queuecall then
+  stays `service` or `connecting` as above.
+- A caller who leaves before the chained groupcalls or calls exist (right after the dial) may leave them ringing for
+  one dial timeout. A chained linear groupcall under an ended one dials no further address.
+- Between the record of the next dial and the creation of its call, a hangup of the groupcall can miss that call, which
+  then rings.
 - An agent who answers and hangs up before joining the confbridge keeps the caller until the wait ends.
 - A linear agent which is a later step of another linear groupcall, dialed without push, has no single-agent master:
   its `tel`/`sip` calls stay refused for interpretation, as today. Extension calls are owned and accepted.
-- Route retries of a `tel` address can outlast the 30 second margin.
+- Route retries of a `tel` address, a failed dial record or lookup, or an old instance during a deploy can make the
+  wait of a connect end before the sequence does.
 - The Talk app rings by push at the same time as the first phone, and can ring again for a phone which starts after the
   push ring record expired (150 seconds).
 - A carrier or device may stop an unanswered call before the extended wait ends. Not measured. The platform SIP proxies
@@ -76,8 +107,10 @@ No database schema change, no new setting, no new public field or value.
 ## Rolling update
 Old and new instances share the queues. An old instance dials a new child linearly. An old instance which dials a later
 step drops the owner as today, and one which handles the join keeps 60 seconds. It ignores the new cache key. An old
-bin-api-manager refuses interpretation of `tel`/`sip` calls of a linear agent until updated. No deploy order is
-required, and reverting is safe.
+bin-api-manager refuses interpretation of `tel`/`sip` calls of a linear agent until updated. The `hangup_others`
+request which bin-queue-manager now sends exists in bin-call-manager on main already, so bin-queue-manager may be
+deployed first. No deploy order is required; until bin-queue-manager is updated (or if it alone is reverted), a caller
+who leaves a queue can still have a linear agent's next phones dialed. Reverting is otherwise safe.
 
 ## Visible differences
 The groupcall of a linear agent has one chained groupcall (and one per extension step) instead of calls and groupcalls

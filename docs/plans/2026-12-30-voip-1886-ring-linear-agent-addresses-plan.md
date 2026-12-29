@@ -47,6 +47,23 @@ destination, read the master and require: not deleted, same customer, owned by t
 ## bin-agent-manager
 `pkg/agenthandler/db.go` `dbCreate`: use the same ring method check as the update (`ringall` or `linear`).
 
+## bin-queue-manager
+`pkg/queuecallhandler/db.go` `UpdateStatusDone`: after the winner of the status change read the queuecall (`res`) and
+published the event, and before `RemoveQueuecallID`, call `CallV1GroupcallHangupOthers(res.GroupcallID)` when the id is
+not empty. Log a failure and go on. No other production code of the service changes.
+
+Changed assertions of existing tests (`pkg/queuecallhandler/db_errors_test.go`, the two `done` cases of
+`Test_UpdateStatusAbandonedDone_removeFailure_errors` and `..._cleanup_errors`, whose queuecall has a groupcall id):
+expect the `hangup_others` request.
+
+New test `pkg/queuecallhandler/db_done_hangup_test.go`, written first:
+- winner with a groupcall id: `hangup_others` is sent once with that id (fails on the code before).
+- the request fails: the confbridge and the variables are still deleted and the queuecall is returned.
+- the removal from the queue fails: the request was sent already.
+- empty id, and loser of the status change: no request (strict mocks).
+The call-manager side (an unanswered groupcall ends as a whole, push ring included; an answered call is kept) is the
+behaviour of `HangupOthers`, which has its own tests; add none unless one of those cases is uncovered.
+
 ## Tests
 - groupcallhandler: first dial of a linear agent creates one child with all addresses in order (fails before);
   ringall and one-address linear agents unchanged; unregistered first extension moves to the next; address cap; owner
@@ -67,7 +84,8 @@ destination, read the master and require: not deleted, same customer, owned by t
 `flow_struct_action.rst` (connect: the longer wait for a linear agent), `interpret_overview.rst` and
 `service_agent_overview.rst` (interpretation condition of outgoing calls, if it no longer holds as written),
 `bin-call-manager/docs/domain.md` (also the sentence saying join dials are not affected), `agent_struct_agent.rst` (order, per phone time and total, at most 10 phones, app rings with the first phone, variables
-only to the first phone, later flow actions start later), rebuilt HTML; `bin-call-manager/docs/domain.md` (connect wait,
+only to the first phone, later flow actions start later; in the Ring method section, for both methods: the phones
+normally stop when a queue caller leaves before an answer) and the same sentence in `queue_overview.rst`, rebuilt HTML; `bin-call-manager/docs/domain.md` (connect wait,
 group ring), `bin-agent-manager/docs/domain.md` and `CLAUDE.md`. Each file of the card's list is judged in the PR.
 
 ## Verification

@@ -67,6 +67,9 @@ ringall    Dial all of the agent's addresses simultaneously. The first address t
 linear     Dial the agent's addresses one at a time, in order. If one address doesn't answer, the next address is dialed.
 ========== ============
 
+When a queue caller leaves the queue before an agent answers (the caller hangs up, or the wait of about 60 seconds for
+the agent ends), the agent's phones normally stop ringing. This applies to every ring method.
+
 How ``linear`` rings:
 
 * The addresses ring in the order of ``addresses``. Answering one stops the sequence. An extension with no registered phone, and no
