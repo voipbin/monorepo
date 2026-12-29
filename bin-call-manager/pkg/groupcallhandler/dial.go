@@ -59,6 +59,10 @@ func (h *groupcallHandler) dialNextDestinationGroupcall(ctx context.Context, gc 
 		"destination": destination,
 	})
 
+	if cand := h.ringPrepare(ctx, gc.CustomerID, gc.FlowID, destination, gc.ID); cand != nil {
+		return h.dialNextDestinationPush(ctx, gc, destination, cand)
+	}
+
 	dialDestinations := []commonaddress.Address{}
 	ringMethod := groupcall.RingMethodRingAll
 	var err error
@@ -309,4 +313,10 @@ func (h *groupcallHandler) getAddressOwner(ctx context.Context, customerID uuid.
 	}
 
 	return commonidentity.OwnerTypeAgent, tmp.ID, nil
+}
+
+// isExtensionNotRegistered returns true for the error of an extension destination without a registered contact.
+func isExtensionNotRegistered(err error) bool {
+	var ve *cerrors.VoipbinError
+	return stderrors.As(err, &ve) && ve.Reason == ReasonExtensionNotRegistered
 }

@@ -109,6 +109,11 @@ func (h *groupcallHandler) Hangingup(ctx context.Context, id uuid.UUID) (*groupc
 		return nil, errors.Wrap(err, "could not update the groupcall status to hangingup.")
 	}
 
+	// a ring which only pushed has no leg whose hangup would end the groupcall.
+	if h.ringEnd(ctx, id) && res.CallCount <= 0 && res.GroupcallCount <= 0 && res.Status != groupcall.StatusHangup {
+		return h.Hangup(ctx, id)
+	}
+
 	// hanging up the groupcalls
 	for _, groupcallID := range res.GroupcallIDs {
 		log.Debugf("Hanging up the groupcalls. groupcall_id: %s", groupcallID)
@@ -145,6 +150,7 @@ func (h *groupcallHandler) Hangup(ctx context.Context, id uuid.UUID) (*groupcall
 		return nil, errors.Wrap(err, "could not hangup the groupcall")
 	}
 	h.notifyHandler.PublishWebhookEvent(ctx, res.CustomerID, groupcall.EventTypeGroupcallHangup, res)
+	h.ringEnd(ctx, res.ID)
 
 	if h.connectHandler != nil && res.MasterCallID != uuid.Nil {
 		h.connectHandler.LegEnded(ctx, res.FlowID)
@@ -216,6 +222,11 @@ func (h *groupcallHandler) hangupCommon(ctx context.Context, gc *groupcall.Group
 	if gc.Status == groupcall.StatusHangingup {
 		log.Debugf("The groupcall status is hanging up and all of the outgoing call has hungup. Hangup the groupcall. groupcall_id: %s", gc.ID)
 		return h.Hangup(ctx, gc.ID)
+	}
+
+	if h.ringHolds(ctx, gc) {
+		// the devices of the agent are ringing by push.
+		return gc, nil
 	}
 
 	var res *groupcall.Groupcall

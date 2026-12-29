@@ -144,6 +144,7 @@ type DBHandler interface {
 	GroupcallCreate(ctx context.Context, data *groupcall.Groupcall) error
 	GroupcallDecreaseCallCount(ctx context.Context, id uuid.UUID) error
 	GroupcallDecreaseGroupcallCount(ctx context.Context, id uuid.UUID) error
+	GroupcallAddCallID(ctx context.Context, id uuid.UUID, callIDs []uuid.UUID, dialIndex int, unanswered bool) error
 	GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, answerCallID uuid.UUID) error
 	GroupcallSetAnswerGroupcallID(ctx context.Context, id uuid.UUID, answerGroupcallID uuid.UUID, answerCallID uuid.UUID) error
 	GroupcallSetStatus(ctx context.Context, id uuid.UUID, status groupcall.Status) error

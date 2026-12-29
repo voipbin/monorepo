@@ -66,6 +66,15 @@ type CacheHandler interface {
 	ConnectWaitSet(ctx context.Context, w *connectwait.Wait) error
 	ConnectWaitGet(ctx context.Context, flowID uuid.UUID) (*connectwait.Wait, error)
 
+	GroupRingCreate(ctx context.Context, r *pushring.GroupRing) (bool, error)
+	GroupRingGet(ctx context.Context, id uuid.UUID) (*pushring.GroupRing, error)
+	GroupRingGetByGroupcallID(ctx context.Context, groupcallID uuid.UUID) (*pushring.GroupRing, error)
+	GroupRingIDsByMasterCallID(ctx context.Context, callID uuid.UUID) ([]uuid.UUID, error)
+	GroupRingAgentBusy(ctx context.Context, agentID uuid.UUID) (bool, error)
+	GroupRingClaim(ctx context.Context, ticketHash string, callID uuid.UUID, now time.Time) (*pushring.GroupRing, error)
+	GroupRingClose(ctx context.Context, id uuid.UUID, claimed bool) (*pushring.GroupRing, error)
+	GroupRingMarkRefused(ctx context.Context, id uuid.UUID) error
+
 	PushRingSessionCreate(ctx context.Context, s *pushring.Session) error
 	PushRingSessionGet(ctx context.Context, id uuid.UUID) (*pushring.Session, error)
 	PushRingSessionIDGet(ctx context.Context, kind string, id uuid.UUID) (uuid.UUID, error)

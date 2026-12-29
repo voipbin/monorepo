@@ -19,14 +19,23 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 
 	"monorepo/bin-call-manager/models/groupcall"
+	"monorepo/bin-call-manager/models/pushring"
 	"monorepo/bin-call-manager/pkg/connecthandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
+	"monorepo/bin-call-manager/pkg/pushringhandler"
 )
 
 // GroupcallHandler is interface for service handle
 type GroupcallHandler interface {
 	// SetConnectHandler sets the handler which releases the caller of a connect whose legs have all ended.
 	SetConnectHandler(connectHandler connecthandler.ConnectHandler)
+	// SetPushRingHandler sets the handler which rings the Talk app of an agent by push.
+	SetPushRingHandler(pushRingHandler pushringhandler.PushRingHandler)
+
+	// PushRingEnded evaluates the groupcall of a push ring which ended without an answer of the app.
+	PushRingEnded(ctx context.Context, r *pushring.GroupRing, forced bool)
+	// PushRingAddCall adds the call of an app which accepts a push to the groupcall.
+	PushRingAddCall(ctx context.Context, groupcallID uuid.UUID, callID uuid.UUID) (*groupcall.Groupcall, error)
 
 	Get(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error)
 	List(ctx context.Context, size uint64, token string, filters map[groupcall.Field]any) ([]*groupcall.Groupcall, error)
@@ -68,7 +77,8 @@ type groupcallHandler struct {
 	db            dbhandler.DBHandler
 	notifyHandler notifyhandler.NotifyHandler
 
-	connectHandler connecthandler.ConnectHandler // nil: no connect is released early
+	connectHandler  connecthandler.ConnectHandler   // nil: no connect is released early
+	pushRingHandler pushringhandler.PushRingHandler // nil: nothing is pushed
 }
 
 func (h *groupcallHandler) SetConnectHandler(connectHandler connecthandler.ConnectHandler) {

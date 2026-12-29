@@ -198,6 +198,9 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler) error {
 	recoveryHandler := callhandler.NewRecoveryHandler(reqHandler, cfg.HomerAPIAddress, cfg.HomerAuthToken, cfg.HomerWhitelist)
 	outboundConfigHandler := outboundconfighandler.NewOutboundConfigHandler(utilhandler.NewUtilHandler(), db, cache, reqHandler)
 	callHandler := callhandler.NewCallHandler(reqHandler, notifyHandler, db, confbridgeHandler, channelHandler, bridgeHandler, recordingHandler, externalMediaHandler, groupcallHandler, recoveryHandler, outboundConfigHandler, pushRingHandler)
+	// group calls ring the Talk app by push, and are evaluated again when a ring ends.
+	groupcallHandler.SetPushRingHandler(pushRingHandler)
+	pushRingHandler.SetGroupEnded(groupcallHandler.PushRingEnded)
 	// the call handler is built after the push ring handler, which needs it to hang up calls.
 	pushRingHandler.SetHangup(func(ctx context.Context, id uuid.UUID, reason call.HangupReason) error {
 		_, errHangup := callHandler.HangingUp(ctx, id, reason)
