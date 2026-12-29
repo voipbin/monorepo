@@ -134,7 +134,15 @@ This is the basic process of an attended transfer using a CPaaS like VoIPBin. It
 
    A transfer to an agent or extension also rings the app of the agent by push (see :ref:`Ringing the app by push <call-groupcall-push>`). If only the app can answer and the notification is declined there, the transfer fails after up to 60 seconds.
 
-   During an attended transfer, the caller is placed on hold with music. The transferer and transferee can speak privately before completing the transfer. The transfer is only completed when the transferer hangs up. If the transferee does not answer or the consultation fails, the transferer can cancel the transfer and resume the original call with the caller. If the transferer hangs up before the transferee has joined, the caller does not reach the transferee. If the caller hangs up while the transferee is ringing or consulting, the call to the transferee also ends.
+   During an attended transfer, the caller is placed on hold with music. The transferer and transferee can speak privately before completing the transfer. The transfer is only completed when the transferer hangs up. There is no API to cancel a transfer. If the transferee does not answer, declines or hangs up while the transferer is still on the call, the music and the mute end by themselves and the transferer talks to the caller again. This happens when all phones and apps of the transferee have stopped ringing. Each phone or app usually rings for up to 60 seconds. If the transferer hangs up before the transferee has joined, the caller does not reach the transferee. If the caller hangs up while the transferee is ringing or consulting, the call to the transferee also ends.
+
+**Ending an Attended Transfer Early**
+
+To stop ringing the transferee or to end the consultation, hang up the groupcall of the transfer: ``POST /groupcalls/{id}/hangup`` with the ``groupcall_id`` from the response of ``POST /transfers``. The transferer then talks to the caller again. This needs an access key or a customer admin or manager. An agent without these permissions waits until the transferee hangs up or the ringing ends.
+
+.. warning::
+
+   Do this only while the transferer is still on the call of an attended transfer, and let the transferer stay on the call until the groupcall is ``hangup``. The request hangs up every call to the transferee, also an answered one. After the transferer has left, or in a blind transfer, it ends the caller's conversation. Check first that ``GET /calls/{id}`` with the ``transferer_call_id`` shows the status ``progressing``.
 
 .. _call-transfer-add_participant:
 

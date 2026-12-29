@@ -834,7 +834,7 @@ When the destination answers the call, it will speak the given text message.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter only affects PSTN destinations (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>). It has no effect on SIP or extension destinations. Some carriers or countries may reject anonymous calls — if the call fails, retry with <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> or omit the parameter.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter only changes the caller ID of calls to PSTN destinations (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>). It does not change the caller ID that SIP and extension destinations see, but with <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> the incoming call notification of the VoIPBin agent app can show “Anonymous”. Some carriers or countries may reject anonymous calls. If the call fails, retry with <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> or omit the parameter.</p>
 </div>
 </section>
 <section id="anonymous-outbound-call-within-a-flow-connect-action">

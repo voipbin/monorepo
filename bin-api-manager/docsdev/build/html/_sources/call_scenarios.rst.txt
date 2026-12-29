@@ -634,7 +634,8 @@ Transfer call with context passed to the receiving agent:
         "id": "transfer-uuid",
         "type": "attended",
         "transferer_call_id": "call-uuid-of-agent-a",
-        "transferee_call_id": "consult-call-uuid",
+        "transferee_call_id": "00000000-0000-0000-0000-000000000000",
+        "groupcall_id": "consult-groupcall-uuid",
         "transferee_addresses": [
             {"type": "tel", "target": "+15553333333"}
         ]
@@ -647,7 +648,7 @@ Transfer call with context passed to the receiving agent:
 
 .. note:: **AI Implementation Hint**
 
-   The ``transferer_call_id`` in ``POST /transfers`` must be the UUID of an active call in ``progressing`` status, obtained from ``GET /calls``. The ``transfer_type`` is an enum: ``attended`` or ``blind``. The ``transferee_addresses`` array must contain at least one address (E.164 phone number or extension). The response includes a ``transferee_call_id`` (UUID) for the new outbound call to the transfer destination. The consult call to Agent B is a separate billable call.
+   The ``transferer_call_id`` in ``POST /transfers`` must be the UUID of an active call in ``progressing`` status, obtained from ``GET /calls``. The ``transfer_type`` is an enum: ``attended`` or ``blind``. The ``transferee_addresses`` array must contain at least one address (E.164 phone number or extension). The response includes a ``groupcall_id`` (UUID) for the new outbound call to the transfer destination: check it with ``GET /groupcalls/{id}``, whose ``answer_call_id`` is the consult call once Agent B answers. The ``transferee_call_id`` in the response is always all zeros. The consult call to Agent B is a separate billable call.
 
 Call with Real-time Transcription
 ---------------------------------

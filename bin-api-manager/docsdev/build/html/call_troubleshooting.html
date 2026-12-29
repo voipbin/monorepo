@@ -1188,24 +1188,54 @@ another route for another reason, the new attempt rings with the same value.</p>
 <h2>Transfer Problems<a class="headerlink" href="#transfer-problems" title="Link to this heading">¶</a></h2>
 <p><strong>Symptom:</strong> Transfer fails, caller dropped during transfer, or consult call does not connect.</p>
 <p><strong>Diagnostic steps:</strong></p>
-<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Use</span> <span class="n">the</span> <span class="n">transfer_id</span> <span class="kn">from</span> <span class="nn">the</span> <span class="n">POST</span> <span class="o">/</span><span class="n">transfers</span> <span class="n">response</span>
-<span class="n">to</span> <span class="n">look</span> <span class="n">up</span> <span class="n">the</span> <span class="n">transfer</span> <span class="nb">object</span> <span class="ow">and</span> <span class="n">inspect</span> <span class="n">its</span> <span class="n">state</span><span class="o">.</span>
+<p>A transfer cannot be looked up after it is created, and no event is sent for the transfer itself. Check the response of <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transfers</span></code>, and then the groupcall that rings the transferee. Reading groupcalls and other parties’ calls needs an access key or a customer admin or manager; an ordinary agent cannot do it.</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="mf">1.</span> <span class="n">Check</span> <span class="n">the</span> <span class="n">response</span> <span class="n">of</span> <span class="n">POST</span> <span class="o">/</span><span class="n">transfers</span><span class="o">.</span>
+   <span class="n">If</span> <span class="n">the</span> <span class="n">request</span> <span class="n">failed</span><span class="p">,</span> <span class="n">there</span> <span class="ow">is</span> <span class="n">no</span> <span class="n">groupcall</span> <span class="n">to</span> <span class="n">check</span><span class="o">.</span>
+   <span class="o">-</span> <span class="n">Attended</span><span class="p">:</span> <span class="n">the</span> <span class="n">transferer</span> <span class="ow">and</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">stay</span> <span class="n">connected</span><span class="o">.</span>
+   <span class="o">-</span> <span class="n">Blind</span><span class="p">:</span> <span class="n">the</span> <span class="n">transferer</span> <span class="n">may</span> <span class="n">already</span> <span class="n">be</span> <span class="n">disconnected</span><span class="o">.</span>
+   <span class="n">A</span> <span class="n">common</span> <span class="n">cause</span> <span class="ow">is</span> <span class="n">an</span> <span class="n">extension</span> <span class="n">that</span> <span class="n">has</span> <span class="n">no</span> <span class="n">registered</span>
+   <span class="n">phone</span> <span class="ow">and</span> <span class="n">no</span> <span class="n">app</span> <span class="n">to</span> <span class="n">ring</span><span class="o">.</span>
 
-<span class="n">List</span> <span class="n">transfers</span><span class="p">:</span>
-<span class="n">GET</span> <span class="o">/</span><span class="n">transfers</span>
+<span class="mf">2.</span> <span class="n">Check</span> <span class="n">the</span> <span class="n">groupcall</span> <span class="k">with</span> <span class="n">the</span> <span class="n">groupcall_id</span> <span class="n">of</span> <span class="n">the</span> <span class="n">response</span><span class="p">:</span>
+   <span class="n">GET</span> <span class="o">/</span><span class="n">groupcalls</span><span class="o">/</span><span class="p">{</span><span class="n">groupcall_id</span><span class="p">}</span>
+   <span class="o">-</span> <span class="n">status</span><span class="p">:</span>         <span class="s2">&quot;progressing&quot;</span> <span class="k">while</span> <span class="n">it</span> <span class="n">rings</span> <span class="ow">and</span> <span class="n">during</span>
+                     <span class="n">the</span> <span class="n">call</span><span class="p">,</span> <span class="s2">&quot;hangingup&quot;</span> <span class="k">while</span> <span class="n">the</span> <span class="n">calls</span>
+                     <span class="n">are</span> <span class="n">being</span> <span class="n">ended</span><span class="p">,</span> <span class="s2">&quot;hangup&quot;</span> <span class="n">when</span> <span class="n">it</span> <span class="ow">is</span> <span class="n">over</span>
+   <span class="o">-</span> <span class="n">answer_call_id</span><span class="p">:</span> <span class="nb">all</span> <span class="n">zeros</span> <span class="n">until</span> <span class="n">the</span> <span class="n">transferee</span> <span class="n">answers</span>
+   <span class="o">-</span> <span class="n">call_ids</span><span class="p">:</span>       <span class="n">the</span> <span class="n">calls</span> <span class="n">to</span> <span class="n">the</span> <span class="n">transferee</span>
+   <span class="o">-</span> <span class="n">groupcall_ids</span><span class="p">:</span>  <span class="k">if</span> <span class="ow">not</span> <span class="n">empty</span><span class="p">,</span> <span class="n">check</span> <span class="n">each</span> <span class="n">of</span> <span class="n">these</span>
+                     <span class="n">groupcalls</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">same</span> <span class="n">way</span><span class="o">.</span> <span class="n">If</span> <span class="n">one</span> <span class="n">stays</span>
+                     <span class="s2">&quot;not found&quot;</span> <span class="n">after</span> <span class="n">a</span> <span class="n">few</span> <span class="n">seconds</span><span class="p">,</span> <span class="n">its</span>
+                     <span class="n">destination</span> <span class="n">has</span> <span class="n">no</span> <span class="n">phone</span> <span class="n">that</span> <span class="n">could</span> <span class="n">be</span>
+                     <span class="n">rung</span><span class="o">.</span> <span class="n">The</span> <span class="n">app</span> <span class="n">may</span> <span class="n">still</span> <span class="n">ring</span> <span class="p">(</span><span class="n">see</span> <span class="n">below</span><span class="p">)</span>
+
+<span class="mf">3.</span> <span class="n">Check</span> <span class="n">why</span> <span class="n">a</span> <span class="n">call</span> <span class="n">to</span> <span class="n">the</span> <span class="n">transferee</span> <span class="n">ended</span><span class="p">:</span>
+   <span class="n">GET</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call_id</span><span class="p">}</span>
+   <span class="o">-</span> <span class="n">hangup_reason</span><span class="p">:</span>  <span class="k">for</span> <span class="n">example</span> <span class="s2">&quot;busy&quot;</span> <span class="ow">or</span> <span class="s2">&quot;noanswer&quot;</span>
+   <span class="o">-</span> <span class="n">Not</span> <span class="n">found</span><span class="p">:</span>      <span class="k">if</span> <span class="n">it</span> <span class="n">stays</span> <span class="n">so</span> <span class="n">after</span> <span class="n">a</span> <span class="n">few</span> <span class="n">seconds</span><span class="p">,</span> <span class="n">the</span>
+                     <span class="n">call</span> <span class="n">was</span> <span class="n">refused</span> <span class="n">before</span> <span class="n">it</span> <span class="n">was</span> <span class="n">created</span><span class="p">,</span>
+                     <span class="k">for</span> <span class="n">example</span> <span class="n">because</span> <span class="n">the</span> <span class="n">destination</span>
+                     <span class="n">country</span> <span class="ow">is</span> <span class="ow">not</span> <span class="n">allowed</span>
 </pre></div>
 </div>
+<p>If <code class="docutils literal notranslate"><span class="pre">call_ids</span></code> stays empty in the groupcall and in all nested groupcalls after a few seconds, no phone was rung. While the groupcall is <code class="docutils literal notranslate"><span class="pre">progressing</span></code>, the app may still be ringing by push (see <a class="reference internal" href="call_groupcall.html#call-groupcall-push"><span class="std std-ref">Ringing the app by push</span></a>). When it is <code class="docutils literal notranslate"><span class="pre">hangup</span></code>, the app did not answer or there was nothing to ring.</p>
+<p>To follow the transfer without polling, use the webhook events <code class="docutils literal notranslate"><span class="pre">groupcall_progressing</span></code> (the transferee answered) and <code class="docutils literal notranslate"><span class="pre">groupcall_hangup</span></code> (the calls to the transferee are over). Use only the events whose <code class="docutils literal notranslate"><span class="pre">data.id</span></code> is the <code class="docutils literal notranslate"><span class="pre">groupcall_id</span></code> of the response, because nested groupcalls send the same events with their own IDs.</p>
 <p><strong>Cause 1: Blind Transfer Fails</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
 <span class="o">-</span> <span class="n">Caller</span> <span class="n">disconnected</span> <span class="n">during</span> <span class="n">transfer</span>
 
 <span class="n">Possible</span> <span class="n">reasons</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">Transfer</span> <span class="n">destination</span> <span class="n">busy</span> <span class="ow">or</span> <span class="n">unavailable</span>
-<span class="o">-</span> <span class="n">No</span> <span class="n">failover</span> <span class="n">configured</span>
+<span class="o">-</span> <span class="n">Transfer</span> <span class="n">destination</span> <span class="n">busy</span><span class="p">,</span> <span class="n">unavailable</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">answering</span>
+<span class="o">-</span> <span class="n">The</span> <span class="n">caller</span><span class="s1">&#39;s flow has no action after the one that</span>
+  <span class="n">connected</span> <span class="n">the</span> <span class="n">call</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="n">Use</span> <span class="n">attended</span> <span class="n">transfer</span> <span class="k">for</span> <span class="n">important</span> <span class="n">calls</span><span class="o">.</span>
-<span class="n">Configure</span> <span class="n">fallback</span> <span class="n">action</span> <span class="n">on</span> <span class="n">failure</span><span class="o">.</span>
+<span class="n">If</span> <span class="n">a</span> <span class="n">flow</span> <span class="n">connected</span> <span class="n">the</span> <span class="n">caller</span><span class="p">,</span> <span class="n">you</span> <span class="n">can</span> <span class="n">add</span> <span class="n">an</span> <span class="n">action</span> <span class="n">after</span>
+<span class="n">the</span> <span class="n">connecting</span> <span class="n">action</span><span class="p">,</span> <span class="k">for</span> <span class="n">example</span> <span class="n">a</span> <span class="n">short</span> <span class="n">message</span><span class="o">.</span> <span class="n">The</span>
+<span class="n">caller</span><span class="s1">&#39;s call continues there when nobody answers. The same</span>
+<span class="n">action</span> <span class="n">also</span> <span class="n">runs</span> <span class="n">after</span> <span class="n">a</span> <span class="n">normal</span> <span class="n">conversation</span> <span class="n">when</span> <span class="n">the</span> <span class="n">other</span>
+<span class="n">party</span> <span class="n">hangs</span> <span class="n">up</span> <span class="n">first</span><span class="p">,</span> <span class="n">so</span> <span class="n">choose</span> <span class="n">one</span> <span class="n">that</span> <span class="n">fits</span> <span class="n">both</span> <span class="n">cases</span><span class="o">.</span>
 </pre></div>
 </div>
 <p><strong>Cause 2: Attended Transfer - Consult Fails</strong></p>
@@ -1213,32 +1243,34 @@ another route for another reason, the new attempt rings with the same value.</p>
 <span class="o">-</span> <span class="n">Agent</span> <span class="n">A</span> <span class="n">cannot</span> <span class="n">reach</span> <span class="n">Agent</span> <span class="n">B</span>
 
 <span class="n">Diagnostic</span><span class="p">:</span>
-<span class="n">Check</span> <span class="n">the</span> <span class="n">transfer</span> <span class="n">via</span> <span class="n">GET</span> <span class="o">/</span><span class="n">transfers</span> <span class="n">to</span> <span class="n">find</span>
-<span class="n">the</span> <span class="n">transfer</span> <span class="ow">and</span> <span class="n">its</span> <span class="n">associated</span> <span class="n">call</span> <span class="n">IDs</span><span class="o">.</span>
+<span class="n">Follow</span> <span class="n">the</span> <span class="n">diagnostic</span> <span class="n">steps</span> <span class="n">above</span><span class="o">.</span>
 
 <span class="n">Fix</span><span class="p">:</span>
 <span class="n">Verify</span> <span class="n">the</span> <span class="n">transferee</span> <span class="n">address</span> <span class="ow">is</span> <span class="n">correct</span> <span class="ow">and</span> <span class="n">reachable</span><span class="o">.</span>
-<span class="n">Create</span> <span class="n">a</span> <span class="n">new</span> <span class="n">transfer</span> <span class="k">with</span> <span class="n">a</span> <span class="n">different</span> <span class="n">destination</span><span class="o">.</span>
+<span class="n">Wait</span> <span class="n">until</span> <span class="n">the</span> <span class="n">first</span> <span class="n">groupcall</span> <span class="ow">is</span> <span class="s2">&quot;hangup&quot;</span> <span class="ow">and</span> <span class="n">Agent</span> <span class="n">A</span> <span class="ow">and</span>
+<span class="n">the</span> <span class="n">caller</span> <span class="n">can</span> <span class="n">talk</span> <span class="n">again</span><span class="p">,</span> <span class="n">then</span> <span class="n">create</span> <span class="n">a</span> <span class="n">new</span> <span class="n">transfer</span> <span class="k">with</span>
+<span class="n">a</span> <span class="n">different</span> <span class="n">destination</span><span class="o">.</span>
 </pre></div>
 </div>
-<p><strong>Cause 3: Caller Hears Dead Air During Transfer</strong></p>
+<p><strong>Cause 3: Caller Does Not Hear Hold Music During Transfer</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Symptoms</span><span class="p">:</span>
 <span class="o">-</span> <span class="n">Hold</span> <span class="n">music</span> <span class="ow">not</span> <span class="n">playing</span> <span class="n">during</span> <span class="n">transfer</span>
 
 <span class="n">Possible</span> <span class="n">reasons</span><span class="p">:</span>
-<span class="o">-</span> <span class="n">MOH</span> <span class="ow">not</span> <span class="n">configured</span>
-<span class="o">-</span> <span class="n">Mute</span> <span class="n">applied</span> <span class="n">instead</span> <span class="n">of</span> <span class="n">hold</span>
+<span class="o">-</span> <span class="n">The</span> <span class="n">transfer</span> <span class="ow">is</span> <span class="n">blind</span><span class="o">.</span> <span class="n">The</span> <span class="n">caller</span> <span class="n">hears</span> <span class="n">ringing</span><span class="p">,</span> <span class="ow">not</span> <span class="n">music</span><span class="o">.</span>
+<span class="o">-</span> <span class="n">The</span> <span class="n">caller</span><span class="s1">&#39;s call was put on hold separately</span>
 
 <span class="n">Fix</span><span class="p">:</span>
-<span class="n">Put</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">on</span> <span class="n">hold</span> <span class="n">before</span> <span class="n">initiating</span> <span class="n">the</span> <span class="n">transfer</span><span class="p">:</span>
-<span class="n">POST</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">hold</span>
-<span class="n">POST</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">moh</span>
+<span class="n">Do</span> <span class="ow">not</span> <span class="n">hold</span> <span class="n">the</span> <span class="n">caller</span> <span class="n">before</span> <span class="n">a</span> <span class="n">transfer</span><span class="o">.</span> <span class="n">An</span> <span class="n">attended</span> <span class="n">transfer</span>
+<span class="n">starts</span> <span class="n">the</span> <span class="n">music</span> <span class="ow">and</span> <span class="n">mutes</span> <span class="n">the</span> <span class="n">caller</span><span class="p">,</span> <span class="ow">and</span> <span class="n">undoes</span> <span class="n">both</span> <span class="n">when</span> <span class="n">the</span>
+<span class="n">transfer</span> <span class="n">ends</span><span class="o">.</span> <span class="n">It</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">remove</span> <span class="n">a</span> <span class="n">hold</span> <span class="n">you</span> <span class="nb">set</span> <span class="n">yourself</span><span class="p">:</span>
+<span class="n">DELETE</span> <span class="o">/</span><span class="n">calls</span><span class="o">/</span><span class="p">{</span><span class="n">call</span><span class="o">-</span><span class="nb">id</span><span class="p">}</span><span class="o">/</span><span class="n">hold</span>
 </pre></div>
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>Transfers are initiated via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transfers</span></code> with <code class="docutils literal notranslate"><span class="pre">transferer_call_id</span></code> (UUID, obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>) and <code class="docutils literal notranslate"><span class="pre">transferee_addresses</span></code> in the request body. The <code class="docutils literal notranslate"><span class="pre">transfer_type</span></code> field specifies <code class="docutils literal notranslate"><span class="pre">attended</span></code> or <code class="docutils literal notranslate"><span class="pre">blind</span></code>. The response includes a <code class="docutils literal notranslate"><span class="pre">transfer_id</span></code> (UUID) and associated call/groupcall IDs. If a blind transfer fails, the caller may be disconnected with no way to recover. For critical calls, always prefer attended transfer.</p>
+<p>Transfers are initiated via <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/transfers</span></code> with <code class="docutils literal notranslate"><span class="pre">transferer_call_id</span></code> (UUID, obtained from <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/calls</span></code>) and <code class="docutils literal notranslate"><span class="pre">transferee_addresses</span></code> in the request body. The <code class="docutils literal notranslate"><span class="pre">transfer_type</span></code> field specifies <code class="docutils literal notranslate"><span class="pre">attended</span></code> or <code class="docutils literal notranslate"><span class="pre">blind</span></code>. Keep the <code class="docutils literal notranslate"><span class="pre">groupcall_id</span></code> (UUID) of the response: you need it to check the transfer later, with <code class="docutils literal notranslate"><span class="pre">GET</span> <span class="pre">/groupcalls/{id}</span></code> or the groupcall webhook events. If the transferee does not answer a blind transfer, the caller’s call continues with the next action of its flow if it has one, and is disconnected otherwise. For critical calls, always prefer attended transfer.</p>
 </div>
 </section>
 <section id="queue-problems">

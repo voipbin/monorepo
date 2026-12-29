@@ -183,7 +183,7 @@ The ``anonymous`` parameter accepts three values:
 
 .. note:: **AI Implementation Hint**
 
-   The ``anonymous`` parameter only affects PSTN destinations (``type: "tel"``). It has no effect on SIP or extension destinations. Some carriers or countries may reject anonymous calls — if the call fails, retry with ``"no"`` or omit the parameter.
+   The ``anonymous`` parameter only changes the caller ID of calls to PSTN destinations (``type: "tel"``). It does not change the caller ID that SIP and extension destinations see, but with ``"yes"`` the incoming call notification of the VoIPBin agent app can show "Anonymous". Some carriers or countries may reject anonymous calls. If the call fails, retry with ``"no"`` or omit the parameter.
 
 
 Anonymous outbound call within a flow (connect action)
