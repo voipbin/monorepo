@@ -81,32 +81,48 @@ func (h *queuecallHandler) tryExit(ctx context.Context, qc *queuecall.Queuecall)
 		return
 	}
 
-	// the caller may have lost the response of the move.
-	c, err := h.reqHandler.CallV1CallGet(ctx, qc.ReferenceID)
-	if err != nil {
-		log.Errorf("Could not get the caller's call. err: %v", err)
+	if !h.followsFlow(ctx, qc) {
 		return
-	}
-	if c.Status != cmcall.StatusHangup {
-		af, errGet := h.reqHandler.FlowV1ActiveflowGet(ctx, qc.ReferenceActiveflowID)
-		if errGet != nil {
-			log.Errorf("Could not get the caller's activeflow. err: %v", errGet)
-			return
-		}
-
-		if c.Action.ID != af.CurrentAction.ID {
-			if h.isDesynced(ctx, qc, c.Action.ID.String()+":"+af.CurrentAction.ID.String()) {
-				if errForward := h.reqHandler.FlowV1ActiveflowUpdateForwardActionID(ctx, qc.ReferenceActiveflowID, af.CurrentAction.ID, true); errForward != nil {
-					log.Errorf("Could not forward the activeflow. err: %v", errForward)
-				}
-			}
-			return
-		}
 	}
 
 	if age >= exitSettle {
 		h.storeSetRemove(ctx, keyExitSet, qc.ID.String())
 	}
+}
+
+// followsFlow returns true if the exited caller's call is over or executes the activeflow's current action.
+// The caller may have lost the response of the move: a call which stays behind is moved again.
+func (h *queuecallHandler) followsFlow(ctx context.Context, qc *queuecall.Queuecall) bool {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "followsFlow",
+		"queuecall_id": qc.ID,
+	})
+
+	c, err := h.reqHandler.CallV1CallGet(ctx, qc.ReferenceID)
+	if err != nil {
+		log.Errorf("Could not get the caller's call. err: %v", err)
+		return false
+	}
+	if c.Status == cmcall.StatusHangup {
+		return true
+	}
+
+	af, err := h.reqHandler.FlowV1ActiveflowGet(ctx, qc.ReferenceActiveflowID)
+	if err != nil {
+		log.Errorf("Could not get the caller's activeflow. err: %v", err)
+		return false
+	}
+	if c.Action.ID == af.CurrentAction.ID {
+		return true
+	}
+
+	if h.isDesynced(ctx, qc, c.Action.ID.String()+":"+af.CurrentAction.ID.String()) {
+		if errForward := h.reqHandler.FlowV1ActiveflowUpdateForwardActionID(ctx, qc.ReferenceActiveflowID, af.CurrentAction.ID, true); errForward != nil {
+			log.Errorf("Could not forward the activeflow. err: %v", errForward)
+		}
+	}
+
+	return false
 }
 
 // isDesynced returns true if the same difference between the call and the flow was seen by the previous check.

@@ -42,17 +42,8 @@ func (h *queuecallHandler) evaluate(ctx context.Context, id uuid.UUID, callerEnt
 		"queuecall_id": id,
 	})
 
-	qc, err := h.Get(ctx, id)
-	if err != nil {
-		log.Errorf("Could not get the queuecall. err: %v", err)
-		return false
-	}
-	if qc.Status != queuecall.StatusConnecting {
-		return false
-	}
-
-	at := h.attemptGet(ctx, qc.ID)
-	if at == nil {
+	qc, at := h.judgeable(ctx, id)
+	if qc == nil {
 		return false
 	}
 
@@ -61,24 +52,68 @@ func (h *queuecallHandler) evaluate(ctx context.Context, id uuid.UUID, callerEnt
 		h.storeSet(ctx, keyEntered(qc.ID), "1", storeTTL)
 	}
 
-	gc, err := h.reqHandler.CallV1GroupcallGet(ctx, qc.GroupcallID)
-	if err != nil && !isNotFound(err) {
+	gc, err := h.dialGroupcall(ctx, qc.GroupcallID)
+	if err != nil {
 		log.Errorf("Could not get the agent groupcall. err: %v", err)
 		return true
 	}
-	if err != nil {
-		gc = nil
-	} else if gc.FlowID != at.FlowID {
+	if gc != nil && gc.FlowID != at.FlowID {
 		// the record belongs to another dial.
 		return false
 	}
-	gcEnded := gc == nil || gc.Status == cmgroupcall.StatusHangup
 
 	cb, err := h.reqHandler.CallV1ConfbridgeGet(ctx, qc.ConfbridgeID)
 	if err != nil {
 		log.Errorf("Could not get the confbridge. err: %v", err)
 		return true
 	}
+
+	h.judge(ctx, qc, at, gc, cb)
+
+	return true
+}
+
+// judgeable returns the connecting queuecall and the record of its dial, or nils.
+func (h *queuecallHandler) judgeable(ctx context.Context, id uuid.UUID) (*queuecall.Queuecall, *attempt) {
+	qc, err := h.Get(ctx, id)
+	if err != nil {
+		logrus.WithFields(logrus.Fields{"func": "judgeable", "queuecall_id": id}).Errorf("Could not get the queuecall. err: %v", err)
+		return nil, nil
+	}
+	if qc.Status != queuecall.StatusConnecting {
+		return nil, nil
+	}
+
+	at := h.attemptGet(ctx, qc.ID)
+	if at == nil {
+		return nil, nil
+	}
+
+	return qc, at
+}
+
+// dialGroupcall returns the groupcall of the dial, or nil if it does not exist.
+func (h *queuecallHandler) dialGroupcall(ctx context.Context, id uuid.UUID) (*cmgroupcall.Groupcall, error) {
+	res, err := h.reqHandler.CallV1GroupcallGet(ctx, id)
+	if isNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+
+	return res, nil
+}
+
+// judge moves the connecting queuecall on by the state of its agent groupcall (nil if it is gone) and its
+// confbridge.
+func (h *queuecallHandler) judge(ctx context.Context, qc *queuecall.Queuecall, at *attempt, gc *cmgroupcall.Groupcall, cb *cmconfbridge.Confbridge) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":         "judge",
+		"queuecall_id": qc.ID,
+	})
+
+	gcEnded := gc == nil || gc.Status == cmgroupcall.StatusHangup
 
 	agentIn, callerIn := h.presence(ctx, qc, at, cb)
 	if callerIn {
@@ -92,7 +127,7 @@ func (h *queuecallHandler) evaluate(ctx context.Context, id uuid.UUID, callerEnt
 		// the confbridge ends only when one of two participants leaves: if the caller was in it, they talked.
 		if entered {
 			h.serviceAndDone(ctx, qc)
-			return true
+			return
 		}
 		h.endLogged(ctx, qc, "the confbridge ended before the caller joined")
 
@@ -116,8 +151,6 @@ func (h *queuecallHandler) evaluate(ctx context.Context, id uuid.UUID, callerEnt
 			log.Errorf("Could not roll back the queuecall. err: %v", errRollback)
 		}
 	}
-
-	return true
 }
 
 // presence returns whether the assigned agent and the caller are in the confbridge. Any other call which
