@@ -100,6 +100,7 @@ require (
 	monorepo/bin-email-manager v0.0.0-00010101000000-000000000000
 	monorepo/bin-interpret-manager v0.0.0-00010101000000-000000000000
 	monorepo/bin-message-manager v0.0.0-20240328053936-9008e28c2268
+	monorepo/bin-push-manager v0.0.0-00010101000000-000000000000
 	monorepo/bin-queue-manager v0.0.0-20240402021210-adac880b81da
 	monorepo/bin-transcribe-manager v0.0.0-20240405044227-febd49f8b700
 	monorepo/bin-webhook-manager v0.0.0-20240313071253-ebca1db1437c
@@ -111,6 +112,7 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/dgryski/go-rendezvous v0.0.0-20200823014737-9f7001d12a5f // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
+	github.com/go-redis/redis/v8 v8.11.5 // indirect
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect
 	github.com/golang-migrate/migrate/v4 v4.19.1 // indirect
 	github.com/golang/protobuf v1.5.4 // indirect
@@ -151,7 +153,6 @@ require (
 	monorepo/bin-outdial-manager v0.0.0-20240313064601-888fe8578646 // indirect
 	monorepo/bin-pipecat-manager v0.0.0-00010101000000-000000000000 // indirect
 	monorepo/bin-poppy-manager v0.0.0-00010101000000-000000000000 // indirect
-	monorepo/bin-push-manager v0.0.0-00010101000000-000000000000 // indirect
 	monorepo/bin-rag-manager v0.0.0-00010101000000-000000000000 // indirect
 	monorepo/bin-registrar-manager v0.0.0-20240402051305-cf14186e380d // indirect
 	monorepo/bin-route-manager v0.0.0-20240313065038-1498b922bb24 // indirect

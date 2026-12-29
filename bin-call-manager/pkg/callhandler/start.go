@@ -748,6 +748,14 @@ func (h *callHandler) startCallTypeFlowWithOwner(ctx context.Context, cn *channe
 		}
 	}
 
+	// remember a request to hide the caller ID, for the outgoing calls this call causes.
+	if isSIPPrivacyHidingCallerID(cn.StasisData[channel.StasisDataTypeSIPPrivacy]) {
+		if data == nil {
+			data = map[call.DataType]string{}
+		}
+		data[call.DataTypeCallerIDPrivacyRequested] = "true"
+	}
+
 	status := call.GetStatusByChannelState(cn.State)
 	stage = stasismetric.Start(stasismetric.StageCallCreate)
 	c, err := h.Create(

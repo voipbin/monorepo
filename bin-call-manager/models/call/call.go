@@ -121,6 +121,10 @@ const (
 	// The PAI will carry the real source number for carrier routing.
 	DataTypeAnonymous DataType = "anonymous"
 
+	// DataTypeCallerIDPrivacyRequested is set to "true" on an incoming call whose SIP Privacy header
+	// asked to hide the caller ID. It is internal and is not part of the webhook message.
+	DataTypeCallerIDPrivacyRequested DataType = "caller_id_privacy_requested"
+
 	// the dial timeout override of the outgoing dial in milliseconds. Set only when it is not 0,
 	// so a route failover dials with the same value.
 	DataTypeDialTimeout DataType = "dial_timeout"
@@ -130,14 +134,26 @@ const (
 	DataTypeConnectFailureResponse DataType = "connect_failure_response"
 )
 
+// IsCallerIDPrivacyRequested returns true if this is an incoming call that asked to hide its caller ID.
+// An outgoing call created by it with the anonymous option "auto" hides the caller ID.
+func (h *Call) IsCallerIDPrivacyRequested() bool {
+	return h.Direction == DirectionIncoming && h.Data[DataTypeCallerIDPrivacyRequested] == "true"
+}
+
 // AnonymousOption defines the tri-state anonymous caller ID option.
 // "yes" = always anonymous, "no" = never anonymous, "auto" = inherit from incoming Privacy header.
+// "yes_tel" is internal, see AnonymousOptionYesTel.
 type AnonymousOption string
 
 const (
 	AnonymousOptionYes  AnonymousOption = "yes"
 	AnonymousOptionNo   AnonymousOption = "no"
 	AnonymousOptionAuto AnonymousOption = "auto"
+
+	// AnonymousOptionYesTel hides the caller ID on tel destinations only. bin-flow-manager passes it
+	// for a privacy request it inherits for a whole destination list; it is not part of the public
+	// API. Unlike "yes" it leaves the incoming call notification of the agent app unchanged.
+	AnonymousOptionYesTel AnonymousOption = "yes_tel"
 )
 
 // Direction type

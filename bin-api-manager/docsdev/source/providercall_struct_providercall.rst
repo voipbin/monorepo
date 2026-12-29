@@ -99,8 +99,7 @@ Value       Description
             so carriers can route and bill correctly while the called party sees
             "Anonymous".
 ``no``      Never anonymize. The source number is sent as-is.
-``auto``    Default behavior. Today this resolves the same as ``no``; in the
-            future it will inherit from the incoming channel's SIP Privacy header
-            when the outbound call is a relay of an inbound leg.
+``auto``    Default. A provider call has no incoming call to inherit a privacy
+            request from, so this is the same as ``no``.
 ``""``      Empty string. Equivalent to ``auto``.
 =========== ====================================================================

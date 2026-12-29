@@ -140,7 +140,7 @@ func (h *transferHandler) attendedExecute(ctx context.Context, transfererCall *c
 		uuid.Nil,
 		cmgroupcall.RingMethodRingAll,
 		cmgroupcall.AnswerMethodHangupOthers,
-		"",
+		string(cmcall.AnonymousOptionNo), // a transfer keeps showing the number
 		nil,
 		0, // dial_timeout: default
 	)

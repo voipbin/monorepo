@@ -72,7 +72,8 @@ post:
                 Controls anonymous caller ID for outbound PSTN calls.
                 "yes" — always send anonymous caller ID (RFC 3323 Privacy header).
                 "no" — never anonymize, always show real caller ID.
-                "auto" — inherit from incoming call's Privacy header (default).
+                "auto" (default) — inherit the privacy request of the incoming call that caused the call.
+                A call created by this API has no incoming call, so "auto" is the same as "no".
             variables:
               type: object
               additionalProperties:

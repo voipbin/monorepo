@@ -179,7 +179,7 @@ The ``anonymous`` parameter accepts three values:
 
 - ``"yes"`` — Always hide caller ID. The destination sees "Anonymous".
 - ``"no"`` — Always show real caller ID.
-- ``"auto"`` — (Default) Inherit from incoming call's Privacy header. If there is no incoming call, behaves like ``"no"``.
+- ``"auto"`` — (Default) Hide the caller ID if the incoming call that directly caused this call asked for privacy (see :ref:`Anonymous Caller ID <call-overview-anonymous>`). An API-initiated call has no incoming call, so it behaves like ``"no"``.
 
 .. note:: **AI Implementation Hint**
 
@@ -245,7 +245,7 @@ In this example:
 
 The same pattern works for incoming calls. If you assign this flow to a VoIPBin number, incoming callers hear the greeting and are connected anonymously to the PSTN destination.
 
-You can also use ``"anonymous": "auto"`` in the ``connect`` action. In that case, if the *incoming* call already had a Privacy header (i.e., the original caller was anonymous), the outbound leg preserves that anonymity. Otherwise, the real caller ID is shown.
+You can also use ``"anonymous": "auto"`` in the ``connect`` action. In that case, if the *incoming* call asked for privacy (its ``Privacy`` header contains ``id`` or ``user``), the outbound leg hides the caller ID too. Otherwise, the real caller ID is shown.
 
 .. note:: **AI Implementation Hint**
 
@@ -351,8 +351,8 @@ When a SIP phone registered with VoIPBin dials an external PSTN number, the syst
        |                           |                              |
        |  (Destination sees "Anonymous" on their phone)           |
 
-- If the SIP phone includes ``Privacy: id`` in the outgoing INVITE, VoIPBin forwards the call as anonymous — the PSTN destination sees "Anonymous" or "Private number".
-- If the SIP phone does **not** include a Privacy header, VoIPBin uses the real caller ID — the PSTN destination sees the actual source number.
+- If the SIP phone includes ``Privacy: id`` (or ``user``) in the outgoing INVITE, VoIPBin forwards the call as anonymous — the PSTN destination sees "Anonymous" or "Private number".
+- If the SIP phone includes no ``Privacy`` header, or a value such as ``none``, VoIPBin uses the real caller ID — the PSTN destination sees the actual source number. Changing only the ``From`` header to anonymous does not hide the caller ID.
 
 **Setting up anonymous calls on your SIP phone:**
 

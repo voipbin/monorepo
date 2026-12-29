@@ -726,6 +726,8 @@ For outgoing calls to PSTN phone numbers (``type: "tel"``), VoIPBin validates th
 
    When creating an outgoing PSTN call via ``POST https://api.voipbin.net/v1.0/calls``, always use a number from ``GET https://api.voipbin.net/v1.0/numbers`` that has ``type: "normal"`` and ``status: "active"`` as the ``source.target``. Virtual numbers (``type: "virtual"``) will be rejected as a source. If the source fails validation and no default outgoing source number is configured, the call is rejected (``SOURCE_NOT_OWNED`` or ``SOURCE_REQUIRED``).
 
+.. _call-overview-anonymous:
+
 Anonymous Caller ID (Outgoing PSTN Calls)
 +++++++++++++++++++++++++++++++++++++++++
 You can control whether the caller ID is shown or hidden on outgoing PSTN calls. The ``anonymous`` parameter is available in several places depending on how the outbound call is created.
@@ -748,8 +750,26 @@ You can control whether the caller ID is shown or hidden on outgoing PSTN calls.
      - ``anonymous`` field in the ``call`` action's ``option`` object
      - ``"auto"``
    * - Registered endpoint outbound call (SIP phone dialing out via VoIPBin)
-     - Automatic — inherited from the incoming SIP ``Privacy`` header. Cannot be overridden by the user.
+     - Automatic. Inherited from the incoming SIP ``Privacy`` header. Cannot be overridden by the user.
      - ``"auto"`` (always)
+   * - Call from a PBX connected by a SIP trunk
+     - Automatic. Inherited from the ``Privacy`` header the PBX sends.
+     - ``"auto"`` (always)
+   * - AI ``connect_call`` tool, and other connections the platform creates for an incoming call (for example a direct link to an agent)
+     - Automatic. Cannot be set.
+     - ``"auto"`` (always)
+   * - AI ``create_call`` tool
+     - ``anonymous`` parameter of the tool. It is an independent call, so ``"auto"`` shows the caller ID.
+     - ``"auto"``
+   * - Queue connecting a waiting caller to an agent
+     - Cannot be set. The caller ID is shown. ``connect`` and ``call`` actions inside the queue's waiting flow follow their own ``anonymous`` option.
+     - ``"no"``
+   * - Transfer (``POST https://api.voipbin.net/v1.0/transfers``)
+     - Cannot be set. The caller ID is shown.
+     - ``"no"``
+   * - Campaign
+     - Cannot be set. There is no incoming call, so the caller ID is shown.
+     - ``"auto"``
 
 
 **Allowed values:**
@@ -759,25 +779,33 @@ Value        Behavior
 ============ ================================================================
 ``"yes"``    Always hide caller ID. The destination sees "Anonymous" or "Private number" depending on their carrier. The real source number is sent via P-Asserted-Identity (RFC 3325) so the PSTN carrier can route and bill the call, but it is not shown to the called party.
 ``"no"``     Never hide caller ID. The destination always sees the real source number.
-``"auto"``   (Default) Inherit the Privacy setting from the incoming call that triggered this outbound call. If there is no incoming call (e.g., an API-initiated outbound call), this behaves the same as ``"no"``.
+``"auto"``   (Default) Hide the caller ID if the incoming call that directly caused this outbound call asked for privacy. Otherwise show it. An empty value means ``"auto"``.
 ============ ================================================================
+
+**What "auto" inherits:**
+
+- The incoming call asks for privacy when its SIP ``Privacy`` header contains ``id`` or ``user``. Other values, such as ``none``, ``header``, ``session`` or ``critical`` alone, do not. A header that contains both ``none`` and ``id`` or ``user`` hides the caller ID. Only the first ``Privacy`` header line is read.
+- Without a ``Privacy`` header nothing is inherited, even if the incoming ``From`` header is anonymous.
+- Only the incoming call that directly caused the outbound call counts. A ``connect`` action run by an outgoing call does not inherit, even if that outgoing call was itself created by an incoming call that asked for privacy.
+- There is nothing to inherit for calls without an incoming call, such as an API-initiated call or a campaign. Flows that start after a call ends (recording, transcribe and summary ``on_end`` flows) do not inherit either. An ``on_complete_flow_id`` flow keeps the call of the flow that started it, so it still inherits.
+- The result is not visible through the API: ``source`` keeps the real number whether the caller ID was hidden or not.
 
 **How it works (SIP level):**
 
-When ``anonymous`` is ``"yes"`` and the destination is a PSTN number (``type: "tel"``):
+When the caller ID is hidden (``"yes"``, or inherited through ``"auto"``) and the destination is a PSTN number (``type: "tel"``):
 
 - The SIP ``From`` header uses ``Anonymous <sip:anonymous@anonymous.invalid>``
-- A ``Privacy: id`` header is added (RFC 3323)
+- A ``Privacy: id`` header is added (RFC 3325)
 - A ``P-Asserted-Identity`` header carries the real source number for carrier routing (RFC 3325)
 
-When the destination is not a PSTN number (``type: "sip"``, ``type: "extension"``), the ``anonymous`` parameter has no effect — the caller ID is always shown.
+When the destination is not a PSTN number (``type: "sip"``, ``type: "extension"``), the ``anonymous`` parameter does not change the SIP caller ID, which is always shown. With ``"yes"``, the incoming call notification of the VoIPBin agent app can still show "Anonymous", for example when ``POST https://api.voipbin.net/v1.0/calls`` or a ``call`` action rings an agent. A privacy request inherited through ``"auto"`` does not change the notification.
 
 **Registered endpoint behavior:**
 
 When a SIP phone registered with VoIPBin dials an external PSTN number, the system always uses ``"auto"`` for the anonymous setting. This means:
 
-- If the SIP phone sends a ``Privacy: id`` header in the INVITE, the outbound PSTN call will be anonymous.
-- If the SIP phone does not send a Privacy header, the outbound call uses the real caller ID.
+- If the SIP phone sends a ``Privacy`` header that contains ``id`` or ``user`` in the INVITE, the outbound PSTN call will be anonymous.
+- If the SIP phone sends no ``Privacy`` header, or another value such as ``none``, the outbound call uses the real caller ID. A phone that only changes its ``From`` header to anonymous is not hidden.
 - The user cannot override this from the SIP phone — it is controlled entirely by the phone's privacy setting.
 
 Most SIP phones have a "Hide Caller ID" or "Anonymous Call" setting that adds the ``Privacy: id`` header. Consult your SIP phone's documentation.

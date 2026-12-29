@@ -188,6 +188,14 @@ Source Number / Caller ID Issues
     with no valid source and no OutboundConfig default, the call is
     now rejected instead.
 
+.. note::
+
+   A call whose caller ID was hidden with ``anonymous`` (``"yes"``, or ``"auto"``
+   inheriting the privacy request of the incoming call) keeps the real number in
+   ``source.target``. The API does not show whether it was hidden. If the called
+   party saw "Anonymous", check the ``anonymous`` option and the ``Privacy`` header
+   of the incoming call (see :ref:`Anonymous Caller ID <call-overview-anonymous>`).
+
 **Cause 1: Source Number Not in E.164 Format**
 
 .. code::
