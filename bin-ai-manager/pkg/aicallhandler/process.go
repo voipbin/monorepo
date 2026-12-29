@@ -11,6 +11,7 @@ import (
 
 	"monorepo/bin-ai-manager/models/aicall"
 	cerrors "monorepo/bin-common-handler/models/errors"
+	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
 )
 
 // autoAuditTriggerDelay is the publish delay (ms) for the auto-audit request. A non-zero
@@ -19,6 +20,10 @@ const autoAuditTriggerDelay = 1000
 
 // terminateClaimReleaseTimeout bounds the release of the termination claim on a failed termination.
 const terminateClaimReleaseTimeout = 3 * time.Second
+
+// deleteTerminateWait is how long a delete waits for the termination of the aicall. The client
+// waits 3 seconds for the whole delete request.
+const deleteTerminateWait = 2 * time.Second
 
 // ProcessStart starts a aicall process
 func (h *aicallHandler) ProcessStart(ctx context.Context, ac *aicall.AIcall) (*aicall.AIcall, error) {
@@ -72,13 +77,24 @@ func (h *aicallHandler) ProcessTerminate(ctx context.Context, id uuid.UUID) (*ai
 		return tmp, nil
 	}
 
+	return h.terminateWithClaim(ctx, tmp, h.isDedicatedActiveflow)
+}
+
+// terminateWithClaim runs the termination steps if this caller gets the termination claim, and
+// returns the aicall as it is otherwise. dedicated is asked only by the owner of the claim.
+func (h *aicallHandler) terminateWithClaim(ctx context.Context, tmp *aicall.AIcall, dedicated func(context.Context, *aicall.AIcall) bool) (*aicall.AIcall, error) {
+	id := tmp.ID
+
 	token, claimed := h.terminateClaimAcquire(ctx, id)
 	if !claimed {
-		log.Infof("Another path is terminating the aicall. Nothing to do. aicall_id: %s", id)
+		logrus.WithFields(logrus.Fields{
+			"func":      "terminateWithClaim",
+			"aicall_id": id,
+		}).Infof("Another path is terminating the aicall. Nothing to do. aicall_id: %s", id)
 		return tmp, nil
 	}
 
-	res, err := h.processTerminate(ctx, tmp)
+	res, err := h.processTerminate(ctx, tmp, dedicated(ctx, tmp))
 	if err != nil {
 		// give the claim back so that a retry can run the steps
 		h.terminateClaimRelease(token, id) //nolint:contextcheck // the release is detached from ctx on purpose
@@ -87,6 +103,96 @@ func (h *aicallHandler) ProcessTerminate(ctx context.Context, id uuid.UUID) (*ai
 
 	h.terminateClaimKeepAfterDone(token, id) //nolint:contextcheck // detached on purpose
 	return res, nil
+}
+
+// terminateBeforeDelete terminates an aicall with a dedicated activeflow before it is deleted.
+// It never fails the delete. The termination runs on its own goroutine because its requests can
+// take longer than the delete request may: after deleteTerminateWait the delete goes on and the
+// termination finishes behind it.
+func (h *aicallHandler) terminateBeforeDelete(ctx context.Context, id uuid.UUID) {
+	wait := h.deleteTerminateWait
+	if wait <= 0 {
+		wait = deleteTerminateWait
+	}
+
+	done := make(chan struct{})
+	tctx := context.WithoutCancel(ctx)
+	go func() {
+		defer close(done)
+		h.terminateDedicated(tctx, id)
+	}()
+
+	select {
+	case <-done:
+	case <-time.After(wait):
+		logrus.WithFields(logrus.Fields{
+			"func":      "terminateBeforeDelete",
+			"aicall_id": id,
+		}).Warnf("The termination is still running. Deleting the aicall anyway. aicall_id: %s", id)
+	}
+}
+
+// terminateDedicated terminates the aicall if it is not terminated and its activeflow is
+// dedicated to it. Any other aicall is left as it is: a session that a flow started keeps running
+// when it is deleted.
+func (h *aicallHandler) terminateDedicated(ctx context.Context, id uuid.UUID) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":      "terminateDedicated",
+		"aicall_id": id,
+	})
+
+	tmp, err := h.Get(ctx, id)
+	if err != nil {
+		log.Errorf("Could not get the aicall. Deleting it without termination. err: %v", err)
+		return
+	}
+
+	if tmp.Status == aicall.StatusTerminated || !h.isDedicatedActiveflow(ctx, tmp) {
+		return
+	}
+
+	known := func(context.Context, *aicall.AIcall) bool { return true }
+	if _, errTerminate := h.terminateWithClaim(ctx, tmp, known); errTerminate != nil {
+		log.Errorf("Could not terminate the aicall. Deleting it anyway. err: %v", errTerminate)
+	}
+}
+
+// isDedicatedActiveflow reports whether the aicall's activeflow exists only for this aicall: the
+// API creates such an activeflow, without a flow, to hold the variables of the session. A flow
+// started through the API has the reference type api too, but it always has a flow id.
+//
+// A failed lookup reports false, so that a customer's flow is never stopped by mistake.
+func (h *aicallHandler) isDedicatedActiveflow(ctx context.Context, c *aicall.AIcall) bool {
+	if c.ActiveflowID == uuid.Nil {
+		return false
+	}
+
+	// only flows create these
+	if c.ReferenceType == aicall.ReferenceTypeTask || c.ReferenceType == aicall.ReferenceTypeConversation {
+		return false
+	}
+
+	af, err := h.reqHandler.FlowV1ActiveflowGet(ctx, c.ActiveflowID)
+	if err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":      "isDedicatedActiveflow",
+			"aicall_id": c.ID,
+		}).Warnf("Could not get the activeflow. Treating it as not dedicated. activeflow_id: %s, err: %v", c.ActiveflowID, err)
+		return false
+	}
+
+	return af.ReferenceType == fmactiveflow.ReferenceTypeAPI && af.FlowID == uuid.Nil
+}
+
+// stopDedicatedActiveflow ends the dedicated activeflow of a terminated aicall. A failure is only
+// logged.
+func (h *aicallHandler) stopDedicatedActiveflow(ctx context.Context, c *aicall.AIcall) {
+	if _, err := h.reqHandler.FlowV1ActiveflowStop(ctx, c.ActiveflowID); err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":      "stopDedicatedActiveflow",
+			"aicall_id": c.ID,
+		}).Errorf("Could not stop the activeflow of the aicall. activeflow_id: %s, err: %v", c.ActiveflowID, err)
+	}
 }
 
 // terminateClaimAcquire takes the termination claim. It returns the owner token and whether this
@@ -137,7 +243,10 @@ func (h *aicallHandler) terminateClaimKeepAfterDone(token string, id uuid.UUID) 
 }
 
 // processTerminate runs the termination steps. The caller holds the termination claim.
-func (h *aicallHandler) processTerminate(ctx context.Context, tmp *aicall.AIcall) (*aicall.AIcall, error) {
+//
+// dedicated tells that the activeflow exists only for this aicall: no flow waits for the aicall,
+// so the activeflow is stopped instead of being moved on.
+func (h *aicallHandler) processTerminate(ctx context.Context, tmp *aicall.AIcall, dedicated bool) (*aicall.AIcall, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":      "processTerminate",
 		"aicall_id": tmp.ID,
@@ -155,17 +264,19 @@ func (h *aicallHandler) processTerminate(ctx context.Context, tmp *aicall.AIcall
 		h.stopListening(ctx, tmp)
 	}
 
-	// stop the aicall service
-	log.Debugf("Stopping activeflow service. activeflow_id: %s", tmp.ActiveflowID)
-	if errStop := h.reqHandler.FlowV1ActiveflowServiceStop(ctx, tmp.ActiveflowID, tmp.ID, 0); errStop != nil {
-		log.Infof("Could not stop the service. But stopping the aicall anyways. err: %v", errStop)
-	}
+	if !dedicated {
+		// stop the aicall service
+		log.Debugf("Stopping activeflow service. activeflow_id: %s", tmp.ActiveflowID)
+		if errStop := h.reqHandler.FlowV1ActiveflowServiceStop(ctx, tmp.ActiveflowID, tmp.ID, 0); errStop != nil {
+			log.Infof("Could not stop the service. But stopping the aicall anyways. err: %v", errStop)
+		}
 
-	if tmp.ReferenceType != aicall.ReferenceTypeCall {
-		// trigger the activeflow execution to continue the flow
-		log.WithField("aicall_id", tmp.ID).Debugf("The aicall is not a call reference type. Executing the activeflow again. activeflow_id: %s", tmp.ActiveflowID)
-		if errExecute := h.reqHandler.FlowV1ActiveflowContinue(ctx, tmp.ActiveflowID, tmp.ID); errExecute != nil {
-			log.Infof("Could not execute the activeflow after stopping the service. err: %v", errExecute)
+		if tmp.ReferenceType != aicall.ReferenceTypeCall {
+			// trigger the activeflow execution to continue the flow
+			log.WithField("aicall_id", tmp.ID).Debugf("The aicall is not a call reference type. Executing the activeflow again. activeflow_id: %s", tmp.ActiveflowID)
+			if errExecute := h.reqHandler.FlowV1ActiveflowContinue(ctx, tmp.ActiveflowID, tmp.ID); errExecute != nil {
+				log.Infof("Could not execute the activeflow after stopping the service. err: %v", errExecute)
+			}
 		}
 	}
 
@@ -213,6 +324,11 @@ func (h *aicallHandler) processTerminate(ctx context.Context, tmp *aicall.AIcall
 	res, err := h.UpdateStatus(ctx, id, aicall.StatusTerminated)
 	if err != nil {
 		return nil, errors.Wrap(err, "could not terminate the aicall")
+	}
+
+	// stopped only now: a session that is not saved as terminated must keep a running activeflow
+	if dedicated {
+		h.stopDedicatedActiveflow(ctx, tmp)
 	}
 
 	// Best-effort: if auto-audit was enabled at call creation, fire-and-forget an audit

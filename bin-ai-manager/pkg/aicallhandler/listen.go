@@ -502,31 +502,9 @@ func (h *aicallHandler) clearListenState(ctx context.Context, c *aicall.AIcall) 
 		"aicall_id": c.ID,
 	})
 
-	// 1. Read the transcribe id from the AIcall already in hand -- no extra
-	//    fetch; every caller holds `c`.
-	transcribeID := listenTranscribeIDFromMetadata(c)
-
-	// 2. Remove ONLY this AIcall's resolver membership. Never DEL the key: a
-	//    shared transcribe must stay resolvable for whichever AIcalls are still
-	//    listening to it. Redis drops the key once the set empties.
-	if transcribeID != uuid.Nil {
-		if errRem := h.cache.ListenAIcallIDRemove(ctx, transcribeID, c.ID); errRem != nil {
-			log.Warnf("Could not remove the listen resolver membership. err: %v", errRem)
-		}
-	}
-
-	if conversationID := listenConversationIDFromMetadata(c); conversationID != uuid.Nil {
-		if errRem := h.cache.ListenConversationAIcallIDRemove(ctx, conversationID, c.ID); errRem != nil {
-			log.Warnf("Could not remove the conversation listen resolver membership. err: %v", errRem)
-		}
-	}
-
-	// The per-AIcall keys are never shared, so a plain delete is correct for
-	// them. The turn-id set is deliberately NOT deleted: it is short-TTL and
-	// self-expiring, and a tool call arriving late for an already-stopped turn
-	// still correctly resolves as a listen turn -- which is exactly what it was.
-	if errClear := h.cache.ListenStateClear(ctx, c.ID); errClear != nil {
-		log.Warnf("Could not clear the listen state keys. err: %v", errClear)
+	// ai-control and other callers can run without a cache; the DB bookkeeping below still runs.
+	if h.cache != nil {
+		h.clearListenCache(ctx, c)
 	}
 
 	// 3. Clear the DB bookkeeping LAST, since step 2 consumed the value it
@@ -561,6 +539,41 @@ func (h *aicallHandler) clearListenState(ctx context.Context, c *aicall.AIcall) 
 		aicall.FieldMetadata:     metadata,
 	}); errUpdate != nil {
 		log.Warnf("Could not clear the listen state on the aicall row. err: %v", errUpdate)
+	}
+}
+
+// clearListenCache removes the listening keys of the AIcall from the cache.
+func (h *aicallHandler) clearListenCache(ctx context.Context, c *aicall.AIcall) {
+	log := logrus.WithFields(logrus.Fields{
+		"func":      "clearListenCache",
+		"aicall_id": c.ID,
+	})
+
+	// 1. Read the transcribe id from the AIcall already in hand -- no extra
+	//    fetch; every caller holds `c`.
+	transcribeID := listenTranscribeIDFromMetadata(c)
+
+	// 2. Remove ONLY this AIcall's resolver membership. Never DEL the key: a
+	//    shared transcribe must stay resolvable for whichever AIcalls are still
+	//    listening to it. Redis drops the key once the set empties.
+	if transcribeID != uuid.Nil {
+		if errRem := h.cache.ListenAIcallIDRemove(ctx, transcribeID, c.ID); errRem != nil {
+			log.Warnf("Could not remove the listen resolver membership. err: %v", errRem)
+		}
+	}
+
+	if conversationID := listenConversationIDFromMetadata(c); conversationID != uuid.Nil {
+		if errRem := h.cache.ListenConversationAIcallIDRemove(ctx, conversationID, c.ID); errRem != nil {
+			log.Warnf("Could not remove the conversation listen resolver membership. err: %v", errRem)
+		}
+	}
+
+	// The per-AIcall keys are never shared, so a plain delete is correct for
+	// them. The turn-id set is deliberately NOT deleted: it is short-TTL and
+	// self-expiring, and a tool call arriving late for an already-stopped turn
+	// still correctly resolves as a listen turn -- which is exactly what it was.
+	if errClear := h.cache.ListenStateClear(ctx, c.ID); errClear != nil {
+		log.Warnf("Could not clear the listen state keys. err: %v", errClear)
 	}
 }
 

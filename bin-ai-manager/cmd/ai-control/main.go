@@ -579,7 +579,7 @@ func initAIcallHandler() (aicallhandler.AIcallHandler, error) {
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameAIEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
 	// For these operations, we don't need aiHandler, messageHandler, participantHandler, mcptoolHandler, or mcpServerHandler
-	return aicallhandler.NewAIcallHandler(reqHandler, notifyHandler, dbHandler, nil, nil, nil, nil, nil, nil, nil, nil), nil
+	return aicallhandler.NewAIcallHandler(reqHandler, notifyHandler, dbHandler, cache, nil, nil, nil, nil, nil, nil, nil), nil
 }
 
 func cmdAIcallGet() *cobra.Command {

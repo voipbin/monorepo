@@ -228,7 +228,7 @@ func (h *aicallHandler) GetSkipCache(ctx context.Context, id uuid.UUID) (*aicall
 	return res, nil
 }
 
-// Delete deletes the aicall.
+// Delete deletes the aicall. An aicall with a dedicated activeflow is terminated first.
 func (h *aicallHandler) Delete(ctx context.Context, id uuid.UUID) (*aicall.AIcall, error) {
 	log := logrus.WithFields(
 		logrus.Fields{
@@ -236,6 +236,8 @@ func (h *aicallHandler) Delete(ctx context.Context, id uuid.UUID) (*aicall.AIcal
 			"aicall_id": id,
 		},
 	)
+
+	h.terminateBeforeDelete(ctx, id)
 
 	if err := h.db.AIcallDelete(ctx, id); err != nil {
 		log.Errorf("Could not delete the aicall. err: %v", err)
