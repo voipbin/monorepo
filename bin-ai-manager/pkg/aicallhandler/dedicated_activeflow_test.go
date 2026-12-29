@@ -411,3 +411,25 @@ func Test_startReferenceTypeContactCase_idleExpiryKeepsActiveflow(t *testing.T) 
 		})
 	}
 }
+
+// Test_clearListenState_cacheFailures: a failing cache step does not stop the following ones,
+// nor the database bookkeeping.
+func Test_clearListenState_cacheFailures(t *testing.T) {
+	mc := gomock.NewController(t)
+	m := newListenTurnHarness(mc)
+	ctx := context.Background()
+
+	c := listeningConversationAIcall()
+	c.Metadata[aicall.MetaKeyListenTranscribeID] = dedicatedTestFlowID.String()
+	errCache := errors.New("redis down")
+
+	gomock.InOrder(
+		m.cache.EXPECT().ListenAIcallIDRemove(ctx, dedicatedTestFlowID, c.ID).Return(errCache),
+		m.cache.EXPECT().ListenConversationAIcallIDRemove(ctx, lcConversationID, c.ID).Return(errCache),
+		m.cache.EXPECT().ListenStateClear(ctx, c.ID).Return(errCache),
+		m.db.EXPECT().AIcallGet(ctx, c.ID).Return(c, nil),
+		m.db.EXPECT().AIcallUpdateNoTouchTMUpdate(ctx, c.ID, gomock.Any()).Return(nil),
+	)
+
+	m.h.clearListenState(ctx, c)
+}
