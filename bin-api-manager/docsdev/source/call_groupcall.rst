@@ -75,7 +75,7 @@ For example, you might use the linear method for a sales team to call potential 
 
 Unregistered extension destination
 ----------------------------------
-When ``POST /groupcalls`` is called with a single ``extension`` destination and the ``ringall`` method, and no SIP phone is currently registered for that extension, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` and no groupcall is created, unless the agent of the extension has a push device (see :ref:`Ringing the app by push <call-groupcall-push>`). Register a SIP phone for the extension, or the push device of the agent, and retry. A groupcall with multiple destinations, or with the ``linear`` ring method, starts asynchronously and still returns ``200``; unregistered extensions in it without a push device are skipped.
+When ``POST /groupcalls`` is called with a single ``extension`` destination and the ``ringall`` method, and no SIP phone is currently registered for that extension, the API returns ``409 Conflict`` with the reason ``EXTENSION_NOT_REGISTERED`` and no groupcall is started, unless the extension can ring by push: its agent has a push device and is not ringing by push for another call (see :ref:`Ringing the app by push <call-groupcall-push>`). Register a SIP phone for the extension, or the push device of the agent, and retry. A groupcall with multiple destinations, or with the ``linear`` ring method, starts asynchronously and still returns ``200``; unregistered extensions in it without a push device are skipped.
 
 .. _call-groupcall-push:
 

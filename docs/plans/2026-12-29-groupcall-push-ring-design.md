@@ -110,7 +110,7 @@ cannot be read during a leg hangup, the groupcall is treated as having no ring (
 groupcall must never be held open). If the cancel may have overtaken the
 incoming push, the cancel is sent again after the sends finish.
 
-## 3. Decisions (analysis items 1 to 15)
+## 3. Decisions
 
 1. **Single winner.** A top level groupcall with `hangup_others` now accepts only the first answer
    (`GroupcallSetAnswerCallID` requires an unanswered, progressing groupcall); the late leg is hung up by the existing
@@ -172,8 +172,8 @@ with a test that fixes the leg creation arguments.
   contact fails while only the push is ringing, that client cancels the groupcall. The server cannot report an ended
   leg as not ended; a client change would be needed. Frequency unknown.
 * Queue: an unanswered agent ring does not requeue the caller (unchanged).
-* A busy (486) answer of the only SIP contact ends the ring for the agent's push devices too, as analysis item 5
-  asks: a busy agent is not rung elsewhere.
+* A busy (486) answer of the only SIP contact ends the ring for the agent's push devices too: a busy agent is
+  not rung elsewhere.
 * The one-open-ring rule covers group rings. A `connect` push session and a group ring for the same agent can
   overlap; the app then handles the two pushes as it does two connect pushes today.
 * A push-only ring whose pushes all fail ends asynchronously, shortly after creation, where an unregistered
@@ -213,10 +213,10 @@ close (from open; from claimed only with `force`; returns the ring once; release
 * `GroupStart(ctx, ring, devices)` -> creates the ring (closed again when no expire request can be scheduled), tickets, two expire requests (window, window + 30 s, through
   the existing expire route), sends the pushes asynchronously. All failed -> `GroupEnd`. After the sends a ring that
   is closed gets the cancel again.
-* `GroupGet(ctx, groupcallID)`, `GroupEnd(ctx, groupcallID) bool` (close open), `GroupClaim(ctx, ticket)`,
-  `GroupFinish(ctx, ringID)` (close claimed or open, cancel the other devices), `GroupExpire(ctx, ringID)` (force when
-  `now >= expires_at + 20 s`), `GroupMasterRings(ctx, masterCallID)`.
-* The re-evaluation is a function injected from `main` (`SetGroupRingEnded(func(ctx, ring, forced))`), implemented by
+* `GroupGet(ctx, groupcallID)`, `GroupEnd(ctx, groupcallID) bool` (close open), `GroupFinish(ctx, ring, accepted) bool`
+  (close claimed or open, cancel the other devices). A ticket claim is part of `TicketClaim`, and an expire or a master
+  hangup is part of `Expire` and `CallHangup` (at the expire a claim is forced when `now >= expires_at + 20 s`).
+* The re-evaluation is a function injected from `main` (`SetGroupEnded(func(ctx, ring, forced))`), implemented by
   groupcallhandler.
 
 ### 8.3 `groupcallhandler/pushring.go`
@@ -238,7 +238,7 @@ close (from open; from claimed only with `force`; returns the ring once; release
 * `PushRingEnded(ctx, ring)`: read the groupcall, `hangupCommon` (for a forced close of a claim whose call row does not
   exist and whose call id was added to `call_ids`, `HangupCall` first). The accept path decrements only when its own
   close succeeded.
-* `PushRingMasterHangup(ctx, callID)`: close each open ring of the master and re-evaluate.
+* `groupMasterHangup(ctx, callID)`: close each open ring of the master and re-evaluate.
 * contact refusal: `pushringhandler.ContactRefused(ctx, groupcallID)` walks up the masters to the ring groupcall and
   only marks the ring `refused`. Only a refused SIP contact counts. It is called before the groupcall count is
   decreased. At the hold point (the counts are
@@ -249,7 +249,7 @@ close (from open; from claimed only with `force`; returns the ring once; release
   groupcall), registers its ring, and only then creates below it the child with today's addresses and ring method
   (skipped when nothing resolves). If `GroupStart` fails and nothing resolves, the intermediate groupcall is hung up so
   that the linear master goes to its next step.
-* `PushRingAccept(ctx, ring, callID)`: conditional add of the call id (`GroupcallAddCallID`, retried once after a
+* `PushRingAddCall(ctx, groupcallID, callID)`: conditional add of the call id (`GroupcallAddCallID`, retried once after a
   re-read).
 
 ### 8.4 `dbhandler`
@@ -261,7 +261,7 @@ close (from open; from claimed only with `force`; returns the ring once; release
 
 ### 8.5 `callhandler`
 
-* `startIncomingDomainTypeSIPDirect`: after the session claim returns nil, `GroupClaim`; refused -> 404 cause.
+* `startIncomingDomainTypeSIPDirect`: `TicketClaim` also claims a group ring; refused -> 404 cause.
 * `startIncomingGroupRing(ctx, cn, ring)`: the steps of 2.3 (balance as outgoing, add leg, bridge, activeflow of
   `ring.FlowID` with the variables, `Create` with direction outgoing, status ringing, metadata, chain to the master,
   re-read groupcall, `AnswerCall`, re-read, `GroupFinish`, channel answer). The "up" state change then runs the flow.
