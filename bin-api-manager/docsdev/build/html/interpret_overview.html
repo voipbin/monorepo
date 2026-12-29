@@ -939,7 +939,7 @@ decides from its own call data whether a call is the own leg of the agent. A cal
 <li><p>For an incoming call, the call comes from an extension or an agent. An incoming call from a <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">sip</span></code> source is never an own
 leg, because the caller controls the caller id of such a call.</p></li>
 <li><p>For an outgoing call, the call is part of a group call that belongs to this agent and that dials only agents or extensions (for
-example a queue that rings the agent). An outgoing call without such a group call is never an own leg, even when its owner is this agent,
+example a queue that rings the agent). Except in the <code class="docutils literal notranslate"><span class="pre">linear</span></code> case below, an outgoing call without such a group call is never an own leg, even when its owner is this agent,
 because an agent can register any <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">sip</span></code> address on its own profile. A group call that was deleted no longer proves the owner of
 the call, so the calls of a deleted group call are not an own leg.</p></li>
 <li><p>A call to a <code class="docutils literal notranslate"><span class="pre">tel</span></code> or <code class="docutils literal notranslate"><span class="pre">sip</span></code> address of an agent with <code class="docutils literal notranslate"><span class="pre">ring_method</span></code> <code class="docutils literal notranslate"><span class="pre">linear</span></code> is an own leg when the platform dialed it while

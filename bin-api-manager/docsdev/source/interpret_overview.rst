@@ -211,7 +211,7 @@ decides from its own call data whether a call is the own leg of the agent. A cal
 * For an incoming call, the call comes from an extension or an agent. An incoming call from a ``tel`` or ``sip`` source is never an own
   leg, because the caller controls the caller id of such a call.
 * For an outgoing call, the call is part of a group call that belongs to this agent and that dials only agents or extensions (for
-  example a queue that rings the agent). An outgoing call without such a group call is never an own leg, even when its owner is this agent,
+  example a queue that rings the agent). Except in the ``linear`` case below, an outgoing call without such a group call is never an own leg, even when its owner is this agent,
   because an agent can register any ``tel`` or ``sip`` address on its own profile. A group call that was deleted no longer proves the owner of
   the call, so the calls of a deleted group call are not an own leg.
 * A call to a ``tel`` or ``sip`` address of an agent with ``ring_method`` ``linear`` is an own leg when the platform dialed it while

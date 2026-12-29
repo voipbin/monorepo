@@ -204,6 +204,32 @@ func Test_CreateCallsOutgoing_connectWait(t *testing.T) {
 	}
 }
 
+// the dial timeout of the request reaches the wait of the caller.
+func Test_CreateCallsOutgoing_connectJoinTimeout(t *testing.T) {
+	ctx := context.Background()
+	customerID := uuid.Must(uuid.NewV4())
+	flowID := uuid.Must(uuid.NewV4())
+	masterID := uuid.Must(uuid.NewV4())
+	agentID := uuid.Must(uuid.NewV4())
+	destination := commonaddress.Address{Type: commonaddress.TypeAgent, Target: agentID.String()}
+	gc := &groupcall.Groupcall{Identity: commonidentity.Identity{ID: uuid.Must(uuid.NewV4())}, Destinations: []commonaddress.Address{destination}}
+
+	mc := gomock.NewController(t)
+	groupcallH := groupcallhandler.NewMockGroupcallHandler(mc)
+	connectH := connecthandler.NewMockConnectHandler(mc)
+	req := requesthandler.NewMockRequestHandler(mc)
+	h := &callHandler{groupcallHandler: groupcallH, connectHandler: connectH, reqHandler: req}
+
+	groupcallH.EXPECT().IsGroupcallTypeAddress(gomock.Any()).Return(true)
+	groupcallH.EXPECT().Start(ctx, uuid.Nil, customerID, flowID, gomock.Any(), gomock.Any(), masterID, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil, 120000).Return(gc, nil)
+	req.EXPECT().AgentV1AgentGet(ctx, agentID).Return(&amagent.Agent{RingMethod: amagent.RingMethodLinear, Addresses: make([]commonaddress.Address, 3)}, nil)
+	connectH.EXPECT().Start(ctx, masterID, flowID, []uuid.UUID{}, []uuid.UUID{gc.ID}, 390)
+
+	if _, _, err := h.CreateCallsOutgoing(ctx, customerID, flowID, masterID, commonaddress.Address{}, []commonaddress.Address{destination}, false, true, "", nil, nil, 120000); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
 func Test_connectJoinTimeout(t *testing.T) {
 	agent1 := uuid.Must(uuid.NewV4())
 	agent2 := uuid.Must(uuid.NewV4())

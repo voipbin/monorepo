@@ -330,3 +330,28 @@ func Test_startLinear_unregisteredFirstExtension(t *testing.T) {
 	}
 	waitCov(t, &wg)
 }
+
+// one tel address of a linear agent is still dialed by a call directly under the groupcall of the agent.
+func Test_startWithDestination_linearAgentOneTel(t *testing.T) {
+	ctx := context.Background()
+	h, m := newCovHandler(t)
+	tel := commonaddress.Address{Type: commonaddress.TypeTel, Target: "+821100000002"}
+
+	m.req.EXPECT().AgentV1AgentGet(ctx, covAgentID).AnyTimes().Return(linearAgent(amagent.RingMethodLinear, tel), nil)
+	m.util.EXPECT().UUIDCreate().Return(covNewID)
+	expectCreateOK(m, ctx)
+
+	var wg sync.WaitGroup
+	wg.Add(1)
+	m.req.EXPECT().CallV1CallCreateWithID(ctx, covNewID, covCustomer, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), &tel, covID, false, false, gomock.Any(), gomock.Any(), gomock.Any(), 0).DoAndReturn(
+		func(context.Context, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, uuid.UUID, *commonaddress.Address, *commonaddress.Address, uuid.UUID, bool, bool, string, map[string]any, map[string]string, int) (*call.Call, error) {
+			wg.Done()
+			return &call.Call{}, nil
+		})
+
+	dest := pushAgentDest
+	if _, err := h.startWithDestination(ctx, covID, covCustomer, uuid.Nil, &covTel, &dest, uuid.Nil, uuid.Nil, groupcall.RingMethodRingAll, groupcall.AnswerMethodHangupOthers, "", nil, 0); err != nil {
+		t.Fatalf("expect ok, got %v", err)
+	}
+	waitCov(t, &wg)
+}
