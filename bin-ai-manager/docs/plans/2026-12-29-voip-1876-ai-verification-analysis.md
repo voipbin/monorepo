@@ -30,7 +30,6 @@ No existing change solves this. The later change on main that ends a dedicated a
 - Webchat: the raw message is an AI message and also the variable `voipbin.conversation_message.text`, which `get_variables` returns to the AI. It is also stored by webchat and conversation manager and in the event store (kept, as for the existing actions).
 - Call: every DTMF branch of call-manager writes the digit to the variable `voipbin.call.digits` (during an AI talk this is the default branch), which `get_variables` returns to the AI. The DTMF event goes to ai-manager and is stored by timeline-manager with every other event (kept, as for `digits_receive`; the customer call timeline does not include it). call-manager logs the digits. So both the variable and the event have to be handled, not the event only.
 - The raw ARI event `ChannelDtmfReceived` is a second copy of each digit: the proxy publishes every ARI event and timeline-manager stores it. call-manager also puts that event in the log fields when the channel lookup fails.
-- flow-manager logs the whole variable map of `SetVariable` at debug level.
 - A code that the person says aloud is heard by the AI and kept in the AI message history. The server never uses it; this remaining risk is not closed here.
 
 ## What must not hold a code, and what may
@@ -43,7 +42,6 @@ A code is single use and expires, and removing it from every store would change 
 | Flow variables | emptied; the AI does not run when this fails | not written |
 | Sent SMS and email records | redacted send | redacted send |
 | Service logs added or changed by this work | not written | not written (call-manager included) |
-| flow-manager variable debug log, for a code inside a sentence | may remain | not written |
 | Webchat and conversation message, conversation-manager log, their events | kept, as for the existing actions | not applicable |
 | Event store (DTMF event and raw ARI event) | not applicable | kept, as for `digits_receive` |
 

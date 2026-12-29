@@ -35,7 +35,7 @@ Same constants and scripts as the actions: 3 attempts per code, 5 sends per refe
 
 ### Sends
 
-SMS: `MessageV1MessageSendRedacted`, text `Your verification code is <code>`, default source of the customer. Email: `EmailV1EmailSendRedacted`, the default subject and message. The existing SMS actions keep their send.
+SMS: `MessageV1MessageSendRedacted`, text `Your verification code is <code>`, default source of the customer. Email: `EmailV1EmailSendRedacted`, the default subject and message.
 
 ## 3. The AI tool
 
@@ -140,7 +140,7 @@ Only the verified fields are present, with the full E.164 number and address (no
 
 ## 9. Rollout and rollback
 
-Deploy order: flow-manager, call-manager, ai-manager, pipecat-manager, api-manager, then the frontend. With the new RPC missing the tool answers failed and the gate refuses. The MCP field and the tool can be set only through api-manager, which this order updates after every ai-manager replica knows the gate. The services of one merge are deployed by independent CI workflows, so this order is not enforced by CI: while the deployments of that merge run, a setting sent early to api-manager could be served by an old ai-manager replica that does not know the gate. The setting is new, and its documentation is published by api-manager itself, so the window is limited to those minutes. Rolling ai-manager back after a server had the field set opens the gate silently: fix forward, or disable the gated MCP servers first.
+Deploy order: flow-manager, call-manager, ai-manager, pipecat-manager, api-manager, then the frontend. With the new RPC missing the tool answers failed and the gate refuses. The MCP field and the tool can be set only through api-manager, so it is deployed after ai-manager. Before rolling ai-manager back, disable the MCP servers that have the field set; prefer to fix forward.
 
 While flow-manager cannot answer, digits pressed during an AI talk reach neither the AI nor the variables, also for an AI without the tool.
 
@@ -154,4 +154,4 @@ While flow-manager cannot answer, digits pressed during an AI talk reach neither
 
 ## 11. Out of scope
 
-Frontend (separate change), switching the existing SMS actions to the redacted send, hiding the tool list before verification, keeping already received MCP results out of the AI history.
+Frontend (separate change), hiding the tool list before verification, keeping already received MCP results out of the AI history.

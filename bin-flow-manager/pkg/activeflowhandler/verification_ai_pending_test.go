@@ -127,3 +127,30 @@ func Test_VerificationAIInput_contactAndCode(t *testing.T) {
 		t.Errorf("number with the code: %+v", res)
 	}
 }
+
+// After the earlier code is locked the session still waits for the contact of the method that was asked for.
+func Test_VerificationAI_pendingCode_lockedKeepsAskedMethod(t *testing.T) {
+	w := newAIWebchat(t)
+	w.expectSMS(1)
+
+	w.start(t, verification.MethodSMS)
+	w.message(t, "+82 10-1234-5678", true)
+	code := w.lastCode(t)
+	wrong := "000000"
+	if code == wrong {
+		wrong = "111111"
+	}
+	w.start(t, verification.MethodEmail)
+
+	var res *verification.AIResult
+	for range verification.MaxAttempts {
+		res = w.message(t, wrong, true)
+	}
+	if res.Status != verification.AIStatusFailed {
+		t.Fatalf("locked: %+v", res)
+	}
+	s, err := w.h.db.VerificationAISessionGet(context.Background(), verification.ReferenceTypeConversation, w.conversationID)
+	if err != nil || s.Method != verification.MethodEmail || s.Pending != "" {
+		t.Errorf("session: %+v, %v", s, err)
+	}
+}

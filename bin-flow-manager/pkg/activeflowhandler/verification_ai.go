@@ -290,26 +290,20 @@ func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.
 	return &verification.AIResult{Status: verification.AIStatusFailed, Method: method, Reason: string(reason), Target: target}, nil
 }
 
-// verificationAIResume returns the session of the code that was sent earlier. It is not stored: after a wrong code
-// the session still waits for another contact, and the code can be entered again.
-func verificationAIResume(s *verification.AISession) *verification.AISession {
-	if s.Phase != verification.AIPhaseContact {
-		return s
-	}
-	res := *s
-	res.Method, res.Phase, res.Pending = s.Pending, verification.AIPhaseCode, ""
-
-	return &res
-}
-
-// verificationAIAttempt checks a code and moves the session.
+// verificationAIAttempt checks a code and moves the session. In the wait for another contact the code is the one
+// that was sent earlier, and the session keeps the method that was asked for last.
 func (h *activeflowHandler) verificationAIAttempt(ctx context.Context, ref *verificationAIReference, s *verification.AISession, code string) (*verification.AIResult, error) {
 	var result verification.VerifyResult
 	var remaining int
 	now := smsCodeNow().UTC()
 	logredact.Register(code)
 
-	if s.Method == verification.MethodEmail {
+	method := s.Method
+	if s.Phase == verification.AIPhaseContact {
+		method = s.Pending
+	}
+
+	if method == verification.MethodEmail {
 		v, err := h.db.VerificationEmailAttempt(ctx, ref.referenceID, code, verification.ConversationMax, now)
 		if err != nil {
 			return nil, errors.Wrap(err, "could not check the code")
@@ -323,12 +317,13 @@ func (h *activeflowHandler) verificationAIAttempt(ctx context.Context, ref *veri
 		result, remaining = v.Result, v.RemainingAttempts
 	}
 
-	res := &verification.AIResult{Method: s.Method, Target: s.Target, Reason: string(result)}
+	res := &verification.AIResult{Method: method, Target: s.Target, Reason: string(result)}
 	next := *s
+	next.Pending = ""
 	switch result {
 	case verification.ResultSuccess, verification.ResultAlreadyVerified:
 		res.Status, res.Reason = verification.AIStatusVerified, ""
-		next.Phase = verification.AIPhaseDone
+		next.Method, next.Phase = method, verification.AIPhaseDone
 
 	case verification.ResultMismatch:
 		res.Status, res.RemainingAttempts = verification.AIStatusCodeRequired, remaining
@@ -346,6 +341,39 @@ func (h *activeflowHandler) verificationAIAttempt(ctx context.Context, ref *veri
 	}
 
 	return res, nil
+}
+
+// verificationAIRead reads the contact or the code of a webchat message. consumed is false when the message does
+// not belong to the verification.
+func verificationAIRead(text string, s *verification.AISession) (contact string, code string, consumed bool, err error) {
+	switch s.Phase {
+	case verification.AIPhaseContact:
+		if contact = verificationAIContact(text, s.Method); contact != "" {
+			return contact, "", true, nil
+		}
+		if s.Pending == "" {
+			return "", "", false, nil
+		}
+		// while another contact is asked for, only a text that holds a code is taken.
+		code, _ = verificationAICode(text, s.CodeLength)
+		return "", code, code != "", nil
+
+	case verification.AIPhaseCode:
+		contact = verificationAIContact(text, s.Method)
+		if contact != "" && contact == s.Destination {
+			// the address or number of the waiting code stands with the code: the code is checked.
+			if found, _ := verificationAICode(verificationAIWithoutContact(text), s.CodeLength); found != "" {
+				return "", found, true, nil
+			}
+		}
+		if contact != "" {
+			return contact, "", true, nil
+		}
+		code, consumed = verificationAICode(text, s.CodeLength)
+		return "", code, consumed, nil
+	}
+
+	return "", "", false, errors.Errorf("unknown verification phase: %s", s.Phase)
 }
 
 // VerificationAIInput handles a webchat message of a conversation that an AI talks in. A consumed message must not
@@ -385,40 +413,12 @@ func (h *activeflowHandler) VerificationAIInput(ctx context.Context, customerID 
 		return nil, errors.Wrap(err, "could not get the visitor message")
 	}
 
-	var contact, code string
-	switch s.Phase {
-	case verification.AIPhaseContact:
-		contact = verificationAIContact(text, s.Method)
-		if contact == "" {
-			if s.Pending == "" {
-				return pass, nil
-			}
-			// while another contact is asked for, only a text that holds a code is taken.
-			found, _ := verificationAICode(text, s.CodeLength)
-			if found == "" {
-				return pass, nil
-			}
-			code = found
-		}
-
-	case verification.AIPhaseCode:
-		contact = verificationAIContact(text, s.Method)
-		if contact != "" && contact == s.Destination {
-			// the address or number of the waiting code stands with the code: the code is checked.
-			if found, _ := verificationAICode(verificationAIWithoutContact(text), s.CodeLength); found != "" {
-				contact, code = "", found
-			}
-		}
-		if contact == "" && code == "" {
-			found, long := verificationAICode(text, s.CodeLength)
-			if !long {
-				return pass, nil
-			}
-			code = found
-		}
-
-	default:
-		return nil, errors.Errorf("unknown verification phase: %s", s.Phase)
+	contact, code, consumed, err := verificationAIRead(text, s)
+	if err != nil {
+		return nil, err
+	}
+	if !consumed {
+		return pass, nil
 	}
 
 	// the message is consumed. It is removed from the variable before anything is done with it.
@@ -443,7 +443,7 @@ func (h *activeflowHandler) VerificationAIInput(ctx context.Context, customerID 
 	case contact != "":
 		res, err = h.verificationAISend(ctx, log, ref, s.Method, contact, s)
 	case code != "":
-		res, err = h.verificationAIAttempt(ctx, ref, verificationAIResume(s), code)
+		res, err = h.verificationAIAttempt(ctx, ref, s, code)
 	default:
 		res = &verification.AIResult{Status: verification.AIStatusCodeRequired, Method: s.Method, Target: s.Target}
 	}
@@ -528,7 +528,7 @@ func (h *activeflowHandler) VerificationAIDigit(ctx context.Context, customerID 
 		res, err = h.verificationAISend(ctx, log, ref, s.Method, "+"+entered, s)
 	} else {
 		// a code that was sent earlier ends with '#' while the session asks for a number.
-		res, err = h.verificationAIAttempt(ctx, ref, verificationAIResume(s), entered)
+		res, err = h.verificationAIAttempt(ctx, ref, s, entered)
 	}
 	if err != nil {
 		return nil, err
