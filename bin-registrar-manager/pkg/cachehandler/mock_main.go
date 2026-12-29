@@ -13,7 +13,6 @@ import (
 	context "context"
 	astaor "monorepo/bin-registrar-manager/models/astaor"
 	astauth "monorepo/bin-registrar-manager/models/astauth"
-	astcontact "monorepo/bin-registrar-manager/models/astcontact"
 	astendpoint "monorepo/bin-registrar-manager/models/astendpoint"
 	customerdomain "monorepo/bin-registrar-manager/models/customerdomain"
 	extension "monorepo/bin-registrar-manager/models/extension"
@@ -132,49 +131,6 @@ func (m *MockCacheHandler) AstAuthSet(ctx context.Context, e *astauth.AstAuth) e
 func (mr *MockCacheHandlerMockRecorder) AstAuthSet(ctx, e any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AstAuthSet", reflect.TypeOf((*MockCacheHandler)(nil).AstAuthSet), ctx, e)
-}
-
-// AstContactsDel mocks base method.
-func (m *MockCacheHandler) AstContactsDel(ctx context.Context, endpoint string) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AstContactsDel", ctx, endpoint)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// AstContactsDel indicates an expected call of AstContactsDel.
-func (mr *MockCacheHandlerMockRecorder) AstContactsDel(ctx, endpoint any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AstContactsDel", reflect.TypeOf((*MockCacheHandler)(nil).AstContactsDel), ctx, endpoint)
-}
-
-// AstContactsGet mocks base method.
-func (m *MockCacheHandler) AstContactsGet(ctx context.Context, endpoint string) ([]*astcontact.AstContact, error) {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AstContactsGet", ctx, endpoint)
-	ret0, _ := ret[0].([]*astcontact.AstContact)
-	ret1, _ := ret[1].(error)
-	return ret0, ret1
-}
-
-// AstContactsGet indicates an expected call of AstContactsGet.
-func (mr *MockCacheHandlerMockRecorder) AstContactsGet(ctx, endpoint any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AstContactsGet", reflect.TypeOf((*MockCacheHandler)(nil).AstContactsGet), ctx, endpoint)
-}
-
-// AstContactsSet mocks base method.
-func (m *MockCacheHandler) AstContactsSet(ctx context.Context, endpoint string, contacts []*astcontact.AstContact) error {
-	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "AstContactsSet", ctx, endpoint, contacts)
-	ret0, _ := ret[0].(error)
-	return ret0
-}
-
-// AstContactsSet indicates an expected call of AstContactsSet.
-func (mr *MockCacheHandlerMockRecorder) AstContactsSet(ctx, endpoint, contacts any) *gomock.Call {
-	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "AstContactsSet", reflect.TypeOf((*MockCacheHandler)(nil).AstContactsSet), ctx, endpoint, contacts)
 }
 
 // AstEndpointDel mocks base method.

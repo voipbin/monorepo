@@ -6,6 +6,8 @@ import (
 
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
+	"github.com/alicebob/miniredis/v2"
+
 	_ "github.com/mattn/go-sqlite3"
 	gomock "go.uber.org/mock/gomock"
 
@@ -57,8 +59,8 @@ func Test_AstContactDeleteByEndpoint(t *testing.T) {
 	insertTestContact(t, "contact-2", targetEndpoint)
 	insertTestContact(t, "contact-3", otherEndpoint)
 
-	// deletes ALL rows of the endpoint and invalidates the contact cache
-	mockCache.EXPECT().AstContactsDel(ctx, targetEndpoint).Return(nil)
+	// deletes ALL rows of the endpoint. The cache mock has no expectation: the
+	// contacts are not cached, so any cache call fails the test.
 	if err := h.AstContactDeleteByEndpoint(ctx, targetEndpoint); err != nil {
 		t.Fatalf("Wrong match. expect: ok, got: %v", err)
 	}
@@ -73,8 +75,63 @@ func Test_AstContactDeleteByEndpoint(t *testing.T) {
 	}
 
 	// deleting a non-existent endpoint is a no-op (idempotent re-run)
-	mockCache.EXPECT().AstContactsDel(ctx, "nobody@nowhere.registrar.voipbin.net").Return(nil)
 	if err := h.AstContactDeleteByEndpoint(ctx, "nobody@nowhere.registrar.voipbin.net"); err != nil {
 		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
+// newFreshnessHandler returns a handler on the test database and a working cache,
+// so that a cached read would be served stale.
+func newFreshnessHandler(t *testing.T) *handler {
+	t.Helper()
+	resetTestTables(t)
+	mr := miniredis.RunT(t)
+	cache := cachehandler.NewHandler(mr.Addr(), "", 0)
+	if err := cache.Connect(); err != nil {
+		t.Fatalf("could not connect the cache. err: %v", err)
+	}
+	return &handler{db: dbTest, cache: cache}
+}
+
+// A contact replaced in ps_contacts is returned by the next read, with no refresh call in between.
+func Test_AstContactGetsByEndpoint_replacedContact(t *testing.T) {
+	h := newFreshnessHandler(t)
+	ctx := context.Background()
+	endpoint := "1001@replaced.example.test"
+
+	insertTestContact(t, "old-contact", endpoint)
+	insertTestContact(t, "other-contact", "1002@replaced.example.test")
+	res, err := h.AstContactGetsByEndpoint(ctx, endpoint)
+	if err != nil || len(res) != 1 || res[0].ID != "old-contact" {
+		t.Fatalf("Wrong match. expect: old-contact, got: %v, err: %v", res, err)
+	}
+
+	if _, err := dbTest.Exec("delete from ps_contacts where id = ?", "old-contact"); err != nil {
+		t.Fatalf("could not delete the contact. err: %v", err)
+	}
+	insertTestContact(t, "new-contact", endpoint)
+
+	res, err = h.AstContactGetsByEndpoint(ctx, endpoint)
+	if err != nil || len(res) != 1 || res[0].ID != "new-contact" || res[0].Endpoint != endpoint {
+		t.Errorf("Wrong match. expect: new-contact, got: %v, err: %v", res, err)
+	}
+}
+
+// A registration made right after an empty read is returned by the next read.
+func Test_AstContactGetsByEndpoint_registerAfterEmpty(t *testing.T) {
+	h := newFreshnessHandler(t)
+	ctx := context.Background()
+	endpoint := "1001@empty.example.test"
+
+	res, err := h.AstContactGetsByEndpoint(ctx, endpoint)
+	if err != nil || len(res) != 0 {
+		t.Fatalf("Wrong match. expect: no contact, got: %v, err: %v", res, err)
+	}
+
+	insertTestContact(t, "first-contact", endpoint)
+
+	res, err = h.AstContactGetsByEndpoint(ctx, endpoint)
+	if err != nil || len(res) != 1 || res[0].ID != "first-contact" {
+		t.Errorf("Wrong match. expect: first-contact, got: %v, err: %v", res, err)
 	}
 }

@@ -11,7 +11,6 @@ import (
 
 	"monorepo/bin-registrar-manager/models/astaor"
 	"monorepo/bin-registrar-manager/models/astauth"
-	"monorepo/bin-registrar-manager/models/astcontact"
 	"monorepo/bin-registrar-manager/models/astendpoint"
 	"monorepo/bin-registrar-manager/models/customerdomain"
 	"monorepo/bin-registrar-manager/models/extension"
@@ -186,41 +185,6 @@ func (h *handler) ExtensionSet(ctx context.Context, e *extension.Extension) erro
 	}
 
 	return nil
-}
-
-// AstContactsGet returns cached contacts info of the given endpoint
-func (h *handler) AstContactsGet(ctx context.Context, endpoint string) ([]*astcontact.AstContact, error) {
-	key := fmt.Sprintf("ast_contacts:%s", endpoint)
-
-	var tmp []astcontact.AstContact
-	if err := h.getSerialize(ctx, key, &tmp); err != nil {
-		return nil, err
-	}
-
-	res := []*astcontact.AstContact{}
-	for _, c := range tmp {
-		res = append(res, &c)
-	}
-
-	return res, nil
-}
-
-// AstContactsSet sets the contacts info into the cache.
-func (h *handler) AstContactsSet(ctx context.Context, endpoint string, contacts []*astcontact.AstContact) error {
-	key := fmt.Sprintf("ast_contacts:%s", endpoint)
-
-	if err := h.setSerializeWithExpiration(ctx, key, contacts, time.Minute*3); err != nil {
-		return err
-	}
-
-	return nil
-}
-
-// AstContactsDel deletes the contacts info from the cache.
-func (h *handler) AstContactsDel(ctx context.Context, endpoint string) error {
-	key := fmt.Sprintf("ast_contacts:%s", endpoint)
-
-	return h.delKey(ctx, key)
 }
 
 // CustomerDomainGetByRealm returns cached CustomerDomain info of the given realm

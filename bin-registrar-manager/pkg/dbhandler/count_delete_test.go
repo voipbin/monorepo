@@ -13,7 +13,6 @@ import (
 
 	"monorepo/bin-common-handler/pkg/utilhandler"
 
-	"monorepo/bin-registrar-manager/models/astcontact"
 	"monorepo/bin-registrar-manager/pkg/cachehandler"
 )
 
@@ -149,61 +148,4 @@ func Test_TrunkDelete_execError(t *testing.T) {
 	if err := h.TrunkDelete(context.Background(), id); !errors.Is(err, errExec) {
 		t.Errorf("TrunkDelete() error = %v, want the exec error", err)
 	}
-}
-
-func Test_AstContactCacheErrors(t *testing.T) {
-	errCache := errors.New("cache failed")
-	endpoint := "1001@realm.example.invalid"
-	contacts := []*astcontact.AstContact{{ID: "contact-a", Endpoint: endpoint}}
-
-	tests := []struct {
-		name string
-		call func(h *handler, mockCache *cachehandler.MockCacheHandler) error
-	}{
-		{"set error", func(h *handler, mockCache *cachehandler.MockCacheHandler) error {
-			mockCache.EXPECT().AstContactsSet(gomock.Any(), endpoint, contacts).Return(errCache)
-			return h.AstContactsSetToCache(context.Background(), endpoint, contacts)
-		}},
-		{"delete error", func(h *handler, mockCache *cachehandler.MockCacheHandler) error {
-			mockCache.EXPECT().AstContactsDel(gomock.Any(), endpoint).Return(errCache)
-			return h.AstContactDeleteFromCache(context.Background(), endpoint)
-		}},
-		{"gets error", func(h *handler, mockCache *cachehandler.MockCacheHandler) error {
-			mockCache.EXPECT().AstContactsGet(gomock.Any(), endpoint).Return(nil, errCache)
-			_, err := h.AstContactGetsFromCache(context.Background(), endpoint)
-			return err
-		}},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
-
-			mockCache := cachehandler.NewMockCacheHandler(mc)
-			h := &handler{cache: mockCache}
-
-			if err := tt.call(h, mockCache); !errors.Is(err, errCache) {
-				t.Errorf("error = %v, want the cache error", err)
-			}
-		})
-	}
-
-	t.Run("success paths", func(t *testing.T) {
-		mc := gomock.NewController(t)
-		defer mc.Finish()
-
-		mockCache := cachehandler.NewMockCacheHandler(mc)
-		h := &handler{cache: mockCache}
-
-		mockCache.EXPECT().AstContactsSet(gomock.Any(), endpoint, contacts).Return(nil)
-		mockCache.EXPECT().AstContactsDel(gomock.Any(), endpoint).Return(nil)
-
-		if err := h.AstContactsSetToCache(context.Background(), endpoint, contacts); err != nil {
-			t.Errorf("AstContactsSetToCache() error = %v", err)
-		}
-		if err := h.AstContactDeleteFromCache(context.Background(), endpoint); err != nil {
-			t.Errorf("AstContactDeleteFromCache() error = %v", err)
-		}
-	})
 }

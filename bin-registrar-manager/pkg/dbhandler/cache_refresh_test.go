@@ -14,7 +14,6 @@ import (
 
 	"monorepo/bin-registrar-manager/models/astaor"
 	"monorepo/bin-registrar-manager/models/astauth"
-	"monorepo/bin-registrar-manager/models/astcontact"
 	"monorepo/bin-registrar-manager/models/astendpoint"
 	"monorepo/bin-registrar-manager/models/extension"
 	"monorepo/bin-registrar-manager/models/sipauth"
@@ -220,39 +219,6 @@ func Test_cacheRefresh_errors(t *testing.T) {
 				t.Errorf("Wrong match. expect: the row to be stored, got: %v", err)
 			}
 		})
-	}
-}
-
-// Test_AstContactGetsByEndpoint_cacheMiss verifies that on a cache miss the contacts
-// are read from the database and written to the cache for the same endpoint.
-func Test_AstContactGetsByEndpoint_cacheMiss(t *testing.T) {
-	resetTestTables(t)
-
-	mc := gomock.NewController(t)
-	defer mc.Finish()
-	mockCache := cachehandler.NewMockCacheHandler(mc)
-	mockUtil := utilhandler.NewMockUtilHandler(mc)
-	h := &handler{utilHandler: mockUtil, db: dbTest, cache: mockCache}
-	ctx := context.Background()
-
-	endpoint := "1001@cache-miss.example.test"
-	insertTestContact(t, "cache-miss-contact-1", endpoint)
-	insertTestContact(t, "cache-miss-contact-2", "1002@cache-miss.example.test")
-
-	mockCache.EXPECT().AstContactsGet(ctx, endpoint).Return(nil, errors.New("cache miss"))
-	mockCache.EXPECT().AstContactsSet(ctx, endpoint, gomock.Any()).DoAndReturn(func(_ context.Context, _ string, contacts []*astcontact.AstContact) error {
-		if len(contacts) != 1 || contacts[0].ID != "cache-miss-contact-1" {
-			t.Errorf("Wrong match. expect: only the contact of the endpoint to be cached, got: %v", contacts)
-		}
-		return nil
-	})
-
-	res, err := h.AstContactGetsByEndpoint(ctx, endpoint)
-	if err != nil {
-		t.Fatalf("Wrong match. expect: ok, got: %v", err)
-	}
-	if len(res) != 1 || res[0].ID != "cache-miss-contact-1" || res[0].Endpoint != endpoint {
-		t.Errorf("Wrong match. expect: the contact of the endpoint, got: %v", res)
 	}
 }
 

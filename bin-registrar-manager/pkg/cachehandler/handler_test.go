@@ -16,7 +16,6 @@ import (
 
 	"monorepo/bin-registrar-manager/models/astaor"
 	"monorepo/bin-registrar-manager/models/astauth"
-	"monorepo/bin-registrar-manager/models/astcontact"
 	"monorepo/bin-registrar-manager/models/astendpoint"
 	"monorepo/bin-registrar-manager/models/customerdomain"
 	"monorepo/bin-registrar-manager/models/extension"
@@ -229,57 +228,6 @@ func Test_AstAOR(t *testing.T) {
 	}
 	if _, err := h.AstAORGet(ctx, "aor-1"); !errors.Is(err, redis.Nil) {
 		t.Errorf("AstAORGet() after delete error = %v, want redis.Nil", err)
-	}
-}
-
-func Test_AstContacts(t *testing.T) {
-	h, mr := setupHandler(t)
-	ctx := context.Background()
-
-	contacts := []*astcontact.AstContact{
-		{ID: "contact-a", URI: "sip:a@192.0.2.1:5060", Endpoint: "ep-1"},
-		{ID: "contact-b", URI: "sip:b@192.0.2.2:5060", Endpoint: "ep-1"},
-		{ID: "contact-c", URI: "sip:c@192.0.2.3:5060", Endpoint: "ep-1"},
-	}
-	if err := h.AstContactsSet(ctx, "ep-1", contacts); err != nil {
-		t.Fatalf("AstContactsSet() error = %v", err)
-	}
-	assertTTL(t, mr, "ast_contacts:ep-1", 3*time.Minute)
-
-	got, err := h.AstContactsGet(ctx, "ep-1")
-	if err != nil {
-		t.Fatalf("AstContactsGet() error = %v", err)
-	}
-	// every element must be a distinct restored contact, not the last one repeated
-	if !reflect.DeepEqual(got, contacts) {
-		t.Errorf("AstContactsGet() = %+v, want %+v", got, contacts)
-	}
-
-	if err := h.AstContactsDel(ctx, "ep-1"); err != nil {
-		t.Errorf("AstContactsDel() error = %v", err)
-	}
-	if _, err := h.AstContactsGet(ctx, "ep-1"); !errors.Is(err, redis.Nil) {
-		t.Errorf("AstContactsGet() after delete error = %v, want redis.Nil", err)
-	}
-}
-
-func Test_AstContacts_nilSlice(t *testing.T) {
-	h, mr := setupHandler(t)
-	ctx := context.Background()
-
-	if err := h.AstContactsSet(ctx, "ep-nil", nil); err != nil {
-		t.Fatalf("AstContactsSet() error = %v", err)
-	}
-	if v, _ := mr.Get("ast_contacts:ep-nil"); v != "null" {
-		t.Errorf("stored value = %q, want null", v)
-	}
-
-	got, err := h.AstContactsGet(ctx, "ep-nil")
-	if err != nil {
-		t.Fatalf("AstContactsGet() error = %v", err)
-	}
-	if got == nil || len(got) != 0 {
-		t.Errorf("AstContactsGet() = %#v, want a non-nil empty slice", got)
 	}
 }
 
@@ -559,12 +507,6 @@ func Test_getErrors_corruptedValue(t *testing.T) {
 			call: func() error { _, err := h.AstAORGet(ctx, "bad"); return err },
 		},
 		{
-			name: "contacts object instead of list",
-			key:  "ast_contacts:bad",
-			val:  `{"id":"x"}`,
-			call: func() error { _, err := h.AstContactsGet(ctx, "bad"); return err },
-		},
-		{
 			name: "extension array instead of object",
 			key:  "registrar:extension:11111111-1111-1111-1111-111111111111",
 			val:  "[]",
@@ -643,9 +585,6 @@ func Test_serverDown(t *testing.T) {
 	if _, err := h.ExtensionGet(ctx, testExtensionID); err == nil || errors.Is(err, redis.Nil) {
 		t.Errorf("ExtensionGet() on a stopped server error = %v, want a connection error", err)
 	}
-	if err := h.AstContactsDel(ctx, "ep-1"); err == nil {
-		t.Errorf("AstContactsDel() on a stopped server returned nil")
-	}
 	if err := h.TrunkDel(ctx, testTrunkID, "test-trunk"); err == nil {
 		t.Errorf("TrunkDel() on a stopped server returned nil")
 	}
@@ -661,7 +600,6 @@ func Test_setErrors(t *testing.T) {
 		{"AstEndpointSet", func(h *handler) error { return h.AstEndpointSet(ctx, &astendpoint.AstEndpoint{ID: strPtr("a")}) }},
 		{"AstAuthSet", func(h *handler) error { return h.AstAuthSet(ctx, &astauth.AstAuth{ID: strPtr("a")}) }},
 		{"AstAORSet", func(h *handler) error { return h.AstAORSet(ctx, &astaor.AstAOR{ID: strPtr("a")}) }},
-		{"AstContactsSet", func(h *handler) error { return h.AstContactsSet(ctx, "a", nil) }},
 		{"CustomerDomainSet", func(h *handler) error {
 			return h.CustomerDomainSet(ctx, &customerdomain.CustomerDomain{Realm: "a.example.invalid"})
 		}},
@@ -694,7 +632,6 @@ func Test_delErrors(t *testing.T) {
 		{"AstEndpointDel", func(h *handler) error { return h.AstEndpointDel(ctx, "a") }},
 		{"AstAuthDel", func(h *handler) error { return h.AstAuthDel(ctx, "a") }},
 		{"AstAORDel", func(h *handler) error { return h.AstAORDel(ctx, "a") }},
-		{"AstContactsDel", func(h *handler) error { return h.AstContactsDel(ctx, "a") }},
 		{"CustomerDomainDelByRealm", func(h *handler) error { return h.CustomerDomainDelByRealm(ctx, "a") }},
 	}
 

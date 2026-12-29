@@ -30,26 +30,17 @@ func (h *contactHandler) ContactGetsByExtension(ctx context.Context, customerID 
 	return contacts, err
 }
 
-// ContactRefreshByEndpoint refresh the list of contacts
+// ContactRefreshByEndpoint does nothing and returns success.
+//
+// Contacts are read from the database on every request, so there is nothing to
+// refresh. It stays because the PUT /v1/contacts request is still sent on
+// ContactStatusChange events.
 func (h *contactHandler) ContactRefreshByEndpoint(ctx context.Context, customerID uuid.UUID, ext string) error {
-	log := logrus.WithFields(logrus.Fields{
+	logrus.WithFields(logrus.Fields{
 		"func":        "ContactRefreshByEndpoint",
 		"customer_id": customerID,
 		"extension":   ext,
-	})
-
-	// read path: lookup-only endpoint reconstruction (never creates a domain row)
-	endpoint, err := h.customerDomainHandler.EndpointGet(ctx, customerID, ext)
-	if err != nil {
-		log.Errorf("Could not get endpoint info. err: %v", err)
-		return errors.Wrap(err, "could not get endpoint")
-	}
-	log.Debugf("Refreshing the contacts of the endpoint. endpoint: %s", endpoint)
-
-	if err := h.dbAst.AstContactDeleteFromCache(ctx, endpoint); err != nil {
-		log.Errorf("Could not delete the cache. err: %v", err)
-		return errors.Wrap(err, "Could not delete the cache.")
-	}
+	}).Debug("Nothing to refresh. The contacts are not cached.")
 
 	return nil
 }

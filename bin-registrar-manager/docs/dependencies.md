@@ -8,7 +8,7 @@
 |-----------|---------|
 | MySQL (bin-manager DB) | Extensions, trunks, sip_auth tables |
 | MySQL (Asterisk DB) | `ps_endpoints`, `ps_aors`, `ps_auths`, `ps_contacts` tables |
-| Redis | Active SIP contact cache; invalidated on extension/trunk delete |
+| Redis | Cache of extensions, trunks, Asterisk endpoint/auth/AOR and customer domain realms (SIP contacts are not cached) |
 | RabbitMQ | RPC transport for incoming requests |
 
 This service is the only service in the monorepo that connects to **two separate MySQL databases**.
