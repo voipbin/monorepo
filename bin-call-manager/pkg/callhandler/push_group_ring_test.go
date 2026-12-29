@@ -384,11 +384,10 @@ func (w *ringWorld) masterCall() uuid.UUID {
 
 // entry is one of the ways a call reaches an agent through a group call, with the arguments its path gives to Start.
 type ringEntry struct {
-	name       string
-	master     bool
-	linear     bool // the destination is the second step of a linear group call
-	extension  bool // the destination is the extension, not the agent
-	ringMethod groupcall.RingMethod
+	name      string
+	master    bool
+	linear    bool // the destination is the second step of a linear group call
+	extension bool // the destination is the extension, not the agent
 }
 
 var ringEntries = []ringEntry{
