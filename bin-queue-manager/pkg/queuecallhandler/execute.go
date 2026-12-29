@@ -5,6 +5,7 @@ import (
 	"math/rand"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
+	cmcall "monorepo/bin-call-manager/models/call"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 
@@ -65,7 +66,7 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 		},
 	}
 
-	calls, groupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, qc.CustomerID, f.ID, qc.ReferenceID, &qc.Source, destinations, false, false, "", nil, nil, 0)
+	calls, groupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, qc.CustomerID, f.ID, qc.ReferenceID, &qc.Source, destinations, false, false, string(cmcall.AnonymousOptionNo), nil, nil, 0)
 	if err != nil {
 		log.Errorf("Could not create a call to the agent. err: %v", err)
 		// dial failed: release the reservation.

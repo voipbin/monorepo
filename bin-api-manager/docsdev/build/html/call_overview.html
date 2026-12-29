@@ -1389,7 +1389,7 @@ Does the customer have a default outgoing source number configured?
 </div>
 </section>
 <section id="anonymous-caller-id-outgoing-pstn-calls">
-<h3>Anonymous Caller ID (Outgoing PSTN Calls)<a class="headerlink" href="#anonymous-caller-id-outgoing-pstn-calls" title="Link to this heading">¶</a></h3>
+<span id="call-overview-anonymous"></span><h3>Anonymous Caller ID (Outgoing PSTN Calls)<a class="headerlink" href="#anonymous-caller-id-outgoing-pstn-calls" title="Link to this heading">¶</a></h3>
 <p>You can control whether the caller ID is shown or hidden on outgoing PSTN calls. The <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter is available in several places depending on how the outbound call is created.</p>
 <p><strong>Where anonymous caller ID can be set:</strong></p>
 <div class="table-wrapper docutils container">
@@ -1414,8 +1414,32 @@ Does the customer have a default outgoing source number configured?
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
 </tr>
 <tr class="row-odd"><td><p>Registered endpoint outbound call (SIP phone dialing out via VoIPBin)</p></td>
-<td><p>Automatic — inherited from the incoming SIP <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header. Cannot be overridden by the user.</p></td>
+<td><p>Automatic. Inherited from the incoming SIP <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header. Cannot be overridden by the user.</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (always)</p></td>
+</tr>
+<tr class="row-even"><td><p>Call from a PBX connected by a SIP trunk</p></td>
+<td><p>Automatic. Inherited from the <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header the PBX sends.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (always)</p></td>
+</tr>
+<tr class="row-odd"><td><p>AI <code class="docutils literal notranslate"><span class="pre">connect_call</span></code> tool, and other connections the platform creates for an incoming call (for example a direct link to an agent)</p></td>
+<td><p>Automatic. Cannot be set.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> (always)</p></td>
+</tr>
+<tr class="row-even"><td><p>AI <code class="docutils literal notranslate"><span class="pre">create_call</span></code> tool</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter of the tool. It is an independent call, so <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> shows the caller ID.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Queue connecting a waiting caller to an agent</p></td>
+<td><p>Cannot be set. The caller ID is shown. <code class="docutils literal notranslate"><span class="pre">connect</span></code> and <code class="docutils literal notranslate"><span class="pre">call</span></code> actions inside the queue’s waiting flow follow their own <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> option.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code></p></td>
+</tr>
+<tr class="row-even"><td><p>Transfer (<code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">https://api.voipbin.net/v1.0/transfers</span></code>)</p></td>
+<td><p>Cannot be set. The caller ID is shown.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Campaign</p></td>
+<td><p>Cannot be set. There is no incoming call, so the caller ID is shown.</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
 </tr>
 </tbody>
 </table>
@@ -1436,24 +1460,32 @@ Does the customer have a default outgoing source number configured?
 <td><p>Never hide caller ID. The destination always sees the real source number.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code></p></td>
-<td><p>(Default) Inherit the Privacy setting from the incoming call that triggered this outbound call. If there is no incoming call (e.g., an API-initiated outbound call), this behaves the same as <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code>.</p></td>
+<td><p>(Default) Hide the caller ID if the incoming call that directly caused this outbound call asked for privacy. Otherwise show it. An empty value means <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>.</p></td>
 </tr>
 </tbody>
 </table>
 </div>
+<p><strong>What “auto” inherits:</strong></p>
+<ul class="simple">
+<li><p>The incoming call asks for privacy when its SIP <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header contains <code class="docutils literal notranslate"><span class="pre">id</span></code> or <code class="docutils literal notranslate"><span class="pre">user</span></code>. Other values, such as <code class="docutils literal notranslate"><span class="pre">none</span></code>, <code class="docutils literal notranslate"><span class="pre">header</span></code>, <code class="docutils literal notranslate"><span class="pre">session</span></code> or <code class="docutils literal notranslate"><span class="pre">critical</span></code> alone, do not. A header that contains both <code class="docutils literal notranslate"><span class="pre">none</span></code> and <code class="docutils literal notranslate"><span class="pre">id</span></code> or <code class="docutils literal notranslate"><span class="pre">user</span></code> hides the caller ID. Only the first <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header line is read.</p></li>
+<li><p>Without a <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header nothing is inherited, even if the incoming <code class="docutils literal notranslate"><span class="pre">From</span></code> header is anonymous.</p></li>
+<li><p>Only the incoming call that directly caused the outbound call counts. A <code class="docutils literal notranslate"><span class="pre">connect</span></code> action run by an outgoing call does not inherit, even if that outgoing call was itself created by an incoming call that asked for privacy.</p></li>
+<li><p>There is nothing to inherit for calls without an incoming call, such as an API-initiated call or a campaign. Flows that start after a call ends (recording, transcribe and summary <code class="docutils literal notranslate"><span class="pre">on_end</span></code> flows) do not inherit either. An <code class="docutils literal notranslate"><span class="pre">on_complete_flow_id</span></code> flow keeps the call of the flow that started it, so it still inherits.</p></li>
+<li><p>The result is not visible through the API: <code class="docutils literal notranslate"><span class="pre">source</span></code> keeps the real number whether the caller ID was hidden or not.</p></li>
+</ul>
 <p><strong>How it works (SIP level):</strong></p>
-<p>When <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> is <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> and the destination is a PSTN number (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>):</p>
+<p>When the caller ID is hidden (<code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code>, or inherited through <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>) and the destination is a PSTN number (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>):</p>
 <ul class="simple">
 <li><p>The SIP <code class="docutils literal notranslate"><span class="pre">From</span></code> header uses <code class="docutils literal notranslate"><span class="pre">Anonymous</span> <span class="pre">&lt;sip:anonymous&#64;anonymous.invalid&gt;</span></code></p></li>
-<li><p>A <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> header is added (RFC 3323)</p></li>
+<li><p>A <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> header is added (RFC 3325)</p></li>
 <li><p>A <code class="docutils literal notranslate"><span class="pre">P-Asserted-Identity</span></code> header carries the real source number for carrier routing (RFC 3325)</p></li>
 </ul>
 <p>When the destination is not a PSTN number (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;sip&quot;</span></code>, <code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;extension&quot;</span></code>), the <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter has no effect — the caller ID is always shown.</p>
 <p><strong>Registered endpoint behavior:</strong></p>
 <p>When a SIP phone registered with VoIPBin dials an external PSTN number, the system always uses <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> for the anonymous setting. This means:</p>
 <ul class="simple">
-<li><p>If the SIP phone sends a <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> header in the INVITE, the outbound PSTN call will be anonymous.</p></li>
-<li><p>If the SIP phone does not send a Privacy header, the outbound call uses the real caller ID.</p></li>
+<li><p>If the SIP phone sends a <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header that contains <code class="docutils literal notranslate"><span class="pre">id</span></code> or <code class="docutils literal notranslate"><span class="pre">user</span></code> in the INVITE, the outbound PSTN call will be anonymous.</p></li>
+<li><p>If the SIP phone sends no <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header, or another value such as <code class="docutils literal notranslate"><span class="pre">none</span></code>, the outbound call uses the real caller ID. A phone that only changes its <code class="docutils literal notranslate"><span class="pre">From</span></code> header to anonymous is not hidden.</p></li>
 <li><p>The user cannot override this from the SIP phone — it is controlled entirely by the phone’s privacy setting.</p></li>
 </ul>
 <p>Most SIP phones have a “Hide Caller ID” or “Anonymous Call” setting that adds the <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> header. Consult your SIP phone’s documentation.</p>

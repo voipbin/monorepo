@@ -291,6 +291,26 @@ func (h *callHandler) CreateCallOutgoing(
 		dialrouteID = dialroutes[0].ID
 	}
 
+	// normalize anonymous flag: only "yes" and "no" are valid; everything else defaults to "auto"
+	anonymousOption := call.AnonymousOption(anonymous)
+	switch anonymousOption {
+	case call.AnonymousOptionYes, call.AnonymousOptionNo:
+		// valid, use as-is
+	default:
+		if anonymous != "" && anonymous != string(call.AnonymousOptionAuto) {
+			log.Infof("Invalid anonymous option provided, defaulting to auto. anonymous: %s", anonymous)
+		}
+		anonymousOption = call.AnonymousOptionAuto
+	}
+
+	// resolve the anonymous flag before anything is created, so that a failure leaves nothing to clean up.
+	resolvedAnonymous, err := h.resolveAnonymous(ctx, anonymousOption, masterCallID, destination.Type)
+	if err != nil {
+		log.Errorf("Could not resolve the anonymous option. err: %v", err)
+		return nil, err
+	}
+	log.Debugf("Resolved anonymous flag. input: %s, normalized: %s, resolved: %v", anonymous, anonymousOption, resolvedAnonymous)
+
 	// create activeflow
 	af, err := h.reqHandler.FlowV1ActiveflowCreate(ctx, activeflowID, customerID, flowID, fmactiveflow.ReferenceTypeCall, id, uuid.Nil, variables, "", fmactiveflow.WebhookMethodNone)
 	if err != nil {
@@ -313,27 +333,6 @@ func (h *callHandler) CreateCallOutgoing(
 		}
 		return nil, errSource
 	}
-
-	// normalize anonymous flag: only "yes" and "no" are valid; everything else defaults to "auto"
-	anonymousOption := call.AnonymousOption(anonymous)
-	switch anonymousOption {
-	case call.AnonymousOptionYes, call.AnonymousOptionNo:
-		// valid, use as-is
-	default:
-		if anonymous != "" && anonymous != string(call.AnonymousOptionAuto) {
-			log.Infof("Invalid anonymous option provided, defaulting to auto. anonymous: %s", anonymous)
-		}
-		anonymousOption = call.AnonymousOptionAuto
-	}
-
-	// resolve anonymous flag
-	// TODO: when anonymousOption == AnonymousOptionAuto, inherit from incoming channel's SIP Privacy header
-	// (check channel.StasisDataTypeSIPPrivacy). Currently "auto" defaults to not anonymous.
-	// IMPORTANT: when implementing auto-inherit, "no" must explicitly opt OUT of anonymous (never anonymize),
-	// while "auto" inherits from the incoming call. Today both resolve the same way (not anonymous),
-	// but they must diverge once auto-inherit is implemented.
-	resolvedAnonymous := anonymousOption == call.AnonymousOptionYes
-	log.Debugf("Resolved anonymous flag. input: %s, normalized: %s, resolved: %v", anonymous, anonymousOption, resolvedAnonymous)
 
 	// create data
 	data := map[call.DataType]string{

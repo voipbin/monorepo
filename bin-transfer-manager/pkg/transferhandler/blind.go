@@ -111,7 +111,7 @@ func (h *transferHandler) blindExecute(ctx context.Context, transfererCall *cmca
 		uuid.Nil,
 		cmgroupcall.RingMethodRingAll,
 		cmgroupcall.AnswerMethodHangupOthers,
-		"",
+		string(cmcall.AnonymousOptionNo), // a transfer keeps showing the number
 		nil,
 		0, // dial_timeout: default
 	)

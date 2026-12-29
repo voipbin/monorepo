@@ -8664,7 +8664,7 @@ type FlowManagerActionOptionCall struct {
 	// Actions Inline actions to execute on the created call.
 	Actions *[]FlowManagerAction `json:"actions,omitempty"`
 
-	// Anonymous Controls anonymous caller ID for outbound PSTN calls. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
+	// Anonymous Controls anonymous caller ID for outbound PSTN calls. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" (default) — hide the caller ID if the incoming call that runs this action asked for privacy (a Privacy header containing "id" or "user"). Otherwise show it. Only affects PSTN destinations (type "tel").
 	//
 	//
 	// Example: auto
@@ -8692,7 +8692,7 @@ type FlowManagerActionOptionCall struct {
 	Source *CommonAddress `json:"source,omitempty"`
 }
 
-// FlowManagerActionOptionCallAnonymous Controls anonymous caller ID for outbound PSTN calls. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
+// FlowManagerActionOptionCallAnonymous Controls anonymous caller ID for outbound PSTN calls. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" (default) — hide the caller ID if the incoming call that runs this action asked for privacy (a Privacy header containing "id" or "user"). Otherwise show it. Only affects PSTN destinations (type "tel").
 //
 // Example: auto
 type FlowManagerActionOptionCallAnonymous string
@@ -8715,7 +8715,7 @@ type FlowManagerActionOptionConferenceJoin struct {
 
 // FlowManagerActionOptionConnect defines model for FlowManagerActionOptionConnect.
 type FlowManagerActionOptionConnect struct {
-	// Anonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
+	// Anonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" (default) — hide the caller ID if the incoming call that runs this action asked for privacy (a Privacy header containing "id" or "user"). Otherwise show it. Only affects PSTN destinations (type "tel").
 	//
 	//
 	// Example: auto
@@ -8786,7 +8786,7 @@ type FlowManagerActionOptionConnect struct {
 	Source *CommonAddress `json:"source,omitempty"`
 }
 
-// FlowManagerActionOptionConnectAnonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type "tel").
+// FlowManagerActionOptionConnectAnonymous Controls anonymous caller ID for the outbound PSTN leg. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" (default) — hide the caller ID if the incoming call that runs this action asked for privacy (a Privacy header containing "id" or "user"). Otherwise show it. Only affects PSTN destinations (type "tel").
 //
 // Example: auto
 type FlowManagerActionOptionConnectAnonymous string
@@ -11361,7 +11361,7 @@ type RouteManagerProviderHealthStatus string
 // created by the underlying call-creation step. Admin polls the referenced
 // call IDs via `GET /calls/{id}` for per-call state.
 type RouteManagerProviderCall struct {
-	// Anonymous The anonymous caller-ID option requested. `auto` (default) resolves the same as `no` today.
+	// Anonymous The anonymous caller-ID option requested. A provider call has no incoming call to inherit from, so `auto` (default) is the same as `no`.
 	//
 	// Example: auto
 	Anonymous *RouteManagerProviderCallAnonymous `json:"anonymous,omitempty"`
@@ -11418,7 +11418,7 @@ type RouteManagerProviderCall struct {
 	TmUpdate *string `json:"tm_update,omitempty"`
 }
 
-// RouteManagerProviderCallAnonymous The anonymous caller-ID option requested. `auto` (default) resolves the same as `no` today.
+// RouteManagerProviderCallAnonymous The anonymous caller-ID option requested. A provider call has no incoming call to inherit from, so `auto` (default) is the same as `no`.
 //
 // Example: auto
 type RouteManagerProviderCallAnonymous string
@@ -13468,7 +13468,7 @@ type PostCallsJSONBody struct {
 	// Actions Inline flow actions used to build an ephemeral flow for this call. Provide either flow_id or actions. Ignored if flow_id is set.
 	Actions *[]FlowManagerAction `json:"actions,omitempty"`
 
-	// Anonymous Controls anonymous caller ID for outbound PSTN calls. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" — inherit from incoming call's Privacy header (default).
+	// Anonymous Controls anonymous caller ID for outbound PSTN calls. "yes" — always send anonymous caller ID (RFC 3323 Privacy header). "no" — never anonymize, always show real caller ID. "auto" (default) — inherit the privacy request of the incoming call that caused the call. A call created by this API has no incoming call, so "auto" is the same as "no".
 	//
 	//
 	// Example: auto
@@ -15058,7 +15058,7 @@ type PostProvidercallsJSONBody struct {
 	// Actions Optional inline actions. Used when no `flow_id` is supplied.
 	Actions *[]FlowManagerAction `json:"actions,omitempty"`
 
-	// Anonymous Controls the anonymous caller-ID flag. Defaults to `auto`.
+	// Anonymous Controls the anonymous caller-ID flag. Defaults to `auto`, which is the same as `no` for a provider call.
 	//
 	// Example: auto
 	Anonymous *PostProvidercallsJSONBodyAnonymous `json:"anonymous,omitempty"`

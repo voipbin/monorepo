@@ -8133,7 +8133,7 @@
                       "auto"
                     ],
                     "example": "auto",
-                    "description": "Controls anonymous caller ID for outbound PSTN calls. \"yes\" — always send anonymous caller ID (RFC 3323 Privacy header). \"no\" — never anonymize, always show real caller ID. \"auto\" — inherit from incoming call's Privacy header (default).\n"
+                    "description": "Controls anonymous caller ID for outbound PSTN calls. \"yes\" — always send anonymous caller ID (RFC 3323 Privacy header). \"no\" — never anonymize, always show real caller ID. \"auto\" (default) — inherit the privacy request of the incoming call that caused the call. A call created by this API has no incoming call, so \"auto\" is the same as \"no\".\n"
                   },
                   "variables": {
                     "type": "object",
@@ -18059,7 +18059,7 @@
                       "no",
                       "auto"
                     ],
-                    "description": "Controls the anonymous caller-ID flag. Defaults to `auto`.",
+                    "description": "Controls the anonymous caller-ID flag. Defaults to `auto`, which is the same as `no` for a provider call.",
                     "example": "auto"
                   }
                 },
@@ -35409,7 +35409,7 @@
               "auto"
             ],
             "example": "auto",
-            "description": "Controls anonymous caller ID for outbound PSTN calls. \"yes\" — always send anonymous caller ID (RFC 3323 Privacy header). \"no\" — never anonymize, always show real caller ID. \"auto\" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type \"tel\").\n"
+            "description": "Controls anonymous caller ID for outbound PSTN calls. \"yes\" — always send anonymous caller ID (RFC 3323 Privacy header). \"no\" — never anonymize, always show real caller ID. \"auto\" (default) — hide the caller ID if the incoming call that runs this action asked for privacy (a Privacy header containing \"id\" or \"user\"). Otherwise show it. Only affects PSTN destinations (type \"tel\").\n"
           }
         }
       },
@@ -35470,7 +35470,7 @@
               "auto"
             ],
             "example": "auto",
-            "description": "Controls anonymous caller ID for the outbound PSTN leg. \"yes\" — always send anonymous caller ID (RFC 3323 Privacy header). \"no\" — never anonymize, always show real caller ID. \"auto\" — inherit from incoming call's Privacy header (default). Only affects PSTN destinations (type \"tel\").\n"
+            "description": "Controls anonymous caller ID for the outbound PSTN leg. \"yes\" — always send anonymous caller ID (RFC 3323 Privacy header). \"no\" — never anonymize, always show real caller ID. \"auto\" (default) — hide the caller ID if the incoming call that runs this action asked for privacy (a Privacy header containing \"id\" or \"user\"). Otherwise show it. Only affects PSTN destinations (type \"tel\").\n"
           },
           "interpret_origin_language": {
             "type": "string",
@@ -38774,7 +38774,7 @@
               "RouteManagerProviderCallAnonymousNo",
               "RouteManagerProviderCallAnonymousAuto"
             ],
-            "description": "The anonymous caller-ID option requested. `auto` (default) resolves the same as `no` today.",
+            "description": "The anonymous caller-ID option requested. A provider call has no incoming call to inherit from, so `auto` (default) is the same as `no`.",
             "example": "auto"
           },
           "call_ids": {

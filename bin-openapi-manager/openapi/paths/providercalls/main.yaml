@@ -86,7 +86,7 @@ post:
                 - "yes"
                 - "no"
                 - "auto"
-              description: "Controls the anonymous caller-ID flag. Defaults to `auto`."
+              description: "Controls the anonymous caller-ID flag. Defaults to `auto`, which is the same as `no` for a provider call."
               example: "auto"
           required:
             - provider_id

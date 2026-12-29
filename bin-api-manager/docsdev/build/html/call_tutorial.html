@@ -829,7 +829,7 @@ When the destination answers the call, it will speak the given text message.</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> — Always hide caller ID. The destination sees “Anonymous”.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> — Always show real caller ID.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> — (Default) Inherit from incoming call’s Privacy header. If there is no incoming call, behaves like <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code>.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code> — (Default) Hide the caller ID if the incoming call that directly caused this call asked for privacy (see <a class="reference internal" href="call_overview.html#call-overview-anonymous"><span class="std std-ref">Anonymous Caller ID</span></a>). An API-initiated call has no incoming call, so it behaves like <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code>.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -891,7 +891,7 @@ When the destination answers the call, it will speak the given text message.</p>
 <li><p>Once <code class="docutils literal notranslate"><span class="pre">+15557778888</span></code> answers, both parties are bridged together.</p></li>
 </ol>
 <p>The same pattern works for incoming calls. If you assign this flow to a VoIPBin number, incoming callers hear the greeting and are connected anonymously to the PSTN destination.</p>
-<p>You can also use <code class="docutils literal notranslate"><span class="pre">&quot;anonymous&quot;:</span> <span class="pre">&quot;auto&quot;</span></code> in the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action. In that case, if the <em>incoming</em> call already had a Privacy header (i.e., the original caller was anonymous), the outbound leg preserves that anonymity. Otherwise, the real caller ID is shown.</p>
+<p>You can also use <code class="docutils literal notranslate"><span class="pre">&quot;anonymous&quot;:</span> <span class="pre">&quot;auto&quot;</span></code> in the <code class="docutils literal notranslate"><span class="pre">connect</span></code> action. In that case, if the <em>incoming</em> call asked for privacy (its <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header contains <code class="docutils literal notranslate"><span class="pre">id</span></code> or <code class="docutils literal notranslate"><span class="pre">user</span></code>), the outbound leg hides the caller ID too. Otherwise, the real caller ID is shown.</p>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
@@ -990,8 +990,8 @@ When the destination answers the call, it will speak the given text message.</p>
 </pre></div>
 </div>
 <ul class="simple">
-<li><p>If the SIP phone includes <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> in the outgoing INVITE, VoIPBin forwards the call as anonymous — the PSTN destination sees “Anonymous” or “Private number”.</p></li>
-<li><p>If the SIP phone does <strong>not</strong> include a Privacy header, VoIPBin uses the real caller ID — the PSTN destination sees the actual source number.</p></li>
+<li><p>If the SIP phone includes <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> (or <code class="docutils literal notranslate"><span class="pre">user</span></code>) in the outgoing INVITE, VoIPBin forwards the call as anonymous — the PSTN destination sees “Anonymous” or “Private number”.</p></li>
+<li><p>If the SIP phone includes no <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header, or a value such as <code class="docutils literal notranslate"><span class="pre">none</span></code>, VoIPBin uses the real caller ID — the PSTN destination sees the actual source number. Changing only the <code class="docutils literal notranslate"><span class="pre">From</span></code> header to anonymous does not hide the caller ID.</p></li>
 </ul>
 <p><strong>Setting up anonymous calls on your SIP phone:</strong></p>
 <p>Most SIP phones and softphones have a “Hide Caller ID”, “Anonymous Call”, or “CLIR” (Calling Line Identification Restriction) setting. Enable this to send the <code class="docutils literal notranslate"><span class="pre">Privacy:</span> <span class="pre">id</span></code> header automatically. The exact steps vary by phone manufacturer:</p>

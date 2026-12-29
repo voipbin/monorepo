@@ -1101,6 +1101,8 @@ func Test_CreateCallOutgoing_TypeTel(t *testing.T) {
 			}, nil)
 
 			mockReq.EXPECT().FlowV1ActiveflowCreate(ctx, tt.activeflowID, tt.customerID, tt.flowID, fmactiveflow.ReferenceTypeCall, tt.id, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any()).Return(tt.responseActiveflow, nil)
+			// the anonymous option "auto" reads the master call
+			mockDB.EXPECT().CallGet(ctx, tt.masterCallID).Return(&call.Call{}, nil)
 			// getDialURI
 			mockReq.EXPECT().RouteV1DialrouteList(ctx, gomock.Any(), gomock.Any()).Return(tt.responseRoutes, nil)
 

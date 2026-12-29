@@ -765,9 +765,8 @@ so carriers can route and bill correctly while the called party sees
 <td><p>Never anonymize. The source number is sent as-is.</p></td>
 </tr>
 <tr class="row-even"><td><p><code class="docutils literal notranslate"><span class="pre">auto</span></code></p></td>
-<td><p>Default behavior. Today this resolves the same as <code class="docutils literal notranslate"><span class="pre">no</span></code>; in the
-future it will inherit from the incoming channel’s SIP Privacy header
-when the outbound call is a relay of an inbound leg.</p></td>
+<td><p>Default. A provider call has no incoming call to inherit a privacy
+request from, so this is the same as <code class="docutils literal notranslate"><span class="pre">no</span></code>.</p></td>
 </tr>
 <tr class="row-odd"><td><p><code class="docutils literal notranslate"><span class="pre">&quot;&quot;</span></code></p></td>
 <td><p>Empty string. Equivalent to <code class="docutils literal notranslate"><span class="pre">auto</span></code>.</p></td>
