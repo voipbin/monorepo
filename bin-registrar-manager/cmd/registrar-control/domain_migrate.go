@@ -560,8 +560,9 @@ func reprovisionExtension(
 		return nil, errors.Wrap(errUpdate, "could not update the sip auth realm")
 	}
 
-	// 4. purge stale ps_contacts of the OLD endpoint (row delete). Done before the extension update so an
-	//    interrupted run still purges on the re-run.
+	// 4. purge stale ps_contacts of the OLD endpoint (row delete). Done
+	//    before the extension update so an interrupted run still purges on
+	//    the re-run.
 	if oldEndpoint != "" && oldEndpoint != newEndpoint {
 		if errPurge := dbAst.AstContactDeleteByEndpoint(ctx, oldEndpoint); errPurge != nil {
 			return nil, errors.Wrapf(errPurge, "could not purge the stale contacts. endpoint: %s", oldEndpoint)
