@@ -89,6 +89,12 @@ A push ring session owns the ring window of an incoming extension call that the 
 
 The call created from a join ticket records the session id in its metadata under `push_ring_session_id`. The value is the `cancel_key` of the push notification, so the app finds its own call in `GET /v1.0/service_agents/calls` by an exact match; a call without the key is not a push ticket join call. The key is an identifier only and is set only when the call is created.
 
+### Group ring (cache only)
+
+A group ring rings the mobile app of one agent by push for one groupcall with an `agent` or `extension` destination (queue, call to an agent, transfer, add participant, API). It lives in Redis (`call:groupring:*`) with the states open, claimed (an app answer is being turned into a call) and closed, each change one Lua script. While it is not closed, the groupcall does not end or advance, even with no leg; a group ring never hangs up a master call or a confbridge. An agent has at most one open ring. The call the app answers is a normal leg of the groupcall (direction outgoing, metadata `push_ring_session_id` = ring id) which wins the groupcall before its channel is answered. The ring ends at the window end (up to 60 s), when every push fails, when the groupcall is answered or hung up, when the master call hangs up, or when a SIP contact is busy or declines and no other is left. Sessions of a single extension `connect` keep their own logic above; the groupcall layer skips them.
+
+See [the design](../../docs/plans/2026-12-29-groupcall-push-ring-design.md).
+
 ### Connect wait (cache only)
 
 A create calls request with `connect=true` and a master call records, after every destination was tried, what the master call waits for: the direct calls and top level groupcalls of the temporary flow of the connect (`call:connect:<flow id>`). Whenever a leg or groupcall ends, and when every push of a session fails, `pkg/connecthandler` judges the record. The master call is released only when every recorded leg has ended, nothing was answered, no push ring window can still be answered, the caller is still waiting for this connect, nobody else is in the confbridge and no attended transfer is ringing into it. A failed lookup releases nothing, so the dial timeout of the join channel (60 seconds) stays the upper limit.

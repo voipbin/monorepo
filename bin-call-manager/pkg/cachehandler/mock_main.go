@@ -358,6 +358,125 @@ func (mr *MockCacheHandlerMockRecorder) ExternalMediaSet(ctx, data any) *gomock.
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ExternalMediaSet", reflect.TypeOf((*MockCacheHandler)(nil).ExternalMediaSet), ctx, data)
 }
 
+// GroupRingAgentBusy mocks base method.
+func (m *MockCacheHandler) GroupRingAgentBusy(ctx context.Context, agentID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingAgentBusy", ctx, agentID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingAgentBusy indicates an expected call of GroupRingAgentBusy.
+func (mr *MockCacheHandlerMockRecorder) GroupRingAgentBusy(ctx, agentID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingAgentBusy", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingAgentBusy), ctx, agentID)
+}
+
+// GroupRingClaim mocks base method.
+func (m *MockCacheHandler) GroupRingClaim(ctx context.Context, ticketHash string, callID uuid.UUID, now time.Time) (*pushring.GroupRing, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingClaim", ctx, ticketHash, callID, now)
+	ret0, _ := ret[0].(*pushring.GroupRing)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingClaim indicates an expected call of GroupRingClaim.
+func (mr *MockCacheHandlerMockRecorder) GroupRingClaim(ctx, ticketHash, callID, now any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingClaim", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingClaim), ctx, ticketHash, callID, now)
+}
+
+// GroupRingClose mocks base method.
+func (m *MockCacheHandler) GroupRingClose(ctx context.Context, id uuid.UUID, claimed bool) (*pushring.GroupRing, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingClose", ctx, id, claimed)
+	ret0, _ := ret[0].(*pushring.GroupRing)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingClose indicates an expected call of GroupRingClose.
+func (mr *MockCacheHandlerMockRecorder) GroupRingClose(ctx, id, claimed any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingClose", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingClose), ctx, id, claimed)
+}
+
+// GroupRingCreate mocks base method.
+func (m *MockCacheHandler) GroupRingCreate(ctx context.Context, r *pushring.GroupRing) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingCreate", ctx, r)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingCreate indicates an expected call of GroupRingCreate.
+func (mr *MockCacheHandlerMockRecorder) GroupRingCreate(ctx, r any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingCreate", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingCreate), ctx, r)
+}
+
+// GroupRingGet mocks base method.
+func (m *MockCacheHandler) GroupRingGet(ctx context.Context, id uuid.UUID) (*pushring.GroupRing, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingGet", ctx, id)
+	ret0, _ := ret[0].(*pushring.GroupRing)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingGet indicates an expected call of GroupRingGet.
+func (mr *MockCacheHandlerMockRecorder) GroupRingGet(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingGet", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingGet), ctx, id)
+}
+
+// GroupRingGetByGroupcallID mocks base method.
+func (m *MockCacheHandler) GroupRingGetByGroupcallID(ctx context.Context, groupcallID uuid.UUID) (*pushring.GroupRing, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingGetByGroupcallID", ctx, groupcallID)
+	ret0, _ := ret[0].(*pushring.GroupRing)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingGetByGroupcallID indicates an expected call of GroupRingGetByGroupcallID.
+func (mr *MockCacheHandlerMockRecorder) GroupRingGetByGroupcallID(ctx, groupcallID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingGetByGroupcallID", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingGetByGroupcallID), ctx, groupcallID)
+}
+
+// GroupRingIDsByMasterCallID mocks base method.
+func (m *MockCacheHandler) GroupRingIDsByMasterCallID(ctx context.Context, callID uuid.UUID) ([]uuid.UUID, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingIDsByMasterCallID", ctx, callID)
+	ret0, _ := ret[0].([]uuid.UUID)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// GroupRingIDsByMasterCallID indicates an expected call of GroupRingIDsByMasterCallID.
+func (mr *MockCacheHandlerMockRecorder) GroupRingIDsByMasterCallID(ctx, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingIDsByMasterCallID", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingIDsByMasterCallID), ctx, callID)
+}
+
+// GroupRingMarkRefused mocks base method.
+func (m *MockCacheHandler) GroupRingMarkRefused(ctx context.Context, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "GroupRingMarkRefused", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// GroupRingMarkRefused indicates an expected call of GroupRingMarkRefused.
+func (mr *MockCacheHandlerMockRecorder) GroupRingMarkRefused(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "GroupRingMarkRefused", reflect.TypeOf((*MockCacheHandler)(nil).GroupRingMarkRefused), ctx, id)
+}
+
 // GroupcallGet mocks base method.
 func (m *MockCacheHandler) GroupcallGet(ctx context.Context, id uuid.UUID) (*groupcall.Groupcall, error) {
 	m.ctrl.T.Helper()

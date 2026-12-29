@@ -7,8 +7,9 @@ post:
 
     The call must be one the calling agent owns, be in progress and be a two-party call. The participant must be an
     extension of the calling agent's customer. Any other address type, or an extension that does not exist, is
-    deleted or belongs to another customer, is rejected with 400. A call that already has three parties, a call that
-    is not in a conference, an extension that has no registered phone, and a request made while another participant
+    deleted or belongs to another customer, is rejected with 400. When the agent of the extension has a push device, the
+    app rings too, also when no phone is registered; a ring declined in the app ends after up to 60 seconds. A call that already has three parties, a call that
+    is not in a conference, an extension that has no registered phone and no push device, and a request made while another participant
     is being added to the same call are rejected with 409. After a participant was added or declined, a new request
     can be refused for up to 90 seconds.
 

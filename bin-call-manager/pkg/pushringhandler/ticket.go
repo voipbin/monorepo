@@ -29,7 +29,7 @@ func (h *pushRingHandler) TicketClaim(ctx context.Context, ticket string) (*push
 		return res, nil
 
 	case pushring.ErrTicketNotFound:
-		return nil, nil
+		return h.groupTicketClaim(ctx, ticket)
 
 	case pushring.ErrTicketRefused:
 		return nil, err

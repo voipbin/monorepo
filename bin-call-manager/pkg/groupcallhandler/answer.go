@@ -28,6 +28,7 @@ func (h *groupcallHandler) AnswerCall(ctx context.Context, id uuid.UUID, answerC
 		log.Errorf("Could not update the answer call id. err: %v", err)
 		return errors.Wrap(err, "Could not update the answer call id.")
 	}
+	h.ringEnd(ctx, id)
 
 	_, err = h.answerCommon(ctx, gc)
 	if err != nil {
@@ -91,6 +92,8 @@ func (h *groupcallHandler) AnswerGroupcall(ctx context.Context, id uuid.UUID, an
 		log.Errorf("Could not update the answer groupcall id. err: %v", err)
 		return nil, errors.Wrap(err, "Could not update the answer groupcall id.")
 	}
+
+	h.ringEnd(ctx, id)
 
 	// a master which hangs up nothing on answer never sends its hangup others request by itself, while the
 	// chained groupcall waits for it before it hangs up its own remaining calls.

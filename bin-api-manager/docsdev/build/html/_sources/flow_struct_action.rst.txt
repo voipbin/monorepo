@@ -664,6 +664,8 @@ When no destination can answer anymore (all of them are busy, declined the call,
 
 A connect to a single extension whose app is being woken up by a push notification is an exception: the app keeps its ring window (up to 60 seconds) even if every registered SIP device declined, and when the window ends without an answer the call of the caller is hung up. If every push notification failed, the wait does not last for the window.
 
+Other destinations of type ``agent`` or ``extension``, including a connect with several of them, ring the app by push as part of their groupcall (see :ref:`Ringing the app by push <call-groupcall-push>`).
+
 Parameters
 ++++++++++
 .. code::

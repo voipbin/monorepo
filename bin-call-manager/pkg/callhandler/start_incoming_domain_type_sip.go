@@ -95,6 +95,9 @@ func (h *callHandler) startIncomingDomainTypeSIPDirect(ctx context.Context, cn *
 			_, _ = h.channelHandler.HangingUp(ctx, cn.ID, ari.ChannelCauseNoRouteDestination)
 			return nil
 		}
+		if claim != nil && claim.Group != nil {
+			return h.startIncomingGroupRing(ctx, cn, claim)
+		}
 		if claim != nil {
 			return h.startIncomingDomainTypeSIPDirectPushTicket(ctx, cn, claim, source)
 		}

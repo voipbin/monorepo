@@ -15,6 +15,7 @@ import (
 
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/models/groupcall"
+	"monorepo/bin-call-manager/models/pushring"
 )
 
 // Start the groupcall process
@@ -298,11 +299,24 @@ func (h *groupcallHandler) startWithDestination(
 		log.Debugf("The no id has given. Generate a new id. id: %s", id)
 	}
 
+	// whether the destination can be rung by push is looked up together with the dial addresses.
+	candCh := make(chan *pushring.GroupCandidate, 1)
+	if h.pushRingHandler != nil {
+		go func() { candCh <- h.ringPrepare(ctx, customerID, flowID, destination, masterGroupcallID) }()
+	} else {
+		candCh <- nil
+	}
+
 	// get dial addresses and ring method
-	dialAddresses, dialRingMethod, err := h.getDialAddressesAndRingMethod(ctx, customerID, destination)
-	if err != nil {
-		log.Errorf("Could not get dial addresses. err: %v", err)
-		return nil, errors.Wrap(err, "could not get dial addresses")
+	dialAddresses, dialRingMethod, errDial := h.getDialAddressesAndRingMethod(ctx, customerID, destination)
+	cand := <-candCh
+	if errDial != nil {
+		// an extension without a registered contact can still be rung by push.
+		if cand == nil || !isExtensionNotRegistered(errDial) {
+			log.Errorf("Could not get dial addresses. err: %v", errDial)
+			return nil, errors.Wrap(errDial, "could not get dial addresses")
+		}
+		dialAddresses = nil
 	}
 
 	mapGroupcalls := map[uuid.UUID]*commonaddress.Address{}
@@ -332,16 +346,24 @@ func (h *groupcallHandler) startWithDestination(
 		return nil, errors.Wrap(err, "Could not create groupcall.")
 	}
 
-	if len(mapCalls) == 0 && len(mapGroupcalls) == 0 {
+	// the ring is registered before any child exists, so the children do not ring the same devices again.
+	ringing := cand != nil && h.ringStart(ctx, res, destination, cand, variables)
+
+	if len(mapCalls) == 0 && len(mapGroupcalls) == 0 && !ringing {
 		// nothing to dial, so no event will ever end this groupcall. end it now.
 		log.Infof("The destination has nothing to dial. Hangup the groupcall. groupcall_id: %s", res.ID)
-		return h.Hangup(ctx, res.ID)
+		tmp, errHangup := h.Hangup(ctx, res.ID)
+		if errDial != nil && masterGroupcallID == uuid.Nil {
+			// the caller gets the error it got without push. A chained groupcall has told its master by hanging up.
+			return nil, errors.Wrap(errDial, "could not get dial addresses")
+		}
+		return tmp, errHangup
 	}
 
 	// create chained groupcall
 	for chainedGroupcallID, dest := range mapGroupcalls {
 		go func(targetGroupcallID uuid.UUID, targetDestination *commonaddress.Address) {
-			log = log.WithFields(logrus.Fields{
+			log := log.WithFields(logrus.Fields{
 				"chained_groupcall_id":          targetGroupcallID,
 				"chained_groupcall_destination": targetDestination,
 			})
@@ -365,7 +387,7 @@ func (h *groupcallHandler) startWithDestination(
 	for chainedCallID, destination := range mapCalls {
 
 		go func(targetCallID uuid.UUID, targetDestination *commonaddress.Address) {
-			log = log.WithFields(logrus.Fields{
+			log := log.WithFields(logrus.Fields{
 				"chained_call_id":          targetCallID,
 				"chained_call_destination": targetDestination,
 			})
