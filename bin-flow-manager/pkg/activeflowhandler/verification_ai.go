@@ -201,16 +201,22 @@ func (h *activeflowHandler) VerificationAIStart(ctx context.Context, customerID 
 	case s.Phase == verification.AIPhaseCode:
 		// the caller did not get the code, the number can not receive an sms or a typed number was wrong: another
 		// number is typed. The waiting code stays usable.
-		// While keys are being typed the step is not changed: it would drop them.
-		now := smsCodeNow().UTC()
-		typing := s.LastKeyAt > 0 && now.Sub(time.UnixMilli(s.LastKeyAt)) < verification.AIDigitIdle
-		if !typing && now.Sub(time.UnixMilli(s.IssuedAt)) >= verification.Cooldown {
+		if verificationAIMayAskContact(s, smsCodeNow().UTC()) {
 			return h.verificationAIAskContact(ctx, ref, method, "", s)
 		}
 		return &verification.AIResult{Status: verification.AIStatusCodeRequired, Method: method, Target: s.Target}, nil
 	}
 
 	return &verification.AIResult{Status: verification.AIStatusContactRequired, Method: method}, nil
+}
+
+// verificationAIMayAskContact tells whether a request of the AI may change a waiting code to the wait for another
+// number: the cooldown of the send is over and no keys are being typed, which the change would drop.
+func verificationAIMayAskContact(s *verification.AISession, now time.Time) bool {
+	if s.LastKeyAt > 0 && now.Sub(time.UnixMilli(s.LastKeyAt)) < verification.AIDigitIdle {
+		return false
+	}
+	return now.Sub(time.UnixMilli(s.IssuedAt)) >= verification.Cooldown
 }
 
 // verificationAIPending returns the method of the code that is waiting in the session, or an empty string.
