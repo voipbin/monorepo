@@ -28,6 +28,10 @@ const (
 
 	keyExitSet    = "queue:queuecall:exit" // ended queuecalls whose caller has not left the queue yet
 	keyReleaseSet = "queue:agent:release"  // agent reservations whose release failed
+
+	// values of keyAssign: why the assignment lock is held.
+	assignLockDial    = "dial"    // a dial is being made. its CAS judges what happens meanwhile.
+	assignLockRelease = "release" // a reservation is being released. nothing judges afterwards.
 )
 
 func keyAttempt(id uuid.UUID) string { return fmt.Sprintf("queue:queuecall:attempt:%s", id) }
@@ -161,7 +165,7 @@ func (h *queuecallHandler) retryRelease(ctx context.Context, member string) {
 	agentID, queuecallID := uuid.FromStringOrNil(agent), uuid.FromStringOrNil(qc)
 
 	// no dial can start during the release. it could reserve the same agent again.
-	if !h.storeSetNX(ctx, keyAssign(queuecallID), "1", assignLockTTL) {
+	if !h.storeSetNX(ctx, keyAssign(queuecallID), assignLockRelease, assignLockTTL) {
 		return
 	}
 	defer h.storeDelete(ctx, keyAssign(queuecallID))

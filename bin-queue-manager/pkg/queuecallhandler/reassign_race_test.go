@@ -89,7 +89,7 @@ func Test_reassign_releaseRetryKeepsAReservationInUse(t *testing.T) {
 			agentID := w.get().ServiceAgentID
 			w.h.storeSetAdd(ctx, keyReleaseSet, agentID.String()+":"+wid(widQC).String())
 			if tt.locked {
-				w.h.storeSet(ctx, keyAssign(wid(widQC)), "1", assignLockTTL)
+				w.h.storeSet(ctx, keyAssign(wid(widQC)), assignLockDial, assignLockTTL)
 			}
 
 			w.h.retryReleases(ctx)
@@ -177,6 +177,22 @@ func Test_reassign_justAssignedAgentIsNotHungUp(t *testing.T) {
 	w.join(ctx, wid(3001))
 
 	if len(w.hungup) != 0 {
+		t.Errorf("Wrong match. hungup: %v", w.hungup)
+	}
+}
+
+// an agent of an earlier ring joins while a reservation is being released. no dial judges it later.
+func Test_reassign_lateAgentIsHungUpDuringARelease(t *testing.T) {
+	ctx := context.Background()
+	w := newWorld(t, 1)
+	_ = w.h.attemptSet(ctx, wid(widQC), &attempt{AgentID: w.agents[0].ID, FlowID: wid(900), StartedAt: time.Now().Add(-deadAttemptAfter - time.Second)})
+	w.onRelease = func() {
+		w.join(ctx, wid(3001))
+	}
+
+	w.h.releaseDeadAttempt(ctx, w.get())
+
+	if len(w.hungup) != 1 || w.hungup[0] != wid(3001) {
 		t.Errorf("Wrong match. hungup: %v", w.hungup)
 	}
 }

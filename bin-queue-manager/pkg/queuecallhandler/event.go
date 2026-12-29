@@ -60,7 +60,7 @@ func (h *queuecallHandler) EventCallConfbridgeJoined(ctx context.Context, callID
 		case queuecall.StatusWaiting:
 			// an agent of an earlier ring answered late. a dial in progress is judged after its entry CAS.
 			// the lock is read first, then the queuecall again: an assignment may have just finished.
-			if h.storeGet(ctx, keyAssign(qc.ID)) == "" && h.isStillWaiting(ctx, qc.ID) {
+			if h.storeGet(ctx, keyAssign(qc.ID)) != assignLockDial && h.isStillWaiting(ctx, qc.ID) {
 				log.Infof("Hanging up a call which is not the assigned agent. queuecall_id: %s", qc.ID)
 				if _, err := h.reqHandler.CallV1CallHangup(ctx, callID); err != nil {
 					log.Errorf("Could not hang up the call. err: %v", err)

@@ -33,7 +33,7 @@ func (h *queuecallHandler) Execute(ctx context.Context, id uuid.UUID, agentID uu
 	)
 
 	// one dial per queuecall at a time.
-	if !h.storeSetNX(ctx, keyAssign(id), "1", assignLockTTL) {
+	if !h.storeSetNX(ctx, keyAssign(id), assignLockDial, assignLockTTL) {
 		return nil, errAssignInProgress
 	}
 	locked := true

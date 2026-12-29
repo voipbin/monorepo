@@ -162,7 +162,7 @@ func (h *queuecallHandler) releaseDeadAttempt(ctx context.Context, qc *queuecall
 	}
 
 	// no dial can start while the dead one is cleaned up. it could reserve the same agent again.
-	if !h.storeSetNX(ctx, keyAssign(qc.ID), "1", assignLockTTL) {
+	if !h.storeSetNX(ctx, keyAssign(qc.ID), assignLockRelease, assignLockTTL) {
 		return
 	}
 	defer h.storeDelete(ctx, keyAssign(qc.ID))

@@ -607,7 +607,7 @@ func Test_reassign_deadAttemptIsReleased(t *testing.T) {
 				t.Fatalf("Wrong match. err: %v", err)
 			}
 			if tt.locked {
-				w.h.storeSet(ctx, keyAssign(wid(widQC)), "1", assignLockTTL)
+				w.h.storeSet(ctx, keyAssign(wid(widQC)), assignLockDial, assignLockTTL)
 			}
 
 			w.h.HealthCheck(ctx, wid(widQC), 0)
@@ -659,7 +659,7 @@ func Test_reassign_reservedAgentIsSkipped(t *testing.T) {
 func Test_reassign_oneDialPerQueuecall(t *testing.T) {
 	ctx := context.Background()
 	w := newWorld(t, 1)
-	w.h.storeSet(ctx, keyAssign(wid(widQC)), "1", assignLockTTL)
+	w.h.storeSet(ctx, keyAssign(wid(widQC)), assignLockDial, assignLockTTL)
 
 	if w.h.assign(ctx, wid(widQC)) || len(w.dialed) != 0 {
 		t.Errorf("an assignment is in progress. dialed: %v", w.dialed)
