@@ -150,7 +150,7 @@ While old and new flow-manager instances run together (a deploy or a rollback), 
 
 ### Known limitations
 
-- A `#` pressed while an input of the call is handled may need to be pressed again.
+- Keys pressed while an input of the call is handled may have to be typed again: the handling can drop them, and a `#` alone then counts as a number that cannot be used.
 - A code typed with a wrong length while the session asks for a number counts as a number that cannot be used.
 - When the AI calls the tool again after the cooldown and nothing has been typed for 30 seconds, the step changes to the number, and a waiting code then needs `#`.
 - A session that asks for a number after an expired or locked code keeps its remaining life, which can be short.

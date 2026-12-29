@@ -142,6 +142,17 @@ func Test_VerificationAI_oneInputAtATime(t *testing.T) {
 	})
 }
 
+// A dead instance blocks a call for some seconds only, and a handling is kept longer than the 10 second request
+// of the caller.
+func Test_aiWaitTTL(t *testing.T) {
+	if aiWaitSettleTTL > 5*time.Second {
+		t.Errorf("settle ttl: %s", aiWaitSettleTTL)
+	}
+	if aiWaitHandleTTL <= 10*time.Second || aiWaitHandleTTL > 15*time.Second {
+		t.Errorf("handle ttl: %s", aiWaitHandleTTL)
+	}
+}
+
 // A write that keeps the life of the session does not extend it and does not bring back an expired one.
 func Test_VerificationAISessionSet_keepTTL(t *testing.T) {
 	ctx := context.Background()

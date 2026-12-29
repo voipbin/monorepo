@@ -8,10 +8,13 @@ import (
 	"time"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 	"go.uber.org/mock/gomock"
 
 	cmcall "monorepo/bin-call-manager/models/call"
 	commonaddress "monorepo/bin-common-handler/models/address"
+	cerrors "monorepo/bin-common-handler/models/errors"
+	commonoutline "monorepo/bin-common-handler/models/outline"
 	mmmessage "monorepo/bin-message-manager/models/message"
 
 	"monorepo/bin-flow-manager/models/verification"
@@ -70,7 +73,7 @@ func Test_VerificationAIDigit_oneWaitPerCall(t *testing.T) {
 	}
 
 	wg := sync.WaitGroup{}
-	for range 24 { // 8 per second for 3 seconds
+	for range 24 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
@@ -193,6 +196,101 @@ func Test_VerificationAIDigit_sendResets(t *testing.T) {
 	}
 	if ttl := e.mr.TTL(key); ttl != full {
 		t.Errorf("ttl: %s, expected: %s", ttl, full)
+	}
+}
+
+// Every typed number that the sender refuses counts, and a webchat message does not count and renews the session.
+func Test_verificationAISend_count(t *testing.T) {
+	refused := cerrors.PermissionDenied(commonoutline.ServiceNameMessageManager, "DESTINATION_NOT_WHITELISTED", "x")
+
+	tests := []struct {
+		name          string
+		referenceType verification.ReferenceType
+		keyInput      bool
+		destination   string
+		sendErr       error
+		reason        verification.IssueReason
+
+		expectCount int
+		expectRenew bool
+	}{
+		{"typed number that is not allowed", verification.ReferenceTypeCall, true, aiCallerPhone, refused, verification.ReasonDestNotAllowed, 1, false},
+		{"webchat number that can not be used", verification.ReferenceTypeConversation, false, "+12", nil, verification.ReasonInvalidNumber, 0, true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			ctx := context.Background()
+			e := newAIEnv(t)
+			id := uuid.Must(uuid.NewV4())
+			if tt.sendErr != nil {
+				e.req.EXPECT().MessageV1MessageSendRedacted(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, tt.sendErr)
+			}
+			waiting := &verification.AISession{Method: verification.MethodSMS, Phase: verification.AIPhaseContact}
+			if err := e.h.db.VerificationAISessionSet(ctx, tt.referenceType, id, waiting); err != nil {
+				t.Fatalf("set: %v", err)
+			}
+			key := "verify:ai:" + string(tt.referenceType) + ":" + id.String()
+			full := e.mr.TTL(key)
+			e.mr.FastForward(time.Minute)
+
+			ref := &verificationAIReference{referenceType: tt.referenceType, referenceID: id, customerID: aiCustomer, limitID: aiCustomer, keyInput: tt.keyInput}
+			res, err := e.h.verificationAISend(ctx, logrus.NewEntry(logrus.New()), ref, verification.MethodSMS, tt.destination, waiting)
+			if err != nil || res.Status != verification.AIStatusContactRequired || res.Reason != string(tt.reason) {
+				t.Fatalf("send: %+v, %v", res, err)
+			}
+			s, err := e.h.db.VerificationAISessionGet(ctx, tt.referenceType, id)
+			if err != nil || s.InvalidCount != tt.expectCount {
+				t.Errorf("session: %+v, %v", s, err)
+			}
+			if renewed := e.mr.TTL(key) == full; renewed != tt.expectRenew {
+				t.Errorf("renewed: %v, ttl: %s", renewed, e.mr.TTL(key))
+			}
+		})
+	}
+}
+
+// A typed code, right or wrong too often, does not extend the session.
+func Test_VerificationAIDigit_codeKeepsTTL(t *testing.T) {
+	tests := []struct {
+		name   string
+		right  bool
+		times  int
+		expect verification.AIStatus
+	}{
+		{"right code", true, 1, verification.AIStatusVerified},
+		{"wrong code until locked", false, 3, verification.AIStatusFailed},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newAIEnv(t)
+			callID := uuid.Must(uuid.NewV4())
+			e.telCall(callID)
+			e.expectSMS(1)
+			e.start(t, callID, verification.AIStatusCodeRequired)
+			key := "verify:ai:call:" + callID.String()
+			full := e.mr.TTL(key)
+			e.mr.FastForward(time.Minute)
+
+			code := e.lastCode(t)
+			if !tt.right {
+				code = "000000"
+				if e.lastCode(t) == code {
+					code = "111111"
+				}
+			}
+			var res *verification.AIResult
+			for range tt.times {
+				res = e.typeKeys(t, callID, code)
+			}
+			if res.Status != tt.expect {
+				t.Fatalf("result: %+v", res)
+			}
+			if ttl := e.mr.TTL(key); ttl != full-time.Minute {
+				t.Errorf("ttl: %s, expected: %s", ttl, full-time.Minute)
+			}
+		})
 	}
 }
 
