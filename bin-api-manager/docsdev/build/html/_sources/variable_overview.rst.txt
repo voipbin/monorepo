@@ -141,7 +141,7 @@ The ``variables`` field is currently accepted on:
 
 .. note:: **Keys beginning with** ``verify.``
 
-   Keys beginning with ``verify.`` (compared after trimming spaces and ignoring case) are written by the platform only. A ``variable_set`` action on such a key is skipped and the flow goes on, a key that is given when a call or an activeflow is created is dropped, and the AI ``set_variables`` tool returns a failed tool result and sets none of the given variables. Reading them with ``${...}`` is allowed. See :ref:`Variables <variable-variable>`.
+   Keys beginning with ``verify.`` (compared after trimming spaces and ignoring case) belong to the platform. A ``variable_set`` action on such a key is skipped and the flow goes on, a key that is given when a call or an activeflow is created is dropped, and the AI ``set_variables`` tool returns a failed tool result and sets none of the given variables. Reading them with ``${...}`` is allowed. See :ref:`Variables <variable-variable>`.
 
 Integration with Applications
 =============================

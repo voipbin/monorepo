@@ -47,6 +47,6 @@ Not changed: `toolhandler.FilterToolsForConversation` (no caller), the builder's
 
 ## 6. Public documents
 
-Remove "not included in `all`" from the RST pages and the OpenAPI description, say that the codes sent through the tool are billed where `all` is described, and add the reserved `verify.` prefix to the variable overview. For that prefix only the enforced behaviour is stated: a key given at creation is dropped, `variable_set` skips it and `set_variables` fails.
+Remove "not included in `all`" from the RST pages and the OpenAPI description, say that the codes sent through the tool are billed where `all` is described, and add the reserved `verify.` prefix to the variable overview. For that prefix the note states: a key given at creation is dropped, `variable_set` skips it and `set_variables` fails.
 
 The generated files are built again: the models of `bin-openapi-manager`, the server and specification of `bin-api-manager`, and the HTML of `docsdev`.
