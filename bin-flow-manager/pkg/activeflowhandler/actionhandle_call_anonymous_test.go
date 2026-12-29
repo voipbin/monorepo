@@ -60,11 +60,11 @@ func Test_actionHandleCall_anonymous(t *testing.T) {
 		expectErr          bool
 	}{
 		{name: "privacy call, default option", destinations: []commonaddress.Address{tel}, lookup: true, call: privacyCall,
-			expectAnonymous: "yes", expectDestinations: []commonaddress.Address{tel}},
+			expectAnonymous: "yes_tel", expectDestinations: []commonaddress.Address{tel}},
 		{name: "privacy call, auto, agent destination", anonymous: "auto", destinations: []commonaddress.Address{agent, extension}, lookup: true, call: privacyCall,
-			expectAnonymous: "yes", expectDestinations: []commonaddress.Address{agent, extension}},
+			expectAnonymous: "yes_tel", expectDestinations: []commonaddress.Address{agent, extension}},
 		{name: "unknown value is auto", anonymous: "bogus", destinations: []commonaddress.Address{tel}, lookup: true, call: privacyCall,
-			expectAnonymous: "yes", expectDestinations: []commonaddress.Address{tel}},
+			expectAnonymous: "yes_tel", expectDestinations: []commonaddress.Address{tel}},
 		{name: "plain call", destinations: []commonaddress.Address{tel}, lookup: true, call: plainCall,
 			expectAnonymous: "no", expectDestinations: []commonaddress.Address{tel}},
 		{name: "outgoing call is not inherited", destinations: []commonaddress.Address{tel}, lookup: true, call: outgoingCall,

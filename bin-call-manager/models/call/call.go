@@ -142,12 +142,18 @@ func (h *Call) IsCallerIDPrivacyRequested() bool {
 
 // AnonymousOption defines the tri-state anonymous caller ID option.
 // "yes" = always anonymous, "no" = never anonymous, "auto" = inherit from incoming Privacy header.
+// "yes_tel" is internal, see AnonymousOptionYesTel.
 type AnonymousOption string
 
 const (
 	AnonymousOptionYes  AnonymousOption = "yes"
 	AnonymousOptionNo   AnonymousOption = "no"
 	AnonymousOptionAuto AnonymousOption = "auto"
+
+	// AnonymousOptionYesTel hides the caller ID on tel destinations only. bin-flow-manager passes it
+	// for a privacy request it inherits for a whole destination list; it is not part of the public
+	// API. Unlike "yes" it leaves the incoming call notification of the agent app unchanged.
+	AnonymousOptionYesTel AnonymousOption = "yes_tel"
 )
 
 // Direction type

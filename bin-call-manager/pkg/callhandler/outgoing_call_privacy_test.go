@@ -174,6 +174,7 @@ func Test_CreateCallOutgoing_inheritsIncomingPrivacy(t *testing.T) {
 		{"unknown value is auto", "bogus", uuid.Nil, privacyRequestedMaster(), "true", anonymousVariables},
 		{"groupcall leg inherits", "auto", privacyTestGroupID, privacyRequestedMaster(), "true", anonymousVariables},
 		{"yes", "yes", uuid.Nil, &call.Call{}, "true", anonymousVariables},
+		{"yes_tel hides without a request on the master", "yes_tel", uuid.Nil, &call.Call{Direction: call.DirectionIncoming}, "true", anonymousVariables},
 		{"no never hides", "no", uuid.Nil, privacyRequestedMaster(), "false", visibleVariables},
 		{"incoming call without request", "auto", uuid.Nil, &call.Call{Direction: call.DirectionIncoming}, "false", visibleVariables},
 		{"outgoing master", "auto", uuid.Nil, outgoingMaster, "false", visibleVariables},

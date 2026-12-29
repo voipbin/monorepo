@@ -26,7 +26,9 @@ caller ID on the outgoing PSTN call.
 - R6. API calls, campaigns, provider calls and the AI `create_call` tool are independent calls and
   do not change. SIP trunk calls and the AI `connect_call` tool go through `connect` and inherit.
 
-`yes`, `no`, and the caller ID shown to extension and SIP destinations do not change.
+`yes`, `no`, and the caller ID shown to extension and SIP destinations do not change. Inheriting
+hides the number on `tel` legs only: the incoming call notification of the agent app keeps showing
+the source.
 
 ## 3. Design
 
@@ -62,25 +64,48 @@ all of these hold:
 - the option resolves to `auto`: any value other than `yes` and `no`, including the empty default,
 - the destinations contain `tel` or `agent`.
 
-It then reads the reference call once and passes `yes` or `no`. `yes` acts only on `tel` legs. If
+It then reads the reference call once and passes `yes_tel` (3.4) or `no`. If
 the read fails (not "not found"), the `tel` and `agent` destinations are dropped (the extension
 legs of an agent included) and the directly listed extension and SIP destinations are still called.
 If none remain, the action fails as when every destination fails today.
 
 A chained call action passes the option unchanged and relies on 3.2.
 
-### 3.4 queue and transfer
+### 3.4 The internal value `yes_tel`
+
+The call action decides for all destinations at once, and an agent destination is expanded inside
+`bin-call-manager`. `yes` must not be used for this: besides hiding the number on `tel` legs it also
+shows "Anonymous" in the group ring notification of the agent app (`pushringhandler/groupring.go`).
+
+`call.AnonymousOptionYesTel` (`yes_tel`) means "hide the caller ID on `tel` destinations only".
+
+- `CreateCallOutgoing` keeps it as a valid value (it must not fall back to `auto`: without a master
+  call that would show the number), and `resolveAnonymous` returns true for `tel` only.
+- It is stored in `call_groupcalls.anonymous` (`varchar(10)`) and passed unchanged to every leg,
+  nested groupcall, linear destination and agent app fan-out.
+- The notification shows "Anonymous" only for `yes`, so nothing changes there.
+- The value set by the platform is in no webhook message (the groupcall `WebhookMessage` has no
+  `anonymous`; the call stores only `true`/`false` in `data`). A provider call echoes whatever
+  string its own request carried, as before.
+- It is not part of the public API. Flow actions reject it (`ValidateAnonymous`). The API, provider
+  calls and the AI tool do not validate the string; there it hides the number on `tel` legs only,
+  which is less than `yes`, so it is not filtered.
+
+Splitting the destinations into two requests can not split an agent, and passing the master call
+id would change hangup chaining, so both were rejected.
+
+### 3.5 queue and transfer
 
 `bin-queue-manager` and `bin-transfer-manager` pass `no` instead of an empty value.
 
-### 3.5 Not used
+### 3.6 Not used
 
 - A new RPC argument: it would change the shared request handler and all of its callers.
 - Filling `master_call_id` for the call action: changes hangup chaining.
 - Changing `groupcallHandler.Start` arguments: not needed.
 - No database change and no new configuration.
 
-### 3.6 Documentation
+### 3.7 Documentation
 
 - `call_overview.rst`: the value rule (R1), only the directly causing incoming call (R4), queue
   agent and transfer legs show the number (R5), which paths inherit (R6, including SIP trunk, AI
@@ -95,7 +120,10 @@ A chained call action passes the option unchanged and relies on 3.2.
 - `bin-openapi-manager` descriptions of `anonymous` (calls, call action, connect action, provider
   call): `POST /calls` has no incoming call, so `auto` equals `no` there. Regenerate
   `bin-openapi-manager` and `bin-api-manager` outputs and rebuild the RST HTML.
-- `bin-call-manager/docs/domain.md`: the new `data` key.
+- `bin-call-manager/docs/domain.md`: the new `data` key and `yes_tel`.
+- `call_overview.rst`, "How it works (SIP level)": the SIP caller ID of extension and SIP
+  destinations is always shown; with `yes` the agent app notification can show "Anonymous"; an
+  inherited request does not change it.
 
 ## 4. Deployment
 
@@ -104,6 +132,10 @@ The services can be deployed in any order without failed calls.
 - A call that started before the deployment has no stored request and behaves as before.
 - New `bin-flow-manager` with old `bin-call-manager`: it finds no request and passes `no`, which
   is today's behavior.
+- While `bin-call-manager` is rolling out (or is rolled back), a call created by a new instance can
+  have its outgoing call handled by an old one. The old one does not inherit: it reads `yes_tel` as
+  `auto`, for a call action as for `connect` and chained calls, so the number is shown. The call
+  does not fail.
 - New `bin-call-manager` with old `bin-queue-manager` or `bin-transfer-manager`: for that short
   window, a queue or transfer leg of a call that asked for privacy can be anonymous.
 
@@ -124,7 +156,10 @@ Generated files (RST HTML, API docs) are regenerated, never merged by hand, when
 ## 6. Verification
 
 - Unit tests: the R1 value table; `auto`/empty/`no`/`yes`; `tel`/`sip`; incoming/outgoing master;
-  master not found (both error forms) and lookup failure; the call action with chained and not
+  master not found (both error forms) and lookup failure; `yes_tel` for `tel`, `sip` and extension
+  destinations; the notification shows the source for an inherited call action (flow-manager test
+  with the real push ring handler) and for `yes_tel`, and "Anonymous" for `yes`; the call action
+  with chained and not
   chained, call and non call reference, `tel`/`agent`/extension/SIP; queue and both transfer
   types; storing the request on an incoming call, including the direct connect path; a `tel` leg
   of a groupcall with a master call.
@@ -144,10 +179,12 @@ Generated files (RST HTML, API docs) are regenerated, never merged by hand, when
   - `isSIPPrivacyHidingCallerID(value string) bool`: split on `;` and `_`, trim, lower case, true
     on `id` or `user`.
   - `(h *callHandler) resolveAnonymous(ctx, option call.AnonymousOption, masterCallID,
-    destinationType) (bool, error)`: `yes` true; `no` false; otherwise false unless the
+    destinationType) (bool, error)`: `yes` true; `yes_tel` true only for `tel`; `no` false; otherwise false unless the
     destination is `tel` and `masterCallID` is set; then `h.Get(master)`: `isNotFoundErr` false,
     other error returned, else `IsCallerIDPrivacyRequested()`.
-- `pkg/callhandler/outgoing_call.go`: keep the option normalization, replace the TODO by
+- `models/call/call.go`: `AnonymousOptionYesTel AnonymousOption = "yes_tel"`; the comments of
+  `AnonymousOption`, `models/groupcall` and the request DTO name it as internal.
+- `pkg/callhandler/outgoing_call.go`: keep the option normalization (`yes_tel` is valid), replace the TODO by
   `resolveAnonymous`, and move both before the activeflow creation. On error, return it wrapped.
 - `pkg/callhandler/start.go` `startCallTypeFlowWithOwner`: before `h.Create`, when
   `isSIPPrivacyHidingCallerID(cn.StasisData[channel.StasisDataTypeSIPPrivacy])`, set the data key
@@ -155,6 +192,10 @@ Generated files (RST HTML, API docs) are regenerated, never merged by hand, when
 
 ### bin-flow-manager
 
+- `pkg/activeflowhandler/actionhandle_call_anonymous_push_test.go`: the push display test. It uses
+  `bin-call-manager/pkg/pushringhandler` and its cache mock (test only; `go.mod` moves
+  `bin-push-manager` to direct and adds `go-redis/redis/v8` as indirect). CircleCI does not run it
+  for a `bin-call-manager` only change, so `bin-call-manager` has its own `yes`/`yes_tel` test.
 - `pkg/activeflowhandler/actionhandle_call_anonymous.go` (new):
   `(h *activeflowHandler) resolveCallActionAnonymous(ctx, af, opt *action.OptionCall) (string,
   []commonaddress.Address, error)` implementing 3.3. It returns the option and destinations
@@ -180,6 +221,15 @@ Generated files (RST HTML, API docs) are regenerated, never merged by hand, when
 - Lookup failure through `CreateCallOutgoing`: an error is returned and no activeflow, call or
   channel is created.
 - Incoming call without a `Privacy` header and with an anonymous `From`: the key is not stored.
+
+- `CreateCallOutgoing` with option `yes_tel`, a master call without the request and a `tel`
+  destination:
+  `data.anonymous="true"` and `source` is the original number (fails if the option normalization
+  drops `yes_tel`; the resolve table alone does not catch that).
+- `pkg/pushringhandler/groupring_test.go`: the notification shows the source for `yes_tel` and
+  "Anonymous" for `yes`.
+- flow-manager: the inherited cases of `actionhandle_call_anonymous_test.go` expect `yes_tel`, and
+  the function comment of `resolveCallActionAnonymous` says so.
 
 - call-manager: `privacy_test.go` (value table, resolve table), a `CreateCallOutgoing` inheritance
   test (fails before the change), a golden channel variable test next to

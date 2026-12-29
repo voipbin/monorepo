@@ -28,13 +28,16 @@ func isSIPPrivacyHidingCallerID(value string) bool {
 }
 
 // resolveAnonymous decides whether an outgoing call hides its caller ID.
-// The option "auto" inherits the privacy request of the incoming call that caused the outgoing call,
+// The option "yes_tel" hides it for tel destinations only. The option "auto" inherits the privacy request of the incoming call that caused the outgoing call,
 // for tel destinations only. A master call that does not exist means there is nothing to inherit. Any
 // other lookup failure is returned: showing the caller ID instead would be a privacy violation.
 func (h *callHandler) resolveAnonymous(ctx context.Context, option call.AnonymousOption, masterCallID uuid.UUID, destinationType commonaddress.Type) (bool, error) {
 	switch {
 	case option == call.AnonymousOptionYes:
 		return true, nil
+
+	case option == call.AnonymousOptionYesTel:
+		return destinationType == commonaddress.TypeTel, nil
 
 	case option == call.AnonymousOptionNo, destinationType != commonaddress.TypeTel, masterCallID == uuid.Nil:
 		return false, nil

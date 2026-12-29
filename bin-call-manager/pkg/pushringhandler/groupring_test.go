@@ -236,6 +236,31 @@ func Test_GroupStart(t *testing.T) {
 		}
 	})
 
+	// the display shows "Anonymous" for "yes" only: "yes_tel" hides the number on tel legs, not here.
+	t.Run("yes_tel shows the source", func(t *testing.T) {
+		f := newGroupFixture(t)
+		f.req.EXPECT().CallV1PushRingExpire(gomock.Any(), gomock.Any(), gomock.Any()).Times(2).Return(nil)
+		r := newRing()
+		r.Anonymous = "yes_tel"
+		var mu sync.Mutex
+		displays := []string{}
+		f.req.EXPECT().PushV1NotificationSend(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), pmnotification.KindCallIncoming, gomock.Any()).Times(2).DoAndReturn(
+			func(_ context.Context, _, _, _ uuid.UUID, _ pmnotification.Kind, d map[string]string) (*pmnotification.SendResult, error) {
+				mu.Lock()
+				defer mu.Unlock()
+				displays = append(displays, d["caller_display"])
+				return &pmnotification.SendResult{SentCount: 1}, nil
+			})
+		if !f.start(t, r, time.Second) {
+			t.Fatalf("not started")
+		}
+		for _, display := range displays {
+			if display != r.Source.Target {
+				t.Errorf("Wrong caller_display. expect: %s, got: %s", r.Source.Target, display)
+			}
+		}
+	})
+
 	t.Run("no expire request scheduled", func(t *testing.T) {
 		f := newGroupFixture(t)
 		f.req.EXPECT().CallV1PushRingExpire(gomock.Any(), gomock.Any(), gomock.Any()).Times(2).Return(errors.New("x"))

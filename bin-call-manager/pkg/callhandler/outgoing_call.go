@@ -291,10 +291,10 @@ func (h *callHandler) CreateCallOutgoing(
 		dialrouteID = dialroutes[0].ID
 	}
 
-	// normalize anonymous flag: only "yes" and "no" are valid; everything else defaults to "auto"
+	// normalize anonymous flag: only "yes", "no" and "yes_tel" are valid; everything else defaults to "auto"
 	anonymousOption := call.AnonymousOption(anonymous)
 	switch anonymousOption {
-	case call.AnonymousOptionYes, call.AnonymousOptionNo:
+	case call.AnonymousOptionYes, call.AnonymousOptionNo, call.AnonymousOptionYesTel:
 		// valid, use as-is
 	default:
 		if anonymous != "" && anonymous != string(call.AnonymousOptionAuto) {

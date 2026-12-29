@@ -20,9 +20,10 @@ import (
 //
 // A call action that is not chained passes no master call id, so call-manager can not see the privacy
 // request of the call that runs the action. When the option is "auto" and a tel leg is possible (a tel
-// or an agent destination), this reads that call and returns "yes" or "no". If the read fails, the
-// caller ID must not be shown by mistake, so the tel and agent destinations are dropped. It returns an
-// error only when no destination remains.
+// or an agent destination), this reads that call and returns "yes_tel" or "no". It is "yes_tel" and not
+// "yes" because "yes" also shows "Anonymous" in the incoming call notification of the agent app. If
+// the read fails, the caller ID must not be shown by mistake, so the tel and agent destinations are
+// dropped. It returns an error only when no destination remains.
 func (h *activeflowHandler) resolveCallActionAnonymous(ctx context.Context, af *activeflow.Activeflow, opt *action.OptionCall) (string, []commonaddress.Address, error) {
 	switch {
 	case opt.Chained, af.ReferenceType != activeflow.ReferenceTypeCall:
@@ -62,7 +63,7 @@ func (h *activeflowHandler) resolveCallActionAnonymous(ctx context.Context, af *
 	}
 
 	if c.IsCallerIDPrivacyRequested() {
-		return string(cmcall.AnonymousOptionYes), opt.Destinations, nil
+		return string(cmcall.AnonymousOptionYesTel), opt.Destinations, nil
 	}
 
 	return string(cmcall.AnonymousOptionNo), opt.Destinations, nil

@@ -798,7 +798,7 @@ When the caller ID is hidden (``"yes"``, or inherited through ``"auto"``) and th
 - A ``Privacy: id`` header is added (RFC 3325)
 - A ``P-Asserted-Identity`` header carries the real source number for carrier routing (RFC 3325)
 
-When the destination is not a PSTN number (``type: "sip"``, ``type: "extension"``), the ``anonymous`` parameter has no effect — the caller ID is always shown.
+When the destination is not a PSTN number (``type: "sip"``, ``type: "extension"``), the ``anonymous`` parameter does not change the SIP caller ID, which is always shown. With ``"yes"``, the incoming call notification of the VoIPBin agent app can still show "Anonymous", for example when ``POST https://api.voipbin.net/v1.0/calls`` or a ``call`` action rings an agent. A privacy request inherited through ``"auto"`` does not change the notification.
 
 **Registered endpoint behavior:**
 
