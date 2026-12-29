@@ -5,12 +5,11 @@
 | Symptom | Likely Cause | Resolution |
 |---------|-------------|------------|
 | Extension creation fails | Asterisk DB unreachable or schema mismatch | Check `DATABASE_DSN_ASTERISK`; verify `ps_endpoints` table exists |
-| SIP registrations not visible | Redis cache stale or Asterisk DB read error | Check `ps_contacts` directly in Asterisk DB; flush Redis cache for that endpoint |
+| SIP registrations not visible | Phone not registered, or Asterisk DB read error | Check `ps_contacts` directly in Asterisk DB; check the service log for query errors |
 | Trunk domain rejected on create | Domain name fails regex validation | Use only alphanumeric, `-`, `.` chars; max 31 chars; must start with a letter |
 | Extension delete leaves Asterisk orphans | Partial delete (DB error mid-transaction) | Manually delete `ps_endpoints`, `ps_aors`, `ps_auths` rows with matching ID in Asterisk DB |
 | `customer_deleted` cascade not completing | Subscribe consumer stopped | Check `subscribehandler` logs; verify RabbitMQ queue binding |
 | Domain names not set at startup | `domain_name_extension` or `domain_name_trunk` config missing | Set both flags; service will fail to create extensions/trunks without them |
-| Contact count mismatch | Redis vs Asterisk DB divergence | Invalidate Redis key for the endpoint; contact list re-reads from DB on miss |
 | Contact/endpoint lookups fail for ONE customer | Missing `registrar_customer_domains` row | See [Runbook: missing customer domain row](#runbook-missing-customer-domain-row) |
 
 ## Runbook: Missing Customer Domain Row
@@ -84,11 +83,6 @@ SELECT id, max_contacts, total_contacts FROM ps_aors WHERE id = '<extension-uuid
 **Check RabbitMQ queue depth:**
 ```bash
 rabbitmqctl list_queues name messages consumers | grep registrar
-```
-
-**Check Redis contact cache:**
-```bash
-redis-cli -n 1 keys "registrar:contact:*" | head -10
 ```
 
 ## Database Migrations

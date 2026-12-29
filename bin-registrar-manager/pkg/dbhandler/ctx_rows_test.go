@@ -91,7 +91,7 @@ func Test_RowsErr_NotMisreported(t *testing.T) {
 }
 
 // Test_AstContactGetsByEndpoint_RowsErr verifies that a failure while iterating
-// the contacts is returned as an error and the partial list is not cached.
+// the contacts is returned as an error instead of a partial list.
 func Test_AstContactGetsByEndpoint_RowsErr(t *testing.T) {
 	db, mock, err := sqlmock.New()
 	if err != nil {
@@ -105,8 +105,6 @@ func Test_AstContactGetsByEndpoint_RowsErr(t *testing.T) {
 	h := &handler{db: db, cache: mockCache, utilHandler: utilhandler.NewMockUtilHandler(mc)}
 
 	endpoint := "1001@realm.registrar.voipbin.net"
-	mockCache.EXPECT().AstContactsGet(gomock.Any(), endpoint).Return(nil, errors.New("cache miss"))
-	// AstContactsSet is intentionally not expected: gomock fails on a call.
 
 	// the first row is read, the second one fails.
 	rows := sqlmock.NewRows([]string{"id", "uri", "expiration_time", "qualify_frequency", "outbound_proxy", "path", "user_agent", "qualify_timeout", "reg_server", "authenticate_qualify", "via_addr", "via_port", "call_id", "endpoint", "prune_on_boot"}).
@@ -154,9 +152,6 @@ func Test_ContextCancel_QueryAborted(t *testing.T) {
 	}
 
 	// the cache is only reached when a call ignores the cancelled context.
-	missErr := errors.New("cache miss")
-	mockCache.EXPECT().AstContactsGet(gomock.Any(), gomock.Any()).Return(nil, missErr).AnyTimes()
-	mockCache.EXPECT().AstContactsSet(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	mockCache.EXPECT().AstAORSet(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	mockCache.EXPECT().AstAORDel(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()
 	mockCache.EXPECT().AstAuthSet(gomock.Any(), gomock.Any()).Return(nil).AnyTimes()

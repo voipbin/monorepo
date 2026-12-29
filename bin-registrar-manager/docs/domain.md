@@ -63,7 +63,7 @@ No `tm_delete`: rows are hard-deleted on `customer_deleted` (deliberate deviatio
 
 ### Contact (SIP Registration)
 
-A read-only view of an active SIP registration. Sourced from Asterisk `ps_contacts` and cached in Redis.
+A read-only view of an active SIP registration. Read from Asterisk `ps_contacts` on every request.
 
 | Field | Type | Notes |
 |-------|------|-------|
@@ -86,7 +86,7 @@ A read-only view of an active SIP registration. Sourced from Asterisk `ps_contac
 
 4. **Trunk auth modes**: A trunk may use basic auth, IP auth, or both. At least one auth mode must be configured.
 
-5. **Contact caching**: Active SIP registrations from `ps_contacts` are cached in Redis. Cache is invalidated when the corresponding extension or trunk is deleted.
+5. **No contact caching**: Active SIP registrations are never cached. Asterisk writes `ps_contacts` directly and does not reliably notify this service of a change, so every lookup reads the table.
 
 6. **Cascading delete**: When a `customer_deleted` event is received, all extensions and trunks for that customer are deleted along with their Asterisk resources, and the customer's CustomerDomain row is hard-deleted afterwards.
 

@@ -2,7 +2,7 @@
 
 ## Component Overview
 
-`bin-registrar-manager` is a Class A Go RPC microservice that manages SIP registrations for the VoIPbin platform. It handles the lifecycle of Asterisk PJSIP extensions (user endpoints) and trunks (carrier connections), including provisioning of Asterisk database tables and caching of active contact registrations.
+`bin-registrar-manager` is a Class A Go RPC microservice that manages SIP registrations for the VoIPbin platform. It handles the lifecycle of Asterisk PJSIP extensions (user endpoints) and trunks (carrier connections), including provisioning of Asterisk database tables and lookup of active contact registrations.
 
 This service is unique in using **two separate databases**: the Asterisk DB (`ps_*` tables) and the bin-manager DB (extensions, trunks, sip_auth).
 
@@ -20,9 +20,9 @@ This service is unique in using **two separate databases**: the Asterisk DB (`ps
 | `pkg/extensionhandler` | Business logic for SIP extension lifecycle |
 | `pkg/trunkhandler` | Business logic for SIP trunk lifecycle |
 | `pkg/customerdomainhandler` | Customer SIP domain (label/realm) lifecycle: get-or-create with 4-char base36 label generation, realm lookup, endpoint composition |
-| `pkg/contacthandler` | Reads active SIP contacts from Asterisk DB; Redis-cached |
+| `pkg/contacthandler` | Reads active SIP contacts from Asterisk DB on every request (never cached) |
 | `pkg/dbhandler` | Unified DB abstraction over both MySQL databases |
-| `pkg/cachehandler` | Redis-backed contact cache + realm -> customer-domain cache |
+| `pkg/cachehandler` | Redis-backed cache of extensions, trunks, Asterisk endpoint/auth/AOR and realm -> customer-domain |
 
 ## Layer Responsibilities
 
@@ -43,7 +43,7 @@ RabbitMQ
    │       │
    │       ├── contacthandler    ← Active SIP registrations (read-only)
    │       │       │
-   │       │       └── dbhandler + cachehandler ← Asterisk ps_contacts + Redis
+   │       │       └── dbhandler ← Asterisk ps_contacts
    │       │
    │       └── customerdomainhandler ← customer SIP domain (label/realm)
    │               │
@@ -58,7 +58,7 @@ RabbitMQ
 - **listenhandler**: URI regex routing; no business logic.
 - **extensionhandler**: Creates/deletes extension records in bin-manager DB AND corresponding `ps_endpoints`/`ps_aors`/`ps_auths` entries in Asterisk DB atomically.
 - **trunkhandler**: Same pattern for trunks; supports basic (user/pass) and IP-based authentication modes.
-- **contacthandler**: Read-only view of active registrations from Asterisk `ps_contacts` table; Redis-cached. Endpoint strings are reconstructed via `customerdomainhandler.EndpointGet` (lookup-only — read paths never create a domain row).
+- **contacthandler**: Read-only view of active registrations from Asterisk `ps_contacts` table. Every request reads the table: Asterisk writes it directly, so a cached copy could point calls at an old address. Endpoint strings are reconstructed via `customerdomainhandler.EndpointGet` (lookup-only — read paths never create a domain row).
 - **customerdomainhandler**: Owns the `registrar_customer_domains` mapping (one row per customer: `domain_label` + full `realm`). Rows are created on the `customer_created` event, lazily on the first extension create (`EnsureByCustomerID`), and hard-deleted on `customer_deleted`. New-row shape is gated by `domain_short_label_enabled` (default `false`): `<uuid>.<base>` rows when disabled, 4-char base36 short labels when enabled (the production setting since the VOIP-1385 short-domain cutover); the `domain-migrate` batch generates short labels regardless of the flag. The realm lookup backs the `/v1/customer_domains/realm/{realm}` RPC used by bin-call-manager's incoming-call resolution and is Redis-cached (realm -> row).
 - **dbhandler**: Abstracts both DB connections; uses `Masterminds/squirrel` for query building.
 
@@ -88,6 +88,7 @@ Requests arrive via RabbitMQ queue `bin-manager.registrar-manager.request`. The 
 | Pattern | Methods | Description |
 |---------|---------|-------------|
 | `/v1/contacts(\?.*)?$` | GET | List active SIP contacts (from Asterisk ps_contacts) |
+| `/v1/contacts(\?.*)?$` | PUT | Contact refresh. Does nothing and returns success (contacts are not cached) |
 | `/v1/customer_domains/realm/{realm}$` | GET | Get customer domain (customer mapping) by SIP realm |
 | `/v1/extensions/count_by_customer$` | GET | Count extensions per customer |
 | `/v1/extensions$` | POST | Create SIP extension |

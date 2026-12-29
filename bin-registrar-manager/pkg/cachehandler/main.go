@@ -12,7 +12,6 @@ import (
 
 	"monorepo/bin-registrar-manager/models/astaor"
 	"monorepo/bin-registrar-manager/models/astauth"
-	"monorepo/bin-registrar-manager/models/astcontact"
 	"monorepo/bin-registrar-manager/models/astendpoint"
 	"monorepo/bin-registrar-manager/models/customerdomain"
 	"monorepo/bin-registrar-manager/models/extension"
@@ -38,10 +37,6 @@ type CacheHandler interface {
 	AstAuthDel(ctx context.Context, id string) error
 	AstAuthGet(ctx context.Context, id string) (*astauth.AstAuth, error)
 	AstAuthSet(ctx context.Context, e *astauth.AstAuth) error
-
-	AstContactsDel(ctx context.Context, endpoint string) error
-	AstContactsGet(ctx context.Context, endpoint string) ([]*astcontact.AstContact, error)
-	AstContactsSet(ctx context.Context, endpoint string, contacts []*astcontact.AstContact) error
 
 	AstEndpointDel(ctx context.Context, id string) error
 	AstEndpointGet(ctx context.Context, id string) (*astendpoint.AstEndpoint, error)

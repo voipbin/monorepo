@@ -119,76 +119,19 @@ func Test_ContactGetsByExtension_endpointError(t *testing.T) {
 	}
 }
 
+// ContactRefreshByEndpoint succeeds without using any dependency. The mocks have
+// no expectation, so any call fails the test.
 func Test_ContactRefreshByEndpoint(t *testing.T) {
-
-	type test struct {
-		name string
-
-		customerID       uuid.UUID
-		extension        string
-		responseEndpoint string
-	}
-
-	tests := []test{
-		{
-			"normal",
-
-			uuid.FromStringOrNil("dc16be1a-5706-11ee-8481-23541c418477"),
-			"test-extension",
-			"test-extension@dc16be1a-5706-11ee-8481-23541c418477.registrar.voipbin.net",
-		},
-		{
-			"short domain",
-
-			uuid.FromStringOrNil("ec16be1a-5706-11ee-8481-23541c418477"),
-			"2001",
-			"2001@zz99.reg.voipbin.net",
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			mc := gomock.NewController(t)
-			defer mc.Finish()
-
-			mockDBAst := dbhandler.NewMockDBHandler(mc)
-			mockDBBin := dbhandler.NewMockDBHandler(mc)
-			mockCustomerDomain := customerdomainhandler.NewMockCustomerDomainHandler(mc)
-			h := &contactHandler{
-				dbAst:                 mockDBAst,
-				dbBin:                 mockDBBin,
-				customerDomainHandler: mockCustomerDomain,
-			}
-			ctx := context.Background()
-
-			// read path: lookup-only EndpointGet (never EnsureByCustomerID)
-			mockCustomerDomain.EXPECT().EndpointGet(ctx, tt.customerID, tt.extension).Return(tt.responseEndpoint, nil)
-			mockDBAst.EXPECT().AstContactDeleteFromCache(ctx, tt.responseEndpoint).Return(nil)
-			if err := h.ContactRefreshByEndpoint(ctx, tt.customerID, tt.extension); err != nil {
-				t.Errorf("Wrong match. expect: ok, got: %v", err)
-			}
-		})
-	}
-}
-
-func Test_ContactRefreshByEndpoint_endpointError(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	mockDBAst := dbhandler.NewMockDBHandler(mc)
-	mockDBBin := dbhandler.NewMockDBHandler(mc)
-	mockCustomerDomain := customerdomainhandler.NewMockCustomerDomainHandler(mc)
 	h := &contactHandler{
-		dbAst:                 mockDBAst,
-		dbBin:                 mockDBBin,
-		customerDomainHandler: mockCustomerDomain,
+		dbAst:                 dbhandler.NewMockDBHandler(mc),
+		dbBin:                 dbhandler.NewMockDBHandler(mc),
+		customerDomainHandler: customerdomainhandler.NewMockCustomerDomainHandler(mc),
 	}
-	ctx := context.Background()
 
-	customerID := uuid.FromStringOrNil("fc16be1a-5706-11ee-8481-23541c418477")
-
-	mockCustomerDomain.EXPECT().EndpointGet(ctx, customerID, "2001").Return("", fmt.Errorf("db down"))
-	if err := h.ContactRefreshByEndpoint(ctx, customerID, "2001"); err == nil {
-		t.Errorf("Wrong match. expect: error, got: ok")
+	if err := h.ContactRefreshByEndpoint(context.Background(), uuid.FromStringOrNil("dc16be1a-5706-11ee-8481-23541c418477"), "2001"); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
 	}
 }

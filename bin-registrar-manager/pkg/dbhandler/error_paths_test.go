@@ -16,7 +16,6 @@ import (
 
 	"monorepo/bin-registrar-manager/models/astaor"
 	"monorepo/bin-registrar-manager/models/astauth"
-	"monorepo/bin-registrar-manager/models/astcontact"
 	"monorepo/bin-registrar-manager/models/astendpoint"
 	"monorepo/bin-registrar-manager/models/extension"
 	"monorepo/bin-registrar-manager/models/trunk"
@@ -80,14 +79,6 @@ func Test_CacheHit_SkipsDB(t *testing.T) {
 				return h.AstEndpointGet(ctx, "ep1")
 			},
 			&astendpoint.AstEndpoint{},
-		},
-		{
-			"contacts by endpoint",
-			func(h *handler, c *cachehandler.MockCacheHandler) (any, error) {
-				c.EXPECT().AstContactsGet(gomock.Any(), "ep1").Return([]*astcontact.AstContact{}, nil)
-				return h.AstContactGetsByEndpoint(ctx, "ep1")
-			},
-			[]*astcontact.AstContact{},
 		},
 		{
 			"extension",
@@ -227,7 +218,6 @@ func Test_QueryFailure_Propagates(t *testing.T) {
 		{
 			"contacts by endpoint", true, "ps_contacts",
 			func(c *cachehandler.MockCacheHandler, u *utilhandler.MockUtilHandler) {
-				c.EXPECT().AstContactsGet(gomock.Any(), "e").Return(nil, miss)
 			},
 			func(h *handler) error { _, err := h.AstContactGetsByEndpoint(ctx, "e"); return err },
 		},
@@ -387,7 +377,6 @@ func Test_ScanFailure_Propagates(t *testing.T) {
 			func(h *handler) error { _, err := h.AstEndpointGet(ctx, "a"); return err }},
 		{"contacts", "ps_contacts",
 			func(c *cachehandler.MockCacheHandler, u *utilhandler.MockUtilHandler) {
-				c.EXPECT().AstContactsGet(gomock.Any(), "a").Return(nil, miss)
 			},
 			func(h *handler) error { _, err := h.AstContactGetsByEndpoint(ctx, "a"); return err }},
 		{"extension", "registrar_extensions",
@@ -513,23 +502,6 @@ func Test_NotFound_ReturnsErrNotFound(t *testing.T) {
 				t.Errorf("unfulfilled expectations: %v", err)
 			}
 		})
-	}
-}
-
-// Test_AstContactDeleteByEndpoint_CacheFailure verifies that a failing cache
-// invalidation is reported after the rows were deleted.
-func Test_AstContactDeleteByEndpoint_CacheFailure(t *testing.T) {
-	h, mock, mockCache, _ := newErrorPathHandler(t)
-
-	mock.ExpectExec("(?is)delete from ps_contacts").WithArgs("ep1").WillReturnResult(sqlmock.NewResult(0, 2))
-	mockCache.EXPECT().AstContactsDel(gomock.Any(), "ep1").Return(errInjectedCache)
-
-	err := h.AstContactDeleteByEndpoint(context.Background(), "ep1")
-	if !errors.Is(err, errInjectedCache) {
-		t.Errorf("expected the cache failure, got: %v", err)
-	}
-	if err := mock.ExpectationsWereMet(); err != nil {
-		t.Errorf("unfulfilled expectations: %v", err)
 	}
 }
 

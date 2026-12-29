@@ -37,10 +37,7 @@ type DBHandler interface {
 
 	// AstContact
 	AstContactDeleteByEndpoint(ctx context.Context, endpoint string) error
-	AstContactDeleteFromCache(ctx context.Context, endpoint string) error
 	AstContactGetsByEndpoint(ctx context.Context, endpoint string) ([]*astcontact.AstContact, error)
-	AstContactGetsFromCache(ctx context.Context, endpoint string) ([]*astcontact.AstContact, error)
-	AstContactsSetToCache(ctx context.Context, ednpoint string, contacts []*astcontact.AstContact) error
 
 	// AstEndpoint
 	AstEndpointCreate(ctx context.Context, b *astendpoint.AstEndpoint) error
