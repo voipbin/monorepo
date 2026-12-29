@@ -124,6 +124,8 @@ id would change hangup chaining, so both were rejected.
 - `call_overview.rst`, "How it works (SIP level)": the SIP caller ID of extension and SIP
   destinations is always shown; with `yes` the agent app notification can show "Anonymous"; an
   inherited request does not change it.
+- `flow_struct_action.rst`, `anonymous` of `call` and `connect`: the same about the SIP caller ID
+  and the notification with `yes`.
 
 ## 4. Deployment
 
