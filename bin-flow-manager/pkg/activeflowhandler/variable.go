@@ -8,6 +8,7 @@ import (
 
 	"monorepo/bin-flow-manager/models/activeflow"
 	"monorepo/bin-flow-manager/models/variable"
+	"monorepo/bin-flow-manager/models/verification"
 
 	"github.com/gofrs/uuid"
 	"github.com/pkg/errors"
@@ -114,7 +115,7 @@ func (h *activeflowHandler) sanitizeInitialVariables(in map[string]string) map[s
 		if key == "" {
 			continue
 		}
-		if strings.HasPrefix(strings.ToLower(key), variableReservedPrefix) {
+		if strings.HasPrefix(strings.ToLower(key), variableReservedPrefix) || verification.IsReservedKey(key) {
 			droppedReserved = true
 			continue
 		}

@@ -14,7 +14,9 @@ import (
 	customer "monorepo/bin-customer-manager/models/customer"
 	action "monorepo/bin-flow-manager/models/action"
 	activeflow "monorepo/bin-flow-manager/models/activeflow"
+	verification "monorepo/bin-flow-manager/models/verification"
 	reflect "reflect"
+	time "time"
 
 	uuid "github.com/gofrs/uuid"
 	gomock "go.uber.org/mock/gomock"
@@ -246,4 +248,64 @@ func (m *MockActiveflowHandler) Stop(ctx context.Context, id uuid.UUID) (*active
 func (mr *MockActiveflowHandlerMockRecorder) Stop(ctx, id any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Stop", reflect.TypeOf((*MockActiveflowHandler)(nil).Stop), ctx, id)
+}
+
+// VerificationAIDigit mocks base method.
+func (m *MockActiveflowHandler) VerificationAIDigit(ctx context.Context, customerID, callID uuid.UUID, digit string, pressed time.Time) (*verification.AIResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationAIDigit", ctx, customerID, callID, digit, pressed)
+	ret0, _ := ret[0].(*verification.AIResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationAIDigit indicates an expected call of VerificationAIDigit.
+func (mr *MockActiveflowHandlerMockRecorder) VerificationAIDigit(ctx, customerID, callID, digit, pressed any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAIDigit", reflect.TypeOf((*MockActiveflowHandler)(nil).VerificationAIDigit), ctx, customerID, callID, digit, pressed)
+}
+
+// VerificationAIGet mocks base method.
+func (m *MockActiveflowHandler) VerificationAIGet(ctx context.Context, customerID uuid.UUID, referenceType verification.ReferenceType, referenceID uuid.UUID) (*verification.AIStatusResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationAIGet", ctx, customerID, referenceType, referenceID)
+	ret0, _ := ret[0].(*verification.AIStatusResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationAIGet indicates an expected call of VerificationAIGet.
+func (mr *MockActiveflowHandlerMockRecorder) VerificationAIGet(ctx, customerID, referenceType, referenceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAIGet", reflect.TypeOf((*MockActiveflowHandler)(nil).VerificationAIGet), ctx, customerID, referenceType, referenceID)
+}
+
+// VerificationAIInput mocks base method.
+func (m *MockActiveflowHandler) VerificationAIInput(ctx context.Context, customerID, conversationID, activeflowID uuid.UUID) (*verification.AIResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationAIInput", ctx, customerID, conversationID, activeflowID)
+	ret0, _ := ret[0].(*verification.AIResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationAIInput indicates an expected call of VerificationAIInput.
+func (mr *MockActiveflowHandlerMockRecorder) VerificationAIInput(ctx, customerID, conversationID, activeflowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAIInput", reflect.TypeOf((*MockActiveflowHandler)(nil).VerificationAIInput), ctx, customerID, conversationID, activeflowID)
+}
+
+// VerificationAIStart mocks base method.
+func (m *MockActiveflowHandler) VerificationAIStart(ctx context.Context, customerID uuid.UUID, referenceType verification.ReferenceType, referenceID, activeflowID uuid.UUID, method verification.Method) (*verification.AIResult, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "VerificationAIStart", ctx, customerID, referenceType, referenceID, activeflowID, method)
+	ret0, _ := ret[0].(*verification.AIResult)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// VerificationAIStart indicates an expected call of VerificationAIStart.
+func (mr *MockActiveflowHandlerMockRecorder) VerificationAIStart(ctx, customerID, referenceType, referenceID, activeflowID, method any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerificationAIStart", reflect.TypeOf((*MockActiveflowHandler)(nil).VerificationAIStart), ctx, customerID, referenceType, referenceID, activeflowID, method)
 }
