@@ -288,7 +288,7 @@ Pauses the call. The other party hears silence (or music if MOH is enabled).
     | Caller  | <============> | VoIPBin |     | Caller  | ------------> | VoIPBin |
     +---------+                +---------+     +---------+  (or music)   +---------+
 
-- Use hold when the caller needs to wait (e.g., while transferring)
+- Use hold when the caller needs to wait. A :ref:`transfer <call-transfer>` does not need it
 - The caller stays connected but cannot hear ongoing activity
 - Unhold resumes normal audio
 
@@ -812,7 +812,7 @@ Most SIP phones have a "Hide Caller ID" or "Anonymous Call" setting that adds th
 
 .. note:: **AI Implementation Hint**
 
-   The ``anonymous`` parameter only affects outgoing calls to PSTN numbers (``type: "tel"``). It has no effect on SIP or extension destinations. When set to ``"yes"``, the destination's phone displays "Anonymous" or "Private number" instead of the caller's real number. Some carriers or destinations may reject anonymous calls — if the call fails with hangup_reason ``"failed"`` or ``"noanswer"``, try again with ``"no"`` or omit the parameter. For registered endpoint (SIP phone) outbound calls, the anonymous behavior is automatic — set it from the phone's privacy settings.
+   The ``anonymous`` parameter only changes the caller ID of outgoing calls to PSTN numbers (``type: "tel"``). It does not change the caller ID that SIP and extension destinations see, but with ``"yes"`` the incoming call notification of the VoIPBin agent app can show "Anonymous". On a call to a PSTN number, ``"yes"`` makes the destination's phone display "Anonymous" or "Private number" instead of the caller's real number. Some carriers or destinations may reject anonymous calls. If the call fails with hangup_reason ``"failed"`` or ``"noanswer"``, try again with ``"no"`` or omit the parameter. For registered endpoint (SIP phone) outbound calls, the anonymous behavior is automatic. Set it from the phone's privacy settings.
 
 For step-by-step examples of each path, see the :ref:`Call tutorial <call-tutorial>` anonymous sections.
 

@@ -142,7 +142,7 @@ All possible values for the ``status`` field:
 ============ ===========
 Status       Description
 ============ ===========
-progressing  The groupcall is actively dialing destinations and waiting for answers.
+progressing  The groupcall is dialing its destinations, or a destination answered and the call is still going on. ``answer_call_id`` tells whether it was answered.
 hangingup    The groupcall is in the process of hanging up all calls.
 hangup       The groupcall has ended. All calls have been terminated. Final state.
 ============ ===========

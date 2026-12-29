@@ -954,7 +954,7 @@
 </pre></div>
 </div>
 <ul class="simple">
-<li><p>Use hold when the caller needs to wait (e.g., while transferring)</p></li>
+<li><p>Use hold when the caller needs to wait. A <a class="reference internal" href="call_transfer.html#call-transfer"><span class="std std-ref">transfer</span></a> does not need it</p></li>
 <li><p>The caller stays connected but cannot hear ongoing activity</p></li>
 <li><p>Unhold resumes normal audio</p></li>
 </ul>
@@ -1492,7 +1492,7 @@ Does the customer have a default outgoing source number configured?
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p><strong>AI Implementation Hint</strong></p>
-<p>The <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter only affects outgoing calls to PSTN numbers (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>). It has no effect on SIP or extension destinations. When set to <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code>, the destination’s phone displays “Anonymous” or “Private number” instead of the caller’s real number. Some carriers or destinations may reject anonymous calls — if the call fails with hangup_reason <code class="docutils literal notranslate"><span class="pre">&quot;failed&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;noanswer&quot;</span></code>, try again with <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> or omit the parameter. For registered endpoint (SIP phone) outbound calls, the anonymous behavior is automatic — set it from the phone’s privacy settings.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> parameter only changes the caller ID of outgoing calls to PSTN numbers (<code class="docutils literal notranslate"><span class="pre">type:</span> <span class="pre">&quot;tel&quot;</span></code>). It does not change the caller ID that SIP and extension destinations see, but with <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> the incoming call notification of the VoIPBin agent app can show “Anonymous”. On a call to a PSTN number, <code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code> makes the destination’s phone display “Anonymous” or “Private number” instead of the caller’s real number. Some carriers or destinations may reject anonymous calls. If the call fails with hangup_reason <code class="docutils literal notranslate"><span class="pre">&quot;failed&quot;</span></code> or <code class="docutils literal notranslate"><span class="pre">&quot;noanswer&quot;</span></code>, try again with <code class="docutils literal notranslate"><span class="pre">&quot;no&quot;</span></code> or omit the parameter. For registered endpoint (SIP phone) outbound calls, the anonymous behavior is automatic. Set it from the phone’s privacy settings.</p>
 </div>
 <p>For step-by-step examples of each path, see the <a class="reference internal" href="call_tutorial.html#call-tutorial"><span class="std std-ref">Call tutorial</span></a> anonymous sections.</p>
 </section>

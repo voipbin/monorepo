@@ -591,13 +591,41 @@ Transfer Problems
 
 **Diagnostic steps:**
 
+A transfer cannot be looked up after it is created, and no event is sent for the transfer itself. Check the response of ``POST /transfers``, and then the groupcall that rings the transferee. Reading groupcalls and other parties' calls needs an access key or a customer admin or manager; an ordinary agent cannot do it.
+
 .. code::
 
-    Use the transfer_id from the POST /transfers response
-    to look up the transfer object and inspect its state.
+    1. Check the response of POST /transfers.
+       If the request failed, there is no groupcall to check.
+       - Attended: the transferer and the caller stay connected.
+       - Blind: the transferer may already be disconnected.
+       A common cause is an extension that has no registered
+       phone and no app to ring.
 
-    List transfers:
-    GET /transfers
+    2. Check the groupcall with the groupcall_id of the response:
+       GET /groupcalls/{groupcall_id}
+       - status:         "progressing" while it rings and during
+                         the call, "hangingup" while the calls
+                         are being ended, "hangup" when it is over
+       - answer_call_id: all zeros until the transferee answers
+       - call_ids:       the calls to the transferee
+       - groupcall_ids:  if not empty, check each of these
+                         groupcalls in the same way. If one stays
+                         "not found" after a few seconds, its
+                         destination has no phone that could be
+                         rung. The app may still ring (see below)
+
+    3. Check why a call to the transferee ended:
+       GET /calls/{call_id}
+       - hangup_reason:  for example "busy" or "noanswer"
+       - Not found:      if it stays so after a few seconds, the
+                         call was refused before it was created,
+                         for example because the destination
+                         country is not allowed
+
+If ``call_ids`` stays empty in the groupcall and in all nested groupcalls after a few seconds, no phone was rung. While the groupcall is ``progressing``, the app may still be ringing by push (see :ref:`Ringing the app by push <call-groupcall-push>`). When it is ``hangup``, the app did not answer or there was nothing to ring.
+
+To follow the transfer without polling, use the webhook events ``groupcall_progressing`` (the transferee answered) and ``groupcall_hangup`` (the calls to the transferee are over). Use only the events whose ``data.id`` is the ``groupcall_id`` of the response, because nested groupcalls send the same events with their own IDs.
 
 **Cause 1: Blind Transfer Fails**
 
@@ -607,12 +635,17 @@ Transfer Problems
     - Caller disconnected during transfer
 
     Possible reasons:
-    - Transfer destination busy or unavailable
-    - No failover configured
+    - Transfer destination busy, unavailable or not answering
+    - The caller's flow has no action after the one that
+      connected the call
 
     Fix:
     Use attended transfer for important calls.
-    Configure fallback action on failure.
+    If a flow connected the caller, you can add an action after
+    the connecting action, for example a short message. The
+    caller's call continues there when nobody answers. The same
+    action also runs after a normal conversation when the other
+    party hangs up first, so choose one that fits both cases.
 
 **Cause 2: Attended Transfer - Consult Fails**
 
@@ -622,14 +655,15 @@ Transfer Problems
     - Agent A cannot reach Agent B
 
     Diagnostic:
-    Check the transfer via GET /transfers to find
-    the transfer and its associated call IDs.
+    Follow the diagnostic steps above.
 
     Fix:
     Verify the transferee address is correct and reachable.
-    Create a new transfer with a different destination.
+    Wait until the first groupcall is "hangup" and Agent A and
+    the caller can talk again, then create a new transfer with
+    a different destination.
 
-**Cause 3: Caller Hears Dead Air During Transfer**
+**Cause 3: Caller Does Not Hear Hold Music During Transfer**
 
 .. code::
 
@@ -637,17 +671,18 @@ Transfer Problems
     - Hold music not playing during transfer
 
     Possible reasons:
-    - MOH not configured
-    - Mute applied instead of hold
+    - The transfer is blind. The caller hears ringing, not music.
+    - The caller's call was put on hold separately
 
     Fix:
-    Put the caller on hold before initiating the transfer:
-    POST /calls/{call-id}/hold
-    POST /calls/{call-id}/moh
+    Do not hold the caller before a transfer. An attended transfer
+    starts the music and mutes the caller, and undoes both when the
+    transfer ends. It does not remove a hold you set yourself:
+    DELETE /calls/{call-id}/hold
 
 .. note:: **AI Implementation Hint**
 
-   Transfers are initiated via ``POST /transfers`` with ``transferer_call_id`` (UUID, obtained from ``GET /calls``) and ``transferee_addresses`` in the request body. The ``transfer_type`` field specifies ``attended`` or ``blind``. The response includes a ``transfer_id`` (UUID) and associated call/groupcall IDs. If a blind transfer fails, the caller may be disconnected with no way to recover. For critical calls, always prefer attended transfer.
+   Transfers are initiated via ``POST /transfers`` with ``transferer_call_id`` (UUID, obtained from ``GET /calls``) and ``transferee_addresses`` in the request body. The ``transfer_type`` field specifies ``attended`` or ``blind``. Keep the ``groupcall_id`` (UUID) of the response: you need it to check the transfer later, with ``GET /groupcalls/{id}`` or the groupcall webhook events. If the transferee does not answer a blind transfer, the caller's call continues with the next action of its flow if it has one, and is disconnected otherwise. For critical calls, always prefer attended transfer.
 
 Queue Problems
 --------------
