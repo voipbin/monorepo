@@ -28,16 +28,24 @@ const (
 	mcpMetaKeyVerifiedVisitor = "voipbin.net/verified_visitor"
 )
 
-// namesVerificationTool tells whether the tool list of the AI names request_verification. "all" does not include it.
-func namesVerificationTool(a *ai.AI) bool {
-	return a != nil && a.Type != ai.TypeInsight && slices.Contains(a.ToolNames, tool.ToolNameRequestVerification)
+// hasVerificationTool tells whether the AI has request_verification: its tool list names it, or "all" of its type
+// includes it. An Insight AI never has it.
+func hasVerificationTool(a *ai.AI) bool {
+	if a == nil || a.Type == ai.TypeInsight {
+		return false
+	}
+	if slices.Contains(a.ToolNames, tool.ToolNameRequestVerification) {
+		return true
+	}
+
+	return slices.Contains(a.ToolNames, tool.ToolNameAll) && ai.ExpandAllToolNames(a.Type)[tool.ToolNameRequestVerification]
 }
 
 // conversationUsesVerification tells whether a message of the visitor has to pass the verification first. For a
 // team it does always: any member can have started one, and flow-manager passes a message of a conversation without
 // one.
 func conversationUsesVerification(a *ai.AI, assistanceType aicall.AssistanceType) bool {
-	return namesVerificationTool(a) || assistanceType == aicall.AssistanceTypeTeam
+	return hasVerificationTool(a) || assistanceType == aicall.AssistanceTypeTeam
 }
 
 // verificationNotice is the text that replaces a consumed message, or that tells the AI the outcome of a pressed key.

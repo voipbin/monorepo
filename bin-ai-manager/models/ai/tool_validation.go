@@ -36,11 +36,7 @@ func toSet(names []tool.ToolName) map[tool.ToolName]bool {
 func AllowedToolNames(t Type) map[tool.ToolName]bool {
 	switch t {
 	case TypeNormal:
-		res := toSet(tool.AllToolNames)
-		for _, n := range tool.OptInToolNames {
-			res[n] = true
-		}
-		return res
+		return toSet(tool.AllToolNames)
 	case TypeInsight:
 		return insightToolSet()
 	default:
@@ -70,7 +66,7 @@ func insightToolSet() map[tool.ToolName]bool {
 }
 
 // ExpandAllToolNames returns the set the "all" selector expands to for a given
-// AI type: every tool the type may use, without tool.OptInToolNames. For an Insight AI that includes the SMS tools
+// AI type: every tool the type may use. For an Insight AI that includes the SMS tools
 // (tool.InsightMessageToolNames, VOIP-1708) and the email tools
 // (tool.InsightEmailToolNames, VOIP-1710) and the call tools
 // (tool.InsightCallToolNames, VOIP-1717), so send_message, send_email and

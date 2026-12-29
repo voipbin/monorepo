@@ -429,6 +429,10 @@ Example configurations:
     // Disable all tools (conversation-only AI)
     "tool_names": []
 
+.. note:: **Normal AI and the all selector**
+
+   For a ``type=normal`` AI, ``["all"]`` includes :ref:`request_verification <ai-struct-tool-request_verification>`, and each code it sends by SMS or email is charged to the customer account.
+
 .. note:: **Insight AI and the all selector**
 
    For a ``type=insight`` AI, ``["all"]`` enables ``draft_message``, ``send_message``, ``draft_email``, ``send_email``, ``draft_call``, ``create_call`` and ``describe_action`` together with the other Insight tools. The admin console "Enable All Tools" option stores ``["all"]``. An Insight AI that already stores ``["all"]`` receives all seven tools after the service update is deployed. ``send_message`` sends an SMS or MMS right away, ``send_email`` sends an email right away and ``create_call`` places an outbound call right away, without an agent's confirmation, and the cost is charged to the customer account; a placed call cannot be undone, and ``create_call`` can run any flow actions on the callee's answer and connect to other numbers. An email is sent from one default sender address that is shared by all customers, so an email sent to an arbitrary recipient also affects the reputation of that shared sender; an email is sent asynchronously and a successful result does not confirm delivery. The tools can also be called in a turn that no agent is attending, and the text a customer wrote or what is said on a call is untrusted input. A customer who does not want direct sending or calling lists the tools by name and includes ``draft_message``, ``draft_email``, ``draft_call`` (and ``describe_action``) but not ``send_message``, ``send_email`` and ``create_call``.

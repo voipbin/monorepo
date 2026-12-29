@@ -19,7 +19,7 @@ func (h *aicallHandler) toolHandleRequestVerification(ctx context.Context, c *ai
 	log := logrus.WithFields(logrus.Fields{"func": "toolHandleRequestVerification", "aicall_id": c.ID})
 	res := newToolResult(tc.ID)
 
-	if !namesVerificationTool(h.resolveActiveAIForMcp(ctx, c)) {
+	if !hasVerificationTool(h.resolveActiveAIForMcp(ctx, c)) {
 		fillFailed(res, fmt.Errorf("request_verification is not enabled for this AI"))
 		return res
 	}

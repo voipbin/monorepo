@@ -774,7 +774,7 @@
 <ul class="simple">
 <li><p>Values are strings only. Non-string values are rejected.</p></li>
 <li><p>Maximum 100 keys, 64KB total (keys + values), 32KB per individual value. The total is measured after reserved and empty keys are dropped.</p></li>
-<li><p>Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> are reserved for system variables and are silently ignored if supplied. Use your own namespace (e.g. <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code>, not <code class="docutils literal notranslate"><span class="pre">voipbin.campaign_id</span></code>).</p></li>
+<li><p>Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.</span></code> or <code class="docutils literal notranslate"><span class="pre">verify.</span></code> are reserved for system variables and are silently ignored if supplied. Use your own namespace (e.g. <code class="docutils literal notranslate"><span class="pre">campaign_id</span></code>, not <code class="docutils literal notranslate"><span class="pre">voipbin.campaign_id</span></code>).</p></li>
 <li><p>If a size or count limit is exceeded, the entire <code class="docutils literal notranslate"><span class="pre">variables</span></code> injection is discarded (all keys, not just the offending one). The call or activeflow is still created, but with no externally supplied variables. Reserved keys, by contrast, are dropped individually.</p></li>
 </ul>
 </div>
@@ -782,6 +782,11 @@
 <p class="admonition-title">Note</p>
 <p><strong>Keys beginning with</strong> <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code></p>
 <p>Keys beginning with <code class="docutils literal notranslate"><span class="pre">voipbin.poppy.</span></code> (compared after trimming spaces and ignoring case) can be written only by the platform. The <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action, the reset of a <code class="docutils literal notranslate"><span class="pre">branch</span></code> action and the AI <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> tool do not write them: a <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action or a <code class="docutils literal notranslate"><span class="pre">branch</span></code> reset on such a key is skipped and the flow goes on, and <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> returns a failed tool result and sets none of the given variables. Reading them with <code class="docutils literal notranslate"><span class="pre">${...}</span></code> is allowed. Use your own namespace for your variables.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p><strong>Keys beginning with</strong> <code class="docutils literal notranslate"><span class="pre">verify.</span></code></p>
+<p>Keys beginning with <code class="docutils literal notranslate"><span class="pre">verify.</span></code> (compared after trimming spaces and ignoring case) are written by the platform only. A <code class="docutils literal notranslate"><span class="pre">variable_set</span></code> action on such a key is skipped and the flow goes on, a key that is given when a call or an activeflow is created is dropped, and the AI <code class="docutils literal notranslate"><span class="pre">set_variables</span></code> tool returns a failed tool result and sets none of the given variables. Reading them with <code class="docutils literal notranslate"><span class="pre">${...}</span></code> is allowed. See <a class="reference internal" href="variable_variable.html#variable-variable"><span class="std std-ref">Variables</span></a>.</p>
 </div>
 </section>
 </section>

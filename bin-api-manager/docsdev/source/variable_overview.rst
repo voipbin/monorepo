@@ -132,12 +132,16 @@ The ``variables`` field is currently accepted on:
 
    * Values are strings only. Non-string values are rejected.
    * Maximum 100 keys, 64KB total (keys + values), 32KB per individual value. The total is measured after reserved and empty keys are dropped.
-   * Keys beginning with ``voipbin.`` are reserved for system variables and are silently ignored if supplied. Use your own namespace (e.g. ``campaign_id``, not ``voipbin.campaign_id``).
+   * Keys beginning with ``voipbin.`` or ``verify.`` are reserved for system variables and are silently ignored if supplied. Use your own namespace (e.g. ``campaign_id``, not ``voipbin.campaign_id``).
    * If a size or count limit is exceeded, the entire ``variables`` injection is discarded (all keys, not just the offending one). The call or activeflow is still created, but with no externally supplied variables. Reserved keys, by contrast, are dropped individually.
 
 .. note:: **Keys beginning with** ``voipbin.poppy.``
 
    Keys beginning with ``voipbin.poppy.`` (compared after trimming spaces and ignoring case) can be written only by the platform. The ``variable_set`` action, the reset of a ``branch`` action and the AI ``set_variables`` tool do not write them: a ``variable_set`` action or a ``branch`` reset on such a key is skipped and the flow goes on, and ``set_variables`` returns a failed tool result and sets none of the given variables. Reading them with ``${...}`` is allowed. Use your own namespace for your variables.
+
+.. note:: **Keys beginning with** ``verify.``
+
+   Keys beginning with ``verify.`` (compared after trimming spaces and ignoring case) are written by the platform only. A ``variable_set`` action on such a key is skipped and the flow goes on, a key that is given when a call or an activeflow is created is dropped, and the AI ``set_variables`` tool returns a failed tool result and sets none of the given variables. Reading them with ``${...}`` is allowed. See :ref:`Variables <variable-variable>`.
 
 Integration with Applications
 =============================

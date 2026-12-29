@@ -7,7 +7,7 @@ import (
 	aitool "monorepo/bin-ai-manager/models/tool"
 )
 
-// A tool list of "all" does not expose request_verification; naming it does.
+// A tool list of "all" exposes request_verification to a normal AI, as naming it does.
 func Test_GetByNames_requestVerification(t *testing.T) {
 	name := aitool.ToolNameRequestVerification
 	h := &toolHandler{tools: []aitool.Tool{{Name: name}, {Name: aitool.ToolNameStopFlow}}}
@@ -20,8 +20,11 @@ func Test_GetByNames_requestVerification(t *testing.T) {
 		return false
 	}
 
-	if has(amai.TypeNormal, aitool.ToolNameAll) {
-		t.Errorf("all must not expose the tool")
+	if !has(amai.TypeNormal, aitool.ToolNameAll) {
+		t.Errorf("all must expose the tool")
+	}
+	if has(amai.TypeInsight, aitool.ToolNameAll) {
+		t.Errorf("all of an insight ai must not expose the tool")
 	}
 	if !has(amai.TypeNormal, aitool.ToolNameAll, name) || !has(amai.TypeNormal, name) {
 		t.Errorf("naming the tool must expose it")
