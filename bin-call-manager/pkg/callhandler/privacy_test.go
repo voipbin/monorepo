@@ -118,10 +118,12 @@ func Test_startCallTypeFlow_callerIDPrivacy(t *testing.T) {
 		privacy    string
 		sourceName string
 		direct     bool
+		nilData    bool
 
 		expectData map[call.DataType]string
 	}{
 		{name: "id", privacy: "id", expectData: requested},
+		{name: "id without data from the caller", privacy: "id", nilData: true, expectData: requested},
 		{name: "none", privacy: "none", expectData: map[call.DataType]string{}},
 		{name: "anonymous From without a Privacy header", sourceName: "anonymous", expectData: map[call.DataType]string{}},
 		{name: "direct connect keeps its data", privacy: "user", direct: true, expectData: map[call.DataType]string{
@@ -163,9 +165,12 @@ func Test_startCallTypeFlow_callerIDPrivacy(t *testing.T) {
 			m.bridge.EXPECT().Destroy(ctx, callID.String()).Return(nil)
 			m.channel.EXPECT().HangingUp(ctx, chID, gomock.Any()).Return(nil, nil)
 
-			if tt.direct {
+			switch {
+			case tt.direct:
 				h.startDirectConnectFlow(ctx, cn, customerID, flowID, source, destination)
-			} else {
+			case tt.nilData:
+				h.startCallTypeFlowWithOwner(ctx, cn, customerID, flowID, source, destination, nil, nil, nil, nil)
+			default:
 				h.startCallTypeFlow(ctx, cn, customerID, flowID, source, destination, nil)
 			}
 
