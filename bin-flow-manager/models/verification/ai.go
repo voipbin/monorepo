@@ -45,6 +45,9 @@ type AISession struct {
 	Destination string // the phone number or the email address that the waiting code was sent to
 	CodeLength  int
 	IssuedAt    int64 // unix milliseconds of the last send
+	// Pending is the method of a code that is still waiting while the session asks for another contact. It can
+	// still be entered.
+	Pending Method
 }
 
 // AIResult is the outcome of a step of a verification that an AI started.

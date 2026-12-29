@@ -571,6 +571,12 @@ func Test_VerificationAIInput_wrongCodeAndScrubFailure(t *testing.T) {
 }
 
 func Test_verificationAICode(t *testing.T) {
+	for _, text := range []string{"123 - 456", "(123) 456", "123~456", "123\n\n\n456"} {
+		if code, long := verificationAICode(text, 6); !long || code != "123456" || strings.ContainsAny(verificationAIRedact(text), "0123456789") {
+			t.Errorf("%q: %q, %v, %q", text, code, long, verificationAIRedact(text))
+		}
+	}
+
 	tests := []struct {
 		text string
 		code string

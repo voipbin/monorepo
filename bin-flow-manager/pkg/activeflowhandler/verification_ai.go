@@ -182,20 +182,21 @@ func (h *activeflowHandler) VerificationAIStart(ctx context.Context, customerID 
 		if s != nil && s.Phase == verification.AIPhaseCode && s.Method == method {
 			return &verification.AIResult{Status: verification.AIStatusCodeRequired, Method: method, Target: s.Target}, nil
 		}
-		return h.verificationAIAskContact(ctx, ref, method, "")
+		return h.verificationAIAskContact(ctx, ref, method, "", s)
 	}
 
 	switch {
 	case s == nil || s.Phase == verification.AIPhaseDone:
 		if ref.phone == "" {
-			return h.verificationAIAskContact(ctx, ref, method, "")
+			return h.verificationAIAskContact(ctx, ref, method, "", nil)
 		}
-		return h.verificationAISend(ctx, log, ref, method, ref.phone)
+		return h.verificationAISend(ctx, log, ref, method, ref.phone, nil)
 
 	case s.Phase == verification.AIPhaseCode:
-		// the caller did not get the code, or the number can not receive an sms: another number is typed.
-		if s.Destination == ref.phone && smsCodeNow().UTC().Sub(time.UnixMilli(s.IssuedAt)) >= verification.Cooldown {
-			return h.verificationAIAskContact(ctx, ref, method, "")
+		// the caller did not get the code, the number can not receive an sms or a typed number was wrong: another
+		// number is typed. The waiting code stays usable.
+		if smsCodeNow().UTC().Sub(time.UnixMilli(s.IssuedAt)) >= verification.Cooldown {
+			return h.verificationAIAskContact(ctx, ref, method, "", s)
 		}
 		return &verification.AIResult{Status: verification.AIStatusCodeRequired, Method: method, Target: s.Target}, nil
 	}
@@ -203,9 +204,26 @@ func (h *activeflowHandler) VerificationAIStart(ctx context.Context, customerID 
 	return &verification.AIResult{Status: verification.AIStatusContactRequired, Method: method}, nil
 }
 
-// verificationAIAskContact moves the session to the wait for the phone number or the email address.
-func (h *activeflowHandler) verificationAIAskContact(ctx context.Context, ref *verificationAIReference, method verification.Method, reason string) (*verification.AIResult, error) {
+// verificationAIPending returns the method of the code that is waiting in the session, or an empty string.
+func verificationAIPending(s *verification.AISession) verification.Method {
+	switch {
+	case s == nil:
+		return ""
+	case s.Phase == verification.AIPhaseCode:
+		return s.Method
+	case s.Phase == verification.AIPhaseContact:
+		return s.Pending
+	}
+	return ""
+}
+
+// verificationAIAskContact moves the session to the wait for the phone number or the email address. A code that is
+// waiting in the earlier session is kept.
+func (h *activeflowHandler) verificationAIAskContact(ctx context.Context, ref *verificationAIReference, method verification.Method, reason string, waiting *verification.AISession) (*verification.AIResult, error) {
 	s := &verification.AISession{Method: method, Phase: verification.AIPhaseContact, CodeLength: verification.CodeLengthDefault}
+	if pending := verificationAIPending(waiting); pending != "" {
+		s.Pending, s.Target, s.Destination, s.IssuedAt = pending, waiting.Target, waiting.Destination, waiting.IssuedAt
+	}
 	if err := h.db.VerificationAISessionSet(ctx, ref.referenceType, ref.referenceID, s); err != nil {
 		return nil, errors.Wrap(err, "could not set the verification session")
 	}
@@ -236,7 +254,7 @@ func (h *activeflowHandler) verificationAIIssue(ctx context.Context, log *logrus
 }
 
 // verificationAISend sends a code to the destination and moves the session.
-func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.Entry, ref *verificationAIReference, method verification.Method, destination string) (*verification.AIResult, error) {
+func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.Entry, ref *verificationAIReference, method verification.Method, destination string, waiting *verification.AISession) (*verification.AIResult, error) {
 	reason := h.verificationAIIssue(ctx, log, ref, method, destination)
 	target := verificationAIMask(destination)
 
@@ -260,7 +278,7 @@ func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.
 
 	case verification.ReasonInvalidNumber, verification.ReasonDestNotAllowed, verification.ReasonInvalidEmail:
 		// another number or address can be typed.
-		res, err := h.verificationAIAskContact(ctx, ref, method, string(reason))
+		res, err := h.verificationAIAskContact(ctx, ref, method, string(reason), waiting)
 		if err != nil {
 			return nil, err
 		}
@@ -269,6 +287,20 @@ func (h *activeflowHandler) verificationAISend(ctx context.Context, log *logrus.
 
 	// a limit or a failure: the session stays as it is, so a code that is waiting can still be typed.
 	return &verification.AIResult{Status: verification.AIStatusFailed, Method: method, Reason: string(reason), Target: target}, nil
+}
+
+// verificationAIResume moves the session back to the wait for the code that was sent earlier.
+func (h *activeflowHandler) verificationAIResume(ctx context.Context, ref *verificationAIReference, s *verification.AISession) (*verification.AISession, error) {
+	if s.Phase != verification.AIPhaseContact {
+		return s, nil
+	}
+	res := *s
+	res.Method, res.Phase, res.Pending = s.Pending, verification.AIPhaseCode, ""
+	if err := h.db.VerificationAISessionSet(ctx, ref.referenceType, ref.referenceID, &res); err != nil {
+		return nil, errors.Wrap(err, "could not set the verification session")
+	}
+
+	return &res, nil
 }
 
 // verificationAIAttempt checks a code and moves the session.
@@ -359,12 +391,25 @@ func (h *activeflowHandler) VerificationAIInput(ctx context.Context, customerID 
 	case verification.AIPhaseContact:
 		contact = verificationAIContact(text, s.Method)
 		if contact == "" {
-			return pass, nil
+			if s.Pending == "" {
+				return pass, nil
+			}
+			found, long := verificationAICode(text, s.CodeLength)
+			if !long {
+				return pass, nil
+			}
+			code = found
 		}
 
 	case verification.AIPhaseCode:
 		contact = verificationAIContact(text, s.Method)
-		if contact == "" {
+		if contact != "" && contact == s.Destination {
+			// the address or number of the waiting code stands with the code: the code is checked.
+			if found, _ := verificationAICode(verificationAIWithoutContact(text), s.CodeLength); found != "" {
+				contact, code = "", found
+			}
+		}
+		if contact == "" && code == "" {
 			found, long := verificationAICode(text, s.CodeLength)
 			if !long {
 				return pass, nil
@@ -396,9 +441,12 @@ func (h *activeflowHandler) VerificationAIInput(ctx context.Context, customerID 
 		next.Phase = verification.AIPhaseDone
 		err = h.db.VerificationAISessionSet(ctx, verification.ReferenceTypeConversation, conversationID, &next)
 	case contact != "":
-		res, err = h.verificationAISend(ctx, log, ref, s.Method, contact)
+		res, err = h.verificationAISend(ctx, log, ref, s.Method, contact, s)
 	case code != "":
-		res, err = h.verificationAIAttempt(ctx, ref, s, code)
+		var current *verification.AISession
+		if current, err = h.verificationAIResume(ctx, ref, s); err == nil {
+			res, err = h.verificationAIAttempt(ctx, ref, current, code)
+		}
 	default:
 		res = &verification.AIResult{Status: verification.AIStatusCodeRequired, Method: s.Method, Target: s.Target}
 	}
@@ -477,11 +525,16 @@ func (h *activeflowHandler) VerificationAIDigit(ctx context.Context, customerID 
 	}
 
 	var res *verification.AIResult
-	if s.Phase == verification.AIPhaseContact {
+	entered := strings.ReplaceAll(input, "#", "")
+	if s.Phase == verification.AIPhaseContact && (s.Pending == "" || len(entered) != s.CodeLength) {
 		// the number is typed with the country code and ends with '#'.
-		res, err = h.verificationAISend(ctx, log, ref, s.Method, "+"+strings.ReplaceAll(input, "#", ""))
+		res, err = h.verificationAISend(ctx, log, ref, s.Method, "+"+entered, s)
 	} else {
-		res, err = h.verificationAIAttempt(ctx, ref, s, input)
+		// a code that was sent earlier ends with '#' while the session asks for a number.
+		var current *verification.AISession
+		if current, err = h.verificationAIResume(ctx, ref, s); err == nil {
+			res, err = h.verificationAIAttempt(ctx, ref, current, entered)
+		}
 	}
 	if err != nil {
 		return nil, err

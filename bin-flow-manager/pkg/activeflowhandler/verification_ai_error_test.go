@@ -159,7 +159,7 @@ func Test_verificationAISend_outcomes(t *testing.T) {
 			e.db.EXPECT().VerificationStatusGet(gomock.Any(), e.id, gomock.Any()).Return(&verification.Status{}, nil).AnyTimes()
 			e.db.EXPECT().VerificationAISessionSet(gomock.Any(), gomock.Any(), e.id, gomock.Any()).Return(tt.setErr).Times(tt.sets)
 
-			res, err := e.h.verificationAISend(ctx, logrus.NewEntry(logrus.New()), &verificationAIReference{referenceType: verification.ReferenceTypeCall, referenceID: e.id, customerID: aiCustomer, limitID: aiCustomer}, verification.MethodSMS, aiCallerPhone)
+			res, err := e.h.verificationAISend(ctx, logrus.NewEntry(logrus.New()), &verificationAIReference{referenceType: verification.ReferenceTypeCall, referenceID: e.id, customerID: aiCustomer, limitID: aiCustomer}, verification.MethodSMS, aiCallerPhone, nil)
 			if tt.hasError != (err != nil) {
 				t.Fatalf("error: %v", err)
 			}

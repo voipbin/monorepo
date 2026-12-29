@@ -46,7 +46,7 @@ SMS: `MessageV1MessageSendRedacted`, text `Your verification code is <code>`, de
 - Already verified for the asked method or the other one: `verified`.
 - Webchat: the first call asks for the contact (`contact_required`); the server reads it from the next messages. A later call while a code waits answers `code_required`.
 - Call, `email`: `not_supported`. Call, `sms`: the code is sent to the other party (source of an incoming call, destination of an outgoing one) when it is a `tel` number in E.164 form. Otherwise, or when the send is refused for the number, `contact_required`: the caller types a mobile number.
-- Call again while a code waits for the other party's number (the caller did not get it, or the number cannot receive SMS): after the cooldown the session switches to `contact_required`. Before the cooldown it answers `code_required`.
+- Call again while a code waits for the other party's number (the caller did not get it, or the number cannot receive SMS): after the cooldown the session switches to `contact_required`. Before the cooldown it answers `code_required`. The waiting code stays usable after the switch (also after a webchat switch of the method): a webchat message with the code is checked, and on the keypad the code followed by `#` is checked. This holds for a typed number too, so a wrong number can be corrected. A pressed key does not extend the life of the session.
 
 ## 4. Webchat input
 
@@ -61,7 +61,7 @@ ai-manager calls the input RPC as the first step of `startReferenceTypeConversat
 | code | a digit group of at least the code length | consumed; when a group of exactly the code length is found it is checked as the code |
 | code | anything else (a question) | pass; no attempt is used |
 
-A digit group is digits that may be split by up to two separators (any Unicode space including newline, tab and no-break space, or `-`, `.`, `,`, `_`, `/`); full-width digits count as digits. So "the code is 123456" and "123456 5 minutes left?" (joined or not) are both consumed. To find the code, the plain runs of digits are looked at first, then the joined groups.
+A digit group is digits that may be split by up to three separators (any Unicode space including newline, tab and no-break space, or `-`, `.`, `,`, `_`, `/`, `(`, `)`, `~`, en dash); full-width digits count as digits. So "the code is 123456" and "123456 5 minutes left?" (joined or not) are both consumed. To find the code, the plain runs of digits are looked at first, then the joined groups.
 
 A consumed message is replaced for the AI by a notice with the outcome, followed by the text of the message with every digit group of 4 or more digits and every phone number and email address removed:
 

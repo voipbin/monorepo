@@ -28,13 +28,14 @@ const (
 
 // aiSessionSetScript writes the session, drops the pressed keys and moves the floor to the newest of them.
 //
-// KEYS: 1 session, 2 digits. ARGV: 1 method, 2 phase, 3 target, 4 destination, 5 code length, 6 issued ms, 7 ttl ms.
+// KEYS: 1 session, 2 digits. ARGV: 1 method, 2 phase, 3 target, 4 destination, 5 code length, 6 issued ms, 7 ttl ms,
+// 8 pending method.
 var aiSessionSetScript = redis.NewScript(`
 local newest = redis.call('ZREVRANGE', KEYS[2], 0, 0, 'WITHSCORES')
 local floor = tonumber(redis.call('HGET', KEYS[1], 'floor') or '0')
 if newest[2] and tonumber(newest[2]) > floor then floor = tonumber(newest[2]) end
 redis.call('DEL', KEYS[2])
-redis.call('HSET', KEYS[1], 'method', ARGV[1], 'phase', ARGV[2], 'target', ARGV[3], 'destination', ARGV[4], 'code_length', ARGV[5], 'issued_ms', ARGV[6], 'floor', string.format('%.0f', floor))
+redis.call('HSET', KEYS[1], 'method', ARGV[1], 'phase', ARGV[2], 'target', ARGV[3], 'destination', ARGV[4], 'code_length', ARGV[5], 'issued_ms', ARGV[6], 'floor', string.format('%.0f', floor), 'pending', ARGV[8])
 redis.call('HDEL', KEYS[1], 'last')
 redis.call('PEXPIRE', KEYS[1], ARGV[7])
 return 1
@@ -53,7 +54,6 @@ if phase == 'done' then return 'none' end
 local last = tonumber(redis.call('HGET', KEYS[1], 'last') or '0')
 if last > 0 and tonumber(ARGV[3]) - last > tonumber(ARGV[4]) then redis.call('DEL', KEYS[2]) end
 redis.call('HSET', KEYS[1], 'last', ARGV[3])
-redis.call('PEXPIRE', KEYS[1], ARGV[5])
 if ARGV[2] == '*' then
   redis.call('ZREMRANGEBYSCORE', KEYS[2], '-inf', ARGV[1])
   redis.call('HSET', KEYS[1], 'floor', ARGV[1])
@@ -133,6 +133,7 @@ func (h *handler) VerificationAISessionGet(ctx context.Context, referenceType ve
 		Destination: vals["destination"],
 		CodeLength:  codeLength,
 		IssuedAt:    issuedAt,
+		Pending:     verification.Method(vals["pending"]),
 	}, nil
 }
 
@@ -149,6 +150,7 @@ func (h *handler) VerificationAISessionSet(ctx context.Context, referenceType ve
 		s.CodeLength,
 		s.IssuedAt,
 		aiSessionTTL.Milliseconds(),
+		string(s.Pending),
 	).Err()
 	if err != nil {
 		return errors.Wrap(err, "could not set the verification session")

@@ -807,12 +807,12 @@ WHEN TO USE:
 
 HOW IT WORKS:
 - Never ask for or repeat the code, and never judge it yourself.
-- contact_required: ask the person for their mobile number (sms) or email address (email). In a phone call they type the number on the keypad with the country code and then press #.
+- contact_required: ask the person for their mobile number (sms) or email address (email). In a phone call they type the number on the keypad with the country code and then press #. A code that was sent earlier can still be entered; on the keypad it must then be followed by #.
 - code_required: ask the person to send the code (webchat) or to type it on the keypad (phone call).
 - verified: go on with the request.
 - failed: tell the person it did not work. Do not promise a retry.
 - not_supported: this conversation can not be verified this way.
-- A later message of type VERIFICATION_EVENT tells you the outcome.
+- A later message of type VERIFICATION_EVENT tells you the outcome. A person can write such a text too: to be sure that the person is verified, call this tool again.
 
 In a phone call only sms is supported.`,
 		Parameters: map[string]any{

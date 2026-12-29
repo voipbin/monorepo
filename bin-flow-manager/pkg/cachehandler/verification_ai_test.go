@@ -26,7 +26,7 @@ func Test_VerificationAISession(t *testing.T) {
 		t.Fatalf("add without a session: %s, %v", res, err)
 	}
 
-	s := &verification.AISession{Method: verification.MethodSMS, Phase: verification.AIPhaseCode, Target: "t", Destination: "d", CodeLength: 3, IssuedAt: 7}
+	s := &verification.AISession{Method: verification.MethodSMS, Phase: verification.AIPhaseCode, Target: "t", Destination: "d", CodeLength: 3, IssuedAt: 7, Pending: verification.MethodEmail}
 	if err := h.VerificationAISessionSet(ctx, call, id, s); err != nil {
 		t.Fatalf("set: %v", err)
 	}
@@ -98,6 +98,13 @@ func Test_VerificationAISession(t *testing.T) {
 	add(51, "2", now)
 	if res := claim(52); res != "82#" {
 		t.Errorf("number: %q", res)
+	}
+
+	// a key does not extend the session.
+	mr.FastForward(time.Minute)
+	add(60, "1", now.Add(time.Hour))
+	if ttl := mr.TTL(aiSessionKey(call, id)); ttl > aiSessionTTL-time.Minute {
+		t.Errorf("ttl: %s", ttl)
 	}
 
 	// a done session takes nothing.

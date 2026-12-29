@@ -17,8 +17,8 @@ const verificationAIRemoved = "[removed]"
 const verificationAIRedactDigits = verification.CodeLengthMin
 
 var (
-	// verificationAIGroupRegex is a group of digits that may be split by up to two separators.
-	verificationAIGroupRegex = regexp.MustCompile(`[0-9](?:[\s\p{Z}\x{200B}\-._,/]{0,2}[0-9])*`)
+	// verificationAIGroupRegex is a group of digits that may be split by up to three separators.
+	verificationAIGroupRegex = regexp.MustCompile(`[0-9](?:[\s\p{Z}\x{200B}\-._,/()~\x{2013}]{0,3}[0-9])*`)
 	verificationAIRunRegex   = regexp.MustCompile(`[0-9]+`)
 	verificationAIPhoneRegex = regexp.MustCompile(`\+[0-9](?:[ \-]?[0-9]){5,30}`)
 	verificationAIEmailRegex = regexp.MustCompile(`[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]*[A-Za-z0-9]`)
@@ -92,6 +92,12 @@ func verificationAICode(text string, length int) (code string, long bool) {
 	}
 
 	return "", true
+}
+
+// verificationAIWithoutContact removes the email addresses and the phone numbers from the text.
+func verificationAIWithoutContact(text string) string {
+	t := verificationAINormalizeText(text)
+	return verificationAIPhoneRegex.ReplaceAllString(verificationAIEmailRegex.ReplaceAllString(t, " "), " ")
 }
 
 // verificationAIRedact removes the email addresses, the phone numbers and the groups of digits from the text.
