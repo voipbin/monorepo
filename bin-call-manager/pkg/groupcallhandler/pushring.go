@@ -174,7 +174,8 @@ func (h *groupcallHandler) PushRingEnded(ctx context.Context, r *pushring.GroupR
 	}
 }
 
-// PushRingAddCall adds the call of an app which accepts the push to the groupcall of the ring.
+// PushRingAddCall adds the call of an app which accepts the push to the groupcall of the ring. It returns the groupcall
+// as it was before the call was added.
 func (h *groupcallHandler) PushRingAddCall(ctx context.Context, groupcallID uuid.UUID, callID uuid.UUID) (*groupcall.Groupcall, error) {
 	var err error
 	// the second attempt covers a change between the read and the write.
@@ -187,7 +188,9 @@ func (h *groupcallHandler) PushRingAddCall(ctx context.Context, groupcallID uuid
 		callIDs := append(slices.Clone(gc.CallIDs), callID)
 		err = h.db.GroupcallAddCallID(ctx, gc.ID, callIDs, gc.DialIndex, gc.AnswerMethod == groupcall.AnswerMethodHangupOthers)
 		if err == nil {
-			return h.Get(ctx, groupcallID)
+			// the groupcall as it was read is returned: once the leg is added nothing may fail, or the leg would stay
+			// in the count without a call.
+			return gc, nil
 		}
 		if !errors.Is(err, dbhandler.ErrGroupcallNotUpdated) {
 			break

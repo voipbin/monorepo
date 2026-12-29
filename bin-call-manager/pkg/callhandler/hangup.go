@@ -349,7 +349,8 @@ func (h *callHandler) hangingupWithReference(ctx context.Context, c *call.Call, 
 
 // isContactRefusal returns true when the remote of a dialed call answered busy or rejected it.
 func isContactRefusal(c *call.Call, cn *channel.Channel) bool {
-	if c.Direction != call.DirectionOutgoing || (c.Status != call.StatusDialing && c.Status != call.StatusRinging) {
+	// only a SIP contact of the agent counts: a phone number of the agent which is busy says nothing about the app.
+	if c.Direction != call.DirectionOutgoing || c.Destination.Type != commonaddress.TypeSIP || (c.Status != call.StatusDialing && c.Status != call.StatusRinging) {
 		return false
 	}
 

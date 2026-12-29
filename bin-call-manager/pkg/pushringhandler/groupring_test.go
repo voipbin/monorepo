@@ -184,7 +184,10 @@ func Test_GroupStart(t *testing.T) {
 		f.req.EXPECT().CallV1PushRingExpire(gomock.Any(), gomock.Any(), gomock.Any()).Times(2).DoAndReturn(
 			func(_ context.Context, _ uuid.UUID, delay int) error {
 				delays = append(delays, delay)
-				return errors.New("only logged")
+				if len(delays) == 1 {
+					return errors.New("only logged")
+				}
+				return nil
 			})
 		var mu sync.Mutex
 		data := []map[string]string{}
@@ -230,6 +233,18 @@ func Test_GroupStart(t *testing.T) {
 		f.h.wg.Wait()
 		if f.h.GroupEnd(ctx, r.GroupcallID) {
 			t.Errorf("a ring ends once")
+		}
+	})
+
+	t.Run("no expire request scheduled", func(t *testing.T) {
+		f := newGroupFixture(t)
+		f.req.EXPECT().CallV1PushRingExpire(gomock.Any(), gomock.Any(), gomock.Any()).Times(2).Return(errors.New("x"))
+		r := newRing()
+		if f.start(t, r, time.Second) {
+			t.Errorf("a ring nothing would end must not start")
+		}
+		if res := f.h.GroupGet(ctx, r.GroupcallID); res == nil || res.State != pushring.GroupStateClosed {
+			t.Errorf("the ring must be closed: %+v", res)
 		}
 	})
 

@@ -97,6 +97,7 @@ func Test_GroupcallSetAnswerCallID_topLevel(t *testing.T) {
 		{"first answer", &groupcall.Groupcall{AnswerMethod: groupcall.AnswerMethodHangupOthers}, nil, second},
 		{"second answer is refused", &groupcall.Groupcall{AnswerMethod: groupcall.AnswerMethodHangupOthers, AnswerCallID: first}, ErrGroupcallNotUpdated, first},
 		{"hanging up is refused", &groupcall.Groupcall{AnswerMethod: groupcall.AnswerMethodHangupOthers, Status: groupcall.StatusHangingup}, ErrGroupcallNotUpdated, uuid.Nil},
+		{"the same answer again changes nothing", &groupcall.Groupcall{AnswerCallID: second}, ErrGroupcallNotUpdated, second},
 		{"other answer methods keep the last", &groupcall.Groupcall{Identity: commonidentity.Identity{}, AnswerCallID: first}, nil, second},
 	}
 	for _, tt := range tests {

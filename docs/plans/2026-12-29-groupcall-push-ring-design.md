@@ -205,7 +205,7 @@ close (from open; from claimed only with `force`; returns the ring once; release
 
 * `GroupPrepare(ctx, customerID, destination)` -> agent and devices, or nothing (1 s budget, agent/extension only,
   agent free). Read only.
-* `GroupStart(ctx, ring, devices)` -> creates the ring, tickets, two expire requests (window, window + 30 s, through
+* `GroupStart(ctx, ring, devices)` -> creates the ring (closed again when no expire request can be scheduled), tickets, two expire requests (window, window + 30 s, through
   the existing expire route), sends the pushes asynchronously. All failed -> `GroupEnd`. After the sends a ring that
   is closed gets the cancel again.
 * `GroupGet(ctx, groupcallID)`, `GroupEnd(ctx, groupcallID) bool` (close open), `GroupClaim(ctx, ticket)`,
@@ -225,17 +225,18 @@ close (from open; from claimed only with `force`; returns the ring once; release
   original error, a chained one returns success so that its master is told once (by `Hangup`), not twice.
 * after registration the master call, the groupcall itself and its master chain are read again; if any is ending, ended
   or (masters) answered, the ring is closed.
-* hold: `ringHolds(gc)` = progressing, unanswered and the ring state is not closed. Checked in `hangupCommon` only at
-  the places that would end the groupcall: ring all with no leg, linear with no next destination, and the failed
-  next dial.
+* hold: `ringHolds(gc)` = single agent/extension destination and the ring is not closed (an open ring marked
+  `refused` is closed instead). Checked in `hangupCommon` after the answered and hanging-up cases, before the ring
+  method switch. A ring groupcall has one destination, so a linear one never has a further step to dial.
 * `Hangup` and a successful `AnswerCall` / `AnswerGroupcall` close an open ring (`GroupEnd`). `Hangingup` closes it
   and, when a ring existed and no leg is left, hangs the groupcall up.
 * `PushRingEnded(ctx, ring)`: read the groupcall, `hangupCommon` (for a forced close of a claim whose call row does not
   exist and whose call id was added to `call_ids`, `HangupCall` first). The accept path decrements only when its own
   close succeeded.
 * `PushRingMasterHangup(ctx, callID)`: close each open ring of the master and re-evaluate.
-* contact refusal: `PushRingContactRefused(ctx, groupcallID)` walks up the masters to the ring groupcall and only
-  marks the ring `refused`. It is called before the groupcall count is decreased. At the hold point (the counts are
+* contact refusal: `pushringhandler.ContactRefused(ctx, groupcallID)` walks up the masters to the ring groupcall and
+  only marks the ring `refused`. Only a refused SIP contact counts. It is called before the groupcall count is
+  decreased. At the hold point (the counts are
   zero there, so no SIP contact is dialing or ringing; counts include legs still being created and exclude failed
   ones) a ring that is open and `refused` is closed and the groupcall ends or advances.
 * linear 2nd+ destination: when `GroupPrepare` finds a candidate, `dialNextDestinationGroupcall` itself creates the
@@ -250,7 +251,8 @@ close (from open; from claimed only with `force`; returns the ring once; release
 
 * `GroupcallAddCallID(id, callIDs, dialIndex, requireUnanswered)`: sets `call_ids`, `call_count = call_count + 1`,
   where progressing, `dial_index` unchanged and (when required) unanswered.
-* `GroupcallSetAnswerCallID`: a top level `hangup_others` groupcall needs unanswered and progressing.
+* `GroupcallSetAnswerCallID`: a top level `hangup_others` groupcall needs unanswered and progressing; any other top
+  level one refuses the same call reporting its answer again.
 
 ### 8.5 `callhandler`
 
@@ -258,12 +260,13 @@ close (from open; from claimed only with `force`; returns the ring once; release
 * `startIncomingGroupRing(ctx, cn, ring)`: the steps of 2.3 (balance as outgoing, add leg, bridge, activeflow of
   `ring.FlowID` with the variables, `Create` with direction outgoing, status ringing, metadata, chain to the master,
   re-read groupcall, `AnswerCall`, re-read, `GroupFinish`, channel answer). The "up" state change then runs the flow.
-* `Hangup`: after the hangup is written, `PushRingMasterHangup(call id)`; for a groupcall leg that was dialing or
-  ringing with cause 17 or 21, `PushRingContactRefused` before `HangupCall` of the groupcall.
+* `Hangup`: the existing `CallHangup` hook of the push ring handler also ends the rings of a master call; for a
+  groupcall leg that was dialing or ringing with cause 17 or 21, `ContactRefused` follows, before the groupcall learns
+  of the hangup.
 
 ### 8.6 Others
 
-`listenhandler` expire route calls `Expire` and `GroupExpire`. `cmd/call-manager/main.go` wires the two injections.
+The expire route calls `Expire`, which also handles group ring ids. `cmd/call-manager/main.go` wires the two injections.
 `bin-flow-manager` drops the `EarlyMedia` condition. No RPC, model or schema change outside call-manager.
 
 ### 8.7 Tests (fail before the change)

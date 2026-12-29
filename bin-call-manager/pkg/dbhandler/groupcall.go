@@ -249,9 +249,10 @@ func groupcallUnanswered() squirrel.Sqlizer {
 
 // GroupcallSetAnswerCallID updates the answer call id.
 //
-// The first answer wins: it is refused when a chained groupcall answered already. A chained groupcall also
-// refuses a second answer and an answer which arrives after its hangup started, because the caller has to
-// hang that call up. A groupcall without a master keeps the last answered call.
+// The first answer wins: it is refused when a chained groupcall answered already. A chained groupcall, and a top level
+// one which hangs up the others, also refuse a second answer and an answer which arrives after their hangup started,
+// because the caller has to hang that call up. Any other top level groupcall keeps the last answered call; the same
+// call reporting its answer again changes nothing.
 func (h *handler) GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, answerCallID uuid.UUID) error {
 	return h.groupcallUpdateIf(ctx, id, map[groupcall.Field]any{
 		groupcall.FieldAnswerCallID: answerCallID,
@@ -261,6 +262,10 @@ func (h *handler) GroupcallSetAnswerCallID(ctx context.Context, id uuid.UUID, an
 			squirrel.And{
 				groupcallEmptyID(groupcall.FieldMasterGroupcallID),
 				squirrel.NotEq{string(groupcall.FieldAnswerMethod): groupcall.AnswerMethodHangupOthers},
+				squirrel.Or{
+					groupcallEmptyID(groupcall.FieldAnswerCallID),
+					squirrel.Expr(string(groupcall.FieldAnswerCallID)+" != ?", answerCallID.Bytes()),
+				},
 			},
 			groupcallUnanswered(),
 		},

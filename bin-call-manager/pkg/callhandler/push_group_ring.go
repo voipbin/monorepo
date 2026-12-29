@@ -2,6 +2,7 @@ package callhandler
 
 import (
 	"context"
+	"errors"
 	"strconv"
 
 	"github.com/gofrs/uuid"
@@ -16,6 +17,7 @@ import (
 	"monorepo/bin-call-manager/models/channel"
 	"monorepo/bin-call-manager/models/groupcall"
 	"monorepo/bin-call-manager/models/pushring"
+	"monorepo/bin-call-manager/pkg/dbhandler"
 )
 
 // startIncomingGroupRing handles the call of the app which accepts the push of a groupcall ring. The call becomes a
@@ -140,7 +142,13 @@ func (h *callHandler) startIncomingGroupRing(ctx context.Context, cn *channel.Ch
 	if err != nil {
 		log.Errorf("Could not create the call. err: %v", err)
 		_ = h.bridgeHandler.Destroy(ctx, callBridgeID)
-		removeLeg()
+		// the row may exist although the creation failed. Then the destroy of the channel removes the leg, and removing
+		// it here as well would count it twice.
+		if _, errGet := h.db.CallGet(ctx, id); errors.Is(errGet, dbhandler.ErrNotFound) {
+			removeLeg()
+		} else {
+			h.groupRingAbort(ctx, r)
+		}
 		return reject(ari.ChannelCauseNetworkOutOfOrder)
 	}
 

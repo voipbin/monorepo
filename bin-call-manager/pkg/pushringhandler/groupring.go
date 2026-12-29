@@ -162,10 +162,20 @@ func (h *pushRingHandler) GroupStart(ctx context.Context, r *pushring.GroupRing,
 	}
 	log = log.WithField("ring_id", r.ID)
 
+	scheduled := 0
 	for _, delay := range []time.Duration{window, window + pushring.GroupRedundantExpireDelay} {
 		if errExpire := h.reqHandler.CallV1PushRingExpire(ctx, r.ID, int(delay/time.Millisecond)); errExpire != nil {
 			log.Errorf("Could not schedule the expire request. delay: %s, err: %v", delay, errExpire)
+			continue
 		}
+		scheduled++
+	}
+	if scheduled == 0 {
+		// nothing would end an unanswered ring, so there is none. Nothing has been pushed yet.
+		if _, errClose := h.cache.GroupRingClose(context.WithoutCancel(ctx), r.ID, false); errClose != nil {
+			log.Errorf("Could not close the group ring. err: %v", errClose)
+		}
+		return false
 	}
 
 	h.goAsync(ctx, func(ctx context.Context) { h.sendGroupIncoming(ctx, r, tickets) })

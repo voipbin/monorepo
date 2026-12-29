@@ -47,6 +47,7 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 		{"bridge", "bridge", "count"},
 		{"activeflow", "activeflow", "count"},
 		{"call create", "create", "count"},
+		{"call created but not readable", "created unreadable", "kept"},
 		{"bridge after the ring was closed", "closed", "gone"},
 		{"variables", "variables", "hangup"},
 		{"master call ending", "master", "hangup"},
@@ -135,6 +136,11 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 			var errCreate error
 			if tt.fail == "create" {
 				errCreate = errFail
+				db.EXPECT().CallGet(gomock.Any(), callID).Return(nil, dbhandler.ErrNotFound)
+			}
+			if tt.fail == "created unreadable" {
+				// the insert succeeded and the read back failed: the leg is left to the destroy of the channel.
+				db.EXPECT().CallGet(gomock.Any(), callID).Times(2).Return(nil, errFail)
 			}
 			db.EXPECT().CallCreate(gomock.Any(), gomock.Any()).AnyTimes().Return(errCreate)
 			db.EXPECT().CallGet(gomock.Any(), callID).AnyTimes().Return(created, nil)
@@ -197,7 +203,7 @@ func Test_startIncomingGroupRing_failures(t *testing.T) {
 
 func Test_isContactRefusal(t *testing.T) {
 	outgoing := func(status call.Status) *call.Call {
-		return &call.Call{Status: status, Direction: call.DirectionOutgoing}
+		return &call.Call{Status: status, Direction: call.DirectionOutgoing, Destination: commonaddress.Address{Type: commonaddress.TypeSIP}}
 	}
 	tests := []struct {
 		name   string
@@ -207,6 +213,7 @@ func Test_isContactRefusal(t *testing.T) {
 	}{
 		{"busy", outgoing(call.StatusRinging), ari.ChannelCauseUserBusy, true},
 		{"declined", outgoing(call.StatusDialing), ari.ChannelCauseCallRejected, true},
+		{"busy phone number", &call.Call{Status: call.StatusRinging, Direction: call.DirectionOutgoing, Destination: commonaddress.Address{Type: commonaddress.TypeTel}}, ari.ChannelCauseUserBusy, false},
 		{"no answer", outgoing(call.StatusRinging), ari.ChannelCauseNoAnswer, false},
 		{"cancelled by the server", outgoing(call.StatusCanceling), ari.ChannelCauseUserBusy, false},
 		{"incoming", &call.Call{Status: call.StatusRinging, Direction: call.DirectionIncoming}, ari.ChannelCauseUserBusy, false},
