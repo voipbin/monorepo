@@ -738,6 +738,20 @@
 </tbody>
 </table>
 </div>
+<p>How <code class="docutils literal notranslate"><span class="pre">linear</span></code> rings:</p>
+<ul class="simple">
+<li><p>The addresses ring in the order of <code class="docutils literal notranslate"><span class="pre">addresses</span></code>. Answering one stops the sequence. An extension with no registered phone, and no
+app which can be woken by a push notification, is skipped at once.</p></li>
+<li><p>Each address rings for the <code class="docutils literal notranslate"><span class="pre">dial_timeout</span></code> of the request (60 seconds when not set, and always for calls started by a flow, a
+queue or a transfer). The total ringing time is the sum over the addresses, for example up to 180 seconds for three.</p></li>
+<li><p>At most the first 10 addresses are rung.</p></li>
+<li><p>The Talk app of the agent is normally woken at the same time as the first address, not after it.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">variables</span></code> of the request reach only the call to the first address.</p></li>
+<li><p>The caller of a <code class="docutils literal notranslate"><span class="pre">connect</span></code> action waits for the whole sequence. Actions after the <code class="docutils literal notranslate"><span class="pre">connect</span></code> (for example voicemail) start that
+much later.</p></li>
+<li><p>A queue caller still waits at most 60 seconds for an agent, so a queue normally reaches only the first address. Use <code class="docutils literal notranslate"><span class="pre">ringall</span></code>
+for agents who must be reached on every phone from a queue.</p></li>
+</ul>
 </section>
 <section id="status">
 <span id="agent-struct-agent-status"></span><h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>

@@ -12,7 +12,7 @@ import (
 	"monorepo/bin-call-manager/models/connectwait"
 )
 
-func (h *connectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UUID, callIDs, groupcallIDs []uuid.UUID) {
+func (h *connectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UUID, callIDs, groupcallIDs []uuid.UUID, joinTimeout int) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":           "Start",
 		"master_call_id": masterCallID,
@@ -44,6 +44,13 @@ func (h *connectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UU
 		return
 	}
 
+	// only after the record: a longer wait without the judgement would keep the caller for nothing.
+	if joinTimeout > 0 {
+		if errSet := h.cache.ConnectJoinTimeoutSet(ctx, confbridgeID, masterCallID, joinTimeout); errSet != nil {
+			log.Errorf("Could not store the join timeout. The wait ends with the dial timeout. err: %v", errSet)
+		}
+	}
+
 	// a leg which ended before the record was written has not been judged yet.
 	h.LegEnded(ctx, flowID)
 }
@@ -58,6 +65,20 @@ func (h *connectHandler) LegEnded(ctx context.Context, flowID uuid.UUID) {
 			logrus.WithFields(logrus.Fields{"func": "LegEnded", "flow_id": flowID}).Errorf("Could not judge the connect. err: %v", err)
 		}
 	}()
+}
+
+func (h *connectHandler) JoinTimeout(ctx context.Context, confbridgeID, callID uuid.UUID) int {
+	res, err := h.cache.ConnectJoinTimeoutGet(ctx, confbridgeID, callID)
+	if err != nil {
+		logrus.WithFields(logrus.Fields{
+			"func":          "JoinTimeout",
+			"confbridge_id": confbridgeID,
+			"call_id":       callID,
+		}).Errorf("Could not get the join timeout. err: %v", err)
+		return 0
+	}
+
+	return res
 }
 
 // getFlowTarget returns the customer of the flow and the confbridge which the legs of the flow join.

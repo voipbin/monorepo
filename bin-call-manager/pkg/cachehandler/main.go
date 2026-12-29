@@ -65,6 +65,8 @@ type CacheHandler interface {
 
 	ConnectWaitSet(ctx context.Context, w *connectwait.Wait) error
 	ConnectWaitGet(ctx context.Context, flowID uuid.UUID) (*connectwait.Wait, error)
+	ConnectJoinTimeoutSet(ctx context.Context, confbridgeID uuid.UUID, callID uuid.UUID, seconds int) error
+	ConnectJoinTimeoutGet(ctx context.Context, confbridgeID uuid.UUID, callID uuid.UUID) (int, error)
 
 	GroupRingCreate(ctx context.Context, r *pushring.GroupRing) (bool, error)
 	GroupRingGet(ctx context.Context, id uuid.UUID) (*pushring.GroupRing, error)

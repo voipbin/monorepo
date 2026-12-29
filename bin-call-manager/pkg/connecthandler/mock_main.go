@@ -41,6 +41,34 @@ func (m *MockConnectHandler) EXPECT() *MockConnectHandlerMockRecorder {
 	return m.recorder
 }
 
+// Answered mocks base method.
+func (m *MockConnectHandler) Answered(ctx context.Context, flowID uuid.UUID) bool {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Answered", ctx, flowID)
+	ret0, _ := ret[0].(bool)
+	return ret0
+}
+
+// Answered indicates an expected call of Answered.
+func (mr *MockConnectHandlerMockRecorder) Answered(ctx, flowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Answered", reflect.TypeOf((*MockConnectHandler)(nil).Answered), ctx, flowID)
+}
+
+// JoinTimeout mocks base method.
+func (m *MockConnectHandler) JoinTimeout(ctx context.Context, confbridgeID, callID uuid.UUID) int {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "JoinTimeout", ctx, confbridgeID, callID)
+	ret0, _ := ret[0].(int)
+	return ret0
+}
+
+// JoinTimeout indicates an expected call of JoinTimeout.
+func (mr *MockConnectHandlerMockRecorder) JoinTimeout(ctx, confbridgeID, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "JoinTimeout", reflect.TypeOf((*MockConnectHandler)(nil).JoinTimeout), ctx, confbridgeID, callID)
+}
+
 // Judge mocks base method.
 func (m *MockConnectHandler) Judge(ctx context.Context, flowID uuid.UUID) error {
 	m.ctrl.T.Helper()
@@ -80,15 +108,15 @@ func (mr *MockConnectHandlerMockRecorder) SetHangup(f any) *gomock.Call {
 }
 
 // Start mocks base method.
-func (m *MockConnectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UUID, callIDs, groupcallIDs []uuid.UUID) {
+func (m *MockConnectHandler) Start(ctx context.Context, masterCallID, flowID uuid.UUID, callIDs, groupcallIDs []uuid.UUID, joinTimeout int) {
 	m.ctrl.T.Helper()
-	m.ctrl.Call(m, "Start", ctx, masterCallID, flowID, callIDs, groupcallIDs)
+	m.ctrl.Call(m, "Start", ctx, masterCallID, flowID, callIDs, groupcallIDs, joinTimeout)
 }
 
 // Start indicates an expected call of Start.
-func (mr *MockConnectHandlerMockRecorder) Start(ctx, masterCallID, flowID, callIDs, groupcallIDs any) *gomock.Call {
+func (mr *MockConnectHandlerMockRecorder) Start(ctx, masterCallID, flowID, callIDs, groupcallIDs, joinTimeout any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockConnectHandler)(nil).Start), ctx, masterCallID, flowID, callIDs, groupcallIDs)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Start", reflect.TypeOf((*MockConnectHandler)(nil).Start), ctx, masterCallID, flowID, callIDs, groupcallIDs, joinTimeout)
 }
 
 // Wait mocks base method.

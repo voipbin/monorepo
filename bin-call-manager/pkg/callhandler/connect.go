@@ -3,9 +3,11 @@ package callhandler
 import (
 	"context"
 
+	amagent "monorepo/bin-agent-manager/models/agent"
 	commonaddress "monorepo/bin-common-handler/models/address"
 
 	"github.com/gofrs/uuid"
+	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-call-manager/models/ari"
 	"monorepo/bin-call-manager/models/call"
@@ -23,7 +25,7 @@ func (h *callHandler) SetConnectHandler(connectHandler connecthandler.ConnectHan
 }
 
 // startConnectWait records that the master call waits for the created legs.
-func (h *callHandler) startConnectWait(ctx context.Context, masterCallID, flowID uuid.UUID, calls []*call.Call, groupcalls []*groupcall.Groupcall) {
+func (h *callHandler) startConnectWait(ctx context.Context, masterCallID, flowID uuid.UUID, calls []*call.Call, groupcalls []*groupcall.Groupcall, dialTimeout int) {
 	if h.connectHandler == nil {
 		return
 	}
@@ -37,7 +39,43 @@ func (h *callHandler) startConnectWait(ctx context.Context, masterCallID, flowID
 		groupcallIDs = append(groupcallIDs, gc.ID)
 	}
 
-	h.connectHandler.Start(ctx, masterCallID, flowID, callIDs, groupcallIDs)
+	h.connectHandler.Start(ctx, masterCallID, flowID, callIDs, groupcallIDs, h.connectJoinTimeout(ctx, groupcalls, dialTimeout))
+}
+
+// connectJoinTimeoutMargin covers what is between the ringing of the phones of a linear agent.
+const connectJoinTimeoutMargin = 30
+
+// connectJoinTimeout returns how many seconds the caller of a connect has to wait for the linear agents among its
+// destinations, 0 for the default. The top level destinations ring at the same time, so the longest one counts. An agent
+// which can not be read gives no extra time.
+func (h *callHandler) connectJoinTimeout(ctx context.Context, groupcalls []*groupcall.Groupcall, dialTimeout int) int {
+	res := 0
+	for _, gc := range groupcalls {
+		if len(gc.Destinations) == 0 || gc.Destinations[0].Type != commonaddress.TypeAgent {
+			continue
+		}
+
+		ag, err := h.reqHandler.AgentV1AgentGet(ctx, uuid.FromStringOrNil(gc.Destinations[0].Target))
+		if err != nil {
+			logrus.WithFields(logrus.Fields{
+				"func":         "connectJoinTimeout",
+				"groupcall_id": gc.ID,
+			}).Errorf("Could not get the agent. The wait ends with the dial timeout. err: %v", err)
+			continue
+		}
+		if ag.RingMethod != amagent.RingMethodLinear || len(ag.Addresses) < 2 {
+			continue
+		}
+
+		seconds := min(len(ag.Addresses), groupcall.MaxLinearAddresses)*call.DialTimeoutSeconds(dialTimeout, defaultDialTimeout) + connectJoinTimeoutMargin
+		res = max(res, seconds)
+	}
+
+	if res <= defaultDialTimeout {
+		return 0
+	}
+
+	return res
 }
 
 // connectLegEnded tells that a direct leg ended. A leg of a groupcall is told by the groupcall.

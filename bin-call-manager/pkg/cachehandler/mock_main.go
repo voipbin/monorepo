@@ -271,6 +271,35 @@ func (mr *MockCacheHandlerMockRecorder) Connect() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Connect", reflect.TypeOf((*MockCacheHandler)(nil).Connect))
 }
 
+// ConnectJoinTimeoutGet mocks base method.
+func (m *MockCacheHandler) ConnectJoinTimeoutGet(ctx context.Context, confbridgeID, callID uuid.UUID) (int, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConnectJoinTimeoutGet", ctx, confbridgeID, callID)
+	ret0, _ := ret[0].(int)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ConnectJoinTimeoutGet indicates an expected call of ConnectJoinTimeoutGet.
+func (mr *MockCacheHandlerMockRecorder) ConnectJoinTimeoutGet(ctx, confbridgeID, callID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConnectJoinTimeoutGet", reflect.TypeOf((*MockCacheHandler)(nil).ConnectJoinTimeoutGet), ctx, confbridgeID, callID)
+}
+
+// ConnectJoinTimeoutSet mocks base method.
+func (m *MockCacheHandler) ConnectJoinTimeoutSet(ctx context.Context, confbridgeID, callID uuid.UUID, seconds int) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ConnectJoinTimeoutSet", ctx, confbridgeID, callID, seconds)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// ConnectJoinTimeoutSet indicates an expected call of ConnectJoinTimeoutSet.
+func (mr *MockCacheHandlerMockRecorder) ConnectJoinTimeoutSet(ctx, confbridgeID, callID, seconds any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConnectJoinTimeoutSet", reflect.TypeOf((*MockCacheHandler)(nil).ConnectJoinTimeoutSet), ctx, confbridgeID, callID, seconds)
+}
+
 // ConnectWaitGet mocks base method.
 func (m *MockCacheHandler) ConnectWaitGet(ctx context.Context, flowID uuid.UUID) (*connectwait.Wait, error) {
 	m.ctrl.T.Helper()

@@ -126,7 +126,7 @@ func Test_Scenario_directLegs(t *testing.T) {
 		for range count {
 			legs = append(legs, w.addLeg(uuid.Must(uuid.NewV4()), c.flowID, c.master.ID, uuid.Nil, sip).ID)
 		}
-		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, legs, nil)
+		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, legs, nil, 0)
 		w.wait()
 		return w, c, legs
 	}
@@ -158,7 +158,7 @@ func Test_Scenario_directLegs(t *testing.T) {
 			t.Fatalf("could not set the status. err: %v", err)
 		}
 		leg := w.addLeg(uuid.Must(uuid.NewV4()), c.flowID, c.master.ID, uuid.Nil, sip)
-		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil)
+		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil, 0)
 		w.wait()
 
 		w.end(leg.ID, ari.ChannelCauseUserBusy)
@@ -174,7 +174,7 @@ func Test_Scenario_directLegs(t *testing.T) {
 		w.end(leg.ID, ari.ChannelCauseUserBusy)
 		w.checkNotReleased(t, c)
 
-		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil)
+		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{leg.ID}, nil, 0)
 		w.wait()
 		if !w.released(c) {
 			t.Errorf("the connect was not released")
@@ -248,7 +248,7 @@ func Test_Scenario_keep(t *testing.T) {
 			w := newWorld(t)
 			c := w.newConnect(true)
 			legID := w.addLeg(uuid.Must(uuid.NewV4()), c.flowID, c.master.ID, uuid.Nil, leg).ID
-			w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{legID}, nil)
+			w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{legID}, nil, 0)
 			w.wait()
 
 			tt.change(w, c, legID)
@@ -262,7 +262,7 @@ func Test_Scenario_keep(t *testing.T) {
 		w := newWorld(t)
 		c := w.newConnect(false)
 		legID := w.addLeg(uuid.Must(uuid.NewV4()), c.flowID, c.master.ID, uuid.Nil, leg).ID
-		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{legID}, nil)
+		w.connect.h.Start(w.ctx, c.master.ID, c.flowID, []uuid.UUID{legID}, nil, 0)
 		w.wait()
 
 		if err := w.db.CallSetActionAndActionNextHold(w.ctx, c.master.ID, &fmaction.Action{

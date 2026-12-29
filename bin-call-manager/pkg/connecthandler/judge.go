@@ -96,8 +96,43 @@ func (h *connectHandler) Judge(ctx context.Context, flowID uuid.UUID) error {
 	return nil
 }
 
-// getLegs returns the calls of the flow. ended is true when every recorded leg has ended and nothing answered.
-func (h *connectHandler) getLegs(ctx context.Context, w *connectwait.Wait) ([]*call.Call, bool, error) {
+func (h *connectHandler) Answered(ctx context.Context, flowID uuid.UUID) bool {
+	log := logrus.WithFields(logrus.Fields{
+		"func":    "Answered",
+		"flow_id": flowID,
+	})
+
+	w, err := h.cache.ConnectWaitGet(ctx, flowID)
+	if err != nil {
+		log.Errorf("Could not get the record of the connect. err: %v", err)
+		return false
+	}
+	if w == nil {
+		return false
+	}
+
+	calls, groupcalls, err := h.listLegs(ctx, w)
+	if err != nil {
+		log.Errorf("Could not get the legs of the connect. err: %v", err)
+		return false
+	}
+
+	for _, c := range calls {
+		if c.TMProgressing != nil {
+			return true
+		}
+	}
+	for _, gc := range groupcalls {
+		if gc.AnswerCallID != uuid.Nil || gc.AnswerGroupcallID != uuid.Nil {
+			return true
+		}
+	}
+
+	return false
+}
+
+// listLegs returns the calls and groupcalls of the flow of the connect.
+func (h *connectHandler) listLegs(ctx context.Context, w *connectwait.Wait) ([]*call.Call, []*groupcall.Groupcall, error) {
 	// the customer narrows both lists to an index: the groupcall table has none for the flow.
 	calls, err := h.db.CallList(ctx, listSize, "", map[call.Field]any{
 		call.FieldCustomerID: w.CustomerID,
@@ -105,7 +140,7 @@ func (h *connectHandler) getLegs(ctx context.Context, w *connectwait.Wait) ([]*c
 		call.FieldDeleted:    false,
 	})
 	if err != nil {
-		return nil, false, errors.Wrap(err, "could not get the calls of the flow")
+		return nil, nil, errors.Wrap(err, "could not get the calls of the flow")
 	}
 
 	groupcalls, err := h.db.GroupcallList(ctx, listSize, "", map[groupcall.Field]any{
@@ -114,7 +149,17 @@ func (h *connectHandler) getLegs(ctx context.Context, w *connectwait.Wait) ([]*c
 		groupcall.FieldDeleted:    false,
 	})
 	if err != nil {
-		return nil, false, errors.Wrap(err, "could not get the groupcalls of the flow")
+		return nil, nil, errors.Wrap(err, "could not get the groupcalls of the flow")
+	}
+
+	return calls, groupcalls, nil
+}
+
+// getLegs returns the calls of the flow. ended is true when every recorded leg has ended and nothing answered.
+func (h *connectHandler) getLegs(ctx context.Context, w *connectwait.Wait) ([]*call.Call, bool, error) {
+	calls, groupcalls, err := h.listLegs(ctx, w)
+	if err != nil {
+		return nil, false, err
 	}
 
 	endedCalls := map[uuid.UUID]bool{}

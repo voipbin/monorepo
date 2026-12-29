@@ -703,3 +703,76 @@ func Test_InterpretAdminEndpoints_stillDenyAgent(t *testing.T) {
 		t.Errorf("Utterances. expect: ErrPermissionDenied, got: %v", err)
 	}
 }
+
+// the tel and sip calls of a linear agent belong to the linear child of the groupcall of the agent.
+func Test_serviceAgentInterpretGroupcallOwned_linearChild(t *testing.T) {
+	masterID := uuid.FromStringOrNil("11111111-0004-4000-8000-000000000002")
+	deleted := time.Date(2026, 12, 8, 0, 0, 0, 0, time.UTC)
+
+	child := func(mod func(g *cmgroupcall.Groupcall)) *cmgroupcall.Groupcall {
+		return saiGroupcall(func(g *cmgroupcall.Groupcall) {
+			g.RingMethod = cmgroupcall.RingMethodLinear
+			g.MasterGroupcallID = masterID
+			g.Destinations = []commonaddress.Address{{Type: commonaddress.TypeExtension, Target: "2001"}, {Type: commonaddress.TypeTel, Target: "+821100000001"}}
+			if mod != nil {
+				mod(g)
+			}
+		})
+	}
+	master := func(mod func(g *cmgroupcall.Groupcall)) *cmgroupcall.Groupcall {
+		return saiGroupcall(func(g *cmgroupcall.Groupcall) {
+			g.ID = masterID
+			g.Destinations = []commonaddress.Address{{Type: commonaddress.TypeAgent, Target: saiAgentID.String()}}
+			g.GroupcallIDs = []uuid.UUID{saiGroupcallID}
+			if mod != nil {
+				mod(g)
+			}
+		})
+	}
+
+	tests := []struct {
+		name string
+
+		child     *cmgroupcall.Groupcall
+		master    *cmgroupcall.Groupcall
+		masterErr error
+
+		expect bool
+	}{
+		{name: "linear child of the agent groupcall", child: child(nil), master: master(nil), expect: true},
+		{name: "not linear", child: child(func(g *cmgroupcall.Groupcall) { g.RingMethod = cmgroupcall.RingMethodRingAll })},
+		{name: "no master", child: child(func(g *cmgroupcall.Groupcall) { g.MasterGroupcallID = uuid.Nil })},
+		{name: "child of another owner", child: child(func(g *cmgroupcall.Groupcall) { g.OwnerID = saiOtherAgentID })},
+		{name: "child without an owner", child: child(func(g *cmgroupcall.Groupcall) { g.Owner = commonidentity.Owner{} })},
+		{name: "master can not be read", child: child(nil), masterErr: errors.New("test")},
+		{name: "master deleted", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) { g.TMDelete = &deleted })},
+		{name: "master of another customer", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) { g.CustomerID = saiOtherCustomerID })},
+		{name: "master of another agent", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) { g.OwnerID = saiOtherAgentID })},
+		{name: "master dials another agent", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) {
+			g.Destinations[0].Target = saiOtherAgentID.String()
+		})},
+		{name: "master dials an extension", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) {
+			g.Destinations[0].Type = commonaddress.TypeExtension
+		})},
+		{name: "master with several destinations", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) {
+			g.Destinations = append(g.Destinations, commonaddress.Address{Type: commonaddress.TypeExtension, Target: "2002"})
+		})},
+		{name: "not a child of the master", child: child(nil), master: master(func(g *cmgroupcall.Groupcall) { g.GroupcallIDs = nil })},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			h, mockReq := saiNewHandler(t)
+			ctx := context.Background()
+
+			mockReq.EXPECT().CallV1GroupcallGet(ctx, saiGroupcallID).Return(tt.child, nil)
+			if tt.master != nil || tt.masterErr != nil {
+				mockReq.EXPECT().CallV1GroupcallGet(ctx, masterID).Return(tt.master, tt.masterErr)
+			}
+
+			if res := h.serviceAgentInterpretGroupcallOwned(ctx, saiAgent(amagent.PermissionCustomerAgent), saiOutgoing(nil)); res != tt.expect {
+				t.Errorf("Wrong match. expect: %t, got: %t", tt.expect, res)
+			}
+		})
+	}
+}

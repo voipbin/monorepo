@@ -67,6 +67,20 @@ ringall    Dial all of the agent's addresses simultaneously. The first address t
 linear     Dial the agent's addresses one at a time, in order. If one address doesn't answer, the next address is dialed.
 ========== ============
 
+How ``linear`` rings:
+
+* The addresses ring in the order of ``addresses``. Answering one stops the sequence. An extension with no registered phone, and no
+  app which can be woken by a push notification, is skipped at once.
+* Each address rings for the ``dial_timeout`` of the request (60 seconds when not set, and always for calls started by a flow, a
+  queue or a transfer). The total ringing time is the sum over the addresses, for example up to 180 seconds for three.
+* At most the first 10 addresses are rung.
+* The Talk app of the agent is normally woken at the same time as the first address, not after it.
+* The ``variables`` of the request reach only the call to the first address.
+* The caller of a ``connect`` action waits for the whole sequence. Actions after the ``connect`` (for example voicemail) start that
+  much later.
+* A queue caller still waits at most 60 seconds for an agent, so a queue normally reaches only the first address. Use ``ringall``
+  for agents who must be reached on every phone from a queue.
+
 .. _agent-struct-agent-status:
 
 Status

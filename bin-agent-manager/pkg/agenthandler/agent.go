@@ -329,7 +329,7 @@ func (h *agentHandler) UpdateBasicInfo(ctx context.Context, id uuid.UUID, name *
 // validateRingMethodUpdate accepts the known ring methods and the stored value,
 // so that resending an agent as it was read keeps working.
 func (h *agentHandler) validateRingMethodUpdate(ctx context.Context, id uuid.UUID, ringMethod agent.RingMethod) error {
-	if ringMethod == agent.RingMethodRingAll || ringMethod == agent.RingMethodLinear {
+	if isKnownRingMethod(ringMethod) {
 		return nil
 	}
 
@@ -341,6 +341,16 @@ func (h *agentHandler) validateRingMethodUpdate(ctx context.Context, id uuid.UUI
 		return nil
 	}
 
+	return errInvalidRingMethod(ringMethod)
+}
+
+// isKnownRingMethod returns true for a ring method which an agent can be given.
+func isKnownRingMethod(ringMethod agent.RingMethod) bool {
+	return ringMethod == agent.RingMethodRingAll || ringMethod == agent.RingMethodLinear
+}
+
+// errInvalidRingMethod is the error of an unknown ring method.
+func errInvalidRingMethod(ringMethod agent.RingMethod) error {
 	return cerrors.InvalidArgument(
 		commonoutline.ServiceNameAgentManager,
 		"INVALID_RING_METHOD",

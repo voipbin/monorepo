@@ -2,11 +2,13 @@ package servicehandler
 
 import (
 	"context"
+	"slices"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 	"monorepo/bin-api-manager/models/auth"
 	"monorepo/bin-api-manager/pkg/serviceerrors"
 	cmcall "monorepo/bin-call-manager/models/call"
+	cmgroupcall "monorepo/bin-call-manager/models/groupcall"
 	commonaddress "monorepo/bin-common-handler/models/address"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-interpret-manager/models/interpret"
@@ -54,8 +56,8 @@ func (h *serviceHandler) serviceAgentInterpretLegReadable(ctx context.Context, a
 // The owner of a call is trusted only when it comes from the platform path that connected the call to the agent:
 //   - incoming: the source is an extension or an agent (a tel or sip source carries a caller id that the caller controls).
 //   - outgoing: the call belongs to a groupcall that is owned by the agent, that is not deleted and that dials only agents
-//     or extensions. The owner of a call that was dialed to a tel or sip destination is not trusted, because an agent can
-//     register any tel or sip address on its own profile.
+//     or extensions, or to the linear child of the groupcall of that agent. The owner of a call that was dialed to a tel or
+//     sip destination otherwise is not trusted, because an agent can register any tel or sip address on its own profile.
 //
 // It is a separate function from serviceAgentCallOwned on purpose: the behavior for recordings does not change.
 func (h *serviceHandler) serviceAgentInterpretLeg(ctx context.Context, a *auth.AuthIdentity, callID uuid.UUID, statusOK func(cmcall.Status) bool) (*cmcall.Call, error) {
@@ -115,41 +117,65 @@ func (h *serviceHandler) serviceAgentInterpretLeg(ctx context.Context, a *auth.A
 }
 
 // serviceAgentInterpretGroupcallOwned returns true when the groupcall of the outgoing call belongs to the
-// customer and to the agent, is not deleted and dials only agent or extension destinations.
+// customer and to the agent, is not deleted and dials only agent or extension destinations. A groupcall which dials the
+// addresses of the agent in order (a linear agent) also dials tel or sip addresses: it is accepted through its master
+// groupcall, which dials the agent itself.
 func (h *serviceHandler) serviceAgentInterpretGroupcallOwned(ctx context.Context, a *auth.AuthIdentity, c *cmcall.Call) bool {
 	if c.GroupcallID == uuid.Nil {
 		return false
 	}
 
-	gc, err := h.reqHandler.CallV1GroupcallGet(ctx, c.GroupcallID)
-	if err != nil || gc == nil {
-		return false
-	}
-
-	// a deleted groupcall no longer proves the owner of the call.
-	if gc.TMDelete != nil {
-		return false
-	}
-
-	if gc.CustomerID != a.CustomerID {
-		return false
-	}
-
-	if gc.OwnerType != commonidentity.OwnerTypeAgent || gc.OwnerID != a.AgentID() {
-		return false
-	}
-
-	if len(gc.Destinations) == 0 {
+	gc := h.serviceAgentInterpretGroupcall(ctx, a, c.GroupcallID)
+	if gc == nil || len(gc.Destinations) == 0 {
 		return false
 	}
 
 	for _, d := range gc.Destinations {
 		if d.Type != commonaddress.TypeAgent && d.Type != commonaddress.TypeExtension {
-			return false
+			return h.serviceAgentInterpretLinearChild(ctx, a, gc)
 		}
 	}
 
 	return true
+}
+
+// serviceAgentInterpretGroupcall returns the groupcall when it belongs to the customer and to the agent and is not
+// deleted, else nil. A deleted groupcall no longer proves the owner of its calls.
+func (h *serviceHandler) serviceAgentInterpretGroupcall(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID) *cmgroupcall.Groupcall {
+	gc, err := h.reqHandler.CallV1GroupcallGet(ctx, id)
+	if err != nil || gc == nil {
+		return nil
+	}
+
+	if gc.TMDelete != nil || gc.CustomerID != a.CustomerID {
+		return nil
+	}
+
+	if gc.OwnerType != commonidentity.OwnerTypeAgent || gc.OwnerID != a.AgentID() {
+		return nil
+	}
+
+	return gc
+}
+
+// serviceAgentInterpretLinearChild returns true when the linear groupcall is a child of the groupcall which dials only
+// this agent. Only the platform creates chained groupcalls, so its tel and sip addresses were dialed for the agent.
+func (h *serviceHandler) serviceAgentInterpretLinearChild(ctx context.Context, a *auth.AuthIdentity, gc *cmgroupcall.Groupcall) bool {
+	if gc.RingMethod != cmgroupcall.RingMethodLinear || gc.MasterGroupcallID == uuid.Nil {
+		return false
+	}
+
+	master := h.serviceAgentInterpretGroupcall(ctx, a, gc.MasterGroupcallID)
+	if master == nil || len(master.Destinations) != 1 {
+		return false
+	}
+
+	d := master.Destinations[0]
+	if d.Type != commonaddress.TypeAgent || d.Target != a.AgentID().String() {
+		return false
+	}
+
+	return slices.Contains(master.GroupcallIDs, gc.ID)
 }
 
 // serviceAgentInterpretByID returns the interpretation when it belongs to the own leg of the agent, where legFn is the

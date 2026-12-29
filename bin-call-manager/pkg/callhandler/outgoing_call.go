@@ -134,7 +134,7 @@ func (h *callHandler) CreateCallsOutgoing(
 
 	// every destination has been tried: from now on the legs tell whether the master call still has to wait.
 	if connect && masterCallID != uuid.Nil {
-		h.startConnectWait(ctx, masterCallID, flowID, resCalls, resGroupcalls)
+		h.startConnectWait(ctx, masterCallID, flowID, resCalls, resGroupcalls, dialTimeout)
 	}
 
 	return resCalls, resGroupcalls, nil

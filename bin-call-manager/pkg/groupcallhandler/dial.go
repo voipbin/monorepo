@@ -81,6 +81,9 @@ func (h *groupcallHandler) dialNextDestinationGroupcall(ctx context.Context, gc 
 			log.Errorf("Could not get dial destinations. err: %v", err)
 			return nil, fmt.Errorf("%w: %w", errDestinationUnresolved, err)
 		}
+		// the contacts only tell that the extension can be dialed. The child gets the extension itself, so it owns its
+		// calls by the extension like the first step does.
+		dialDestinations = []commonaddress.Address{*destination}
 
 	default:
 		log.Errorf("Unsupported address type. address_type: %s", destination.Type)
@@ -265,7 +268,12 @@ func (h *groupcallHandler) getDialDestinationsAddressAndRingMethodTypeAgent(ctx 
 		ringMethod = groupcall.RingMethodLinear
 	}
 
-	return ag.Addresses, ringMethod, nil
+	addresses := ag.Addresses
+	if ringMethod == groupcall.RingMethodLinear && len(addresses) > groupcall.MaxLinearAddresses {
+		addresses = addresses[:groupcall.MaxLinearAddresses]
+	}
+
+	return addresses, ringMethod, nil
 }
 
 // getAddressOwner returns owner's type and id.

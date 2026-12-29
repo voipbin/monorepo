@@ -27,8 +27,13 @@ type ConnectHandler interface {
 	// SetHangup sets the function that hangs up a call.
 	SetHangup(f HangupFunc)
 	// Start records the wait of a connect and judges it in the background. It must be called after every leg of the
-	// connect was created.
-	Start(ctx context.Context, masterCallID, flowID uuid.UUID, callIDs, groupcallIDs []uuid.UUID)
+	// connect was created. A joinTimeout above 0 is how many seconds the master call waits in the confbridge.
+	Start(ctx context.Context, masterCallID, flowID uuid.UUID, callIDs, groupcallIDs []uuid.UUID, joinTimeout int)
+	// JoinTimeout returns how many seconds the call waits in the confbridge, 0 for the default.
+	JoinTimeout(ctx context.Context, confbridgeID, callID uuid.UUID) int
+	// Answered reports whether a leg of the connect of the flow was answered. It is false for a flow without a record
+	// and when a lookup fails.
+	Answered(ctx context.Context, flowID uuid.UUID) bool
 	// LegEnded judges the wait of the flow in the background. It does nothing for a flow without a record.
 	LegEnded(ctx context.Context, flowID uuid.UUID)
 	// Judge releases the caller of the flow when nothing can answer it anymore. A failed lookup releases nothing: the

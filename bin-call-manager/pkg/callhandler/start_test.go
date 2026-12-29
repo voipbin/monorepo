@@ -38,6 +38,7 @@ import (
 	"monorepo/bin-call-manager/models/externalmedia"
 	"monorepo/bin-call-manager/pkg/bridgehandler"
 	"monorepo/bin-call-manager/pkg/channelhandler"
+	"monorepo/bin-call-manager/pkg/connecthandler"
 	"monorepo/bin-call-manager/pkg/dbhandler"
 	"monorepo/bin-call-manager/pkg/externalmediahandler"
 )
@@ -1190,6 +1191,41 @@ func Test_Start_ContextJoinCall(t *testing.T) {
 			mockChannel.EXPECT().Dial(ctx, tt.channel.ID, "", defaultDialTimeout).Return(nil)
 
 			if err := h.Start(context.Background(), tt.channel); err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+		})
+	}
+}
+
+// the join of the caller of a connect waits as long as was recorded for it, never shorter than the default.
+func Test_startContextJoinCall_connectTimeout(t *testing.T) {
+	callID := uuid.Must(uuid.NewV4())
+	confbridgeID := uuid.Must(uuid.NewV4())
+	cn := &channel.Channel{
+		ID: "join-channel",
+		StasisData: map[channel.StasisDataType]string{
+			"context":       string(channel.ContextJoinCall),
+			"bridge_id":     "bridge",
+			"call_id":       callID.String(),
+			"confbridge_id": confbridgeID.String(),
+		},
+	}
+
+	for _, tt := range []struct{ recorded, expect int }{{0, 60}, {30, 60}, {150, 150}} {
+		t.Run(fmt.Sprintf("recorded %d", tt.recorded), func(t *testing.T) {
+			mc := gomock.NewController(t)
+			mockChannel := channelhandler.NewMockChannelHandler(mc)
+			mockBridge := bridgehandler.NewMockBridgeHandler(mc)
+			mockConnect := connecthandler.NewMockConnectHandler(mc)
+			h := &callHandler{channelHandler: mockChannel, bridgeHandler: mockBridge, connectHandler: mockConnect}
+			ctx := context.Background()
+
+			mockBridge.EXPECT().ChannelJoin(ctx, "bridge", cn.ID, "", false, false).Return(nil)
+			mockBridge.EXPECT().Get(ctx, "bridge").Return(&bridge.Bridge{ID: "bridge"}, nil)
+			mockConnect.EXPECT().JoinTimeout(ctx, confbridgeID, callID).Return(tt.recorded)
+			mockChannel.EXPECT().Dial(ctx, cn.ID, "", tt.expect).Return(nil)
+
+			if err := h.startContextJoinCall(ctx, cn); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

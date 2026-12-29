@@ -65,13 +65,9 @@ func (h *agentHandler) dbCreate(ctx context.Context, customerID uuid.UUID, usern
 	})
 	log.Debug("Creating a new user.")
 
-	if ringMethod != agent.RingMethodRingAll {
-		log.Errorf("Unsupported ring method. Currently, support ringall only. ringMethod: %s", ringMethod)
-		return nil, cerrors.InvalidArgument(
-			commonoutline.ServiceNameAgentManager,
-			"INVALID_RING_METHOD",
-			fmt.Sprintf("unsupported ring_method %q: only %q is supported", ringMethod, agent.RingMethodRingAll),
-		)
+	if !isKnownRingMethod(ringMethod) {
+		log.Errorf("Unsupported ring method. ringMethod: %s", ringMethod)
+		return nil, errInvalidRingMethod(ringMethod)
 	}
 
 	// generate hash password

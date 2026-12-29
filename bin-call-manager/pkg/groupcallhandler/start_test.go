@@ -360,6 +360,8 @@ func Test_Start_linear(t *testing.T) {
 
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
 
+			// the master groupcall tells whether the linear groupcall gets an owner.
+			mockDB.EXPECT().GroupcallGet(ctx, tt.masterGroupcallID).Return(&groupcall.Groupcall{}, nil)
 			mockDB.EXPECT().GroupcallCreate(ctx, gomock.Any()).Return(nil)
 			mockDB.EXPECT().GroupcallGet(ctx, gomock.Any()).Return(tt.responseGroupcall, nil)
 			mockNotify.EXPECT().PublishWebhookEvent(ctx, tt.responseGroupcall.CustomerID, groupcall.EventTypeGroupcallCreated, tt.responseGroupcall)
