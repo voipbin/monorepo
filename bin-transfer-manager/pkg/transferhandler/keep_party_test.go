@@ -211,6 +211,7 @@ func Test_attendedSupersede(t *testing.T) {
 
 		groupcall    *cmgroupcall.Groupcall
 		errGroupcall error
+		errUnblock   error
 
 		expectHangup bool
 	}{
@@ -218,6 +219,7 @@ func Test_attendedSupersede(t *testing.T) {
 		{name: "answered", groupcall: &cmgroupcall.Groupcall{Identity: commonidentity.Identity{ID: kpOldGroupcallID}, AnswerCallID: epOtherCallID2}},
 		{name: "ended", groupcall: &cmgroupcall.Groupcall{Identity: commonidentity.Identity{ID: kpOldGroupcallID}, Status: cmgroupcall.StatusHangup}},
 		{name: "can not be read", errGroupcall: errEP},
+		{name: "the unblock fails", groupcall: &cmgroupcall.Groupcall{AnswerCallID: epOtherCallID2}, errUnblock: errEP},
 	}
 
 	for _, tt := range tests {
@@ -230,9 +232,13 @@ func Test_attendedSupersede(t *testing.T) {
 				e.mockReq.EXPECT().CallV1GroupcallHangup(ctx, kpOldGroupcallID).Return(nil, errEP)
 			}
 			// hold and mute are removed in every case: the transferer who could do it leaves.
-			e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(epConfbridge(epOtherCallID), nil)
-			e.mockReq.EXPECT().CallV1CallMusicOnHoldOff(ctx, epOtherCallID).Return(nil)
-			e.mockReq.EXPECT().CallV1CallMuteOff(ctx, epOtherCallID, cmcall.MuteDirectionIn).Return(nil)
+			if tt.errUnblock != nil {
+				e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(nil, tt.errUnblock)
+			} else {
+				e.mockReq.EXPECT().CallV1ConfbridgeGet(ctx, epConfbridgeID).Return(epConfbridge(epOtherCallID), nil)
+				e.mockReq.EXPECT().CallV1CallMusicOnHoldOff(ctx, epOtherCallID).Return(nil)
+				e.mockReq.EXPECT().CallV1CallMuteOff(ctx, epOtherCallID, cmcall.MuteDirectionIn).Return(nil)
+			}
 
 			e.h.attendedSupersede(ctx, previous)
 		})

@@ -2,6 +2,7 @@ package requesthandler
 
 import (
 	"context"
+	"fmt"
 	"encoding/json"
 	"reflect"
 	"testing"
@@ -1373,6 +1374,34 @@ func Test_CallV1CallUpdateConfbridgeID(t *testing.T) {
 
 			if !reflect.DeepEqual(res, tt.expectRes) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectRes, res)
+			}
+		})
+	}
+}
+
+// an old call-manager does not know the route: the caller has to get an error.
+func Test_CallV1CallUpdateTransfer_errors(t *testing.T) {
+	tests := []struct {
+		name     string
+		response *sock.Response
+		err      error
+	}{
+		{name: "unknown route", response: &sock.Response{StatusCode: 404}},
+		{name: "send fails", err: fmt.Errorf("send failed")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			reqHandler := requestHandler{sock: mockSock}
+			mockSock.EXPECT().RequestPublish(gomock.Any(), gomock.Any(), gomock.Any()).Return(tt.response, tt.err)
+
+			res, err := reqHandler.CallV1CallUpdateTransfer(context.Background(), uuid.FromStringOrNil("6c2d5016-467d-4d53-86ce-f5b5fc451b1c"), cmcall.TransferTypeNone, uuid.Nil, uuid.Nil)
+			if err == nil || res != nil {
+				t.Errorf("Wrong match. expect: error, got: %v, %v", res, err)
 			}
 		})
 	}

@@ -1,6 +1,7 @@
 package listenhandler
 
 import (
+	"context"
 	"errors"
 	"testing"
 
@@ -12,6 +13,21 @@ import (
 	"monorepo/bin-call-manager/models/call"
 	"monorepo/bin-call-manager/pkg/callhandler"
 )
+
+func Test_processV1CallsIDTransferPut_brokenBody(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	// the call handler gets no request.
+	h := &listenHandler{callHandler: callhandler.NewMockCallHandler(mc)}
+	res, err := h.processV1CallsIDTransferPut(context.Background(), &sock.Request{
+		URI:  "/v1/calls/638769c2-620d-11eb-bd1f-6b576e26b4e6/transfer",
+		Data: []byte(`{`),
+	})
+	if err == nil || res != nil {
+		t.Errorf("Wrong match. expect: error, got: %v, %v", res, err)
+	}
+}
 
 func Test_processV1CallsIDTransferPut(t *testing.T) {
 	callID := uuid.FromStringOrNil("638769c2-620d-11eb-bd1f-6b576e26b4e6")
