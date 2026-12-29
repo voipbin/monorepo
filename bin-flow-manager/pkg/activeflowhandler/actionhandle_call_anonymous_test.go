@@ -148,3 +148,30 @@ func Test_resolveCallActionAnonymous_unchanged(t *testing.T) {
 		t.Errorf("Wrong match. got: %q, %v", anonymous, destinations)
 	}
 }
+
+// a failed lookup with nothing left to call must not leave a temporary flow behind: no flow create is expected.
+func Test_actionHandleCall_anonymous_noTemporaryFlowOnFailure(t *testing.T) {
+	referenceID := uuid.FromStringOrNil("18770000-0000-4000-8000-0000000000a3")
+
+	mc := gomock.NewController(t)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := &activeflowHandler{reqHandler: mockReq}
+	ctx := context.Background()
+
+	af := &activeflow.Activeflow{
+		ReferenceType: activeflow.ReferenceTypeCall,
+		ReferenceID:   referenceID,
+		CurrentAction: action.Action{
+			Type: action.TypeCall,
+			Option: action.ConvertOption(action.OptionCall{
+				Destinations: []commonaddress.Address{{Type: commonaddress.TypeTel, Target: "+821100000001"}},
+				Actions:      []action.Action{{Type: action.TypeHangup}},
+			}),
+		},
+	}
+	mockReq.EXPECT().CallV1CallGet(ctx, referenceID).Return(nil, errors.New("rpc timeout"))
+
+	if err := h.actionHandleCall(ctx, af); err == nil {
+		t.Errorf("Wrong match. expect: error, got: nil")
+	}
+}
