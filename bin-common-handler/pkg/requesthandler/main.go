@@ -653,6 +653,7 @@ type RequestHandler interface {
 	CallV1CallSendDigits(ctx context.Context, callID uuid.UUID, digits string) error
 	CallV1CallTalk(ctx context.Context, callID uuid.UUID, text string, language string, provider string, voiceID string, rqeuestTimeout int) error
 	CallV1CallUpdateConfbridgeID(ctx context.Context, callID uuid.UUID, confbirdgeID uuid.UUID) (*cmcall.Call, error)
+	CallV1CallUpdateTransfer(ctx context.Context, callID uuid.UUID, transferType cmcall.TransferType, confbridgeID uuid.UUID, flowID uuid.UUID) (*cmcall.Call, error)
 	CallV1CallHangup(ctx context.Context, callID uuid.UUID) (*cmcall.Call, error)
 	CallV1CallHoldOn(ctx context.Context, callID uuid.UUID) error
 	CallV1CallHoldOff(ctx context.Context, callID uuid.UUID) error

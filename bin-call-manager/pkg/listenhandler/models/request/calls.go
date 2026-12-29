@@ -65,6 +65,15 @@ type V1DataCallsIDActionTimeoutPost struct {
 	TMExecute  string        `json:"tm_execute,omitempty"` // represent when this action has executed.
 }
 
+// V1DataCallsIDTransferPut is
+// v1 data type for V1DataCallsIDTransferPut
+// /v1/calls/<call-id>/transfer PUT
+type V1DataCallsIDTransferPut struct {
+	Type         call.TransferType `json:"type,omitempty"`
+	ConfbridgeID uuid.UUID         `json:"confbridge_id,omitempty"`
+	FlowID       uuid.UUID         `json:"flow_id,omitempty"`
+}
+
 // V1DataCallsIDChainedCallIDsPost is
 // v1 data type for V1DataCallsIDChainedCallIDsPost
 // /v1/calls/<call-id>/chained-call-ids POST

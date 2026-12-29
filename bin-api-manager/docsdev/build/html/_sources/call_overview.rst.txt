@@ -376,7 +376,7 @@ When calls are related, they form a chain:
 
 **Chaining Behaviors**
 
-- When the master call hangs up, all chained calls automatically hang up
+- When the master call hangs up, all chained calls automatically hang up. The exception is a :ref:`transfer <call-transfer>` by the master call: the parties it hands over stay connected
 - Chained calls can only be added while the master is in dialing, ringing, or progressing state
 - Each chained call tracks its master via the master_call_id field
 
@@ -952,7 +952,7 @@ Troubleshooting
    * - Chained calls not created
      - Verify master call is in ``dialing``, ``ringing``, or ``progressing`` state
    * - All calls ended unexpectedly
-     - Master call hangup cascades to all chained calls; check master call ``hangup_reason``
+     - Master call hangup cascades to all chained calls, except the parties handed over by a transfer; check master call ``hangup_reason``
 
 
 

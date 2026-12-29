@@ -12,6 +12,12 @@ Types: `flow` (executing a call-flow), `conference` (joined a conference), `sip-
 
 Directions: `incoming`, `outgoing`.
 
+### Chained calls and transfer
+
+A call hangs up its `chained_call_ids` when it ends. A transferer is the exception. `bin-transfer-manager` records a transfer mark on the transferer call (`Data`: `transfer_type`, `transfer_confbridge_id`, `transfer_flow_id`; internal, not in the webhook) before the call can end. When a call with a mark ends, the chained calls which are answered participants of the marked confbridge stay. For an `attended` transfer they stay only when an answered participant runs the flow of the transfer, that is, the transfer target has joined. The confbridge must be of type `connect`. The decision reads the database, and any failed read hangs up every chained call. `master_call_id` and `chained_call_ids` are not changed, so a participant add whose master call has ended uses the other party of the confbridge as the master of the new leg.
+
+A transferer which entered a queue directly is not covered: queue-manager removes the confbridge when that call leaves.
+
 ### Confbridge
 
 An Asterisk conference bridge joining one or more calls. Each confbridge owns the `ChannelCallIDs` map (asterisk channel → call UUID), its own `RecordingID`, and a list of `ExternalMediaIDs`.

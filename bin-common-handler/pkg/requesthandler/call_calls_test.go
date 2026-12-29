@@ -3,6 +3,7 @@ package requesthandler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"reflect"
 	"testing"
 	"time"
@@ -1367,6 +1368,100 @@ func Test_CallV1CallUpdateConfbridgeID(t *testing.T) {
 			mockSock.EXPECT().RequestPublish(gomock.Any(), tt.expectTarget, tt.expectRequest).Return(tt.response, nil)
 
 			res, err := reqHandler.CallV1CallUpdateConfbridgeID(ctx, tt.callID, tt.confbridgeID)
+			if err != nil {
+				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+
+			if !reflect.DeepEqual(res, tt.expectRes) {
+				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectRes, res)
+			}
+		})
+	}
+}
+
+// an old call-manager does not know the route: the caller has to get an error.
+func Test_CallV1CallUpdateTransfer_errors(t *testing.T) {
+	tests := []struct {
+		name     string
+		response *sock.Response
+		err      error
+	}{
+		{name: "unknown route", response: &sock.Response{StatusCode: 404}},
+		{name: "send fails", err: fmt.Errorf("send failed")},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			reqHandler := requestHandler{sock: mockSock}
+			mockSock.EXPECT().RequestPublish(gomock.Any(), gomock.Any(), gomock.Any()).Return(tt.response, tt.err)
+
+			res, err := reqHandler.CallV1CallUpdateTransfer(context.Background(), uuid.FromStringOrNil("6c2d5016-467d-4d53-86ce-f5b5fc451b1c"), cmcall.TransferTypeNone, uuid.Nil, uuid.Nil)
+			if err == nil || res != nil {
+				t.Errorf("Wrong match. expect: error, got: %v, %v", res, err)
+			}
+		})
+	}
+}
+
+func Test_CallV1CallUpdateTransfer(t *testing.T) {
+
+	tests := []struct {
+		name string
+
+		callID       uuid.UUID
+		confbridgeID uuid.UUID
+		flowID       uuid.UUID
+
+		expectTarget  string
+		expectRequest *sock.Request
+		response      *sock.Response
+		expectRes     *cmcall.Call
+	}{
+		{
+			"normal",
+
+			uuid.FromStringOrNil("6c2d5016-467d-4d53-86ce-f5b5fc451b1c"),
+			uuid.FromStringOrNil("9955fda3-fc5e-40eb-9c2d-7d0152e3c6ba"),
+			uuid.FromStringOrNil("1f0e6f0a-3c5b-4f0d-9d5e-0a7b7d0c2a11"),
+
+			"bin-manager.call-manager.request",
+			&sock.Request{
+				URI:      "/v1/calls/6c2d5016-467d-4d53-86ce-f5b5fc451b1c/transfer",
+				Method:   sock.RequestMethodPut,
+				DataType: "application/json",
+				Data:     []byte(`{"type":"blind","confbridge_id":"9955fda3-fc5e-40eb-9c2d-7d0152e3c6ba","flow_id":"1f0e6f0a-3c5b-4f0d-9d5e-0a7b7d0c2a11"}`),
+			},
+			&sock.Response{
+				StatusCode: 200,
+				DataType:   "application/json",
+				Data:       []byte(`{"id":"6c2d5016-467d-4d53-86ce-f5b5fc451b1c"}`),
+			},
+			&cmcall.Call{
+				Identity: commonidentity.Identity{
+					ID: uuid.FromStringOrNil("6c2d5016-467d-4d53-86ce-f5b5fc451b1c"),
+				},
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+
+			mockSock := sockhandler.NewMockSockHandler(mc)
+			reqHandler := requestHandler{
+				sock: mockSock,
+			}
+
+			ctx := context.Background()
+			mockSock.EXPECT().RequestPublish(gomock.Any(), tt.expectTarget, tt.expectRequest).Return(tt.response, nil)
+
+			res, err := reqHandler.CallV1CallUpdateTransfer(ctx, tt.callID, cmcall.TransferTypeBlind, tt.confbridgeID, tt.flowID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

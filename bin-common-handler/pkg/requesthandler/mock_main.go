@@ -2641,6 +2641,21 @@ func (mr *MockRequestHandlerMockRecorder) CallV1CallUpdateConfbridgeID(ctx, call
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallUpdateConfbridgeID", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallUpdateConfbridgeID), ctx, callID, confbirdgeID)
 }
 
+// CallV1CallUpdateTransfer mocks base method.
+func (m *MockRequestHandler) CallV1CallUpdateTransfer(ctx context.Context, callID uuid.UUID, transferType call.TransferType, confbridgeID, flowID uuid.UUID) (*call.Call, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1CallUpdateTransfer", ctx, callID, transferType, confbridgeID, flowID)
+	ret0, _ := ret[0].(*call.Call)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// CallV1CallUpdateTransfer indicates an expected call of CallV1CallUpdateTransfer.
+func (mr *MockRequestHandlerMockRecorder) CallV1CallUpdateTransfer(ctx, callID, transferType, confbridgeID, flowID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallUpdateTransfer", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallUpdateTransfer), ctx, callID, transferType, confbridgeID, flowID)
+}
+
 // CallV1CallVolumeSet mocks base method.
 func (m *MockRequestHandler) CallV1CallVolumeSet(ctx context.Context, callID uuid.UUID, rxGain float64) error {
 	m.ctrl.T.Helper()

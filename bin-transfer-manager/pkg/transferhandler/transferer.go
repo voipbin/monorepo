@@ -74,7 +74,7 @@ func (h *transferHandler) transfererHangupTypeAttended(ctx context.Context, tr *
 	}
 	log.WithField("transfer", tmp).Debugf("Updated transferee call id. transfer_id: %s", tmp.ID)
 
-	if errUnblock := h.attendedUnblock(ctx, transfererCall); errUnblock != nil {
+	if errUnblock := h.attendedUnblock(ctx, tr.ConfbridgeID, tr.TransfererCallID); errUnblock != nil {
 		log.Errorf("Could not unblock the attended blocking. err: %v", errUnblock)
 		return errors.Wrap(errUnblock, "could not unblock the attended blocking")
 	}

@@ -119,7 +119,7 @@ func (h *callHandler) AddParticipant(ctx context.Context, id uuid.UUID, destinat
 		f.ID,
 		&c.Source,
 		[]commonaddress.Address{destination},
-		c.MasterCallID,
+		h.participantMasterCallID(ctx, c, cb),
 		uuid.Nil,
 		groupcall.RingMethodRingAll,
 		groupcall.AnswerMethodHangupOthers,
@@ -135,6 +135,35 @@ func (h *callHandler) AddParticipant(ctx context.Context, id uuid.UUID, destinat
 	log.WithField("groupcall", res).Debugf("Started the groupcall for the participant. groupcall_id: %s", res.ID)
 
 	return res, nil
+}
+
+// participantMasterCallID returns the master call of the new leg: the master of the original call. After a transfer the
+// master of the remaining party can be the transferer which has left. An ended master takes no chain, so the other
+// party of the two-party confbridge is used instead. A failed read keeps the master.
+func (h *callHandler) participantMasterCallID(ctx context.Context, c *call.Call, cb *confbridge.Confbridge) uuid.UUID {
+	if c.MasterCallID == uuid.Nil {
+		return uuid.Nil
+	}
+
+	master, err := h.db.CallGetFromDB(ctx, c.MasterCallID)
+	if err != nil {
+		logrus.WithField("func", "participantMasterCallID").Errorf("Could not get the master call. master_call_id: %s, err: %v", c.MasterCallID, err)
+		return c.MasterCallID
+	}
+
+	switch master.Status {
+	case call.StatusTerminating, call.StatusCanceling, call.StatusHangup:
+	default:
+		return c.MasterCallID
+	}
+
+	for _, callID := range cb.ChannelCallIDs {
+		if callID != c.ID {
+			return callID
+		}
+	}
+
+	return c.MasterCallID
 }
 
 // participantRelease frees the claim and removes the temp flow after a request that failed before the dial started.

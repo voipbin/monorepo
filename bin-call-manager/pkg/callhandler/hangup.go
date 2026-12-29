@@ -136,8 +136,16 @@ func (h *callHandler) Hangup(ctx context.Context, cn *channel.Channel) (*call.Ca
 		log.Errorf("Could not stop the activeflow correctly. err: %v", err)
 	}
 
-	// hangup the chained call
+	// hangup the chained call. the parties which a transferer has handed over stay.
+	var keepCallIDs map[uuid.UUID]bool
+	if len(res.ChainedCallIDs) > 0 {
+		keepCallIDs = h.transferKeepCallIDs(ctx, res)
+	}
 	for _, callID := range res.ChainedCallIDs {
+		if keepCallIDs[callID] {
+			continue
+		}
+
 		// hang up the call
 		log.Debugf("Haningup the chained call. chained_call_id: %s", callID)
 		tmp, err := h.HangingUp(ctx, callID, call.HangupReasonNormal)

@@ -80,7 +80,7 @@ func Test_attendedInit(t *testing.T) {
 				mockReq.EXPECT().CallV1CallMuteOn(ctx, callID, cmcall.MuteDirectionIn).Return(nil)
 			}
 
-			if err := h.attendedBlock(ctx, tt.transfererCall); err != nil {
+			if _, err := h.attendedBlock(ctx, tt.transfererCall); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -143,7 +143,7 @@ func Test_attendedCancel(t *testing.T) {
 				mockReq.EXPECT().CallV1CallMuteOff(ctx, callID, cmcall.MuteDirectionIn).Return(nil)
 			}
 
-			if err := h.attendedUnblock(ctx, tt.transfererCall); err != nil {
+			if err := h.attendedUnblock(ctx, tt.transfererCall.ConfbridgeID, tt.transfererCall.ID); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})
@@ -251,7 +251,7 @@ func Test_attendedExecute(t *testing.T) {
 
 			mockReq.EXPECT().CallV1GroupcallCreate(
 				ctx,
-				uuid.Nil,
+				tt.responseGroupcall.ID,
 				tt.transfererCall.CustomerID,
 				tt.flow.ID,
 				tt.transfererCall.Source,
@@ -264,10 +264,13 @@ func Test_attendedExecute(t *testing.T) {
 				nil,
 				0,
 			).Return(tt.responseGroupcall, nil)
-			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDTransfer)
+			gomock.InOrder(
+				mockUtil.EXPECT().UUIDCreate().Return(tt.responseGroupcall.ID),
+				mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUIDTransfer),
+			)
 			mockDB.EXPECT().TransferCreate(ctx, tt.expectTransfer).Return(nil)
 
-			res, err := h.attendedExecute(ctx, tt.transfererCall, tt.flow, tt.transfereeAddresses)
+			res, err := h.attendedExecute(ctx, tt.transfererCall, tt.flow, tt.transfereeAddresses, tt.transfererCall.MasterCallID)
 			if err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}

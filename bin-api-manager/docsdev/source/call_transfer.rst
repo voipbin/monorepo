@@ -19,11 +19,14 @@ Call transfer is just one of many features available in CPaaS technology, which 
 
 .. note:: **Which Calls Can Be Transferred**
 
-   Transfer a call that reached the transferer from another party, such as a customer's call that a flow or a queue connected to an agent. Do not transfer a call that started with the transferer: a call dialed from the transferer's phone or app, or a call created through the API that rang the transferer first and then connected the other party. In such a call the other party is normally disconnected when the transferer's call ends and does not reach the transferee. This applies to both transfer types.
+   Both transfer types work for a call that reached the transferer from another party, such as a customer's call that a flow or a queue connected to an agent, and for a call that the transferer started: a call dialed from the transferer's phone or app, or a call created through the API that rang the transferer first and then connected the other party. The other party stays connected and is connected to the transferee.
+
+   * If the transferer's own call is the one that waited in a queue (for example, the transferer dialed into a queue and is talking to the agent who took the call), the queue ends the conversation when the transferer leaves. The other party is disconnected.
+   * A blind transfer of a call that has no other party is refused with ``409`` (``TRANSFER_NO_PARTY``).
 
 .. note:: **Transfer Button on a Third-Party SIP Phone**
 
-   Transfers are made through the API. The transfer button of a third-party SIP phone or softphone sends a SIP ``REFER`` request, which VoIPBin does not support. The request is declined with ``603 Decline`` and the current call stays connected. If the phone put the call on hold first, resume it on the phone. To transfer a call that can be transferred (see the note above), use ``POST /transfers`` with an access key or as a customer admin or manager, or ``POST /service_agents/transfers`` as the agent who owns the call. Set ``transferer_call_id`` to the ID of the phone's own call, not the other party's. Agents find it with ``GET /service_agents/calls``.
+   Transfers are made through the API. The transfer button of a third-party SIP phone or softphone sends a SIP ``REFER`` request, which VoIPBin does not support. The request is declined with ``603 Decline`` and the current call stays connected. If the phone put the call on hold first, resume it on the phone. To transfer the call, use ``POST /transfers`` with an access key or as a customer admin or manager, or ``POST /service_agents/transfers`` as the agent who owns the call. Set ``transferer_call_id`` to the ID of the phone's own call, not the other party's. Agents find it with ``GET /service_agents/calls``.
 
 .. _call-transfer-blind_transfer:
 
@@ -69,7 +72,7 @@ This is the basic process of an blind transfer using a CPaaS like VoIPBin.
 
 .. note:: **AI Implementation Hint**
 
-   In a blind transfer, the transferer is disconnected immediately after the transfer is initiated. If the transferee does not answer, the caller may be left with no connection. For critical calls, use attended transfer instead. The caller will hear ringing while waiting for the transferee to answer.
+   In a blind transfer, the transferer is disconnected immediately after the transfer is initiated. If the transferee does not answer, the conversation ends: the caller's call continues with the next action of its flow if it has one, and is disconnected otherwise. A blind transfer that fails after it started also ends the conversation when only one party is left. For critical calls, use attended transfer instead. The caller will hear ringing while waiting for the transferee to answer.
 
 .. _call-transfer-attended_transfer:
 
@@ -131,7 +134,7 @@ This is the basic process of an attended transfer using a CPaaS like VoIPBin. It
 
    A transfer to an agent or extension also rings the app of the agent by push (see :ref:`Ringing the app by push <call-groupcall-push>`). If only the app can answer and the notification is declined there, the transfer fails after up to 60 seconds.
 
-   During an attended transfer, the caller is placed on hold with music. The transferer and transferee can speak privately before completing the transfer. The transfer is only completed when the transferer hangs up. If the transferee does not answer or the consultation fails, the transferer can cancel the transfer and resume the original call with the caller.
+   During an attended transfer, the caller is placed on hold with music. The transferer and transferee can speak privately before completing the transfer. The transfer is only completed when the transferer hangs up. If the transferee does not answer or the consultation fails, the transferer can cancel the transfer and resume the original call with the caller. If the transferer hangs up before the transferee has joined, the caller does not reach the transferee. If the caller hangs up while the transferee is ringing or consulting, the call to the transferee also ends.
 
 .. _call-transfer-add_participant:
 
@@ -156,7 +159,7 @@ The response is the group call of the new leg. Its ``call_ids`` hold the IDs of 
 **When the call ends**
 
 - A call that came in through a queue ends for everyone when the customer leaves. When the agent leaves, the customer and the colleague stay connected.
-- A call that the agent placed ends for everyone when the agent leaves, including the colleague. When the other party leaves, the agent and the colleague stay connected.
+- A call that the agent placed ends for everyone when the agent hangs up, including the colleague. When the other party leaves, the agent and the colleague stay connected. When the agent transfers such a call, the other party and the colleague stay connected.
 - In both cases, when only one party is left, the call ends.
 - Calls that reached the agent in another way, for example a direct call to the agent's extension, were not measured. Do not rely on a particular behavior when the agent leaves such a call.
 

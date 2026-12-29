@@ -538,6 +538,34 @@ func (r *requestHandler) CallV1CallUpdateConfbridgeID(ctx context.Context, callI
 	return &res, nil
 }
 
+// CallV1CallUpdateTransfer sends a request to call-manager to record the call as the transferer of a confbridge.
+// The type cmcall.TransferTypeNone removes the record.
+// it returns error if something went wrong.
+func (r *requestHandler) CallV1CallUpdateTransfer(ctx context.Context, callID uuid.UUID, transferType cmcall.TransferType, confbridgeID uuid.UUID, flowID uuid.UUID) (*cmcall.Call, error) {
+	uri := fmt.Sprintf("/v1/calls/%s/transfer", callID)
+
+	m, err := json.Marshal(cmrequest.V1DataCallsIDTransferPut{
+		Type:         transferType,
+		ConfbridgeID: confbridgeID,
+		FlowID:       flowID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	tmp, err := r.sendRequestCall(ctx, uri, sock.RequestMethodPut, "call/calls/<call-id>/transfer", requestTimeoutDefault, 0, ContentTypeJSON, m)
+	if err != nil {
+		return nil, err
+	}
+
+	var res cmcall.Call
+	if errParse := parseResponse(tmp, &res); errParse != nil {
+		return nil, errParse
+	}
+
+	return &res, nil
+}
+
 // CallV1CallTalk sends a request to call-manager
 // to talk to the call directly.
 // it returns error if something went wrong.

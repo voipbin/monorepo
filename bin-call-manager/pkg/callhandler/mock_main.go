@@ -732,6 +732,21 @@ func (mr *MockCallHandlerMockRecorder) Talk(ctx, callID, runNext, text, language
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Talk", reflect.TypeOf((*MockCallHandler)(nil).Talk), ctx, callID, runNext, text, language, provider, voiceID)
 }
 
+// TransferMarkSet mocks base method.
+func (m *MockCallHandler) TransferMarkSet(ctx context.Context, id uuid.UUID, mark call.TransferMark) (*call.Call, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "TransferMarkSet", ctx, id, mark)
+	ret0, _ := ret[0].(*call.Call)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// TransferMarkSet indicates an expected call of TransferMarkSet.
+func (mr *MockCallHandlerMockRecorder) TransferMarkSet(ctx, id, mark any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "TransferMarkSet", reflect.TypeOf((*MockCallHandler)(nil).TransferMarkSet), ctx, id, mark)
+}
+
 // UnsetRecordingID mocks base method.
 func (m *MockCallHandler) UnsetRecordingID(ctx context.Context, id, recordingID uuid.UUID) error {
 	m.ctrl.T.Helper()

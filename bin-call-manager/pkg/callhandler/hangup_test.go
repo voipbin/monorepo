@@ -154,6 +154,10 @@ func Test_Hangup(t *testing.T) {
 			}
 			mockReq.EXPECT().FlowV1ActiveflowStop(ctx, tt.responseCall.ActiveflowID).Return(&fmactiveflow.Activeflow{}, nil)
 
+			if len(tt.responseCall.ChainedCallIDs) > 0 {
+				// a call without a transfer mark
+				mockDB.EXPECT().CallGetFromDB(ctx, tt.responseCall.ID).Return(&call.Call{}, nil)
+			}
 			for _, chainedCallID := range tt.responseCall.ChainedCallIDs {
 				tmpCall := &call.Call{
 					Identity: commonidentity.Identity{

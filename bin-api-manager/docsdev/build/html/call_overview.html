@@ -1030,7 +1030,7 @@
 </div>
 <p><strong>Chaining Behaviors</strong></p>
 <ul class="simple">
-<li><p>When the master call hangs up, all chained calls automatically hang up</p></li>
+<li><p>When the master call hangs up, all chained calls automatically hang up. The exception is a <a class="reference internal" href="call_transfer.html#call-transfer"><span class="std std-ref">transfer</span></a> by the master call: the parties it hands over stay connected</p></li>
 <li><p>Chained calls can only be added while the master is in dialing, ringing, or progressing state</p></li>
 <li><p>Each chained call tracks its master via the master_call_id field</p></li>
 </ul>
@@ -1645,7 +1645,7 @@ The VoIPBin system have robust error handling mechanisms to gracefully manage su
 <td><p>Verify master call is in <code class="docutils literal notranslate"><span class="pre">dialing</span></code>, <code class="docutils literal notranslate"><span class="pre">ringing</span></code>, or <code class="docutils literal notranslate"><span class="pre">progressing</span></code> state</p></td>
 </tr>
 <tr class="row-odd"><td><p>All calls ended unexpectedly</p></td>
-<td><p>Master call hangup cascades to all chained calls; check master call <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code></p></td>
+<td><p>Master call hangup cascades to all chained calls, except the parties handed over by a transfer; check master call <code class="docutils literal notranslate"><span class="pre">hangup_reason</span></code></p></td>
 </tr>
 </tbody>
 </table>

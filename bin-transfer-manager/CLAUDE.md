@@ -37,6 +37,8 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 
 **Blind transfer confbridge flag**: `blindBlock` sets `FlagNoAutoLeave` so the confbridge survives the transferer hangup. `blindUnblock` MUST clear this flag on failure — otherwise the confbridge never auto-destroys.
 
+**The other party stays through the transfer mark**: the mark on the transferer's call (`bin-call-manager`) must be set before anything that can end that call, and the transfer record must be written before the groupcall is created. See `docs/domain.md`.
+
 **State transitions are event-driven**: Transfer state advances only when `subscribehandler` receives call-manager events (`groupcall_progressing`, `groupcall_hangup`, `call_hangup`). Do not poll or use timers.
 
 **Soft deletes**: Active records use `tm_delete = "9999-01-01 00:00:00.000000"`.

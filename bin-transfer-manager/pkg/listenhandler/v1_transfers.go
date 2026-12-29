@@ -3,12 +3,14 @@ package listenhandler
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"monorepo/bin-common-handler/models/sock"
 
 	"github.com/sirupsen/logrus"
 
 	"monorepo/bin-transfer-manager/pkg/listenhandler/models/request"
+	"monorepo/bin-transfer-manager/pkg/transferhandler"
 )
 
 // processV1TransfersPost handles POST /v1/transfers request
@@ -28,6 +30,10 @@ func (h *listenHandler) processV1TransfersPost(ctx context.Context, m *sock.Requ
 	tmp, err := h.transferHandler.ServiceStart(ctx, req.Type, req.TransfererCallID, req.TransfereeAddresses)
 	if err != nil {
 		log.Errorf("Could not start the transfer service. err: %v", err)
+		// only this refusal has its own status. every other failure stays a server error.
+		if errors.Is(err, transferhandler.ErrNoParty) {
+			return errorResponse(err), nil
+		}
 		return simpleResponse(500), nil
 	}
 
