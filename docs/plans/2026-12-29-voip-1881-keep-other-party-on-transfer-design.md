@@ -123,6 +123,7 @@ Changes: B hanging up during a consultation also ends C. In a call of three part
 
 Limits:
 
+- A blind transfer after an answered consultation, where the request to hang up A reports an error although it was accepted and A's hangup is processed before the previous record is restored: the consultation is not ended, so B can stay on hold until it hangs up.
 - A blind transfer's C which answers and fails before it joins K: the flag is already removed and nobody leaves K afterwards, so B stays until it hangs up, as the caller does today.
 - B hanging up between the request to hang up A and the creation of a blind transfer's C: C is not chained and can end up alone, as it can today.
 - A second consultation which is started while the first still rings, in a call of three parties, and left by A in the instant before the second groupcall exists: K is not ended by bin-transfer-manager, and the original party and the added participant stay in K, on hold and muted, until they hang up.

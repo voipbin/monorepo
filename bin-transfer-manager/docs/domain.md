@@ -41,7 +41,7 @@ A transferer which entered a queue directly is a limit: the queue ends the conve
 
 A blind transfer of a `connect` confbridge with nobody but the transferer is refused (`TRANSFER_NO_PARTY`).
 
-1. **Block** (`blindBlock`): Sets `FlagNoAutoLeave` on the confbridge so it survives the transferer's hangup. 
+1. **Block** (`blindBlock`): Sets `FlagNoAutoLeave` on the confbridge so it survives the transferer's hangup.
 2. **Execute** (`blindExecute`): Records the transfer, hangs up the transferer's call, then creates a groupcall to the transferee. Once the hangup is accepted, an earlier attended transfer of the same call is ended: its unanswered groupcall is hung up and hold and mute are removed.
 3. **Transferee answers**: `subscribehandler` receives `groupcall_progressing` → removes the flag and answers the confbridge.
 4. **Transferee does not answer**: on `groupcall_hangup` the confbridge is terminated.
