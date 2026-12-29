@@ -45,10 +45,14 @@ Requirements
   addresses for the host, Kamailio, and RTPEngine. A single-public-IP cloud
   VM behind NAT is not supported yet.
 
-Some features need your own provider credentials, for example a Google
-Cloud project for file storage and knowledge bases, and Google Cloud or AWS
-credentials for text-to-speech playback and real-time transcription. The
-full guide lists every provider key and how to apply it.
+Some features need your own provider credentials. For example, file
+storage and knowledge bases need a Google Cloud project and a service
+account key file. Text-to-speech playback and transcription need a valid
+Google Cloud service account key file, even if you use another provider
+such as AWS for speech. Voice AI agents do not need this file when they
+use Deepgram for speech-to-text and ElevenLabs or Cartesia for
+text-to-speech. The full guide lists every provider key and how to apply
+it.
 
 Install
 =======
