@@ -393,6 +393,9 @@ func Test_ProcessTerminate_dependencyFailures(t *testing.T) {
 			}
 
 			mockDB.EXPECT().AIcallGet(ctx, id).Return(current, nil)
+			if tt.referenceType == aicall.ReferenceTypeCall {
+				mockReq.EXPECT().FlowV1ActiveflowGet(ctx, activeflowID).Return(callFlowAF, nil)
+			}
 			mockReq.EXPECT().FlowV1ActiveflowServiceStop(ctx, activeflowID, id, 0).Return(tt.serviceStopErr)
 			if tt.expectContinue {
 				mockReq.EXPECT().FlowV1ActiveflowContinue(ctx, activeflowID, id).Return(tt.continueErr)

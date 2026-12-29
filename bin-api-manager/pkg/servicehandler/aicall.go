@@ -140,6 +140,13 @@ func (h *serviceHandler) AIcallCreate(
 		return nil, errors.Wrapf(err, "could not create aicall")
 	}
 
+	// A reused aicall keeps its own activeflow, so the one created above is orphaned.
+	if tmp.ActiveflowID != af.ID {
+		if _, errDelete := h.reqHandler.FlowV1ActiveflowDelete(ctx, af.ID); errDelete != nil {
+			log.Errorf("Could not delete orphaned activeflow after aicall reuse. activeflow_id: %s, err: %v", af.ID, errDelete)
+		}
+	}
+
 	res := tmp.ConvertWebhookMessage()
 	return res, nil
 }

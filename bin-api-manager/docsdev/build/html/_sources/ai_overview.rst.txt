@@ -953,6 +953,11 @@ Use this endpoint to forcefully end an in-progress AI call session. Once
 terminated, the session status transitions to ``terminated`` and no further
 AI interactions occur on the associated call leg.
 
+A session created with ``POST /aicalls`` or ``POST /service_agents/aicalls`` has
+its own activeflow. When the session ends, that activeflow changes to status
+``ended``. A session started by a flow (``ai_talk``, ``ai_task``) is different:
+its activeflow is the flow itself and is not ended by the end of the session.
+
 Terminate a session
 -------------------
 
@@ -977,6 +982,29 @@ Returns the terminated AI call object.
     }
 
 For the full struct definition, see :ref:`AIcall <aicall-struct-aicall>`.
+
+Delete a session
+----------------
+
+``DELETE https://api.voipbin.net/v1.0/aicalls/{id}``
+
+Deletes the AI call session.
+
+* A running session created with ``POST /aicalls`` or
+  ``POST /service_agents/aicalls`` is terminated first: you receive the
+  ``aicall_status_terminated`` event, its activeflow changes to ``ended``, and
+  the automatic audit runs if it was enabled on the AI when the session was
+  created. In rare cases the termination takes longer than the request, and the
+  returned status is not yet ``terminated``.
+* A session started by a flow is only deleted. The call and the flow go on.
+
+**Path parameters**
+
+* ``id`` (UUID, required): The UUID of the AI call session to delete.
+
+**Response** — 200 OK
+
+Returns the deleted AI call object.
 
 AI Audit
 ========

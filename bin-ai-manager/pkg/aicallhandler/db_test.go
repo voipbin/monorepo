@@ -434,6 +434,8 @@ func Test_Delete(t *testing.T) {
 
 			ctx := context.Background()
 
+			// the read before the delete: no activeflow, so there is nothing to terminate
+			mockDB.EXPECT().AIcallGet(gomock.Any(), tt.id).Return(tt.responseAIcall, nil)
 			mockDB.EXPECT().AIcallDelete(ctx, tt.id).Return(nil)
 			mockDB.EXPECT().AIcallGet(ctx, tt.id).Return(tt.responseAIcall, nil)
 

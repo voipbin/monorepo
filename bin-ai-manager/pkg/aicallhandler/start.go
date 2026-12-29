@@ -580,6 +580,9 @@ func (h *aicallHandler) startReferenceTypeContactCase(
 			promAIcallIdleExpiredTotal.Inc()
 			if _, errEnd := h.UpdateStatus(ctx, existing.ID, aicall.StatusTerminated); errEnd != nil {
 				log.Warnf("Could not terminate idle AIcall: %v", errEnd)
+			} else if h.isDedicatedActiveflow(ctx, existing) {
+				// the expired session's activeflow, not the one of this request
+				h.stopDedicatedActiveflow(ctx, existing)
 			}
 			// UpdateStatus never clears listen state (design 2026-09-05 §5.7);
 			// release the resolver membership and buffers of an idle-expired

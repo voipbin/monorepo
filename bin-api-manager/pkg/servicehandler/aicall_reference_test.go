@@ -283,7 +283,7 @@ func Test_AIcallCreate_reference(t *testing.T) {
 				if tt.referenceType == amaicall.ReferenceTypeNone {
 					expectRefID = uuid.Nil
 				}
-				mockReq.EXPECT().AIV1AIcallStart(ctx, uuid.Nil, amaicall.AssistanceTypeAI, aiID, af.ID, tt.referenceType, expectRefID).Return(&amaicall.AIcall{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("a0000000-0007-11f0-8000-000000000001")}}, nil)
+				mockReq.EXPECT().AIV1AIcallStart(ctx, uuid.Nil, amaicall.AssistanceTypeAI, aiID, af.ID, tt.referenceType, expectRefID).Return(&amaicall.AIcall{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("a0000000-0007-11f0-8000-000000000001")}, ActiveflowID: af.ID}, nil)
 			}
 
 			_, err := h.AIcallCreate(ctx, tt.agent, amaicall.AssistanceTypeAI, aiID, tt.referenceType, tt.referenceID)

@@ -88,7 +88,7 @@ func Test_AIcallCreate_direct_bindsAndForcesReference(t *testing.T) {
 		af.ID,
 		amaicall.ReferenceTypeNone,
 		uuid.Nil,
-	).Return(&amaicall.AIcall{Identity: commonidentity.Identity{ID: dseAllowedID}}, nil)
+	).Return(&amaicall.AIcall{Identity: commonidentity.Identity{ID: dseAllowedID}, ActiveflowID: af.ID}, nil)
 
 	res, err := h.AIcallCreate(ctx, dseDirect(dseAllowedID), amaicall.AssistanceTypeAI, dseAIID,
 		amaicall.ReferenceTypeContactCase, dseOtherID)

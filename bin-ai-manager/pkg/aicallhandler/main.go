@@ -162,6 +162,10 @@ type aicallHandler struct {
 	// pkg/cachehandler/listen.go.
 	cache cachehandler.CacheHandler
 
+	// deleteTerminateWait overrides how long Delete waits for the termination. Zero means the
+	// default.
+	deleteTerminateWait time.Duration
+
 	aiHandler          aihandler.AIHandler
 	teamHandler        teamhandler.TeamHandler
 	messageHandler     messagehandler.MessageHandler

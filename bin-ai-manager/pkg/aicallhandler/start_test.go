@@ -25,6 +25,7 @@ import (
 	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-common-handler/pkg/utilhandler"
 	cmcustomer "monorepo/bin-customer-manager/models/customer"
+	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
 	fmvariable "monorepo/bin-flow-manager/models/variable"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 	reflect "reflect"
@@ -5413,6 +5414,8 @@ func Test_startReferenceTypeContactCase(t *testing.T) {
 					Identity: commonidentity.Identity{ID: existingIdleID, CustomerID: uuid.FromStringOrNil("55000000-0002-11f0-eeee-000000000001")},
 					Status:   aicall.StatusProgressing, // NOT Terminated/Terminating -- this is the bug case
 					TMUpdate: &staleTM,
+					// the expired session's own activeflow, not the new request's one
+					ActiveflowID: uuid.FromStringOrNil("55000000-000b-11f0-eeee-000000000001"),
 				}
 
 				pipecatcallID1 := uuid.FromStringOrNil("55000000-0005-11f0-eeee-000000000001")
@@ -5438,6 +5441,8 @@ func Test_startReferenceTypeContactCase(t *testing.T) {
 				terminatedAIcall := &aicall.AIcall{Identity: existingIdle.Identity, Status: aicall.StatusTerminated}
 				m.db.EXPECT().AIcallGet(ctx, existingIdleID).Return(terminatedAIcall, nil)
 				m.notify.EXPECT().PublishWebhookEvent(ctx, terminatedAIcall.CustomerID, aicall.EventTypeStatusTerminated, terminatedAIcall)
+				m.req.EXPECT().FlowV1ActiveflowGet(ctx, existingIdle.ActiveflowID).Return(&fmactiveflow.Activeflow{ReferenceType: fmactiveflow.ReferenceTypeAPI}, nil)
+				m.req.EXPECT().FlowV1ActiveflowStop(ctx, existingIdle.ActiveflowID).Return(&fmactiveflow.Activeflow{}, nil)
 
 				// attempt 1: create succeeds (and starts pipecatcall per Task 1)
 				created := &aicall.AIcall{

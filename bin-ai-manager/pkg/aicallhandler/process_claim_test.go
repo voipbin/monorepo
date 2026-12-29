@@ -111,6 +111,8 @@ func newClaimTestEnv(mc *gomock.Controller, cache cachehandler.CacheHandler) *cl
 // expectEffects registers one full termination of a voice aicall (no confbridge) and counts each
 // effect so that a second run is visible.
 func (e *claimTestEnv) expectEffects(serviceStops, pipecatTerminates, updates *int32) {
+	// a flow's session: every run that gets the claim looks its activeflow up
+	e.mockReq.EXPECT().FlowV1ActiveflowGet(gomock.Any(), claimTestActiveflow).Return(callFlowAF, nil).AnyTimes()
 	e.mockReq.EXPECT().FlowV1ActiveflowServiceStop(gomock.Any(), claimTestActiveflow, claimTestAIcallID, 0).DoAndReturn(
 		func(_ context.Context, _, _ uuid.UUID, _ int) error { atomic.AddInt32(serviceStops, 1); return nil }).AnyTimes()
 	e.mockReq.EXPECT().PipecatV1PipecatcallGet(gomock.Any(), claimTestPipecatID).Return(&pmpipecatcall.Pipecatcall{
@@ -203,6 +205,7 @@ func Test_ProcessTerminate_claim_errorReleasesClaim(t *testing.T) {
 	e.mockUtil.EXPECT().UUIDCreate().DoAndReturn(func() uuid.UUID { return uuid.Must(uuid.NewV4()) }).AnyTimes()
 
 	e.mockDB.EXPECT().AIcallGet(gomock.Any(), claimTestAIcallID).Return(newClaimTestAIcall(aicall.StatusProgressing), nil).AnyTimes()
+	e.mockReq.EXPECT().FlowV1ActiveflowGet(gomock.Any(), claimTestActiveflow).Return(callFlowAF, nil).Times(2)
 	e.mockReq.EXPECT().FlowV1ActiveflowServiceStop(gomock.Any(), claimTestActiveflow, claimTestAIcallID, 0).Return(nil)
 	// first attempt: the pipecatcall lookup fails with a transient error
 	e.mockReq.EXPECT().PipecatV1PipecatcallGet(gomock.Any(), claimTestPipecatID).Return(nil, errors.New("rpc timeout"))

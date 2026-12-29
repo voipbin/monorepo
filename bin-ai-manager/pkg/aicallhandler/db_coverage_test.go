@@ -220,6 +220,8 @@ func Test_Delete_errors(t *testing.T) {
 			h := &aicallHandler{db: mockDB}
 			ctx := context.Background()
 
+			// the read before the delete: a terminated aicall needs no termination
+			mockDB.EXPECT().AIcallGet(gomock.Any(), id).Return(&aicall.AIcall{Status: aicall.StatusTerminated}, nil)
 			mockDB.EXPECT().AIcallDelete(ctx, id).Return(tt.deleteErr)
 			if tt.deleteErr == nil {
 				mockDB.EXPECT().AIcallGet(ctx, id).Return(nil, tt.getErr)

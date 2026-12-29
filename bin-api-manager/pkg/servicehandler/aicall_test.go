@@ -89,6 +89,7 @@ func Test_AIcallCreate(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("407e793c-efaa-11ef-b0f4-4bdbcd626589"),
 				},
+				ActiveflowID: uuid.FromStringOrNil("a1b2c3d4-0000-0000-0000-000000000010"),
 			},
 
 			expectAssistanceType: amaicall.AssistanceTypeAI,
@@ -97,6 +98,7 @@ func Test_AIcallCreate(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("407e793c-efaa-11ef-b0f4-4bdbcd626589"),
 				},
+				ActiveflowID: uuid.FromStringOrNil("a1b2c3d4-0000-0000-0000-000000000010"),
 			},
 		},
 		{
@@ -135,6 +137,7 @@ func Test_AIcallCreate(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("c2d3e4f5-0000-0000-0000-000000000001"),
 				},
+				ActiveflowID: uuid.FromStringOrNil("a1b2c3d4-0000-0000-0000-000000000020"),
 			},
 
 			expectAssistanceType: amaicall.AssistanceTypeTeam,
@@ -143,6 +146,7 @@ func Test_AIcallCreate(t *testing.T) {
 				Identity: commonidentity.Identity{
 					ID: uuid.FromStringOrNil("c2d3e4f5-0000-0000-0000-000000000001"),
 				},
+				ActiveflowID: uuid.FromStringOrNil("a1b2c3d4-0000-0000-0000-000000000020"),
 			},
 		},
 	}
@@ -205,6 +209,43 @@ func Test_AIcallCreate(t *testing.T) {
 				t.Errorf("Wrong match.\nexpect: %v\ngot: %v\n", tt.expectRes, res)
 			}
 		})
+	}
+}
+
+// Test_AIcallCreate_reused_deletesNewActiveflow: a reused aicall keeps its own activeflow, so the
+// activeflow created for this request is deleted.
+func Test_AIcallCreate_reused_deletesNewActiveflow(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	h := serviceHandler{reqHandler: mockReq}
+	ctx := context.Background()
+
+	customerID := uuid.FromStringOrNil("5f621078-8e5f-11ee-97b2-cfe7337b701c")
+	aiID := uuid.FromStringOrNil("3fc2c1b0-efaa-11ef-84bb-a7e8fba38e46")
+	af := &fmactiveflow.Activeflow{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("a1b2c3d4-0000-0000-0000-000000000030")}}
+	reused := &amaicall.AIcall{
+		Identity:     commonidentity.Identity{ID: uuid.FromStringOrNil("407e793c-efaa-11ef-b0f4-4bdbcd626589")},
+		ActiveflowID: uuid.FromStringOrNil("a1b2c3d4-0000-0000-0000-000000000031"),
+	}
+	agent := auth.NewAgentIdentity(&amagent.Agent{
+		Identity:   commonidentity.Identity{CustomerID: customerID},
+		Permission: amagent.PermissionProjectSuperAdmin,
+	})
+
+	mockReq.EXPECT().AIV1AIGet(ctx, aiID).Return(&amai.AI{Identity: commonidentity.Identity{ID: aiID, CustomerID: customerID}}, nil)
+	mockReq.EXPECT().FlowV1ActiveflowCreate(ctx, uuid.Nil, customerID, uuid.Nil, fmactiveflow.ReferenceTypeAPI, uuid.Nil, uuid.Nil, gomock.Any(), gomock.Any(), gomock.Any()).Return(af, nil)
+	mockReq.EXPECT().AIV1AIcallStart(ctx, uuid.Nil, amaicall.AssistanceTypeAI, aiID, af.ID, amaicall.ReferenceTypeNone, uuid.Nil).Return(reused, nil)
+	// a failed delete does not fail the request
+	mockReq.EXPECT().FlowV1ActiveflowDelete(ctx, af.ID).Return(nil, fmt.Errorf("timeout"))
+
+	res, err := h.AIcallCreate(ctx, agent, amaicall.AssistanceTypeAI, aiID, amaicall.ReferenceTypeNone, uuid.Nil)
+	if err != nil {
+		t.Fatalf("expected ok, got: %v", err)
+	}
+	if res.ActiveflowID != reused.ActiveflowID {
+		t.Errorf("wrong activeflow id: %s", res.ActiveflowID)
 	}
 }
 
