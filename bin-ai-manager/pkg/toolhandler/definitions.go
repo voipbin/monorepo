@@ -798,6 +798,36 @@ run_llm: Always set true — you should choose a queue and act (or tell the user
 		},
 	},
 	{
+		Name:   tool.ToolNameRequestVerification,
+		RunLLM: true,
+		Description: `Verifies the person you are talking to with a one-time code. The server sends the code and checks it.
+
+WHEN TO USE:
+- Only when a request needs a verified identity, for example before looking up personal data.
+
+HOW IT WORKS:
+- Never ask for or repeat the code, and never judge it yourself.
+- contact_required: ask the person for their mobile number (sms) or email address (email). In a phone call they type the number on the keypad with the country code and then press #.
+- code_required: ask the person to send the code (webchat) or to type it on the keypad (phone call).
+- verified: go on with the request.
+- failed: tell the person it did not work. Do not promise a retry.
+- not_supported: this conversation can not be verified this way.
+- A later message of type VERIFICATION_EVENT tells you the outcome.
+
+In a phone call only sms is supported.`,
+		Parameters: map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"method": map[string]any{
+					"type":        "string",
+					"enum":        []string{"sms", "email"},
+					"description": "How the code is sent.",
+				},
+			},
+			"required": []string{"method"},
+		},
+	},
+	{
 		Name:   tool.ToolNameJoinQueue,
 		RunLLM: false,
 		Description: `Places the CURRENT call into a Queue for routing to a human agent. This ends your (the AI's) participation in the call.

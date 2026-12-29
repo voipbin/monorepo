@@ -2,6 +2,7 @@ package arieventhandler
 
 import (
 	"context"
+	"time"
 
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
@@ -90,8 +91,9 @@ func (h *eventHandler) EventHandlerChannelDtmfReceived(ctx context.Context, evt 
 	e := evt.(*ari.ChannelDtmfReceived)
 
 	log := logrus.WithFields(logrus.Fields{
-		"func":  "EventHandlerChannelDtmfReceived",
-		"event": e,
+		// the event holds the pressed key and is not logged.
+		"func":       "EventHandlerChannelDtmfReceived",
+		"channel_id": e.Channel.ID,
 	})
 
 	cn, err := h.channelHandler.Get(ctx, e.Channel.ID)
@@ -100,7 +102,7 @@ func (h *eventHandler) EventHandlerChannelDtmfReceived(ctx context.Context, evt 
 		return err
 	}
 
-	if err := h.callHandler.ARIChannelDtmfReceived(ctx, cn, e.Digit, e.Duration); err != nil {
+	if err := h.callHandler.ARIChannelDtmfReceived(ctx, cn, e.Digit, e.Duration, dtmfPressedAt(e.Timestamp)); err != nil {
 		return err
 	}
 
@@ -217,4 +219,14 @@ func (h *eventHandler) EventHandlerChannelVarset(ctx context.Context, evt interf
 	}
 
 	return nil
+}
+
+// dtmfPressedAt returns the time of the ARI event of a pressed key, or nil when it can not be read. The keys of a call
+// are handled concurrently, so only this time gives their order.
+func dtmfPressedAt(timestamp ari.Timestamp) *time.Time {
+	if res, err := time.Parse("2006-01-02T15:04:05.000-0700", string(timestamp)); err == nil {
+		return &res
+	}
+
+	return timestamp.ToTime()
 }

@@ -3438,18 +3438,18 @@ func (mr *MockServiceHandlerMockRecorder) McpOAuthStart(ctx, a, vendor, mcpServe
 }
 
 // McpServerCreate mocks base method.
-func (m *MockServiceHandler) McpServerCreate(ctx context.Context, a *auth.AuthIdentity, name, detail, url string, authType mcpserver.AuthType, apiKeyHeader, secret string) (*mcpserver.WebhookMessage, error) {
+func (m *MockServiceHandler) McpServerCreate(ctx context.Context, a *auth.AuthIdentity, name, detail, url string, authType mcpserver.AuthType, apiKeyHeader, secret string, requireVerifiedVisitor bool) (*mcpserver.WebhookMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "McpServerCreate", ctx, a, name, detail, url, authType, apiKeyHeader, secret)
+	ret := m.ctrl.Call(m, "McpServerCreate", ctx, a, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	ret0, _ := ret[0].(*mcpserver.WebhookMessage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // McpServerCreate indicates an expected call of McpServerCreate.
-func (mr *MockServiceHandlerMockRecorder) McpServerCreate(ctx, a, name, detail, url, authType, apiKeyHeader, secret any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) McpServerCreate(ctx, a, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "McpServerCreate", reflect.TypeOf((*MockServiceHandler)(nil).McpServerCreate), ctx, a, name, detail, url, authType, apiKeyHeader, secret)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "McpServerCreate", reflect.TypeOf((*MockServiceHandler)(nil).McpServerCreate), ctx, a, name, detail, url, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 }
 
 // McpServerDelete mocks base method.
@@ -3498,18 +3498,18 @@ func (mr *MockServiceHandlerMockRecorder) McpServerGetsByCustomerID(ctx, a, size
 }
 
 // McpServerUpdate mocks base method.
-func (m *MockServiceHandler) McpServerUpdate(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, name, detail, url *string, status *mcpserver.Status, authType *mcpserver.AuthType, apiKeyHeader, secret *string) (*mcpserver.WebhookMessage, error) {
+func (m *MockServiceHandler) McpServerUpdate(ctx context.Context, a *auth.AuthIdentity, id uuid.UUID, name, detail, url *string, status *mcpserver.Status, authType *mcpserver.AuthType, apiKeyHeader, secret *string, requireVerifiedVisitor *bool) (*mcpserver.WebhookMessage, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "McpServerUpdate", ctx, a, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	ret := m.ctrl.Call(m, "McpServerUpdate", ctx, a, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	ret0, _ := ret[0].(*mcpserver.WebhookMessage)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // McpServerUpdate indicates an expected call of McpServerUpdate.
-func (mr *MockServiceHandlerMockRecorder) McpServerUpdate(ctx, a, id, name, detail, url, status, authType, apiKeyHeader, secret any) *gomock.Call {
+func (mr *MockServiceHandlerMockRecorder) McpServerUpdate(ctx, a, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "McpServerUpdate", reflect.TypeOf((*MockServiceHandler)(nil).McpServerUpdate), ctx, a, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "McpServerUpdate", reflect.TypeOf((*MockServiceHandler)(nil).McpServerUpdate), ctx, a, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 }
 
 // MessageDelete mocks base method.

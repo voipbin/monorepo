@@ -218,7 +218,7 @@ func Test_CallTool_Success(t *testing.T) {
 
 	h := &mcpToolHandler{db: mockDB, crypto: crypto, timeout: 2 * time.Second, newClient: testClient}
 
-	result, _, err := h.CallTool(context.Background(), serverID, "echo", `{"input":"x"}`)
+	result, _, err := h.CallTool(context.Background(), serverID, "echo", `{"input":"x"}`, nil)
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -254,7 +254,7 @@ func Test_CallTool_MalformedJSONRPC(t *testing.T) {
 
 	h := newTestHandler(t, mockDB)
 
-	_, _, err := h.CallTool(context.Background(), serverID, "echo", `{}`)
+	_, _, err := h.CallTool(context.Background(), serverID, "echo", `{}`, nil)
 	if err == nil || !strings.Contains(err.Error(), "could not parse JSON-RPC response") {
 		t.Fatalf("expected a method-stage parse error, got: %v", err)
 	}
@@ -382,7 +382,7 @@ func Test_TransportRefusesDeletedServer(t *testing.T) {
 
 			fake = newFakeMCPServer(t)
 			reqCount = 0
-			_, _, err := h.CallTool(context.Background(), serverID, "probe_tool", "{}")
+			_, _, err := h.CallTool(context.Background(), serverID, "probe_tool", "{}", nil)
 			assertGate(t, err, tt.wantErr, tt.wantErrText, reqCount, tt.wantRequests)
 		})
 	}
@@ -420,7 +420,7 @@ func Test_TransportRefusesNilServer(t *testing.T) {
 		h := newTestHandler(t, mockDB)
 		mockDB.EXPECT().McpServerGet(gomock.Any(), serverID).Return(nil, nil)
 
-		_, _, err := h.CallTool(context.Background(), serverID, "probe_tool", "{}")
+		_, _, err := h.CallTool(context.Background(), serverID, "probe_tool", "{}", nil)
 		if err == nil {
 			t.Fatal("expected a nil server to be refused")
 		}
@@ -574,7 +574,7 @@ func Test_CallTool_resultSize(t *testing.T) {
 			h := newTestHandler(t, mockDB)
 			h.timeout = 10 * time.Second
 
-			text, isError, err := h.CallTool(context.Background(), serverID, "echo", `{}`)
+			text, isError, err := h.CallTool(context.Background(), serverID, "echo", `{}`, nil)
 			if !errors.Is(err, tt.expectErr) {
 				t.Fatalf("Wrong error. expect: %v, got: %v", tt.expectErr, err)
 			}

@@ -42,9 +42,9 @@ func (m *MockMcpToolHandler) EXPECT() *MockMcpToolHandlerMockRecorder {
 }
 
 // CallTool mocks base method.
-func (m *MockMcpToolHandler) CallTool(ctx context.Context, serverID uuid.UUID, toolName, argumentsJSON string) (string, bool, error) {
+func (m *MockMcpToolHandler) CallTool(ctx context.Context, serverID uuid.UUID, toolName, argumentsJSON string, meta map[string]any) (string, bool, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "CallTool", ctx, serverID, toolName, argumentsJSON)
+	ret := m.ctrl.Call(m, "CallTool", ctx, serverID, toolName, argumentsJSON, meta)
 	ret0, _ := ret[0].(string)
 	ret1, _ := ret[1].(bool)
 	ret2, _ := ret[2].(error)
@@ -52,9 +52,9 @@ func (m *MockMcpToolHandler) CallTool(ctx context.Context, serverID uuid.UUID, t
 }
 
 // CallTool indicates an expected call of CallTool.
-func (mr *MockMcpToolHandlerMockRecorder) CallTool(ctx, serverID, toolName, argumentsJSON any) *gomock.Call {
+func (mr *MockMcpToolHandlerMockRecorder) CallTool(ctx, serverID, toolName, argumentsJSON, meta any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallTool", reflect.TypeOf((*MockMcpToolHandler)(nil).CallTool), ctx, serverID, toolName, argumentsJSON)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallTool", reflect.TypeOf((*MockMcpToolHandler)(nil).CallTool), ctx, serverID, toolName, argumentsJSON, meta)
 }
 
 // ListTools mocks base method.

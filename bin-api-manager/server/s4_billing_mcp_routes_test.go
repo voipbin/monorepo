@@ -227,7 +227,7 @@ func Test_Mcpservers_Matrix(t *testing.T) {
 		body:    `{"name":"srv","detail":"srv detail","url":"https://mcp.example.com/sse","auth_type":"api_key","api_key_header":"X-Api-Key","secret":"s3cr3t"}`,
 		badJSON: true,
 		call: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) *gomock.Call {
-			return m.EXPECT().McpServerCreate(gomock.Any(), a, "srv", "srv detail", "https://mcp.example.com/sse", ammcpserver.AuthTypeAPIKey, "X-Api-Key", "s3cr3t")
+			return m.EXPECT().McpServerCreate(gomock.Any(), a, "srv", "srv detail", "https://mcp.example.com/sse", ammcpserver.AuthTypeAPIKey, "X-Api-Key", "s3cr3t", gomock.Any())
 		},
 		ret: ret, okStatus: 200,
 	})...)
@@ -235,7 +235,7 @@ func Test_Mcpservers_Matrix(t *testing.T) {
 		name: "PostMcpservers/optional_fields_default", method: http.MethodPost, path: "/mcpservers",
 		body: `{"name":"srv","url":"https://mcp.example.com/sse"}`,
 		setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
-			m.EXPECT().McpServerCreate(gomock.Any(), a, "srv", "", "https://mcp.example.com/sse", ammcpserver.AuthTypeNone, "", "").Return(ret, nil)
+			m.EXPECT().McpServerCreate(gomock.Any(), a, "srv", "", "https://mcp.example.com/sse", ammcpserver.AuthTypeNone, "", "", gomock.Any()).Return(ret, nil)
 		},
 		wantStatus: 200, wantBody: ret,
 	})
@@ -248,7 +248,7 @@ func Test_Mcpservers_Matrix(t *testing.T) {
 		body:    `{"name":"srv2","detail":"d2","url":"https://mcp.example.com/v2","status":"active","auth_type":"bearer","api_key_header":"X-K","secret":"sec2"}`,
 		badJSON: true,
 		call: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) *gomock.Call {
-			return m.EXPECT().McpServerUpdate(gomock.Any(), a, id, &name, &detail, &url, &status, &authType, &header, &secret)
+			return m.EXPECT().McpServerUpdate(gomock.Any(), a, id, &name, &detail, &url, &status, &authType, &header, &secret, gomock.Any())
 		},
 		ret: ret, okStatus: 200,
 	})...)
@@ -257,7 +257,7 @@ func Test_Mcpservers_Matrix(t *testing.T) {
 		body: `{}`,
 		setup: func(m *servicehandler.MockServiceHandler, a *auth.AuthIdentity) {
 			m.EXPECT().McpServerUpdate(gomock.Any(), a, id, (*string)(nil), (*string)(nil), (*string)(nil),
-				(*ammcpserver.Status)(nil), (*ammcpserver.AuthType)(nil), (*string)(nil), (*string)(nil)).Return(ret, nil)
+				(*ammcpserver.Status)(nil), (*ammcpserver.AuthType)(nil), (*string)(nil), (*string)(nil), gomock.Any()).Return(ret, nil)
 		},
 		wantStatus: 200, wantBody: ret,
 	})

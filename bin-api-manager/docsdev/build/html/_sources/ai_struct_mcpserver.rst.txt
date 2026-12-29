@@ -21,6 +21,7 @@ MCP Server
         "api_key_header": "<string>",
         "oauth_vendor": "<string>",
         "has_secret": <boolean>,
+        "require_verified_visitor": <boolean>,
         "tm_create": "<string>",
         "tm_update": "<string>",
         "tm_delete": "<string>"
@@ -52,6 +53,7 @@ MCP Server
 * ``api_key_header`` (String, Optional): The HTTP header name used to send the secret when ``auth_type`` is ``api_key`` (e.g., ``"X-API-Key"``). Ignored for other auth types.
 * ``oauth_vendor`` (enum string): Which OAuth vendor this server is connected to (``github``, ``linear``, ``asana`` or ``hubspot``). Only set when ``auth_type`` is ``oauth``; empty otherwise.
 * ``has_secret`` (Boolean): Whether a secret (bearer token, API key, or OAuth access token) is currently stored for this server. The secret/token value itself is never returned in any response.
+* ``require_verified_visitor`` (Boolean, Optional): When ``true``, the tools of this server are called only in a conversation with a verified person. Defaults to ``false``. See :ref:`Verified visitors only <mcpserver-struct-mcpserver-verified-visitor>`.
 * ``tm_create`` (String, ISO 8601): Timestamp when the MCP server was registered.
 * ``tm_update`` (String, ISO 8601): Timestamp when the MCP server was last updated.
 * ``tm_delete`` (String or null, ISO 8601): Timestamp when the MCP server was deleted. ``null`` while the server has not been deleted.
@@ -91,10 +93,50 @@ Example
         "auth_type": "bearer",
         "api_key_header": "",
         "has_secret": true,
+        "require_verified_visitor": false,
         "tm_create": "2026-09-11 03:00:00.000000",
         "tm_update": null,
         "tm_delete": null
     }
+
+.. _mcpserver-struct-mcpserver-verified-visitor:
+
+Verified visitors only
+----------------------
+With ``require_verified_visitor`` set to ``true``, a ``tools/call`` is sent to the server only when the person of the current conversation is verified:
+
+====================================== ==========================================
+Conversation of the AI                 Tool call
+====================================== ==========================================
+Phone call                             Allowed when that call is verified.
+Webchat conversation                   Allowed when that conversation is verified.
+Anything else (including Insight AIs)  Refused.
+====================================== ==========================================
+
+A verification is done with the :ref:`request_verification <ai-struct-tool-request_verification>` tool or, in webchat, with a verification action of the flow. When the state cannot be read, the call is refused.
+
+The platform adds who was verified to the ``_meta`` object of the request, never to the arguments that the AI chooses:
+
+.. code::
+
+    {
+        "name": "lookup_order",
+        "arguments": {"order": "A-1"},
+        "_meta": {
+            "voipbin.net/verified_visitor": {
+                "phone_number": "+15551234567",
+                "email": "visitor@example.com"
+            }
+        }
+    }
+
+Only the verified values are present.
+
+.. warning:: **Your server must restrict the data**
+
+   The platform guarantees that a new tool call happens only for a verified person and tells your server who that is. Your server must use these values to limit the lookup to that person's data; do not trust a phone number or email address that is in the arguments. Results that the AI already received stay in its history.
+
+The built-in :ref:`Package Tracking <ai-tutorial-carrier-tracking>` URLs are gated the same way but get no identity. The list of tools of a gated server is visible to the AI before the verification.
 
 .. _mcpserver-struct-mcpserver-status:
 

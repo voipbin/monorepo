@@ -89,6 +89,10 @@ Requests arrive via RabbitMQ queue `bin-manager.flow-manager.request`. The `list
 | `/v1/flows/{{UUID}}/direct-hash-regenerate$` | POST | Regenerate the direct-access hash for a flow |
 | `/v1/variables/{{UUID}}$` | GET | Get variables for an activeflow |
 | `/v1/variables/{{UUID}}/substitute$` | POST | Perform variable substitution in a template string |
-| `/v1/variables/{{UUID}}/variables$` | GET/POST | List or set variables on an activeflow. Keys under `voipbin.poppy.` are rejected |
+| `/v1/variables/{{UUID}}/variables$` | GET/POST | List or set variables on an activeflow. Keys under `voipbin.poppy.` and `verify.` are rejected |
+| `/v1/verifications/start$` | POST | Start the verification that an AI asked for |
+| `/v1/verifications/input$` | POST | Read the webchat message of a run for the verification |
+| `/v1/verifications/digit$` | POST | Take a key that the other party of a call pressed |
+| `/v1/verifications/status$` | POST | Whether the call or conversation is verified, with the verified values |
 | `/v1/variables/{{UUID}}/poppy_variables$` | POST | Trusted write of the `voipbin.poppy.*` variables (only canonical keys under that prefix are accepted) |
 | `/v1/variables/{{UUID}}/variables/{{UUID}}$` | GET/PUT/DELETE | Get, update, or delete a specific variable. A key under `voipbin.poppy.` is rejected |

@@ -27,6 +27,7 @@ import (
 	cmcustomer "monorepo/bin-customer-manager/models/customer"
 	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
 	fmvariable "monorepo/bin-flow-manager/models/variable"
+	fmverification "monorepo/bin-flow-manager/models/verification"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 	reflect "reflect"
 	"strings"
@@ -1284,6 +1285,9 @@ func Test_startReferenceTypeConversation(t *testing.T) {
 					},
 				}
 
+				// a team conversation passes the message through the verification first.
+				m.req.EXPECT().FlowV1VerificationInput(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(&fmverification.AIResult{}, nil)
+
 				m.req.EXPECT().FlowV1VariableGet(ctx, gomock.Any()).Return(&fmvariable.Variable{
 					Variables: map[string]string{
 						"voipbin.conversation_message.text": "team user message.",
@@ -1466,6 +1470,9 @@ func Test_startReferenceTypeConversation(t *testing.T) {
 						ID: uuid.FromStringOrNil("8f97dd3a-b664-11f0-b2ae-0b46e18cb363"),
 					},
 				}
+
+				// a team conversation passes the message through the verification first.
+				m.req.EXPECT().FlowV1VerificationInput(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(&fmverification.AIResult{}, nil)
 
 				m.req.EXPECT().FlowV1VariableGet(ctx, gomock.Any()).Return(&fmvariable.Variable{
 					Variables: map[string]string{

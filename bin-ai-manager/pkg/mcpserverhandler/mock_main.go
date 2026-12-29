@@ -43,18 +43,18 @@ func (m *MockMcpServerHandler) EXPECT() *MockMcpServerHandlerMockRecorder {
 }
 
 // Create mocks base method.
-func (m *MockMcpServerHandler) Create(ctx context.Context, customerID uuid.UUID, name, detail, url string, status mcpserver.Status, authType mcpserver.AuthType, apiKeyHeader, secret string) (*mcpserver.McpServer, error) {
+func (m *MockMcpServerHandler) Create(ctx context.Context, customerID uuid.UUID, name, detail, url string, status mcpserver.Status, authType mcpserver.AuthType, apiKeyHeader, secret string, requireVerifiedVisitor bool) (*mcpserver.McpServer, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Create", ctx, customerID, name, detail, url, status, authType, apiKeyHeader, secret)
+	ret := m.ctrl.Call(m, "Create", ctx, customerID, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	ret0, _ := ret[0].(*mcpserver.McpServer)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Create indicates an expected call of Create.
-func (mr *MockMcpServerHandlerMockRecorder) Create(ctx, customerID, name, detail, url, status, authType, apiKeyHeader, secret any) *gomock.Call {
+func (mr *MockMcpServerHandlerMockRecorder) Create(ctx, customerID, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockMcpServerHandler)(nil).Create), ctx, customerID, name, detail, url, status, authType, apiKeyHeader, secret)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Create", reflect.TypeOf((*MockMcpServerHandler)(nil).Create), ctx, customerID, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 }
 
 // Delete mocks base method.
@@ -103,16 +103,16 @@ func (mr *MockMcpServerHandlerMockRecorder) List(ctx, size, token, filters any) 
 }
 
 // Update mocks base method.
-func (m *MockMcpServerHandler) Update(ctx context.Context, id uuid.UUID, name, detail, url *string, status *mcpserver.Status, authType *mcpserver.AuthType, apiKeyHeader, secret *string) (*mcpserver.McpServer, error) {
+func (m *MockMcpServerHandler) Update(ctx context.Context, id uuid.UUID, name, detail, url *string, status *mcpserver.Status, authType *mcpserver.AuthType, apiKeyHeader, secret *string, requireVerifiedVisitor *bool) (*mcpserver.McpServer, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "Update", ctx, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	ret := m.ctrl.Call(m, "Update", ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 	ret0, _ := ret[0].(*mcpserver.McpServer)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // Update indicates an expected call of Update.
-func (mr *MockMcpServerHandlerMockRecorder) Update(ctx, id, name, detail, url, status, authType, apiKeyHeader, secret any) *gomock.Call {
+func (mr *MockMcpServerHandlerMockRecorder) Update(ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockMcpServerHandler)(nil).Update), ctx, id, name, detail, url, status, authType, apiKeyHeader, secret)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Update", reflect.TypeOf((*MockMcpServerHandler)(nil).Update), ctx, id, name, detail, url, status, authType, apiKeyHeader, secret, requireVerifiedVisitor)
 }

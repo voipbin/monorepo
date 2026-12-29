@@ -1210,7 +1210,7 @@ func Test_ToolHandle_mcpToolOnListenTurn(t *testing.T) {
 		Identity: commonidentityFor(serverID),
 		Status:   mcpserver.StatusActive,
 	}, nil)
-	mockTool.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any()).Return("3 tickets found", false, nil)
+	mockTool.EXPECT().CallTool(gomock.Any(), serverID, "search_tickets", gomock.Any(), gomock.Any()).Return("3 tickets found", false, nil)
 
 	mockMessage.EXPECT().
 		Create(ctx, gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),

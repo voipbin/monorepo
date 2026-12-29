@@ -101,6 +101,8 @@ These variables are about the email verification (``email_verification``, :ref:`
 
 ``verify.result``, ``verify.remaining_attempts``, ``verify.issue_result`` and ``verify.issue_reason`` are also written by ``email_verification``; ``invalid_email`` is a reason of it.
 
+All keys that begin with ``verify.`` are written by the platform only. A ``variable_set`` action for such a key is skipped, a variable with such a key that is given when a call or an activeflow is created is dropped, and an AI ``set_variables`` call with such a key is refused.
+
 ``verify.code`` is not a variable. It is a placeholder that is used only inside the ``message`` of ``sms_code_issue``, where it is replaced by the issued code; it is never stored, and in any other place it is an empty string. The ``message`` of ``sms_verification`` and ``visitor_verification`` and the ``subject`` and ``message`` of ``email_verification`` and ``visitor_verification`` use the same placeholder.
 
 .. _variable-poppy:

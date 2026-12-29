@@ -45,6 +45,8 @@ const (
 	FunctionCallNameListQueues        FunctionCallName = "list_queues"
 	FunctionCallNameJoinQueue         FunctionCallName = "join_queue"
 
+	FunctionCallNameRequestVerification FunctionCallName = "request_verification"
+
 	FunctionCallNameGetContactInteractions FunctionCallName = "get_contact_interactions"
 	FunctionCallNameGetConversationContent FunctionCallName = "get_conversation_content"
 	FunctionCallNameGetRelatedCases        FunctionCallName = "get_related_cases"

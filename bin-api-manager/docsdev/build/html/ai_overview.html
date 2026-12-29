@@ -1008,6 +1008,9 @@
 <tr class="row-even"><td><p>case_create</p></td>
 <td><p>Create a CRM case for the current contact</p></td>
 </tr>
+<tr class="row-odd"><td><p>request_verification</p></td>
+<td><p>Verify the caller or webchat visitor (opt-in, not in <code class="docutils literal notranslate"><span class="pre">all</span></code>)</p></td>
+</tr>
 </tbody>
 </table>
 </div>
@@ -1026,6 +1029,7 @@ has a <code class="docutils literal notranslate"><span class="pre">rag_id</span>
 servers listed in their own <code class="docutils literal notranslate"><span class="pre">mcp_server_ids</span></code>.</p>
 </div>
 <p>For detailed documentation on each tool, see <a class="reference internal" href="ai_struct_tool.html#ai-struct-tool"><span class="std std-ref">Tool Functions</span></a>.</p>
+<p><strong>Verified identity.</strong> An AI with the <a class="reference internal" href="ai_struct_tool.html#ai-struct-tool-request-verification"><span class="std std-ref">request_verification</span></a> tool can verify a caller or a webchat visitor during the conversation. An MCP server can be limited to verified people with <a class="reference internal" href="ai_struct_mcpserver.html#mcpserver-struct-mcpserver-verified-visitor"><span class="std std-ref">require_verified_visitor</span></a>. Each code that is sent is charged to your account. <code class="docutils literal notranslate"><span class="pre">type=insight</span></code> AIs cannot use a server that is limited to verified people.</p>
 </section>
 <section id="insight-assistant-live-call-listening">
 <span id="ai-overview-insight-listening"></span><h2>Insight Assistant: live call listening<a class="headerlink" href="#insight-assistant-live-call-listening" title="Link to this heading">¶</a></h2>

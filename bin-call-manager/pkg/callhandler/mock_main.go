@@ -74,17 +74,17 @@ func (mr *MockCallHandlerMockRecorder) ARIChannelDestroyed(ctx, cn any) *gomock.
 }
 
 // ARIChannelDtmfReceived mocks base method.
-func (m *MockCallHandler) ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int) error {
+func (m *MockCallHandler) ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int, pressed *time.Time) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ARIChannelDtmfReceived", ctx, cn, digit, duration)
+	ret := m.ctrl.Call(m, "ARIChannelDtmfReceived", ctx, cn, digit, duration, pressed)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // ARIChannelDtmfReceived indicates an expected call of ARIChannelDtmfReceived.
-func (mr *MockCallHandlerMockRecorder) ARIChannelDtmfReceived(ctx, cn, digit, duration any) *gomock.Call {
+func (mr *MockCallHandlerMockRecorder) ARIChannelDtmfReceived(ctx, cn, digit, duration, pressed any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ARIChannelDtmfReceived", reflect.TypeOf((*MockCallHandler)(nil).ARIChannelDtmfReceived), ctx, cn, digit, duration)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ARIChannelDtmfReceived", reflect.TypeOf((*MockCallHandler)(nil).ARIChannelDtmfReceived), ctx, cn, digit, duration, pressed)
 }
 
 // ARIChannelLeftBridge mocks base method.

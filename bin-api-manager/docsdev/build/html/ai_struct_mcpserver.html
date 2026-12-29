@@ -680,6 +680,7 @@
     <span class="s2">&quot;api_key_header&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;oauth_vendor&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;has_secret&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
+    <span class="s2">&quot;require_verified_visitor&quot;</span><span class="p">:</span> <span class="o">&lt;</span><span class="n">boolean</span><span class="o">&gt;</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="s2">&quot;&lt;string&gt;&quot;</span>
@@ -711,6 +712,7 @@
 <li><p><code class="docutils literal notranslate"><span class="pre">api_key_header</span></code> (String, Optional): The HTTP header name used to send the secret when <code class="docutils literal notranslate"><span class="pre">auth_type</span></code> is <code class="docutils literal notranslate"><span class="pre">api_key</span></code> (e.g., <code class="docutils literal notranslate"><span class="pre">&quot;X-API-Key&quot;</span></code>). Ignored for other auth types.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">oauth_vendor</span></code> (enum string): Which OAuth vendor this server is connected to (<code class="docutils literal notranslate"><span class="pre">github</span></code>, <code class="docutils literal notranslate"><span class="pre">linear</span></code>, <code class="docutils literal notranslate"><span class="pre">asana</span></code> or <code class="docutils literal notranslate"><span class="pre">hubspot</span></code>). Only set when <code class="docutils literal notranslate"><span class="pre">auth_type</span></code> is <code class="docutils literal notranslate"><span class="pre">oauth</span></code>; empty otherwise.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">has_secret</span></code> (Boolean): Whether a secret (bearer token, API key, or OAuth access token) is currently stored for this server. The secret/token value itself is never returned in any response.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">require_verified_visitor</span></code> (Boolean, Optional): When <code class="docutils literal notranslate"><span class="pre">true</span></code>, the tools of this server are called only in a conversation with a verified person. Defaults to <code class="docutils literal notranslate"><span class="pre">false</span></code>. See <a class="reference internal" href="#mcpserver-struct-mcpserver-verified-visitor"><span class="std std-ref">Verified visitors only</span></a>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_create</span></code> (String, ISO 8601): Timestamp when the MCP server was registered.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_update</span></code> (String, ISO 8601): Timestamp when the MCP server was last updated.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">tm_delete</span></code> (String or null, ISO 8601): Timestamp when the MCP server was deleted. <code class="docutils literal notranslate"><span class="pre">null</span></code> while the server has not been deleted.</p></li>
@@ -749,6 +751,7 @@
     <span class="s2">&quot;auth_type&quot;</span><span class="p">:</span> <span class="s2">&quot;bearer&quot;</span><span class="p">,</span>
     <span class="s2">&quot;api_key_header&quot;</span><span class="p">:</span> <span class="s2">&quot;&quot;</span><span class="p">,</span>
     <span class="s2">&quot;has_secret&quot;</span><span class="p">:</span> <span class="n">true</span><span class="p">,</span>
+    <span class="s2">&quot;require_verified_visitor&quot;</span><span class="p">:</span> <span class="n">false</span><span class="p">,</span>
     <span class="s2">&quot;tm_create&quot;</span><span class="p">:</span> <span class="s2">&quot;2026-09-11 03:00:00.000000&quot;</span><span class="p">,</span>
     <span class="s2">&quot;tm_update&quot;</span><span class="p">:</span> <span class="n">null</span><span class="p">,</span>
     <span class="s2">&quot;tm_delete&quot;</span><span class="p">:</span> <span class="n">null</span>
@@ -756,6 +759,51 @@
 </pre></div>
 </div>
 </section>
+</section>
+<section id="verified-visitors-only">
+<span id="mcpserver-struct-mcpserver-verified-visitor"></span><h2>Verified visitors only<a class="headerlink" href="#verified-visitors-only" title="Link to this heading">¶</a></h2>
+<p>With <code class="docutils literal notranslate"><span class="pre">require_verified_visitor</span></code> set to <code class="docutils literal notranslate"><span class="pre">true</span></code>, a <code class="docutils literal notranslate"><span class="pre">tools/call</span></code> is sent to the server only when the person of the current conversation is verified:</p>
+<div class="table-wrapper docutils container">
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Conversation of the AI</p></th>
+<th class="head"><p>Tool call</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Phone call</p></td>
+<td><p>Allowed when that call is verified.</p></td>
+</tr>
+<tr class="row-odd"><td><p>Webchat conversation</p></td>
+<td><p>Allowed when that conversation is verified.</p></td>
+</tr>
+<tr class="row-even"><td><p>Anything else (including Insight AIs)</p></td>
+<td><p>Refused.</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<p>A verification is done with the <a class="reference internal" href="ai_struct_tool.html#ai-struct-tool-request-verification"><span class="std std-ref">request_verification</span></a> tool or, in webchat, with a verification action of the flow. When the state cannot be read, the call is refused.</p>
+<p>The platform adds who was verified to the <code class="docutils literal notranslate"><span class="pre">_meta</span></code> object of the request, never to the arguments that the AI chooses:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+    <span class="s2">&quot;name&quot;</span><span class="p">:</span> <span class="s2">&quot;lookup_order&quot;</span><span class="p">,</span>
+    <span class="s2">&quot;arguments&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;order&quot;</span><span class="p">:</span> <span class="s2">&quot;A-1&quot;</span><span class="p">},</span>
+    <span class="s2">&quot;_meta&quot;</span><span class="p">:</span> <span class="p">{</span>
+        <span class="s2">&quot;voipbin.net/verified_visitor&quot;</span><span class="p">:</span> <span class="p">{</span>
+            <span class="s2">&quot;phone_number&quot;</span><span class="p">:</span> <span class="s2">&quot;+15551234567&quot;</span><span class="p">,</span>
+            <span class="s2">&quot;email&quot;</span><span class="p">:</span> <span class="s2">&quot;visitor@example.com&quot;</span>
+        <span class="p">}</span>
+    <span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>Only the verified values are present.</p>
+<div class="admonition warning">
+<p class="admonition-title">Warning</p>
+<p><strong>Your server must restrict the data</strong></p>
+<p>The platform guarantees that a new tool call happens only for a verified person and tells your server who that is. Your server must use these values to limit the lookup to that person’s data; do not trust a phone number or email address that is in the arguments. Results that the AI already received stay in its history.</p>
+</div>
+<p>The built-in <a class="reference internal" href="ai_tutorial_carrier_tracking.html#ai-tutorial-carrier-tracking"><span class="std std-ref">Package Tracking</span></a> URLs are gated the same way but get no identity. The list of tools of a gated server is visible to the AI before the verification.</p>
 </section>
 <section id="status">
 <span id="mcpserver-struct-mcpserver-status"></span><h2>Status<a class="headerlink" href="#status" title="Link to this heading">¶</a></h2>
@@ -877,6 +925,7 @@
 <li><a class="reference internal" href="#example">Example</a></li>
 </ul>
 </li>
+<li><a class="reference internal" href="#verified-visitors-only">Verified visitors only</a></li>
 <li><a class="reference internal" href="#status">Status</a></li>
 <li><a class="reference internal" href="#auth-type">Auth Type</a></li>
 </ul>

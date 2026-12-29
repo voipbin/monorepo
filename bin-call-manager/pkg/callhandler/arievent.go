@@ -4,6 +4,7 @@ import (
 	"context"
 	stderrors "errors"
 	"strings"
+	"time"
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
@@ -50,14 +51,14 @@ func (h *callHandler) ARIChannelDestroyed(ctx context.Context, cn *channel.Chann
 }
 
 // ARIChannelDtmfReceived handles ChannelDtmfReceived ARI event
-func (h *callHandler) ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int) error {
+func (h *callHandler) ARIChannelDtmfReceived(ctx context.Context, cn *channel.Channel, digit string, duration int, pressed *time.Time) error {
 
 	// support pjsip type only for now.
 	if cn.Tech != channel.TechPJSIP {
 		return nil
 	}
 
-	if errDigits := h.digitsReceived(ctx, cn, digit, duration); errDigits != nil {
+	if errDigits := h.digitsReceived(ctx, cn, digit, duration, pressed); errDigits != nil {
 		return errDigits
 	}
 

@@ -8,6 +8,7 @@ import (
 	cmcall "monorepo/bin-call-manager/models/call"
 	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 	cmdtmf "monorepo/bin-call-manager/models/dtmf"
+	fmverification "monorepo/bin-flow-manager/models/verification"
 	pmpipecatcall "monorepo/bin-pipecat-manager/models/pipecatcall"
 
 	"github.com/gofrs/uuid"
@@ -101,7 +102,18 @@ func (h *aicallHandler) EventCMDTMFReceived(ctx context.Context, evt *cmdtmf.DTM
 		return
 	}
 
-	messageText := fmt.Sprintf("type: %s\ndigit: %s\nduration: %d\n", defaultDTMFEvent, evt.Digit, evt.Duration)
+	var messageText string
+	switch {
+	case evt.Verification == nil:
+		messageText = fmt.Sprintf("type: %s\ndigit: %s\nduration: %d\n", defaultDTMFEvent, evt.Digit, evt.Duration)
+
+	case evt.Verification.Status == fmverification.AIStatusNone:
+		// a key of an input of the verification that is not complete. The AI never gets such a key.
+		return
+
+	default:
+		messageText = verificationNotice(evt.Verification)
+	}
 	log.WithField("message_len", len(messageText)).Debugf("Prepared the dtmf message to send to the aicall.")
 
 	_, err = h.SendReferenceTypeCall(ctx, cc, message.RoleUser, messageText, true, true)

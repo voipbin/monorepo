@@ -1252,7 +1252,7 @@ func Test_UPS_openingAndClosing(t *testing.T) {
 			}
 
 			if !tt.open {
-				text, isError, err := tool.CallTool(context.Background(), id, "track_ups", fmt.Sprintf(`{"tracking_number":%q}`, upsNumber))
+				text, isError, err := tool.CallTool(context.Background(), id, "track_ups", fmt.Sprintf(`{"tracking_number":%q}`, upsNumber), nil)
 				if err != nil || !isError || text != mcpserver.IntegrationUnavailableText {
 					t.Errorf("got %q %v %v", text, isError, err)
 				}

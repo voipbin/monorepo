@@ -75,7 +75,7 @@ func Test_AIMcpServerWrappers(t *testing.T) {
 			responseData:   `{"id":"8a5c6b1e-2f0b-4c8e-9d3a-0c9f5a1b7e11","name":"srv","auth_type":"api_key","api_key_header":"X-Test-Key","has_secret":true}`,
 			call: func(h *requestHandler) (any, error) {
 				secret := mcpTestSecret
-				return h.AIV1McpServerCreate(context.Background(), customerID, "srv", "d", "https://mcp.example.invalid/v1", ammcpserver.AuthTypeAPIKey, "X-Test-Key", secret)
+				return h.AIV1McpServerCreate(context.Background(), customerID, "srv", "d", "https://mcp.example.invalid/v1", ammcpserver.AuthTypeAPIKey, "X-Test-Key", secret, false)
 			},
 			expectRes: &ammcpserver.McpServer{Identity: identity.Identity{ID: id}, Name: "srv", AuthType: ammcpserver.AuthTypeAPIKey, APIKeyHeader: "X-Test-Key", HasSecret: true},
 		},
@@ -88,7 +88,7 @@ func Test_AIMcpServerWrappers(t *testing.T) {
 			expectData:     `{"name":"synthetic name","detail":"","status":"disabled","auth_type":"api_key"}`,
 			responseData:   `{"id":"8a5c6b1e-2f0b-4c8e-9d3a-0c9f5a1b7e11","name":"synthetic name","status":"disabled"}`,
 			call: func(h *requestHandler) (any, error) {
-				return h.AIV1McpServerUpdate(context.Background(), id, &name, &empty, nil, &status, &authType, nil, nil)
+				return h.AIV1McpServerUpdate(context.Background(), id, &name, &empty, nil, &status, &authType, nil, nil, nil)
 			},
 			expectRes: &ammcpserver.McpServer{Identity: identity.Identity{ID: id}, Name: "synthetic name", Status: ammcpserver.StatusDisabled},
 		},
@@ -101,7 +101,7 @@ func Test_AIMcpServerWrappers(t *testing.T) {
 			expectData:     `{"secret":""}`,
 			responseData:   `{"id":"8a5c6b1e-2f0b-4c8e-9d3a-0c9f5a1b7e11"}`,
 			call: func(h *requestHandler) (any, error) {
-				return h.AIV1McpServerUpdate(context.Background(), id, nil, nil, nil, nil, nil, nil, &empty)
+				return h.AIV1McpServerUpdate(context.Background(), id, nil, nil, nil, nil, nil, nil, &empty, nil)
 			},
 			expectRes: &ammcpserver.McpServer{Identity: identity.Identity{ID: id}},
 		},
@@ -117,7 +117,7 @@ func Test_AIMcpServerWrappers(t *testing.T) {
 				newURL := "https://mcp2.example.invalid/v2"
 				header := "X-Other-Key"
 				secret := mcpTestSecret
-				return h.AIV1McpServerUpdate(context.Background(), id, nil, nil, &newURL, nil, nil, &header, &secret)
+				return h.AIV1McpServerUpdate(context.Background(), id, nil, nil, &newURL, nil, nil, &header, &secret, nil)
 			},
 			expectRes: &ammcpserver.McpServer{Identity: identity.Identity{ID: id}},
 		},
@@ -130,7 +130,7 @@ func Test_AIMcpServerWrappers(t *testing.T) {
 			expectData:     `{}`,
 			responseData:   `{"id":"8a5c6b1e-2f0b-4c8e-9d3a-0c9f5a1b7e11"}`,
 			call: func(h *requestHandler) (any, error) {
-				return h.AIV1McpServerUpdate(context.Background(), id, nil, nil, nil, nil, nil, nil, nil)
+				return h.AIV1McpServerUpdate(context.Background(), id, nil, nil, nil, nil, nil, nil, nil, nil)
 			},
 			expectRes: &ammcpserver.McpServer{Identity: identity.Identity{ID: id}},
 		},

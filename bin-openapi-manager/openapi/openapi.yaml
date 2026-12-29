@@ -2418,6 +2418,10 @@ components:
           type: boolean
           description: "Whether a bearer token / API key / OAuth access token is configured. The secret/token value itself is never returned."
           example: true
+        require_verified_visitor:
+          type: boolean
+          description: "Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`."
+          example: false
         tm_create:
           type: string
           format: date-time
@@ -3297,7 +3301,7 @@ components:
 
     AIManagerToolName:
       type: string
-      description: "Name of an AI tool function. Use `all` to enable every available tool."
+      description: "Name of an AI tool function. Use `all` to enable every available tool. `request_verification` is not included in `all`; name it to enable it."
       example: "connect_call"
       enum:
         - all
@@ -3329,6 +3333,7 @@ components:
         - draft_message
         - draft_email
         - draft_call
+        - request_verification
       x-enum-varnames:
         - AIManagerToolNameAll
         - AIManagerToolNameConnectCall
@@ -3359,6 +3364,7 @@ components:
         - AIManagerToolNameDraftMessage
         - AIManagerToolNameDraftEmail
         - AIManagerToolNameDraftCall
+        - AIManagerToolNameRequestVerification
 
     AIManagerMessageDraftDecision:
       type: string

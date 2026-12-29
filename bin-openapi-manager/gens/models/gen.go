@@ -530,6 +530,7 @@ const (
 	AIManagerToolNameJoinQueue              AIManagerToolName = "join_queue"
 	AIManagerToolNameListQueues             AIManagerToolName = "list_queues"
 	AIManagerToolNameNotifyAgent            AIManagerToolName = "notify_agent"
+	AIManagerToolNameRequestVerification    AIManagerToolName = "request_verification"
 	AIManagerToolNameSearchKnowledge        AIManagerToolName = "search_knowledge"
 	AIManagerToolNameSendEmail              AIManagerToolName = "send_email"
 	AIManagerToolNameSendMessage            AIManagerToolName = "send_message"
@@ -585,6 +586,8 @@ func (e AIManagerToolName) Valid() bool {
 	case AIManagerToolNameListQueues:
 		return true
 	case AIManagerToolNameNotifyAgent:
+		return true
+	case AIManagerToolNameRequestVerification:
 		return true
 	case AIManagerToolNameSearchKnowledge:
 		return true
@@ -5426,6 +5429,11 @@ type AIManagerMcpServer struct {
 	// Example: github
 	OauthVendor *AIManagerMcpServerOauthVendor `json:"oauth_vendor,omitempty"`
 
+	// RequireVerifiedVisitor Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`.
+	//
+	// Example: false
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
+
 	// Status disabled servers are excluded from tool list resolution and tool calls.
 	//
 	// Example: active
@@ -5780,7 +5788,7 @@ type AIManagerTeamTransition struct {
 	NextMemberId string `json:"next_member_id"`
 }
 
-// AIManagerToolName Name of an AI tool function. Use `all` to enable every available tool.
+// AIManagerToolName Name of an AI tool function. Use `all` to enable every available tool. `request_verification` is not included in `all`; name it to enable it.
 //
 // Example: connect_call
 type AIManagerToolName string
@@ -14578,6 +14586,11 @@ type PostMcpserversJSONBody struct {
 	// Example: Internal Ticketing System
 	Name string `json:"name"`
 
+	// RequireVerifiedVisitor Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`.
+	//
+	// Example: false
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
+
 	// Secret Bearer token or API key value. Stored encrypted at rest; never returned in responses.
 	//
 	// Example: sk-live-...redacted...
@@ -14644,6 +14657,11 @@ type PutMcpserversIdJSONBody struct {
 
 	// Name Omit to leave the current name unchanged.
 	Name *string `json:"name,omitempty"`
+
+	// RequireVerifiedVisitor Whether the tools of this server may be called only in a conversation with a verified person. The verified phone number or email address is then sent with each call in `_meta`. Omit to leave the current value unchanged.
+	//
+	// Example: true
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
 
 	// Secret Omit this field to leave the existing secret unchanged. Send an empty string to clear it.
 	Secret *string `json:"secret,omitempty"`

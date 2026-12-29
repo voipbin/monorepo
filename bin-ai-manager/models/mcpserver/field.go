@@ -16,6 +16,8 @@ const (
 	FieldAuthType     Field = "auth_type"
 	FieldAPIKeyHeader Field = "api_key_header"
 
+	FieldRequireVerifiedVisitor Field = "require_verified_visitor"
+
 	FieldSecretCiphertext Field = "secret_ciphertext"
 	FieldSecretNonce      Field = "secret_nonce"
 	FieldKeyVersion       Field = "key_version"

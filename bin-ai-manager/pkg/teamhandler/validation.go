@@ -46,6 +46,9 @@ func validateTeam(startMemberID uuid.UUID, members []team.Member) error {
 	for _, tn := range tool.AllToolNames {
 		reservedNames[string(tn)] = true
 	}
+	for _, tn := range tool.OptInToolNames {
+		reservedNames[string(tn)] = true
+	}
 
 	for _, m := range members {
 		// Rule 11: Member.Name must not be empty

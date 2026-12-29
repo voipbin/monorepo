@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	stderrors "errors"
 	"fmt"
+	fmverification "monorepo/bin-flow-manager/models/verification"
 	"strings"
 	"time"
 
@@ -139,6 +140,7 @@ func (h *aicallHandler) ToolHandle(ctx context.Context, id uuid.UUID, toolID str
 		message.FunctionCallNameCaseCreate:             h.toolHandleCaseCreate,
 		message.FunctionCallNameListQueues:             h.toolHandleListQueues,
 		message.FunctionCallNameJoinQueue:              h.toolHandleJoinQueue,
+		message.FunctionCallNameRequestVerification:    h.toolHandleRequestVerification,
 		message.FunctionCallNameGetContactInteractions: h.toolHandleGetContactInteractions,
 		message.FunctionCallNameGetConversationContent: h.toolHandleGetConversationContent,
 		message.FunctionCallNameGetRelatedCases:        h.toolHandleGetRelatedCases,
@@ -1012,7 +1014,7 @@ func (h *aicallHandler) toolHandleSetVariables(ctx context.Context, c *aicall.AI
 	}
 
 	for k := range req.Variables {
-		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(k)), setVariablesReservedPrefix) {
+		if strings.HasPrefix(strings.ToLower(strings.TrimSpace(k)), setVariablesReservedPrefix) || fmverification.IsReservedKey(k) {
 			if len(k) > setVariablesMaxKeyLog {
 				k = k[:setVariablesMaxKeyLog]
 			}

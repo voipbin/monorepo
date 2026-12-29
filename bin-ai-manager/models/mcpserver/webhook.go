@@ -39,6 +39,8 @@ type WebhookMessage struct {
 
 	HasSecret bool `json:"has_secret"`
 
+	RequireVerifiedVisitor bool `json:"require_verified_visitor"`
+
 	TMCreate *time.Time `json:"tm_create"`
 	TMUpdate *time.Time `json:"tm_update"`
 	TMDelete *time.Time `json:"tm_delete"`
@@ -62,6 +64,8 @@ func (h *McpServer) ConvertWebhookMessage() *WebhookMessage {
 		OAuthVendor: h.OAuthVendor,
 
 		HasSecret: h.HasSecret,
+
+		RequireVerifiedVisitor: h.RequireVerifiedVisitor,
 
 		TMCreate: h.TMCreate,
 		TMUpdate: h.TMUpdate,

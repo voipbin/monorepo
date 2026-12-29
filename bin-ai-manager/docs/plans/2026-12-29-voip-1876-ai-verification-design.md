@@ -50,7 +50,7 @@ SMS: `MessageV1MessageSendRedacted`, text `Your verification code is <code>`, de
 
 ## 4. Webchat input
 
-ai-manager calls the input RPC as the first step of `startReferenceTypeConversation`, before any variable is read, prompt substituted or aicall changed, only when the AI (for a team, any member) names `request_verification`. Other AIs are unchanged. flow-manager reads the raw visitor message itself (the message id in the activeflow), classifies it, acts, empties `voipbin.conversation_message.text` when the message was consumed, and returns what happened. If the call or the emptying fails, the AI is not run.
+ai-manager calls the input RPC as the first step of `startReferenceTypeConversation`, before any variable is read, prompt substituted or aicall changed, only when the AI names `request_verification`, or for a team (any member can have started a verification; a team conversation is not checked member by member, so nothing else is read). Other AIs are unchanged. flow-manager reads the raw visitor message itself (the message id in the activeflow), classifies it, acts, empties `voipbin.conversation_message.text` when the message was consumed, and returns what happened. If the call or the emptying fails, the AI is not run.
 
 | AI session phase | Message holds | Action |
 |---|---|---|

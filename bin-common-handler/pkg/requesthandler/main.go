@@ -71,6 +71,7 @@ import (
 	fmactiveflow "monorepo/bin-flow-manager/models/activeflow"
 	fmflow "monorepo/bin-flow-manager/models/flow"
 	fmvariable "monorepo/bin-flow-manager/models/variable"
+	fmverification "monorepo/bin-flow-manager/models/verification"
 
 	hmhook "monorepo/bin-hook-manager/models/hook"
 	mmmessage "monorepo/bin-message-manager/models/message"
@@ -426,8 +427,8 @@ type RequestHandler interface {
 	// ai-manager mcpserver
 	AIV1McpServerList(ctx context.Context, pageToken string, pageSize uint64, filters map[ammcpserver.Field]any) ([]*ammcpserver.McpServer, error)
 	AIV1McpServerGet(ctx context.Context, id uuid.UUID) (*ammcpserver.McpServer, error)
-	AIV1McpServerCreate(ctx context.Context, customerID uuid.UUID, name string, detail string, url string, authType ammcpserver.AuthType, apiKeyHeader string, secret string) (*ammcpserver.McpServer, error)
-	AIV1McpServerUpdate(ctx context.Context, id uuid.UUID, name *string, detail *string, url *string, status *ammcpserver.Status, authType *ammcpserver.AuthType, apiKeyHeader *string, secret *string) (*ammcpserver.McpServer, error)
+	AIV1McpServerCreate(ctx context.Context, customerID uuid.UUID, name string, detail string, url string, authType ammcpserver.AuthType, apiKeyHeader string, secret string, requireVerifiedVisitor bool) (*ammcpserver.McpServer, error)
+	AIV1McpServerUpdate(ctx context.Context, id uuid.UUID, name *string, detail *string, url *string, status *ammcpserver.Status, authType *ammcpserver.AuthType, apiKeyHeader *string, secret *string, requireVerifiedVisitor *bool) (*ammcpserver.McpServer, error)
 	AIV1McpServerDelete(ctx context.Context, id uuid.UUID) (*ammcpserver.McpServer, error)
 
 	// ai-manager mcpserver oauth
@@ -1245,6 +1246,12 @@ type RequestHandler interface {
 	FlowV1VariableDeleteVariable(ctx context.Context, variableID uuid.UUID, key string) error
 	FlowV1VariableSetVariable(ctx context.Context, variableID uuid.UUID, variables map[string]string) error
 	FlowV1VariableSetPoppyVariables(ctx context.Context, variableID uuid.UUID, variables map[string]string) error
+
+	// flow-manager verification that an AI starts
+	FlowV1VerificationStart(ctx context.Context, customerID uuid.UUID, referenceType fmverification.ReferenceType, referenceID uuid.UUID, activeflowID uuid.UUID, method fmverification.Method) (*fmverification.AIResult, error)
+	FlowV1VerificationInput(ctx context.Context, customerID uuid.UUID, conversationID uuid.UUID, activeflowID uuid.UUID) (*fmverification.AIResult, error)
+	FlowV1VerificationDigit(ctx context.Context, customerID uuid.UUID, callID uuid.UUID, digit string, pressed *time.Time) (*fmverification.AIResult, error)
+	FlowV1VerificationStatusGet(ctx context.Context, customerID uuid.UUID, referenceType fmverification.ReferenceType, referenceID uuid.UUID) (*fmverification.AIStatusResult, error)
 	FlowV1VariableSubstitute(ctx context.Context, variableID uuid.UUID, dataString string) (string, error)
 
 	// message-manager hook

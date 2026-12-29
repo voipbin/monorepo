@@ -30,6 +30,7 @@ func (h *mcpServerHandler) Create(
 	authType mcpserver.AuthType,
 	apiKeyHeader string,
 	secret string,
+	requireVerifiedVisitor bool,
 ) (*mcpserver.McpServer, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "Create",
@@ -80,6 +81,8 @@ func (h *mcpServerHandler) Create(
 
 		AuthType:     authType,
 		APIKeyHeader: apiKeyHeader,
+
+		RequireVerifiedVisitor: requireVerifiedVisitor,
 	}
 
 	if secret != "" {
@@ -180,6 +183,7 @@ func (h *mcpServerHandler) Update(
 	authType *mcpserver.AuthType,
 	apiKeyHeader *string,
 	secret *string,
+	requireVerifiedVisitor *bool,
 ) (*mcpserver.McpServer, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "Update",
@@ -320,6 +324,9 @@ func (h *mcpServerHandler) Update(
 	}
 	if apiKeyHeader != nil {
 		fields[mcpserver.FieldAPIKeyHeader] = *apiKeyHeader
+	}
+	if requireVerifiedVisitor != nil {
+		fields[mcpserver.FieldRequireVerifiedVisitor] = *requireVerifiedVisitor
 	}
 
 	if secret != nil {

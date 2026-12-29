@@ -99,7 +99,7 @@ SubscribeHandler (`pkg/subscribehandler/`) consumes from the queue `bin-manager.
 |---------|---------|
 | `call-manager.confbridge.*.joined` / `call-manager.confbridge.*.leaved` | Confbridge join/leave — drives AIcall state transitions |
 | `call-manager.call.*.hangup` | Call hangup — terminates the AIcall |
-| `call-manager.dtmf.*.received` | DTMF input during an AIcall |
+| `call-manager.dtmf.*.received` | DTMF input during an AIcall. A key that belongs to a verification (`verification` field) is not passed to the AI; only the outcome is |
 | `pipecat-manager.message.*.user_transcription` / `.bot_llm` / `.bot_llm_intermediate` | Realtime conversation messages |
 | `pipecat-manager.pipecatcall.*.initialized` / `.terminated` | Pipecat session lifecycle. `.terminated` also ends a voice aicall (`aicallhandler.EventPMPipecatcallTerminated`, VOIP-1758): a voice aicall whose current pipecatcall ended on its own is terminated like a normal end and the flow moves on; the termination claim of `ProcessTerminate` makes the event that follows a normal end or a hangup a no-op. `.terminated` is also the backstop (`messagehandler.EventPMPipecatcallTerminated`): a conversation turn without a delivered reply gets a fixed reply; a contact_case turn that ended with the user message unanswered gets a `timeout` pipeline_error notice (VOIP-1633) |
 | `pipecat-manager.team.*.member_switched` | AI team member switch |

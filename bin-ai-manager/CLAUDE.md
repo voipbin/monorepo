@@ -15,7 +15,7 @@ AI conversation orchestration service. Manages AI configurations, active call se
 
 - **AI** — per-customer LLM configuration (engine, model, init prompt, tool list, TTS/STT settings)
 - **AIcall** — active session linking an AI config to a reference (call / conversation / task); lifecycle: `initiating → progressing → terminating → terminated`
-- **Tool** — LLM function-call capability (`connect_call`, `send_email`, `set_variables`, etc.); definitions in `pkg/toolhandler/definitions.go`
+- **Tool** — LLM function-call capability (`connect_call`, `send_email`, `set_variables`, `request_verification`, etc.); definitions in `pkg/toolhandler/definitions.go`
 - **Per-pod routing** — follow-up RPCs to pipecat-manager target `bin-manager.pipecat-manager.request.<POD_IP>` using `pipecatcall.HostID`; see [docs/patterns/per-pod-queues.md](../docs/patterns/per-pod-queues.md)
 
 ## CRITICAL: Platform LLM key names

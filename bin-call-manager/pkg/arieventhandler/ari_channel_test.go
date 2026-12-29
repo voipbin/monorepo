@@ -907,7 +907,7 @@ func Test_EventHandlerChannelDtmfReceived(t *testing.T) {
 			ctx := context.Background()
 
 			mockChannel.EXPECT().Get(ctx, tt.responseChannel.ID).Return(tt.responseChannel, nil)
-			mockCall.EXPECT().ARIChannelDtmfReceived(ctx, tt.responseChannel, tt.expectDigit, tt.expectDuration).Return(nil)
+			mockCall.EXPECT().ARIChannelDtmfReceived(ctx, tt.responseChannel, tt.expectDigit, tt.expectDuration, gomock.Any()).Return(nil)
 
 			if err := h.EventHandlerChannelDtmfReceived(ctx, tt.event); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)

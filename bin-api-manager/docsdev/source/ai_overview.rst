@@ -325,6 +325,7 @@ get_correlation           List resources linked to an activeflow (diagnostic)
 get_resource              Fetch the content of a related resource (diagnostic)
 describe_action           Look up a flow action's option schema
 case_create               Create a CRM case for the current contact
+request_verification      Verify the caller or webchat visitor (opt-in, not in ``all``)
 ========================= ===================================================
 
 .. note:: **AI Implementation Hint**
@@ -341,6 +342,8 @@ case_create               Create a CRM case for the current contact
    servers listed in their own ``mcp_server_ids``.
 
 For detailed documentation on each tool, see :ref:`Tool Functions <ai-struct-tool>`.
+
+**Verified identity.** An AI with the :ref:`request_verification <ai-struct-tool-request_verification>` tool can verify a caller or a webchat visitor during the conversation. An MCP server can be limited to verified people with :ref:`require_verified_visitor <mcpserver-struct-mcpserver-verified-visitor>`. Each code that is sent is charged to your account. ``type=insight`` AIs cannot use a server that is limited to verified people.
 
 .. _ai-overview-insight-listening:
 

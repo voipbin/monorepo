@@ -17,6 +17,8 @@ type V1DataMcpServersPost struct {
 	AuthType     mcpserver.AuthType `json:"auth_type,omitempty"`
 	APIKeyHeader string             `json:"api_key_header,omitempty"`
 	Secret       string             `json:"secret,omitempty"`
+
+	RequireVerifiedVisitor bool `json:"require_verified_visitor,omitempty"`
 }
 
 // V1DataMcpServersIDPut is
@@ -37,6 +39,8 @@ type V1DataMcpServersIDPut struct {
 	AuthType     *mcpserver.AuthType `json:"auth_type,omitempty"`
 	APIKeyHeader *string             `json:"api_key_header,omitempty"`
 	Secret       *string             `json:"secret,omitempty"`
+
+	RequireVerifiedVisitor *bool `json:"require_verified_visitor,omitempty"`
 }
 
 // V1DataMcpServersOAuthStartPost is the v1 request struct for

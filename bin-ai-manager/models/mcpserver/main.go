@@ -100,6 +100,9 @@ type McpServer struct {
 	RefreshTokenCiphertext []byte `json:"-" db:"refresh_token_ciphertext"`
 	RefreshTokenNonce      []byte `json:"-" db:"refresh_token_nonce"`
 
+	// RequireVerifiedVisitor allows a tool call of this server only in a conversation with a verified person.
+	RequireVerifiedVisitor bool `json:"require_verified_visitor" db:"require_verified_visitor"`
+
 	TMCreate *time.Time `json:"tm_create" db:"tm_create"`
 	TMUpdate *time.Time `json:"tm_update" db:"tm_update"`
 	TMDelete *time.Time `json:"tm_delete" db:"tm_delete"`

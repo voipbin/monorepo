@@ -662,7 +662,14 @@ func (h *aicallHandler) toolHandleMcpCall(ctx context.Context, c *aicall.AIcall,
 		return res
 	}
 
-	msg, isError, err := h.mcptoolHandler.CallTool(ctx, ref.ServerID, ref.ToolName, tc.Function.Arguments)
+	meta, verified := h.mcpVerifiedVisitorMeta(ctx, c, server)
+	if !verified {
+		fillFailed(res, errMcpToolCallFailed("this tool needs a verified visitor"))
+		promMcpToolCallOutcomeTotal.WithLabelValues(mcpToolCallOutcomeFailed).Inc()
+		return res
+	}
+
+	msg, isError, err := h.mcptoolHandler.CallTool(ctx, ref.ServerID, ref.ToolName, tc.Function.Arguments, meta)
 	if err != nil {
 		log.Errorf("Mcp tool call failed. mcp_server_id: %s, tool_name: %s, err: %v", ref.ServerID, ref.ToolName, capErrText(err.Error(), 200))
 		failMessage := "MCP tool call failed"
