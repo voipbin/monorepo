@@ -832,6 +832,14 @@ Events you&#39;ll receive:
 <span class="n">now</span> <span class="n">rejected</span> <span class="n">instead</span><span class="o">.</span>
 </pre></div>
 </div>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>A call whose caller ID was hidden with <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> (<code class="docutils literal notranslate"><span class="pre">&quot;yes&quot;</span></code>, or <code class="docutils literal notranslate"><span class="pre">&quot;auto&quot;</span></code>
+inheriting the privacy request of the incoming call) keeps the real number in
+<code class="docutils literal notranslate"><span class="pre">source.target</span></code>. The API does not show whether it was hidden. If the called
+party saw “Anonymous”, check the <code class="docutils literal notranslate"><span class="pre">anonymous</span></code> option and the <code class="docutils literal notranslate"><span class="pre">Privacy</span></code> header
+of the incoming call (see <a class="reference internal" href="call_overview.html#call-overview-anonymous"><span class="std std-ref">Anonymous Caller ID</span></a>).</p>
+</div>
 <p><strong>Cause 1: Source Number Not in E.164 Format</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">Problem</span><span class="p">:</span>
 <span class="n">Source</span> <span class="n">does</span> <span class="ow">not</span> <span class="n">start</span> <span class="k">with</span> <span class="s2">&quot;+&quot;</span> <span class="p">(</span><span class="n">e</span><span class="o">.</span><span class="n">g</span><span class="o">.</span><span class="p">,</span> <span class="s2">&quot;15551234567&quot;</span><span class="p">)</span><span class="o">.</span>

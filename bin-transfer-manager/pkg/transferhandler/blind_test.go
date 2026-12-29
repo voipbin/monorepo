@@ -136,7 +136,7 @@ func Test_blindExecute(t *testing.T) {
 				uuid.Nil,
 				cmgroupcall.RingMethodRingAll,
 				cmgroupcall.AnswerMethodHangupOthers,
-				"",
+				"no",
 				nil,
 				0,
 			).Return(tt.responseGroupcall, nil)

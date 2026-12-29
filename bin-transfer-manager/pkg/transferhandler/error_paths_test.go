@@ -105,7 +105,7 @@ func (e *epEnv) expectGroupcallCreate(ctx context.Context, res *cmgroupcall.Grou
 		uuid.Nil,
 		cmgroupcall.RingMethodRingAll,
 		cmgroupcall.AnswerMethodHangupOthers,
-		"",
+		"no",
 		nil,
 		0,
 	).Return(res, err)

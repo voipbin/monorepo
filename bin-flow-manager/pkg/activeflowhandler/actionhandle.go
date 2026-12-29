@@ -941,6 +941,12 @@ func (h *activeflowHandler) actionHandleCall(ctx context.Context, af *activeflow
 		return fmt.Errorf("could not unmarshal the option. err: %w", err)
 	}
 
+	// decided before anything is created: a failure leaves no temporary flow behind.
+	anonymous, destinations, err := h.resolveCallActionAnonymous(ctx, af, &opt)
+	if err != nil {
+		return err
+	}
+
 	flowID := opt.FlowID
 	if flowID == uuid.Nil {
 		// create a flow
@@ -959,7 +965,7 @@ func (h *activeflowHandler) actionHandleCall(ctx context.Context, af *activeflow
 		masterCallID = af.ReferenceID
 	}
 
-	resCalls, resGroupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, af.CustomerID, flowID, masterCallID, opt.Source, opt.Destinations, opt.EarlyExecution, false, opt.Anonymous, nil, nil, 0)
+	resCalls, resGroupcalls, err := h.reqHandler.CallV1CallsCreate(ctx, af.CustomerID, flowID, masterCallID, opt.Source, destinations, opt.EarlyExecution, false, anonymous, nil, nil, 0)
 	if err != nil {
 		log.Errorf("Could not create a outgoing call for connect. err: %v", err)
 		return err

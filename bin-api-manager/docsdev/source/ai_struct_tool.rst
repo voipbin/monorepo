@@ -76,7 +76,7 @@ Connects or transfers the user to another endpoint (person, department, or phone
 
 .. note:: **AI Implementation Hint**
 
-   The ``connect_call`` tool creates a new outgoing call and bridges it with the current call. The ``source.type`` determines the caller ID shown to the destination. For PSTN transfers, use ``type: "tel"`` with an E.164 phone number (e.g., ``+15551234567``). For internal transfers, use ``type: "extension"`` with the extension name.
+   The ``connect_call`` tool creates a new outgoing call and bridges it with the current call. The ``source.type`` determines the caller ID shown to the destination. For PSTN transfers, use ``type: "tel"`` with an E.164 phone number (e.g., ``+15551234567``). For internal transfers, use ``type: "extension"`` with the extension name. There is no ``anonymous`` parameter: if the current call is an incoming call that asked for privacy, the caller ID is hidden on a PSTN destination (see :ref:`Anonymous Caller ID <call-overview-anonymous>`). The ``create_call`` tool is different: it places an independent call and does not inherit.
 
 **When to use:**
 

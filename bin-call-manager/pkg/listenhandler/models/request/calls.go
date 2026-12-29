@@ -23,7 +23,7 @@ type V1DataCallsPost struct {
 	Destinations   []commonaddress.Address `json:"destinations,omitempty"`
 	EarlyExecution bool                    `json:"early_execution,omitempty"` // if it sets to true, the call's flow exection will not wait for call answer.
 	Connect        bool                    `json:"connect,omitempty"`         // if the call is created for connect, sets this to true,
-	Anonymous      string                  `json:"anonymous,omitempty"`       // Tri-state: "yes", "no", "auto". Controls anonymous caller ID.
+	Anonymous      string                  `json:"anonymous,omitempty"`       // "yes", "no", "auto" or the internal "yes_tel". Controls anonymous caller ID.
 	Metadata       map[string]interface{}  `json:"metadata,omitempty"`        // Internal-only metadata (e.g., route_provider_ids for admin-test overrides).
 	Variables      map[string]string       `json:"variables,omitempty"`       // Optional external initial variables seeded into the originated call's activeflow (sanitized by flow-manager).
 	DialTimeout    int                     `json:"dial_timeout,omitempty"`    // Dial timeout in milliseconds. 0 uses the default.
@@ -42,7 +42,7 @@ type V1DataCallsIDPost struct {
 	GroupcallID    uuid.UUID              `json:"groupcall_id,omitempty"`
 	EarlyExecution bool                   `json:"early_execution,omitempty"` // if it sets to true, the call's flow exection will not wait for call answer.
 	Connect        bool                   `json:"connect,omitempty"`         // if the call is created for connect, sets this to true,
-	Anonymous      string                 `json:"anonymous,omitempty"`       // Tri-state: "yes", "no", "auto". Controls anonymous caller ID.
+	Anonymous      string                 `json:"anonymous,omitempty"`       // "yes", "no", "auto" or the internal "yes_tel". Controls anonymous caller ID.
 	Metadata       map[string]interface{} `json:"metadata,omitempty"`        // Internal-only metadata (e.g., route_provider_ids for admin-test overrides).
 	Variables      map[string]string      `json:"variables,omitempty"`       // Optional external initial variables seeded into the originated call's activeflow (sanitized by flow-manager).
 	DialTimeout    int                    `json:"dial_timeout,omitempty"`    // Dial timeout in milliseconds. 0 uses the default.
