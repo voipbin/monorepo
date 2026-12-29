@@ -71,6 +71,9 @@ func (h *activeflowHandler) actionHandleGotoLoop(ctx context.Context, af *active
 	if errUnmarshal := json.Unmarshal(raw, &orgAction.Option); errUnmarshal != nil {
 		return errors.Wrapf(errUnmarshal, "could not unmarshal the option.")
 	}
+	// the unmarshal merges into the existing map and loop_count is omitempty,
+	// so a count of 0 would leave the previous value. set it explicitly.
+	orgAction.Option["loop_count"] = opt.LoopCount
 	af.ForwardStackID = targetStackID
 	af.ForwardActionID = targetAction.ID
 	if err := h.updateStackProgress(ctx, af); err != nil {
