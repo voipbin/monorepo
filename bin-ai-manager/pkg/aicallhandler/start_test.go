@@ -10,6 +10,7 @@ import (
 	"monorepo/bin-ai-manager/models/mcpserver"
 	"monorepo/bin-ai-manager/models/message"
 	"monorepo/bin-ai-manager/models/team"
+	"monorepo/bin-ai-manager/models/tool"
 	"monorepo/bin-ai-manager/pkg/aihandler"
 	"monorepo/bin-ai-manager/pkg/cachehandler"
 	"monorepo/bin-ai-manager/pkg/dbhandler"
@@ -604,6 +605,126 @@ func Test_startReferenceTypeConversation(t *testing.T) {
 				m.db.EXPECT().AIcallUpdateNoTouchTMUpdate(ctx, existingAIcallID, gomock.Any()).Return(nil)
 
 				m.message.EXPECT().Create(ctx, uuid.Nil, existing.CustomerID, existing.ID, existing.ActiveflowID, message.DirectionOutgoing, message.RoleUser, "test user message.", nil, "", gomock.Any()).Return(&message.Message{}, nil)
+
+				// startPipecatcall
+				m.message.EXPECT().List(ctx, uint64(20), "", pipecatSystemMessageFilters(existing.ID)).Return([]*message.Message{}, nil)
+				m.message.EXPECT().List(ctx, uint64(100), "", pipecatRestMessageFilters(existing.ID)).Return([]*message.Message{}, nil)
+				m.req.EXPECT().PipecatV1PipecatcallStart(
+					ctx,
+					existing.PipecatcallID,
+					existing.CustomerID,
+					existing.ActiveflowID,
+					pmpipecatcall.ReferenceTypeAICall,
+					existing.ID,
+					gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(),
+				).Return(responsePC, nil)
+				m.req.EXPECT().PipecatV1PipecatcallTerminateWithDelay(ctx, responsePC.HostID, responsePC.ID, defaultAITaskTimeout).Return(nil)
+			},
+			expectRes: &aicall.AIcall{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("d1319db4-30dd-11f0-8747-a7f601e136a5"),
+					CustomerID: uuid.FromStringOrNil("1dbecf3a-f06f-11ef-bb0a-bfec64e31a47"),
+				},
+				AssistanceType: aicall.AssistanceTypeAI,
+				AssistanceID:   uuid.FromStringOrNil("d0f2a050-30dd-11f0-b9f5-6fd58444fdef"),
+				AIEngineModel:  "openai.gpt-5-nano",
+				Status:         aicall.StatusProgressing,
+				TMUpdate:       &freshTM,
+				PipecatcallID:  uuid.FromStringOrNil("aaaaaaaa-0001-11f0-aaaa-aaaaaaaaaaaa"),
+			},
+		},
+		{
+			name: "a consumed verification message is stored as the notice, not as the text of the visitor",
+
+			// Wired so the reuse branch's MCP refresh actually runs on a PLAIN AI
+			// aicall: this is what makes the team gate at start.go:370 observable
+			// here (without it the resolver would fetch the AI a second time).
+			wireMcpHandlers: true,
+
+			ai: &ai.AI{
+				Identity: commonidentity.Identity{
+					ID:         uuid.FromStringOrNil("d0f2a050-30dd-11f0-b9f5-6fd58444fdef"),
+					CustomerID: uuid.FromStringOrNil("1dbecf3a-f06f-11ef-bb0a-bfec64e31a47"),
+				},
+				InitPrompt:  "hello, this is init prompt message.",
+				STTLanguage: "en-US",
+				// `a` IS the governing AI for a plain AI aicall, so exactly one
+				// server fetch must happen and no team lookup at all.
+				McpServerIDs: []uuid.UUID{uuid.FromStringOrNil("a8888888-0002-11f0-9999-999999999999")},
+				ToolNames:    []tool.ToolName{tool.ToolNameRequestVerification},
+			},
+			assistanceType: aicall.AssistanceTypeAI,
+			assistanceID:   uuid.FromStringOrNil("d0f2a050-30dd-11f0-b9f5-6fd58444fdef"),
+			activeflowID:   uuid.FromStringOrNil("d15ae476-30dd-11f0-87af-67d3c47111a7"),
+			referenceID:    uuid.FromStringOrNil("d184c87c-30dd-11f0-8bbf-d773a2d31d73"),
+
+			mockSetup: func(ctx context.Context, m *mocks) {
+				existingAIcallID := uuid.FromStringOrNil("d1319db4-30dd-11f0-8747-a7f601e136a5")
+				oldPCC := uuid.FromStringOrNil("aaaaaaaa-0001-11f0-aaaa-aaaaaaaaaaaa")
+				newPCC := uuid.FromStringOrNil("017c1c12-b737-11f0-80ad-032b0dde6a93")
+				existing := &aicall.AIcall{
+					Identity: commonidentity.Identity{
+						ID:         existingAIcallID,
+						CustomerID: uuid.FromStringOrNil("1dbecf3a-f06f-11ef-bb0a-bfec64e31a47"),
+					},
+					// Explicitly AI-typed. These reuse fixtures used to leave this at
+					// the zero value, which hit the resolver's fail-closed default
+					// and made the team gate unobservable on the reuse path.
+					AssistanceType: aicall.AssistanceTypeAI,
+					AssistanceID:   uuid.FromStringOrNil("d0f2a050-30dd-11f0-b9f5-6fd58444fdef"),
+					AIEngineModel:  "openai.gpt-5-nano",
+					Status:         aicall.StatusProgressing,
+					TMUpdate:       &freshTM,
+					PipecatcallID:  oldPCC,
+				}
+				pipecatcall := &pmpipecatcall.Pipecatcall{
+					Identity: commonidentity.Identity{ID: oldPCC},
+					HostID:   "host1",
+				}
+				responsePC := &pmpipecatcall.Pipecatcall{
+					Identity: commonidentity.Identity{
+						ID: uuid.FromStringOrNil("3f97dd3a-b663-11f0-b2ae-0b46e18cb363"),
+					},
+				}
+
+				m.req.EXPECT().FlowV1VerificationInput(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(&fmverification.AIResult{Consumed: true, Status: fmverification.AIStatusVerified, Message: "it is [removed]"}, nil)
+				m.req.EXPECT().FlowV1VariableGet(ctx, gomock.Any()).Return(&fmvariable.Variable{
+					Variables: map[string]string{
+						"voipbin.conversation_message.text": "test user message.",
+					},
+				}, nil)
+
+				// GetByReferenceID returns existing reusable AIcall
+				m.db.EXPECT().AIcallGetByCustomerIDAndReferenceID(ctx, gomock.Any(), gomock.Any()).Return(existing, nil)
+
+				// interruptPreviousPipecatcall: get -> ping ok -> terminate
+				m.req.EXPECT().PipecatV1PipecatcallGet(gomock.Any(), oldPCC).Return(pipecatcall, nil)
+				m.req.EXPECT().PipecatV1Ping(gomock.Any(), "host1").Return(nil)
+				m.req.EXPECT().PipecatV1PipecatcallTerminate(gomock.Any(), "host1", oldPCC).Return(nil, nil)
+
+				// new pipecatcall ID + atomic UpdatePipecatcallIDAndActiveflowID
+				m.util.EXPECT().UUIDCreate().Return(newPCC)
+				m.db.EXPECT().AIcallUpdateIfActive(ctx, existingAIcallID, map[aicall.Field]any{
+					aicall.FieldPipecatcallID: newPCC,
+					aicall.FieldActiveflowID:  uuid.FromStringOrNil("d15ae476-30dd-11f0-87af-67d3c47111a7"),
+				}).Return(int64(1), nil)
+				m.db.EXPECT().AIcallGet(ctx, existingAIcallID).Return(existing, nil)
+
+				// conversation message create
+				// The refresh runs on a plain AI aicall: exactly ONE server fetch,
+				// governed by `a` itself. No team or member lookup is registered,
+				// so removing the reuse branch's team gate fails here.
+				m.mcpServer.EXPECT().Get(ctx, uuid.FromStringOrNil("a8888888-0002-11f0-9999-999999999999")).Return(&mcpserver.McpServer{
+					Identity: commonidentity.Identity{CustomerID: uuid.FromStringOrNil("1dbecf3a-f06f-11ef-bb0a-bfec64e31a47"), ID: uuid.FromStringOrNil("a8888888-0002-11f0-9999-999999999999")},
+					Status:   mcpserver.StatusActive,
+				}, nil)
+				m.mcpTool.EXPECT().ListTools(ctx, uuid.FromStringOrNil("a8888888-0002-11f0-9999-999999999999")).Return([]mcptoolhandler.McpTool{
+					{Name: "ai_tool"},
+				}, nil)
+				m.db.EXPECT().AIcallGet(ctx, existingAIcallID).Return(existing, nil)
+				m.db.EXPECT().AIcallUpdateNoTouchTMUpdate(ctx, existingAIcallID, gomock.Any()).Return(nil)
+
+				m.message.EXPECT().Create(ctx, uuid.Nil, existing.CustomerID, existing.ID, existing.ActiveflowID, message.DirectionOutgoing, message.RoleUser, "type: VERIFICATION_EVENT\nstatus: verified\nmessage: it is [removed]\n", nil, "", gomock.Any()).Return(&message.Message{}, nil)
 
 				// startPipecatcall
 				m.message.EXPECT().List(ctx, uint64(20), "", pipecatSystemMessageFilters(existing.ID)).Return([]*message.Message{}, nil)

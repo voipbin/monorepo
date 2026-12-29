@@ -1,7 +1,6 @@
 package callhandler
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"strings"
@@ -10,6 +9,7 @@ import (
 
 	"github.com/gofrs/uuid"
 	"github.com/sirupsen/logrus"
+	"github.com/sirupsen/logrus/hooks/test"
 	"go.uber.org/mock/gomock"
 
 	commonidentity "monorepo/bin-common-handler/models/identity"
@@ -60,13 +60,12 @@ func Test_digitsReceived_verification(t *testing.T) {
 			mockConfbridge := confbridgehandler.NewMockConfbridgeHandler(mc)
 			h := &callHandler{reqHandler: mockReq, db: mockDB, notifyHandler: mockNotify, utilHandler: mockUtil, confbridgeHandler: mockConfbridge}
 
-			logs := &bytes.Buffer{}
-			out, level := logrus.StandardLogger().Out, logrus.GetLevel()
-			logrus.SetOutput(logs)
+			hook := test.NewGlobal()
+			level := logrus.GetLevel()
 			logrus.SetLevel(logrus.DebugLevel)
 			defer func() {
-				logrus.SetOutput(out)
 				logrus.SetLevel(level)
+				logrus.StandardLogger().ReplaceHooks(logrus.LevelHooks{})
 			}()
 
 			ctx := context.Background()
@@ -102,8 +101,15 @@ func Test_digitsReceived_verification(t *testing.T) {
 			if err := h.digitsReceived(ctx, cn, "7", 100, &pressed); err != nil {
 				t.Errorf("unexpected error: %v", err)
 			}
-			if strings.Contains(logs.String(), `digits=7`) || strings.Contains(logs.String(), `digit=7`) {
-				t.Errorf("the logs hold the key: %s", logs.String())
+			for _, entry := range hook.AllEntries() {
+				for key, value := range entry.Data {
+					if key == "digit" || key == "digits" || value == "7" {
+						t.Errorf("a log field holds the key. field: %s, message: %s", key, entry.Message)
+					}
+				}
+				if strings.Contains(entry.Message, "digits: 7") || strings.Contains(entry.Message, "digit: 7") {
+					t.Errorf("a log message holds the key: %s", entry.Message)
+				}
 			}
 		})
 	}
