@@ -3,6 +3,7 @@ package activeflowhandler
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -1002,6 +1003,7 @@ func Test_actionHandleGotoLoopContinue(t *testing.T) {
 		responseTargetAction  *action.Action
 
 		expectUpdateFields map[activeflow.Field]any
+		expectLoopCount    int // the loop count left on the original action
 	}{
 		{
 			name:     "normal",
@@ -1088,6 +1090,94 @@ func Test_actionHandleGotoLoopContinue(t *testing.T) {
 					},
 				},
 			},
+			expectLoopCount: 2,
+		},
+		{
+			name:     "last loop",
+			callID:   uuid.FromStringOrNil("01f28ffc-0c08-11ec-8b28-0f1dd70b3428"),
+			targetID: uuid.FromStringOrNil("7dbc6998-410d-11ec-91b8-d722b27bb799"),
+
+			activeFlow: &activeflow.Activeflow{
+				CurrentAction: action.Action{
+					ID:   uuid.FromStringOrNil("2d099c6e-55a3-11ec-85b0-db3612865f6e"),
+					Type: action.TypeGoto,
+					Option: map[string]any{
+						"target_id":  "7dbc6998-410d-11ec-91b8-d722b27bb799",
+						"loop_count": 1,
+					},
+				},
+				StackMap: map[uuid.UUID]*stack.Stack{
+					stack.IDMain: {
+						ID: stack.IDMain,
+						Actions: []action.Action{
+							{
+								ID:   uuid.FromStringOrNil("7dbc6998-410d-11ec-91b8-d722b27bb799"),
+								Type: action.TypeAnswer,
+							},
+							{
+								ID:   uuid.FromStringOrNil("2d099c6e-55a3-11ec-85b0-db3612865f6e"),
+								Type: action.TypeGoto,
+								Option: map[string]any{
+									"target_id":  "7dbc6998-410d-11ec-91b8-d722b27bb799",
+									"loop_count": 1,
+								},
+							},
+						},
+					},
+				},
+			},
+
+			responseOrgStackID: stack.IDMain,
+			responseOrgAction: &action.Action{
+				ID:   uuid.FromStringOrNil("2d099c6e-55a3-11ec-85b0-db3612865f6e"),
+				Type: action.TypeGoto,
+				Option: map[string]any{
+					"target_id":  "7dbc6998-410d-11ec-91b8-d722b27bb799",
+					"loop_count": 1,
+				},
+			},
+			responseTargetStackID: stack.IDMain,
+			responseTargetAction: &action.Action{
+				ID:   uuid.FromStringOrNil("7dbc6998-410d-11ec-91b8-d722b27bb799"),
+				Type: action.TypeAnswer,
+			},
+
+			expectUpdateFields: map[activeflow.Field]any{
+				activeflow.FieldCurrentStackID: uuid.Nil,
+				activeflow.FieldCurrentAction: action.Action{
+					ID:   uuid.FromStringOrNil("2d099c6e-55a3-11ec-85b0-db3612865f6e"),
+					Type: action.TypeGoto,
+					Option: map[string]any{
+						"target_id":  "7dbc6998-410d-11ec-91b8-d722b27bb799",
+						"loop_count": 1,
+					},
+				},
+
+				activeflow.FieldForwardStackID:  stack.IDMain,
+				activeflow.FieldForwardActionID: uuid.FromStringOrNil("7dbc6998-410d-11ec-91b8-d722b27bb799"),
+
+				activeflow.FieldExecuteCount: uint64(0),
+				activeflow.FieldStackMap: map[uuid.UUID]*stack.Stack{
+					stack.IDMain: {
+						ID: stack.IDMain,
+						Actions: []action.Action{
+							{
+								ID:   uuid.FromStringOrNil("7dbc6998-410d-11ec-91b8-d722b27bb799"),
+								Type: action.TypeAnswer,
+							},
+							{
+								ID:   uuid.FromStringOrNil("2d099c6e-55a3-11ec-85b0-db3612865f6e"),
+								Type: action.TypeGoto,
+								Option: map[string]any{
+									"target_id":  "7dbc6998-410d-11ec-91b8-d722b27bb799",
+									"loop_count": 1,
+								},
+							},
+						},
+					},
+				},
+			},
+			expectLoopCount: 0,
 		},
 	}
 
@@ -1114,6 +1204,11 @@ func Test_actionHandleGotoLoopContinue(t *testing.T) {
 
 			if err := h.actionHandleGoto(ctx, tt.activeFlow); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
+			}
+
+			// compare as text: the check is the value, not the number type.
+			if res := fmt.Sprint(tt.responseOrgAction.Option["loop_count"]); res != fmt.Sprint(tt.expectLoopCount) {
+				t.Errorf("Wrong match. expect: %d, got: %s", tt.expectLoopCount, res)
 			}
 		})
 	}
