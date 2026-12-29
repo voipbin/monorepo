@@ -86,8 +86,8 @@ func Test_VerificationAI_pendingCode_wrongThenRight(t *testing.T) {
 	if res := enter(wrong + "#"); res.Status != verification.AIStatusCodeRequired {
 		t.Fatalf("wrong code: %+v", res)
 	}
-	// the session waits for the code again: no '#' is needed.
-	if res := enter(code); res.Status != verification.AIStatusVerified {
+	// the session still waits for another number: the code is entered with '#' again.
+	if res := enter(code + "#"); res.Status != verification.AIStatusVerified {
 		t.Errorf("right code: %+v", res)
 	}
 }
@@ -104,6 +104,9 @@ func Test_VerificationAI_pendingCode_webchatMethodSwitch(t *testing.T) {
 	}
 	if res := w.message(t, "which address? order 12", false); res.Consumed {
 		t.Fatalf("a question is passed: %+v", res)
+	}
+	if res := w.message(t, "my order is 20261229001", false); res.Consumed {
+		t.Fatalf("a long number is passed: %+v", res)
 	}
 	res := w.message(t, code, true)
 	if res.Status != verification.AIStatusVerified || strings.Contains(res.Message, code) {

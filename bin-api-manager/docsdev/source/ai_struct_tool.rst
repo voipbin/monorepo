@@ -379,7 +379,7 @@ Saves key-value data to the flow context for later use by downstream actions.
 
 .. note:: **AI Implementation Hint**
 
-   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with ``voipbin.poppy.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
+   Variables set via ``set_variables`` are accessible in subsequent flow actions using the ``${variable_name}`` syntax. Variable names are case-sensitive strings. Values are always stored as strings. These variables persist for the duration of the flow execution and are included in webhook events. Names that begin with ``voipbin.poppy.`` or ``verify.`` are reserved for the platform: if any given name does so, the tool returns a failed result and sets none of the variables.
 
 **When to use:**
 
@@ -955,7 +955,7 @@ Other conversations     Not supported.
 
 **Webchat.** The visitor writes the phone number or email address in the chat, then the code. A message with the number or the code is replaced for the AI by the outcome and the rest of the text, so a question that came with the code is still answered. Other messages reach the AI as usual and do not use up an attempt. A verification of a conversation lasts 24 hours.
 
-**Limits.** A code has 6 digits and 3 attempts. One call or conversation gets at most 5 codes, one number at most 3 in 10 minutes and 10 in 24 hours, and calls of one account at most 300 codes per day (webchat keeps its daily limit per widget). Calling again does not reset these limits.
+**Limits.** A code has 6 digits and 3 attempts. One call or conversation gets at most 5 codes of each method, one number at most 3 in 10 minutes and 10 in 24 hours, and calls of one account at most 300 codes per day (webchat keeps its daily limit per widget). Calling again does not reset these limits.
 
 **Parameters:**
 
