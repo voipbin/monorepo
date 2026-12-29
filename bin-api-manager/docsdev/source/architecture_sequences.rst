@@ -337,37 +337,40 @@ Call transfers involve coordination between multiple services:
 
     Blind Transfer Flow:
 
-    Agent A      call-manager    flow-manager    Asterisk       Agent B
+    Agent A    transfer-manager  call-manager     Asterisk       Agent B
        |              |              |              |              |
-       |  Transfer    |              |              |              |
-       |  Request     |              |              |              |
+       | Transfer     |              |              |              |
+       | Request      |              |              |              |
        +------------->|              |              |              |
        |              |              |              |              |
-       |              | Create       |              |              |
-       |              | Transfer     |              |              |
-       |              | Record       |              |              |
+       |              | RPC: Hang up |              |              |
+       |              | Agent A      |              |              |
+       |              +------------->|              |              |
+       |              |              | Hang up      |              |
+       |              |              +------------->|              |
+       | BYE          |              |              |              |
+       |<-------------------------------------------+              |
        |              |              |              |              |
-       |              | RPC: Start   |              |              |
-       |              | Transfer Flow|              |              |
+       |              | RPC: Ring    |              |              |
+       |              | the Caller   |              |              |
        |              +------------->|              |              |
        |              |              |              |              |
-       |              |              | Action:      |              |
-       |              |              | Redirect     |              |
+       |              | RPC: Call    |              |              |
+       |              | Agent B      |              |              |
+       |              +------------->|              |              |
+       |              |              | Dial         |              |
        |              |              +------------->|              |
-       |              |              |              |              |
-       |              |              |              | REFER        |
+       |              |              |              | INVITE       |
        |              |              |              +------------->|
        |              |              |              |              |
-       |              |              |              |<-------------+
        |              |              |              | 200 OK       |
-       |              |              |              |              |
-       |              | Event:       |              |              |
-       | Disconnected | transfer_    |              |              |
-       |<-------------+ completed    |              |              |
+       |              |              |              |<-------------+
        |              |              |              |              |
        |              |              |              | RTP Media    |
        |              |              |   Caller <------------------>|
        |              |              |              |              |
+
+The transfer request is an API request (``POST /transfers`` or ``POST /service_agents/transfers``), and the transferee receives a new call. SIP ``REFER`` is not used, and a ``REFER`` sent by a phone is declined. See :ref:`Transfer <call-transfer>`.
 
 **Attended Transfer Flow:**
 

@@ -543,6 +543,10 @@ Troubleshooting
 | Call drops after seconds  | Check session timers; verify re-INVITE         |
 |                           | handling; review NAT keep-alive settings       |
 +---------------------------+------------------------------------------------+
+| Transfer button on a      | Not supported: SIP REFER is declined with 603  |
+| third-party phone fails   | and the call stays connected. See              |
+|                           | :ref:`Transfer <call-transfer>`                |
++---------------------------+------------------------------------------------+
 
 **Configuration Issues**
 

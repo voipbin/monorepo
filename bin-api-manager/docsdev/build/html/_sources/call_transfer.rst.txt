@@ -17,6 +17,14 @@ Call transfer is just one of many features available in CPaaS technology, which 
 
    Agents of a customer can transfer a call they own through ``POST /service_agents/transfers``. The ``transferee_addresses`` takes exactly one address of type ``extension`` with the extension ID as ``target``, and the extension must belong to the same customer.
 
+.. note:: **Which Calls Can Be Transferred**
+
+   Transfer a call that reached the transferer from another party, such as a customer's call that a flow or a queue connected to an agent. Do not transfer a call that started with the transferer: a call dialed from the transferer's phone or app, or a call created through the API that rang the transferer first and then connected the other party. In such a call the other party is normally disconnected when the transferer's call ends and does not reach the transferee. This applies to both transfer types.
+
+.. note:: **Transfer Button on a Third-Party SIP Phone**
+
+   Transfers are made through the API. The transfer button of a third-party SIP phone or softphone sends a SIP ``REFER`` request, which VoIPBin does not support. The request is declined with ``603 Decline`` and the current call stays connected. If the phone put the call on hold first, resume it on the phone. To transfer a call that can be transferred (see the note above), use ``POST /transfers`` with an access key or as a customer admin or manager, or ``POST /service_agents/transfers`` as the agent who owns the call. Set ``transferer_call_id`` to the ID of the phone's own call, not the other party's. Agents find it with ``GET /service_agents/calls``.
+
 .. _call-transfer-blind_transfer:
 
 Blind Transfer
