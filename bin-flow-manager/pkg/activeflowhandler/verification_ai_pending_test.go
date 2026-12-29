@@ -112,6 +112,10 @@ func Test_VerificationAI_pendingCode_webchatMethodSwitch(t *testing.T) {
 	if res.Status != verification.AIStatusVerified || strings.Contains(res.Message, code) {
 		t.Errorf("code of the first method: %+v", res)
 	}
+	s, err := w.h.db.VerificationAISessionGet(context.Background(), verification.ReferenceTypeConversation, w.conversationID)
+	if err != nil || s.Method != verification.MethodSMS || s.Phase != verification.AIPhaseDone {
+		t.Errorf("session: %+v, %v", s, err)
+	}
 }
 
 func Test_VerificationAIInput_contactAndCode(t *testing.T) {

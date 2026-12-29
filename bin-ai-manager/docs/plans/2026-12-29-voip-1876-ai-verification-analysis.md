@@ -30,7 +30,7 @@ No existing change solves this. The later change on main that ends a dedicated a
 - Webchat: the raw message is an AI message and also the variable `voipbin.conversation_message.text`, which `get_variables` returns to the AI. It is also stored by webchat and conversation manager and in the event store (kept, as for the existing actions).
 - Call: every DTMF branch of call-manager writes the digit to the variable `voipbin.call.digits` (during an AI talk this is the default branch), which `get_variables` returns to the AI. The DTMF event goes to ai-manager and is stored by timeline-manager with every other event (kept, as for `digits_receive`; the customer call timeline does not include it). call-manager logs the digits. So both the variable and the event have to be handled, not the event only.
 - The raw ARI event `ChannelDtmfReceived` is a second copy of each digit: the proxy publishes every ARI event and timeline-manager stores it. call-manager also puts that event in the log fields when the channel lookup fails.
-- A code that the person says aloud is heard by the AI and kept in the AI message history. The server never uses it; this remaining risk is not closed here.
+- A code that the person says aloud is heard by the AI and kept in the AI message history. The server never uses it.
 
 ## What must not hold a code, and what may
 

@@ -571,6 +571,12 @@ func Test_VerificationAIInput_wrongCodeAndScrubFailure(t *testing.T) {
 }
 
 func Test_verificationAICode(t *testing.T) {
+	// numbers that are not a split code are not read as one.
+	for _, text := range []string{"2026-12-29", "12/31/2026", "1,000,000 won", "82 10 1234 5678"} {
+		if code, _ := verificationAICode(text, 6); code != "" {
+			t.Errorf("%q: %q", text, code)
+		}
+	}
 	for _, text := range []string{"123 - 456", "(123) 456", "123~456", "123\n\n\n456", "123 456 5 minutes", "123-456 (1 try)"} {
 		if code, long := verificationAICode(text, 6); !long || code != "123456" || strings.ContainsAny(verificationAIRedact(text), "0123456789") {
 			t.Errorf("%q: %q, %v, %q", text, code, long, verificationAIRedact(text))

@@ -90,19 +90,18 @@ func verificationAICode(text string, length int) (code string, long bool) {
 			return strings.Join(verificationAIRunRegex.FindAllString(g, -1), ""), true
 		}
 	}
-	// a code that is split and joined with a following number: "123 456 5 minutes left?".
+	// a code that is split into equal parts and followed by another number: "123 456 5 minutes left?".
 	for _, g := range groups {
 		parts := verificationAIRunRegex.FindAllString(g, -1)
-		for i := range parts {
-			joined := ""
-			for _, part := range parts[i:] {
-				if joined += part; len(joined) >= length {
-					break
-				}
+		joined := ""
+		for _, part := range parts {
+			if len(part) != len(parts[0]) || len(joined) >= length {
+				break
 			}
-			if len(joined) == length {
-				return joined, true
-			}
+			joined += part
+		}
+		if len(joined) == length {
+			return joined, true
 		}
 	}
 

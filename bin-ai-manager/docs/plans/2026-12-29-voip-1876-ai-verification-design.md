@@ -61,7 +61,7 @@ ai-manager calls the input RPC as the first step of `startReferenceTypeConversat
 | code | a digit group of at least the code length | consumed; when a group of exactly the code length is found it is checked as the code |
 | code | anything else (a question) | pass; no attempt is used |
 
-A digit group is digits that may be split by up to three separators (any Unicode space including newline, tab and no-break space, or `-`, `.`, `,`, `_`, `/`, `(`, `)`, `~`, en dash); full-width digits count as digits. So "the code is 123456" and "123456 5 minutes left?" (joined or not) are both consumed. To find the code, the plain runs of digits are looked at first, then the joined groups.
+A digit group is digits that may be split by up to three separators (any Unicode space including newline, tab and no-break space, or `-`, `.`, `,`, `_`, `/`, `(`, `)`, `~`, en dash); full-width digits count as digits. So "the code is 123456" and "123456 5 minutes left?" (joined or not) are both consumed. To find the code, the plain runs of digits are looked at first, then the joined groups, then the leading parts of a group that have the same length (`123 456 5`).
 
 A consumed message is replaced for the AI by a notice with the outcome, followed by the text of the message with every digit group of 4 or more digits and every phone number and email address removed:
 
@@ -136,7 +136,7 @@ Only the verified fields are present, with the full E.164 number and address (no
 8. AI change within a call: same call id, same state; a new call starts from nothing.
 9. Identity: MCP `_meta`, not arguments; not for carrier servers.
 10. Telling the AI: the replaced webchat message, and a notice from the DTMF event on calls, both run the AI.
-11. A code inside a sentence in the variable log of flow-manager at creation: not changed; the code is single use and short lived.
+11. Log redaction: this change adds no log of a message, a key, a code or a full phone number or email address, and the existing redaction rules are unchanged.
 
 ## 9. Rollout and rollback
 
