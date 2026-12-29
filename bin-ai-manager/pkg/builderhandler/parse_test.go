@@ -261,6 +261,10 @@ func Test_Parse_wordBoundaryForbiddenTools(t *testing.T) {
 	if !hasWarning(p.Warnings, WarnForbiddenToolMentioned+": create_call") || !hasWarning(p.Warnings, WarnForbiddenToolMentioned+": join_queue") {
 		t.Fatalf("got %v", p.Warnings)
 	}
+	p = mustParseDraft(t, "# A\nCall request_verification first.\n")
+	if !hasWarning(p.Warnings, WarnForbiddenToolMentioned+": request_verification") {
+		t.Fatalf("got %v", p.Warnings)
+	}
 	// substring inside a longer identifier is not a word match.
 	p = mustParseDraft(t, "# A\nmy_create_caller is not a tool.\n")
 	if hasWarningPrefix(p.Warnings, WarnForbiddenToolMentioned) {

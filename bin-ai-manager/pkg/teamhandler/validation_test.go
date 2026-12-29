@@ -133,6 +133,20 @@ func Test_validateTeam(t *testing.T) {
 			errContains: "collides with reserved tool name",
 		},
 		{
+			name:          "transition function name collides with the verification tool",
+			startMemberID: memberA,
+			members: []team.Member{
+				{
+					ID: memberA, Name: "A", AIID: aiA,
+					Transitions: []team.Transition{
+						{FunctionName: "request_verification", Description: "bad", NextMemberID: memberA},
+					},
+				},
+			},
+			wantErr:     true,
+			errContains: "collides with reserved tool name",
+		},
+		{
 			name:          "duplicate function name within member",
 			startMemberID: memberA,
 			members: []team.Member{
