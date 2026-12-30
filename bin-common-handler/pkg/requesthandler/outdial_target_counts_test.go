@@ -4,6 +4,7 @@ import (
 	"context"
 	"reflect"
 	"testing"
+	"time"
 
 	"monorepo/bin-common-handler/models/sock"
 	"monorepo/bin-common-handler/pkg/sockhandler"
@@ -67,5 +68,25 @@ func Test_OutdialV1OutdialTargetCounts_sendError(t *testing.T) {
 	res, err := reqHandler.OutdialV1OutdialTargetCounts(context.Background(), []uuid.UUID{uuid.Nil})
 	if err == nil || res != nil {
 		t.Errorf("expected an error. res: %v, err: %v", res, err)
+	}
+}
+
+// outdial-manager answers after 2 seconds at the latest, so the request has to wait longer than that.
+func Test_OutdialV1OutdialTargetCounts_timeout(t *testing.T) {
+	mc := gomock.NewController(t)
+	mockSock := sockhandler.NewMockSockHandler(mc)
+	reqHandler := requestHandler{sock: mockSock}
+
+	mockSock.EXPECT().RequestPublish(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(
+		func(ctx context.Context, _ string, _ *sock.Request) (*sock.Response, error) {
+			deadline, ok := ctx.Deadline()
+			if left := time.Until(deadline); !ok || left <= 2*time.Second || left > 3*time.Second {
+				t.Errorf("wrong timeout. deadline: %v, left: %v", ok, left)
+			}
+			return &sock.Response{StatusCode: 200, DataType: "application/json", Data: []byte(`{}`)}, nil
+		})
+
+	if _, err := reqHandler.OutdialV1OutdialTargetCounts(context.Background(), []uuid.UUID{uuid.Nil}); err != nil {
+		t.Errorf("expected no error. err: %v", err)
 	}
 }

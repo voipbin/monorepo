@@ -2,6 +2,7 @@ package dbhandler
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"testing"
 	"time"
@@ -141,5 +142,17 @@ func Test_OutdialTargetCountByOutdialIDs_errors(t *testing.T) {
 				t.Errorf("expected an error without a result. res: %v, err: %v", res, err)
 			}
 		})
+	}
+}
+
+// The query ends with its context. The count limit of the caller depends on it.
+func Test_OutdialTargetCountByOutdialIDs_canceled(t *testing.T) {
+	h := handler{db: dbTest}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	res, err := h.OutdialTargetCountByOutdialIDs(ctx, []uuid.UUID{uuid.Must(uuid.NewV4())})
+	if !errors.Is(err, context.Canceled) || res != nil {
+		t.Errorf("wrong result. res: %v, err: %v", res, err)
 	}
 }

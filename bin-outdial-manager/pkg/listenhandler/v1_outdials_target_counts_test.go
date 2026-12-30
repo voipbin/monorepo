@@ -89,3 +89,18 @@ func Test_v1OutdialsTargetCountsGet(t *testing.T) {
 		})
 	}
 }
+
+// Only a GET counts. Any other method does not reach the handler.
+func Test_v1OutdialsTargetCounts_otherMethod(t *testing.T) {
+	mc := gomock.NewController(t)
+	h := &listenHandler{outdialTargetHandler: outdialtargethandler.NewMockOutdialTargetHandler(mc)}
+
+	res, err := h.processRequest(&sock.Request{
+		URI:    "/v1/outdials/target_counts",
+		Method: sock.RequestMethodPost,
+		Data:   []byte(`{"outdial_ids":["0b8a3c0e-6c8e-4a53-9a55-3b6d2b0e9f11"]}`),
+	})
+	if err != nil || res.StatusCode != 404 {
+		t.Errorf("wrong result. res: %v, err: %v", res, err)
+	}
+}
