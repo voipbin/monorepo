@@ -139,7 +139,7 @@ func run(sqlDB *sql.DB, cache cachehandler.CacheHandler, cfg *config.Config) err
 	reqHandler := requesthandler.NewRequestHandler(sockHandler, serviceName)
 	notifyHandler := notifyhandler.NewNotifyHandler(sockHandler, reqHandler, commonoutline.QueueNameConversationEvent, serviceName, notifyhandler.WithGlobalTopicPublish())
 
-	lineHandler := linehandler.NewLineHandler(reqHandler)
+	lineHandler := linehandler.NewLineHandler(reqHandler, db)
 	whatsAppHandler := whatsapphandler.NewWhatsAppHandler(reqHandler)
 	kakaotalkHandler := kakaotalkhandler.NewKakaoTalkHandler(reqHandler, db)
 	accountHandler := accounthandler.NewAccountHandler(db, reqHandler, notifyHandler, lineHandler, whatsAppHandler, kakaotalkHandler)

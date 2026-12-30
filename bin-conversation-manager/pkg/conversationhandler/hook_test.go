@@ -357,7 +357,7 @@ func Test_hookLine(t *testing.T) {
 			expectError:           false,
 		},
 		{
-			name: "returns error when executeActiveflow fails",
+			name: "goes on with the next result when executeActiveflow fails",
 
 			account: &account.Account{
 				Identity: commonidentity.Identity{
@@ -385,6 +385,23 @@ func Test_hookLine(t *testing.T) {
 						ConversationID: convID1,
 					},
 				},
+				{
+					Conversation: &conversation.Conversation{
+						Identity: commonidentity.Identity{
+							ID:         uuid.FromStringOrNil("99999999-0000-0000-0000-000000000001"),
+							CustomerID: custID1,
+						},
+						Type:      conversation.TypeLine,
+						AccountID: accountID,
+					},
+					Message: &message.Message{
+						Identity: commonidentity.Identity{
+							ID:         uuid.FromStringOrNil("99999999-0000-0000-0000-000000000002"),
+							CustomerID: custID1,
+						},
+						ConversationID: uuid.FromStringOrNil("99999999-0000-0000-0000-000000000001"),
+					},
+				},
 			},
 			responseAccount: &account.Account{
 				Identity: commonidentity.Identity{
@@ -393,8 +410,11 @@ func Test_hookLine(t *testing.T) {
 				MessageFlowID: flowID,
 			},
 
-			expectActiveflowCalls: -1, // special: activeflow create returns error
-			expectError:           true,
+			responseActiveflow: &fmactiveflow.Activeflow{
+				Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("99999999-0000-0000-0000-000000000003")},
+			},
+			expectActiveflowCalls: -1, // special: activeflow create fails for the first result only
+			expectError:           false,
 		},
 		{
 			name: "returns error when Hook fails",
@@ -478,8 +498,16 @@ func Test_hookLine(t *testing.T) {
 					gomock.Any(),
 					gomock.Any(),
 				).Return(nil, fmt.Errorf("activeflow create failed"))
-			} else if tt.expectActiveflowCalls > 0 {
-				for _, r := range flowResults {
+			}
+
+			successResults := []*linehandler.HookResult{}
+			if tt.expectActiveflowCalls > 0 {
+				successResults = flowResults
+			} else if tt.expectActiveflowCalls == -1 {
+				successResults = flowResults[1:]
+			}
+			if len(successResults) > 0 {
+				for _, r := range successResults {
 					activeflowID := tt.responseActiveflow.ID
 					mockReq.EXPECT().FlowV1ActiveflowCreate(
 						ctx,

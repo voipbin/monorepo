@@ -38,10 +38,11 @@ func testHookConversation() conversation.Conversation {
 			ID:         uuid.FromStringOrNil("c1000000-0000-0000-0000-000000000001"),
 			CustomerID: uuid.FromStringOrNil("a1000000-0000-0000-0000-000000000002"),
 		},
-		Type:     conversation.TypeLine,
-		DialogID: "Utest-user",
-		Self:     commonaddress.Address{Type: commonaddress.TypeLine, Target: "", TargetName: "Me"},
-		Peer:     commonaddress.Address{Type: commonaddress.TypeLine, Target: "Utest-user", TargetName: "Test User"},
+		AccountID: uuid.FromStringOrNil("a1000000-0000-0000-0000-000000000001"),
+		Type:      conversation.TypeLine,
+		DialogID:  "Utest-user",
+		Self:      commonaddress.Address{Type: commonaddress.TypeLine, Target: "", TargetName: "Me"},
+		Peer:      commonaddress.Address{Type: commonaddress.TypeLine, Target: "Utest-user", TargetName: "Test User"},
 	}
 }
 
@@ -49,7 +50,7 @@ func Test_Hook_invalidJSON(t *testing.T) {
 	mc := gomock.NewController(t)
 	defer mc.Finish()
 
-	h := NewLineHandler(requesthandler.NewMockRequestHandler(mc))
+	h := NewLineHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
 
 	res, err := h.Hook(context.Background(), testHookAccount(), []byte(`{"events": [`))
 	if err == nil {
@@ -73,6 +74,7 @@ func Test_Hook(t *testing.T) {
 		data string
 
 		expectList   bool
+		messageID    string
 		expectText   string
 		expectResult int
 	}{
@@ -95,20 +97,23 @@ func Test_Hook(t *testing.T) {
 			name:         "text message creates an incoming message",
 			data:         `{"events":[{"type":"message","source":{"type":"user","userId":"Utest-user"},"message":{"type":"text","id":"1","text":"hello line"}}]}`,
 			expectList:   true,
+			messageID:    "1",
 			expectText:   "hello line",
 			expectResult: 1,
 		},
 		{
-			name:         "non-text message creates an incoming message with empty text",
+			name:         "non-text message is stored with empty text and gives no result",
 			data:         `{"events":[{"type":"message","source":{"type":"user","userId":"Utest-user"},"message":{"type":"image","id":"2","contentProvider":{"type":"line"}}}]}`,
 			expectList:   true,
+			messageID:    "2",
 			expectText:   "",
-			expectResult: 1,
+			expectResult: 0,
 		},
 		{
 			name:         "unsupported event is skipped while the following message is still handled",
 			data:         `{"events":[{"type":"unfollow","source":{"type":"user","userId":"Utest-user"}},{"type":"message","source":{"type":"user","userId":"Utest-user"},"message":{"type":"text","id":"3","text":"second"}}]}`,
 			expectList:   true,
+			messageID:    "3",
 			expectText:   "second",
 			expectResult: 1,
 		},
@@ -120,16 +125,23 @@ func Test_Hook(t *testing.T) {
 			defer mc.Finish()
 
 			mockReq := requesthandler.NewMockRequestHandler(mc)
-			h := &lineHandler{reqHandler: mockReq}
+			h := newTestHandler(mockReq, newTestLocker())
 
 			ctx := context.Background()
 			ac := testHookAccount()
 
 			if tt.expectList {
-				mockReq.EXPECT().ConversationV1ConversationList(ctx, "", uint64(1), map[conversation.Field]any{
-					conversation.FieldDeleted:  false,
-					conversation.FieldType:     conversation.TypeLine,
-					conversation.FieldDialogID: "Utest-user",
+				mockReq.EXPECT().ConversationV1MessageList(ctx, "", uint64(100), map[message.Field]any{
+					message.FieldCustomerID:    ac.CustomerID,
+					message.FieldReferenceType: message.ReferenceTypeLine,
+					message.FieldDirection:     message.DirectionIncoming,
+					message.FieldTransactionID: tt.messageID,
+				}).Return([]message.Message{}, nil)
+				mockReq.EXPECT().ConversationV1ConversationList(ctx, "", uint64(100), map[conversation.Field]any{
+					conversation.FieldCustomerID: ac.CustomerID,
+					conversation.FieldDeleted:    false,
+					conversation.FieldType:       conversation.TypeLine,
+					conversation.FieldDialogID:   "Utest-user",
 				}).Return([]conversation.Conversation{cv}, nil)
 
 				mockReq.EXPECT().ConversationV1MessageCreate(
@@ -141,7 +153,7 @@ func Test_Hook(t *testing.T) {
 					message.StatusDone,
 					message.ReferenceTypeLine,
 					uuid.Nil,
-					"",
+					tt.messageID,
 					tt.expectText,
 					[]media.Media{},
 					cv.Peer,
@@ -169,6 +181,12 @@ func Test_Hook(t *testing.T) {
 			}
 		})
 	}
+}
+
+// withDialogID returns a copy of the conversation with the dialog id.
+func withDialogID(cv conversation.Conversation, dialogID string) conversation.Conversation {
+	cv.DialogID = dialogID
+	return cv
 }
 
 func Test_hookEventTypeMessage(t *testing.T) {
@@ -206,9 +224,9 @@ func Test_hookEventTypeMessage(t *testing.T) {
 			expectErr:      true,
 		},
 		{
-			name:           "no conversation found returns error",
-			event:          textEvent(&linebot.EventSource{Type: linebot.EventSourceTypeUser, UserID: "Utest-user"}),
-			expectDialogID: "Utest-user",
+			name:           "no conversation of a group returns error",
+			event:          textEvent(&linebot.EventSource{Type: linebot.EventSourceTypeGroup, GroupID: "Gtest-group"}),
+			expectDialogID: "Gtest-group",
 			listRes:        []conversation.Conversation{},
 			expectErr:      true,
 		},
@@ -216,7 +234,7 @@ func Test_hookEventTypeMessage(t *testing.T) {
 			name:           "message create error is returned",
 			event:          textEvent(&linebot.EventSource{Type: linebot.EventSourceTypeGroup, GroupID: "Gtest-group"}),
 			expectDialogID: "Gtest-group",
-			listRes:        []conversation.Conversation{cv},
+			listRes:        []conversation.Conversation{withDialogID(cv, "Gtest-group")},
 			createErr:      fmt.Errorf("create failed"),
 			expectErr:      true,
 		},
@@ -224,7 +242,7 @@ func Test_hookEventTypeMessage(t *testing.T) {
 			name:           "room source uses the room id as dialog id",
 			event:          textEvent(&linebot.EventSource{Type: linebot.EventSourceTypeRoom, RoomID: "Rtest-room"}),
 			expectDialogID: "Rtest-room",
-			listRes:        []conversation.Conversation{cv},
+			listRes:        []conversation.Conversation{withDialogID(cv, "Rtest-room")},
 		},
 	}
 
@@ -234,15 +252,16 @@ func Test_hookEventTypeMessage(t *testing.T) {
 			defer mc.Finish()
 
 			mockReq := requesthandler.NewMockRequestHandler(mc)
-			h := &lineHandler{reqHandler: mockReq}
+			h := newTestHandler(mockReq, newTestLocker())
 
 			ctx := context.Background()
 
 			if tt.expectDialogID != "" {
-				mockReq.EXPECT().ConversationV1ConversationList(ctx, "", uint64(1), map[conversation.Field]any{
-					conversation.FieldDeleted:  false,
-					conversation.FieldType:     conversation.TypeLine,
-					conversation.FieldDialogID: tt.expectDialogID,
+				mockReq.EXPECT().ConversationV1ConversationList(ctx, "", uint64(100), map[conversation.Field]any{
+					conversation.FieldCustomerID: testHookAccount().CustomerID,
+					conversation.FieldDeleted:    false,
+					conversation.FieldType:       conversation.TypeLine,
+					conversation.FieldDialogID:   tt.expectDialogID,
 				}).Return(tt.listRes, tt.listErr)
 			}
 			if len(tt.listRes) > 0 {
@@ -250,6 +269,7 @@ func Test_hookEventTypeMessage(t *testing.T) {
 				if tt.createErr == nil {
 					created = &message.Message{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("b1000000-0000-0000-0000-000000000002")}}
 				}
+				cv := tt.listRes[0]
 				mockReq.EXPECT().ConversationV1MessageCreate(
 					ctx, uuid.Nil, cv.CustomerID, cv.ID,
 					message.DirectionIncoming, message.StatusDone, message.ReferenceTypeLine,
@@ -257,7 +277,7 @@ func Test_hookEventTypeMessage(t *testing.T) {
 				).Return(created, tt.createErr)
 			}
 
-			res, err := h.hookEventTypeMessage(ctx, testHookAccount(), tt.event)
+			res, err := h.hookEventTypeMessage(ctx, testHookAccount(), testBudget(), tt.event)
 			if (err != nil) != tt.expectErr {
 				t.Fatalf("Wrong error. expect error: %v, got: %v", tt.expectErr, err)
 			}
@@ -279,14 +299,14 @@ func Test_hookEventTypeFollow_noDialogID(t *testing.T) {
 	defer mc.Finish()
 
 	// no request is expected: the handler must stop before looking up the peer.
-	h := &lineHandler{reqHandler: requesthandler.NewMockRequestHandler(mc)}
+	h := newTestHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
 
 	e := &linebot.Event{
 		Type:   linebot.EventTypeFollow,
 		Source: &linebot.EventSource{Type: linebot.EventSourceType("unknown")},
 	}
 
-	if err := h.hookEventTypeFollow(context.Background(), testHookAccount(), e); err == nil {
+	if err := h.hookEventTypeFollow(context.Background(), testHookAccount(), testBudget(), e); err == nil {
 		t.Errorf("Wrong match. expect: error, got: ok")
 	}
 }
@@ -350,7 +370,7 @@ func Test_Hook_malformedEvents(t *testing.T) {
 			defer mc.Finish()
 
 			// no request is expected for any malformed input
-			h := &lineHandler{reqHandler: requesthandler.NewMockRequestHandler(mc)}
+			h := newTestHandler(requesthandler.NewMockRequestHandler(mc), newTestLocker())
 
 			res, err := h.Hook(context.Background(), testHookAccount(), []byte(tt.data))
 			if (err != nil) != tt.expectErr {

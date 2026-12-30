@@ -524,7 +524,7 @@ The flow variable ``voipbin.tts.elevenlabs.voice_id`` does not change the voice 
 Using AI in Conversations (SMS / Chat)
 ======================================
 
-VoIPBin can run an AI agent inside a text conversation channel (SMS,
+VoIPBin can run an AI agent inside a text conversation channel (SMS, LINE,
 WhatsApp, KakaoTalk or web chat), not only inside voice calls. The plumbing is
 the same ``ai_talk`` flow action used for voice; the difference is the reference
 type the AIcall is bound to.
@@ -542,7 +542,7 @@ Lifecycle
 
 * Each inbound message triggers a fresh per-message activeflow. The flow is the
   ``message_flow_id`` of the number (SMS), the conversation account
-  (WhatsApp, KakaoTalk) or the widget (web chat). A conversation that is assigned
+  (LINE, WhatsApp, KakaoTalk) or the widget (web chat). A conversation that is assigned
   to an agent runs no flow.
 * The activeflow's ``ai_talk`` action invokes ``bin-ai-manager`` with
   ``reference_type = conversation`` and ``reference_id = conversation_id``.

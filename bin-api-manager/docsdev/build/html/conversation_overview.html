@@ -756,7 +756,7 @@
 <td><p>SMS/MMS text messages to mobile phones</p></td>
 </tr>
 <tr class="row-odd"><td><p>line</p></td>
-<td><p>LINE messaging platform. Incoming text messages only. They do not start a flow, and sending a reply fails</p></td>
+<td><p>LINE messaging platform. Text messages in and out</p></td>
 </tr>
 <tr class="row-even"><td><p>whatsapp</p></td>
 <td><p>WhatsApp Business messaging via Meta Cloud API</p></td>
@@ -786,10 +786,11 @@
 <ul class="simple">
 <li><p>SMS/MMS: with the first message sent or received between the two numbers</p></li>
 <li><p>WhatsApp and KakaoTalk: with the first message of the user</p></li>
-<li><p>LINE: when the user adds your LINE account as a friend</p></li>
+<li><p>LINE: when the user adds your LINE account as a friend, or with the first message of the user. Group and multi-person chats do not create a new conversation</p></li>
 <li><p>Email: with the first email sent to the address</p></li>
 <li><p>Webchat: with the session of the visitor</p></li>
 </ul>
+<p>An incoming LINE text message runs the flow of the <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> of the conversation account, unless the conversation is assigned to an agent. A LINE message that is not text (for example an image or a sticker) is recorded without content and runs no flow. Reply with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/conversations/{id}/messages</span></code>.</p>
 <p>Conversations do not expire. There is no endpoint to close or delete a conversation.</p>
 <p><strong>Conversation Message States</strong></p>
 <p>An outgoing message moves through the states below. An incoming message is stored with the status <code class="docutils literal notranslate"><span class="pre">done</span></code>.</p>
@@ -1237,11 +1238,11 @@ and the channel type.</p>
 <td><p><code class="docutils literal notranslate"><span class="pre">SMS</span> <span class="pre">·</span> <span class="pre">Unknown</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">SMS</span> <span class="pre">conversation</span></code></p></td>
 </tr>
-<tr class="row-odd"><td><p>LINE follow event, display name known</p></td>
+<tr class="row-odd"><td><p>LINE follow event or first message, display name known</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">·</span> <span class="pre">Alice</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">conversation</span></code></p></td>
 </tr>
-<tr class="row-even"><td><p>LINE follow event, no display name</p></td>
+<tr class="row-even"><td><p>LINE follow event or first message, no display name</p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">·</span> <span class="pre">Uabcdef1234567890</span></code></p></td>
 <td><p><code class="docutils literal notranslate"><span class="pre">LINE</span> <span class="pre">conversation</span></code></p></td>
 </tr>
@@ -1475,7 +1476,7 @@ There is no <code class="docutils literal notranslate"><span class="pre">POST</s
 <li><p><a class="reference internal" href="webchat_overview.html#webchat-overview"><span class="std std-ref">Webchat Overview</span></a> - Embedded chat widget integration</p></li>
 <li><p><a class="reference internal" href="talk_overview.html#talk-overview"><span class="std std-ref">Talk Overview</span></a> - Internal team messaging</p></li>
 <li><p><a class="reference internal" href="webhook_overview.html#webhook-overview"><span class="std std-ref">Webhook Overview</span></a> - Webhook configuration</p></li>
-<li><p><a class="reference internal" href="ai_overview.html#ai-overview-conversation-ai"><span class="std std-ref">Using AI in Conversations</span></a> - Run an AI agent inside an SMS or WhatsApp conversation via the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action</p></li>
+<li><p><a class="reference internal" href="ai_overview.html#ai-overview-conversation-ai"><span class="std std-ref">Using AI in Conversations</span></a> - Run an AI agent inside an SMS, LINE or WhatsApp conversation via the <code class="docutils literal notranslate"><span class="pre">ai_talk</span></code> flow action</p></li>
 </ul>
 </section>
 </section>

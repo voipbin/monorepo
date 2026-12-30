@@ -16,9 +16,63 @@ import (
 	conversation "monorepo/bin-conversation-manager/models/conversation"
 	media "monorepo/bin-conversation-manager/models/media"
 	reflect "reflect"
+	time "time"
 
 	gomock "go.uber.org/mock/gomock"
 )
+
+// MockLocker is a mock of Locker interface.
+type MockLocker struct {
+	ctrl     *gomock.Controller
+	recorder *MockLockerMockRecorder
+	isgomock struct{}
+}
+
+// MockLockerMockRecorder is the mock recorder for MockLocker.
+type MockLockerMockRecorder struct {
+	mock *MockLocker
+}
+
+// NewMockLocker creates a new mock instance.
+func NewMockLocker(ctrl *gomock.Controller) *MockLocker {
+	mock := &MockLocker{ctrl: ctrl}
+	mock.recorder = &MockLockerMockRecorder{mock}
+	return mock
+}
+
+// EXPECT returns an object that allows the caller to indicate expected use.
+func (m *MockLocker) EXPECT() *MockLockerMockRecorder {
+	return m.recorder
+}
+
+// HookLockRelease mocks base method.
+func (m *MockLocker) HookLockRelease(ctx context.Context, key, token string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HookLockRelease", ctx, key, token)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// HookLockRelease indicates an expected call of HookLockRelease.
+func (mr *MockLockerMockRecorder) HookLockRelease(ctx, key, token any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HookLockRelease", reflect.TypeOf((*MockLocker)(nil).HookLockRelease), ctx, key, token)
+}
+
+// HookLockTry mocks base method.
+func (m *MockLocker) HookLockTry(ctx context.Context, key, token string, ttl time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HookLockTry", ctx, key, token, ttl)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// HookLockTry indicates an expected call of HookLockTry.
+func (mr *MockLockerMockRecorder) HookLockTry(ctx, key, token, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HookLockTry", reflect.TypeOf((*MockLocker)(nil).HookLockTry), ctx, key, token, ttl)
+}
 
 // MockLineHandler is a mock of LineHandler interface.
 type MockLineHandler struct {

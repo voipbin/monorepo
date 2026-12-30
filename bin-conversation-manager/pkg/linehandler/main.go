@@ -4,9 +4,12 @@ package linehandler
 
 import (
 	"context"
+	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/pkg/requesthandler"
+
+	"github.com/line/line-bot-sdk-go/v7/linebot"
 
 	"monorepo/bin-conversation-manager/models/account"
 	"monorepo/bin-conversation-manager/models/conversation"
@@ -19,6 +22,28 @@ type HookResult struct {
 	Conversation *conversation.Conversation
 	Message      *message.Message
 }
+
+// Locker is the short lock used to serialize the webhook processing of one dialog.
+type Locker interface {
+	HookLockTry(ctx context.Context, key string, token string, ttl time.Duration) (bool, error)
+	HookLockRelease(ctx context.Context, key string, token string) error
+}
+
+const (
+	// defaultBudget is the time one webhook may spend on lock waits and profile lookups. The hook
+	// request is limited to 3 seconds.
+	defaultBudget = 2 * time.Second
+	// defaultProfileTimeout is the limit of one profile lookup.
+	defaultProfileTimeout = time.Second
+	// defaultLockTryTimeout is the limit of one call to the lock store.
+	defaultLockTryTimeout = 200 * time.Millisecond
+	defaultLockStep       = 100 * time.Millisecond
+	// defaultLockTTL is longer than the storage requests made under the lock.
+	defaultLockTTL = 2 * time.Minute
+
+	// listSize is the page size of the lookups under the lock.
+	listSize = 100
+)
 
 // LineHandler defines
 type LineHandler interface {
@@ -33,12 +58,30 @@ type LineHandler interface {
 // lineHandler defines
 type lineHandler struct {
 	reqHandler requesthandler.RequestHandler
+	locker     Locker
+
+	budget         time.Duration
+	profileTimeout time.Duration
+	lockTryTimeout time.Duration
+	lockStep       time.Duration
+	lockTTL        time.Duration
+
+	// clientOptions are added to every LINE SDK client. Tests point the SDK at a local server.
+	clientOptions []linebot.ClientOption
 }
 
 // NewLineHandler defines
-func NewLineHandler(requestHandler requesthandler.RequestHandler) LineHandler {
-
+func NewLineHandler(requestHandler requesthandler.RequestHandler, locker Locker, clientOptions ...linebot.ClientOption) LineHandler {
 	return &lineHandler{
 		reqHandler: requestHandler,
+		locker:     locker,
+
+		budget:         defaultBudget,
+		profileTimeout: defaultProfileTimeout,
+		lockTryTimeout: defaultLockTryTimeout,
+		lockStep:       defaultLockStep,
+		lockTTL:        defaultLockTTL,
+
+		clientOptions: clientOptions,
 	}
 }

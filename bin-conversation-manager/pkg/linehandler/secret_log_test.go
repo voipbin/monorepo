@@ -41,8 +41,8 @@ func Test_hookEventHandle_logsHaveNoSecret(t *testing.T) {
 			ac.Secret = sentinelSecret
 			ac.Token = sentinelToken
 
-			h := &lineHandler{}
-			if _, err := h.hookEventHandle(context.Background(), ac, tt.event); err == nil {
+			h := newTestHandler(nil, newTestLocker())
+			if _, err := h.hookEventHandle(context.Background(), ac, testBudget(), tt.event); err == nil {
 				t.Errorf("Wrong match. expect: error, got: nil")
 			}
 

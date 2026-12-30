@@ -5225,7 +5225,7 @@ components:
           type: string
           format: uuid
           x-go-type: string
-          description: "The flow ID to execute when a message is received on this account. Not used for `line` accounts. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response."
+          description: "The flow ID to execute when a message is received on this account. A `line` account runs it for incoming text messages only. Not used for `sms` accounts: an inbound SMS runs the `message_flow_id` of the receiving number. Returned from the `GET /flows` response."
           example: "a1b2c3d4-e5f6-7890-abcd-ef1234567890"
         tm_create:
           type: string

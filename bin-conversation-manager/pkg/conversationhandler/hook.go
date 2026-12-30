@@ -181,7 +181,9 @@ func (h *conversationHandler) HookVerify(ctx context.Context, uri string, mode s
 	return h.whatsappHandler.VerifyWebhook(ctx, ac, mode, verifyToken, challenge)
 }
 
-// hookLine handle the line type of hook message
+// hookLine handle the line type of hook message.
+// A failure of one result is logged and does not stop the other results: LINE does not send the
+// webhook again.
 func (h *conversationHandler) hookLine(ctx context.Context, ac *account.Account, data []byte) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":       "hookLine",
@@ -204,16 +206,16 @@ func (h *conversationHandler) hookLine(ctx context.Context, ac *account.Account,
 		switch mode {
 		case ExecuteModeAgent:
 			if errAgent := h.runExecuteModeAgent(ctx, r.Conversation, r.Message); errAgent != nil {
-				return errors.Wrapf(errAgent, "could not run agent mode. account_id: %s", ac.ID)
+				log.Errorf("Could not run agent mode. conversation_id: %s, err: %v", r.Conversation.ID, errAgent)
 			}
 		case ExecuteModeFlow:
 			if errFlow := h.runExecuteModeFlow(ctx, r.Conversation, r.Message); errFlow != nil {
-				return errors.Wrapf(errFlow, "could not run flow mode. account_id: %s", ac.ID)
+				log.Errorf("Could not run flow mode. conversation_id: %s, err: %v", r.Conversation.ID, errFlow)
 			}
 		case ExecuteModeNone:
 			// reserved; no-op
 		default:
-			return fmt.Errorf("unknown execute mode: %s", mode)
+			log.Errorf("Unknown execute mode. mode: %s", mode)
 		}
 	}
 

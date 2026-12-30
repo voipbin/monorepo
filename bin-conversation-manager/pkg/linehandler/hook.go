@@ -12,9 +12,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/sirupsen/logrus"
 
-	"monorepo/bin-conversation-manager/internal/convtitle"
 	"monorepo/bin-conversation-manager/models/account"
-	"monorepo/bin-conversation-manager/models/conversation"
 	"monorepo/bin-conversation-manager/models/media"
 	"monorepo/bin-conversation-manager/models/message"
 )
@@ -27,6 +25,10 @@ func (h *lineHandler) Hook(ctx context.Context, ac *account.Account, data []byte
 		"data":       data,
 	})
 
+	if ac.TMDelete != nil {
+		return nil, fmt.Errorf("the account is deleted. account_id: %s", ac.ID)
+	}
+
 	tmp := &struct {
 		Events []*linebot.Event `json:"events"`
 	}{}
@@ -36,6 +38,7 @@ func (h *lineHandler) Hook(ctx context.Context, ac *account.Account, data []byte
 		return nil, errUnmarshal
 	}
 
+	budget := &waitBudget{left: h.budget}
 	results := []*HookResult{}
 	for _, e := range tmp.Events {
 		if e == nil {
@@ -43,7 +46,7 @@ func (h *lineHandler) Hook(ctx context.Context, ac *account.Account, data []byte
 			continue
 		}
 
-		r, err := h.hookEventHandle(ctx, ac, e)
+		r, err := h.hookEventHandle(ctx, ac, budget, e)
 		if err != nil {
 			log.Errorf("Could not handle the message. err: %v", err)
 			continue
@@ -68,7 +71,7 @@ func unmarshalEvents(data []byte, v any) (err error) {
 }
 
 // hookEventHandle handles the received line event.
-func (h *lineHandler) hookEventHandle(ctx context.Context, ac *account.Account, e *linebot.Event) (*HookResult, error) {
+func (h *lineHandler) hookEventHandle(ctx context.Context, ac *account.Account, budget *waitBudget, e *linebot.Event) (*HookResult, error) {
 	if e == nil {
 		return nil, fmt.Errorf("event is empty")
 	}
@@ -81,14 +84,14 @@ func (h *lineHandler) hookEventHandle(ctx context.Context, ac *account.Account, 
 
 	switch e.Type {
 	case linebot.EventTypeFollow:
-		if errHook := h.hookEventTypeFollow(ctx, ac, e); errHook != nil {
+		if errHook := h.hookEventTypeFollow(ctx, ac, budget, e); errHook != nil {
 			log.Errorf("Could not handle the line event follow. err: %v", errHook)
 			return nil, errHook
 		}
 		return nil, nil
 
 	case linebot.EventTypeMessage:
-		r, err := h.hookEventTypeMessage(ctx, ac, e)
+		r, err := h.hookEventTypeMessage(ctx, ac, budget, e)
 		if err != nil {
 			log.Errorf("Could not handle the line event message. err: %v", err)
 			return nil, err
@@ -102,7 +105,7 @@ func (h *lineHandler) hookEventHandle(ctx context.Context, ac *account.Account, 
 }
 
 // hookEventTypeFollow handles line's follow event.
-func (h *lineHandler) hookEventTypeFollow(ctx context.Context, ac *account.Account, e *linebot.Event) error {
+func (h *lineHandler) hookEventTypeFollow(ctx context.Context, ac *account.Account, budget *waitBudget, e *linebot.Event) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func":       "hookEventTypeFollow",
 		"account_id": ac.ID,
@@ -116,39 +119,33 @@ func (h *lineHandler) hookEventTypeFollow(ctx context.Context, ac *account.Accou
 		return fmt.Errorf("could not get dialog id. dialog_id: %s", dialogID)
 	}
 
-	// get peer info
-	peer, err := h.GetPeer(ctx, ac, e.Source.UserID)
-	if err != nil {
-		return errors.Wrapf(err, "Could not get participant info")
+	// only a one to one chat gets a new conversation.
+	if e.Source.Type != linebot.EventSourceTypeUser {
+		return nil
 	}
 
-	self := commonaddress.Address{
-		Type:       commonaddress.TypeLine,
-		Target:     "",
-		TargetName: "Me",
+	release := h.lock(ctx, budget, lockKey(ac, dialogID))
+	defer release()
+
+	cv, err := h.findConversation(ctx, ac, dialogID)
+	if err != nil {
+		return err
+	}
+	if cv != nil {
+		return nil
 	}
 
-	name, detail := convtitle.Build(conversation.TypeLine, *peer)
-	res, err := h.reqHandler.ConversationV1ConversationCreate(
-		ctx,
-		ac.CustomerID,
-		name,
-		detail,
-		conversation.TypeLine,
-		dialogID,
-		self,
-		*peer,
-	)
-	if err != nil {
-		return errors.Wrapf(err, "Could not create a conversation")
+	if _, err := h.createConversation(ctx, ac, budget, dialogID); err != nil {
+		return err
 	}
-	log.WithField("conversation", res).Debugf("Created a new conversation. conversation_id: %s", res.ID)
 
 	return nil
 }
 
 // hookEventTypeMessage handles line's message type event.
-func (h *lineHandler) hookEventTypeMessage(ctx context.Context, ac *account.Account, e *linebot.Event) (*HookResult, error) {
+// It returns no result for a duplicate, and for a message that is not text: that one is stored, but
+// runs no flow.
+func (h *lineHandler) hookEventTypeMessage(ctx context.Context, ac *account.Account, budget *waitBudget, e *linebot.Event) (*HookResult, error) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":       "hookEventTypeMessage",
 		"account_id": ac.ID,
@@ -166,31 +163,42 @@ func (h *lineHandler) hookEventTypeMessage(ctx context.Context, ac *account.Acco
 		return nil, fmt.Errorf("could not get reference id. dialog_id: %s", dialogID)
 	}
 
-	// get conversation
-	fields := map[conversation.Field]any{
-		conversation.FieldDeleted:  false,
-		conversation.FieldType:     conversation.TypeLine,
-		conversation.FieldDialogID: dialogID,
+	release := h.lock(ctx, budget, lockKey(ac, dialogID))
+	defer release()
+
+	messageID := getMessageID(e.Message)
+	if messageID != "" && h.isDuplicate(ctx, ac, messageID) {
+		log.Debugf("Duplicate message. Skipping. message_id: %s", messageID)
+		return nil, nil
 	}
 
-	cvs, err := h.reqHandler.ConversationV1ConversationList(ctx, "", 1, fields)
+	cv, err := h.findConversation(ctx, ac, dialogID)
 	if err != nil {
-		return nil, errors.Wrapf(err, "Could not get conversations")
-	} else if len(cvs) == 0 {
-		return nil, fmt.Errorf("could not find conversation. dialog_id: %s", dialogID)
+		return nil, err
 	}
-	cv := cvs[0]
+	if cv == nil {
+		// a group or multi person chat gets no new conversation.
+		if e.Source.Type != linebot.EventSourceTypeUser {
+			return nil, fmt.Errorf("could not find conversation. dialog_id: %s", dialogID)
+		}
+		cv, err = h.createConversation(ctx, ac, budget, dialogID)
+		if err != nil {
+			return nil, err
+		}
+	}
 
 	// get datatype and data
 	text := ""
 	medias := []media.Media{}
+	isText := false
 
 	switch m := e.Message.(type) {
 	case *linebot.TextMessage:
 		text = m.Text
+		isText = true
 
 	default:
-		log.Errorf("Unsupported messate type. message_type: %s", e.Message.Type())
+		log.Infof("Unsupported messate type. Storing it without the content. message_type: %s", e.Message.Type())
 	}
 
 	m, err := h.reqHandler.ConversationV1MessageCreate(
@@ -202,7 +210,7 @@ func (h *lineHandler) hookEventTypeMessage(ctx context.Context, ac *account.Acco
 		message.StatusDone,
 		message.ReferenceTypeLine,
 		uuid.Nil,
-		"",
+		messageID,
 		text,
 		medias,
 		// Inbound: source = remote (cv.Peer), destination = us (cv.Self).
@@ -214,10 +222,41 @@ func (h *lineHandler) hookEventTypeMessage(ctx context.Context, ac *account.Acco
 	}
 	log.WithField("message", m).Debugf("Created a new message. message_id: %s", m.ID)
 
+	if !isText {
+		return nil, nil
+	}
+
 	return &HookResult{
-		Conversation: &cv,
+		Conversation: cv,
 		Message:      m,
 	}, nil
+}
+
+// lockKey returns the key of the lock of the account's dialog.
+func lockKey(ac *account.Account, dialogID string) string {
+	return "conversation:line:" + ac.ID.String() + ":" + dialogID
+}
+
+// getMessageID returns the LINE message id of the message.
+func getMessageID(m linebot.Message) string {
+	switch v := m.(type) {
+	case *linebot.TextMessage:
+		return v.ID
+	case *linebot.ImageMessage:
+		return v.ID
+	case *linebot.VideoMessage:
+		return v.ID
+	case *linebot.AudioMessage:
+		return v.ID
+	case *linebot.FileMessage:
+		return v.ID
+	case *linebot.LocationMessage:
+		return v.ID
+	case *linebot.StickerMessage:
+		return v.ID
+	}
+
+	return ""
 }
 
 // getDialogID returns a reference id
@@ -257,7 +296,7 @@ func (h *lineHandler) GetPeer(ctx context.Context, ac *account.Account, userID s
 		return nil, fmt.Errorf("could not get profile. user_id: %s", userID)
 	}
 
-	tmp, err := profile.Do()
+	tmp, err := profile.WithContext(ctx).Do()
 	if err != nil {
 		return nil, errors.Wrapf(err, "Could not get profile info")
 	}
