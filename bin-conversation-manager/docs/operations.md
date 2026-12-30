@@ -40,7 +40,7 @@ Creating or updating a LINE account registers `<base>/v1.0/conversation/accounts
 |---|---|
 | unset or empty | `https://hook.voipbin.net` (the VoIPBin Cloud address) |
 | `https://<host>` or `https://<host>:<port>`, a trailing `/` is allowed | the value without the trailing `/` |
-| anything else (not `https`, no host, a path, a query, a fragment, user information) | none |
+| anything else (not `https`, no host, a path, an empty port, a query, a fragment, user information) | none |
 
 - **Self-hosted installations** must set their own public address. Without it nothing fails, but LINE sends the messages to the Cloud address. The address must be reachable by LINE and must reach `bin-hook-manager`.
 - **Start log:** `Using the LINE webhook base URL. base_url: <base>`, or the error `Invalid HOOK_PUBLIC_BASE_URL. LINE webhook registration fails until it is fixed. err: <reason>`.

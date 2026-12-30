@@ -29,6 +29,8 @@ func parseHookBaseURL(value string) (string, error) {
 		return "", errors.New("user information is not allowed")
 	case u.Hostname() == "":
 		return "", errors.New("the host is empty")
+	case strings.HasSuffix(u.Host, ":"):
+		return "", errors.New("the port is empty")
 	case u.Path != "":
 		return "", errors.New("a path is not allowed")
 	case u.RawQuery != "" || u.ForceQuery:

@@ -106,6 +106,7 @@ func Test_Setup_unusableAddress(t *testing.T) {
 		{"no host", "https://"},
 		{"only a slash", "/"},
 		{"port without host", "https://:443"},
+		{"empty port", "https://zzmarker.example.com:"},
 		{"path", "https://hook.example.com/zzmarker"},
 		{"query", "https://hook.example.com?key=zzmarker"},
 		{"empty query", "https://zzmarker.example.com?"},

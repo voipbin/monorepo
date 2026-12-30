@@ -36,7 +36,7 @@ An unusable value does not stop the service and never falls back to the Cloud ad
 
 The log and the error name the rule that failed and never print the value, because a value with user information can hold a password. The parse error of `net/url` quotes its input, so it is replaced by a fixed text, not wrapped.
 
-The port is not validated beyond what URL parsing does; a wrong port shows up as the error of the LINE call.
+An empty port (`https://<host>:`) is unusable. The port is otherwise not validated beyond what URL parsing does; a wrong port shows up as the error of the LINE call.
 
 ### Interface
 
