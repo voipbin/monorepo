@@ -8074,7 +8074,7 @@ type ConversationManagerMessage struct {
 	// Example: done
 	Status *ConversationManagerMessageStatus `json:"status,omitempty"`
 
-	// Text The message content.
+	// Text The message content. For a sent message that carries a verification code or a sign-in code of the platform, the value is `[redacted]`.
 	//
 	// Example: Hello, how can I help you today?
 	Text *string `json:"text,omitempty"`
@@ -10112,7 +10112,7 @@ type MessageManagerMessage struct {
 	// Targets List of target addresses to which the message is sent.
 	Targets *[]MessageManagerTarget `json:"targets,omitempty"`
 
-	// Text The text delivered in the body of the message.
+	// Text The text delivered in the body of the message. For a sent message that carries a verification code or a sign-in code of the platform, the value is `[redacted]`.
 	//
 	// Example: Your appointment is confirmed for tomorrow at 2 PM.
 	Text *string `json:"text,omitempty"`

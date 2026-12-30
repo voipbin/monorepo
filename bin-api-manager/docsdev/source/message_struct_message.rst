@@ -43,7 +43,7 @@ Message struct
 * ``type`` (enum string): The message type. See :ref:`Type <message-struct-message-type>`.
 * ``source`` (Object): Source address info: the number the message was sent from, which is the default outgoing source number of the account when the request had no source. See :ref:`Address <common-struct-address-address>`.
 * ``targets`` (Array of Object): List of delivery targets with per-destination status. See :ref:`Target <message-struct-message-target>`.
-* ``text`` (String): The message body text content.
+* ``text`` (String): The message body text content. For a sent message that carries a verification code or a sign-in code of the platform, the value is ``[redacted]``.
 * ``medias`` (Array of UUID): The ids of the media files attached to the message, from the ``POST /storage_files`` response. Present only when the message has medias (type ``mms``); omitted for an SMS. For an inbound MMS the list is filled after the message was delivered, see :ref:`Receiving an MMS <message-overview-receiving-mms>`.
 * ``direction`` (enum string): Whether the message is inbound or outbound. See :ref:`Direction <message-struct-message-direction>`.
 * ``tm_create`` (string, ISO 8601): Timestamp when the message was created.

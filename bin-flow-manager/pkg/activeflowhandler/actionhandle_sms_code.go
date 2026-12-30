@@ -178,9 +178,6 @@ type smsCodeIssueInput struct {
 	// stays after the code expired; 0 is the default of the atomic actions.
 	CodeTimeout time.Duration
 	KeepExpired time.Duration
-
-	// Redacted sends the sms so that its text is not stored with the message.
-	Redacted bool
 }
 
 // smsCodeIssueResult is the result of smsCodeIssueRun.
@@ -321,12 +318,9 @@ func (h *activeflowHandler) smsCodeIssueRun(ctx context.Context, log *logrus.Ent
 	}
 	destinations := []commonaddress.Address{{Type: commonaddress.TypeTel, Target: phone}}
 
-	send := h.reqHandler.MessageV1MessageSend
-	if in.Redacted {
-		send = h.reqHandler.MessageV1MessageSendRedacted
-	}
-
-	if _, errSend := send(ctx, uuid.Nil, af.CustomerID, source, destinations, body); errSend != nil {
+	// the text holds the code, so the send is redacted: message-manager does not store it with the message. A send that
+	// fails is never repeated with the ordinary send.
+	if _, errSend := h.reqHandler.MessageV1MessageSendRedacted(ctx, uuid.Nil, af.CustomerID, source, destinations, body); errSend != nil {
 		reason, refund := smsCodeMapSendError(errSend)
 		// the log hook does not see a code that is next to a letter of the customer text, so the text is cut
 		// out of the error before it is logged.
