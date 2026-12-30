@@ -870,6 +870,8 @@ run_llm: Set false (default) -- the caller is being handed off to the queue's ow
 		RunLLM: true,
 		Description: `Lists past interactions (calls, conversation messages) with the contact/peer of the Case this Insight AI was opened for.
 
+If the contact linked to the Case has no registered addresses, the result says the history could not be checked. That is not the same as having no past interactions.
+
 WHEN TO USE:
 - Answering "has this customer contacted us before" / "what's the interaction history".
 - Discovering the conversation_id of a past conversation to pass into get_conversation_content. Conversation rows carry a conversation_id field for exactly that.
