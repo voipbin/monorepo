@@ -11,8 +11,8 @@ removes the record without ever publishing `speaking_stopped`.
 ## Goals
 
 1. The end of a call or confbridge ends its sessions, publishes `speaking_stopped` and ends the billing.
-2. Billed time never goes past the end of the call or confbridge, also for a late `stop` or `DELETE`
-   (one exception for a confbridge whose end event was lost, see Limitations).
+2. Billed time does not go past the end of the call or confbridge, also for a late `stop` or `DELETE`
+   (see Limitations).
 3. A call that ends while a session is being created leaves no `active` session.
 4. Ending a session does not need the instance that created it.
 5. A `stop` during the call bills and answers as today. Overlapping ends charge once. The one difference:
@@ -117,8 +117,8 @@ stored as zero.
 No ordering is required for correct charges; billing-manager first is preferred.
 
 - Old billing-manager, new tts-manager: it bills up to `tm_update`, which is already the end time. An event
-  whose end is older than the start event (the call ended while the session was being activated) is ignored
-  by it and the record stays `progressing`, so nothing is charged.
+  whose end is older than the start event (the call ended while the session was being activated) is treated
+  by it as stale.
 - New billing-manager, old tts-manager: events have no `tm_end`, behaviour is unchanged.
 - New api-manager, old tts-manager: `end` is answered 404, `stop` fails as today.
 - While old and new tts-manager instances run together, a request or create handled by an old one behaves
@@ -131,19 +131,9 @@ ended meanwhile (each up to its end time).
 
 ## Limitations
 
-- If the `confbridge_terminated` event is lost, a later `stop` or `DELETE` reads the end from the
-  confbridge record. Any write to that record after the termination (for example a later delete of the
-  confbridge) can make this time later than the real end.
-- call-manager reads calls and confbridges through a cache. A read that started before the end and writes
-  the cache after it can hide the end from a create for a short time, which then leaves the session
-  `active`. The same short window applies to the end time read by a late `stop` or `DELETE`, which then
-  bills up to the request.
-- A process that stops, or a publish that fails, between the state change and the event leaves the billing
-  `progressing`, as a stop does today.
-- An event that still fails after its retries, or a lost `call_hangup`, leaves the session `active`; a
-  later `stop` or `DELETE` ends it at the end time of the resource.
-- A stop of a session that is still `initiating` publishes `speaking_stopped` as today; billing has no
-  record for it and drops the event after its retries.
+Ending a session with its resource depends on the end event and on reading the resource, so it is best
+effort, as ending a session by `stop` is today. A session that was left not stopped is ended by a later
+`stop` or `DELETE`, which use the end time of the resource.
 
 ## Verification
 

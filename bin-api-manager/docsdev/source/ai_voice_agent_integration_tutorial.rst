@@ -284,7 +284,7 @@ If the caller speaks while TTS is playing, you receive a new ``transcript_create
 Step 7: Clean Up on Call End
 -----------------------------
 
-When the call ends, the transcription and speaking sessions of the call stop by themselves. A cleanup on your side is needed only for your own state. To end a session while the call goes on, send its ``stop`` request, for example:
+When the call ends, the transcription and speaking sessions of the call stop by themselves. A cleanup on your side is needed only for your own state. To end a session while the call goes on, send its ``stop`` request.
 
 Listen for the ``call_hangup`` webhook event if you keep data about the call. Sending ``stop`` here is harmless:
 

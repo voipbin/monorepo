@@ -30,8 +30,8 @@ func (h *streamingHandler) Release(ctx context.Context, id uuid.UUID) error {
 		log.Infof("Could not stop the external media (it may have already ended). err: %v", errStop)
 	}
 
-	// removed before the close: the close ends the vendor goroutines, which write the vendor fields
-	// that the removal reads
+	// removed before the close, so that our own close does not start the vendor goroutines' writes of
+	// the vendor fields while the removal reads them
 	h.Delete(ctx, id)
 
 	return conn.Close()
