@@ -7,8 +7,8 @@ This service is registered as class **A+sub**, but the `sub` is a naming heurist
 There is no native daemon in this service's deployment. The section below explains
 why the name suggests otherwise.
 
-Despite the name, this service does not start, stop, configure, or communicate
-with the Kamailio SIP daemon. It never did at runtime; it used to be deployed
+Despite the name, this service does not start, stop or configure the Kamailio
+SIP daemon. Its only contact with it is the probe API described below. It used to be deployed
 onto the same hosts, and that co-location is now gone.
 
 Since VOIP-1746 the SIP OPTIONS health check and the diagnostic probes are sent

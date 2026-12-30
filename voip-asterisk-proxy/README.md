@@ -1,6 +1,6 @@
 # asterisk-proxy
 
-Bidirectional proxy between Asterisk PBX (ARI/AMI) and RabbitMQ. Connects to Asterisk's REST Interface (ARI) via WebSocket and Asterisk Manager Interface (AMI) via TCP, forwarding events to RabbitMQ and handling RPC requests to control Asterisk.
+Bidirectional proxy between Asterisk PBX (ARI/AMI) and RabbitMQ. Connects to Asterisk's REST Interface (ARI) via WebSocket and Asterisk Manager Interface (AMI) via TCP, forwarding ARI events to RabbitMQ and handling RPC requests to control Asterisk.
 
 # Configuration
 
@@ -16,7 +16,7 @@ All flags can also be set via environment variables.
 | `--ami_port` | `AMI_PORT` | `5038` | AMI server port |
 | `--ami_username` | `AMI_USERNAME` | `asterisk` | AMI username |
 | `--ami_password` | `AMI_PASSWORD` | `asterisk` | AMI password |
-| `--ami_event_filter` | `AMI_EVENT_FILTER` | `` | AMI event filter |
+| `--ami_event_filter` | `AMI_EVENT_FILTER` | `` | Not used. The proxy does not publish AMI events |
 | `--interface_name` | `INTERFACE_NAME` | `eth0` | Network interface for identity (MAC address) |
 | `--rabbitmq_address` | `RABBITMQ_ADDRESS` | `amqp://guest:guest@localhost:5672` | RabbitMQ server address |
 | `--rabbitmq_queue_listen` | `RABBITMQ_QUEUE_LISTEN` | `asterisk.call.request` | RabbitMQ listen queue name |
@@ -29,7 +29,7 @@ All flags can also be set via environment variables.
 | `--recording_asterisk_directory` | `RECORDING_ASTERISK_DIRECTORY` | `/var/spool/asterisk/recording` | Local Asterisk recording directory (shared with the Asterisk container) |
 | `--recording_bucket_directory` | `RECORDING_BUCKET_DIRECTORY` | `/mnt/media/recording` | GCS object-name prefix, used verbatim as `<prefix>/<filename>` (not a filesystem mount). The default yields object names starting with `/`; VoIPBin deployments set `recording`, the prefix call-manager uses when it registers the file with storage-manager |
 | `--google_application_credentials_json` | `GOOGLE_APPLICATION_CREDENTIALS_JSON` | `` | GCP service-account key JSON content (not a file path) for GCS uploads. Empty means Application Default Credentials |
-| `--kubernetes_disabled` | `KUBERNETES_DISABLED` | `false` | Disable Kubernetes integration |
+| `--kubernetes_disabled` | `KUBERNETES_DISABLED` | `false` | Disable Kubernetes integration. Must be `true` outside Kubernetes, otherwise the proxy exits at startup |
 
 # Run
 
@@ -47,13 +47,15 @@ All flags can also be set via environment variables.
   --rabbitmq_address amqp://guest:guest@localhost:5672 \
   --rabbitmq_queue_listen asterisk.call.request \
   --redis_address localhost:6379 \
-  --redis_database 1
+  --redis_database 1 \
+  --kubernetes_disabled=true
 ```
 
 Or use environment variables:
 ```bash
 export ARI_ADDRESS=localhost:8088
 export RABBITMQ_ADDRESS=amqp://guest:guest@localhost:5672
+export KUBERNETES_DISABLED=true
 ./asterisk-proxy
 ```
 
@@ -95,28 +97,25 @@ upload returns an error.
 
 Event message
 ```
-	Type     string `json:"type"`
-	DataType string `json:"data_type"`
-	Data     string `json:"data"`
+	Type      string          `json:"type"`
+	Publisher string          `json:"publisher"`
+	DataType  string          `json:"data_type"`
+	Data      json.RawMessage `json:"data,omitempty"`
 ```
 
 ARI event
 ```json
 {
   "type": "ari_event",
+  "publisher": "asterisk-proxy",
   "data_type": "application/json",
-  "data": "{...}"
+  "data": {...}
 }
 ```
 
 AMI event
-```json
-{
-  "type": "ami_event",
-  "data_type": "application/json",
-  "data": "{...}"
-}
-```
+
+Not published. The proxy uses the AMI connection only to send actions.
 
 RPC requests
 
@@ -125,8 +124,8 @@ ARI request
 {
   "uri": "/ari/channels?api_key=asterisk:asterisk&endpoint=pjsip/test@sippuas&app=test",
   "method": "POST",
-  "data": "data",
-  "data_type": "text/plain"
+  "data": {"variables": {"KEY": "value"}},
+  "data_type": "application/json"
 }
 ```
 
@@ -135,8 +134,8 @@ AMI request
 {
   "uri": "/ami/action",
   "method": "POST",
-  "data": "{\"Action\": \"Ping\"}",
-  "data_type": "text/plain"
+  "data": {"Action": "Ping"},
+  "data_type": "application/json"
 }
 ```
 
@@ -145,7 +144,7 @@ RPC response
 {
   "status_code": 200,
   "data_type": "application/json",
-  "data": "{...}"
+  "data": {...}
 }
 ```
 

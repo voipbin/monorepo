@@ -1,10 +1,10 @@
 # voip-asterisk-proxy — Architecture
 
-Service class: **A+sub** (Go RPC manager + embedded Asterisk PBX daemon).
+Service class: **A+sub** (Go RPC manager + co-located Asterisk PBX daemon).
 
 ## Component Overview
 
-`voip-asterisk-proxy` is a bidirectional proxy that bridges the Asterisk PBX subsystem (via ARI WebSocket and AMI TCP) with the VoIPbin RabbitMQ message bus. It runs co-located with an Asterisk daemon (same pod/host) and acts as its sole interface to the rest of the platform.
+`voip-asterisk-proxy` is a bidirectional proxy that bridges the Asterisk PBX subsystem (via ARI WebSocket and AMI TCP) with the VoIPbin RabbitMQ message bus. It runs next to an Asterisk daemon, sharing its network namespace, and acts as its control interface to the rest of the platform.
 
 ```
                     ┌──────────────────────────────────────┐
@@ -21,8 +21,8 @@ Service class: **A+sub** (Go RPC manager + embedded Asterisk PBX daemon).
                     │    /proxy/recording_file_move → GCS   │
                     │                                       │
   RabbitMQ ◄────────│  EventHandler                         │◄── Asterisk ARI  (WebSocket)
-  (events)          │  • ARI WebSocket reader               │◄── Asterisk AMI  (TCP events)
-                    │  • AMI event reader                   │
+  (events)          │  • ARI WebSocket reader               │
+                    │                                       │
                     │                                       │
                     │  ServiceHandler (GCS recordings)      │
                     │  Annotation updater (Kubernetes)      │
@@ -38,10 +38,10 @@ Service class: **A+sub** (Go RPC manager + embedded Asterisk PBX daemon).
 
 | Layer | Package / file | Responsibility |
 |-------|---------------|----------------|
-| Entry point | `cmd/asterisk-proxy/main.go` | Wire all handlers, connect to RabbitMQ + AMI, identify instance via MAC address, start goroutines |
+| Entry point | `cmd/asterisk-proxy/main.go` | Wire all handlers, connect to RabbitMQ + AMI, identify instance via MAC address, update Redis key `asterisk.<id>.address-internal` every 5 min, start goroutines |
 | Configuration | `cmd/asterisk-proxy/init.go` | Bind all Viper flags + env vars; initialize Prometheus |
-| Kubernetes annotation | `cmd/asterisk-proxy/annotation.go` | Patch pod annotation `asterisk-id` with MAC; update Redis key `asterisk.<id>.address-internal` every 5 min |
-| Event handler | `pkg/eventhandler/` | Maintain ARI WebSocket + AMI connections; forward events to RabbitMQ; auto-reconnect |
+| Kubernetes annotation | `cmd/asterisk-proxy/annotation.go` | Patch pod annotation `asterisk-id` with MAC once at startup; skipped with `--kubernetes_disabled=true` |
+| Event handler | `pkg/eventhandler/` | Maintain the ARI WebSocket connection; forward ARI events to RabbitMQ; auto-reconnect |
 | Listen handler | `pkg/listenhandler/` | Consume RabbitMQ request queues; route to ARI/AMI/proxy; return RPC replies |
 | Service handler | `pkg/servicehandler/` | Upload Asterisk recording files to Google Cloud Storage (GCS) |
 
@@ -55,16 +55,16 @@ The listen handler matches incoming RabbitMQ RPC requests by URI pattern:
 | `^/ami/` | AMI action sender | Serialize the request body as an AMI action and send over the TCP AMI socket |
 | `^/proxy/recording_file_move$` | `serviceHandler.RecordingFileMove` | Read recording from Asterisk directory, upload to GCS bucket |
 
-Unmatched URIs return HTTP 400. The pattern match runs in `processRequest()` in `pkg/listenhandler/main.go`.
+Unmatched URIs return status 404. The pattern match runs in `processRequest()` in `pkg/listenhandler/main.go`.
 
 ### Queue naming convention
 
 | Queue type | Name format | Purpose |
 |------------|------------|---------|
 | Permanent | `asterisk.<type>.request` (e.g., `asterisk.call.request`) | Shared across all proxy instances of this Asterisk type |
-| Volatile | `asterisk.<mac-address>.request` | Instance-specific; routes requests to one specific Asterisk pod |
+| Volatile | `asterisk.<mac-address>.request` | Instance-specific; routes requests to one specific Asterisk instance |
 
-Both queues are consumed concurrently. The volatile queue enables targeted control (e.g., hang up a specific call on a specific pod).
+Both queues are consumed concurrently. The volatile queue enables targeted control (e.g., hang up a specific call on a specific instance).
 
 ### Startup behavior (fail-fast)
 

@@ -1,10 +1,10 @@
 # voip-rtpengine-proxy — Architecture
 
-Service class: **A+sub** (Go RPC manager + embedded RTPEngine media proxy daemon).
+Service class: **A+sub** (Go RPC manager + co-located RTPEngine media proxy daemon).
 
 ## Component Overview
 
-`voip-rtpengine-proxy` bridges the VoIPbin RabbitMQ message bus with an RTPEngine media proxy running on the same host. It forwards NG protocol commands to RTPEngine over UDP/bencode, manages tcpdump capture processes for call recording, and uploads captured pcap files to Google Cloud Storage.
+`voip-rtpengine-proxy` bridges the VoIPbin RabbitMQ message bus with an RTPEngine media proxy running on the same host. It forwards NG protocol commands to RTPEngine over UDP/bencode, manages tcpdump capture processes for RTP debugging, and uploads captured pcap files to Google Cloud Storage.
 
 ```
                     ┌──────────────────────────────────────────┐
@@ -26,7 +26,7 @@ Service class: **A+sub** (Go RPC manager + embedded RTPEngine media proxy daemon
                     │    NGClient (bencode/UDP)                │
                     │    ProcessManager (tcpdump)              │
                     │    GCSUploader (pcap → GCS)              │
-                    │    PcapWatcher (dir → GCS on file close) │
+                    │    PcapWatcher (dir → GCS on metadata)   │
                     └──────────────────────────────────────────┘
                               │
                               ▼
@@ -44,7 +44,7 @@ Service class: **A+sub** (Go RPC manager + embedded RTPEngine media proxy daemon
 | NG client | `pkg/ngclient/` | Dial RTPEngine NG UDP port; encode/decode bencode; match cookie-based request/response |
 | Process manager | `pkg/processmanager/` | Start/stop tcpdump processes by UUID; enforce safety timeout; upload pcap to GCS on kill |
 | GCS uploader | `pkg/gcsuploader/` | Upload local files to a GCS bucket; used by process manager and pcap watcher |
-| Pcap watcher | `pkg/pcapwatcher/` | Watch RTPEngine recording directory; upload completed pcap files to GCS |
+| Pcap watcher | `pkg/pcapwatcher/` | Watch the `metadata/` folder of the RTPEngine recording directory; upload the pcap file named in each new metadata file to GCS |
 | Command model | `models/command/` | Define `Command` struct and `Type` constants (`ng`, `exec`, `kill`) |
 
 ## Request Routing
@@ -63,13 +63,13 @@ Unmatched URIs or unknown `type` values return status 404 or 400 respectively.
 |-------------|----------------|--------|
 | `ng` | `command` (string) | Forward raw bencode map to RTPEngine NG UDP endpoint; return RTPEngine response |
 | `exec` | `id` (UUID), `command`, optional `parameters` | Start a tcpdump process; write pcap to `/tmp/<id>.pcap` |
-| `kill` | `id` (UUID) | SIGTERM the tcpdump process; wait up to 5s; SIGKILL if needed; upload pcap to GCS |
+| `kill` | `id` (UUID) | SIGTERM the tcpdump process; wait up to 5s; SIGKILL if needed; upload pcap to GCS. Without `GCP_BUCKET_NAME_MEDIA` the pcap is deleted, not uploaded |
 
 ### Queue naming convention
 
 | Queue type | Name format | Purpose |
 |------------|------------|---------|
 | Permanent | `rtpengine.proxy.request` | Shared; any proxy instance handles the request |
-| Volatile | `rtpengine.<ip-address>.request` | Instance-specific; routes to one specific RTPEngine pod |
+| Volatile | `rtpengine.<ip-address>.request` | Instance-specific; routes to one specific RTPEngine host |
 
 Instance identity is the IPv4 address of `--interface_name` (default `eth0`), registered in Redis at startup and refreshed every 5 minutes.

@@ -1,6 +1,6 @@
 # voip-rtpengine-proxy
 
-Service class: **A+sub** — Go RPC proxy co-located with an RTPEngine media proxy daemon. Bridges RTPEngine NG protocol commands with the VoIPbin RabbitMQ message bus, and manages tcpdump-based call recording.
+Service class: **A+sub** — Go RPC proxy co-located with an RTPEngine media proxy daemon. Bridges RTPEngine NG protocol commands with the VoIPbin RabbitMQ message bus, and manages tcpdump packet captures for RTP debugging.
 
 > Cross-cutting rules (verification workflow, branch/commit format, worktree usage, Alembic, RST sync) live in the root [CLAUDE.md](../CLAUDE.md).
 
@@ -36,7 +36,7 @@ go mod tidy && go mod vendor && go generate ./... && go test ./... && golangci-l
 - NG client: `pkg/ngclient/` — UDP/bencode, cookie-based request correlation, configurable timeout
 - Process manager: `pkg/processmanager/` — manages tcpdump processes, enforces UUID IDs and command allowlist, 20-process cap, 20-min safety timeout
 - GCS uploader: `pkg/gcsuploader/` — uploads pcap files; used by process manager on kill and by pcap watcher
-- Pcap watcher: `pkg/pcapwatcher/` — watches `RTPENGINE_RECORDING_DIR` and uploads closed files to GCS; disabled if env vars unset
+- Pcap watcher: `pkg/pcapwatcher/` — watches the `metadata/` folder of `RTPENGINE_RECORDING_DIR` and uploads the pcap named in each new metadata file to GCS; disabled if env vars unset
 - Mocks: `go:generate` in `pkg/ngclient/main.go`, `pkg/processmanager/main.go`, `pkg/gcsuploader/main.go`
 - Logging: `sirupsen/logrus` + `joonix` formatter, debug level by default
 

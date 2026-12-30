@@ -1,6 +1,6 @@
 # voip-rtpengine-proxy — Subsystems
 
-This service is class **A+sub**: the Go proxy runs co-located with an RTPEngine media proxy daemon in the same container or pod.
+This service is class **A+sub**: the Go proxy runs on the same host as an RTPEngine media proxy daemon, in a separate container.
 
 ## Native Daemon Overview
 
@@ -12,7 +12,7 @@ The Go proxy communicates with RTPEngine exclusively via the **NG control protoc
 
 | Responsibility | Component |
 |---------------|-----------|
-| SIP signaling | Kamailio (separate pod/service) |
+| SIP signaling | Kamailio (separate container) |
 | RTP media proxying, SRTP, codec transcoding | RTPEngine daemon |
 | NG protocol bridge to RabbitMQ | Go proxy (this service) |
 | tcpdump capture management | Go proxy process manager |
@@ -34,7 +34,7 @@ The Go proxy's `ngclient` package wraps the UDP socket with a cookie-based reque
 
 ### RTPEngine recording directory
 
-When `RTPENGINE_RECORDING_DIR` is set, RTPEngine writes pcap files to that directory. The Go proxy's `pcapwatcher` package monitors this directory using file system polling and uploads closed pcap files to GCS automatically.
+When `RTPENGINE_RECORDING_DIR` is set, RTPEngine writes a pcap file there for each call that gets a `start recording` command. The Go proxy's `pcapwatcher` package watches the `metadata/` folder in it with file system notifications, rescans it every 5 minutes, and uploads the pcap file named in each metadata file to GCS.
 
 ## Configuration
 
@@ -73,10 +73,10 @@ SRTP and DTLS-SRTP are configured on the RTPEngine daemon directly. The Go proxy
 
 The Dockerfile (`voip-rtpengine-proxy/Dockerfile`) builds only the Go binary. RTPEngine is expected to be present in the runtime environment:
 
-1. **Sidecar pattern**: RTPEngine runs as a separate container in the same Kubernetes pod, sharing the network namespace. Both containers see `127.0.0.1:22222` for the NG port.
+1. **Sidecar pattern**: RTPEngine runs as a separate container on the same host, and both containers use `network_mode: host`. Both containers see `127.0.0.1:22222` for the NG port.
 2. **Single container**: RTPEngine and the proxy binary are installed together in one image.
 
-In either case, the pod must share a network namespace so that `127.0.0.1:22222` routes to RTPEngine.
+In either case, both processes must share a network namespace so that `127.0.0.1:22222` routes to RTPEngine. If RTPEngine listens on another address, set `RTPENGINE_NG_ADDRESS` to it.
 
 ### Instance identity and Redis registration
 
@@ -86,19 +86,19 @@ On startup, the proxy:
 2. Writes `rtpengine.<ip>.address-internal = <ip>` to Redis (db 1) with a 24-hour TTL.
 3. Refreshes this key every 5 minutes in a background goroutine.
 
-Upstream services use this Redis key to construct the volatile queue name `rtpengine.<ip>.request` for targeted routing to a specific pod.
+No upstream service reads this key. `bin-call-manager` takes the RTPEngine address from the SIP data of the call and builds the volatile queue name `rtpengine.<ip>.request` from it.
 
 ### Startup order
 
-RTPEngine must be running before the proxy begins accepting NG commands. If RTPEngine is not up when the first NG command arrives, the proxy will return a 500 timeout error. Unlike the Asterisk proxy, there is no auto-reconnect for the NG UDP client — each `Send` call dials fresh.
+RTPEngine must be running before the proxy begins accepting NG commands. If RTPEngine is not up when an NG command arrives, the proxy returns a 500 error. Unlike the Asterisk proxy, there is no auto-reconnect for the NG UDP client: the socket is opened once at startup, and its read loop ends on the first socket error (for example a refused port). After that, NG commands time out until the proxy is restarted.
 
 The proxy itself does not depend on Kamailio; NG commands can arrive from any upstream service.
 
 ### Pcap file handling
 
-- Active captures write to `/tmp/<uuid>.pcap` on the pod's local filesystem.
+- Active captures write to `/tmp/<uuid>.pcap` on the container's local filesystem.
 - On `kill`, the file is uploaded to `gs://<GCP_BUCKET_NAME_MEDIA>/rtp-recordings/<uuid>-<unix-ts>.pcap`.
-- If upload fails after one retry, the file remains at `/tmp/<uuid>.pcap` for manual recovery.
+- If upload fails after one retry, the file remains at `/tmp/<uuid>.pcap` for manual recovery until the proxy restarts. If `GCP_BUCKET_NAME_MEDIA` is unset, `kill` deletes the file.
 - On startup, `CleanOrphans()` removes any leftover `/tmp/<uuid>.pcap` files from a previous run.
 - A safety timeout of 20 minutes auto-kills captures that were never explicitly killed.
 
@@ -107,16 +107,15 @@ The proxy itself does not depend on Kamailio; NG commands can arrive from any up
 If using the pcap watcher with RTPEngine's recording directory, the directory must be shared between containers:
 
 ```yaml
+services:
+  rtpengine:
+    network_mode: host
+    volumes:
+      - rtpengine-recordings:/var/lib/rtpengine-recordings
+  rtpengine-proxy:
+    network_mode: host
+    volumes:
+      - rtpengine-recordings:/var/lib/rtpengine-recordings
 volumes:
-  - name: rtpengine-recordings
-    emptyDir: {}
-containers:
-  - name: rtpengine
-    volumeMounts:
-      - name: rtpengine-recordings
-        mountPath: /var/lib/rtpengine-recordings
-  - name: rtpengine-proxy
-    volumeMounts:
-      - name: rtpengine-recordings
-        mountPath: /var/lib/rtpengine-recordings
+  rtpengine-recordings:
 ```

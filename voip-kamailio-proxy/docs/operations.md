@@ -4,12 +4,12 @@
 
 ### RabbitMQ connection refused
 
-**Symptom:** Container keeps running, but logs repeat `Could not connect to rabbitmq. Will retry again after 1 sec` and no queue consumer is ever registered. The RabbitMQ handler retries the connection forever at 1s intervals (`bin-common-handler/pkg/rabbitmqhandler/main.go:250`); the service never exits over this.
+**Symptom:** Container keeps running, but logs repeat `Could not connect to rabbitmq. Will retry again after 1 sec` and no queue consumer is ever registered. The RabbitMQ handler retries the connection forever at 1s intervals (`connect()` in `bin-common-handler/pkg/rabbitmqhandler/main.go`); the service never exits over this.
 
 **Cause:** RabbitMQ is not reachable at `RABBITMQ_ADDRESS`.
 
 **Resolution:**
-1. Verify the address: `echo $RABBITMQ_ADDRESS`
+1. Verify `RABBITMQ_ADDRESS` in the container environment with `docker inspect <container>` (the output contains credentials).
 2. Confirm RabbitMQ is running and the AMQP port (5672) is reachable from the container.
 3. Check for credential mismatch (default: `amqp://guest:guest@localhost:5672`).
 
@@ -20,7 +20,7 @@
 **Cause:** The interface named by `--interface_name` does not exist or has no hardware address.
 
 **Resolution:**
-1. Check available interfaces: `ip link show`
+1. Check the interfaces a container gets on the same network: `docker run --rm --network production nicolaka/netshoot ip link show`
 2. Confirm the container's primary interface is `eth0` (or set `INTERFACE_NAME` appropriately).
 3. In test environments, virtual interfaces (e.g., `lo`) have no MAC address — use a real interface.
 
@@ -62,10 +62,10 @@ Repeated `/v1/providers/options-diagnose` answers with `detail` give the reason.
 
 **Symptom:** Requests pile up in RabbitMQ; no responses returned.
 
-**Cause:** `listenRun` goroutine exited silently after a queue declare error.
+**Cause:** `listenRun` goroutine exited after a queue declare error. The error is logged once and the container stays up.
 
 **Resolution:**
-1. Check logs for `Could not declare permanent queue` or `Could not declare volatile queue`.
+1. Check logs for `could not declare permanent queue` or `could not declare volatile queue`.
 2. Verify RabbitMQ permissions allow queue declare on the vhost.
 
 ## Debugging Guide
@@ -82,12 +82,12 @@ The service logs at DEBUG level by default (joonix/fluentd JSON format).
 ### Check which queues are active
 
 ```bash
-docker exec infra-rabbitmq rabbitmqctl list_queues name messages consumers \
+docker exec <rabbitmq-container> rabbitmqctl list_queues name messages consumers \
   | grep kamailio
 ```
 
-`rabbitmqctl` is not installed on the host; the broker runs in the
-`infra-rabbitmq` container.
+`rabbitmqctl` is not installed on the host; run it in the broker
+container. Its name depends on the installation.
 
 Look for:
 - `voip.kamailio.request` — permanent queue
@@ -134,7 +134,7 @@ Configuration is loaded via Viper. Both env vars and flags are supported; env va
 
 ## Prometheus Metrics
 
-The service exposes the default Go runtime metrics via `promhttp.Handler()` at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT`.
+The service exposes the default Go runtime metrics and the `rabbitmqhandler_*` metrics of `bin-common-handler` via `promhttp.Handler()` at `PROMETHEUS_LISTEN_ADDRESS/PROMETHEUS_ENDPOINT`.
 
 No service-specific counters or histograms are defined. Available built-in metrics include:
 
