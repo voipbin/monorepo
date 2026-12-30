@@ -85,7 +85,8 @@ func (h *billingHandler) EventTTSSpeakingStopped(ctx context.Context, s *tmspeak
 
 	// A stop requested while the session was initiating can be overwritten by the create request,
 	// which then starts the session. Such a stop is older than the start event of the record.
-	if b.Status != billing.StatusEnd && b.TMUpdate != nil && s.TMUpdate.Before(*b.TMUpdate) {
+	// With TMEnd the use has ended for good (TMUpdate holds that time), so it can be older.
+	if s.TMEnd == nil && b.Status != billing.StatusEnd && b.TMUpdate != nil && s.TMUpdate.Before(*b.TMUpdate) {
 		log.Infof("The session was started after this stop. Ignoring. billing_id: %s", b.ID)
 		return nil
 	}

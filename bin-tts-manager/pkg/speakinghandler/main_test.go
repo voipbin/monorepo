@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"monorepo/bin-common-handler/pkg/notifyhandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-tts-manager/pkg/dbhandler"
 	"monorepo/bin-tts-manager/pkg/streaminghandler"
 
@@ -18,7 +19,9 @@ func Test_NewSpeakingHandler(t *testing.T) {
 	mockStreaming := streaminghandler.NewMockStreamingHandler(mc)
 	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
 
-	h := NewSpeakingHandler(mockDB, mockStreaming, mockNotify, "test-pod")
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+
+	h := NewSpeakingHandler(mockDB, mockReq, mockStreaming, mockNotify, "test-pod")
 	if h == nil {
 		t.Fatal("expected handler, got nil")
 	}
@@ -30,6 +33,9 @@ func Test_NewSpeakingHandler(t *testing.T) {
 
 	if sh.db == nil {
 		t.Error("db should not be nil")
+	}
+	if sh.requestHandler == nil {
+		t.Error("requestHandler should not be nil")
 	}
 	if sh.streamingHandler == nil {
 		t.Error("streamingHandler should not be nil")

@@ -892,7 +892,7 @@ at least one participant must have joined, because the session is attached to th
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>$ curl --location --request DELETE &#39;https://api.voipbin.net/v1.0/speakings/a1b2c3d4-e5f6-7890-abcd-ef1234567890?token=&lt;YOUR_AUTH_TOKEN&gt;&#39;
 </pre></div>
 </div>
-<p>Deleting a session that is still <code class="docutils literal notranslate"><span class="pre">active</span></code> stops it first. A call hangup does not change the session status, so stop or delete the session yourself after the call has ended. The session time is counted until the stop.</p>
+<p>A session stops by itself when its call or conference bridge ends. Stop it with <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/stop</span></code> to end it earlier. Deleting a session that is still <code class="docutils literal notranslate"><span class="pre">active</span></code> stops it first. The session time is counted until the session is stopped. When the call or conference bridge ended before that, the time is normally counted only up to its end.</p>
 </section>
 <section id="troubleshooting">
 <h3>Troubleshooting<a class="headerlink" href="#troubleshooting" title="Link to this heading">¶</a></h3>

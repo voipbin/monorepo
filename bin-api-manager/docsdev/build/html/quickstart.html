@@ -1584,7 +1584,7 @@
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">initiating</span></code>: The speaking stream is being set up and connecting to the TTS provider.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">active</span></code>: The TTS provider is connected. You can now call <code class="docutils literal notranslate"><span class="pre">POST</span> <span class="pre">/speakings/{id}/say</span></code> to speak.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">stopped</span></code>: The speaking stream has been stopped. It cannot be used again.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">stopped</span></code>: The speaking stream has been stopped, by a <code class="docutils literal notranslate"><span class="pre">stop</span></code> request or because the call ended. It cannot be used again.</p></li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">Note</p>

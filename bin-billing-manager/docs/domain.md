@@ -79,7 +79,7 @@ Events of one call, recording or speaking session are processed by several worke
 - A resource has ended when its body says so: `tm_hangup` (call), `tm_end` (recording), `speaking_stopped` or a `speaking_started` with status `stopped` (speaking). Such an event creates the record if it does not exist yet, then ends it.
 - A resource that never started (no `tm_progressing`, no `tm_start`) gets no record.
 - `speaking_stopped` never creates a record. Without one it fails and is retried until `speaking_started` has been processed. A session that did not start is not billed.
-- A `speaking_stopped` older than the `tm_update` of the `speaking_started` that created the record is ignored: the session was started after that stop request.
+- A `speaking_stopped` older than the `tm_update` of the `speaking_started` that created the record is ignored: the session was started after that stop request. Not when the event has `tm_end`: the call or confbridge ended (or the session was deleted) at that time, so the billing ends there, with no usage when it is before the billing start.
 - One record per `(reference_type, reference_id)`. The loser of a concurrent create continues with the winner's record.
 - The charge and the status change run in one transaction that locks the account row, then the billing row. A free call is ended by a single update conditioned on the record not being ended. Neither does anything for an ended record, and no event is published for it.
 - A database error while looking a record up fails the event, so it is retried.

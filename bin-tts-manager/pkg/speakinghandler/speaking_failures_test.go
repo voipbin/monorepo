@@ -5,10 +5,13 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
+	cmcall "monorepo/bin-call-manager/models/call"
 	cerrors "monorepo/bin-common-handler/models/errors"
 	commonidentity "monorepo/bin-common-handler/models/identity"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
+	"monorepo/bin-common-handler/pkg/requesthandler"
 	"monorepo/bin-tts-manager/models/speaking"
 	"monorepo/bin-tts-manager/models/streaming"
 	"monorepo/bin-tts-manager/pkg/dbhandler"
@@ -24,6 +27,7 @@ type testMocks struct {
 	db        *dbhandler.MockDBHandler
 	streaming *streaminghandler.MockStreamingHandler
 	notify    *notifyhandler.MockNotifyHandler
+	req       *requesthandler.MockRequestHandler
 	handler   *speakingHandler
 }
 
@@ -34,7 +38,10 @@ func newTestMocks(mc *gomock.Controller) *testMocks {
 		notify:    notifyhandler.NewMockNotifyHandler(mc),
 	}
 	passthroughResolve(m.streaming)
+	m.req = requesthandler.NewMockRequestHandler(mc)
+	m.req.EXPECT().CallV1CallGet(gomock.Any(), gomock.Any()).Return(&cmcall.Call{}, nil).AnyTimes()
 	m.handler = &speakingHandler{
+		requestHandler:   m.req,
 		db:               m.db,
 		streamingHandler: m.streaming,
 		notifyHandler:    m.notify,
@@ -126,9 +133,9 @@ func Test_Create_concurrentRecheck(t *testing.T) {
 
 			stored := &speaking.Speaking{Status: speaking.StatusActive}
 			m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", string(streaming.VendorNameElevenlabs), "", streaming.DirectionIncoming).Return(&streaming.Streaming{}, nil)
-			m.db.EXPECT().SpeakingUpdate(gomock.Any(), gomock.Any(), map[speaking.Field]any{speaking.FieldStatus: speaking.StatusActive}).Return(nil)
+			m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), gomock.Any(), []speaking.Status{speaking.StatusInitiating}, speaking.StatusActive).Return(true, nil)
 			m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
-			m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, stored)
+			m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, gomock.Eq(stored))
 
 			res, err := m.handler.Create(ctx, customerID, streaming.ReferenceTypeCall, referenceID, "en-US", "", "", streaming.DirectionIncoming)
 			if err != nil || res != stored {
@@ -139,23 +146,30 @@ func Test_Create_concurrentRecheck(t *testing.T) {
 }
 
 func Test_Create_afterStart(t *testing.T) {
+	ended := time.Now().UTC().Add(-time.Minute)
+
 	tests := []struct {
 		name string
 
+		call      *cmcall.Call
+		callErr   error
+		activated bool
 		updateErr error
 		getErr    error
 
+		expectAbandon bool
+		expectStatus  speaking.Status
+		expectErr     bool
 		expectPublish bool
 	}{
-		{
-			name:          "status update failure is tolerated",
-			updateErr:     errTestDB,
-			expectPublish: true,
-		},
-		{
-			name:   "final lookup failure returns the created record without an event",
-			getErr: errTestDB,
-		},
+		{name: "active", call: &cmcall.Call{}, activated: true, expectStatus: speaking.StatusActive, expectPublish: true},
+		{name: "final lookup failure returns the created record without an event", call: &cmcall.Call{}, activated: true, getErr: errTestDB, expectStatus: speaking.StatusInitiating},
+		{name: "unreadable call stops the session", callErr: errTestDB, expectAbandon: true, expectErr: true},
+		{name: "unknown call stops the session", callErr: requesthandler.ErrNotFound, expectAbandon: true, expectStatus: speaking.StatusStopped},
+		{name: "ended call stops the session", call: &cmcall.Call{TMHangup: &ended}, expectAbandon: true, expectStatus: speaking.StatusStopped},
+		{name: "status update failure stops the session", call: &cmcall.Call{}, updateErr: errTestDB, expectAbandon: true, expectErr: true},
+		{name: "ended by someone else meanwhile", call: &cmcall.Call{}, expectAbandon: true, expectStatus: speaking.StatusStopped},
+		{name: "ended and unreadable record", call: &cmcall.Call{TMHangup: &ended}, getErr: errTestDB, expectAbandon: true, expectStatus: speaking.StatusStopped},
 	}
 
 	for _, tt := range tests {
@@ -163,34 +177,77 @@ func Test_Create_afterStart(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 			m := newTestMocks(mc)
+			m.req = requesthandler.NewMockRequestHandler(mc)
+			m.handler.requestHandler = m.req
 
 			customerID := uuid.Must(uuid.NewV4())
 			referenceID := uuid.Must(uuid.NewV4())
-			stored := &speaking.Speaking{Status: speaking.StatusActive}
 			m.db.EXPECT().SpeakingGets(gomock.Any(), "", uint64(100), gomock.Any()).Return([]*speaking.Speaking{}, nil).Times(2)
 			m.db.EXPECT().SpeakingCreate(gomock.Any(), gomock.Any()).Return(nil)
 			m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", string(streaming.VendorNameElevenlabs), "voice", streaming.DirectionIncoming).Return(&streaming.Streaming{}, nil)
-			m.db.EXPECT().SpeakingUpdate(gomock.Any(), gomock.Any(), map[speaking.Field]any{speaking.FieldStatus: speaking.StatusActive}).Return(tt.updateErr)
-			if tt.getErr != nil {
-				m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(nil, tt.getErr)
-			} else {
-				m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
+			m.req.EXPECT().CallV1CallGet(gomock.Any(), referenceID).Return(tt.call, tt.callErr)
+
+			if tt.call != nil && tt.call.TMHangup == nil {
+				m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), gomock.Any(), []speaking.Status{speaking.StatusInitiating}, speaking.StatusActive).Return(tt.activated, tt.updateErr)
+			}
+			if tt.expectAbandon {
+				m.streaming.EXPECT().Release(gomock.Any(), gomock.Any()).Return(nil)
+				m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), gomock.Any(), []speaking.Status{speaking.StatusInitiating}, speaking.StatusStopped).Return(true, nil)
+			}
+			if !tt.expectErr {
+				if tt.getErr != nil {
+					m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(nil, tt.getErr)
+				} else {
+					m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(&speaking.Speaking{Status: tt.expectStatus, VoiceID: "voice"}, nil)
+				}
 			}
 			if tt.expectPublish {
-				m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, stored)
+				m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, gomock.Any())
 			}
 
 			res, err := m.handler.Create(context.Background(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", "", "voice", streaming.DirectionIncoming)
+			if tt.expectErr {
+				if err == nil || res != nil {
+					t.Errorf("Wrong result. res: %v, err: %v", res, err)
+				}
+				return
+			}
 			if err != nil || res == nil {
 				t.Fatalf("Wrong result. res: %v, err: %v", res, err)
 			}
-			if tt.getErr != nil && (res.Status != speaking.StatusInitiating || res.VoiceID != "voice") {
-				t.Errorf("Expected the locally built record, got: %v", res)
-			}
-			if tt.getErr == nil && res != stored {
-				t.Errorf("Expected the stored record, got: %v", res)
+			if res.Status != tt.expectStatus || res.VoiceID != "voice" {
+				t.Errorf("Wrong record. expect status: %s, got: %v", tt.expectStatus, res)
 			}
 		})
+	}
+}
+
+// A session ended right after its activation still announces its start, as an active session with a
+// time that no later stop can be older than.
+func Test_Create_endedRightAfterActivation(t *testing.T) {
+	mc := gomock.NewController(t)
+	defer mc.Finish()
+	m := newTestMocks(mc)
+
+	tmCreate := time.Now().UTC().Add(-time.Second)
+	tmUpdate := time.Now().UTC()
+	stored := &speaking.Speaking{Status: speaking.StatusStopped, TMCreate: &tmCreate, TMUpdate: &tmUpdate}
+
+	m.db.EXPECT().SpeakingGets(gomock.Any(), "", uint64(100), gomock.Any()).Return([]*speaking.Speaking{}, nil).Times(2)
+	m.db.EXPECT().SpeakingCreate(gomock.Any(), gomock.Any()).Return(nil)
+	m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).Return(&streaming.Streaming{}, nil)
+	m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), gomock.Any(), gomock.Any(), speaking.StatusActive).Return(true, nil)
+	m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
+	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, gomock.Any()).Do(func(_ context.Context, _ string, data any) {
+		s := data.(*speaking.Speaking)
+		if s.Status != speaking.StatusActive || !s.TMUpdate.Equal(tmCreate) {
+			t.Errorf("Wrong event. status: %s, tm_update: %v", s.Status, s.TMUpdate)
+		}
+	})
+
+	res, err := m.handler.Create(context.Background(), uuid.Must(uuid.NewV4()), streaming.ReferenceTypeCall, uuid.Must(uuid.NewV4()), "en-US", "", "", streaming.DirectionIncoming)
+	if err != nil || res.Status != speaking.StatusStopped {
+		t.Errorf("Wrong result. res: %v, err: %v", res, err)
 	}
 }
 
@@ -248,7 +305,7 @@ func Test_Gets_error(t *testing.T) {
 
 func Test_Stop_failures(t *testing.T) {
 	id := uuid.Must(uuid.NewV4())
-	active := &speaking.Speaking{Identity: commonidentity.Identity{ID: id}, Status: speaking.StatusActive}
+	active := &speaking.Speaking{Identity: commonidentity.Identity{ID: id}, ReferenceType: streaming.ReferenceTypeCall, Status: speaking.StatusActive, PodID: "test-pod"}
 
 	t.Run("status update failure is returned", func(t *testing.T) {
 		mc := gomock.NewController(t)
@@ -256,8 +313,8 @@ func Test_Stop_failures(t *testing.T) {
 		m := newTestMocks(mc)
 
 		m.db.EXPECT().SpeakingGet(gomock.Any(), id).Return(active, nil)
-		m.streaming.EXPECT().Stop(gomock.Any(), id).Return(nil, nil)
-		m.db.EXPECT().SpeakingUpdate(gomock.Any(), id, map[speaking.Field]any{speaking.FieldStatus: speaking.StatusStopped}).Return(errTestDB)
+		m.streaming.EXPECT().Release(gomock.Any(), id).Return(nil)
+		m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), id, statusesNotStopped, speaking.StatusStopped).Return(false, errTestDB)
 
 		res, err := m.handler.Stop(context.Background(), id)
 		if res != nil || !errors.Is(err, errTestDB) {
@@ -265,21 +322,82 @@ func Test_Stop_failures(t *testing.T) {
 		}
 	})
 
-	t.Run("lookup failure after the update returns the earlier record without an event", func(t *testing.T) {
+	t.Run("lookup failure after the update still publishes the stop", func(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 		m := newTestMocks(mc)
 
+		m.streaming.EXPECT().Release(gomock.Any(), id).Return(errTestDB).Times(2)
 		gomock.InOrder(
 			m.db.EXPECT().SpeakingGet(gomock.Any(), id).Return(active, nil),
-			m.streaming.EXPECT().Stop(gomock.Any(), id).Return(nil, errTestDB),
-			m.db.EXPECT().SpeakingUpdate(gomock.Any(), id, gomock.Any()).Return(nil),
+			m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), id, statusesNotStopped, speaking.StatusStopped).Return(true, nil),
 			m.db.EXPECT().SpeakingGet(gomock.Any(), id).Return(nil, errTestDB),
 		)
+		m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStopped, gomock.Any())
 
 		res, err := m.handler.Stop(context.Background(), id)
-		if err != nil || res != active {
+		if err != nil || res.Status != speaking.StatusStopped || res.TMUpdate == nil {
 			t.Errorf("Wrong result. res: %v, err: %v", res, err)
+		}
+	})
+
+	// nothing is changed when the end of the reference is not known
+	for _, how := range []string{"stop", "delete"} {
+		t.Run("unreadable reference fails the "+how, func(t *testing.T) {
+			mc := gomock.NewController(t)
+			defer mc.Finish()
+			m := newTestMocks(mc)
+			m.req = requesthandler.NewMockRequestHandler(mc)
+			m.handler.requestHandler = m.req
+
+			m.db.EXPECT().SpeakingGet(gomock.Any(), id).Return(active, nil)
+			m.req.EXPECT().CallV1CallGet(gomock.Any(), gomock.Any()).Return(nil, errTestDB)
+
+			var res *speaking.Speaking
+			var err error
+			if how == "stop" {
+				res, err = m.handler.Stop(context.Background(), id)
+			} else {
+				res, err = m.handler.Delete(context.Background(), id)
+			}
+			if res != nil || !errors.Is(err, errTestDB) {
+				t.Errorf("Wrong result. res: %v, err: %v", res, err)
+			}
+		})
+	}
+}
+
+func Test_EndByReference_failures(t *testing.T) {
+	referenceID := uuid.Must(uuid.NewV4())
+	types := []streaming.ReferenceType{streaming.ReferenceTypeCall}
+
+	t.Run("list failure is returned", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+		m := newTestMocks(mc)
+
+		m.db.EXPECT().SpeakingGetsByReference(gomock.Any(), types, referenceID).Return(nil, errTestDB)
+
+		if err := m.handler.EndByReference(context.Background(), types, referenceID, nil); !errors.Is(err, errTestDB) {
+			t.Errorf("Wrong match. expect: errTestDB, got: %v", err)
+		}
+	})
+
+	t.Run("a failed session does not keep the others, and the event is retried", func(t *testing.T) {
+		mc := gomock.NewController(t)
+		defer mc.Finish()
+		m := newTestMocks(mc)
+
+		first := &speaking.Speaking{Identity: commonidentity.Identity{ID: uuid.Must(uuid.NewV4())}}
+		second := &speaking.Speaking{Identity: commonidentity.Identity{ID: uuid.Must(uuid.NewV4())}}
+		m.db.EXPECT().SpeakingGetsByReference(gomock.Any(), types, referenceID).Return([]*speaking.Speaking{first, second}, nil)
+		m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), first.ID, statusesNotStopped, speaking.StatusStopped).Return(false, errTestDB)
+		// ended by someone else: neither published nor released
+		m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), second.ID, statusesNotStopped, speaking.StatusStopped).Return(false, nil)
+		m.db.EXPECT().SpeakingGet(gomock.Any(), second.ID).Return(second, nil)
+
+		if err := m.handler.EndByReference(context.Background(), types, referenceID, nil); !errors.Is(err, errTestDB) {
+			t.Errorf("Wrong match. expect: errTestDB, got: %v", err)
 		}
 	})
 }
@@ -350,9 +468,9 @@ func Test_Create_localProviderFallbackIsStoredAsEffective(t *testing.T) {
 	})
 	m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), customerID, streaming.ReferenceTypeCall, referenceID, "ko-KR", "elevenlabs", "", streaming.DirectionIncoming).Return(&streaming.Streaming{}, nil)
 	stored := &speaking.Speaking{Status: speaking.StatusActive}
-	m.db.EXPECT().SpeakingUpdate(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+	m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), gomock.Any(), gomock.Any(), speaking.StatusActive).Return(true, nil)
 	m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
-	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, stored)
+	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, gomock.Eq(stored))
 
 	if _, err := m.handler.Create(ctx, customerID, streaming.ReferenceTypeCall, referenceID, "ko-KR", "piper", "en_US-ljspeech-medium", streaming.DirectionIncoming); err != nil {
 		t.Errorf("Wrong result. err: %v", err)
@@ -380,9 +498,9 @@ func Test_Create_localProviderKept(t *testing.T) {
 	})
 	m.streaming.EXPECT().StartWithID(gomock.Any(), gomock.Any(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", "piper", "en_US-ljspeech-medium", streaming.DirectionIncoming).Return(&streaming.Streaming{}, nil)
 	stored := &speaking.Speaking{Status: speaking.StatusActive}
-	m.db.EXPECT().SpeakingUpdate(gomock.Any(), gomock.Any(), gomock.Any()).Return(nil)
+	m.db.EXPECT().SpeakingUpdateStatus(gomock.Any(), gomock.Any(), gomock.Any(), speaking.StatusActive).Return(true, nil)
 	m.db.EXPECT().SpeakingGet(gomock.Any(), gomock.Any()).Return(stored, nil)
-	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, stored)
+	m.notify.EXPECT().PublishEvent(gomock.Any(), speaking.EventTypeSpeakingStarted, gomock.Eq(stored))
 
 	if _, err := m.handler.Create(context.Background(), customerID, streaming.ReferenceTypeCall, referenceID, "en-US", "piper", "en_US-ljspeech-medium", streaming.DirectionIncoming); err != nil {
 		t.Errorf("Wrong result. err: %v", err)

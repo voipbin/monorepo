@@ -101,6 +101,21 @@ func (mr *MockDBHandlerMockRecorder) SpeakingGets(ctx, token, size, filters any)
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SpeakingGets", reflect.TypeOf((*MockDBHandler)(nil).SpeakingGets), ctx, token, size, filters)
 }
 
+// SpeakingGetsByReference mocks base method.
+func (m *MockDBHandler) SpeakingGetsByReference(ctx context.Context, referenceTypes []streaming.ReferenceType, referenceID uuid.UUID) ([]*speaking.Speaking, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SpeakingGetsByReference", ctx, referenceTypes, referenceID)
+	ret0, _ := ret[0].([]*speaking.Speaking)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SpeakingGetsByReference indicates an expected call of SpeakingGetsByReference.
+func (mr *MockDBHandlerMockRecorder) SpeakingGetsByReference(ctx, referenceTypes, referenceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SpeakingGetsByReference", reflect.TypeOf((*MockDBHandler)(nil).SpeakingGetsByReference), ctx, referenceTypes, referenceID)
+}
+
 // SpeakingUpdate mocks base method.
 func (m *MockDBHandler) SpeakingUpdate(ctx context.Context, id uuid.UUID, fields map[speaking.Field]any) error {
 	m.ctrl.T.Helper()
@@ -113,6 +128,21 @@ func (m *MockDBHandler) SpeakingUpdate(ctx context.Context, id uuid.UUID, fields
 func (mr *MockDBHandlerMockRecorder) SpeakingUpdate(ctx, id, fields any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SpeakingUpdate", reflect.TypeOf((*MockDBHandler)(nil).SpeakingUpdate), ctx, id, fields)
+}
+
+// SpeakingUpdateStatus mocks base method.
+func (m *MockDBHandler) SpeakingUpdateStatus(ctx context.Context, id uuid.UUID, from []speaking.Status, to speaking.Status) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SpeakingUpdateStatus", ctx, id, from, to)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SpeakingUpdateStatus indicates an expected call of SpeakingUpdateStatus.
+func (mr *MockDBHandlerMockRecorder) SpeakingUpdateStatus(ctx, id, from, to any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SpeakingUpdateStatus", reflect.TypeOf((*MockDBHandler)(nil).SpeakingUpdateStatus), ctx, id, from, to)
 }
 
 // StreamingCreate mocks base method.

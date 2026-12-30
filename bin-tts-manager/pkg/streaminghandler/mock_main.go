@@ -42,6 +42,20 @@ func (m *MockStreamingHandler) EXPECT() *MockStreamingHandlerMockRecorder {
 	return m.recorder
 }
 
+// Release mocks base method.
+func (m *MockStreamingHandler) Release(ctx context.Context, id uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "Release", ctx, id)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// Release indicates an expected call of Release.
+func (mr *MockStreamingHandlerMockRecorder) Release(ctx, id any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Release", reflect.TypeOf((*MockStreamingHandler)(nil).Release), ctx, id)
+}
+
 // ResolveProvider mocks base method.
 func (m *MockStreamingHandler) ResolveProvider(provider, language string) (string, bool) {
 	m.ctrl.T.Helper()

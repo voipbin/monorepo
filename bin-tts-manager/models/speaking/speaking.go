@@ -25,4 +25,10 @@ type Speaking struct {
 	TMCreate *time.Time `json:"tm_create" db:"tm_create"`
 	TMUpdate *time.Time `json:"tm_update" db:"tm_update"`
 	TMDelete *time.Time `json:"tm_delete" db:"tm_delete"`
+
+	// TMEnd is set only on a published speaking_stopped event, when the use of the session ended
+	// before the state change was processed: the call or confbridge ended, or the session was
+	// deleted. TMUpdate of that event holds the same time. It is not stored and not exposed to
+	// API clients.
+	TMEnd *time.Time `json:"tm_end,omitempty" db:"-"`
 }
