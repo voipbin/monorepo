@@ -29,6 +29,11 @@ func validSignature(t *testing.T, secret string, body []byte) string {
 
 // samplePayload returns a minimal WhatsApp Cloud API webhook payload JSON with one text message.
 func samplePayload(wamid, waID, text string) []byte {
+	return samplePayloadTo("", wamid, waID, text)
+}
+
+// samplePayloadTo is samplePayload received by the given display phone number.
+func samplePayloadTo(displayNumber, wamid, waID, text string) []byte {
 	payload := map[string]any{
 		"entry": []map[string]any{
 			{
@@ -36,7 +41,7 @@ func samplePayload(wamid, waID, text string) []byte {
 					{
 						"value": map[string]any{
 							"messaging_product": "whatsapp",
-							"metadata":          map[string]string{"phone_number_id": "111"},
+							"metadata":          map[string]string{"phone_number_id": "111", "display_phone_number": displayNumber},
 							"messages": []map[string]any{
 								{
 									"id":   wamid,
@@ -124,7 +129,7 @@ func TestHook_DuplicateWamid(t *testing.T) {
 	// Dedup check returns an existing message — no further calls expected.
 	existingMsg := message.Message{TransactionID: wamid}
 	mockRH.EXPECT().
-		ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).
+		ConversationV1MessageList(gomock.Any(), "", uint64(100), gomock.Any()).
 		Return([]message.Message{existingMsg}, nil)
 
 	results, err := h.Hook(context.Background(), ac, body, sig)
@@ -155,8 +160,9 @@ func TestHook_ValidTextMessage_ExistingConversation(t *testing.T) {
 			ID:         cvID,
 			CustomerID: ac.CustomerID,
 		},
-		DialogID: waID,
-		Type:     conversation.TypeWhatsApp,
+		AccountID: ac.ID,
+		DialogID:  waID,
+		Type:      conversation.TypeWhatsApp,
 	}
 	createdMsg := &message.Message{
 		Identity: commonidentity.Identity{
@@ -167,12 +173,12 @@ func TestHook_ValidTextMessage_ExistingConversation(t *testing.T) {
 
 	// No duplicate
 	mockRH.EXPECT().
-		ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).
+		ConversationV1MessageList(gomock.Any(), "", uint64(100), gomock.Any()).
 		Return([]message.Message{}, nil)
 
 	// Existing conversation found
 	mockRH.EXPECT().
-		ConversationV1ConversationList(gomock.Any(), "", uint64(1), gomock.Any()).
+		ConversationV1ConversationList(gomock.Any(), "", uint64(100), gomock.Any()).
 		Return([]conversation.Conversation{existingCV}, nil)
 
 	// Message created
@@ -289,12 +295,12 @@ func TestHook_CreateOnFirstMessage(t *testing.T) {
 
 	// No duplicate
 	mockRH.EXPECT().
-		ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).
+		ConversationV1MessageList(gomock.Any(), "", uint64(100), gomock.Any()).
 		Return([]message.Message{}, nil)
 
 	// No existing conversation
 	mockRH.EXPECT().
-		ConversationV1ConversationList(gomock.Any(), "", uint64(1), gomock.Any()).
+		ConversationV1ConversationList(gomock.Any(), "", uint64(100), gomock.Any()).
 		Return([]conversation.Conversation{}, nil)
 
 	// Create new conversation

@@ -116,7 +116,7 @@ See detail at :ref:`here <conference-overview>`.
 
 Conversation
 ------------
-VoIPBin Conversations let you read and answer the messages of every supported channel with the same endpoints. VoIPBin keeps a separate conversation for each pair of addresses on each channel.
+VoIPBin Conversations let you read and answer the messages of every supported channel with the same endpoints. VoIPBin keeps a separate conversation for each pair of addresses on each channel. For WhatsApp, LINE and KakaoTalk, each conversation account also has its own conversations.
 
 See detail at :ref:`here <conversation-overview>`.
 

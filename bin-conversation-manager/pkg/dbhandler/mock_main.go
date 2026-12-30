@@ -165,18 +165,18 @@ func (mr *MockDBHandlerMockRecorder) ConversationGet(ctx, id any) *gomock.Call {
 }
 
 // ConversationGetBySelfAndPeer mocks base method.
-func (m *MockDBHandler) ConversationGetBySelfAndPeer(ctx context.Context, self, peer address.Address) (*conversation.Conversation, error) {
+func (m *MockDBHandler) ConversationGetBySelfAndPeer(ctx context.Context, customerID uuid.UUID, self, peer address.Address) (*conversation.Conversation, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ConversationGetBySelfAndPeer", ctx, self, peer)
+	ret := m.ctrl.Call(m, "ConversationGetBySelfAndPeer", ctx, customerID, self, peer)
 	ret0, _ := ret[0].(*conversation.Conversation)
 	ret1, _ := ret[1].(error)
 	return ret0, ret1
 }
 
 // ConversationGetBySelfAndPeer indicates an expected call of ConversationGetBySelfAndPeer.
-func (mr *MockDBHandlerMockRecorder) ConversationGetBySelfAndPeer(ctx, self, peer any) *gomock.Call {
+func (mr *MockDBHandlerMockRecorder) ConversationGetBySelfAndPeer(ctx, customerID, self, peer any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationGetBySelfAndPeer", reflect.TypeOf((*MockDBHandler)(nil).ConversationGetBySelfAndPeer), ctx, self, peer)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ConversationGetBySelfAndPeer", reflect.TypeOf((*MockDBHandler)(nil).ConversationGetBySelfAndPeer), ctx, customerID, self, peer)
 }
 
 // ConversationList mocks base method.

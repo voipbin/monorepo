@@ -419,7 +419,7 @@ func Test_MessageEventReceived(t *testing.T) {
 
 			// GetOrCreateBySelfAndPeer returns the existing conversation directly
 			// when ConversationGetBySelfAndPeer succeeds.
-			mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(tt.responseConversation, nil)
+			mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, selfAddr, peerAddr).Return(tt.responseConversation, nil)
 
 			mockMessage.EXPECT().Create(
 				ctx,
@@ -517,7 +517,7 @@ func Test_MessageEventReceived_CaseIDHint(t *testing.T) {
 	}
 	ctx := context.Background()
 
-	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(responseConversation, nil)
+	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, selfAddr, peerAddr).Return(responseConversation, nil)
 
 	mockMessage.EXPECT().Create(
 		ctx,

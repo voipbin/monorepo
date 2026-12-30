@@ -108,7 +108,7 @@ func Test_Event_eventSMS_single_target(t *testing.T) {
 			}
 			ctx := context.Background()
 
-			mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, tt.expectedSelf, tt.expectedPeer).Return(nil, fmt.Errorf(""))
+			mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, tt.expectedConversation.CustomerID, tt.expectedSelf, tt.expectedPeer).Return(nil, fmt.Errorf(""))
 
 			mockUtil.EXPECT().UUIDCreate().Return(tt.responseUUID)
 			mockDB.EXPECT().ConversationCreate(ctx, tt.expectedConversation).Return(nil)

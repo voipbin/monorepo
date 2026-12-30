@@ -32,7 +32,7 @@ type DBHandler interface {
 
 	ConversationCreate(ctx context.Context, cv *conversation.Conversation) error
 	ConversationGet(ctx context.Context, id uuid.UUID) (*conversation.Conversation, error)
-	ConversationGetBySelfAndPeer(ctx context.Context, self commonaddress.Address, peer commonaddress.Address) (*conversation.Conversation, error)
+	ConversationGetBySelfAndPeer(ctx context.Context, customerID uuid.UUID, self commonaddress.Address, peer commonaddress.Address) (*conversation.Conversation, error)
 	ConversationList(ctx context.Context, size uint64, token string, filters map[conversation.Field]any) ([]*conversation.Conversation, error)
 	ConversationUpdate(ctx context.Context, id uuid.UUID, fields map[conversation.Field]any) error
 

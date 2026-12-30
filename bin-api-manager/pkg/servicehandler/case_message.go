@@ -163,8 +163,8 @@ func (h *serviceHandler) CaseMessageSend(
 	// Step 4: resolve conversationID via get-or-create. self and peer each
 	// independently mirror the Case's own Local/Peer -- they are NOT
 	// required to share a Type. ConversationGetBySelfAndPeer's lookup
-	// matches self.type/target and peer.type/target as four INDEPENDENT
-	// WHERE clauses (see bin-conversation-manager/pkg/dbhandler/
+	// matches the customer, and self.type/target and peer.type/target as
+	// four INDEPENDENT WHERE clauses (see bin-conversation-manager/pkg/dbhandler/
 	// conversation.go), so self.Type != peer.Type is a fully supported,
 	// correct shape (webchat's own construction already proves this --
 	// bin-conversation-manager/pkg/conversationhandler/event_webchat.go

@@ -84,7 +84,7 @@ func newFullMocks(mc *gomock.Controller) (*conversationHandler, *fullMocks) {
 
 // expectGetOrCreateFailure makes GetOrCreateBySelfAndPeer fail: the lookup misses and the create is rejected.
 func expectGetOrCreateFailure(m *fullMocks, ctx context.Context) {
-	m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("not found"))
+	m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(nil, fmt.Errorf("not found"))
 	m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001"))
 	m.db.EXPECT().ConversationCreate(ctx, gomock.Any()).Return(errCreateFailed)
 }
@@ -621,8 +621,8 @@ func Test_Email_errors(t *testing.T) {
 
 		m.db.EXPECT().MessageGetsByTransactionID(ctx, txA, "", uint64(1)).Return(nil, nil)
 		m.db.EXPECT().MessageGetsByTransactionID(ctx, txB, "", uint64(1)).Return(nil, nil)
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, self, dstA).Return(nil, fmt.Errorf("not found"))
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, self, dstB).Return(nil, fmt.Errorf("not found"))
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), self, dstA).Return(nil, fmt.Errorf("not found"))
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), self, dstB).Return(nil, fmt.Errorf("not found"))
 		m.util.EXPECT().UUIDCreate().Return(uuid.FromStringOrNil("11111111-0000-0000-0000-000000000001")).Times(2)
 		gomock.InOrder(
 			m.db.EXPECT().ConversationCreate(ctx, gomock.Any()).Return(errFirst),
@@ -646,8 +646,8 @@ func Test_Email_errors(t *testing.T) {
 
 		m.db.EXPECT().MessageGetsByTransactionID(ctx, txA, "", uint64(1)).Return(nil, nil)
 		m.db.EXPECT().MessageGetsByTransactionID(ctx, txB, "", uint64(1)).Return(nil, nil)
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, self, dstA).Return(cvA, nil)
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, self, dstB).Return(cvB, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), self, dstA).Return(cvA, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), self, dstB).Return(cvB, nil)
 		// both creates fail; the second destination must still be attempted and the first error is returned.
 		gomock.InOrder(
 			m.message.EXPECT().Create(ctx, gomock.Any()).DoAndReturn(func(_ context.Context, args messagehandler.MessageCreateArgs) (*message.Message, error) {
@@ -736,7 +736,7 @@ func Test_MessageEvent_errors(t *testing.T) {
 			Self:     mm.Targets[0].Destination,
 			Peer:     source,
 		}
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).Return(cv, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(cv, nil)
 		m.message.EXPECT().Create(ctx, gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}}, nil)
 		m.req.EXPECT().NumberV1NumberList(ctx, "", uint64(1), gomock.Any()).Return(nil, errUpstreamDown)
 
@@ -753,7 +753,7 @@ func Test_MessageEvent_errors(t *testing.T) {
 		ctx := context.Background()
 
 		cv := &conversation.Conversation{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("44ebbd2e-82d8-11eb-8a4e-f7957fea9f50"), CustomerID: custID}}
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).Return(cv, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(cv, nil)
 		m.message.EXPECT().Create(ctx, gomock.Any()).Return(nil, errDBDown)
 
 		err := h.MessageEventReceived(ctx, mm)
@@ -769,7 +769,7 @@ func Test_MessageEvent_errors(t *testing.T) {
 		ctx := context.Background()
 
 		cv := &conversation.Conversation{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("44ebbd2e-82d8-11eb-8a4e-f7957fea9f50"), CustomerID: custID}}
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).Return(cv, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(cv, nil)
 		m.message.EXPECT().Get(ctx, msgID).Return(nil, fmt.Errorf("not found"))
 		m.message.EXPECT().Create(ctx, gomock.Any()).Return(nil, errDBDown)
 
@@ -786,7 +786,7 @@ func Test_MessageEvent_errors(t *testing.T) {
 		ctx := context.Background()
 
 		cv := &conversation.Conversation{Identity: commonidentity.Identity{ID: uuid.FromStringOrNil("44ebbd2e-82d8-11eb-8a4e-f7957fea9f50"), CustomerID: custID}}
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any()).Return(cv, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), gomock.Any(), gomock.Any()).Return(cv, nil)
 		m.message.EXPECT().Get(ctx, msgID).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}}, nil)
 		m.message.EXPECT().UpdateStatus(ctx, msgID, message.StatusDone).Return(nil, errDBDown)
 
@@ -839,7 +839,7 @@ func Test_EventWebchat_errors(t *testing.T) {
 			name:      "inbound: message create failure",
 			direction: webchatDirectionInbound,
 			setup: func(ctx context.Context, m *fullMocks) {
-				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cvFlow, nil)
+				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), selfAddr, peerAddr).Return(cvFlow, nil)
 				m.message.EXPECT().Create(ctx, gomock.Any()).Return(nil, errDBDown)
 			},
 			expectContains: "Could not create a message",
@@ -849,7 +849,7 @@ func Test_EventWebchat_errors(t *testing.T) {
 			name:      "inbound: flow failure",
 			direction: webchatDirectionInbound,
 			setup: func(ctx context.Context, m *fullMocks) {
-				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cvFlow, nil)
+				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), selfAddr, peerAddr).Return(cvFlow, nil)
 				m.message.EXPECT().Create(ctx, gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}}, nil)
 				m.req.EXPECT().WebchatV1WidgetGet(ctx, widgetID).Return(nil, errUpstreamDown)
 			},
@@ -869,7 +869,7 @@ func Test_EventWebchat_errors(t *testing.T) {
 			name:      "outbound: message create failure",
 			direction: webchatDirectionOutbound,
 			setup: func(ctx context.Context, m *fullMocks) {
-				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cvFlow, nil)
+				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), selfAddr, peerAddr).Return(cvFlow, nil)
 				m.message.EXPECT().Get(ctx, msgID).Return(nil, fmt.Errorf("not found"))
 				m.message.EXPECT().Create(ctx, gomock.Any()).Return(nil, errDBDown)
 			},
@@ -880,7 +880,7 @@ func Test_EventWebchat_errors(t *testing.T) {
 			name:      "outbound: update failure of an existing message",
 			direction: webchatDirectionOutbound,
 			setup: func(ctx context.Context, m *fullMocks) {
-				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cvFlow, nil)
+				m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), selfAddr, peerAddr).Return(cvFlow, nil)
 				m.message.EXPECT().Get(ctx, msgID).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}}, nil)
 				m.message.EXPECT().UpdateStatus(ctx, msgID, message.StatusDone).Return(nil, errDBDown)
 			},
@@ -911,7 +911,7 @@ func Test_EventWebchat_errors(t *testing.T) {
 		h, m := newFullMocks(mc)
 		ctx := context.Background()
 
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cvFlow, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), selfAddr, peerAddr).Return(cvFlow, nil)
 		m.message.EXPECT().Get(ctx, msgID).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}}, nil)
 		m.message.EXPECT().UpdateStatus(ctx, msgID, message.StatusDone).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}, Status: message.StatusDone}, nil)
 
@@ -926,7 +926,7 @@ func Test_EventWebchat_errors(t *testing.T) {
 		h, m := newFullMocks(mc)
 		ctx := context.Background()
 
-		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(&cvAgent, nil)
+		m.db.EXPECT().ConversationGetBySelfAndPeer(ctx, gomock.Any(), selfAddr, peerAddr).Return(&cvAgent, nil)
 		m.message.EXPECT().Create(ctx, gomock.Any()).Return(&message.Message{Identity: commonidentity.Identity{ID: msgID}}, nil)
 		// no widget lookup and no activeflow call are expected.
 

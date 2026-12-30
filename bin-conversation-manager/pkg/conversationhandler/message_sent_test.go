@@ -129,7 +129,7 @@ func Test_MessageEventSent(t *testing.T) {
 			for i, cv := range tt.conversations {
 				peer := tt.incoming.Targets[i].Destination
 
-				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peer).Return(cv, nil)
+				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, selfAddr, peer).Return(cv, nil)
 
 				if tt.existing[i] == nil {
 					mockMessage.EXPECT().Get(ctx, smsID).Return(nil, dbhandler.ErrNotFound)
@@ -190,14 +190,14 @@ func Test_MessageEventSent_errors(t *testing.T) {
 		{
 			name: "conversation lookup and creation both fail",
 			setup: func(mockDB *dbhandler.MockDBHandler, mockMessage *messagehandler.MockMessageHandler, ctx context.Context) {
-				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(nil, dbhandler.ErrNotFound)
+				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, selfAddr, peerAddr).Return(nil, dbhandler.ErrNotFound)
 				mockDB.EXPECT().ConversationCreate(ctx, gomock.Any()).Return(fmt.Errorf("create failed"))
 			},
 		},
 		{
 			name: "message create fails",
 			setup: func(mockDB *dbhandler.MockDBHandler, mockMessage *messagehandler.MockMessageHandler, ctx context.Context) {
-				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cv, nil)
+				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, selfAddr, peerAddr).Return(cv, nil)
 				mockMessage.EXPECT().Get(ctx, smsID).Return(nil, dbhandler.ErrNotFound)
 				mockMessage.EXPECT().Create(ctx, gomock.Any()).Return(nil, fmt.Errorf("create failed"))
 			},
@@ -205,7 +205,7 @@ func Test_MessageEventSent_errors(t *testing.T) {
 		{
 			name: "status update of the stored message fails",
 			setup: func(mockDB *dbhandler.MockDBHandler, mockMessage *messagehandler.MockMessageHandler, ctx context.Context) {
-				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, selfAddr, peerAddr).Return(cv, nil)
+				mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, selfAddr, peerAddr).Return(cv, nil)
 				mockMessage.EXPECT().Get(ctx, smsID).Return(&message.Message{Identity: commonidentity.Identity{ID: smsID}}, nil)
 				mockMessage.EXPECT().UpdateStatus(ctx, smsID, message.StatusDone).Return(nil, fmt.Errorf("update failed"))
 			},

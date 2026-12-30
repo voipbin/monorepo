@@ -691,7 +691,7 @@
 </ul>
 <section id="how-conversations-work">
 <h2>How Conversations Work<a class="headerlink" href="#how-conversations-work" title="Link to this heading">¶</a></h2>
-<p>VoIPBin keeps a separate conversation for each pair of addresses on each channel. You read and answer all of them through the same API.</p>
+<p>VoIPBin keeps a separate conversation for each pair of addresses on each channel. For WhatsApp, LINE and KakaoTalk, each conversation account also has its own conversations, even when the two addresses are the same. You read and answer all of them through the same API.</p>
 <p><strong>Conversation Architecture</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="o">+-----------+</span>      <span class="o">+---------------------+</span>      <span class="o">+----------------+</span>
 <span class="o">|</span> <span class="n">SMS</span><span class="o">/</span><span class="n">MMS</span>   <span class="o">|&lt;----&gt;|</span> <span class="n">Conversation</span> <span class="n">A</span>      <span class="o">|&lt;----&gt;|</span> <span class="n">phone</span> <span class="n">number</span>   <span class="o">|</span>
@@ -833,14 +833,14 @@
 </section>
 <section id="conversation-rooms">
 <h2>Conversation Rooms<a class="headerlink" href="#conversation-rooms" title="Link to this heading">¶</a></h2>
-<p>VoIPBin adds each message to the conversation of its two addresses.</p>
+<p>VoIPBin adds each message to the conversation of its two addresses. For WhatsApp, LINE and KakaoTalk, that is the conversation of the conversation account which received or sent the message.</p>
 <p><strong>Room Matching Logic</strong></p>
 <div class="highlight-default notranslate"><div class="highlight"><pre><span></span>New message arrives
        |
        v
 +--------------------+
-| Check self, peer   |
-| and channel        |
+| Check self, peer,  |
+| channel (account)  |
 +--------+-----------+
          |
          v
@@ -859,7 +859,7 @@
 </div>
 <p><strong>Room Benefits</strong></p>
 <ul class="simple">
-<li><p>Messages between the same two addresses stay together</p></li>
+<li><p>Messages between the same two addresses stay together (for WhatsApp, LINE and KakaoTalk, within one conversation account)</p></li>
 <li><p>No manual conversation management needed</p></li>
 <li><p>The history is kept for each channel separately</p></li>
 </ul>
@@ -1320,10 +1320,10 @@ There is no <code class="docutils literal notranslate"><span class="pre">POST</s
 </thead>
 <tbody>
 <tr class="row-even"><td><p>Messages in wrong conversation</p></td>
-<td><p>Check the <code class="docutils literal notranslate"><span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">peer</span></code> addresses: messages between the same two addresses share one conversation</p></td>
+<td><p>Check the <code class="docutils literal notranslate"><span class="pre">self</span></code> and <code class="docutils literal notranslate"><span class="pre">peer</span></code> addresses: messages between the same two addresses share one conversation. For WhatsApp, LINE and KakaoTalk, also check the <code class="docutils literal notranslate"><span class="pre">account_id</span></code>: each conversation account has its own conversations</p></td>
 </tr>
 <tr class="row-odd"><td><p>New conversation created unexpectedly</p></td>
-<td><p>Conversations do not time out. Check whether the customer used another address or wrote to another number</p></td>
+<td><p>Conversations do not time out. Check whether the customer used another address or wrote to another number. For WhatsApp, LINE and KakaoTalk, a message through another conversation account, including an account which was deleted and created again, starts another conversation</p></td>
 </tr>
 <tr class="row-even"><td><p>The other party does not receive messages</p></td>
 <td><p>Check the <code class="docutils literal notranslate"><span class="pre">peer</span></code> address and the status of the conversation messages. For KakaoTalk, a message can be sent only while the counseling session is open</p></td>
@@ -1408,7 +1408,7 @@ There is no <code class="docutils literal notranslate"><span class="pre">POST</s
 <ol class="arabic simple">
 <li><p>Receive the inbound webhook from Meta.</p></li>
 <li><p>Validate the <code class="docutils literal notranslate"><span class="pre">X-Hub-Signature-256</span></code> signature using the <code class="docutils literal notranslate"><span class="pre">app_secret</span></code> from <code class="docutils literal notranslate"><span class="pre">provider_data</span></code>.</p></li>
-<li><p>Create (or match) a conversation with <code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> equal to the sender’s <code class="docutils literal notranslate"><span class="pre">wa_id</span></code> (E.164 number without <code class="docutils literal notranslate"><span class="pre">+</span></code>).</p></li>
+<li><p>Create (or match) a conversation of this account with <code class="docutils literal notranslate"><span class="pre">dialog_id</span></code> equal to the sender’s <code class="docutils literal notranslate"><span class="pre">wa_id</span></code> (E.164 number without <code class="docutils literal notranslate"><span class="pre">+</span></code>).</p></li>
 <li><p>Send a <code class="docutils literal notranslate"><span class="pre">conversation_message_created</span></code> webhook event to your application.</p></li>
 <li><p>Run the flow of the account when <code class="docutils literal notranslate"><span class="pre">message_flow_id</span></code> is set and the conversation is not assigned to an agent.</p></li>
 </ol>

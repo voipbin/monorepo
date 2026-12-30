@@ -82,47 +82,32 @@ func Test_Hook_messageFailureIsSkipped(t *testing.T) {
 
 	cvID := uuid.FromStringOrNil("5b6f2a10-3c4d-4e8f-9a1b-2c3d4e5f6a70")
 
+	// a failed duplicate lookup or account update does not skip the message, see conversation_test.go
 	tests := []struct {
 		name  string
 		setup func(rh *requesthandler.MockRequestHandler)
 	}{
 		{
-			name: "the duplicate check fails",
-			setup: func(rh *requesthandler.MockRequestHandler) {
-				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).Return(nil, errDownstream)
-			},
-		},
-		{
 			name: "the conversation lookup fails",
 			setup: func(rh *requesthandler.MockRequestHandler) {
-				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]message.Message{}, nil)
-				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(1), gomock.Any()).Return(nil, errDownstream)
+				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(100), gomock.Any()).Return([]message.Message{}, nil)
+				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(100), gomock.Any()).Return(nil, errDownstream)
 			},
 		},
 		{
 			name: "the conversation creation fails",
 			setup: func(rh *requesthandler.MockRequestHandler) {
-				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]message.Message{}, nil)
-				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]conversation.Conversation{}, nil)
+				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(100), gomock.Any()).Return([]message.Message{}, nil)
+				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(100), gomock.Any()).Return([]conversation.Conversation{}, nil)
 				rh.EXPECT().ConversationV1ConversationCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), conversation.TypeWhatsApp, waID, gomock.Any(), gomock.Any()).Return(nil, errDownstream)
-			},
-		},
-		{
-			name: "the account update of a new conversation fails",
-			setup: func(rh *requesthandler.MockRequestHandler) {
-				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]message.Message{}, nil)
-				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]conversation.Conversation{}, nil)
-				rh.EXPECT().ConversationV1ConversationCreate(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any(), conversation.TypeWhatsApp, waID, gomock.Any(), gomock.Any()).
-					Return(&conversation.Conversation{Identity: commonidentity.Identity{ID: cvID}}, nil)
-				rh.EXPECT().ConversationV1ConversationUpdate(gomock.Any(), cvID, gomock.Any()).Return(nil, errDownstream)
 			},
 		},
 		{
 			name: "the message creation fails",
 			setup: func(rh *requesthandler.MockRequestHandler) {
-				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(1), gomock.Any()).Return([]message.Message{}, nil)
-				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(1), gomock.Any()).
-					Return([]conversation.Conversation{{Identity: commonidentity.Identity{ID: cvID}}}, nil)
+				rh.EXPECT().ConversationV1MessageList(gomock.Any(), "", uint64(100), gomock.Any()).Return([]message.Message{}, nil)
+				rh.EXPECT().ConversationV1ConversationList(gomock.Any(), "", uint64(100), gomock.Any()).
+					Return([]conversation.Conversation{{Identity: commonidentity.Identity{ID: cvID}, AccountID: makeAccount(secret).ID, DialogID: waID}}, nil)
 				rh.EXPECT().ConversationV1MessageCreate(gomock.Any(), uuid.Nil, gomock.Any(), cvID, message.DirectionIncoming, message.StatusDone, message.ReferenceTypeWhatsApp, uuid.Nil, wamid, "hi", gomock.Any(), gomock.Any(), gomock.Any()).
 					Return(nil, errDownstream)
 			},

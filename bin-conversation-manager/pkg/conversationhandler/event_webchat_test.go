@@ -90,7 +90,7 @@ func Test_EventWebchat_Inbound_MessageFlowConfigured(t *testing.T) {
 		Text:           "hello there",
 	}
 
-	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, expectSelf, expectPeer).Return(cv, nil)
+	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, expectSelf, expectPeer).Return(cv, nil)
 	mockMessage.EXPECT().Create(ctx, gomock.Any()).DoAndReturn(
 		func(_ context.Context, args messagehandler.MessageCreateArgs) (*message.Message, error) {
 			if args.ReferenceType != message.ReferenceTypeWebchat {
@@ -193,7 +193,7 @@ func Test_EventWebchat_Inbound_NoMessageFlowConfigured(t *testing.T) {
 		Text:           "hello there",
 	}
 
-	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, expectSelf, expectPeer).Return(cv, nil)
+	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, expectSelf, expectPeer).Return(cv, nil)
 	mockMessage.EXPECT().Create(ctx, gomock.Any()).Return(convMsg, nil)
 
 	mockReq.EXPECT().WebchatV1WidgetGet(ctx, widgetID).Return(&wcwidget.Widget{
@@ -262,7 +262,7 @@ func Test_EventWebchat_Outbound(t *testing.T) {
 		Peer:     expectPeer,
 	}
 
-	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, expectSelf, expectPeer).Return(cv, nil)
+	mockDB.EXPECT().ConversationGetBySelfAndPeer(ctx, customerID, expectSelf, expectPeer).Return(cv, nil)
 	mockMessage.EXPECT().Get(ctx, msgID).Return(nil, dbhandler.ErrNotFound)
 	mockMessage.EXPECT().Create(ctx, gomock.Any()).DoAndReturn(
 		func(_ context.Context, args messagehandler.MessageCreateArgs) (*message.Message, error) {
