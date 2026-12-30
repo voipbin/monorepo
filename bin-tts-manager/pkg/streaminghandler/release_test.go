@@ -75,6 +75,27 @@ func Test_Release(t *testing.T) {
 	}
 }
 
+// The close ends the vendor goroutines, which write the streaming that the removal reads.
+func Test_Release_removesBeforeClose(t *testing.T) {
+	mc := gomock.NewController(t)
+	mockReq := requesthandler.NewMockRequestHandler(mc)
+	mockNotify := notifyhandler.NewMockNotifyHandler(mc)
+	id := uuid.Must(uuid.NewV4())
+	conn := releaseTestConn(t)
+	h := &streamingHandler{requestHandler: mockReq, notifyHandler: mockNotify, mapStreaming: map[uuid.UUID]*streaming.Streaming{id: {ConnAst: conn}}}
+
+	mockReq.EXPECT().CallV1ExternalMediaStop(gomock.Any(), id).Return(&cmexternalmedia.ExternalMedia{}, nil)
+	mockNotify.EXPECT().PublishEvent(gomock.Any(), streaming.EventTypeStreamingDeleted, gomock.Any()).Do(func(context.Context, string, any) {
+		if err := conn.WriteMessage(websocket.TextMessage, []byte("x")); err != nil {
+			t.Errorf("the websocket must still be open while the streaming is removed. err: %v", err)
+		}
+	})
+
+	if err := h.Release(context.Background(), id); err != nil {
+		t.Errorf("Wrong match. expect: ok, got: %v", err)
+	}
+}
+
 // A streaming that is still starting is left to the request that starts it.
 func Test_Release_notConnected(t *testing.T) {
 	id := uuid.Must(uuid.NewV4())

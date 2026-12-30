@@ -71,7 +71,7 @@ Status      Description
 =========== ============
 initiating  TTS session is being set up. ``POST https://api.voipbin.net/v1.0/speakings`` responds after this step, so a new session is normally already ``active``. Do not call ``/say`` in this state.
 active      TTS session is ready. You can send text via ``POST https://api.voipbin.net/v1.0/speakings/{id}/say``. The status stays ``active`` until you stop the session or the call or conference bridge ends.
-stopped     The call or conference bridge ended, the session was stopped via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``, or it could not be started. It cannot be used again. The session time is counted until the session is stopped, and never past the end of the call or conference bridge.
+stopped     The call or conference bridge ended, the session was stopped via ``POST https://api.voipbin.net/v1.0/speakings/{id}/stop``, or it could not be started. It cannot be used again. The session time is counted until the session is stopped. When the call or conference bridge ended before that, the time is normally counted only up to its end.
 =========== ============
 
 .. note:: **AI Implementation Hint**

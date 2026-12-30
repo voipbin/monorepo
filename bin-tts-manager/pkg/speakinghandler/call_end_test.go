@@ -279,6 +279,25 @@ func Test_ConfbridgeEnd_endsSession(t *testing.T) {
 	w.checkEndedAt(t, s.ID, tmEnd)
 }
 
+// An instance of the earlier version deletes a session without stopping it. The end of the
+// reference that follows bills up to the deletion only.
+func Test_CallEnd_deletedSession_endsAtDeletion(t *testing.T) {
+	tmDelete := ago(30 * time.Minute)
+	tmHangup := ago(time.Minute)
+
+	w := newWorld(t)
+	s := w.stored("pod-a", ago(time.Hour))
+	row := w.db.rows[s.ID]
+	row.TMDelete = &tmDelete
+	w.db.rows[s.ID] = row
+
+	if err := w.handler.EndByReference(context.Background(), []streaming.ReferenceType{streaming.ReferenceTypeCall}, w.call.ID, &tmHangup); err != nil {
+		t.Fatalf("Wrong match. expect: ok, got: %v", err)
+	}
+
+	w.checkEndedAt(t, s.ID, tmDelete)
+}
+
 // A stop or delete that arrives after the call ended bills up to the end of the call only.
 func Test_LateStopAndDelete_endAtCallEnd(t *testing.T) {
 	tmCreate := ago(time.Hour)

@@ -305,7 +305,7 @@ Listen for the ``call_hangup`` webhook event if you keep data about the call. Se
 
 .. note:: **AI Implementation Hint**
 
-   Transcription and speaking sessions stop automatically when the call ends. The session time of a speaking session is counted until it is stopped, and never past the end of the call.
+   Transcription and speaking sessions stop automatically when the call ends. The session time of a speaking session is counted until it is stopped. When the call ended before that, the time is normally counted only up to the end of the call.
 
 
 Complete Python Example
