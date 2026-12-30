@@ -1,6 +1,7 @@
 package config
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/sirupsen/logrus"
@@ -22,6 +23,7 @@ func Test_Bootstrap(t *testing.T) {
 	// the environment overrides the defaults once the flags are bound
 	t.Setenv("DATABASE_DSN", "user:pass@tcp(db.invalid:3306)/test")
 	t.Setenv("REDIS_DATABASE", "5")
+	t.Setenv("HOOK_PUBLIC_BASE_URL", "https://hook.example.com")
 
 	cmd := &cobra.Command{}
 	if err := Bootstrap(cmd); err != nil {
@@ -40,6 +42,7 @@ func Test_Bootstrap(t *testing.T) {
 		"redis_address":             "",
 		"redis_password":            "",
 		"redis_database":            "0",
+		"hook_public_base_url":      "",
 	}
 	for name, want := range defaults {
 		f := cmd.PersistentFlags().Lookup(name)
@@ -60,6 +63,25 @@ func Test_Bootstrap(t *testing.T) {
 	}
 	if got := viper.GetString("prometheus_listen_address"); got != ":2112" {
 		t.Errorf("prometheus_listen_address without an environment value = %q, want :2112", got)
+	}
+
+	// the loaded configuration holds the webhook address of the environment
+	prevConfig := globalConfig
+	t.Cleanup(func() { once, globalConfig = sync.Once{}, prevConfig })
+	once = sync.Once{}
+	LoadGlobalConfig()
+	if got := Get().HookPublicBaseURL; got != "https://hook.example.com" {
+		t.Errorf("HookPublicBaseURL = %q", got)
+	}
+
+	// the flag overrides the environment
+	if errSet := cmd.PersistentFlags().Set("hook_public_base_url", "https://flag.example.com"); errSet != nil {
+		t.Fatalf("Set() error = %v", errSet)
+	}
+	once = sync.Once{}
+	LoadGlobalConfig()
+	if got := Get().HookPublicBaseURL; got != "https://flag.example.com" {
+		t.Errorf("HookPublicBaseURL from the flag = %q", got)
 	}
 
 	// a second call on the same command registers the flags again and must fail loudly

@@ -232,7 +232,7 @@ func newLineFixture(t *testing.T) *lineFixture {
 	db.EXPECT().HookLockTry(gomock.Any(), gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(st.lockTry).AnyTimes()
 	db.EXPECT().HookLockRelease(gomock.Any(), gomock.Any(), gomock.Any()).DoAndReturn(st.lockRelease).AnyTimes()
 
-	line := linehandler.NewLineHandler(req, db, linebot.WithEndpointBase(server.URL))
+	line := linehandler.NewLineHandler(req, db, "", linebot.WithEndpointBase(server.URL))
 	messages := messagehandler.NewMessageHandler(db, notify, req, accounts, line, nil, nil, nil)
 	f.handler = NewConversationHandler(db, notify, req, accounts, messages, line, nil, nil, nil).(*conversationHandler)
 

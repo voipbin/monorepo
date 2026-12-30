@@ -6,6 +6,9 @@ import (
 	"context"
 	"time"
 
+	"github.com/pkg/errors"
+	"github.com/sirupsen/logrus"
+
 	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/pkg/requesthandler"
 
@@ -60,6 +63,11 @@ type lineHandler struct {
 	reqHandler requesthandler.RequestHandler
 	locker     Locker
 
+	// hookBaseURL is the base of the webhook address registered at LINE. hookBaseURLErr is set
+	// when the configured value can not be used; no webhook is registered then.
+	hookBaseURL    string
+	hookBaseURLErr error
+
 	budget         time.Duration
 	profileTimeout time.Duration
 	lockTryTimeout time.Duration
@@ -70,11 +78,26 @@ type lineHandler struct {
 	clientOptions []linebot.ClientOption
 }
 
-// NewLineHandler defines
-func NewLineHandler(requestHandler requesthandler.RequestHandler, locker Locker, clientOptions ...linebot.ClientOption) LineHandler {
+// NewLineHandler returns a LineHandler. hookPublicBaseURL is the configured public address of the
+// webhook receiver; see parseHookBaseURL.
+func NewLineHandler(requestHandler requesthandler.RequestHandler, locker Locker, hookPublicBaseURL string, clientOptions ...linebot.ClientOption) LineHandler {
+	log := logrus.WithField("func", "NewLineHandler")
+
+	// an unusable value does not stop the service, and it is not replaced by the default
+	hookBaseURL, err := parseHookBaseURL(hookPublicBaseURL)
+	if err != nil {
+		err = errors.Wrap(err, "invalid HOOK_PUBLIC_BASE_URL")
+		log.Errorf("Invalid HOOK_PUBLIC_BASE_URL. LINE webhook registration fails until it is fixed. err: %v", err)
+	} else {
+		log.Infof("Using the LINE webhook base URL. base_url: %s", hookBaseURL)
+	}
+
 	return &lineHandler{
 		reqHandler: requestHandler,
 		locker:     locker,
+
+		hookBaseURL:    hookBaseURL,
+		hookBaseURLErr: err,
 
 		budget:         defaultBudget,
 		profileTimeout: defaultProfileTimeout,

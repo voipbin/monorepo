@@ -151,7 +151,7 @@ func Test_Hook_failurePaths(t *testing.T) {
 			if tt.locker != nil {
 				tt.locker(locker)
 			}
-			h := NewLineHandler(req, locker, profileServer(t, http.StatusOK, 0)).(*lineHandler)
+			h := NewLineHandler(req, locker, "", profileServer(t, http.StatusOK, 0)).(*lineHandler)
 			h.budget = 50 * time.Millisecond
 			h.lockStep = 10 * time.Millisecond
 			h.lockTryTimeout = 20 * time.Millisecond
@@ -219,7 +219,7 @@ func Test_Hook_profile(t *testing.T) {
 			defer mc.Finish()
 			req := requesthandler.NewMockRequestHandler(mc)
 			locker := newTestLocker()
-			h := NewLineHandler(req, locker, profileServer(t, tt.status, tt.delay)).(*lineHandler)
+			h := NewLineHandler(req, locker, "", profileServer(t, tt.status, tt.delay)).(*lineHandler)
 			h.budget = tt.budget
 
 			created := testConversation("c4000000-0000-0000-0000-000000000001", uuid.Nil, "Utest-user")
@@ -385,7 +385,7 @@ func Test_Hook_notStored(t *testing.T) {
 			}
 			// the account has no usable server: the profile lookup fails without leaving the process.
 			locker := newTestLocker()
-			h := NewLineHandler(req, locker, profileServer(t, http.StatusNotFound, 0))
+			h := NewLineHandler(req, locker, "", profileServer(t, http.StatusNotFound, 0))
 
 			ac := testHookAccount()
 			if tt.account != nil {
@@ -476,7 +476,7 @@ func Test_lock_storeDown(t *testing.T) {
 // Test_NewLineHandler_limits checks the default limits: the waiting of one webhook stays within the
 // 3 seconds of the hook request, and the lock outlives the storage requests made under it.
 func Test_NewLineHandler_limits(t *testing.T) {
-	h := NewLineHandler(nil, nil).(*lineHandler)
+	h := NewLineHandler(nil, nil, "").(*lineHandler)
 
 	if h.budget != 2*time.Second || h.profileTimeout != time.Second || h.lockTryTimeout != 200*time.Millisecond || h.lockStep != 100*time.Millisecond {
 		t.Errorf("Wrong limits. budget: %s, profile: %s, try: %s, step: %s", h.budget, h.profileTimeout, h.lockTryTimeout, h.lockStep)
@@ -515,7 +515,7 @@ func Test_Hook_sharedBudget(t *testing.T) {
 
 // Test_getPeerWithinBudget checks that one lookup has its own limit and takes from the budget.
 func Test_getPeerWithinBudget(t *testing.T) {
-	h := NewLineHandler(nil, nil, profileServer(t, http.StatusOK, time.Minute)).(*lineHandler)
+	h := NewLineHandler(nil, nil, "", profileServer(t, http.StatusOK, time.Minute)).(*lineHandler)
 	h.profileTimeout = 100 * time.Millisecond
 	budget := &waitBudget{left: 30 * time.Second}
 
