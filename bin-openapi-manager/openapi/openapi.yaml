@@ -8158,7 +8158,7 @@ components:
 #########################################
     OutdialManagerOutdialTargetCounts:
       type: object
-      description: Number of targets of the outdial that are not deleted, by status.
+      description: Number of targets of the outdial that are not deleted, by status. Absent when the count could not be read; absent does not mean zero.
       required:
         - total
         - idle

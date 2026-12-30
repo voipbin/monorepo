@@ -40,7 +40,7 @@ Outdial
 * ``target_counts`` (Object, optional): Number of targets of this outdial that are not deleted, by status. Present only on the responses of ``GET /outdials`` and ``GET /outdials/{id}``. It is left out when the count could not be read: a missing ``target_counts`` means unknown, not zero.
 
   * ``total`` (Integer): ``idle`` + ``progressing`` + ``done``.
-  * ``idle`` (Integer): Targets that are not being dialed and not finished. This includes targets still waiting, targets whose retry attempts are used up, targets without a usable destination and the targets of a deleted outdial.
+  * ``idle`` (Integer): Targets that are not being dialed and not finished. This includes targets still waiting, targets whose retry attempts are used up, targets without a usable destination and the unfinished targets of a deleted outdial.
   * ``progressing`` (Integer): Targets being dialed.
   * ``done`` (Integer): Targets that finished successfully. See :ref:`Status <outdial-struct-outdialtarget-status>`.
 

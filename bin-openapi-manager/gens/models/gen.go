@@ -10438,7 +10438,7 @@ type OutdialManagerOutdial struct {
 	// Example: Q1 Target List
 	Name *string `json:"name,omitempty"`
 
-	// TargetCounts Number of targets of the outdial that are not deleted, by status.
+	// TargetCounts Number of targets of the outdial that are not deleted, by status. Absent when the count could not be read; absent does not mean zero.
 	TargetCounts *OutdialManagerOutdialTargetCounts `json:"target_counts,omitempty"`
 
 	// TmCreate Timestamp when the outdial was created.
@@ -10457,7 +10457,7 @@ type OutdialManagerOutdial struct {
 	TmUpdate *string `json:"tm_update,omitempty"`
 }
 
-// OutdialManagerOutdialTargetCounts Number of targets of the outdial that are not deleted, by status.
+// OutdialManagerOutdialTargetCounts Number of targets of the outdial that are not deleted, by status. Absent when the count could not be read; absent does not mean zero.
 type OutdialManagerOutdialTargetCounts struct {
 	// Done Targets finished successfully. For a flow campaign this means the activeflow ended or was removed.
 	//

@@ -53,6 +53,10 @@ func (h *outdialTargetHandler) CountByOutdialIDs(ctx context.Context, outdialIDs
 		defer cancel()
 
 		counts, err := h.db.OutdialTargetCountByOutdialIDs(cctx, outdialIDs)
+		if err != nil {
+			// logged here: the request may have stopped waiting
+			log.Errorf("Could not count the targets. err: %v", err)
+		}
 		chResult <- result{counts: counts, err: err}
 	}()
 
@@ -61,11 +65,7 @@ func (h *outdialTargetHandler) CountByOutdialIDs(ctx context.Context, outdialIDs
 
 	select {
 	case res := <-chResult:
-		if res.err != nil {
-			log.Errorf("Could not count the targets. err: %v", res.err)
-			return nil, res.err
-		}
-		return res.counts, nil
+		return res.counts, res.err
 
 	case <-timer.C:
 		log.Warn("Could not count the targets in time.")

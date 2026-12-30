@@ -18,7 +18,7 @@ count, so a client has to page through every target (100 per request) and count.
 - An outdial with no targets has four zeros.
 - `idle`: not being dialed and not finished. It includes targets still waiting, targets that
   are not dialed again because their retries are used up, targets without a usable
-  destination and the targets of a deleted outdial. `progressing`: being dialed. `done`: finished successfully (a call
+  destination and the unfinished targets of a deleted outdial. `progressing`: being dialed. `done`: finished successfully (a call
   campaign: the call ended with a normal hangup; a flow campaign: the activeflow ended or was
   removed, which does not tell a finished flow from a failed one).
 - The field is absent when the count could not be read. A client must treat "absent" as

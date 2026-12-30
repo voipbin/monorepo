@@ -156,11 +156,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 		requestType = "/outdials"
 		response, err = h.v1OutdialsGet(ctx, m)
 
-	// outdials/<outdial-id>
 	case regV1OutdialsTargetCounts.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
 		response, err = h.v1OutdialsTargetCountsGet(ctx, m)
 		requestType = "/v1/outdials/target_counts"
 
+	// outdials/<outdial-id>
 	case regV1OutdialsID.MatchString(m.URI) && m.Method == sock.RequestMethodGet:
 		requestType = "/outdials/<outdial-id>"
 		response, err = h.v1OutdialsIDGet(ctx, m)
