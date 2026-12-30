@@ -2,8 +2,11 @@ package queuecallhandler
 
 import (
 	"context"
+	stderrors "errors"
 
 	amagent "monorepo/bin-agent-manager/models/agent"
+
+	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
 
 	cucustomer "monorepo/bin-customer-manager/models/customer"
 
@@ -40,22 +43,36 @@ func (h *queuecallHandler) EventCallCallHangup(ctx context.Context, referenceID 
 }
 
 // EventCallConfbridgeJoined handles call-manager confbridge_join
-func (h *queuecallHandler) EventCallConfbridgeJoined(ctx context.Context, referenceID uuid.UUID, confbridgeID uuid.UUID) {
+func (h *queuecallHandler) EventCallConfbridgeJoined(ctx context.Context, callID uuid.UUID, cb *cmconfbridge.Confbridge) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "EventCallConfbridgeJoined",
-		"reference_id":  referenceID,
-		"confbridge_id": confbridgeID,
+		"call_id":       callID,
+		"confbridge_id": cb.ID,
 	})
 
-	qc, err := h.GetByReferenceID(ctx, referenceID)
-	if err != nil {
-		// no queuecall exist. nothing to do
+	qc := h.getByQueueConfbridge(ctx, cb)
+	if qc == nil {
 		return
 	}
 
-	if qc.TMEnd != nil || qc.ConfbridgeID != confbridgeID {
-		// already done or other handler will deal with it.
-		// nothing to do.
+	if callID != qc.ReferenceID {
+		switch qc.Status {
+		case queuecall.StatusWaiting:
+			// an agent of an earlier ring answered late. a dial in progress is judged after its entry CAS.
+			// the lock is read first, then the queuecall again: an assignment may have just finished.
+			if h.storeGet(ctx, keyAssign(qc.ID)) != assignLockDial && h.isStillWaiting(ctx, qc.ID) {
+				log.Infof("Hanging up a call which is not the assigned agent. queuecall_id: %s", qc.ID)
+				if _, err := h.reqHandler.CallV1CallHangup(ctx, callID); err != nil {
+					log.Errorf("Could not hang up the call. err: %v", err)
+				}
+			}
+		case queuecall.StatusConnecting:
+			h.evaluate(ctx, qc.ID, false)
+		}
+		return
+	}
+
+	if h.evaluate(ctx, qc.ID, true) {
 		return
 	}
 
@@ -69,22 +86,26 @@ func (h *queuecallHandler) EventCallConfbridgeJoined(ctx context.Context, refere
 }
 
 // EventCallConfbridgeLeaved handles call-manager confbridge_leaved
-func (h *queuecallHandler) EventCallConfbridgeLeaved(ctx context.Context, referenceID uuid.UUID, confbridgeID uuid.UUID) {
+func (h *queuecallHandler) EventCallConfbridgeLeaved(ctx context.Context, callID uuid.UUID, cb *cmconfbridge.Confbridge) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":          "EventCallConfbridgeLeaved",
-		"reference_id":  referenceID,
-		"confbridge_id": confbridgeID,
+		"call_id":       callID,
+		"confbridge_id": cb.ID,
 	})
 
-	// get queuecall
-	qc, err := h.GetByReferenceID(ctx, referenceID)
-	if err != nil {
+	qc := h.getByQueueConfbridge(ctx, cb)
+	if qc == nil {
 		return
 	}
 
-	// validate the queuecall info
-	if qc.ConfbridgeID != confbridgeID || qc.TMEnd != nil {
-		// queuecall is not valid.
+	if callID != qc.ReferenceID {
+		if qc.Status == queuecall.StatusConnecting {
+			h.evaluate(ctx, qc.ID, false)
+		}
+		return
+	}
+
+	if qc.Status == queuecall.StatusConnecting && h.evaluate(ctx, qc.ID, true) {
 		return
 	}
 
@@ -97,24 +118,59 @@ func (h *queuecallHandler) EventCallConfbridgeLeaved(ctx context.Context, refere
 	log.WithField("queuecall", res).Debugf("Updated queuecall status done. queuecall_id: %s", res.ID)
 }
 
+func (h *queuecallHandler) isStillWaiting(ctx context.Context, id uuid.UUID) bool {
+	qc, err := h.Get(ctx, id)
+
+	return err == nil && qc.Status == queuecall.StatusWaiting
+}
+
+// getByQueueConfbridge returns the ongoing queuecall of the queue confbridge, or nil.
+func (h *queuecallHandler) getByQueueConfbridge(ctx context.Context, cb *cmconfbridge.Confbridge) *queuecall.Queuecall {
+	if cb.ReferenceType != cmconfbridge.ReferenceTypeQueue {
+		return nil
+	}
+
+	qc, err := h.Get(ctx, cb.ReferenceID)
+	if err != nil {
+		// no queuecall exist. nothing to do
+		return nil
+	}
+
+	if qc.TMEnd != nil || qc.ConfbridgeID != cb.ID {
+		return nil
+	}
+
+	return qc
+}
+
+// EventCallGroupcallHangup handles call-manager groupcall_hangup
+func (h *queuecallHandler) EventCallGroupcallHangup(ctx context.Context, groupcallID uuid.UUID) {
+	id := uuid.FromStringOrNil(h.storeGet(ctx, keyGroupcall(groupcallID)))
+	if id == uuid.Nil {
+		// not an agent dial of a queue.
+		return
+	}
+
+	h.evaluate(ctx, id, false)
+}
+
+// agentAvailableScanLimit is how many of the oldest waiting queuecalls of a queue are offered to an agent.
+const agentAvailableScanLimit = 10
+
 // EventAMAgentAvailable handles the agent-manager's agent_status_updated
 // event, filtered to status==available by the caller (VOIP-1539 §3.5, event
-// entry point B). It reverse-looks-up the queues this agent is eligible for
-// (queuehandler.GetQueuesByAgent, the OR/intersection-tag symmetric
-// counterpart of GetAgents), then tries match() once against the single
-// oldest-waiting queuecall in each of those queues (FIFO, tm_create ASC).
-// One available agent can win at most one dial -- the agent reservation CAS
-// inside Execute is what actually enforces that; this loop just offers each
-// eligible queue a shot. Any queuecall this loop doesn't reach (agent
-// reservation already lost to another queue's match, or 0 waiting in that
-// queue) is left for the next entry-point trigger or the matching backstop
-// (§5.2) -- entry points are a best-effort optimization, not the only path to
-// a match.
+// entry point B). It offers the agent to the oldest waiting queuecall which is
+// not being assigned, in each queue the agent is eligible for. The agent
+// reservation inside Execute enforces one dial per agent.
 func (h *queuecallHandler) EventAMAgentAvailable(ctx context.Context, agent amagent.Agent) {
 	log := logrus.WithFields(logrus.Fields{
 		"func":     "EventAMAgentAvailable",
 		"agent_id": agent.ID,
 	})
+
+	if h.storeGet(ctx, keyCooldown(agent.ID)) != "" {
+		return
+	}
 
 	qs, err := h.queueHandler.GetQueuesByAgent(ctx, agent)
 	if err != nil {
@@ -123,21 +179,25 @@ func (h *queuecallHandler) EventAMAgentAvailable(ctx context.Context, agent amag
 	}
 
 	for _, q := range qs {
-		qcs, err := h.db.QueuecallListOldestWaiting(ctx, q.ID, 1)
+		qcs, err := h.db.QueuecallListOldestWaiting(ctx, q.ID, agentAvailableScanLimit)
 		if err != nil {
 			log.Errorf("Could not get the oldest waiting queuecall. queue_id: %s, err: %v", q.ID, err)
 			continue
 		}
-		if len(qcs) == 0 {
-			continue
-		}
 
-		if _, err := h.Execute(ctx, qcs[0].ID, agent.ID); err != nil {
-			// Losing the reservation/entry CAS is an expected outcome when
-			// multiple queues raced for the same agent, or a competing entry
-			// point already claimed this queuecall -- not an error worth
-			// logging above debug.
-			log.Debugf("Could not execute the match. queue_id: %s, queuecall_id: %s, err: %v", q.ID, qcs[0].ID, err)
+		for _, qc := range qcs {
+			if h.storeGet(ctx, keyAssign(qc.ID)) != "" || !h.assignable(ctx, qc) {
+				continue
+			}
+
+			_, errExec := h.Execute(ctx, qc.ID, agent.ID)
+			if stderrors.Is(errExec, errAssignInProgress) {
+				continue
+			}
+			if errExec != nil {
+				log.Debugf("Could not execute the match. queue_id: %s, queuecall_id: %s, err: %v", q.ID, qc.ID, errExec)
+			}
+			break
 		}
 	}
 }

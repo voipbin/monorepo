@@ -57,6 +57,16 @@ Named values scoped to an activeflow instance. Variables are set by flow actions
 
 9. **A conversation does not wait at `ai_talk` when nothing follows it**: `ai_talk` normally pushes the actions that ai-manager returns (`block` for a conversation, `confbridge_join` for a call) and waits until the AI session is terminated. A conversation session is reused across messages, so its termination moves on only the activeflow of the latest message it handled. In an activeflow with the reference type `conversation`, when the next action is absent or is `stop` and the activeflow has no `on_complete_flow`, nothing is pushed and the activeflow ends right away. The AI session stays open. In every other case, also when the next action cannot be determined, it waits. Calls and `ai_task` are not affected.
 
+## Queue stack
+
+The stack that `queue_join` pushes is recognized by its `sleep` action whose id equals the stack id (the queuecall id); other stacks have random ids, so a flow author cannot create one (`pkg/activeflowhandler/queuestack.go`). Inside it and its sub stacks:
+
+- **Execution limit**: these actions do not increase `execute_count` (limit 100): `answer`, `beep`, `branch`, `condition_call_digits`, `condition_call_status`, `condition_datetime`, `condition_variable`, `digits_receive`, `empty`, `fetch_flow`, `goto`, `play`, `sleep`, `talk`, `variable_set`. All other actions still count. If the wait flow nests sub stacks more than 100 deep (a flow that fetches itself), the listed actions count again. The limit of 1000 actions in one request is unchanged.
+- **History**: `executed_actions` stops growing at 100 entries while in the queue stack, and sub stacks of earlier wait flow rounds are deleted on the next push.
+- **Forward**: a pending forward that points at the action the call already executes is ignored, so `confbridge_join` is not run twice. A forced move to a queue stack action other than its `sleep` is sent with the target action id, so call-manager ignores it when the call is already there.
+- **Stale requests**: when the current action id of a `next` request does not match, a call activeflow with a pending forward follows the forward. Without one, if the activeflow is in a queue stack or the requested id belongs to one, the request fails but the activeflow is **not** stopped. Otherwise the activeflow is stopped as before.
+- **`service_exit`**: forwards to the action after the queue stack's return point and forces the call to take it. It returns `true` when the activeflow ended, does not exist, or has left the stack with no forward pending. The queue stacks stay in the stack map so that stale requests are recognized.
+
 ## State Machines
 
 ### Activeflow Lifecycle

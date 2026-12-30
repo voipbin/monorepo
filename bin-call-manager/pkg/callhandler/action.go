@@ -191,6 +191,11 @@ func (h *callHandler) ActionNext(ctx context.Context, c *call.Call) error {
 		// could not get the next action from the flow-manager.
 		// we don't hangup the call here. because it is possible to fetching the action with wrong current action id.
 		log.WithField("action", c.Action).Infof("Could not get the next action from the flow-manager. err: %v", err)
+
+		// no request is in flight anymore. release the hold, otherwise the call ignores every later action next.
+		if errHold := h.updateActionNextHold(ctx, c.ID, false); errHold != nil {
+			log.Errorf("Could not release the action next hold. err: %v", errHold)
+		}
 		return nil
 	}
 	log.WithField("action", nextAction).Debugf("Received next action. action_id: %s, action_type: %s", nextAction.ID, nextAction.Type)
@@ -212,13 +217,20 @@ func (h *callHandler) ActionNext(ctx context.Context, c *call.Call) error {
 	return nil
 }
 
-// ActionNextForce Execute next action forcedly
-func (h *callHandler) ActionNextForce(ctx context.Context, c *call.Call) error {
+// ActionNextForce Execute next action forcedly.
+// If targetActionID is given and the call already executes it, the request is ignored.
+func (h *callHandler) ActionNextForce(ctx context.Context, c *call.Call, targetActionID uuid.UUID) error {
 	log := logrus.WithFields(logrus.Fields{
 		"func": "ActionNextForce",
 		"call": c,
 	})
 	log.Debug("Getting a next action for the call.")
+
+	// the call already got there by itself. moving again would skip the target action.
+	if targetActionID != uuid.Nil && c.Action.ID == targetActionID {
+		log.Debugf("The call already executes the target action. target_action_id: %s", targetActionID)
+		return nil
+	}
 
 	// set action next unhold
 	if errHold := h.updateActionNextHold(ctx, c.ID, false); errHold != nil {

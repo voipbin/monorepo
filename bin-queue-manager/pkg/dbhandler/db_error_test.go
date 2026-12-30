@@ -93,7 +93,7 @@ func dbExecErrCases() []dbErrCase {
 			return err
 		}},
 		{"QueuecallSetStatusWaitingIfConnecting", "(?i)update queue_queuecalls", func(ctx context.Context, h *handler) error {
-			_, err := h.QueuecallSetStatusWaitingIfConnecting(ctx, testQueuecallID)
+			_, err := h.QueuecallSetStatusWaitingIfConnecting(ctx, testQueuecallID, uuid.Nil)
 			return err
 		}},
 	}
@@ -145,7 +145,7 @@ func Test_dbRowsAffectedError(t *testing.T) {
 			return h.QueuecallSetStatusWaitingIfInitiating(ctx, testQueuecallID)
 		}},
 		{"QueuecallSetStatusWaitingIfConnecting", func(ctx context.Context, h *handler) (int64, error) {
-			return h.QueuecallSetStatusWaitingIfConnecting(ctx, testQueuecallID)
+			return h.QueuecallSetStatusWaitingIfConnecting(ctx, testQueuecallID, uuid.Nil)
 		}},
 	}
 

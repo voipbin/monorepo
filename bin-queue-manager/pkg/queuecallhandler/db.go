@@ -3,6 +3,7 @@ package queuecallhandler
 import (
 	"context"
 	stderrors "errors"
+	"time"
 
 	commonaddress "monorepo/bin-common-handler/models/address"
 	cerrors "monorepo/bin-common-handler/models/errors"
@@ -267,11 +268,8 @@ func (h *queuecallHandler) UpdateStatusService(ctx context.Context, qc *queuecal
 	}
 
 	// release the agent reservation now that the service is confirmed (winner only).
-	if res.ServiceAgentID != uuid.Nil {
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, res.ServiceAgentID, res.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
-	}
+	h.releaseAgent(ctx, res.ServiceAgentID, res.ID)
+	h.storeDelete(ctx, keyAttempt(res.ID), keyEntered(res.ID))
 
 	// send the queuecall timeout-service if it exists
 	if qc.TimeoutService > 0 {
@@ -326,13 +324,19 @@ func (h *queuecallHandler) UpdateStatusAbandoned(ctx context.Context, qc *queuec
 	promQueuecallAbandonedTotal.Inc()
 	h.notifyhandler.PublishWebhookEvent(ctx, res.CustomerID, queuecall.EventTypeQueuecallAbandoned, res)
 
+	// hang up the outstanding agent dial leg and release the reservation first (winner only), so that a later
+	// failure does not leave the agent ringing or reserved.
+	h.hangupGroupcall(ctx, res.GroupcallID)
+	h.releaseAgent(ctx, res.ServiceAgentID, res.ID)
+	h.storeDelete(ctx, keyAttempt(res.ID), keyEntered(res.ID))
+
 	// remove the queuecall from the queue.
 	q, err := h.queueHandler.RemoveQueuecallID(ctx, qc.QueueID, qc.ID)
 	if err != nil {
 		log.Errorf("Could not remove the queuecall from the queue. err: %v", err)
-		return nil, err
+	} else {
+		log.WithField("queue", q).Debugf("Removed queuecall from the queue. queue_id: %s, queuecall_id: %s", q.ID, qc.ID)
 	}
-	log.WithField("queue", q).Debugf("Removed queuecall from the queue. queue_id: %s, queuecall_id: %s", q.ID, qc.ID)
 
 	// delete confbridge
 	log.Debugf("Deleting confbridge. confbridge_id: %s", res.ConfbridgeID)
@@ -345,20 +349,6 @@ func (h *queuecallHandler) UpdateStatusAbandoned(ctx context.Context, qc *queuec
 	// delete variables
 	if errVariables := h.deleteVariables(ctx, res); errVariables != nil {
 		log.Errorf("Could not delete variables. err: %v", errVariables)
-	}
-
-	// hang up the outstanding agent dial leg, if any (winner only).
-	if res.GroupcallID != uuid.Nil {
-		if _, errHangup := h.reqHandler.CallV1GroupcallHangup(ctx, res.GroupcallID); errHangup != nil {
-			log.Errorf("Could not hang up the agent groupcall. err: %v", errHangup)
-		}
-	}
-
-	// release the agent reservation, if any (winner only).
-	if res.ServiceAgentID != uuid.Nil {
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, res.ServiceAgentID, res.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
 	}
 
 	return res, nil
@@ -380,7 +370,10 @@ func (h *queuecallHandler) UpdateStatusDone(ctx context.Context, qc *queuecall.Q
 	log.Debug("Updating queuecall status to waiting.")
 
 	curTime := h.utilHandler.TimeNow()
-	duration := getDuration(ctx, qc.TMCreate, curTime)
+	duration := time.Duration(0)
+	if qc.TMService != nil {
+		duration = getDuration(ctx, qc.TMService, curTime)
+	}
 
 	affected, errService := h.db.QueuecallSetStatusDone(ctx, qc.ID, int(duration.Milliseconds()), curTime)
 	if errService != nil {
@@ -501,22 +494,26 @@ func (h *queuecallHandler) UpdateStatusWaiting(ctx context.Context, id uuid.UUID
 
 // UpdateStatusWaitingRollback rolls a connecting queuecall back to waiting
 // (VOIP-1539 §5.0 #2, connecting-stale backstop rollback path).
-//
-// The status transition is gated by a compare-and-swap: the underlying setter
-// only wins when the queuecall is still in the connecting status. When the CAS
-// loses (affected == 0) the method is a side-effect-free no-op and returns the
-// current queuecall (e.g. join already won and moved it to service). When the
-// CAS wins the method releases the agent reservation, clears the
-// service_agent_id and groupcall_id assignment, and re-queues the queuecall for
-// a fresh match.
 func (h *queuecallHandler) UpdateStatusWaitingRollback(ctx context.Context, qc *queuecall.Queuecall) (*queuecall.Queuecall, error) {
+	return h.rollback(ctx, qc, false, true)
+}
+
+// rollback moves a connecting queuecall back to waiting and looks for the next agent at once.
+//
+// The status transition is gated by a compare-and-swap: the underlying setter only wins when the queuecall
+// is still in the connecting status, and it clears service_agent_id and groupcall_id in the same update. The
+// groupcall is hung up only after the win: the CAS proves the queuecall was not serviced meanwhile, and a
+// hangup can not be undone. missed puts the agent in cooldown, backstop counts the rollback metric.
+//
+// The queue's waiting list is not touched: the queuecall stays in it until it ends.
+func (h *queuecallHandler) rollback(ctx context.Context, qc *queuecall.Queuecall, missed bool, backstop bool) (*queuecall.Queuecall, error) {
 	log := logrus.WithFields(logrus.Fields{
-		"func":         "UpdateStatusWaitingRollback",
+		"func":         "rollback",
 		"queuecall_id": qc.ID,
 	})
 	log.Debug("Rolling back queuecall status to waiting.")
 
-	affected, err := h.db.QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID)
+	affected, err := h.db.QueuecallSetStatusWaitingIfConnecting(ctx, qc.ID, qc.GroupcallID)
 	if err != nil {
 		log.Errorf("Could not roll back the status to waiting. err: %v", err)
 		return nil, err
@@ -525,7 +522,9 @@ func (h *queuecallHandler) UpdateStatusWaitingRollback(ctx context.Context, qc *
 	if affected == 0 {
 		// CAS lost: the queuecall is no longer connecting (e.g. already serviced).
 		// Return the current queuecall with no side effects (idempotent no-op).
-		promQueuecallReconcileRollbackCASTotal.WithLabelValues("lost").Inc()
+		if backstop {
+			promQueuecallReconcileRollbackCASTotal.WithLabelValues("lost").Inc()
+		}
 		res, errGet := h.Get(ctx, qc.ID)
 		if errGet != nil {
 			log.Errorf("Could not get updated queuecall. err: %v", errGet)
@@ -533,47 +532,17 @@ func (h *queuecallHandler) UpdateStatusWaitingRollback(ctx context.Context, qc *
 		}
 		return res, nil
 	}
-	promQueuecallReconcileRollbackCASTotal.WithLabelValues("won").Inc()
+	// a missed ring is the normal reassignment. only the backstop is counted: it means lost events.
+	if backstop {
+		promQueuecallReconcileRollbackCASTotal.WithLabelValues("won").Inc()
+	}
 
-	// release the agent reservation and hang up the groupcall (winner
-	// only, and only now -- after the CAS has actually confirmed this
-	// queuecall is still connecting). The status flip and the
-	// service_agent_id/groupcall_id clear already happened atomically
-	// inside QueuecallSetStatusWaitingIfConnecting's single CAS UPDATE
-	// above (VOIP-1539 §5.2 PR #1331 Round 2 review) -- no separate blind
-	// QueuecallUpdate follows, closing the race window where a
-	// concurrent entry-point-B match could land its own
-	// connecting/service_agent_id/groupcall_id write in the gap between
-	// two writes.
-	//
-	// Hanging up qc.GroupcallID is deliberately gated behind this CAS win
-	// (VOIP-1539 §5.2 PR #1331 Round 3 review) -- the CAS is what proves
-	// this queuecall was actually still connecting (not already
-	// service'd by a join that landed between the caller's stale-list
-	// snapshot and this call). Hanging up unconditionally on the
-	// snapshot alone would risk tearing down a real, already-connected
-	// call: unlike the DB row (which the CAS protects), a live
-	// SIP/RTP session has no compare-and-swap of its own -- once the
-	// hangup RPC is sent, there is no undoing it.
-	if qc.ServiceAgentID != uuid.Nil {
-		if errRelease := h.reqHandler.AgentV1AgentReserveRelease(ctx, qc.ServiceAgentID, qc.ID); errRelease != nil {
-			log.Errorf("Could not release the agent reservation. err: %v", errRelease)
-		}
+	// the cooldown is set before the release, so that no one rings the agent in between.
+	if missed && qc.ServiceAgentID != uuid.Nil {
+		h.storeSet(ctx, keyCooldown(qc.ServiceAgentID), "1", agentCooldown)
 	}
-	if qc.GroupcallID != uuid.Nil {
-		if _, errHangup := h.reqHandler.CallV1GroupcallHangup(ctx, qc.GroupcallID); errHangup != nil {
-			// The groupcall may already be gone (agent hung up on their
-			// own, or a prior backstop pass already hung it up) -- that is
-			// an expected outcome, not a failure. But this call cannot
-			// distinguish "already gone" from a genuine RPC/infra failure
-			// that leaves a live groupcall behind -- log at Error so an
-			// operator can tell the two apart from call-manager's own
-			// logs/metrics. Either way the queuecall's own status has
-			// already won the CAS above, so the rollback below proceeds
-			// regardless.
-			log.Errorf("Could not hang up the stale groupcall (may already be gone, or may be a genuine RPC failure -- check call-manager). queuecall_id: %s, groupcall_id: %s, err: %v", qc.ID, qc.GroupcallID, errHangup)
-		}
-	}
+	h.releaseAgent(ctx, qc.ServiceAgentID, qc.ID)
+	h.hangupGroupcall(ctx, qc.GroupcallID)
 
 	res, err := h.Get(ctx, qc.ID)
 	if err != nil {
@@ -582,12 +551,7 @@ func (h *queuecallHandler) UpdateStatusWaitingRollback(ctx context.Context, qc *
 	}
 	h.notifyhandler.PublishWebhookEvent(ctx, res.CustomerID, queuecall.EventTypeQueuecallWaiting, res)
 
-	// re-queue the queuecall for a fresh match.
-	go func() {
-		if _, errAdd := h.queueHandler.AddWaitQueueCallID(ctx, res.QueueID, res.ID); errAdd != nil {
-			log.Errorf("Could not add the queuecall to the queue. err: %v", errAdd)
-		}
-	}()
+	h.assign(ctx, res.ID)
 
 	return res, nil
 }

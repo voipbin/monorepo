@@ -431,10 +431,12 @@ The complete flow of how a call is routed from a queue to an agent:
     +----------------------------------------------------------------------+
                |
                v
-    Step 3: Select one matching agent (random)
+    Step 3: Select one matching agent
     +----------------------------------------------------------------------+
     | Found: Agent A, Agent C, Agent E                                      |
-    | Selected: Agent C (random)                                            |
+    | Skipped: agents who did not answer in the last 30 seconds            |
+    | Order: not yet called for this caller (random), then oldest call     |
+    | Selected: Agent C                                                     |
     +----------------------------------------------------------------------+
                |
                v
@@ -445,7 +447,8 @@ The complete flow of how a call is routed from a queue to an agent:
     | during dial)         |
     +----------+-----------+
                |
-               | Agent's phones ring
+               | Agent's phones ring (caller keeps waiting)
+               | Not answered: back to Step 2, next agent
                v
     Step 5: Agent answers
     +----------------------+
@@ -453,7 +456,7 @@ The complete flow of how a call is routed from a queue to an agent:
     | available -> busy     |
     |                      |
     | Queuecall status:    |
-    | waiting -> service    |
+    | connecting -> service |
     +----------------------+
 
 

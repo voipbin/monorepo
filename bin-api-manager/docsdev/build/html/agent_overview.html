@@ -1111,10 +1111,12 @@ Queue finds Agent Smith (available)
 <span class="o">+----------------------------------------------------------------------+</span>
            <span class="o">|</span>
            <span class="n">v</span>
-<span class="n">Step</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Select</span> <span class="n">one</span> <span class="n">matching</span> <span class="n">agent</span> <span class="p">(</span><span class="n">random</span><span class="p">)</span>
+<span class="n">Step</span> <span class="mi">3</span><span class="p">:</span> <span class="n">Select</span> <span class="n">one</span> <span class="n">matching</span> <span class="n">agent</span>
 <span class="o">+----------------------------------------------------------------------+</span>
 <span class="o">|</span> <span class="n">Found</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">A</span><span class="p">,</span> <span class="n">Agent</span> <span class="n">C</span><span class="p">,</span> <span class="n">Agent</span> <span class="n">E</span>                                      <span class="o">|</span>
-<span class="o">|</span> <span class="n">Selected</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">C</span> <span class="p">(</span><span class="n">random</span><span class="p">)</span>                                            <span class="o">|</span>
+<span class="o">|</span> <span class="n">Skipped</span><span class="p">:</span> <span class="n">agents</span> <span class="n">who</span> <span class="n">did</span> <span class="ow">not</span> <span class="n">answer</span> <span class="ow">in</span> <span class="n">the</span> <span class="n">last</span> <span class="mi">30</span> <span class="n">seconds</span>            <span class="o">|</span>
+<span class="o">|</span> <span class="n">Order</span><span class="p">:</span> <span class="ow">not</span> <span class="n">yet</span> <span class="n">called</span> <span class="k">for</span> <span class="n">this</span> <span class="n">caller</span> <span class="p">(</span><span class="n">random</span><span class="p">),</span> <span class="n">then</span> <span class="n">oldest</span> <span class="n">call</span>     <span class="o">|</span>
+<span class="o">|</span> <span class="n">Selected</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">C</span>                                                     <span class="o">|</span>
 <span class="o">+----------------------------------------------------------------------+</span>
            <span class="o">|</span>
            <span class="n">v</span>
@@ -1125,7 +1127,8 @@ Queue finds Agent Smith (available)
 <span class="o">|</span> <span class="n">during</span> <span class="n">dial</span><span class="p">)</span>         <span class="o">|</span>
 <span class="o">+----------+-----------+</span>
            <span class="o">|</span>
-           <span class="o">|</span> <span class="n">Agent</span><span class="s1">&#39;s phones ring</span>
+           <span class="o">|</span> <span class="n">Agent</span><span class="s1">&#39;s phones ring (caller keeps waiting)</span>
+           <span class="o">|</span> <span class="n">Not</span> <span class="n">answered</span><span class="p">:</span> <span class="n">back</span> <span class="n">to</span> <span class="n">Step</span> <span class="mi">2</span><span class="p">,</span> <span class="nb">next</span> <span class="n">agent</span>
            <span class="n">v</span>
 <span class="n">Step</span> <span class="mi">5</span><span class="p">:</span> <span class="n">Agent</span> <span class="n">answers</span>
 <span class="o">+----------------------+</span>
@@ -1133,7 +1136,7 @@ Queue finds Agent Smith (available)
 <span class="o">|</span> <span class="n">available</span> <span class="o">-&gt;</span> <span class="n">busy</span>     <span class="o">|</span>
 <span class="o">|</span>                      <span class="o">|</span>
 <span class="o">|</span> <span class="n">Queuecall</span> <span class="n">status</span><span class="p">:</span>    <span class="o">|</span>
-<span class="o">|</span> <span class="n">waiting</span> <span class="o">-&gt;</span> <span class="n">service</span>    <span class="o">|</span>
+<span class="o">|</span> <span class="n">connecting</span> <span class="o">-&gt;</span> <span class="n">service</span> <span class="o">|</span>
 <span class="o">+----------------------+</span>
 </pre></div>
 </div>

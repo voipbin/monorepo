@@ -30,6 +30,17 @@ func (h *queuecallHandler) Kick(ctx context.Context, id uuid.UUID) (*queuecall.Q
 		return nil, fmt.Errorf("invalid queuecall status. status: %s", qc.Status)
 	}
 
+	// a queuecall which is not served yet is ended and its caller is moved out of the queue, wherever in
+	// the wait flow it is.
+	if qc.Status != queuecall.StatusService {
+		res, errEnd := h.end(ctx, qc)
+		if errEnd != nil {
+			log.Errorf("Could not end the queuecall. err: %v", errEnd)
+			return nil, errEnd
+		}
+		return res, nil
+	}
+
 	// send the forward request.
 	// this is done before the status transition, so the queuecall status may
 	// change (e.g. race to service) while the flow is being stopped.
@@ -108,6 +119,19 @@ func (h *queuecallHandler) kickForce(ctx context.Context, id uuid.UUID) (*queuec
 	if qc.Status == queuecall.StatusDone || qc.Status == queuecall.StatusAbandoned {
 		log.Errorf("The queuecall has already over. status: %s", qc.Status)
 		return nil, fmt.Errorf("already done")
+	}
+
+	if qc.Status != queuecall.StatusService {
+		res, errEnd := h.end(ctx, qc)
+		if errEnd != nil {
+			log.Errorf("Could not end the queuecall. err: %v", errEnd)
+			return nil, errEnd
+		}
+		if res.Status != queuecall.StatusService {
+			return res, nil
+		}
+		// it got served meanwhile.
+		qc = res
 	}
 
 	if errStop := h.reqHandler.FlowV1ActiveflowServiceStop(ctx, qc.ReferenceActiveflowID, qc.ID, 0); errStop != nil {

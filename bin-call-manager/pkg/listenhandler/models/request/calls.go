@@ -85,7 +85,8 @@ type V1DataCallsIDChainedCallIDsPost struct {
 // v1 data type for
 // /v1/calls/<call-id>/action-next POST
 type V1DataCallsIDActionNextPost struct {
-	Force bool `json:"force,omitempty"`
+	Force          bool      `json:"force,omitempty"`
+	TargetActionID uuid.UUID `json:"target_action_id,omitempty"` // forced only: ignored if the call already executes this action
 }
 
 // V1DataCallsIDExternalMediaPost is

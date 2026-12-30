@@ -3,6 +3,8 @@ package queuecallhandler
 import (
 	"context"
 	"errors"
+	amagent "monorepo/bin-agent-manager/models/agent"
+	"strings"
 	"testing"
 	"time"
 
@@ -36,7 +38,7 @@ type qcMocks struct {
 	queue  *queuehandler.MockQueueHandler
 }
 
-func newQCTestHandler(mc *gomock.Controller) (*queuecallHandler, *qcMocks) {
+func newQCTestHandler(t *testing.T, mc *gomock.Controller) (*queuecallHandler, *qcMocks) {
 	m := &qcMocks{
 		util:   utilhandler.NewMockUtilHandler(mc),
 		db:     dbhandler.NewMockDBHandler(mc),
@@ -45,6 +47,7 @@ func newQCTestHandler(mc *gomock.Controller) (*queuecallHandler, *qcMocks) {
 		queue:  queuehandler.NewMockQueueHandler(mc),
 	}
 	return &queuecallHandler{
+		cache:         testCache(t),
 		utilHandler:   m.util,
 		db:            m.db,
 		reqHandler:    m.req,
@@ -136,6 +139,10 @@ func Test_HealthCheck(t *testing.T) {
 				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil)
 				m.req.EXPECT().CallV1CallGet(ctx, tReferenceID).Return(&cmcall.Call{Status: cmcall.StatusProgressing}, nil)
 				m.req.EXPECT().QueueV1QueuecallHealthCheck(ctx, tQueuecallID, defaultHealthCheckDelay, 0).Return(nil)
+				// recovery of a waiting queuecall
+				m.req.EXPECT().FlowV1ActiveflowGet(ctx, tActiveflow).Return(nil, errCall)
+				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil)
+				m.queue.EXPECT().GetAgents(ctx, gomock.Any(), amagent.StatusAvailable).Return(nil, nil)
 			},
 		},
 		{
@@ -154,8 +161,8 @@ func Test_HealthCheck(t *testing.T) {
 			retryCount: defaultHealthCheckMaxRetryCount + 1,
 			setup: func(m *qcMocks, ctx context.Context) {
 				gomock.InOrder(
-					m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil),
-					m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil),
+					m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusService, queuecall.ReferenceTypeCall), nil),
+					m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusService, queuecall.ReferenceTypeCall), nil),
 					m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(errors.New("stop failed")),
 					m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, errGet),
 				)
@@ -168,7 +175,7 @@ func Test_HealthCheck(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 
 			tt.setup(m, ctx)
@@ -185,7 +192,7 @@ func Test_Get_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, dbhandler.ErrNotFound)
@@ -204,7 +211,7 @@ func Test_Get_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, errDB)
@@ -220,7 +227,7 @@ func Test_Get_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallGetByReferenceID(ctx, tReferenceID).Return(nil, errDB)
@@ -235,7 +242,7 @@ func Test_Get_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		filters := map[queuecall.Field]any{queuecall.FieldDeleted: false}
@@ -256,7 +263,7 @@ func Test_Kick_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, errGet)
@@ -272,7 +279,7 @@ func Test_Kick_errors(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 
 			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(status, queuecall.ReferenceTypeCall), nil)
@@ -288,10 +295,10 @@ func Test_Kick_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
-		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil)
+		m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusService, queuecall.ReferenceTypeCall), nil)
 		m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(errStop)
 
 		res, err := h.Kick(ctx, tQueuecallID)
@@ -304,11 +311,11 @@ func Test_Kick_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		gomock.InOrder(
-			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil),
+			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusService, queuecall.ReferenceTypeCall), nil),
 			m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil),
 			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(nil, errGet),
 		)
@@ -323,12 +330,13 @@ func Test_Kick_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		serviced := newQC(queuecall.StatusService, queuecall.ReferenceTypeCall)
+		before := newQC(queuecall.StatusService, queuecall.ReferenceTypeCall)
 		gomock.InOrder(
-			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall), nil),
+			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(before, nil),
 			m.req.EXPECT().FlowV1ActiveflowServiceStop(ctx, tActiveflow, tQueuecallID, 0).Return(nil),
 			m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(serviced, nil),
 		)
@@ -347,7 +355,7 @@ func Test_KickByReferenceID_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		m.db.EXPECT().QueuecallGetByReferenceID(ctx, tReferenceID).Return(nil, errGet)
@@ -362,7 +370,7 @@ func Test_KickByReferenceID_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		ended := newQC(queuecall.StatusDone, queuecall.ReferenceTypeCall)
@@ -379,7 +387,7 @@ func Test_KickByReferenceID_errors(t *testing.T) {
 		mc := gomock.NewController(t)
 		defer mc.Finish()
 
-		h, m := newQCTestHandler(mc)
+		h, m := newQCTestHandler(t, mc)
 		ctx := context.Background()
 
 		running := newQC(queuecall.StatusWaiting, queuecall.ReferenceTypeCall)
@@ -427,7 +435,7 @@ func Test_Timeout_ignored(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 
 			qc, err := tt.resp()
@@ -465,24 +473,24 @@ func Test_Event_ignored(t *testing.T) {
 			return newQC(queuecall.StatusService, queuecall.ReferenceTypeCall), nil
 		}},
 		{"confbridge joined, no queuecall", func(h *queuecallHandler, ctx context.Context) {
-			h.EventCallConfbridgeJoined(ctx, tReferenceID, tConfbridge)
+			h.EventCallConfbridgeJoined(ctx, tReferenceID, queueCB(tConfbridge, tQueuecallID))
 		}, func() (*queuecall.Queuecall, error) { return nil, errGet }},
 		{"confbridge joined, already ended", func(h *queuecallHandler, ctx context.Context) {
-			h.EventCallConfbridgeJoined(ctx, tReferenceID, tConfbridge)
+			h.EventCallConfbridgeJoined(ctx, tReferenceID, queueCB(tConfbridge, tQueuecallID))
 		}, func() (*queuecall.Queuecall, error) { return withEnd(queuecall.StatusDone), nil }},
 		{"confbridge joined, another confbridge", func(h *queuecallHandler, ctx context.Context) {
-			h.EventCallConfbridgeJoined(ctx, tReferenceID, otherConfbridge)
+			h.EventCallConfbridgeJoined(ctx, tReferenceID, queueCB(otherConfbridge, tQueuecallID))
 		}, func() (*queuecall.Queuecall, error) {
 			return newQC(queuecall.StatusConnecting, queuecall.ReferenceTypeCall), nil
 		}},
 		{"confbridge leaved, no queuecall", func(h *queuecallHandler, ctx context.Context) {
-			h.EventCallConfbridgeLeaved(ctx, tReferenceID, tConfbridge)
+			h.EventCallConfbridgeLeaved(ctx, tReferenceID, queueCB(tConfbridge, tQueuecallID))
 		}, func() (*queuecall.Queuecall, error) { return nil, errGet }},
 		{"confbridge leaved, already ended", func(h *queuecallHandler, ctx context.Context) {
-			h.EventCallConfbridgeLeaved(ctx, tReferenceID, tConfbridge)
+			h.EventCallConfbridgeLeaved(ctx, tReferenceID, queueCB(tConfbridge, tQueuecallID))
 		}, func() (*queuecall.Queuecall, error) { return withEnd(queuecall.StatusDone), nil }},
 		{"confbridge leaved, another confbridge", func(h *queuecallHandler, ctx context.Context) {
-			h.EventCallConfbridgeLeaved(ctx, tReferenceID, otherConfbridge)
+			h.EventCallConfbridgeLeaved(ctx, tReferenceID, queueCB(otherConfbridge, tQueuecallID))
 		}, func() (*queuecall.Queuecall, error) {
 			return newQC(queuecall.StatusService, queuecall.ReferenceTypeCall), nil
 		}},
@@ -493,11 +501,15 @@ func Test_Event_ignored(t *testing.T) {
 			mc := gomock.NewController(t)
 			defer mc.Finish()
 
-			h, m := newQCTestHandler(mc)
+			h, m := newQCTestHandler(t, mc)
 			ctx := context.Background()
 
 			qc, err := tt.resp()
-			m.db.EXPECT().QueuecallGetByReferenceID(ctx, tReferenceID).Return(qc, err)
+			if strings.HasPrefix(tt.name, "confbridge") {
+				m.db.EXPECT().QueuecallGet(ctx, tQueuecallID).Return(qc, err)
+			} else {
+				m.db.EXPECT().QueuecallGetByReferenceID(ctx, tReferenceID).Return(qc, err)
+			}
 
 			tt.call(h, ctx)
 		})

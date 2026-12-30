@@ -278,8 +278,14 @@ func Test_QueuecallSetStatusWaitingIfConnecting_clearsAssignmentAtomically(t *te
 		}
 
 		now := time.Date(2025, 5, 1, 0, 5, 0, 0, time.UTC)
+		// another dial's judgement does not touch the row.
 		mockUtil.EXPECT().TimeNow().Return(&now)
-		affected, err := h.QueuecallSetStatusWaitingIfConnecting(ctx, id)
+		if stale, errStale := h.QueuecallSetStatusWaitingIfConnecting(ctx, id, agentID); errStale != nil || stale != 0 {
+			t.Fatalf("Wrong match. affected: %d, err: %v", stale, errStale)
+		}
+
+		mockUtil.EXPECT().TimeNow().Return(&now)
+		affected, err := h.QueuecallSetStatusWaitingIfConnecting(ctx, id, groupcallID)
 		if err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}
@@ -321,7 +327,7 @@ func Test_QueuecallSetStatusWaitingIfConnecting_clearsAssignmentAtomically(t *te
 		// CAS below loses and matches zero rows.
 		now := time.Date(2025, 5, 1, 0, 5, 0, 0, time.UTC)
 		mockUtil.EXPECT().TimeNow().Return(&now)
-		affected, err := h.QueuecallSetStatusWaitingIfConnecting(ctx, id)
+		affected, err := h.QueuecallSetStatusWaitingIfConnecting(ctx, id, uuid.Nil)
 		if err != nil {
 			t.Fatalf("Wrong match. expect: ok, got: %v", err)
 		}

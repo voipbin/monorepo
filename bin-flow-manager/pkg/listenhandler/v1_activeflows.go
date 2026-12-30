@@ -411,6 +411,36 @@ func (h *listenHandler) v1ActiveflowsIDServiceStopPost(ctx context.Context, m *s
 	return res, nil
 }
 
+// v1ActiveflowsIDServiceExitPost handles
+// /v1/activeflows/<activeflow-id>/service_exit Post
+func (h *listenHandler) v1ActiveflowsIDServiceExitPost(ctx context.Context, m *sock.Request) (*sock.Response, error) {
+	tmpVals := strings.Split(m.URI, "/")
+	id := uuid.FromStringOrNil(tmpVals[3])
+
+	var req request.V1DataActiveFlowsIDServiceStopPost
+	if err := json.Unmarshal(m.Data, &req); err != nil {
+		return nil, errors.Wrapf(err, "could not unmarshal the data")
+	}
+
+	exited, err := h.activeflowHandler.ServiceExit(ctx, id, req.ServiceID)
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not exit the service. service_id: %s", req.ServiceID)
+	}
+
+	data, err := json.Marshal(&activeflow.ServiceExitResult{Exited: exited})
+	if err != nil {
+		return nil, errors.Wrapf(err, "could not marshal the response")
+	}
+
+	res := &sock.Response{
+		StatusCode: 200,
+		DataType:   "application/json",
+		Data:       data,
+	}
+
+	return res, nil
+}
+
 // v1ActiveflowsIDContinuePost handles
 // /v1/activeflows/{id}/continue Post
 func (h *listenHandler) v1ActiveflowsIDContinuePost(ctx context.Context, m *sock.Request) (*sock.Response, error) {

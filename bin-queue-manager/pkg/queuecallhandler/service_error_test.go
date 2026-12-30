@@ -98,6 +98,7 @@ func Test_ServiceStart_errors(t *testing.T) {
 			mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 			h := &queuecallHandler{
+				cache:        testCache(t),
 				utilHandler:  mockUtil,
 				db:           mockDB,
 				reqHandler:   mockReq,

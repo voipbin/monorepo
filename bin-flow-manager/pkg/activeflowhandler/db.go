@@ -193,19 +193,29 @@ func (h *activeflowHandler) SetForwardActionID(ctx context.Context, id uuid.UUID
 	}
 
 	// update active flow
+	forwardActionID := targetAction.ID
 	af.ForwardStackID = targetStackID
-	af.ForwardActionID = targetAction.ID
+	af.ForwardActionID = forwardActionID
 	log.Debugf("Updating activeflow's foward action. forward_stack_id: %s, forward_action_id: %s", targetStackID, targetAction.ID)
 	if errUpdate := h.updateStackProgress(ctx, af); errUpdate != nil {
 		log.Errorf("Could not update the active flow. err :%v", errUpdate)
 		return errUpdate
 	}
 
+	// a move to an action of a queue stack is skipped by the call which already executes the target.
+	// the queue's sleep is excluded: its id repeats on every round, so a call behind may show it too.
+	_, inQueue := queueStackID(af.StackMap, targetStackID)
+	ifNotAt := inQueue && (targetAction.Type != action.TypeSleep || targetAction.ID != targetStackID)
+
 	go func() {
 		// send action next
 		if forwardNow {
 			switch af.ReferenceType {
 			case activeflow.ReferenceTypeCall:
+				if ifNotAt {
+					h.forceActionNext(ctx, af.ReferenceID, forwardActionID)
+					return
+				}
 				if err := h.reqHandler.CallV1CallActionNext(ctx, af.ReferenceID, true); err != nil {
 					log.Errorf("Could not send action next request. err: %v", err)
 					return
@@ -230,12 +240,17 @@ func (h *activeflowHandler) updateCurrentAction(ctx context.Context, id uuid.UUI
 	}
 
 	// update active flow
-	af.ExecutedActions = append(af.ExecutedActions, af.CurrentAction)
+	_, inQueue := queueStackID(af.StackMap, stackID)
+	if !inQueue || len(af.ExecutedActions) < maxQueueExecutedActions {
+		af.ExecutedActions = append(af.ExecutedActions, af.CurrentAction)
+	}
 	af.CurrentStackID = stackID
 	af.CurrentAction = *act
 	af.ForwardStackID = stack.IDEmpty
 	af.ForwardActionID = action.IDEmpty
-	af.ExecuteCount++
+	if !inQueue || !queueExemptActionTypes[act.Type] || len(stackChain(af.StackMap, stackID)) > maxQueueStackDepth {
+		af.ExecuteCount++
+	}
 
 	if errUpdate := h.updateStackProgress(ctx, af); errUpdate != nil {
 		return nil, errors.Wrapf(errUpdate, "could not update the active flow. activeflow_id: %s", id)
@@ -305,15 +320,34 @@ func (h *activeflowHandler) updateNextAction(ctx context.Context, activeflowID u
 		return nil, fmt.Errorf("the activeflow ended. status: %s", af.Status)
 	}
 
+	forwarded := af.ForwardStackID != stack.IDEmpty && af.ForwardActionID != action.IDEmpty
+
 	// validate activeflow and the given current action id
 	if errValidate := h.validateCurrentActionID(af, caID); errValidate != nil {
-		return nil, errors.Wrapf(errValidate, "could not pass the current action id validation")
+		_, inQueue := queueStackID(af.StackMap, af.CurrentStackID)
+		switch {
+		case forwarded && af.ReferenceType == activeflow.ReferenceTypeCall:
+			// the call is behind. let it follow the pending forward.
+			log.Infof("The current action id is not matched. Following the forward. err: %v", errValidate)
+
+		case inQueue || isQueueAction(af.StackMap, caID):
+			// an overlapping or a lost request of a queued call. the queue moves the call later.
+			return nil, errors.Wrapf(errCurrentActionMismatch, "could not pass the current action id validation. err: %v", errValidate)
+
+		default:
+			return nil, errors.Wrapf(errValidate, "could not pass the current action id validation")
+		}
+	} else if forwarded && af.ForwardActionID == af.CurrentAction.ID {
+		// the call already executes the forward target. do not execute it twice.
+		if _, inQueue := queueStackID(af.StackMap, af.ForwardStackID); inQueue {
+			forwarded = false
+		}
 	}
 
 	// get next action
 	var resStackID uuid.UUID
 	var resAct *action.Action
-	if af.ForwardStackID != stack.IDEmpty && af.ForwardActionID != action.IDEmpty {
+	if forwarded {
 		log.Debugf("The forward action ID exist. forward_stack_id: %s, forward_action_id: %s", af.ForwardStackID, af.ForwardActionID)
 		resStackID, resAct, err = h.stackmapHandler.GetAction(af.StackMap, af.ForwardStackID, af.ForwardActionID, true)
 		if err != nil {

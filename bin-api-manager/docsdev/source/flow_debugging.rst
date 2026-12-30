@@ -580,6 +580,10 @@ Understanding and avoiding execution limits:
     +------------------------------------------------------------------+
     | What counts: Each time flow resumes from async event             |
     | Reset: Never (lifetime of activeflow)                            |
+    | Not counted: while waiting in a queue, actions with no effect    |
+    |   outside the call (answer, beep, branch, condition_*,           |
+    |   digits_receive, empty, fetch_flow, goto, play, sleep, talk,    |
+    |   variable_set). Other actions still count.                      |
     |                                                                  |
     | Trigger scenario:                                                |
     | A very long call with many interactions                          |

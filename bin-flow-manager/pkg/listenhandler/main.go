@@ -71,6 +71,7 @@ var (
 	regV1ActiveflowsIDStop            = regexp.MustCompile("/v1/activeflows/" + regUUID + "/stop$")
 	regV1ActiveflowsIDAddActions      = regexp.MustCompile("/v1/activeflows/" + regUUID + "/add_actions$")
 	regV1ActiveflowsIDPushActions     = regexp.MustCompile("/v1/activeflows/" + regUUID + "/push_actions$")
+	regV1ActiveflowsIDServiceExit     = regexp.MustCompile("/v1/activeflows/" + regUUID + "/service_exit$")
 	regV1ActiveflowsIDServiceStop     = regexp.MustCompile("/v1/activeflows/" + regUUID + "/service_stop$")
 
 	// flows
@@ -251,6 +252,11 @@ func (h *listenHandler) processRequest(m *sock.Request) (*sock.Response, error) 
 	case regV1ActiveflowsIDPushActions.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
 		requestType = "/activeflows/<activeflow-id>/push_actions"
 		response, err = h.v1ActiveflowsIDPushActionsPost(ctx, m)
+
+	// activeflows/<activeflow-id>/service_exit
+	case regV1ActiveflowsIDServiceExit.MatchString(m.URI) && m.Method == sock.RequestMethodPost:
+		requestType = "/activeflows/<activeflow-id>/service_exit"
+		response, err = h.v1ActiveflowsIDServiceExitPost(ctx, m)
 
 	// activeflows/<activeflow-id>/service_stop
 	case regV1ActiveflowsIDServiceStop.MatchString(m.URI) && m.Method == sock.RequestMethodPost:

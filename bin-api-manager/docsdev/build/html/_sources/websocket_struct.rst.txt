@@ -200,7 +200,7 @@ Topics follow a consistent format for event filtering.
    * - queue
      - queue_created, queue_updated, queue_deleted
    * - queuecall
-     - queuecall_created, queuecall_connecting, queuecall_serviced, queuecall_done, queuecall_abandoned
+     - queuecall_created, queuecall_waiting, queuecall_connecting, queuecall_serviced, queuecall_done, queuecall_abandoned
    * - agent
      - agent_created, agent_updated, agent_status_updated
    * - transcribe

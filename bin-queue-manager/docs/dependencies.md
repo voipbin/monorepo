@@ -47,6 +47,12 @@ Services this service calls directly (from `go.mod` replace directives):
 - `monorepo/bin-tts-manager` (local: `../bin-tts-manager`)
 - `monorepo/bin-webhook-manager` (local: `../bin-webhook-manager`)
 
+## RPCs Used by the Agent Assignment
+
+- `bin-call-manager`: confbridge get/delete, groupcall get/hangup, call get/hangup, call create
+- `bin-flow-manager`: activeflow get, forward action id, `service_exit`, `service_stop`
+- `bin-agent-manager`: agent list, reserve, release
+
 ## Events Subscribed
 
 As of VOIP-1407 this service consumes via pattern bindings on the global topic exchange
@@ -56,6 +62,8 @@ byte-for-byte-pinned bind set):
 
 - `call-manager.call.*.hangup`
 - `call-manager.confbridge.*.joined` / `call-manager.confbridge.*.leaved`
+- `call-manager.groupcall.*.hangup`
+- `agent-manager.agent.*.status_updated`
 - `customer-manager.customer.*.deleted` (VOIP-1422)
 
 ## Events Published

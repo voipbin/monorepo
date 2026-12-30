@@ -8,6 +8,8 @@ import (
 
 	amagent "monorepo/bin-agent-manager/models/agent"
 
+	cmconfbridge "monorepo/bin-call-manager/models/confbridge"
+
 	commonaddress "monorepo/bin-common-handler/models/address"
 	"monorepo/bin-common-handler/pkg/notifyhandler"
 	"monorepo/bin-common-handler/pkg/requesthandler"
@@ -141,8 +143,9 @@ type QueuecallHandler interface {
 	HealthCheck(ctx context.Context, id uuid.UUID, retryCount int)
 
 	EventCallCallHangup(ctx context.Context, referenceID uuid.UUID)
-	EventCallConfbridgeJoined(ctx context.Context, referenceID uuid.UUID, confbridgeID uuid.UUID)
-	EventCallConfbridgeLeaved(ctx context.Context, referenceID uuid.UUID, confbridgeID uuid.UUID)
+	EventCallConfbridgeJoined(ctx context.Context, callID uuid.UUID, cb *cmconfbridge.Confbridge)
+	EventCallConfbridgeLeaved(ctx context.Context, callID uuid.UUID, cb *cmconfbridge.Confbridge)
+	EventCallGroupcallHangup(ctx context.Context, groupcallID uuid.UUID)
 	EventAMAgentAvailable(ctx context.Context, agent amagent.Agent)
 	EventCUCustomerDeleted(ctx context.Context, cu *cucustomer.Customer) error
 

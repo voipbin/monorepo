@@ -72,7 +72,7 @@ Requests arrive via RabbitMQ queue `bin-manager.call-manager.request`. The `list
 | `/v1/calls/dialroute-stats$` | POST | Read only counts of the outgoing calls that ended on given dial routes in a window (at most 500 route ids, 25 hours), by hangup reason. Calls of the provider diagnosis and `cancel` hangups are not counted. At most 2 run at once per pod (429 `DIALROUTE_STATS_BUSY` otherwise) |
 | `/v1/dial-previews$` | POST | Dial spec (request URI, tech headers, codec header) of a provider and destination, no call is created |
 | `/v1/calls/{{UUID}}/digits$` | POST | Send DTMF digits to a call |
-| `/v1/calls/{{UUID}}/action-next$` | POST | Advance call to next flow action |
+| `/v1/calls/{{UUID}}/action-next$` | POST | Advance call to next flow action (`force`; a forced request with `target_action_id` is ignored if the call already executes it) |
 | `/v1/calls/{{UUID}}/action-timeout$` | POST | Trigger call action timeout |
 | `/v1/calls/{{UUID}}/chained-call-ids$` | GET/POST | Get or add chained call IDs |
 | `/v1/calls/{{UUID}}/chained-call-ids/{{UUID}}$` | DELETE | Remove a chained call ID |

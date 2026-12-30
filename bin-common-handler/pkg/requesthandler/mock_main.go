@@ -2191,6 +2191,20 @@ func (mr *MockRequestHandlerMockRecorder) CallV1CallActionNext(ctx, callID, forc
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallActionNext", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallActionNext), ctx, callID, force)
 }
 
+// CallV1CallActionNextIfNotAt mocks base method.
+func (m *MockRequestHandler) CallV1CallActionNextIfNotAt(ctx context.Context, callID, targetActionID uuid.UUID) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "CallV1CallActionNextIfNotAt", ctx, callID, targetActionID)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// CallV1CallActionNextIfNotAt indicates an expected call of CallV1CallActionNextIfNotAt.
+func (mr *MockRequestHandlerMockRecorder) CallV1CallActionNextIfNotAt(ctx, callID, targetActionID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "CallV1CallActionNextIfNotAt", reflect.TypeOf((*MockRequestHandler)(nil).CallV1CallActionNextIfNotAt), ctx, callID, targetActionID)
+}
+
 // CallV1CallActionTimeout mocks base method.
 func (m *MockRequestHandler) CallV1CallActionTimeout(ctx context.Context, id uuid.UUID, delay int, a *action.Action) error {
 	m.ctrl.T.Helper()
@@ -5501,6 +5515,21 @@ func (m *MockRequestHandler) FlowV1ActiveflowPushActions(ctx context.Context, ac
 func (mr *MockRequestHandlerMockRecorder) FlowV1ActiveflowPushActions(ctx, activeflowID, actions any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1ActiveflowPushActions", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1ActiveflowPushActions), ctx, activeflowID, actions)
+}
+
+// FlowV1ActiveflowServiceExit mocks base method.
+func (m *MockRequestHandler) FlowV1ActiveflowServiceExit(ctx context.Context, activeflowID, serviceID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "FlowV1ActiveflowServiceExit", ctx, activeflowID, serviceID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// FlowV1ActiveflowServiceExit indicates an expected call of FlowV1ActiveflowServiceExit.
+func (mr *MockRequestHandlerMockRecorder) FlowV1ActiveflowServiceExit(ctx, activeflowID, serviceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "FlowV1ActiveflowServiceExit", reflect.TypeOf((*MockRequestHandler)(nil).FlowV1ActiveflowServiceExit), ctx, activeflowID, serviceID)
 }
 
 // FlowV1ActiveflowServiceStop mocks base method.

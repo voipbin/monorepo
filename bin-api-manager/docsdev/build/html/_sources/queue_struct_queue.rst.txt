@@ -48,9 +48,9 @@ Queue struct
 * ``routing_method`` (enum string): The queue's call routing method for selecting agents. See :ref:`Routing Method <queue-struct-queue-routing-method>`.
 * ``tag_ids`` (Array of UUID): Tag IDs used as a skill-based filter for this queue. Each ID is obtained from ``GET /tags``. An agent is eligible for this queue only if it shares at least one tag with these ids; an empty ``tag_ids`` applies no tag constraint (any available agent of the queue's customer is eligible). See :ref:`Agent Searching <queue-overview>`.
 * ``wait_flow_id`` (UUID): The flow to execute while callers wait in the queue. Obtained from the ``id`` field of ``GET /flows``. Set to ``00000000-0000-0000-0000-000000000000`` if no wait flow is assigned.
-* ``wait_timeout`` (Integer): Maximum time in milliseconds a caller can wait in the queue before being removed. Set to ``0`` for no timeout (wait indefinitely).
+* ``wait_timeout`` (Integer): Maximum time in milliseconds a caller can wait in the queue before being removed, measured from the moment the call entered the queue. It is not applied while an agent is ringing. Set to ``0`` for no timeout (wait indefinitely).
 * ``service_timeout`` (Integer): Maximum time in milliseconds a caller and agent can talk before the call is ended. Set to ``0`` for no timeout (talk indefinitely).
-* ``wait_queuecall_ids`` (Array of UUID): List of queuecall IDs currently in the waiting state. Each ID can be used with ``GET /queuecalls/{id}`` to retrieve details. Read-only, managed by the system.
+* ``wait_queuecall_ids`` (Array of UUID): List of queuecall IDs that are waiting for an agent (``waiting`` or ``connecting``). Each ID can be used with ``GET /queuecalls/{id}`` to retrieve details. Read-only, managed by the system.
 * ``service_queuecall_ids`` (Array of UUID): List of queuecall IDs currently in the service state (connected to an agent). Each ID can be used with ``GET /queuecalls/{id}``. Read-only, managed by the system.
 * ``direct_hash`` (String): Hash for direct queue access, already prefixed with ``direct.`` (e.g. ``direct.a8f3b2c1d4e5``). Empty string when direct access is disabled. When enabled, this value forms the direct SIP URI directly: ``sip:<direct_hash>@sip.voipbin.net``. Regenerate via ``POST /queues/{id}/direct-hash-regenerate``.
 * ``total_incoming_count`` (Integer): Total number of calls that have entered this queue. Read-only.
@@ -83,6 +83,6 @@ Defines how the queue selects an agent when multiple matching agents are availab
 ======== ================
 Type     Description
 ======== ================
-random   Selects a random agent from all available agents belonging to the queue's customer. ``tag_ids`` is not currently applied as a filter -- see :ref:`Agent Searching <queue-overview>`.
+random   Selects among the available, eligible agents (see :ref:`Agent Searching <queue-overview>`). Agents not yet called for the queuecall are tried first in random order, then the others, longest ago first. Agents who did not answer within the last 30 seconds are skipped.
 ======== ================
 

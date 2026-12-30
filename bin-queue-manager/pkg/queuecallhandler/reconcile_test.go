@@ -3,6 +3,7 @@ package queuecallhandler
 import (
 	"context"
 	"errors"
+	amagent "monorepo/bin-agent-manager/models/agent"
 	"testing"
 	"time"
 
@@ -93,8 +94,9 @@ func Test_Reconcile_acquiredAndReleased(t *testing.T) {
 
 	mockCache.EXPECT().ReconcileLockAcquire(ctx, gomock.Any(), reconcileLockTTL).Return(true, nil)
 	mockUtil.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&now)
-	mockDB.EXPECT().QueuecallListConnectingStale(ctx, now, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{}, nil)
+	mockDB.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{}, nil)
 	mockDB.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{}, nil)
+	mockCache.EXPECT().SetMembers(ctx, gomock.Any()).Return(nil, nil).Times(2)
 	mockCache.EXPECT().ReconcileLockRelease(ctx).Return(nil)
 
 	h.Reconcile(ctx)
@@ -117,6 +119,7 @@ func Test_reconcileConnectingStale_rollsBackAndHangsUp(t *testing.T) {
 	mockUtil := utilhandler.NewMockUtilHandler(mc)
 
 	h := &queuecallHandler{
+		cache:         testCache(t),
 		utilHandler:   mockUtil,
 		reqHandler:    mockReq,
 		db:            mockDB,
@@ -135,14 +138,17 @@ func Test_reconcileConnectingStale_rollsBackAndHangsUp(t *testing.T) {
 	}
 
 	mockUtil.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&now)
-	mockDB.EXPECT().QueuecallListConnectingStale(ctx, now, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
+	mockDB.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
 
 	// CAS wins (affected=1) -- only then does hangup fire.
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID).Return(int64(1), nil)
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID, gomock.Any()).Return(int64(1), nil)
 	mockReq.EXPECT().CallV1GroupcallHangup(ctx, groupcallID).Return(nil, nil)
-	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(qc, nil)
+	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(qc, nil).MinTimes(1)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, qc.CustomerID, queuecall.EventTypeQueuecallWaiting, qc)
 	mockQueue.EXPECT().AddWaitQueueCallID(gomock.Any(), qc.QueueID, qc.ID).Return(&queue.Queue{}, nil).AnyTimes()
+
+	// the rolled back queuecall is offered to the next agent at once.
+	mockQueue.EXPECT().GetAgents(gomock.Any(), qc.QueueID, amagent.StatusAvailable).Return(nil, nil).AnyTimes()
 
 	h.reconcileConnectingStale(ctx)
 }
@@ -162,6 +168,7 @@ func Test_reconcileConnectingStale_casLostSkipsHangup(t *testing.T) {
 	mockUtil := utilhandler.NewMockUtilHandler(mc)
 
 	h := &queuecallHandler{
+		cache:         testCache(t),
 		utilHandler:   mockUtil,
 		reqHandler:    mockReq,
 		db:            mockDB,
@@ -188,12 +195,12 @@ func Test_reconcileConnectingStale_casLostSkipsHangup(t *testing.T) {
 	}
 
 	mockUtil.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&now)
-	mockDB.EXPECT().QueuecallListConnectingStale(ctx, now, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
+	mockDB.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
 
 	// CAS loses (affected=0): no hangup, no reservation release, no
 	// webhook, no requeue -- a pure no-op that just re-fetches current state.
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID).Return(int64(0), nil)
-	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(current, nil)
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID, gomock.Any()).Return(int64(0), nil)
+	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(current, nil).MinTimes(1)
 	// No CallV1GroupcallHangup expectation: must not be called when the
 	// CAS loses, even though qc.GroupcallID (the stale snapshot) is set.
 
@@ -215,6 +222,7 @@ func Test_reconcileConnectingStale_noGroupcall(t *testing.T) {
 	mockUtil := utilhandler.NewMockUtilHandler(mc)
 
 	h := &queuecallHandler{
+		cache:         testCache(t),
 		utilHandler:   mockUtil,
 		reqHandler:    mockReq,
 		db:            mockDB,
@@ -232,14 +240,17 @@ func Test_reconcileConnectingStale_noGroupcall(t *testing.T) {
 	}
 
 	mockUtil.EXPECT().TimeNowAdd(-connectingStaleAfter).Return(&now)
-	mockDB.EXPECT().QueuecallListConnectingStale(ctx, now, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
+	mockDB.EXPECT().QueuecallListConnectingStale(ctx, gomock.Any(), uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc}, nil)
 	// CAS wins (affected=1), but GroupcallID is Nil.
-	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID).Return(int64(1), nil)
+	mockDB.EXPECT().QueuecallSetStatusWaitingIfConnecting(ctx, qcID, gomock.Any()).Return(int64(1), nil)
 	// No CallV1GroupcallHangup expectation: must not be called for a
 	// zero-value GroupcallID even on a CAS win.
-	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(qc, nil)
+	mockDB.EXPECT().QueuecallGet(ctx, qcID).Return(qc, nil).MinTimes(1)
 	mockNotify.EXPECT().PublishWebhookEvent(ctx, qc.CustomerID, queuecall.EventTypeQueuecallWaiting, qc)
 	mockQueue.EXPECT().AddWaitQueueCallID(gomock.Any(), qc.QueueID, qc.ID).Return(&queue.Queue{}, nil).AnyTimes()
+
+	// the rolled back queuecall is offered to the next agent at once.
+	mockQueue.EXPECT().GetAgents(gomock.Any(), qc.QueueID, amagent.StatusAvailable).Return(nil, nil).AnyTimes()
 
 	h.reconcileConnectingStale(ctx)
 }
@@ -256,6 +267,7 @@ func Test_reconcileWaiting_triesMatchForEach(t *testing.T) {
 	mockQueue := queuehandler.NewMockQueueHandler(mc)
 
 	h := &queuecallHandler{
+		cache:        testCache(t),
 		db:           mockDB,
 		queueHandler: mockQueue,
 	}
@@ -264,8 +276,10 @@ func Test_reconcileWaiting_triesMatchForEach(t *testing.T) {
 	qc1ID := uuid.FromStringOrNil("cc000000-0000-0000-0000-000000000001")
 	qc2ID := uuid.FromStringOrNil("cc000000-0000-0000-0000-000000000002")
 	queueID := uuid.FromStringOrNil("dd000000-0000-0000-0000-000000000001")
-	qc1 := &queuecall.Queuecall{Identity: commonidentity.Identity{ID: qc1ID}, QueueID: queueID}
-	qc2 := &queuecall.Queuecall{Identity: commonidentity.Identity{ID: qc2ID}, QueueID: queueID}
+	qc1 := &queuecall.Queuecall{Identity: commonidentity.Identity{ID: qc1ID}, QueueID: queueID, Status: queuecall.StatusWaiting}
+	qc2 := &queuecall.Queuecall{Identity: commonidentity.Identity{ID: qc2ID}, QueueID: queueID, Status: queuecall.StatusWaiting}
+	mockDB.EXPECT().QueuecallGet(ctx, qc1ID).Return(qc1, nil)
+	mockDB.EXPECT().QueuecallGet(ctx, qc2ID).Return(qc2, nil)
 
 	mockDB.EXPECT().QueuecallListWaitingOldest(ctx, uint64(reconcileScanLimit)).Return([]*queuecall.Queuecall{qc1, qc2}, nil)
 	// matchWaitingQueuecall's first step is GetAgents; returning an error

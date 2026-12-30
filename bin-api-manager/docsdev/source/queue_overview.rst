@@ -37,24 +37,22 @@ When a call joins a queue, a coordinated process begins to match the caller with
     |  queue_join     |-------->|  "Please wait"  |------->|  available      |
     |  action         |         |  announcements  |        |  agents         |
     +-----------------+         +-----------------+        +--------+--------+
-                                        ^                          |
-                                        |                    +-----+-----+
-                                        |                    |           |
-                                        |               No agents    Agent found!
-                                        |                    |           |
-                                        +--------------------+           |
-                                          Retry every 1 second           |
-                                                                         v
-                                                              +-----------------+
-                                                              |  4. Connect     |
-                                                              |  agent to call  |
-                                                              +--------+--------+
-                                                                       |
-                                                                       v
-                                                              +-----------------+
-                                                              |  5. Caller and  |
-                                                              |  agent talking  |
-                                                              +-----------------+
+                                        ^                           |
+                                        |       No agent            v
+                                        +<------------------+ Agent found?
+                                        |                           |
+                                        |                           v
+                                        |                  +-----------------+
+                                        |   Not answered   |  4. Ring agent  |
+                                        +<-----------------|  (caller still  |
+                                                           |   waiting)      |
+                                                           +--------+--------+
+                                                                    | answered
+                                                                    v
+                                                           +-----------------+
+                                                           |  5. Caller and  |
+                                                           |  agent talking  |
+                                                           +-----------------+
 
 **What Happens Step by Step**
 
@@ -62,9 +60,14 @@ When a call joins a queue, a coordinated process begins to match the caller with
 2. **Conference Bridge Created**: A private conference room is set up for this call
 3. **Wait Flow Starts**: The caller hears music and announcements from your configured wait flow
 4. **Agent Search Begins**: The system immediately starts looking for available agents
-5. **Continuous Checking**: Every second, the system checks if any matching agents are now available
-6. **Agent Found**: When an agent matches, they're invited to join the conference
-7. **Service Begins**: Both parties are connected and can talk
+5. **Continuous Checking**: While no agent is found, the system checks again when an agent becomes available and periodically (about every 5 seconds)
+6. **Agent Rings**: A matching agent is called. The caller keeps hearing the wait flow
+7. **Agent Answers**: The agent joins the conference, then the caller is moved into it
+8. **Service Begins**: Both parties are connected and can talk
+
+**If the Agent Does Not Answer**
+
+If the ring ends without an answer (no answer, rejected, or unreachable), the queuecall returns to ``waiting`` and the next agent is called right away. The caller stays in the queue and hears no interruption of the wait flow. The agent who did not answer is not called again, by any queuecall, for 30 seconds.
 
 
 Queuecall Lifecycle
@@ -77,35 +80,27 @@ Every call in a queue moves through a series of states:
     |                      Queuecall State Machine                             |
     +--------------------------------------------------------------------------+
 
-                                +------------+
-                                | initiating |
-                                |  (brief)   |
-                                +-----+------+
-                                      |
-                                      v
-                           +------------------+
-           wait_timeout--->|     waiting      |<---+
-           exceeded        | (in wait flow)   |    |
-               |           +--------+---------+    |
-               |                    | agent found  | kick requested
-               |                    v              |
-               |           +------------------+    |
-               |           |    connecting    |----+
-               |           |  (dialing agent) |
-               |           +--------+---------+
-               |                    | agent joins
-               |                    v
-               |           +------------------+         service_timeout
-               |           |     service      |<---------- exceeded
-               |           | (agent on call)  |                |
-               |           +--------+---------+                |
-               |                    |                          |
-               |    +----------+   +--------+--------+         |
-               |    | kicking  |   v                 v         v
-               +--->|          |  +------------+    +-------------+
-               +--->| (kicked) |  |  abandoned |    |    done     |
-                    +----------+  |  (failed)  |    | (success)   |
-                                  +------------+    +-------------+
+                        +------------+
+                        | initiating |
+                        +-----+------+
+                              |
+                              v
+                   +------------------+   wait_timeout, kick,
+                   |     waiting      |------ caller hangup ------+
+                   | (in wait flow)   |                           |
+                   +---+----------+---+                           |
+          agent called |          ^ agent did not answer          |
+                       v          |                               v
+                   +---+----------+---+    kick, caller     +------------+
+                   |    connecting    |--- hangup, etc. --->|  abandoned |
+                   | (agent ringing)  |                     +------------+
+                   +--------+---------+
+                            | agent answers and caller is connected
+                            v
+                   +------------------+                     +------------+
+                   |     service      |---- call ends ----->|    done    |
+                   | (agent on call)  |                     +------------+
+                   +------------------+
 
 **State Descriptions**
 
@@ -119,7 +114,7 @@ Every call in a queue moves through a series of states:
    * - waiting
      - Caller is hearing wait flow. System is searching for agents.
    * - connecting
-     - Agent found and being called. Caller still in wait flow.
+     - Agent is being called, for as long as it rings. Caller still in wait flow. Returns to ``waiting`` if the agent does not answer.
    * - kicking
      - Call is being removed (kicked) from the queue.
    * - service
@@ -128,6 +123,8 @@ Every call in a queue moves through a series of states:
      - Call completed successfully. Agent finished helping caller.
    * - abandoned
      - Call ended before completion - caller hung up, timeout, etc.
+
+A queuecall can move between ``waiting`` and ``connecting`` several times, so you can receive ``queuecall_connecting`` and ``queuecall_waiting`` events more than once for one call. If an agent answers but leaves before the caller is connected, or the caller cannot be connected, the queuecall either returns to ``waiting`` or ends as ``abandoned``.
 
 
 
@@ -168,7 +165,7 @@ While the call is in the queue, the queue continuously searches for available ag
     |  [ ] Agent C - busy, excluded (status filter)                           |
     |  [ ] Agent D - available, but has no tags, excluded (no overlap)        |
     |                                                                          |
-    |  -> One of the matching available agents is selected at random          |
+    |  -> Agents are tried in the order described in Selection Method         |
     +--------------------------------------------------------------------------+
 
 .. image:: _static/images/queue_overview_agent.png
@@ -181,7 +178,7 @@ While the call is in the queue, the queue continuously searches for available ag
 
 - ``Queue.tag_ids`` and each agent's ``tag_ids`` are both real, queryable fields, and are consulted at agent-selection time: an agent is only eligible for a queue with non-empty ``tag_ids`` if it shares **at least one** tag with the queue (an overlap/"any of" match, not "all of").
 - ``GET /agents?tag_ids=...`` also filters server-side using the same overlap semantics -- only agents whose ``tag_ids`` contain at least one of the given ids are returned.
-- Selection among the matching, available agents is still random (see :ref:`Routing Methods <queue-overview>` above) -- tags narrow the eligible pool, they don't order or rank within it.
+- Tags narrow the eligible pool; they don't order or rank within it. The order among eligible agents is described in :ref:`Selection Method <queue-overview-selection>`.
 
 .. note:: **AI Implementation Hint**
 
@@ -201,25 +198,29 @@ The agent's status must be "available" to receive queue calls:
     offline    [ ] No  - Agent is not logged in
 
 
+.. _queue-overview-selection:
+
 **Selection Method**
 
-When multiple agents match, the system uses random selection:
+When multiple agents match, the queue orders them as follows:
+
+1. Agents who did not answer a queue ring within the last 30 seconds are skipped.
+2. Agents not yet called for this queuecall come first, in random order (``random`` routing method).
+3. Agents already called for this queuecall come next, the one called longest ago first.
+
+An agent who is already being called for another queuecall is passed over, and the next agent in the order is called.
 
 ::
 
     Multiple agents available:
     +------------+   +------------+   +------------+
     |  Agent A   |   |  Agent C   |   |  Agent E   |
-    | (matches)  |   | (matches)  |   | (matches)  |
+    | (not tried)|   | (not tried)|   | (tried)    |
     +------------+   +------------+   +------------+
           |               |               |
-          +---------------+---------------+
-                          |
-                          v
-                    Random Selection
-                          |
-                          v
-                   One agent picked
+          +-------+-------+               |
+                  v                       v
+         Random order, first   ---->   Then Agent E
 
 
 Agent Status Transitions
@@ -263,7 +264,7 @@ Agents move through a lifecycle as they handle queue calls.
    * - login
      - Agent becomes available to receive queue calls
    * - call routed
-     - Queue connects an available agent to a caller; the agent is reserved during dial and its status stays available until the call is answered
+     - Queue calls an available agent; the agent is reserved during dial and its status stays available until the call is answered
    * - agent answers
      - Status becomes busy (automatic)
    * - call ends
@@ -355,10 +356,10 @@ A call placed in the queue will progress through the queue's waiting actions, co
     |         ^                                                    |        |
     |         |                                                    |        |
     |         +----------------------------------------------------+        |
-    |                        (loops until agent found)                      |
+    |                     (loops until an agent answers)                    |
     +-----------------------------------------------------------------------+
            |
-           | Agent found!
+           | Agent answers
            v
     +----------------+
     | Wait flow ends |
@@ -369,8 +370,8 @@ A call placed in the queue will progress through the queue's waiting actions, co
 
 **Wait Flow Features**
 
-- **Looping**: The wait flow automatically repeats until the call is answered or times out
-- **Custom Actions**: You can use any flow action that makes sense while waiting
+- **Looping**: The wait flow automatically repeats, with a 1 second pause between rounds, until an agent answers, the wait times out, or the call leaves the queue. It keeps playing while an agent rings
+- **Custom Actions**: You can use any flow action that makes sense while waiting. Actions that only affect the call itself do not count toward the flow execution limit while in the queue; actions such as messages, emails, outbound calls, webhooks, fetch and AI actions still count, on every round (see :ref:`Execution limits <flow-overview-execution-limits>`)
 - **Announcements**: Play position updates, estimated wait time, or promotional messages
 - **Music**: Play hold music to make the wait feel shorter
 
@@ -395,13 +396,17 @@ Controls how long a caller can wait before being removed from the queue:
     -----o-----------------------------------------------------o------------->
          |<--------------- wait_timeout (ms) ----------------->|    Time
          |                                                     |
-         | Caller hears wait flow                              | Call is kicked
+         | Caller hears wait flow                              | Call leaves queue
          | System searches for agents                          | Status: abandoned
          |                                                     |
 
 - Set via queue's ``wait_timeout`` field (milliseconds)
 - 0 means no timeout (wait forever)
-- When exceeded, the call is removed with status "abandoned"
+- Measured from the moment the call entered the queue. Calling agents who do not answer does not restart it
+- Not applied while an agent is ringing: the ring finishes first, so the actual wait can be longer by one ring (for a ``linear`` agent, the whole sequence of its addresses). If the agent answers, the call is served
+- When exceeded, the queuecall ends with status "abandoned" and the call continues with the action that follows ``queue_join`` in your flow
+
+Kicking a ``waiting`` or ``connecting`` queuecall (``POST /queuecalls/{id}/kick``) works the same way and takes effect immediately, also while an agent is ringing; the agent's phone stops ringing.
 
 **Service Timeout**
 
@@ -450,9 +455,14 @@ Controls how long a conversation can last once connected:
     | waiting  |-->| connecting|-->| service |--hangup>| done |
     +----------+   +-----------+   +---------+         +------+
 
-A queuecall is ``service`` from the moment the caller is moved to the conference with the agent, which can be before the
-agent answers. If the caller leaves before an agent answers (the caller hangs up, or the wait of about 60 seconds for
-the agent ends), the queuecall ends as ``done`` and the agent's phones normally stop ringing.
+    Scenario 4: Agent does not answer
+    +----------+   +-----------+                       +----------+
+    | waiting  |-->| connecting|--- not answered ----->| waiting  |
+    +----------+   +-----------+                       +----------+
+
+A queuecall is ``service`` only after the agent answered and the caller was moved to the conference with the agent. If
+the caller hangs up, or the queuecall is kicked, while an agent is ringing, the queuecall ends as ``abandoned`` and the
+agent's phones normally stop ringing.
 
 
 Queue Metrics and Tracking
@@ -528,25 +538,24 @@ If no agents match or all matching agents are busy, the caller waits:
          |
          v
     +-------------------------------------------------------------------------+
-    | System checks for agents every 1 second:                                |
+    | The queue keeps checking:                                               |
     |                                                                         |
-    | 10:00:01 - Check agents... none available                               |
-    | 10:00:02 - Check agents... none available                               |
-    | 10:00:03 - Check agents... none available                               |
-    | 10:00:04 - Check agents... Agent A just became available!               |
+    | 10:00:05 - Check agents... none available                               |
+    | 10:00:10 - Check agents... none available                               |
+    | 10:00:12 - Agent A becomes available and is called right away           |
     |                                                                         |
     | Caller hears wait flow the entire time                                  |
     +-------------------------------------------------------------------------+
          |
          v
-    10:00:04 - Agent A is connected
+    10:00:15 - Agent A answers and is connected
 
 **Retry Behavior**
 
-- System retries every 1 second
+- The queue checks when an agent becomes available, after an unanswered ring, and about every 5 seconds
 - Caller continuously hears the wait flow
-- As soon as any agent becomes available and matches, they're connected
 - This continues until wait_timeout (if configured) or an agent answers
+- An agent who did not answer is called again after 30 seconds at the earliest. With a single agent, the next ring happens at a check after those 30 seconds
 
 
 Conference Bridge Architecture
@@ -571,8 +580,8 @@ Each queuecall gets its own private conference bridge:
 **Why This Design?**
 
 - Each call is isolated in its own bridge
-- Caller joins immediately, hears wait flow
-- Agent joins when available, both can talk
+- Caller hears the wait flow outside the bridge
+- The agent joins the bridge when answering, then the caller is moved into it
 - Clean separation - no cross-talk between calls
 
 

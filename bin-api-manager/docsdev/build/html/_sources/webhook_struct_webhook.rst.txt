@@ -621,7 +621,7 @@ Example
 
 queuecall_connecting
 --------------------
-Notification message for queuecall is connecting to the agent's conference room.
+Notification message for queuecall is connecting: an agent is being called. The caller is not connected yet. Sent once for each agent called, so one queuecall can send it several times.
 
 .. code::
 
@@ -649,7 +649,7 @@ Example
             "status": "connecting",
             "service_agent_id": "eb1ac5c0-ff63-47e2-bcdb-5da9c336eb4b",
             "tm_create": "2022-03-29 15:07:46.111715",
-            "tm_service": "2022-03-29 15:08:02.233858",
+            "tm_service": "9999-01-01 00:00:00.000000",
             "tm_update": "2022-03-29 15:08:02.233858",
             "tm_delete": "9999-01-01 00:00:00.000000"
         }
@@ -659,7 +659,7 @@ Example
 
 queuecall_waiting
 -----------------
-The notification message for the queuecall is waiting for an agent.
+The notification message for the queuecall is waiting for an agent. It is also sent each time a called agent does not answer and the queuecall returns to ``waiting``.
 
 .. code::
 
@@ -698,7 +698,7 @@ Example
 
 queuecall_serviced
 ------------------
-The notification message for the queuecall is serviced.
+The notification message for the queuecall is serviced: the agent has answered and the caller is connected to the agent.
 
 .. code::
 

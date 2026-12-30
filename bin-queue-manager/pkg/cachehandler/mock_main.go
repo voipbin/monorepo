@@ -58,6 +58,98 @@ func (mr *MockCacheHandlerMockRecorder) Connect() *gomock.Call {
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "Connect", reflect.TypeOf((*MockCacheHandler)(nil).Connect))
 }
 
+// HashGetAll mocks base method.
+func (m *MockCacheHandler) HashGetAll(ctx context.Context, key string) (map[string]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HashGetAll", ctx, key)
+	ret0, _ := ret[0].(map[string]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// HashGetAll indicates an expected call of HashGetAll.
+func (mr *MockCacheHandlerMockRecorder) HashGetAll(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HashGetAll", reflect.TypeOf((*MockCacheHandler)(nil).HashGetAll), ctx, key)
+}
+
+// HashSet mocks base method.
+func (m *MockCacheHandler) HashSet(ctx context.Context, key, field, value string, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "HashSet", ctx, key, field, value, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// HashSet indicates an expected call of HashSet.
+func (mr *MockCacheHandlerMockRecorder) HashSet(ctx, key, field, value, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "HashSet", reflect.TypeOf((*MockCacheHandler)(nil).HashSet), ctx, key, field, value, ttl)
+}
+
+// KeyDelete mocks base method.
+func (m *MockCacheHandler) KeyDelete(ctx context.Context, keys ...string) error {
+	m.ctrl.T.Helper()
+	varargs := []any{ctx}
+	for _, a := range keys {
+		varargs = append(varargs, a)
+	}
+	ret := m.ctrl.Call(m, "KeyDelete", varargs...)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// KeyDelete indicates an expected call of KeyDelete.
+func (mr *MockCacheHandlerMockRecorder) KeyDelete(ctx any, keys ...any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	varargs := append([]any{ctx}, keys...)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KeyDelete", reflect.TypeOf((*MockCacheHandler)(nil).KeyDelete), varargs...)
+}
+
+// KeyGet mocks base method.
+func (m *MockCacheHandler) KeyGet(ctx context.Context, key string) (string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KeyGet", ctx, key)
+	ret0, _ := ret[0].(string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// KeyGet indicates an expected call of KeyGet.
+func (mr *MockCacheHandlerMockRecorder) KeyGet(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KeyGet", reflect.TypeOf((*MockCacheHandler)(nil).KeyGet), ctx, key)
+}
+
+// KeySet mocks base method.
+func (m *MockCacheHandler) KeySet(ctx context.Context, key, value string, ttl time.Duration) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KeySet", ctx, key, value, ttl)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// KeySet indicates an expected call of KeySet.
+func (mr *MockCacheHandlerMockRecorder) KeySet(ctx, key, value, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KeySet", reflect.TypeOf((*MockCacheHandler)(nil).KeySet), ctx, key, value, ttl)
+}
+
+// KeySetNX mocks base method.
+func (m *MockCacheHandler) KeySetNX(ctx context.Context, key, value string, ttl time.Duration) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "KeySetNX", ctx, key, value, ttl)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// KeySetNX indicates an expected call of KeySetNX.
+func (mr *MockCacheHandlerMockRecorder) KeySetNX(ctx, key, value, ttl any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "KeySetNX", reflect.TypeOf((*MockCacheHandler)(nil).KeySetNX), ctx, key, value, ttl)
+}
+
 // QueueGet mocks base method.
 func (m *MockCacheHandler) QueueGet(ctx context.Context, id uuid.UUID) (*queue.Queue, error) {
 	m.ctrl.T.Helper()
@@ -158,4 +250,47 @@ func (m *MockCacheHandler) ReconcileLockRelease(ctx context.Context) error {
 func (mr *MockCacheHandlerMockRecorder) ReconcileLockRelease(ctx any) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ReconcileLockRelease", reflect.TypeOf((*MockCacheHandler)(nil).ReconcileLockRelease), ctx)
+}
+
+// SetAdd mocks base method.
+func (m *MockCacheHandler) SetAdd(ctx context.Context, key, member string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetAdd", ctx, key, member)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetAdd indicates an expected call of SetAdd.
+func (mr *MockCacheHandlerMockRecorder) SetAdd(ctx, key, member any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetAdd", reflect.TypeOf((*MockCacheHandler)(nil).SetAdd), ctx, key, member)
+}
+
+// SetMembers mocks base method.
+func (m *MockCacheHandler) SetMembers(ctx context.Context, key string) ([]string, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetMembers", ctx, key)
+	ret0, _ := ret[0].([]string)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// SetMembers indicates an expected call of SetMembers.
+func (mr *MockCacheHandlerMockRecorder) SetMembers(ctx, key any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetMembers", reflect.TypeOf((*MockCacheHandler)(nil).SetMembers), ctx, key)
+}
+
+// SetRemove mocks base method.
+func (m *MockCacheHandler) SetRemove(ctx context.Context, key, member string) error {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "SetRemove", ctx, key, member)
+	ret0, _ := ret[0].(error)
+	return ret0
+}
+
+// SetRemove indicates an expected call of SetRemove.
+func (mr *MockCacheHandlerMockRecorder) SetRemove(ctx, key, member any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "SetRemove", reflect.TypeOf((*MockCacheHandler)(nil).SetRemove), ctx, key, member)
 }

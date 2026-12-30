@@ -137,7 +137,7 @@ type CallHandler interface {
 	SilenceOff(ctx context.Context, id uuid.UUID) error
 
 	ActionNext(ctx context.Context, c *call.Call) error
-	ActionNextForce(ctx context.Context, c *call.Call) error
+	ActionNextForce(ctx context.Context, c *call.Call, targetActionID uuid.UUID) error
 	ActionTimeout(ctx context.Context, callID uuid.UUID, a *fmaction.Action) error
 
 	ChainedCallIDAdd(ctx context.Context, id, chainedCallID uuid.UUID) (*call.Call, error)

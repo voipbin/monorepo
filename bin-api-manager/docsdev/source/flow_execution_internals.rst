@@ -397,11 +397,11 @@ Nested flows use a stack-based execution model:
     +------------------------------------------------------------------+
     | action 1: talk "Please hold..."                                  |
     | action 2: play music.mp3                                         |
-    | action 3: goto action 1 (loop)                                   |
+    | (repeats automatically, with a 1 second pause between rounds)    |
     +------------------------------------------------------------------+
                                 |
                                 | When queue_join completes
-                                | (agent answers or caller hangs up)
+                                | (agent call ends, wait timeout, or kick)
                                 v
     Returns to Main Flow
     +------------------------------------------------------------------+
@@ -469,11 +469,12 @@ Many actions wait for external events to continue:
 
     Queue Events (from queue-manager):
     +----------------------+------------------------------------------+
-    | Event                | Triggers                                 |
+    | Event                | Effect on the flow                       |
     +----------------------+------------------------------------------+
-    | AgentAnswered        | queue_join completion (success)          |
-    | QueueTimeout         | queue_join completion (timeout)          |
-    | QueueEmpty           | queue_join completion (no agents)        |
+    | Agent answers        | Caller is moved from the wait flow into  |
+    |                      | the queue's conference bridge            |
+    | Wait timeout or kick | queue_join ends, flow continues with the |
+    |                      | next action                              |
     +----------------------+------------------------------------------+
 
     AI Events (from ai-manager):
@@ -552,10 +553,15 @@ VoIPBin includes safeguards to prevent runaway flows:
     | Max total executions: 100                |
     | Counted: Each time flow resumes          |
     | Never reset during activeflow lifetime   |
+    | Queue wait: call-only actions not counted|
     +------------------------------------------+
 
     Example:
     Call with 100 DTMF interactions would hit this limit
+
+    While a call waits in a queue, actions of the wait flow that have no
+    effect outside the call (talk, play, sleep, goto, and so on) are not
+    counted. See the Execution limits section of the Flow overview.
 
     On-Complete Chain Limit:
     +------------------------------------------+

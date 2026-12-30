@@ -76,6 +76,7 @@ func Test_UpdateStatusDone_hangupOthers(t *testing.T) {
 				ConfbridgeID: uuid.FromStringOrNil("3f2b6c1e-c6a4-11f0-9d55-0b6c3f5a1a05"),
 				GroupcallID:  tt.groupcallID,
 				TMCreate:     &createdAt,
+				TMService:    &createdAt,
 			}
 
 			mockUtil.EXPECT().TimeNow().Return(&now)
@@ -89,6 +90,7 @@ func Test_UpdateStatusDone_hangupOthers(t *testing.T) {
 				mockQueue.EXPECT().RemoveQueuecallID(ctx, qc.QueueID, qc.ID).Return(&queue.Queue{}, tt.errRemove)
 				if tt.errRemove == nil {
 					mockReq.EXPECT().CallV1ConfbridgeDelete(ctx, qc.ConfbridgeID).Return(&cmconfbridge.Confbridge{}, nil)
+					mockReq.EXPECT().FlowV1VariableGet(ctx, qc.ReferenceActiveflowID).Return(nil, errRPC)
 					mockReq.EXPECT().FlowV1VariableDeleteVariable(ctx, qc.ReferenceActiveflowID, gomock.Any()).Return(nil).MinTimes(1)
 				}
 			}

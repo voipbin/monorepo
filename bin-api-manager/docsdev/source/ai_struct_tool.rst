@@ -910,7 +910,7 @@ Places the current call into a Queue for routing to a human agent. This ends the
 
 .. note:: **AI Implementation Hint**
 
-   ``join_queue`` differs from ``connect_call``: ``join_queue`` places the call into a Queue (hold music, wait timeout, agent matching by tag, then bridged when an agent is available); ``connect_call`` is a direct transfer/bridge to a specific endpoint with no wait/queue mechanics. ``join_queue`` is only supported for ``ReferenceType=call`` AI sessions. The ``queue_id`` must belong to your own account; an id from a different account (or a nonexistent id) is rejected with the same error, so this tool cannot be used to discover another account's queue ids.
+   ``join_queue`` differs from ``connect_call``: ``join_queue`` places the call into a Queue (hold music, wait timeout, agent matching by tag, then bridged when an agent answers); ``connect_call`` is a direct transfer/bridge to a specific endpoint with no wait/queue mechanics. ``join_queue`` is only supported for ``ReferenceType=call`` AI sessions. The ``queue_id`` must belong to your own account; an id from a different account (or a nonexistent id) is rejected with the same error, so this tool cannot be used to discover another account's queue ids.
 
 **Parameters:**
 

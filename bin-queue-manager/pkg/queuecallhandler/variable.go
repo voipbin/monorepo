@@ -31,6 +31,13 @@ func (h *queuecallHandler) setVariables(ctx context.Context, q *queue.Queue, qc 
 // deleteVariables deletes queue's variables
 func (h *queuecallHandler) deleteVariables(ctx context.Context, qc *queuecall.Queuecall) error {
 
+	// the activeflow may run another queuecall already. keep its variables.
+	if v, errGet := h.reqHandler.FlowV1VariableGet(ctx, qc.ReferenceActiveflowID); errGet == nil && v != nil {
+		if tmp, ok := v.Variables["voipbin.queuecall.id"]; ok && tmp != qc.ID.String() {
+			return nil
+		}
+	}
+
 	keys := []string{
 		"voipbin.queue.id",
 		"voipbin.queue.name",

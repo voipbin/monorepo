@@ -657,7 +657,7 @@ func Test_ActionNextForce_cov2a(t *testing.T) {
 			c := cov2aNewCall(nil)
 			tt.setup(m, c)
 
-			if err := h.ActionNextForce(context.Background(), c); err != nil {
+			if err := h.ActionNextForce(context.Background(), c, uuid.Nil); err != nil {
 				t.Errorf("Wrong match. expect: ok, got: %v", err)
 			}
 		})

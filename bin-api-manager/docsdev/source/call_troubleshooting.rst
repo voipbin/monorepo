@@ -726,7 +726,9 @@ Queue Problems
 .. code::
 
     Symptoms:
-    - Calls hang up after short wait
+    - Calls leave the queue after a short wait (queuecall "abandoned")
+    - The call continues with the action after queue_join, or the flow
+      ends if there is none
 
     Diagnostic:
     GET /queues/{queue-id}
@@ -736,16 +738,18 @@ Queue Problems
     }
 
     Fix:
-    Increase wait_timeout to give agents more time to answer:
+    Increase wait_timeout (measured from the moment the call entered the
+    queue) to give agents more time to answer:
     PUT /queues/{queue-id}
     {
-      "wait_timeout": 300000,
-      "wait_flow_id": "voicemail-flow-uuid"
+      "wait_timeout": 300000
     }
+    To handle a timed out call (for example, voicemail), add actions after
+    queue_join in the calling flow.
 
 .. note:: **AI Implementation Hint**
 
-   The ``queue-id`` is a UUID obtained from ``GET /queues``. The ``wait_flow_id`` must reference a valid flow (obtained from ``GET /flows``) that handles the fallback (e.g., play a message and take a voicemail). Agent status is managed via ``PUT /agents/{agent-id}`` with the ``status`` field. Common agent statuses are ``available``, ``busy``, ``away``, and ``offline``.
+   The ``queue-id`` is a UUID obtained from ``GET /queues``. The ``wait_flow_id`` of a queue must reference a valid flow (obtained from ``GET /flows``); it is played while the caller waits. Agent status is managed via ``PUT /agents/{agent-id}`` with the ``status`` field. Common agent statuses are ``available``, ``busy``, ``away``, and ``offline``.
 
 Error Reference
 ---------------

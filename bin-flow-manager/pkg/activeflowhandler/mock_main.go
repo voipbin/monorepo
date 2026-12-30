@@ -207,6 +207,21 @@ func (mr *MockActiveflowHandlerMockRecorder) PushActions(ctx, id, actions any) *
 	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "PushActions", reflect.TypeOf((*MockActiveflowHandler)(nil).PushActions), ctx, id, actions)
 }
 
+// ServiceExit mocks base method.
+func (m *MockActiveflowHandler) ServiceExit(ctx context.Context, id, serviceID uuid.UUID) (bool, error) {
+	m.ctrl.T.Helper()
+	ret := m.ctrl.Call(m, "ServiceExit", ctx, id, serviceID)
+	ret0, _ := ret[0].(bool)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
+}
+
+// ServiceExit indicates an expected call of ServiceExit.
+func (mr *MockActiveflowHandlerMockRecorder) ServiceExit(ctx, id, serviceID any) *gomock.Call {
+	mr.mock.ctrl.T.Helper()
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ServiceExit", reflect.TypeOf((*MockActiveflowHandler)(nil).ServiceExit), ctx, id, serviceID)
+}
+
 // ServiceStop mocks base method.
 func (m *MockActiveflowHandler) ServiceStop(ctx context.Context, id, serviceID uuid.UUID) error {
 	m.ctrl.T.Helper()
